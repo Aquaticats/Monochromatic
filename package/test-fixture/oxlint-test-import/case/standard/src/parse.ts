@@ -5,6 +5,11 @@
  */
 
 /**
+ * Parsed text value.
+ */
+export type Parsed = string;
+
+/**
  * Returns its argument unchanged.
  *
  * @param text - value echoed back

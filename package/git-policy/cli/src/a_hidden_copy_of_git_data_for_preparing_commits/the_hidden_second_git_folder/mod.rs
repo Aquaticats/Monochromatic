@@ -76,6 +76,10 @@
 //!   what a member of that pool must be for one invocation to take it.
 //! - `shadow_pool.rs`:
 //!   the pool of finished shadows a commit can take instead of making one.
+//! - `shadow_drawn_refusal.rs`:
+//!   the diagnostic line that says why a drawn member was refused.
+//! - `shadow_drawn_nothing_holds.rs`:
+//!   whether a drawn tree has gone longer than any commit holds one without being renewed.
 //! - `shadow_drawn.rs`:
 //!   the finished shadows the service draws out of the pool ahead of the commits that ask for one.
 //!
@@ -168,6 +172,12 @@ pub mod shadow_pool_sweeps;
 /// The reading a renewal of a drawn tree writes beside it,
 /// and the rule that judges a tree by it.
 pub mod shadow_drawn_renewal_reading;
+
+/// The diagnostic line that says why a drawn member was refused.
+pub mod shadow_drawn_refusal;
+
+/// Whether a drawn tree has gone longer than any commit holds one without being renewed.
+pub mod shadow_drawn_nothing_holds;
 
 /// The finished shadows the service draws out of the pool ahead of the commits that ask for one.
 pub mod shadow_drawn;

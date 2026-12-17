@@ -50,6 +50,55 @@ recorded 2026-12-16T22:53:16-05:00:
 and that's why we're migrating to Pants and dropping it asap."
 So no work goes into `task-run` beyond what keeps today's tasks starting.
 
+## The cause of slow first runs comes before the move
+
+Recorded 2026-12-17T01:23:44-05:00.
+The trial's numbers went to the owner with three ways to go on:
+find out first why a first run under Pants is so slow,
+move now and speed it up later,
+or stop Pants and look for another tool.
+The owner chose "Find the cause first (Recommended)".
+So nothing of Pants goes to `main` before that cause is known and the times are measured again,
+and the question comes back to the owner then.
+`task-run` and `mise` stay until that answer.
+
+What the answer stood on,
+medians of five rounds in one container
+(`task-run` today,
+a first run under Pants,
+a stored result with the background process running):
+
+- type check of a small package:
+  3.8 s,
+  12.0 s,
+  0.5 s;
+- unit tests of a small package:
+  8.9 s,
+  17.1 s,
+  0.5 s;
+- lint of a small package:
+  11.2 s,
+  21.4 s,
+  0.5 s;
+- lint of a large package:
+  36.1 s,
+  105.4 s,
+  0.6 s.
+
+Without the background process a stored result takes 8 to 11 s.
+With it,
+Pants saves time once 49 to 72 percent of all starts find a stored result.
+Over the agents' sessions of 2026-12-15 and 2026-12-16,
+3 to 4 percent would have found one from another checkout.
+Beside that,
+22 percent repeated a task in the same session with nothing changed between,
+and 47 percent at most:
+the first number leaves out every pair with a command between that might have written a file,
+the second only those with an edit between.
+
+The trial's page with its method is on the branch
+`docs/what-pants-costs-with-many-checkouts-and-one-package`.
+
 ## Why
 
 Each `mise run` reads the tasks of the whole repository before it starts its own.

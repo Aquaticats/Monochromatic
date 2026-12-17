@@ -168,8 +168,8 @@ See [Performance Todo](performance.runtime.md#javascript-performance) for perfor
 - Write a corresponding test file (using `@monochromatic-dev/test-harness-core`) that aims for 100% test coverage
 - Tests can only be run from workspace root using `mise run test`
 - To run tests for specific patterns:
-  - `mise run test:unit -- package/module/es/src/boolean.equal.unit.test.ts`
-  - `mise run test:browser -- package/module/es/src/boolean.equal.browser.test.ts`
+  - `mise run test:unit -- package/async-time/core/src/wait.unit.test.ts`
+  - `mise run test:browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts`
 
 **Cross-Reference**:
 See [Automation Todo](automation.md#testing-automation) for comprehensive testing automation.

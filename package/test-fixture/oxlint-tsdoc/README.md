@@ -22,3 +22,7 @@ The fixture has valid and invalid TypeScript source trees.
    yields issues,
    mutation-contract issues,
    and single-line TSDoc autofix cases
+
+The fixture config enables every tsdoc rule that parseable source can trigger.
+`tsdoc/escape-inline-tags` is covered by the plugin's helper unit tests instead,
+because a raw `*/` ends the block comment at parse time.

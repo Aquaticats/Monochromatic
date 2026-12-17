@@ -62,7 +62,7 @@ export function buildSuggestedSection({
         ? h({
           tag: 'p',
           class: 'empty',
-          text: 'No tasks yet.',
+          text: 'No suggestions right now.',
         },)
         : buildTaskList({
           tasks: pageData.suggestedTasks,

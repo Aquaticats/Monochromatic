@@ -271,7 +271,7 @@ pub fn onto(
     common_dir: &Path,
 ) -> Replay {
     let Ok(scratch) =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch(common_dir, SCRATCH_PLACES)
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::prepare_repository_scratch(common_dir, SCRATCH_PLACES)
     else {
         return Replay::Cannot {
             because: String::from("the repository's scratch directory cannot be written"),

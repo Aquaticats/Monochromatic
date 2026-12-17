@@ -4,12 +4,16 @@
  A create asks for spot first, then shared, then performance. A capacity refusal
  on spot or shared tries the next tier; Beam's refusal of the asked size on
  shared tries performance, while any other refusal is reported with Beam's masked
- words and asks for no dearer tier. Every machine is made to pause with its memory
+ words and asks for no dearer tier. An account processor quota refusal
+ (`concurrency_limit_reached`) names the account's full processors, counts
+ running machines under the caller's prefix, and asks for no other tier. Every
+ machine is made to pause with its memory
  after the idle limit and to resume when a command, push or pull reaches it, so an
  idle machine costs no compute and the next command wakes it. A create handles
- SIGINT and SIGTERM while Beam is making the machine and removes the machine by
- name when the command fails after Beam may have taken the request, so a killed
- maker does not leave a machine behind.
+ SIGINT and SIGTERM while Beam is making the machine, but it removes no machine
+ when its own call failed, was interrupted, or printed an answer it could not
+ read: a refusal or a missing answer does not prove the machine is its own, so
+ the machine stays and the message names the commands that list and remove it.
 
  @module
  */
@@ -36,14 +40,16 @@ import {
   type BeamTier,
 } from './config.ts';
 import {
+  accountQuotaRefusalMessage,
   beamFailureText,
+  isAccountQuotaRefusal,
   isCapacityRefusal,
   isSharedSizeRefusal,
   locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
 import {
-  discardBeamMachine,
+  listBeamMachines,
 } from './machine-presence.ts';
 import {
   machineFromCreateAnswer,
@@ -55,6 +61,31 @@ import {
   beamTiersToTry,
   describeBeamMachine,
 } from './size.ts';
+
+/**
+ The caller's machine-name prefix: the leading part up to and including its
+ first hyphen, or the whole name when it holds none.
+
+ @param name - requested machine name without mvm's prefix
+
+ @returns the prefix its sibling machines share
+
+ @example
+ ```ts
+ callerPrefixOf('yd-03'); // 'yd-'
+ callerPrefixOf('dev'); // 'dev'
+ ```
+ */
+function callerPrefixOf(name: string,): string {
+  /**
+   Position of the first hyphen in the name.
+   */
+  const at = name.indexOf('-',);
+  return (at === (-1)) ? name : name.slice(
+    0,
+    at + 1,
+  );
+}
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -293,28 +324,67 @@ export async function beamCreate({
          What the answer said, masked.
          */
         const reason = beamFailureText(answer,);
-        /**
-         What removing the machine that may stand came to.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one removal at the one exit this loop takes
-        const removal = await discardBeamMachine({
-          fullName,
-          rl,
-        },);
         detachSignals();
         throw new Error(
-          `creating ${name} failed after Beam answered: ${caughtValueText(error,)} (${reason}).${
-            removalOutcomeText({
-              fullName,
-              name,
-              removal,
-            },)
-          }`,
+          `creating ${name} failed after Beam answered with an answer this code could not read: ${
+            caughtValueText(error,)
+          } (${reason}). ${createMayStandSentence({
+            name,
+          },)}`,
           { cause: error, },
         );
       }
       state.madeTier = tier;
       break;
+    }
+    if ((!answer.timedOut) && isAccountQuotaRefusal(answer,)) {
+      /**
+       Beam's masked refusal words.
+       */
+      const reason = beamFailureText(answer,);
+      /**
+       The caller's own machine-name prefix.
+       */
+      const prefix = callerPrefixOf(name,);
+      /**
+       Running mvm machines Beam's listing holds, or empty when it cannot be read.
+       */
+      let machines: readonly BeamMachine[] = [];
+      /**
+       Why the listing could not be read, empty when it could.
+       */
+      let listingFailure = '';
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one bounded listing read to count the account's standing machines
+        machines = await listBeamMachines();
+      }
+      catch (error: unknown) {
+        listingFailure = `the machines could not be counted: ${caughtValueText(error,)}`;
+      }
+      /**
+       Running machines in the account, which are the ones holding processors.
+       */
+      const running = machines.filter(function isRunning(machine,) {
+        return machine.status === 'running';
+      },);
+      /**
+       Running machines whose name begins the caller's prefix.
+       */
+      const underCallerPrefix = running.filter(function underPrefix(machine,) {
+        return machine.fullName
+          .slice(VM_PREFIX.length,)
+          .startsWith(prefix,);
+      },);
+      detachSignals();
+      throw new Error(
+        accountQuotaRefusalMessage({
+          count: underCallerPrefix.length,
+          name,
+          prefix,
+          reason: (listingFailure === '') ? reason : `${reason}; ${listingFailure}`,
+          total: running.length,
+        },),
+      );
     }
     if ((!answer.timedOut) && isCapacityRefusal(answer,)) {
       state.refusals
@@ -336,23 +406,11 @@ export async function beamCreate({
      Why this create failed, masked.
      */
     const reason = beamFailureText(answer,);
-    /**
-     What removing the machine that may stand came to.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one removal at the one exit this loop takes
-    const removal = await discardBeamMachine({
-      fullName,
-      rl,
-    },);
     detachSignals();
     throw new Error(
-      `creating ${name} failed on Beam's ${tier} tier: ${reason}.${
-        removalOutcomeText({
-          fullName,
-          name,
-          removal,
-        },)
-      }`,
+      `creating ${name} failed on Beam's ${tier} tier: ${reason}. ${createMayStandSentence({
+        name,
+      },)}`,
     );
   }
   if (state.interrupted !== undefined) {
@@ -360,19 +418,9 @@ export async function beamCreate({
      The signal that interrupted this create.
      */
     const signal = state.interrupted;
-    rl.info(`received ${signal} while creating ${fullName}; removing what it may have made`,);
-    /**
-     What removing the machine that may stand came to.
-     */
-    const removal = await discardBeamMachine({
-      fullName,
-      rl,
-    },);
-    if (removal.failure !== '') {
-      rl.info(
-        `removing ${fullName} after ${signal} could not be confirmed: ${removal.failure}. It may still stand and bill; end it with: mvm --backend beam destroy ${name}`,
-      );
-    }
+    rl.info(`received ${signal} while creating ${fullName}; leaving any machine of that name standing`,);
+    process.stderr
+      .write(`mvm: the create of ${fullName} was interrupted by ${signal}, and no machine was removed because this call cannot know whether the machine is its own; run \`mvm --backend beam list\` to see the machines this backend holds, and \`mvm --backend beam destroy ${name}\` to end it if it is yours\n`,);
     detachSignals();
     process.kill(
       process.pid,
@@ -419,38 +467,20 @@ export async function beamCreate({
 }
 
 /**
- Says what became of a machine a failed create may have made, in the one clause
- the failure names.
-
- @param fullName - full machine name the create asked for
+ The sentence a failed or interrupted create prints when it leaves any machine
+ of the requested name standing.
 
  @param name - name without mvm's prefix, for the destroy command
 
- @param removal - what removing the machine came to
-
- @returns the clause, starting with a space, or empty text when nothing was made
+ @returns one sentence naming both commands a person acts with
 
  @example
  ```ts
- removalOutcomeText({ fullName: 'mvm-dev', name: 'dev', removal: { failure: '', removed: true } });
+ createMayStandSentence({ name: 'dev-01' });
  ```
  */
-function removalOutcomeText({
-  fullName,
-  name,
-  removal,
-}: {
-  readonly fullName: string;
-  readonly name: string;
-  readonly removal: {
-    readonly removed: boolean;
-    readonly failure: string;
-  };
-},): string {
-  if (removal.failure === '') {
-    return removal.removed ? ` ${fullName} was removed, so nothing is left billed.` : '';
-  }
-  return ` Removing ${fullName} also failed: ${removal.failure}. The machine may still stand and bill; end it with: mvm --backend beam destroy ${name}`;
+export function createMayStandSentence({ name, }: { readonly name: string; },): string {
+  return `This create removed no machine because it cannot know whether a machine of that name is its own: run \`mvm --backend beam list\` to see the machines this backend holds, and \`mvm --backend beam destroy ${name}\` to end it if it is yours.`;
 }
 
 //endregion Create

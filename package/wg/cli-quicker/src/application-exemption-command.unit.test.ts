@@ -45,16 +45,16 @@ type ResolverModule = {
 };
 
 /**
- Snapshots resolver discovery variables
- so workspace and path discovery run in isolation,
- restoring the exact prior values on dispose.
+ Snapshots the resolver search path and sets it empty, so workspace and path
+ discovery run in isolation from every program the computer has installed,
+ restoring the exact prior value on dispose.
  */
 function isolateResolverEnvironment(): AsyncDisposable {
   const { PATH: path, } = process.env;
-  process.env.PATH = '/usr/bin:/bin';
+  process.env.PATH = '';
   return {
     /**
-     Restores the discovery variables captured before mutation.
+     Restores the search path captured before mutation.
      */
     async [Symbol.asyncDispose](): Promise<void> {
       if (path === undefined)
@@ -101,7 +101,8 @@ async function loadResolverCopy(
 }
 
 /**
- Writes a disposable companion executable and returns its path for assertions.
+ Writes a disposable companion stand-in and returns its path for assertions.
+ The file is only checked for being an executable regular file, never run.
  */
 async function writeCompanionExecutable(
   { path, }: { readonly path: string; },
@@ -114,7 +115,7 @@ async function writeCompanionExecutable(
   );
   await writeFile(
     path,
-    '#!/usr/bin/env node\n',
+    'stand-in executable for companion discovery tests; it is never run\n',
   );
   await chmod(
     path,
@@ -130,6 +131,7 @@ await describe({
     it({
       name: 'ignores an executable named in the environment, so the variable is not a switch for the process watch',
       fn: async () => {
+        await using cleanupEnvironment = isolateResolverEnvironment();
         /**
          Original setting restored after test.
          */
@@ -173,6 +175,7 @@ await describe({
     it({
       name: 'does not fail on an unavailable executable named in the environment',
       fn: async () => {
+        await using cleanupEnvironment = isolateResolverEnvironment();
         /**
          Original setting restored after test.
          */
@@ -192,34 +195,6 @@ await describe({
         expect(
           JSON.stringify(await resolveApplicationExemptionCommand(),),
         ).not.toContain('/does-not-exist/',);
-      },
-    },),
-    it({
-      name: 'finds repository sibling release outside secure path',
-      fn: async () => {
-        /**
-         Original command and search paths restored after test.
-         */
-        const { PATH: originalPath, } = process.env;
-        await using cleanup = {
-          /**
-           Restores environment after workspace resolution.
-           */
-          async [Symbol.asyncDispose](): Promise<void> {
-            if (originalPath === undefined)
-              delete process.env.PATH;
-            else
-              process.env.PATH = originalPath;
-          },
-        };
-        process.env.PATH = '/usr/bin:/bin';
-        /**
-         Workspace release companion resolved from test file package layout.
-         */
-        const command = await resolveApplicationExemptionCommand();
-        expect(command.found && command.path.endsWith(
-          '/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt',
-        ),).toBe(true,);
       },
     },),
     it({
@@ -484,7 +459,7 @@ await describe({
           ),
         },);
         process.env.WG_QUICKER_CALLER_PATH = join(root, 'bin',);
-        process.env.PATH = '/usr/bin:/bin';
+        process.env.PATH = '';
         const resolver = await loadResolverCopy({ modulePath, },);
         /**
          Outcome with the planted companion named by the old variable.

@@ -1,5 +1,11 @@
 # Charm Hyper full-document requests can hit local stream deadlines
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider-stream/src/stream-drain.ts` is now `package-paused/translation-repair/provider-stream/src/stream-drain.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/call-deadline.ts` is now `package-paused/translation-repair/provider/src/call-deadline.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 Candidate I sent two concurrent,

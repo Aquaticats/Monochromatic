@@ -35,6 +35,23 @@ function isOddNumber(value: unknown,): boolean {
   return (value % 2) === 1;
 }
 
+/**
+ Creates a rejected promise whose rejection reason is preserved exactly as given.
+
+ @param reason - Arbitrary rejection value the matcher under test must preserve.
+
+ @returns promise rejected with exactly `reason`.
+
+ @example
+ ```ts
+ await rejectionOf(undefined);
+ ```
+ */
+function rejectionOf(reason: unknown,): Promise<never> {
+  // oxlint-disable-next-line eslint/prefer-promise-reject-errors, typescript/prefer-promise-reject-errors -- The rejection reason is the value under test and may be any value; the matcher must preserve its identity.
+  return Promise.reject(reason,);
+}
+
 await describe({
   // oxlint-disable-next-line no-restricted-syntax/prefer-describe-function-ref-name -- harness self-test; the function under test IS the local binding, so `expect.name` is circular
   name: 'expect',
@@ -499,6 +516,63 @@ await describe({
           'message',
           'msg',
         );
+      },
+    },),
+
+    it({
+      name: 'rejects.toBe keeps an ordinary Error and undefined rejection reasons by identity',
+      fn: async () => {
+        /**
+         Ordinary Error rejection reason identity to preserve.
+         */
+        const error = new Error('ordinary',);
+        await expect(rejectionOf(error,),).rejects.toBe(error,);
+        await expect(rejectionOf(undefined,),).rejects.toBe(undefined,);
+      },
+    },),
+
+    it({
+      name: 'rejects.toBe keeps a rejected Promise object as the rejection reason',
+      fn: async () => {
+        /**
+         Thenable rejection reason whose adoption would replace it with its fulfillment value.
+         */
+        const reason = Promise.resolve('adopted fixture value',);
+        await expect(rejectionOf(reason,),).rejects.toBe(reason,);
+      },
+    },),
+
+    it({
+      name: 'rejects.toBe keeps a revoked proxy rejection reason',
+      fn: async () => {
+        /**
+         Revocable proxy whose identity a native rejected promise preserves.
+         */
+        const { proxy, revoke, } = Proxy.revocable({}, {},);
+        revoke();
+        await expect(rejectionOf(proxy,),).rejects.toBe(proxy,);
+      },
+    },),
+
+    it({
+      name: 'rejects.toBe keeps a thenable rejection reason without reading its then property',
+      fn: async () => {
+        /**
+         How many times Promise resolution read the rejection reason's then property.
+         */
+        let thenReads = 0;
+        /**
+         Rejection reason that records any protocol access by Promise resolution.
+         */
+        const reason = {
+          // oxlint-disable-next-line unicorn/no-thenable -- The rejection reason is deliberately a thenable so the matcher must not adopt it or read its then property.
+          get then(): undefined {
+            thenReads += 1;
+            return undefined;
+          },
+        };
+        await expect(rejectionOf(reason,),).rejects.toBe(reason,);
+        expect(thenReads,).toBe(0,);
       },
     },),
 

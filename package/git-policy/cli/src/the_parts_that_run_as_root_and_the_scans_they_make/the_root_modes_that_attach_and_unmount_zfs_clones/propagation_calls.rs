@@ -50,7 +50,8 @@ use std::path::Path;
 const NO_PATH: [libc::c_char; 1] = [0];
 
 /// The propagation flag the step sets on the checkout's own mount:
-/// `MS_SHARED`, so a mount made under the checkout reaches the namespaces that follow it,
+/// `MS_SHARED`,
+/// so a mount made under the checkout reaches the namespaces that follow it,
 /// and an unmount here reaches their copies.
 pub(crate) const THE_PROPAGATION_FLAG: u64 = libc::MS_SHARED;
 

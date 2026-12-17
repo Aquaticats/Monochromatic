@@ -66,8 +66,9 @@ export function findingLineOf({
 /**
  The message `rust/avoidable-closure` prints when `cargo dylint` could not check a package.
 
- It is the producer's own sentence, built at `package/linter/monochromatic-lint/src/closure_step_package.rs:268`: the rule's
- name, the words `could not check this package: `, and cargo's answer.
+ It is the producer's own sentence, built at
+ `package/linter/monochromatic-lint/src/closure/closure_step_package.rs:268`:
+ the rule's name, the words `could not check this package: `, and cargo's answer.
  */
 export const CLOSURE_FAILURE_MESSAGE
   = 'rust/avoidable-closure could not check this package: `cargo dylint` exited with 1. The result is incomplete, so the run cannot be trusted.';
@@ -107,7 +108,7 @@ export const WRAPPER_FILE = 'package/git-policy/cli/src/native/health/doctor.rs'
 /**
  A file of another package, which the remaining exemption never covers.
  */
-export const LINTER_FILE = 'package/linter/monochromatic-lint/src/closure_cargo.rs';
+export const LINTER_FILE = 'package/linter/monochromatic-lint/src/closure/closure_cargo.rs';
 
 /**
  The wrapper's layout debt as the linter prints it: one use no allow-list line records, and one file over the budget.

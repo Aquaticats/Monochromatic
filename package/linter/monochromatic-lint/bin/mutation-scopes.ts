@@ -159,7 +159,8 @@ export const scopes: ReadonlyMap<string, MutationScope> = new Map<string, Mutati
     }
   ],
   // The executable's own modules: orchestration, the binary entry point, Rust rule selection, and the input
-  // expansion and fix loop it drives. Its Markdown modules (`markdown_lfs_*`, dispatch and rule settings) are under
+  // expansion and fix loop it drives. The closure check's modules sit under `src/closure/`, the folder its entry
+  // file lists. Its Markdown modules (`markdown_lfs_*`, dispatch and rule settings) are under
   // the Markdown scope's glob. `main.rs` and the real streams are reached only by the `binary` test target, whose
   // test names share no substring, so this scope runs every test except the five that load Cargo workspaces;
   // those take most of the whole suite's time, which exceeded the 180 second limit (183.94 s) at 04c663cb0.
@@ -176,7 +177,7 @@ export const scopes: ReadonlyMap<string, MutationScope> = new Map<string, Mutati
         'src/file_discovery.rs',
         'src/path_inputs.rs',
         'src/fix_loop.rs',
-        'src/closure_*.rs',
+        'src/closure/*.rs',
       ].flatMap(fileArguments),
       run: [
         '--',

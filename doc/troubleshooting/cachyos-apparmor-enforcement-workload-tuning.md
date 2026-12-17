@@ -1,5 +1,19 @@
 # AppArmor 4.1.8 default enforcement breaks local snapshot, updater, browser, password-store, development, and container paths
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_ssh_terminal_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_support.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/invocation/child_environment.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/environment_variables_for_git_children.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
+`package/git-policy/cli/src/native/landing/service_land_objects_of_batch.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_objects_of_batch.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
+
 ## Confined ZFS worktree events in the guest at 2026-12-13T18:31:47+00:00
 
 Codex tested this local addition with the workstation's packaged `zed` profile in a disposable encrypted guest.
@@ -6145,3 +6159,27 @@ The audit log reached back fifteen minutes when this was read:
 the scan of mount namespaces that the event service makes for a worktree's removal is denied about 2,800 reads each time
 (the "Left alone" entry on `zed` in this document),
 and that fills the log.
+
+## Git may run the hooks of fixtures in the btrfs test folder
+
+The tests of the Git wrapper that need btrfs make their repositories in a folder of the btrfs disk,
+which the profile of Git has named since it was made for them.
+It allowed to write there but not to run a hook there.
+One test asks Git itself for a worktree with a `post-checkout` hook and was refused:
+
+```text
+fatal: cannot exec '<test folder>/process-<n>/native-binary-<n>-snapshot-hook/repo/.git/hooks/post-checkout': Permission denied
+apparmor="DENIED" operation="exec" profile="git" comm="git" requested_mask="x"
+```
+
+Added to `/etc/apparmor.d/local/git` at 2026-12-17T01:21:19-05:00:
+
+```apparmor
+owner /mnt/encrypted/temp/agent/cli-git-btrfs-fixtures/**/hooks/* mix,
+```
+
+The same rule stands for the scratch folder in the home since 2026-11-23.
+The test fails without the line and passes with it.
+The file as it was lies in `/var/lib/apparmor-profile-backups/git-2026-12-17-hooks-in-the-btrfs-test-folder`.
+Undo:
+copy it back and run `sudo apparmor_parser --replace /etc/apparmor.d/git`.

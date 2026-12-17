@@ -2191,6 +2191,23 @@ export function handRowToTag(interpolated: Config,): void {
 }
 
 /**
+ * Retains nothing, taking only labels.
+ *
+ * @param strings - Literal parts, unused.
+ *
+ * @param values - Interpolated labels, retained as text.
+ *
+ * @example
+ * ```ts
+ * keepLabel([''], '',);
+ * ```
+ */
+export function keepLabel(strings: readonly string[], ...values: readonly string[]): void {
+  void strings;
+  heldLabel = values[0] ?? '';
+}
+
+/**
  * Hands a primitive to a tag.
  *
  * The leaf control. A tag records only what its interpolated values can carry, so a label retains
@@ -2209,23 +2226,6 @@ export function handLabelToTag(interpolatedLabel: Config,): number {
   keepLabel`holds ${interpolatedLabel.row.label}`;
   return interpolatedLabel.rows
     .length;
-}
-
-/**
- * Retains nothing, taking only labels.
- *
- * @param strings - Literal parts, unused.
- *
- * @param values - Interpolated labels, retained as text.
- *
- * @example
- * ```ts
- * keepLabel([''], '',);
- * ```
- */
-export function keepLabel(strings: readonly string[], ...values: readonly string[]): void {
-  void strings;
-  heldLabel = values[0] ?? '';
 }
 
 /**
@@ -3973,6 +3973,20 @@ export function handRowThroughVoidAnnotation(
 }
 
 /**
+ * Reports a label and hands nothing back.
+ *
+ * @param reportedLabel - Label reported.
+ *
+ * @example
+ * ```ts
+ * reportVoidLabel('');
+ * ```
+ */
+export function reportVoidLabel(reportedLabel: string,): void {
+  void reportedLabel;
+}
+
+/**
  * Keeps a closure completing with a call to a named declaration returning void.
  *
  * The control that decides the whole scope of this fix. The callee is a declaration whose own body is
@@ -3993,20 +4007,6 @@ export function forwardDeclaredVoidResult(
   voidRegistry: CaptureRegistry,
 ): void {
   voidRegistry.keep((): void => reportVoidLabel(reportedGotten.row.label,),);
-}
-
-/**
- * Reports a label and hands nothing back.
- *
- * @param reportedLabel - Label reported.
- *
- * @example
- * ```ts
- * reportVoidLabel('');
- * ```
- */
-export function reportVoidLabel(reportedLabel: string,): void {
-  void reportedLabel;
 }
 
 //endregion
@@ -4058,6 +4058,25 @@ export function handRowThroughDefaultedProducer(
 }
 
 /**
+ * Keeps a closure completing with a call through a formal whose every value hands back a leaf.
+ *
+ * @param labelRegistry - Registry keeping the closure past this call.
+ *
+ * @param labelProducer - Producer defaulting to one handing back a leaf.
+ *
+ * @example
+ * ```ts
+ * forwardLabelProducer(new CaptureRegistry(),);
+ * ```
+ */
+export function forwardLabelProducer(
+  labelRegistry: CaptureRegistry,
+  labelProducer: () => string = (): string => 'leaf',
+): void {
+  labelRegistry.keep((): string => labelProducer(),);
+}
+
+/**
  * Hands a closure handing back a label to the same formal.
  *
  * The precision control, and the one that exercises the gate rather than bypassing it. A configuration
@@ -4078,25 +4097,6 @@ export function handLabelThroughDefaultedProducer(
   defaultedRegistry: CaptureRegistry,
 ): void {
   forwardLabelProducer(defaultedRegistry, (): string => labelledGotten.row.label,);
-}
-
-/**
- * Keeps a closure completing with a call through a formal whose every value hands back a leaf.
- *
- * @param labelRegistry - Registry keeping the closure past this call.
- *
- * @param labelProducer - Producer defaulting to one handing back a leaf.
- *
- * @example
- * ```ts
- * forwardLabelProducer(new CaptureRegistry(),);
- * ```
- */
-export function forwardLabelProducer(
-  labelRegistry: CaptureRegistry,
-  labelProducer: () => string = (): string => 'leaf',
-): void {
-  labelRegistry.keep((): string => labelProducer(),);
 }
 
 //endregion

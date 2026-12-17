@@ -1,5 +1,11 @@
 # Charm Hyper v1 USD model quotes require a dated hypercredit conversion
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider/src/openrouter-client.ts` is now `package-paused/translation-repair/provider/src/openrouter-client.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/run/src/corpus-run/hyper-price.ts` is now `package-paused/translation-repair/run/src/corpus-run/hyper-price.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 The newly approved `deepseek-v4.1-flash` was absent from the dated credit table.

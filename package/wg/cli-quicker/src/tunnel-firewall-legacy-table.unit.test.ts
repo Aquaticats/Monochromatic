@@ -73,7 +73,7 @@ async function callsOf({ interfaceName, }: { readonly interfaceName: string; },)
     PATH: process.env.PATH,
     WG_TEST_CALLS: process.env.WG_TEST_CALLS,
   };
-  process.env.PATH = `${bin}:${previous.PATH ?? ''}`;
+  process.env.PATH = bin;
   process.env.WG_TEST_CALLS = callsFile;
   await using restore = {
     async [Symbol.asyncDispose](): Promise<void> {

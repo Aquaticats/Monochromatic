@@ -2,6 +2,11 @@
 //!  each in its own disposable directory under the target directory.
 
 use super::*;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::{
+    ScratchPlaceNames,
+    prepare_repository_scratch as prepare_the_repository_scratch,
+    sweep_repository_scratch,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
 /// The mode a private directory ends with,
@@ -104,7 +109,7 @@ fn scratch_file(environment: &[(OsString, OsString)]) -> std::io::Result<std::fs
 
 /// The preparation of the repository scratch directory under the program's names.
 fn prepare_repository_scratch(common_dir: &Path) -> std::io::Result<PathBuf> {
-    return super::prepare_repository_scratch(common_dir, NAMES);
+    return prepare_the_repository_scratch(common_dir, NAMES);
 }
 
 /// The commit's scratch tree under the program's names.
@@ -301,12 +306,12 @@ fn a_caller_states_the_folders_and_the_sentences_name_them() {
     let root: PathBuf = fixture("scratch-names-a-caller-states");
     let common: PathBuf = root.join("repo/.git");
     std::fs::create_dir_all(&common).expect("common directory");
-    let made: PathBuf = super::prepare_repository_scratch(common.as_path(), names)
+    let made: PathBuf = prepare_the_repository_scratch(common.as_path(), names)
         .expect("the repository scratch directory");
     assert_eq!(made, common.join("its-scratch"));
     let earlier: PathBuf = common.join(names.earlier_repository_folder);
     std::fs::create_dir_all(&earlier).expect("the folder an earlier release made");
-    super::sweep_repository_scratch(common.as_path(), names);
+    sweep_repository_scratch(common.as_path(), names);
     assert!(
         earlier.exists(),
         "a folder of the caller's naming is swept and is not the folder itself: {}",
@@ -1419,11 +1424,13 @@ fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
 }
 
 /// What:
-///  A commit tree a live command made is claimed, so a sweep that its age says may go leaves it.
+///  A commit tree a live command made is claimed,
+///  so a sweep that its age says may go leaves it.
 /// Why:
 ///  A forward step of the wall clock makes a tree written moments ago look hours old,
 ///  and the claim a maker takes as it makes the tree is the one answer no clock moves
-///  (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
+///  (`tree_held_by_a_live_process.rs`,
+///  `remove_as_a_sweep`).
 #[test]
 fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
     let root: PathBuf = fixture("scratch-tree-claimed");
@@ -1479,7 +1486,8 @@ fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
 /// Why:
 ///  The instant between a tree's making and its claim is the one race a maker meets,
 ///  and the answer of a sweep that owns the tree is one the maker must leave
-///  (`tree_held_by_a_live_process.rs`, `claim_a_made_tree`).
+///  (`tree_held_by_a_live_process.rs`,
+///  `claim_a_made_tree`).
 #[test]
 fn a_maker_whose_tree_a_sweep_took_first_makes_another() {
     let root: PathBuf = fixture("scratch-tree-taken-first");

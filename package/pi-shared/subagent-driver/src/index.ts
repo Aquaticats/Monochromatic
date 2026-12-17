@@ -433,3 +433,9 @@ export * from './index-of-the-check-after-a-merge.ts';
  own for the same reason.
  */
 export * from './index-of-the-markdown-line-breaks-of-a-run.ts';
+
+/**
+ The library surface of the step that reads a finished run's branch against its pnpm lockfile. Kept in a file of its own for the same
+ reason.
+ */
+export * from './index-of-the-pnpm-lock-a-run-owes.ts';

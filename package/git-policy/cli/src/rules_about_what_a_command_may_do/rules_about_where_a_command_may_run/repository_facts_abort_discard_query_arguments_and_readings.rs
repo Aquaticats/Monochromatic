@@ -232,8 +232,8 @@ pub fn merge_result_queries(global_prefix: &[OsString]) -> [Vec<OsString>; 2] {
 ///  The argument list of the query that names the paths the merge's own result changes from `HEAD`.
 ///  `&[OsString]` borrows the caller's global options.
 /// Why:
-///  `git merge --abort` restores the checkout to `HEAD` and keeps unstaged edits on paths the merge
-///  did not change, because its reset only rewrites paths whose tree differs between the two commits;
+///  `git merge --abort` restores the checkout to `HEAD` and keeps unstaged edits on paths the merge did not change,
+///  because its reset only rewrites paths whose tree differs between the two commits;
 ///  a path whose file differs from `AUTO_MERGE` and whose trees agree is therefore no work the abort discards.
 ///
 /// In TS you'd write (pseudocode):

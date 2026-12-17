@@ -124,7 +124,8 @@ fn a_plain_branch_at_a_commit_asks_the_stranded_commit_question() {
 }
 
 /// What:
-///  The stranded-commit query excludes branches, tags and remote-tracking branches,
+///  The stranded-commit query excludes branches,
+///  tags and remote-tracking branches,
 ///  and reads a non-empty answer as the commit found outside all of them.
 /// Why:
 ///  A commit a surviving name already reaches is one a new branch would start work from,

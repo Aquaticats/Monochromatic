@@ -6,11 +6,12 @@
  * modules too: were this file unchecked, it could launder source access on
  * behalf of any test importing it, with no change to the test's own import.
  *
- * Expected diagnostics: one, for the source import below.
+ * The import below carries the verdict the test derives its expectation from.
  *
  * @module
  */
 
+// expect: test-import(require-eventual-artifact)
 import { parse, } from './parse.ts';
 
 /**

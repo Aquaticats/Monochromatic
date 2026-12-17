@@ -1,5 +1,8 @@
 # Node 26.8.2 byte-view proxies escape consumer input diagnostics
 
+Note 2026-12-16T23:25:58-05:00:
+`package/module/translation-repair/src/read-preparation-selection-evidence.ts` left the tree on 2026-09-15 in `cbedea3574`.
+
 Note 2026-11-09T16:54:06-05:00:
 these citations in this record name paths that no longer exist.
 `package/module/translation-repair/src/` was split into the `src` folders of the packages under

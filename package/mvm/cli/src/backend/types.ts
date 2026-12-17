@@ -324,6 +324,7 @@ export type Backend = {
    */
   readonly runCommit?: (args: {
     readonly name?: string;
+    readonly prefix?: string;
     readonly vcpus?: number;
     readonly memoryGiB?: number;
     readonly words: readonly string[];

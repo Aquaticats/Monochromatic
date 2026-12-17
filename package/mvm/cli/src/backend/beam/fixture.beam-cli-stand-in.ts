@@ -22,6 +22,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 
 //region State
 
@@ -98,6 +99,7 @@ type StandInWorld = {
     readonly stdout: string;
     readonly stderr: string;
   };
+  readonly execDelayMs?: number;
 };
 
 //endregion State
@@ -479,6 +481,14 @@ async function vmNew(args: readonly string[],): Promise<void> {
     process.exitCode = 1;
     return;
   }
+  if (world.machines[words.name] !== undefined) {
+    // Copied from the real Beam answer captured in the pilot run's log
+    // (the failure of a same-name create beside a standing machine).
+    process.stderr
+      .write('Error: name already exists\n',);
+    process.exitCode = 1;
+    return;
+  }
   if (world.unavailableTiers
     ?.includes(words.tier,)
     === true) {
@@ -822,6 +832,8 @@ async function vmExec({
     },);
     return;
   }
+  if (world.execDelayMs !== undefined)
+    await wait(world.execDelayMs,);
   /**
    Reply scenario for a general command.
    */

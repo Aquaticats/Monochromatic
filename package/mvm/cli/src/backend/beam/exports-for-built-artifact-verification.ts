@@ -67,7 +67,9 @@ export { beamClone, } from './clone.ts';
 export { beamCreate, } from './create.ts';
 export { beamSizes, } from './sizes.ts';
 export {
+  accountQuotaRefusalMessage,
   beamFailureText,
+  isAccountQuotaRefusal,
   isCapacityRefusal,
   isSharedSizeRefusal,
   locationRefusal,
@@ -128,3 +130,14 @@ export {
   runCommitScriptOf,
 } from './commit-checkout.ts';
 export { beamRunCommit, } from './run-commit.ts';
+export {
+  acquireRunCommitLock,
+  RunCommitMachineBusyError,
+  type RunCommitMachineLock,
+} from './run-commit-lock.ts';
+export {
+  DEFAULT_RUN_COMMIT_PREFIX,
+  normaliseRunCommitPrefix,
+  worktreeMachineNameOf,
+} from './run-commit-machine-name.ts';
+export { createMayStandSentence, } from './create.ts';

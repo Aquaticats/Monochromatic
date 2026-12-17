@@ -1,0 +1,57 @@
+/**
+ Values a hostile or careless environment could put into a path or a name,
+ each of which must come back from a shell as that one word.
+ NUL is left out because no process argument or path can hold it.
+
+ Shared by the unit test of the quoting and the integration test that asks the
+ real shells to read the quoted words back.
+ */
+export const ADVERSARIAL: readonly string[] = [
+  'plain',
+  'with space',
+  'two  spaces and a trailing space ',
+  '; touch injected',
+  'a;b',
+  'a&&b',
+  'a||b',
+  'a|b',
+  'a & b',
+  '$(touch injected)',
+  '`touch injected`',
+  [
+    '$',
+    '{HOME}',
+  ].join('',),
+  '$HOME',
+  '"double"',
+  '\'single\'',
+  'it\'s',
+  '\'\'',
+  '\\backslash\\',
+  String.raw`\'`,
+  '*',
+  '?',
+  '[a-z]',
+  '~',
+  '~root',
+  '#comment',
+  '!history',
+  '> redirect',
+  '< redirect',
+  '--option',
+  '-n',
+  '=',
+  'a=b',
+  '',
+  'tab\there',
+  'line one\nline two',
+  '\ntrailing newline\n',
+  'carriage\rreturn',
+  'escape\u001B[31mred',
+  'bell\u0007',
+  'delete\u007F',
+  'c1\u0085next-line',
+  'bidi\u202Eoverride',
+  'café 日本語',
+  'x'.repeat(4_096,),
+];

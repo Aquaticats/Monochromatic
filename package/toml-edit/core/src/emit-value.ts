@@ -16,6 +16,7 @@ import type { AST, } from 'toml-eslint-parser';
 import { emitStringValue, } from './emit-value-string.ts';
 import { TomlImmutableNodeError, } from './errors.ts';
 import { encodeKey, } from './keys.ts';
+import { assertValueDepth, } from './nesting-depth.ts';
 import type { CanonicalOptions, } from './types.ts';
 
 /**
@@ -44,6 +45,7 @@ export function emitContentNode(
     return emitValueLeaf({ node, },);
   if (node.type
     === 'TOMLArray') {
+    assertValueDepth({ depth, },);
     /**
      Per-element text so the assembler can join into inline or multi-line form.
      */
@@ -61,6 +63,7 @@ export function emitContentNode(
       depth,
     },);
   }
+  assertValueDepth({ depth, },);
   return emitInlineTable({
     node,
     options,

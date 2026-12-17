@@ -1,5 +1,11 @@
 # Starship 1.26.0: cli-git `for-each-ref` startup exceeds prompt command timeout
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/bin.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+the files under `package/git-policy/cli/src/native` are now under `package/git-policy/cli/src`,
+moved 2026-12-08 in `0438c730a8`.
+`package/git-policy/cli/src/resolve-git.ts` left the tree on 2026-08-28 in `2aef2d409a`.
+
 Note 2026-11-09T16:47:44-05:00:
 `package/git-policy/cli/src/read-only-forwarding.unit.test.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
