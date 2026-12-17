@@ -286,6 +286,9 @@ const BAN_DISABLE_RULES = [
 /** Diagnostic `code` emitted by the ban rule guarding `no-restricted-syntax/no-switch`. */
 const NO_SWITCH_BAN_CODE = 'no-restricted-syntax(no-disable-no-switch)';
 
+/** Diagnostic `code` emitted by the array-callback-reference rule. */
+const NO_ARRAY_CALLBACK_REFERENCE_CODE = 'no-restricted-syntax(no-array-callback-reference)';
+
 /** Diagnostic `code` emitted by the ban rule guarding `no-useless-return`, whose rule id carries no plugin prefix. */
 const NO_USELESS_RETURN_BAN_CODE = 'no-restricted-syntax(no-disable-no-useless-return)';
 
@@ -317,6 +320,35 @@ function banRuleLines(
     .map(function firstLabelLine(diagnostic,): number {
       return diagnostic.labels?.[0]?.span.line ?? 0;
     },);
+}
+
+/**
+ Reads the one-based lines of a fixture that carry a marker comment, so an
+ expectation follows the fixture when it moves.
+ 
+ @param params - fixture path relative to the fixture `src/` root and marker text
+ 
+ @returns one-based lines holding the marker
+ 
+ @example
+ ```ts
+ markedFixtureLines({ fixturePath: 'invalid/no-array-callback-reference.ts', marker: 'expect: no-array-callback-reference' });
+ ```
+ */
+function markedFixtureLines({
+  fixturePath,
+  marker,
+}: {
+  readonly fixturePath: string;
+  readonly marker: string;
+},): readonly number[] {
+  const lines: number[] = [];
+  readFileSync(resolve(FIXTURES, fixturePath,), 'utf8',)
+    .split('\n',)
+    .forEach(function collectMarkedLine(line, index,): void {
+      if (line.includes(marker,)) lines.push(index + 1,);
+    },);
+  return lines;
 }
 
 /**
@@ -1040,15 +1072,53 @@ await describe({
       name: 'no-array-callback-reference forms',
       children: [
         it({
-          name: 'reports direct references and unknown wrapper call expressions',
+          name: 'reports no-restricted-syntax(no-array-callback-reference) on each marked line of invalid/no-array-callback-reference.ts',
           fn: async () => {
             const diagnostics = await lint('invalid/no-array-callback-reference.ts',);
-            const arrayCallbackReference = diagnostics.filter(
-              function isArrayCallbackReference(diagnostic,): boolean {
-                return diagnostic.code === 'no-restricted-syntax(no-array-callback-reference)';
-              },
+            expect(banRuleLines({
+              diagnostics,
+              code: NO_ARRAY_CALLBACK_REFERENCE_CODE,
+            },),).toEqual(markedFixtureLines({
+              fixturePath: 'invalid/no-array-callback-reference.ts',
+              marker: 'expect: no-array-callback-reference',
+            },),);
+          },
+        },),
+        it({
+          name: 'reports no-restricted-syntax(no-array-callback-reference) on each marked branch line in invalid/no-array-callback-reference-branches.ts',
+          fn: async () => {
+            const diagnostics = await lint('invalid/no-array-callback-reference-branches.ts',);
+            expect(banRuleLines({
+              diagnostics,
+              code: NO_ARRAY_CALLBACK_REFERENCE_CODE,
+            },),).toEqual(markedFixtureLines({
+              fixturePath: 'invalid/no-array-callback-reference-branches.ts',
+              marker: 'expect: no-array-callback-reference',
+            },),);
+          },
+        },),
+        it({
+          name: 'reports no no-restricted-syntax(no-array-callback-reference) violation for ignored receivers in valid/no-array-callback-reference-ignored-receivers.ts',
+          fn: async () => {
+            const diagnostics = await lint(
+              'valid/no-array-callback-reference-ignored-receivers.ts',
             );
-            expect(arrayCallbackReference.length,).toBe(3,);
+            expect(banRuleLines({
+              diagnostics,
+              code: NO_ARRAY_CALLBACK_REFERENCE_CODE,
+            },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves computed-member callees alone in valid/no-array-callback-reference-computed-callee.ts',
+          fn: async () => {
+            const diagnostics = await lint(
+              'valid/no-array-callback-reference-computed-callee.ts',
+            );
+            expect(banRuleLines({
+              diagnostics,
+              code: NO_ARRAY_CALLBACK_REFERENCE_CODE,
+            },),).toEqual([],);
           },
         },),
         it({

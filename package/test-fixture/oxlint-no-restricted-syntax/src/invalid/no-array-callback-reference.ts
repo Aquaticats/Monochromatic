@@ -1,5 +1,5 @@
 // Fixture: direct array callback references should be banned.
-// Expected violation: no-restricted-syntax(no-array-callback-reference)
+// Each line carrying the expect marker must report no-restricted-syntax(no-array-callback-reference).
 
 function isBig(value: number,): boolean {
   return value > 1;
@@ -19,9 +19,9 @@ const probe = {
   hasIndexFootgun,
 };
 
-const direct = [1, 2, 3,].findIndex(hasIndexFootgun,);
-const member = [1, 2, 3,].filter(probe.hasIndexFootgun,);
-const unknownCallWrapper = [1, 2, 3,].some(makePredicate(isBig,),);
+const direct = [1, 2, 3,].findIndex(hasIndexFootgun,); // expect: no-array-callback-reference
+const member = [1, 2, 3,].filter(probe.hasIndexFootgun,); // expect: no-array-callback-reference
+const unknownCallWrapper = [1, 2, 3,].some(makePredicate(isBig,),); // expect: no-array-callback-reference
 
 void direct;
 void member;
