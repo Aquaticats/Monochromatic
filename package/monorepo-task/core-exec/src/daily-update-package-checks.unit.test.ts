@@ -83,7 +83,7 @@ function onlyFirst<Value,>(values: readonly Value[],): Value {
 /**
  The listing `mise tasks ls --all --json` makes for these task names, with no command text.
 
- A task with no command text names neither the Rust toolchain nor `tsc`, so its check takes its kind from the task's
+ A task with no command text names neither the Rust toolchain nor a TypeScript compiler, so its check takes its kind from the task's
  name; a control that wants the command to decide the kind gives one.
 
  @param taskNames - full task names
@@ -327,11 +327,11 @@ await describe({
                   command: 'cargo check --all-targets --locked --offline\ncargo clippy --all-targets --locked --offline -- -D warnings',
                 },
                 // package/git-policy/cli/mise.toml extends the repository's `lint:types` task template (mise.toml,
-                // `[task_templates."lint:types"]`), which mise resolves to this tsc run for a directory that also
+                // `[task_templates."lint:types"]`), which mise resolves to this tsrs run for a directory that also
                 // holds a Cargo.toml.
                 {
                   name: '//package/git-policy/cli:lint:types',
-                  command: "node --input-type=module-typescript -e\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])",
+                  command: "node --input-type=module-typescript -e\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",
                 },
                 // package/browserslist/core-rust/mise.toml, `lint:types`: a directory with the same three files as
                 // package/git-policy/cli, whose check is Rust.
@@ -371,7 +371,7 @@ await describe({
                 },
                 {
                   name: '//package/zfs/request-to-openzfs-kernel-device:lint:types:tooling',
-                  command: 'tsc --noEmit --project tsconfig.json',
+                  command: 'tsrs --noEmit --project tsconfig.json',
                 },
                 // A check that names a task of another package is read through that task too.
                 {
@@ -391,7 +391,7 @@ await describe({
           },
         },),
         it({
-          name: 'takes the kind from the task name when the command names neither the Rust toolchain nor tsc',
+          name: 'takes the kind from the task name when the command names neither the Rust toolchain nor tsrs',
           fn: async () => {
             const checks = checksFromTasks({ tasks: listingOf(['//package/t/p:lint:clippy', '//package/t/p:lint:types',],), },);
             expect(checks.map((check,) => [check.task, check.kind, check.timeoutMs,],),).toEqual([
@@ -1119,7 +1119,7 @@ await describe({
           },
         },),
         it({
-          name: 'gives a Rust compile named lint:types the Rust bound and the tsc run beside a Cargo.toml the TypeScript one',
+          name: 'gives a Rust compile named lint:types the Rust bound and the tsrs run beside a Cargo.toml the TypeScript one',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
@@ -1130,7 +1130,7 @@ await describe({
               commands: {
                 '//package/git-policy/cli.fuzz:lint:types': 'cargo check --all-targets --locked --offline',
                 '//package/git-policy/cli:lint:types':
-                  "runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])",
+                  "runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",
               },
               edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);

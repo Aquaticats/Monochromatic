@@ -209,12 +209,12 @@ jobs:
       check-toolchain-lock-drift-carry: ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
       check-toolchain-lock-drift-fail: ${{ steps.plan.outputs.check-toolchain-lock-drift-fail }}
       check-toolchain-lock-drift-reason: ${{ steps.plan.outputs.check-toolchain-lock-drift-reason }}
-      check-tsc-filter-runs: ${{ steps.plan.outputs.check-tsc-filter-runs }}
-      check-tsc-filter-since: ${{ steps.plan.outputs.check-tsc-filter-since }}
-      check-tsc-filter-record: ${{ steps.plan.outputs.check-tsc-filter-record }}
-      check-tsc-filter-carry: ${{ steps.plan.outputs.check-tsc-filter-carry }}
-      check-tsc-filter-fail: ${{ steps.plan.outputs.check-tsc-filter-fail }}
-      check-tsc-filter-reason: ${{ steps.plan.outputs.check-tsc-filter-reason }}
+      check-tsrs-filter-runs: ${{ steps.plan.outputs.check-tsrs-filter-runs }}
+      check-tsrs-filter-since: ${{ steps.plan.outputs.check-tsrs-filter-since }}
+      check-tsrs-filter-record: ${{ steps.plan.outputs.check-tsrs-filter-record }}
+      check-tsrs-filter-carry: ${{ steps.plan.outputs.check-tsrs-filter-carry }}
+      check-tsrs-filter-fail: ${{ steps.plan.outputs.check-tsrs-filter-fail }}
+      check-tsrs-filter-reason: ${{ steps.plan.outputs.check-tsrs-filter-reason }}
       check-unit-container-limit-core-runs: ${{ steps.plan.outputs.check-unit-container-limit-core-runs }}
       check-unit-container-limit-core-since: ${{ steps.plan.outputs.check-unit-container-limit-core-since }}
       check-unit-container-limit-core-record: ${{ steps.plan.outputs.check-unit-container-limit-core-record }}
@@ -372,9 +372,9 @@ jobs:
       - name: record toolchain-lock-drift ci-push-checks-plan-lock-v1 ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-carry != '' }}
         run: echo toolchain-lock-drift carried forward its last pass at this commit
-      - name: record tsc-filter ci-push-checks-tsc-filter-v1 ${{ steps.plan.outputs.check-tsc-filter-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-tsc-filter-carry != '' }}
-        run: echo tsc-filter carried forward its last pass at this commit
+      - name: record tsrs-filter ci-push-checks-tsrs-filter-v1 ${{ steps.plan.outputs.check-tsrs-filter-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-tsrs-filter-carry != '' }}
+        run: echo tsrs-filter carried forward its last pass at this commit
       - name: record unit-container-limit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-carry != '' }}
         run: echo unit-container-limit-core carried forward its last pass at this commit
@@ -562,7 +562,7 @@ jobs:
     needs: quick
 # It starts only for what the plan selected, and never for a failed quick check: the quick job hands every result to the
 # last job instead of failing on one.
-    if: ${{ !cancelled() && (needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsc-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
 # One of these runs at a time and one waiting, so a push queues behind the push before it instead of billing two
@@ -582,7 +582,7 @@ jobs:
       logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
-      tsc-filter-outcome: ${{ steps.tsc-filter.outcome }}
+      tsrs-filter-outcome: ${{ steps.tsrs-filter.outcome }}
       unit-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.unit-forbidden-strings-cli-outcome }}
       unit-git-policy-cli-outcome: ${{ steps.tasks.outputs.unit-git-policy-cli-outcome }}
       unit-logger-core-outcome: ${{ steps.tasks.outputs.unit-logger-core-outcome }}
@@ -783,14 +783,14 @@ jobs:
       - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-record == 'on-success' && needs.quick.outputs.check-bash-poke-tui-runs == 'true' && steps.bash-poke-tui.outcome == 'success' }}
         run: echo bash-poke-tui passed at this commit
-      - name: Run the real-tsc CLI integration tests of the tsc wrapper
-        id: tsc-filter
-        if: ${{ !cancelled() && needs.quick.outputs.check-tsc-filter-runs == 'true' }}
+      - name: Run the real-tsrs CLI integration tests of the tsrs wrapper
+        id: tsrs-filter
+        if: ${{ !cancelled() && needs.quick.outputs.check-tsrs-filter-runs == 'true' }}
         continue-on-error: true
-        run: task-run //package/monorepo-task/core-exec:test:tsc-filter
-      - name: record tsc-filter ci-push-checks-tsc-filter-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-tsc-filter-record == 'on-success' && needs.quick.outputs.check-tsc-filter-runs == 'true' && steps.tsc-filter.outcome == 'success' }}
-        run: echo tsc-filter passed at this commit
+        run: task-run //package/monorepo-task/core-exec:test:tsrs-filter
+      - name: record tsrs-filter ci-push-checks-tsrs-filter-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-tsrs-filter-record == 'on-success' && needs.quick.outputs.check-tsrs-filter-runs == 'true' && steps.tsrs-filter.outcome == 'success' }}
+        run: echo tsrs-filter passed at this commit
   host-evidence-linux:
     name: Linux host evidence checks
     needs: quick

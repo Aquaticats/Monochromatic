@@ -707,7 +707,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
-runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])
+runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])
 {{vars.forwarded_arguments_marker}}
 """
 
@@ -723,7 +723,7 @@ run = ["mise run build", "mise run lint:types"]
 
 [task_templates."watch:lint:types"]
 description = "Type check in watch mode"
-run = "tsc --watch"
+run = "tsrs --watch"
 
 [task_templates.prepare]
 shell = "node --input-type=module-typescript -e"
@@ -1404,7 +1404,7 @@ run = [
 ]
 [tasks."lint".env]
 OXLINT_THREADS = "1"
-TSC_SINGLE_THREADED = "1"
+TSRS_SINGLE_THREADED = "1"
 
 # Standalone repository-wide semantic Oxlint sweep for rule migrations and diagnostics baselines.
 [tasks."lint:oxlint"]

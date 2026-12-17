@@ -4,7 +4,7 @@ CLI utilities for mise task orchestration:
 a command executor with `allowFailure` support,
 a file append helper,
 a make-style dependency checker,
-a `tsc` wrapper that filters `node_modules` diagnostics,
+a `tsrs` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
 a `pnpm` wrapper that filters known-benign workspace cycle warnings,
 the pull-or-build step for the Playwright container image,
@@ -317,9 +317,9 @@ task-depends -a -s "src/**" -o "dist/**" -- mise run build
 task-depends --query-timeout-seconds 120 --command-timeout-seconds 7200 -s "src/**" -o "sh:slow-probe" -- mise run build
 ```
 
-### task-tsc
+### task-tsrs
 
-Wrapper for `tsc` that cleans stale incremental caches and
+Wrapper for `tsrs` that cleans stale incremental caches and
 filters out diagnostics originating from `node_modules/` paths.
 
 **Incremental cache cleanup.
@@ -331,11 +331,11 @@ This is intentional;
 all source files must be matched by `include`,
 and `declaration` defaults to true).
 However,
-tsc's `--build` mode has a cache invalidation bug
+The TypeScript 7 `--build` mode has a cache invalidation bug
 ([#2666](https://github.com/microsoft/typescript-go/issues/2666))
 where stale `.tsbuildinfo` files cause false negatives after dependency updates.
 To work around this,
-`task-tsc` deletes all `dist/**/*.tsbuildinfo` files
+`task-tsrs` deletes all `dist/**/*.tsbuildinfo` files
 before each invocation,
 forcing a clean check every time.
 
@@ -343,7 +343,7 @@ forcing a clean check every time.
 ** JSR packages ship `.ts` source files instead of `.d.ts` declarations.
 TypeScript's resolver prefers `.ts` siblings over `.js` exports,
 and `skipLibCheck` only covers `.d.ts` files.
-This causes `tsc --build` to type-check JSR package source under the consumer's tsconfig,
+This causes `tsrs --build` to type-check JSR package source under the consumer's tsconfig,
 producing false positives
 (e.g. `noUncheckedIndexedAccess` violations in `@jsr/zod__zod`).
 The wrapper drops diagnostic lines whose file path contains `/node_modules/`
@@ -355,30 +355,32 @@ silent nonzero exit,
 or unfamiliar remaining output preserves the failing process status.
 Suppression requires that the existing filter actually removed known diagnostics;
 only blank stdout lines and emitted-file `TSFILE: ` metadata may remain.
-`test:tsc-failure` verifies the built wrapper through disposable compiler processes,
-including a simulated Go panic that creates no actual thread pressure.
-`test:tsc-filter` runs the real-`tsc` CLI integration tests,
+A Rust panic from `tsrs` writes `thread 'tsrs' ... panicked at ...` to standard error and exits 5;
+the wrapper keeps that status (see `doc/troubleshooting/tsrs-rust-panic-exits-as-not-implemented.md`).
+`test:tsrs-failure` verifies the built wrapper through disposable compiler processes,
+including a simulated Rust panic that creates no actual thread pressure.
+`test:tsrs-filter` runs the real-`tsrs` CLI integration tests,
 excluded from `test:unit` by `.expensive.` because they spawn real compiler processes
 and can be flaky under parallel load.
-The push check `tsc-filter` runs it when a push changes what the package reads:
+The push check `tsrs-filter` runs it when a push changes what the package reads:
 
 ```sh
-mise run //package/monorepo-task/core-exec:test:tsc-filter
+mise run //package/monorepo-task/core-exec:test:tsrs-filter
 ```
 
 ```sh
-# Default: runs tsc --build with filtering
-task-tsc --build
+# Default: runs tsrs --build with filtering
+task-tsrs --build
 
-# Forward any tsc arguments
-task-tsc --build --noEmit
-task-tsc --noEmit -p tsconfig.json
+# Forward any tsrs arguments
+task-tsrs --build --noEmit
+task-tsrs --noEmit -p tsconfig.json
 
 # Without arguments, defaults to --build
-task-tsc
+task-tsrs
 ```
 
-**`TSC_SINGLE_THREADED` requests TypeScript single-threaded mode.
+**`TSRS_SINGLE_THREADED` requests TypeScript single-threaded mode.
 **
 When set to a truthy value,
 the wrapper injects `--singleThreaded` unless the caller already passed it.
@@ -627,7 +629,7 @@ the update tells the owner what the update broke:
   a command that names the Rust toolchain anywhere,
   including in a task it runs through `mise run`,
   is a Rust check with the thirty-minute bound,
-  and a command that names only `tsc` is a TypeScript check with the ten-minute one.
+  and a command that names only `tsc` or `tsrs` is a TypeScript check with the ten-minute one.
   A package with neither task is not checked.
   The journal names the split:
   `checking 266 package checks before the update: 47 rust and 219 typescript`.
@@ -1100,10 +1102,10 @@ Strategies:
 `median`,
 or `sh:command`.
 
-### task-tsc
+### task-tsrs
 
 No flags of its own.
-All arguments are forwarded directly to `tsc`.
+All arguments are forwarded directly to `tsrs`.
 Defaults to `--build` when no arguments are provided.
 
 ### task-playwright-image
@@ -1225,7 +1227,7 @@ no reviewer from another vendor has read it.
   and the last job's comparison all read that one name.
   Then the frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
-  The `tsc-filter` check runs the real-`tsc` integration suite as its own step,
+  The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.
@@ -2269,8 +2271,8 @@ and the id in the step's name is what tells their records apart:
   `git-policy-cli-fuzz`.
 - `ci-push-checks-bash-poke-tui-v1`:
   `bash-poke-tui`.
-- `ci-push-checks-tsc-filter-v1`:
-  `tsc-filter`.
+- `ci-push-checks-tsrs-filter-v1`:
+  `tsrs-filter`.
 - `ci-push-checks-semantic-bridge-v2`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:

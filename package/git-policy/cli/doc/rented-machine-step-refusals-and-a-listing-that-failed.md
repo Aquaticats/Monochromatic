@@ -373,7 +373,7 @@ Rest on:
 
 - `mise run //package/git-policy/cli:lint:types` — green,
   no `error TS` line;
-  `package/monorepo-task/core-exec`'s `tsc-filter --build` reports no file count (the type checker gives none without `--extendedDiagnostics`).
+  `package/monorepo-task/core-exec`'s `tsc-filter --build` (now `tsrs-filter --build` since 2026-12-17) reports no file count (the type checker gives none without `--extendedDiagnostics`).
 - `mise run //package/git-policy/cli:lint:oxlint` — `Found 0 warnings and 0 errors.` over 402 files.
 - `mise run //package/git-policy/cli:test:unit -- package/git-policy/cli/bin/mvm-guest-step-command.unit.test.ts package/git-policy/cli/bin/native-rented-machine.unit.test.ts` — the suites named in section 5 pass;
   the run's failing arm is the kept red log of that section.

@@ -1488,16 +1488,16 @@ await describe({
           },
         },),
         it({
-          name: 'starts the real-tsc integration suite when a push changes what it reads',
+          name: 'starts the real-tsrs integration suite when a push changes what it reads',
           fn: async () => {
-            const check = checkOfCatalogue('tsc-filter',);
-            expect(check.task,).toBe('//package/monorepo-task/core-exec:test:tsc-filter',);
+            const check = checkOfCatalogue('tsrs-filter',);
+            expect(check.task,).toBe('//package/monorepo-task/core-exec:test:tsrs-filter',);
             expect(check.reads,).toStrictEqual(['package/monorepo-task/core-exec/',],);
             expect(check.job,).toBe('heavy-linux',);
             expect(check.wholeTree,).toBe(false,);
             expect(check.alwaysRun,).toBe(false,);
             for (const path of [
-              'package/monorepo-task/core-exec/src/tsc-filter.expensive.unit.test.ts',
+              'package/monorepo-task/core-exec/src/tsrs-filter.expensive.unit.test.ts',
               'package/monorepo-task/core-exec/mise.toml',
               'tsconfig.json',
             ]) {

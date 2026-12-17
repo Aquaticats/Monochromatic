@@ -544,18 +544,18 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     task: '//package/pi-plugin/bash-poke:test:tui',
   },
   {
-    id: 'tsc-filter',
-    title: 'run the real-tsc CLI integration tests of the tsc wrapper',
+    id: 'tsrs-filter',
+    title: 'run the real-tsrs CLI integration tests of the tsrs wrapper',
     tier: 'heavy',
     platform: 'linux',
     job: 'heavy-linux',
-    marker: `${MARKER_MASTHEAD}-tsc-filter-v1`,
+    marker: `${MARKER_MASTHEAD}-tsrs-filter-v1`,
     reads: [
       'package/monorepo-task/core-exec/',
     ],
     wholeTree: false,
     alwaysRun: false,
-    task: '//package/monorepo-task/core-exec:test:tsc-filter',
+    task: '//package/monorepo-task/core-exec:test:tsrs-filter',
   },
 ];
 
