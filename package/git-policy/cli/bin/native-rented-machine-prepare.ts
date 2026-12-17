@@ -18,9 +18,10 @@ The packages that are here are the ones the crate's build and its controls use: 
  code `aws-lc-sys` compiles and for the linker, Git and its manual page that the hook-event guard reads
  (`/usr/share/man/man5/githooks.5.gz`, which Ubuntu ships in `git-man` rather than in `git`), Git LFS so the upload
  controls run instead of reporting a build without it, `strace` for the controls that trace a command, `lsof` for the
- control that lists the holders of a file, `man-db` for the `man --where` the same guard runs, the four shells and
- `dash` the quoting control pastes a printed word into, and the SSH programs, because four controls ask a real SSH
- question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases below.
+ control that lists the holders of a file, `man-db` for the `man --where` the same guard runs and for `man` itself, the
+ four shells and `dash` the quoting control pastes a printed word into, and the SSH programs, because four controls ask
+ a real SSH question of a throwaway `sshd`. The development packages beside them build the Git and OpenSSH releases
+ below.
 
  A **shell** is installed for the control that asks every kind of printed word of a real shell
  (`src/worktree/shell_quote_tests.rs`, `every_shell_reads_every_kind_of_word_to_the_same_bytes`): `bash`,
@@ -32,17 +33,27 @@ The packages that are here are the ones the crate's build and its controls use: 
  the substitution has been in fish since 3.4.0 (`fish-shell/CHANGELOG.rst`, `fish 3.4.0`). A machine whose `apt` has
  none of them still runs the control, which names each shell it skipped.
 
- Three programs and one release do not come from the image's packages, because its own are older than what the
- controls compare against: a **current Git**, a **current git-lfs**, a **pnpm** the repair control starts, and an
- **OpenSSH** whose `sshd` reads the keyword the terminal controls write. Each is checked against a digest before it is
- used, and each is installed only when the machine does not already have it.
+ The programs and releases below do not come from the image's packages, because its own are older than what the
+ controls compare against or are absent: a **current Git**, a **current git-lfs**, a **pnpm** the repair control
+ starts, a **mise** the merge's built-file task starts, and an **OpenSSH** whose `sshd` reads the keyword the terminal
+ controls write. Each is checked against a digest before it is used, and each is installed only when the machine does
+ not already have it.
 
  A **current Git** is built from its own release tarball, installed under `/opt/git`, and given to `/usr/bin/git` as
  one file, because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init
  --ref-format=reftable` arrived in 2.45, and `git add` with `:(attr:...)` pathspec magic later again. The crate's
  fixtures start that absolute path (`src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`, `REAL_GIT`), so a search path is not enough;
  the container gate runs the tests against pacman's current Git for the same reason, and a machine that kept the
- distribution's Git would fail controls that have nothing to do with the work a round brought.
+ distribution's Git would fail controls that have nothing to do with the work a round brought. The release tarball
+ carries no manual pages of its own, so the release's own `git-manpages-<release>.tar.xz` from the same kernel.org
+ directory, checked against the digest `www.kernel.org` publishes in its signed `sha256sums.asc`, is unpacked into
+ `/usr/local/share/man`, which man-db searches before `/usr/share/man`. Ubuntu's minimised image diverts `/usr/bin/man`
+ to a script that prints a notice instead of a page; the preparation removes that local diversion so man-db's own `man`
+ shows the pages, which both `man --where githooks` and `git merge --help` read.
+
+ A **mise** is installed from the Linux release archive `chromapm.lock.json` names, into the machine's own prefix and
+ linked where the action's search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it, because a merge
+ that rebuilds conflicted built files starts `mise run <task>` and a package task without a `task.ts` is handed to it.
 
  Node is still left out: pnpm's own release tarball carries the runtime it needs, and no other control of either target
  starts Node or the package manager's own runner.
@@ -136,6 +147,30 @@ export const RENTED_GIT_TARBALL_URL: string =
 export const RENTED_GIT_TARBALL_SHA256 = 'f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f';
 
 /**
+ The address the manual pages of that release are downloaded from.
+
+ `www.kernel.org` publishes them beside the release tarball, in the same signed `sha256sums.asc`.
+ */
+export const RENTED_GIT_MANPAGES_TARBALL_URL: string =
+  `https://www.kernel.org/pub/software/scm/git/git-manpages-${RENTED_GIT_RELEASE}.tar.xz`;
+
+/**
+ sha256 of that manual-pages tarball, as `www.kernel.org` publishes it in its signed `sha256sums.asc`.
+
+ Measured on 2026-12-17: the file that address answered hashed to this digest, and the digest is the line
+ `sha256sums.asc` holds for `git-manpages-2.56.1.tar.xz`.
+ */
+export const RENTED_GIT_MANPAGES_TARBALL_SHA256 = '6ea093f15745a9ac85fe1b1d4fe488413d54e68d0fcb10bab62f047f362cf6de';
+
+/**
+ Where those manual pages are unpacked, which man-db searches before `/usr/share/man`.
+
+ The directory is the machine's own local manual tree, so every later `man` finds the built release's pages without
+ any `MANPATH` being passed to the process.
+ */
+export const RENTED_GIT_MANPAGES_DIRECTORY = '/usr/local/share/man';
+
+/**
  The release of the rustup install program the guest recipe downloads and checks, and where it comes from.
 
  The guest pins live in
@@ -213,11 +248,12 @@ export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
 export const RENTED_NODE_PREFIX: string = `${RENTED_MACHINE_ROOT}/node`;
 
 /**
- Where the `mise` release a gate's checks are started by is unpacked, which `/usr/local/bin/mise` links.
+ Where the `mise` release a rented machine installs is unpacked, which `/usr/local/bin/mise` and `/usr/bin/mise` link.
 
- The checks are three tasks of the workspace (`native:ts-checks` runs `mise run` for each), so the machine carries the
- task runner rather than a copy of what each task's line says. The release is pinned by the digest of its own tarball,
- measured from the release GitHub publishes for it.
+ The checks are three tasks of the workspace (`native:ts-checks` runs `mise run` for each), and a merge's built-file
+ task and a package task without a `task.ts` are started by `mise run` too, so the machine carries the task runner
+ rather than a copy of what each task's line says. The release is the one `chromapm.lock.json` names and is checked
+ against the digest of its own tarball.
  */
 export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
 /**
@@ -230,28 +266,6 @@ export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
  holds `/usr/local/bin`.
  */
 export const RENTED_LINTER_PREFIX: string = `${RENTED_MACHINE_ROOT}/monochromatic-lint`;
-
-/**
- The `mise` release a rented machine installs.
-
- It is the release this workstation ran on 2026-12-01 (`mise --version` answered `2026.11.14 linux-x64`), so a gate's
- tasks are read by the same runner here and there.
- */
-export const RENTED_MISE_RELEASE = '2026.11.14';
-
-/**
- The address that release's Linux tarball is downloaded from.
- */
-export const RENTED_MISE_TARBALL_URL: string =
-  `https://github.com/jdx/mise/releases/download/v${RENTED_MISE_RELEASE}/mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`;
-
-/**
- sha256 of that tarball, as the release's own asset listing publishes it.
-
- Read on 2026-12-01 with `gh api /repos/jdx/mise/releases/tags/v2026.11.14 --jq '.assets[] | "\(.name) \(.size) \(.digest)"'`,
- whose row for this file held this digest and a size of 61,412,167 bytes.
- */
-export const RENTED_MISE_TARBALL_SHA256 = '42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831';
 
 /**
  Where the container engine a gate's own image builds and runs are started by is unpacked, which `/usr/local/bin` links.
@@ -377,7 +391,10 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
   /**
    The pinned pnpm release, which three lines of the script name by its release, its archive and that archive's digest.
    */
-  const { pnpm, } = pins;
+  const {
+    pnpm,
+    mise,
+  } = pins;
   /**
    The packages, as one `for` list, so the same words ask the question and make the install.
    */
@@ -483,6 +500,22 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `export PATH=${RENTED_GIT_PREFIX}/bin:$PATH`,
     'git --version',
     '/usr/bin/git --version',
+    // Ubuntu's minimised image diverts `/usr/bin/man` to a script that prints a notice instead of a page, and the
+    // distribution's own `git-man` pages are excluded from that image too. Removing the local diversion restores
+    // man-db's own program, and the built Git release's own manual pages are unpacked into a directory man-db searches
+    // before `/usr/share/man`: both `man --where githooks` and `git merge --help` read them.
+    'if test -f /usr/bin/man.REAL; then',
+    '  dpkg-divert --quiet --remove --rename /usr/bin/man || mv --force /usr/bin/man.REAL /usr/bin/man',
+    'fi',
+    `if test ! -f ${RENTED_GIT_MANPAGES_DIRECTORY}/man1/git-merge.1; then`,
+    `  echo "RENTED-MACHINE: installing Git ${RENTED_GIT_RELEASE} manual pages"`,
+    `  mkdir --parents ${RENTED_GIT_MANPAGES_DIRECTORY}`,
+    `  curl --fail --location --retry 2 --max-time 300 --output /root/git-manpages.tar.xz ${RENTED_GIT_MANPAGES_TARBALL_URL}`,
+    `  printf '%s  %s\\n' ${RENTED_GIT_MANPAGES_TARBALL_SHA256} /root/git-manpages.tar.xz | sha256sum --check --strict -`,
+    `  tar --extract --xz --file /root/git-manpages.tar.xz --directory ${RENTED_GIT_MANPAGES_DIRECTORY}`,
+    '  rm --force /root/git-manpages.tar.xz',
+    'fi',
+    'mandb --quiet',
     // The crate's `lfs_shim_text` holds the hook bytes `git-lfs` 3.8 writes, and two upload controls compare a server
     // error's own words, so the machine carries that release rather than Ubuntu's 3.4.1, which writes the older
     // `echo` hook and words a 503 differently. Measured on 2026-11-30: three controls failed with the distribution's.
@@ -516,6 +549,20 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `chmod 0755 ${RENTED_PNPM_PREFIX}/pnpm`,
     `ln --force --symbolic ${RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
     'pnpm --version',
+    // A merge that rebuilds conflicted built files starts `mise run <task>`, and a package task without a `task.ts`
+    // is handed to `mise` too. The release is the one `chromapm.lock.json` names, checked against its digest, and
+    // linked where both the action's search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it.
+    `if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,
+    `  echo "RENTED-MACHINE: installing mise ${mise.release}"`,
+    `  mkdir --parents ${RENTED_MISE_PREFIX}`,
+    `  curl --fail --location --retry 2 --max-time 600 --output /root/mise.tar.gz ${mise.tarballUrl}`,
+    `  printf '%s  %s\\n' ${mise.tarballSha256} /root/mise.tar.gz | sha256sum --check --strict -`,
+    `  tar --extract --gzip --file /root/mise.tar.gz --directory ${RENTED_MISE_PREFIX} --strip-components=1`,
+    '  rm --force /root/mise.tar.gz',
+    'fi',
+    `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,
+    `ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,
+    'mise --version',
     // The four terminal controls write `PerSourcePenalties` into a throwaway `sshd`'s configuration, which this image's
     // own 9.6p1 refuses as a bad option, so their server never listened here. The release is built into a prefix of its
     // own, and the action names that prefix, so those controls start this `sshd` and the machine's own is never touched.

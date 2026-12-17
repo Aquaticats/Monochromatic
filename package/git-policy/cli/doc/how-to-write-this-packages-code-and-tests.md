@@ -2301,6 +2301,9 @@ which it reads out of that file rather than typing them into the script:
 - `git` and `git-man`,
   because the hook-event guard reads `/usr/share/man/man5/githooks.5.gz`,
   which Ubuntu ships in `git-man` rather than in `git`;
+  the built Git release's own manual pages come from its `git-manpages-<release>.tar.xz`
+  and are unpacked into `/usr/local/share/man`,
+  and the minimised image's diversion of `/usr/bin/man` is removed so man-db's own program reads them;
 - `git-lfs`,
   so the upload controls run for real,
   rather than pass without one;
@@ -2315,8 +2318,10 @@ which it reads out of that file rather than typing them into the script:
   because four terminal controls ask a real SSH question of a throwaway `sshd`;
 - `tools.rust.version`'s toolchain with its `clippy` component,
   `tools.cargo:cargo-nextest`'s release,
-  and `tools.pnpm`'s release,
-  which the repair control starts.
+  `tools.pnpm`'s release,
+  which the repair control starts,
+  and `tools.mise`'s release,
+  which a merge's built-file task and a package task without a `task.ts` start.
 
 Every call asks whether each piece is there and installs only what is missing,
 so the first call installs and a later call costs a few answers.
@@ -2454,6 +2459,19 @@ so each count below is the controls one fact removed from that figure:
   No Node is installed beside it,
   because that tarball carries the runtime it needs.
 
+- **a `mise` a built-file task can start.**
+  Four controls rebuild conflicted built files by running a `mise` task in a separate folder,
+  and a package task without a `task.ts` is handed to `mise` too;
+  the machine installs the release `chromapm.lock.json` names,
+  from the tarball and digest that lock records,
+  and links it at `/usr/local/bin/mise` and `/usr/bin/mise`.
+- **a `man` that shows a page.**
+  The minimised image diverts `/usr/bin/man` to a script that prints a notice,
+  and the source release carries no manual pages,
+  so `git merge --help` printed the notice and exited 0 without Git's page.
+  The machine restores man-db's own `man`
+  and unpacks the release's `git-manpages-<release>.tar.xz` into `/usr/local/share/man`,
+  where both `git merge --help` and `man githooks` find it.
 - **an OpenSSH whose `sshd` reads what the terminal controls write.**
   Four controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s configuration,
   which the image's own 9.6p1 refuses as a bad option,
@@ -3043,7 +3061,7 @@ and each needs a program the four everyday actions never start:
   started by `mise run` and run by Node,
   so the machine needs the Node release `chromapm.lock.json` pins,
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
-  and a `mise` of the release this workstation runs.
+  and the `mise` release the lock pins (which the shared preparation already installs).
   The tree the call pushes holds no `node_modules`,
   so the gate's script runs `pnpm install --frozen-lockfile` from the tree's own lockfile before it starts anything.
 - the crate's registry sources are vendored into the image build out of the machine's own Cargo cache,
