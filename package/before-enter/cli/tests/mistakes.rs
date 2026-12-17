@@ -339,7 +339,10 @@ fn a_mistake_names_the_rule_or_string_and_the_key() {
         ("string \"broken\": concat[1]: ", "a text or an object"),
         ("rule \"no-choice\": hold: ", "expected a boolean"),
         ("rule \"nested\": when.all[1].not: ", "unknown field `rull`"),
-        ("rule \"bad-variable\": env: ", "\"A-B\" is not a variable name"),
+        (
+            "rule \"bad-variable\": env: ",
+            "\"A-B\" is not a variable name",
+        ),
         ("a rule without a name: ", "missing field `name`"),
         ("a group: ", "either \"sequence\" or \"parallel\""),
         ("a rule without a name: ", "a rule, which is an object"),

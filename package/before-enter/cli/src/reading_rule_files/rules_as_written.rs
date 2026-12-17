@@ -390,16 +390,12 @@ pub fn what_does_not_go_together(rule: &WrittenRule) -> Vec<String> {
     // A rewrite says by its own pattern where it acts;
     // anything else would act on every command.
     if rule.when.is_none() && rule.rewrite.is_none() {
-        problems.push(String::from(
-            "needs \"when\" unless it has a \"rewrite\"",
-        ));
+        problems.push(String::from("needs \"when\" unless it has a \"rewrite\""));
     }
     // A line can hold several commands,
     // and nobody says which of them the variable is for.
     if rule.on == On::Line && !rule.env.pairs.is_empty() {
-        problems.push(String::from(
-            "\"env\" cannot be used with \"on\": \"line\"",
-        ));
+        problems.push(String::from("\"env\" cannot be used with \"on\": \"line\""));
     }
     for (name, _) in &rule.env.pairs {
         if !is_variable_name(name) {

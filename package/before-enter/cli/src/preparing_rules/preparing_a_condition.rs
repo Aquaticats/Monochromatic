@@ -246,8 +246,12 @@ pub(crate) fn compile_condition(
                 pattern,
             });
         }
-        WrittenCondition::All(items) => return compile_each(items, names, findings).map(Condition::All),
-        WrittenCondition::Any(items) => return compile_each(items, names, findings).map(Condition::Any),
+        WrittenCondition::All(items) => {
+            return compile_each(items, names, findings).map(Condition::All);
+        }
+        WrittenCondition::Any(items) => {
+            return compile_each(items, names, findings).map(Condition::Any);
+        }
         WrittenCondition::Not(inner) => {
             // What:
             // `Box::new` puts the condition elsewhere in memory and keeps its address.

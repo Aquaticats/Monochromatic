@@ -554,7 +554,11 @@ fn read_member(
         Ok(rule) => {
             problems = what_does_not_go_together(&rule);
             // A rule that is only half right could do something nobody asked for.
-            written = if problems.is_empty() { Some(rule) } else { None };
+            written = if problems.is_empty() {
+                Some(rule)
+            } else {
+                None
+            };
         }
         Err(error) => {
             problems = vec![error.to_string()];

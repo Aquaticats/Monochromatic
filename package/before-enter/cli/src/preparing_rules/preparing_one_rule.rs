@@ -223,12 +223,9 @@ pub(crate) fn compile_rule(
         .when
         .as_ref()
         .map(|condition| return compile_condition(condition, names, findings));
-    let warn = written
-        .warn
-        .as_ref()
-        .map(|text| {
-            return join_string(text, names.part, names.strings, &mut findings.mistakes);
-        });
+    let warn = written.warn.as_ref().map(|text| {
+        return join_string(text, names.part, names.strings, &mut findings.mistakes);
+    });
     let rewrite = written
         .rewrite
         .as_ref()
@@ -340,14 +337,14 @@ fn compile_env(
         // compiled.push(written === null ? { remove: name } : { set: name, value: joinString(written) });
         // ```
         compiled.push(match written {
-            Some(text) => join_string(text, names.part, names.strings, &mut findings.mistakes).map(
-                |value| {
+            Some(text) => {
+                join_string(text, names.part, names.strings, &mut findings.mistakes).map(|value| {
                     return CompiledEnvOp::Set {
                         name: name.clone(),
                         value,
                     };
-                },
-            ),
+                })
+            }
             None => Some(CompiledEnvOp::Remove {
                 name: name.clone(),
             }),
