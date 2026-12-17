@@ -53,8 +53,10 @@ Plan and grill record:
    the fixed-input reachability driver over the runtime package's `/ts` source,
    its stand-ins for storage,
    page lifecycle,
-   and hostile hosts,
-   and the V8 line-coverage projector and baseline gate copied from toml-edit.
+   and hostile hosts;
+   the V8 line-coverage projector and baseline gate live in
+   `@monochromatic-dev/fuzz-coverage-gate`, and `src/coverage-report.ts` calls
+   it with this sidecar's title and target exclusions.
 - `coverage-baseline.json`:
    covered code lines per runtime source file;
    the gate fails on any per-file decrease.

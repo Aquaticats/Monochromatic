@@ -42,7 +42,8 @@ a malformed value or zero fails naming the variable.
 
 `coverage-driver.ts` drives every exported code path of
 [`module-pify-fork`](../pify/README.md) once under `NODE_V8_COVERAGE`,
-and `coverage-report.ts` projects that run to a covered-function count per runtime source file.
+and `coverage-report.ts` calls the shared `@monochromatic-dev/fuzz-coverage-gate`,
+which projects that run to a covered-function count per runtime source file.
 The committed `coverage-baseline.json` freezes those counts;
 `fuzz:coverage` fails on any per-file regression and `-- --write` refreezes.
 Counts,
