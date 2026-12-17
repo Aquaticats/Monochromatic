@@ -152,6 +152,9 @@ The library sees grammar plus opaque external text.
 because `noun.counted` carries only a bare number and a noun key.
 Model measured amounts as countable measure nouns or pass a preformatted phrase through `noun.externalText`.
 
+`noun.counted` requires a non-negative integer count.
+Negative, fractional, `NaN`, and infinite counts throw instead of rendering literal text such as `-1 cats`.
+
 ```ts
 const nouns = {
   water: {
@@ -162,6 +165,14 @@ const nouns = {
 
 i18n.np('en', { kind: 'noun.counted', count: 2, noun: 'water', },); // throws
 ```
+
+## Catalan articles
+
+A Catalan `NounEntry` without an `articles` table,
+or whose requested form is missing there,
+falls back to the article its `gender` selects:
+`la`/`una` for feminine nouns and `el`/`un` for masculine or unspecified nouns.
+Supply `articles` when a noun needs a different form, such as an elided article.
 
 ## Catalan plural forms
 
