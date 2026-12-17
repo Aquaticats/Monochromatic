@@ -450,9 +450,6 @@ fn ctrl_c_while_a_check_runs_never_runs_the_line() {
             session.output()
         );
         session.restore_program();
-        session.write_text("\x15");
-        session.write_text("\x03");
-        session.wait_quiet(Duration::from_millis(200));
         let alive: PathBuf = session.home().join("alive-file");
         session.write_text("touch alive-file\r");
         assert!(
@@ -460,6 +457,20 @@ fn ctrl_c_while_a_check_runs_never_runs_the_line() {
             "shell {shell:?} was not usable after Ctrl+C: {}",
             session.output()
         );
+        // A line left behind would be glued to the next one,
+        // and `touch ctrl-c-filetouch alive-file` makes `alive-file` as well.
+        for entry in fs::read_dir(session.home()).expect("read home") {
+            let name: String = entry
+                .expect("home entry")
+                .file_name()
+                .to_string_lossy()
+                .to_string();
+            assert!(
+                !name.starts_with("ctrl-c-file"),
+                "shell {shell:?} kept the line after Ctrl+C and made {name}: {}",
+                session.output()
+            );
+        }
     }
 }
 

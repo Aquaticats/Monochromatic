@@ -180,6 +180,7 @@ zle -N accept-line __before_enter_check
 /// each binding keeps the command it had before by gating it with `and`.
 const FISH_HOOK: &str = r##"set -g __before_enter_held
 set -g __before_enter_missing
+set -g __before_enter_checking
 set -g __before_enter_session $fish_pid-(random)
 function __before_enter_prompt --on-event fish_prompt
   set -g __before_enter_held
@@ -201,6 +202,13 @@ function __before_enter_accept
     end
   end
 end
+# fish stops a running function on Ctrl+C, so the line is dropped here, as Ctrl+C at the prompt does.
+function __before_enter_interrupted --on-signal INT
+  set -q __before_enter_checking[1]; or return
+  set -g __before_enter_checking
+  commandline --replace ''
+  commandline -f repaint
+end
 function __before_enter_check
   set -l line (commandline | string collect)
   commandline --is-valid
@@ -216,8 +224,10 @@ function __before_enter_check
     __before_enter_accept $argv[1]
     return
   end
+  set -g __before_enter_checking 1
   set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session)
   set -l code $pipestatus[2]
+  set -g __before_enter_checking
   set -l first (string match --regex '^(run|hold) (\d+)$' -- $out[1])
   if test "$code" = 0; and set -q first[3]; and set -q out[(math $first[3] + 2)]
     test $first[3] -gt 0; and __before_enter_show $out[2..(math $first[3] + 1)]
