@@ -28,14 +28,19 @@
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OutputMode {
-    /// A number scaled to a unit suffix (`K` / `M` / ... for base 1024, `k` / `M` / ... for base 1000).
+    /// A number scaled to a unit suffix (`K` / `M` / ... for base 1024,
+    /// `k` / `M` / ... for base 1000).
     Human {
-        /// The factor between adjacent units: 1024 for `-h`, 1000 for `--si`.
+        /// The factor between adjacent units:
+        /// 1024 for `-h`,
+        /// 1000 for `--si`.
         base: u64,
     },
-    /// A whole count of blocks, each holding this many bytes.
+    /// A whole count of blocks,
+    /// each holding this many bytes.
     Blocks {
-        /// The size in bytes of one output block (`1024` by default, `1` for `-B1`).
+        /// The size in bytes of one output block (`1024` by default,
+        /// `1` for `-B1`).
         bytes_per_block: u64,
     },
 }
@@ -98,7 +103,8 @@ fn ceil_division(
 /// and a whole number from ten units up,
 /// always rounding up.
 /// Why:
-/// The answer line takes the place of `du`'s own line, so its size has to read the same way.
+/// The answer line takes the place of `du`'s own line,
+/// so its size has to read the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,7 +227,8 @@ pub(crate) fn format_size(
 /// What:
 /// The unit tests of the size text.
 /// Why:
-/// The rounding rules are read off a capture of GNU `du`, so they are pinned in one place.
+/// The rounding rules are read off a capture of GNU `du`,
+/// so they are pinned in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

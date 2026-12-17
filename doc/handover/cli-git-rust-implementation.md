@@ -11392,7 +11392,8 @@ and for what an open merge in the main checkout stopped:
 a `git worktree add` now declines the ZFS clone route to the ladder and goes through,
 and `git merge --abort` keeps an unstaged edit on a path the merge never changed while still refusing
 staged content and edits on the merge's own paths.
-It is not merged into `main`; the branch carries the report.
+It is not merged into `main`;
+the branch carries the report.
 The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge stand
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
 Whether a conflict in a clean shared checkout may stay open is left as Git does it and undecided.

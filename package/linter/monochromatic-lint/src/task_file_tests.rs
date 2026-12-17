@@ -9,7 +9,8 @@
 //! // Read task.ts commands and reject dashed filters.
 //! ```
 
-/// The package's task file, embedded so the container snapshot carries the text it checks.
+/// The package's task file,
+/// embedded so the container snapshot carries the text it checks.
 const TASK_FILE: &str = include_str!("../task.ts");
 
 /// Extract every `task.ts` command that starts the container test runner.
@@ -30,7 +31,8 @@ fn container_test_commands() -> Vec<&'static str> {
     return commands;
 }
 
-/// Every argument `task.ts` hands the container runner is a bare nextest filter, never a dashed option.
+/// Every argument `task.ts` hands the container runner is a bare nextest filter,
+/// never a dashed option.
 #[test]
 fn task_file_container_test_filters_are_bare_names() {
     let commands: Vec<&str> = container_test_commands();
