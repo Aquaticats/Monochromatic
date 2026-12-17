@@ -1031,8 +1031,8 @@ async function session({
     connection.on(
       'data',
       function chunkCallback(chunk) { reply += chunk;
-      if (reply.includes('\n')) { connection.end();
-      resolveReply(reply.trim()); } }
+        if (reply.includes('\n')) { connection.end();
+          resolveReply(reply.trim()); } }
     );
     connection.write(`${line  }\n`);
   }); };
@@ -2108,26 +2108,26 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
       env: {
         PATH: '/usr/bin',
         HOME: join(
-        base,
-        'home'
-      ),
+          base,
+          'home'
+        ),
         XDG_CACHE_HOME: join(
-        base,
-        'cache'
-      ),
+          base,
+          'cache'
+        ),
         XDG_CONFIG_HOME: join(
-        base,
-        'config'
-      ),
+          base,
+          'config'
+        ),
         XDG_DATA_HOME: join(
-        base,
-        'data'
-      ),
+          base,
+          'data'
+        ),
         XDG_RUNTIME_DIR: base,
         WAYLAND_DISPLAY: join(
-        base,
-        'absent-wayland.socket'
-      ),
+          base,
+          'absent-wayland.socket'
+        ),
         SLINT_BACKEND: 'winit',
         RUST_LOG: 'ide_app=debug,monochromatic_ide=debug'
       },

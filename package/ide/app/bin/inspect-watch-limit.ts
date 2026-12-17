@@ -604,7 +604,7 @@ try {
     });
     for (let step = 0; (step < 2
       * (9 * folders
-      + 2)) && ((await listed()) < folders); step++) {
+        + 2)) && ((await listed()) < folders); step++) {
       await key({
         socketPath,
         name: 'right'

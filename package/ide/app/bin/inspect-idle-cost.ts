@@ -499,11 +499,11 @@ async function inotifyWatches(pid: string): Promise< number > {
   }));
   const counts = await Promise.all(fds.filter(function present(fd) { return fd !== ''; })
     .map(async function watchCount(fd) {
-    return inotifyWatchCount({ fdinfo: (await readFile(
-      `/proc/${  pid  }/fdinfo/${  fd}`,
-      'utf8'
-    )) });
-  }));
+      return inotifyWatchCount({ fdinfo: (await readFile(
+        `/proc/${  pid  }/fdinfo/${  fd}`,
+        'utf8'
+      )) });
+    }));
   return counts.reduce(
     function sumCounts(total, count) { return total + count; },
     0
@@ -686,8 +686,8 @@ async function expandAll({
     await key('home');
     for (let step = 0; (step < 2
       * (9 * count
-      + 12)) && ((await watching()) < count
-        + 1); step++) {
+        + 12)) && ((await watching()) < count
+          + 1); step++) {
       await key('right');
       await key('down');
     }
@@ -1103,12 +1103,12 @@ async function save() {  (await writeFile(
   ),
   JSON.stringify(
     {
-    profile,
-    seconds,
-    runs,
-    variants: variants.map(function mapItem(item) { return item.sweep; }),
-    results
-  },
+      profile,
+      seconds,
+      runs,
+      variants: variants.map(function mapItem(item) { return item.sweep; }),
+      results
+    },
     null,
     2
   )

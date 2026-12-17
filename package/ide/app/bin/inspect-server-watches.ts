@@ -47,9 +47,9 @@ const store = join(
   (await execFileProcess(
     'pnpm',
     [
-    'store',
-    'path'
-  ],
+      'store',
+      'path'
+    ],
     { encoding: 'utf8' }
   ))
     .trim(),

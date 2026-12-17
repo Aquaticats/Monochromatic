@@ -168,8 +168,8 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
     connection.on(
       'data',
       function chunkCallback(chunk) { reply += chunk;
-      if (reply.includes('\n')) { connection.end();
-      resolveReply(reply.trim()); } }
+        if (reply.includes('\n')) { connection.end();
+          resolveReply(reply.trim()); } }
     );
     connection.write(`${line  }\n`);
   }); };

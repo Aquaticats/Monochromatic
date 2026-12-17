@@ -26,9 +26,9 @@ const store = join(
   (await execFileProcess(
     'pnpm',
     [
-    'store',
-    'path'
-  ],
+      'store',
+      'path'
+    ],
     { encoding: 'utf8' }
   ))
     .trim(),
@@ -1016,12 +1016,12 @@ for (const item of cases) {
       (result('hints')
         .enough
         === true) && ((lastOf({
-        label: 'hints',
-        key: 'hints'
-      })
-        ?.items
-        .length
-        ?? 0) > 0)
+          label: 'hints',
+          key: 'hints'
+        })
+          ?.items
+          .length
+          ?? 0) > 0)
     ],
     [
       'diagnostics name the type error',
@@ -1053,11 +1053,11 @@ for (const item of cases) {
       (result('hints-reloaded')
         .enough
         === true) && (lastOf({
-        label: 'hints-reloaded',
-        key: 'hints'
-      })
-        ?.revision
-        === 1)
+          label: 'hints-reloaded',
+          key: 'hints'
+        })
+          ?.revision
+          === 1)
     ],
     [
       'diagnostics stay empty after the fix',
@@ -1102,21 +1102,21 @@ for (const item of cases) {
   // The plan's reload steps rewrite the displayed file from the application side; nothing else may change.
   checks.push(
     [
-    'the servers added and removed nothing in the project',
-    (tree.added
-      .length
-      === 0) && (tree.removed
-      .length
-      === 0)
-  ],
+      'the servers added and removed nothing in the project',
+      (tree.added
+        .length
+        === 0) && (tree.removed
+          .length
+          === 0)
+    ],
     [
-    'only the reloaded file changed',
-    tree.changed
-      .every(function everyPath(path) { return path
-        === item.plan
-          .steps[0]
-          ?.file; })
-  ]
+      'only the reloaded file changed',
+      tree.changed
+        .every(function everyPath(path) { return path
+          === item.plan
+            .steps[0]
+            ?.file; })
+    ]
   );
 /**
    Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).

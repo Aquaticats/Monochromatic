@@ -42,9 +42,9 @@ const store = join(
   (await execFileProcess(
     'pnpm',
     [
-    'store',
-    'path'
-  ],
+      'store',
+      'path'
+    ],
     { encoding: 'utf8' }
   ))
     .trim(),
@@ -298,36 +298,36 @@ type ProcessInfo = {
  */
 async function processes(): Promise< ProcessInfo[] > {
   const entries = await Promise.all((await readdir('/proc'))
-  .filter(function filterName(name) { return isProcessNumberName(name); })
+    .filter(function filterName(name) { return isProcessNumberName(name); })
     .map(async function mapPid(pid) {
-    try {
+      try {
       /**
        The stat value.
        */
-      const stat = (await readFile(
-        join(
-          '/proc',
-          pid,
-          'stat'
-        ),
-        'utf8'
-      ));
+        const stat = (await readFile(
+          join(
+            '/proc',
+            pid,
+            'stat'
+          ),
+          'utf8'
+        ));
     // The command name is in parentheses and may contain spaces; fields follow the last `)`.
       /**
        The fields value.
        */
-      const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-      return [{
-        pid: Number(pid),
-        parent: Number(fields[1]),
-        start: fields[19],
-        name: stat.slice(
-          stat.indexOf('(') + 1,
-          stat.lastIndexOf(')')
-        )
-      }];
-    } catch { return []; }
-  }));
+        const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+        return [{
+          pid: Number(pid),
+          parent: Number(fields[1]),
+          start: fields[19],
+          name: stat.slice(
+            stat.indexOf('(') + 1,
+            stat.lastIndexOf(')')
+          )
+        }];
+      } catch { return []; }
+    }));
   return entries.flat();
 }
 /**
@@ -383,26 +383,26 @@ async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
  */
 async function marked(marker: string): Promise< string[] > {
   const entries = await Promise.all((await readdir('/proc'))
-  .filter(function filterName(name) { return isProcessNumberName(name); })
+    .filter(function filterName(name) { return isProcessNumberName(name); })
     .map(async function mapPid(pid) {
     /**
      The found value.
      */
-    let found = false;
-    try { found = (await readFile(
-      join(
+      let found = false;
+      try { found = (await readFile(
+        join(
+          '/proc',
+          pid,
+          'environ'
+        ),
+        'latin1'
+      )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { /* another user's process, or it ended */ }
+      try { found ||= (await readlink(join(
         '/proc',
         pid,
-        'environ'
-      ),
-      'latin1'
-    )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { /* another user's process, or it ended */ }
-    try { found ||= (await readlink(join(
-      '/proc',
-      pid,
-      'cwd'
-    ))).startsWith(base); } catch { /* as above */ }
-    try { return found ? [`${pid  } ${  (await readFile(
+        'cwd'
+      ))).startsWith(base); } catch { /* as above */ }
+      try { return found ? [`${pid  } ${  (await readFile(
       join(
         '/proc',
         pid,
@@ -410,7 +410,7 @@ async function marked(marker: string): Promise< string[] > {
       ),
       'utf8'
     )).trim()}`] : []; } catch { return []; }
-  }));
+    }));
   return entries.flat();
 }
 /**
@@ -809,9 +809,9 @@ for (const item of cases) {
       shapes,
       relabelled: relabelled.map(function mapEntry(entry) { return entry.line
         .slice(
-      0,
-      300
-      ); })
+        0,
+        300
+        ); })
     }
   }));
   for (const line of new Set([
@@ -1034,8 +1034,8 @@ for (const item of cases) {
   const firstEmpty = ticks.find(function findTick(tick) { return (tick.descendants
     .length
     === 0) && (tick.marked
-    .length
-    === 0); })
+      .length
+      === 0); })
     ?.second;
   (await record({
     name: `${item.name  } SIGKILL of the application`,

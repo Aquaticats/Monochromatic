@@ -799,8 +799,8 @@ function difference({
 function unchanged(tree: TreeDifference): boolean { return (tree.added
   .length
   === 0) && (tree.removed
-  .length
-  === 0)
+    .length
+    === 0)
   && (tree.changed
     .length
     === 0); }
@@ -1047,70 +1047,70 @@ for (const item of cases) {
   if (item.name === 'toolchain-project-node-server') {
     checks.push(
       [
-      'the toolchain provides tool directories for the project',
-      stderr.includes('the toolchain provides tool directories for the project')
-    ],
+        'the toolchain provides tool directories for the project',
+        stderr.includes('the toolchain provides tool directories for the project')
+      ],
       [
-      'the Node server became ready through the toolchain',
-      result('ready')
-        .ready
-        === true
-    ]
+        'the Node server became ready through the toolchain',
+        result('ready')
+          .ready
+          === true
+      ]
     );
     checks.push(
       [
-      'hover names the function',
-      (result('hover')
-        .matched
-        === true) && hover.includes('greet')
-    ],
+        'hover names the function',
+        (result('hover')
+          .matched
+          === true) && hover.includes('greet')
+      ],
       [
-      'the notice does not mention the toolchain',
-      !/toolchain/i.test(notice)
-    ]
+        'the notice does not mention the toolchain',
+        !/toolchain/i.test(notice)
+      ]
     );
   }
   if (item.name === 'toolchain-project-markdown-server') {
     checks.push(
       [
-      'the Markdown server became ready through the toolchain',
-      result('ready')
-        .ready
-        === true
-    ],
+        'the Markdown server became ready through the toolchain',
+        result('ready')
+          .ready
+          === true
+      ],
       [
-      'hover on a wiki link shows the linked note',
-      (result('hover')
-        .matched
-        === true) && hover.includes('Other note')
-    ]
+        'hover on a wiki link shows the linked note',
+        (result('hover')
+          .matched
+          === true) && hover.includes('Other note')
+      ]
     );
   }
   if (item.name === 'toolchain-project-binary-server') {
     checks.push(
       [
-      'the binary server became ready through the toolchain',
-      result('ready')
-        .ready
-        === true
-    ],
+        'the binary server became ready through the toolchain',
+        result('ready')
+          .ready
+          === true
+      ],
       [
-      'taplo is not reported missing and the lookup has nothing to say',
-      (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
-        && (!notice.includes('toolchain lookup reported'))
-    ]
+        'taplo is not reported missing and the lookup has nothing to say',
+        (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
+          && (!notice.includes('toolchain lookup reported'))
+      ]
     );
   }
   if (item.name === 'broken-project') {
     checks.push(
       [
-      'the notice quotes the lookup',
-      notice.includes('the toolchain lookup said:')
-    ],
+        'the notice quotes the lookup',
+        notice.includes('the toolchain lookup said:')
+      ],
       [
-      'the notice names the lookup the user runs',
-      notice.includes(names.command)
-    ]
+        'the notice names the lookup the user runs',
+        notice.includes(names.command)
+      ]
     );
     checks.push([
       'the server falls back to PATH and its shim is not started',
@@ -1120,25 +1120,25 @@ for (const item of cases) {
   if (item.name === 'uninstalled-project') {
     checks.push(
       [
-      'the notice says the toolchain is not installed and names the install task',
-      notice.includes(`mise run ${  names.install}`)
-    ],
+        'the notice says the toolchain is not installed and names the install task',
+        notice.includes(`mise run ${  names.install}`)
+      ],
       [
-      'the server falls back to PATH',
-      notice.includes('bash-language-server is not available')
-    ]
+        'the server falls back to PATH',
+        notice.includes('bash-language-server is not available')
+      ]
     );
   }
   if (item.name === 'folder-without-toolchain') {
     checks.push(
       [
-      'the notice keeps the PATH message',
-      notice.includes('lua-language-server is not available: the program \'lua-language-server\' for lua-language-server was not found on PATH.')
-    ],
+        'the notice keeps the PATH message',
+        notice.includes('lua-language-server is not available: the program \'lua-language-server\' for lua-language-server was not found on PATH.')
+      ],
       [
-      'the toolchain is not mentioned',
-      !/toolchain/i.test(notice)
-    ]
+        'the toolchain is not mentioned',
+        !/toolchain/i.test(notice)
+      ]
     );
     checks.push([
       'the lookup was not asked to provide anything',
@@ -1148,13 +1148,13 @@ for (const item of cases) {
   if (item.name === 'hung-lookup-program') {
     checks.push(
       [
-      'the hung lookup program was stopped at the time limit',
-      notice.includes('did not finish within 10 s and was stopped')
-    ],
+        'the hung lookup program was stopped at the time limit',
+        notice.includes('did not finish within 10 s and was stopped')
+      ],
       [
-      'the whole run stayed near the limit',
-      seconds < 40
-    ]
+        'the whole run stayed near the limit',
+        seconds < 40
+      ]
     );
   }
   checks.push([

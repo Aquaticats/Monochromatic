@@ -109,15 +109,15 @@ export async function spawnProcess(
     stream.on(
       'data',
       function appendChunk(chunk: Buffer | string) {
-      const bytes = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
-      chunks.push(bytes);
-      state.bytes += bytes.length;
-      if ((maxBuffer !== undefined) && (state.bytes > maxBuffer)
-        && !state.timedOut) {
-        state.error = new Error(`standard output of ${program} exceeded ${String(maxBuffer)} bytes`);
-        child.kill('SIGTERM');
+        const bytes = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+        chunks.push(bytes);
+        state.bytes += bytes.length;
+        if ((maxBuffer !== undefined) && (state.bytes > maxBuffer)
+          && !state.timedOut) {
+          state.error = new Error(`standard output of ${program} exceeded ${String(maxBuffer)} bytes`);
+          child.kill('SIGTERM');
+        }
       }
-    }
     );
   }
   collect(
@@ -135,19 +135,19 @@ export async function spawnProcess(
       .end(input);
     else child.stdin
       .end(new Uint8Array(
-      input.buffer,
-      input.byteOffset,
-      input.byteLength
-    ));
+        input.buffer,
+        input.byteOffset,
+        input.byteLength
+      ));
   }
   const timer = timeout === undefined
     ? undefined
     : setTimeout(
       function killAfterTimeout() {
-      state.timedOut = true;
-      state.error = new Error(`${program} did not finish within ${String(timeout)} ms`);
-      child.kill('SIGTERM');
-    },
+        state.timedOut = true;
+        state.error = new Error(`${program} did not finish within ${String(timeout)} ms`);
+        child.kill('SIGTERM');
+      },
       timeout
     );
   const outcome = await Promise.race([
@@ -156,18 +156,18 @@ export async function spawnProcess(
       'error'
     )
       .then(function spawnFailed([cause]) { return {
-      kind: 'error' as const,
-      cause
-    }; }),
+        kind: 'error' as const,
+        cause
+      }; }),
     once(
       child,
       'close'
     )
       .then(function childClosed([status, signal]) { return {
-      kind: 'close' as const,
-      status,
-      signal
-    }; }),
+        kind: 'close' as const,
+        status,
+        signal
+      }; }),
   ]);
   if (timer !== undefined) clearTimeout(timer);
   const status = outcome.kind === 'close' ? outcome.status : null;

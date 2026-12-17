@@ -435,9 +435,9 @@ const fontWarmup = (await spawnProcess(
       ...process.env,
       FONTCONFIG_FILE: fontConfig,
       XDG_CACHE_HOME: join(
-      artifact,
-      'cache'
-    )
+        artifact,
+        'cache'
+      )
     },
     stdio: [
       'ignore',
@@ -1117,11 +1117,11 @@ const resultsPath = join(
   resultsPath,
   JSON.stringify(
     {
-    load: (await readFile('/proc/loadavg', 'utf8'))
-      .trim(),
-    results,
-    checks
-  },
+      load: (await readFile('/proc/loadavg', 'utf8'))
+        .trim(),
+      results,
+      checks
+    },
     null,
     2
   )

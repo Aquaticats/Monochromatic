@@ -118,8 +118,8 @@ function connectProbe(
       code: error.code ?? null,
       message: String(error.message)
         .slice(
-          0,
-          200
+        0,
+        200
         )
     }); }
   );

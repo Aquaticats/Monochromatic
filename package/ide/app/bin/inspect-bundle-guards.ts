@@ -317,17 +317,17 @@ async function inspect({
  @param entry - The entry argument.
  */
 async function note(entry: unknown): Promise< void > { results.push(entry);
-(await writeFile(
-  join(
-    artifact,
-    'results.json'
-  ),
-  JSON.stringify(
-    results,
-    null,
-    2
-  )
-)); console.log(JSON.stringify(entry)); }
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
+  )); console.log(JSON.stringify(entry)); }
 
 /**
  The undamaged executable passes every check any case runs; this is the baseline for all of them.

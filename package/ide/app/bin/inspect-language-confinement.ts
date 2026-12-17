@@ -53,9 +53,9 @@ const store = join(
   (await execFileProcess(
     'pnpm',
     [
-    'store',
-    'path'
-  ],
+      'store',
+      'path'
+    ],
     { encoding: 'utf8' }
   ))
     .trim(),
@@ -1258,9 +1258,9 @@ async function checkRust({
     ),
     JSON.stringify(
       {
-      documents,
-      probeLines
-    },
+        documents,
+        probeLines
+      },
       null,
       2
     )
@@ -1333,10 +1333,10 @@ async function checkRust({
         })
           .length
           > 0) && (!verdict({
-          who: 'build-script',
-          target: 'outside'
-        })
-          .includes('ok'))
+            who: 'build-script',
+            target: 'outside'
+          })
+            .includes('ok'))
       ],
       [
         'the proc macro hit error 30 on the project',
@@ -1477,9 +1477,9 @@ async function tsCase({
     },
     options: unconfined ? { env: {
       npm_config_cache: join(
-      base,
-      'control-npm-cache'
-    ),
+        base,
+        'control-npm-cache'
+      ),
       npm_config_offline: 'true'
     } } : (where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {})
   }));
@@ -1983,8 +1983,8 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
         (writes[auditTargets[1]]
           ?.ok
           === true) && (writes[auditTargets[2]]
-          ?.ok
-          === true)
+            ?.ok
+            === true)
       ],
       [
         'an unrelated directory was not writable',
@@ -2162,9 +2162,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     plan: scriptedPlanFor({
       project: scriptedProject,
       targets: [
-      aliasVictim,
-      ...auditTargets
-    ]
+        aliasVictim,
+        ...auditTargets
+      ]
     }),
     options: { env: { PWD: alias } }
   }));
@@ -2424,11 +2424,11 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
         })
           ?.ok
           === true) && (entry({
-          who: 'ts7-launcher',
-          label: 'project.create'
-        })
-          ?.ok
-          === true)
+            who: 'ts7-launcher',
+            label: 'project.create'
+          })
+            ?.ok
+            === true)
       ],
       [
         'the reachability probe can see the loopback listener when the network is shared',
@@ -2456,11 +2456,11 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       tsDifference,
       homeDifference: { added: homeDifference.added
         .length, changed: homeDifference.changed
-        .length },
+          .length },
       probeDifference: { added: probeDifference.added
         .length, removed: probeDifference.removed
-            .length, changed: probeDifference.changed
-              .length },
+          .length, changed: probeDifference.changed
+            .length },
       controlProbes: documents.map(function mapDocument(document) { return ({ who: document.who, passed: document.results
         .filter(function filterResult(result) { return result.ok; })
         .map(function mapResult(result) { return result.label; }) }); })

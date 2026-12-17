@@ -564,34 +564,34 @@ try {
       _,
       copy
     ) { return execute(
-        name,
-        [
-          'cargo',
-          'nextest',
-          'run',
-          '--bin',
-          'monochromatic-ide',
-          '--filter-expr',
-          options.filter,
-          '--no-fail-fast',
-          '--stress-count',
-          String(options.count),
-          '--retries',
-          String(options.retries),
-          '--test-threads',
-          String(options.threads),
-          '--status-level',
-          'pass',
-          '--final-status-level',
-          'none',
-          '--failure-output',
-          'immediate',
-        ],
-        join(
-          logs,
-          `copy-${copy}.log`
-        )
-      ); }
+      name,
+      [
+        'cargo',
+        'nextest',
+        'run',
+        '--bin',
+        'monochromatic-ide',
+        '--filter-expr',
+        options.filter,
+        '--no-fail-fast',
+        '--stress-count',
+        String(options.count),
+        '--retries',
+        String(options.retries),
+        '--test-threads',
+        String(options.threads),
+        '--status-level',
+        'pass',
+        '--final-status-level',
+        'none',
+        '--failure-output',
+        'immediate',
+      ],
+      join(
+        logs,
+        `copy-${copy}.log`
+      )
+    ); }
   );
   await Promise.all(runs);
   clearInterval(sampler);
