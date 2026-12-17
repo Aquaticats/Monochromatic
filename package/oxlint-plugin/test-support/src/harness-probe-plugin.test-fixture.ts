@@ -132,7 +132,11 @@ const plugin = {
       create(): { readonly Program: () => void; } {
         return {
           Program(): void {
-            process.stderr.write(`${PROBE_STDERR_TEXT}\n`,);
+            /**
+             Standard error stream of the oxlint process.
+             */
+            const stderrStream = process.stderr;
+            stderrStream.write(`${PROBE_STDERR_TEXT}\n`,);
           },
         };
       },

@@ -21,6 +21,37 @@ const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
 const BIN_PATH = 'package/mcp/mvm/dist/final/node/index.mjs';
 
 /**
+ Reports whether one stderr line carries the tagged logger's level, time, and tag prefix.
+ 
+ @param line - one line without its newline
+ 
+ @returns true when the line starts with `[level] [time] [tag] `
+ */
+function isTaggedLogLine(line: string,): boolean {
+  /** Offset just past the closing bracket and space of the level field. */
+  const levelEnd = line.indexOf('] ',);
+  if (levelEnd === (-1))
+    return false;
+  /** Level word between the opening bracket and its closing bracket. */
+  const level = line.slice(1, levelEnd,);
+  if ((level !== 'debug') && (level !== 'warn') && (level !== 'error'))
+    return false;
+  /** Offset where the time field's opening bracket must sit. */
+  const timeOpen = levelEnd + 2;
+  if (line.charAt(timeOpen,) !== '[')
+    return false;
+  /** Offset just past the closing bracket and space of the time field. */
+  const timeEnd = line.indexOf('] ', timeOpen,);
+  if (timeEnd === (-1))
+    return false;
+  /** Offset where the tag field's opening bracket must sit. */
+  const tagOpen = timeEnd + 2;
+  if (line.charAt(tagOpen,) !== '[')
+    return false;
+  return line.includes('] ', tagOpen,);
+}
+
+/**
  Checks the diagnostic stream of one server run.
  
  Anything the tagged logger did not write, such as a bare shutdown error or an
@@ -37,8 +68,7 @@ function assertLoggedDiagnostics(stderr: string,): void {
   const unexpected = stderr
     .split('\n',)
     .filter(function isUnexpectedLine(line,): boolean {
-      return (line.length > 0)
-        && (!/^\[(?:debug|warn|error)\] \[[^\]]+\] \[[^\]]+\] /u.test(line,));
+      return (line.length > 0) && (!isTaggedLogLine(line,));
     },);
   if (unexpected.length > 0)
     throw new Error(`server wrote non-diagnostic stderr:\n${stderr}`,);

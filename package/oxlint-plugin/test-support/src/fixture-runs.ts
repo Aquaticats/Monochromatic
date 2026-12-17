@@ -338,11 +338,19 @@ export async function runOxlintFixture(
   }
 
   /**
-   Parsed oxlint JSON output for the fixture run.
+   Captured process output and command line of this fixture run.
    */
   const processOutput = await captureOutput();
-  if ((requireEmptyStderr === true) && (processOutput.stderr.trim().length > 0))
+  /**
+   Standard error with surrounding whitespace removed, so a bare newline does not fail a check.
+   */
+  const stderrText = processOutput.stderr
+    .trim();
+  if ((requireEmptyStderr === true) && (stderrText.length > 0))
     throw new Error(`oxlint wrote to standard error while linting ${target}:\n${processOutput.stderr}`,);
+  /**
+   Parsed oxlint JSON output for the fixture run.
+   */
   const output = parseOxlintOutput({
     target,
     fixtureConfig,
