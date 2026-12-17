@@ -25,6 +25,7 @@ import {
 } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { errorCodeIn, } from '@monochromatic-dev/type-guard-core/ts';
 
 import {
   BY_PID_DIR,
@@ -216,10 +217,11 @@ export async function isExecutablePath(path: string,): Promise<boolean> {
     return true;
   }
   catch (error) {
-    if ((Error.isError(error,))
-      && ('code' in error)
-      && ((typeof error.code) === 'string')
-      && NOT_EXECUTABLE_ERROR_CODES.has(error.code))
+    loggerForSessionStart.debug(`executability probe of ${path} failed: ${String(error,)}`,);
+    if (errorCodeIn({
+      error,
+      codes: NOT_EXECUTABLE_ERROR_CODES,
+    },))
       return false;
     throw error;
   }

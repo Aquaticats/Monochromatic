@@ -152,22 +152,11 @@ type ApiKeyResolution = {
   readonly origin: ApiKeyOrigin;
 };
 
-/**
- Error object with a Node system code.
- */
-type ErrorWithCode = Error & {
-  /**
-   Node system code.
-   */
-  readonly code: unknown;
-};
-
 export type {
   ApiKeyOrigin,
   ApiKeyResolution,
   ConfigFileShape,
   ConfigJsonReadResult,
-  ErrorWithCode,
   LinkupConfig,
   LinkupConfigSource,
   LoadLinkupConfigOptions,

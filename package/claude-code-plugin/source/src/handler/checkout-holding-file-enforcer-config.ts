@@ -16,6 +16,7 @@ import {
   join,
   resolve,
 } from 'node:path';
+import { errorCodeIn, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
 
@@ -23,6 +24,15 @@ import {
  Name of the config file whose folder is the root `file-enforcer` works in.
  */
 export const FILE_ENFORCER_CONFIG_FILE_NAME = 'file-enforcer.config.jsonc';
+
+/**
+ Errno codes that mean no path stands there: Node reports `ENOTDIR` when a
+ path component is a file rather than a directory.
+ */
+const ABSENT_PATH_ERROR_CODES: ReadonlySet<string> = new Set([
+  'ENOENT',
+  'ENOTDIR',
+],);
 
 //endregion Constants
 
@@ -74,27 +84,6 @@ type PathPresence =
 
 //endregion Types
 
-/**
- Tells whether a failed filesystem call found nothing there.
-
- @param error - the value the call rejected with
-
- @returns true only for the operating system's own "no such file or directory" or a non-folder path component
-
- @example
- ```ts
- isAbsentPath(Object.assign(new Error('missing'), { code: 'ENOENT' })); // true
- ```
- */
-function isAbsentPath(error: unknown,): boolean {
-  if ((typeof error) !== 'object')
-    return false;
-  if (error === null)
-    return false;
-  if (!('code' in error))
-    return false;
-  return (error.code === 'ENOENT') || (error.code === 'ENOTDIR');
-}
 
 /**
  Looks at one path without following it, telling "not there" from "could not look".
@@ -114,7 +103,10 @@ async function presenceOf(path: string,): Promise<PathPresence> {
     return { kind: 'present', };
   }
   catch (error) {
-    if (isAbsentPath(error,))
+    if (errorCodeIn({
+      error,
+      codes: ABSENT_PATH_ERROR_CODES,
+    },))
       return { kind: 'absent', };
     return {
       kind: 'unreadable',
