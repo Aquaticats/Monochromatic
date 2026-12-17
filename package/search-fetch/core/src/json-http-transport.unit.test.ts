@@ -81,7 +81,7 @@ await describe({
             await client.search({ input: { query: 'docs', }, },);
 
             expect(requestHeader(firstCall(mock,), 'Authorization',),).toBe(`Bearer ${API_KEY}`,);
-            expect(requestHeader(firstCall(mock,), 'x-api-key',),).toBeUndefined();
+            expect(hasHeader(firstCall(mock,), 'x-api-key',),).toBe(false,);
           },
         },),
         it({
@@ -104,7 +104,7 @@ await describe({
             await client.search({ input: { query: 'docs', }, },);
 
             expect(requestHeader(firstCall(mock,), 'x-api-key',),).toBe(API_KEY,);
-            expect(requestHeader(firstCall(mock,), 'Authorization',),).toBeUndefined();
+            expect(hasHeader(firstCall(mock,), 'Authorization',),).toBe(false,);
           },
         },),
         it({
@@ -245,24 +245,14 @@ await describe({
               },
             ];
 
-            for (const client of clients) {
+            await Promise.all(clients.map(async function assertAborted(client,) {
               /**
-               Local value for caught.
+               Rejection the provider call settled with.
                */
-              let caught: unknown;
-              try {
-                await client.call;
-              }
-              catch (error: unknown) {
-                caught = error;
-              }
-
+              const caught = await rejectionOf(client.call,);
               expect(caught,).toBeInstanceOf(Error,);
-              expect(
-                (caught as Error).message,
-                `${client.label}: ${(caught as Error).message}`,
-              ).toBe(`${client.label} request aborted`,);
-            }
+              expect((caught as Error).message,).toBe(`${client.label} request aborted`,);
+            },),);
           },
         },),
         it({
@@ -291,23 +281,16 @@ await describe({
               },
             ];
 
-            for (const client of clients) {
+            await Promise.all(clients.map(async function assertInvalidJson(client,) {
               /**
-               Local value for caught.
+               Rejection the provider call settled with.
                */
-              let caught: unknown;
-              try {
-                await client.call;
-              }
-              catch (error: unknown) {
-                caught = error;
-              }
-
+              const caught = await rejectionOf(client.call,);
               expect(caught,).toBeInstanceOf(Error,);
               expect((caught as Error).message,).toContain(
                 `${client.label} returned invalid JSON response:`,
               );
-            }
+            },),);
           },
         },),
       ],
@@ -415,6 +398,25 @@ function mockFetch(responses: readonly ScriptedResponse[],): FetchMock {
 }
 
 /**
+ Await a promise that must reject and return its rejection value.
+ 
+ @param promise - promise expected to reject
+ 
+ @returns rejection value
+ 
+ @throws when the promise fulfills
+ */
+async function rejectionOf(promise: Promise<unknown>,): Promise<unknown> {
+  try {
+    await promise;
+  }
+  catch (error: unknown) {
+    return error;
+  }
+  throw new Error('expected promise to reject',);
+}
+
+/**
  Return URL text for fetch input.
  
  @param input - fetch input
@@ -453,14 +455,31 @@ function firstCall(mock: FetchMock,): FetchCall {
  
  @param name - header name
  
- @returns header value, or undefined when absent
+ @returns header value
+ 
+ @throws when the header is absent
  */
-function requestHeader(call: FetchCall, name: string,): string | undefined {
+function requestHeader(call: FetchCall, name: string,): string {
   /**
    Header value from the recorded request init.
    */
   const value = new Headers(call.init.headers,).get(name,);
-  return value ?? undefined;
+  if (value === null)
+    throw new Error(`missing request header ${name}`,);
+  return value;
+}
+
+/**
+ Return whether a recorded fetch call carries one request header.
+ 
+ @param call - recorded fetch call
+ 
+ @param name - header name
+ 
+ @returns whether the request header is present
+ */
+function hasHeader(call: FetchCall, name: string,): boolean {
+  return new Headers(call.init.headers,).has(name,);
 }
 
 //endregion Helpers

@@ -89,7 +89,6 @@ const UNCALLED = 0;
  Product modules that call a helper declared later in the same file.
  */
 const MODULES_AWAITING_DECLARATION_ORDER: readonly string[] = [
-  'client-http.ts',
   'client.ts',
   'config-file.ts',
   'config-schema.ts',
@@ -97,10 +96,8 @@ const MODULES_AWAITING_DECLARATION_ORDER: readonly string[] = [
   'deepseek-client.ts',
   'deepseek-date.ts',
   'deepseek-filter.ts',
-  'deepseek-http.ts',
   'deepseek-query.ts',
   'exa-client.ts',
-  'exa-http.ts',
   'gh-client.ts',
   'gh-invocation-plan.ts',
   'gh-process.ts',

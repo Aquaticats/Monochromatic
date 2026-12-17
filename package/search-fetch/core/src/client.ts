@@ -7,6 +7,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 import {
+  AUTHORIZATION_HEADER,
   DEFAULT_LINKUP_BASE_URL,
   LINKUP_FETCH_ENDPOINT,
   LINKUP_FETCH_EXTRACT_IMAGES,
@@ -25,7 +26,27 @@ import type {
   LinkupSearchRequestBody,
   SearchOptions,
 } from './client-types.ts';
-import { postJson, } from './client-http.ts';
+import {
+  postJson,
+} from './json-http-transport.ts';
+
+/**
+ Linkup provider display name used in diagnostics.
+ */
+const LINKUP_PROVIDER = 'Linkup' as const;
+
+/**
+ Environment variable named in a missing Linkup key diagnostic.
+ */
+const LINKUP_API_KEY_ENVIRONMENT_NAME = 'LINKUP_API_KEY' as const;
+
+/**
+ Linkup authentication header pair carrying a Bearer credential.
+ */
+const LINKUP_AUTH = {
+  headerName: AUTHORIZATION_HEADER,
+  valuePrefix: 'Bearer ',
+} as const;
 
 /**
  Logger root for pi-search-fetch after removing the package log shim.
@@ -156,8 +177,11 @@ function searchLinkup(
   innerL.debug(`calling Linkup search for query: ${input.query}`,);
   return postJson({
     runtime,
+    provider: LINKUP_PROVIDER,
     endpoint: LINKUP_SEARCH_ENDPOINT,
     body,
+    auth: LINKUP_AUTH,
+    apiKeyEnvironmentName: LINKUP_API_KEY_ENVIRONMENT_NAME,
     ...(options.signal === undefined ? {} : { signal: options.signal, }),
   },);
 }
@@ -210,8 +234,11 @@ function fetchLinkup(
   innerL.debug(`calling Linkup fetch for URL: ${input.url}`,);
   return postJson({
     runtime,
+    provider: LINKUP_PROVIDER,
     endpoint: LINKUP_FETCH_ENDPOINT,
     body,
+    auth: LINKUP_AUTH,
+    apiKeyEnvironmentName: LINKUP_API_KEY_ENVIRONMENT_NAME,
     ...(options.signal === undefined ? {} : { signal: options.signal, }),
   },);
 }
