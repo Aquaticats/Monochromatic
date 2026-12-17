@@ -29,6 +29,7 @@ export {
   normalize,
   resolve,
   sep,
+  splitSegments,
 } from '#posix-path';
 export {
   createMemoryRootFilesystem,
