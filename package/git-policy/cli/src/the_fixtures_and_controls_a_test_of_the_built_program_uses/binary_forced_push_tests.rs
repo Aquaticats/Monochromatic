@@ -649,7 +649,6 @@ fn an_unforced_push_starts_no_extra_git() {
     );
     assert_passed(&off);
     assert_eq!(listed_log, off_log, "an unforced push paid for the policy");
-    let listed_dry_runs: usize = listed_log.matches("--dry-run").count();
     list_the_policy(world.repo.as_path());
     let (forced, forced_log) = run_counted(
         &fixture,
@@ -658,13 +657,10 @@ fn an_unforced_push_starts_no_extra_git() {
     );
     assert_refused(&forced);
     assert!(
-        forced_log.matches("--dry-run").count() > listed_dry_runs,
-        "the forced probe started no dry run: {forced_log}"
+        forced_log.contains("push --quiet -f origin main --no-quiet --dry-run --porcelain"),
+        "the forced probe did not run: {forced_log}"
     );
-    assert!(
-        forced_log.matches("--porcelain").count() > listed_log.matches("--porcelain").count(),
-        "the forced probe asked for porcelain: {forced_log}"
-    );
+    assert!(!forced_log.contains("--atomic"), "{forced_log}");
     assert_ne!(forced_log, listed_log);
     git(
         &fixture,
