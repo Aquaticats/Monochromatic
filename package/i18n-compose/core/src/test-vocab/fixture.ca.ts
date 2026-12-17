@@ -6,20 +6,18 @@
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import type {
+  CatalanVerbEntry,
   NounEntry,
-  SubjectEntry,
-} from '../entries.ts';
-import type {
   PersonNumberKey,
+  SubjectEntry,
   Tense,
-} from '../grammar-primitives.ts';
-import type { CatalanVerbEntry, } from '../locale/ca/index.ts';
+} from '../../dist/final/neutral/index.mjs';
 import type {
   TestLabel,
   TestNoun,
   TestSubject,
   TestVerb,
-} from './types.ts';
+} from './fixture.types.ts';
 
 /**
  Catalan label table for tests.

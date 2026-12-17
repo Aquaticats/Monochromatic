@@ -121,11 +121,13 @@ export function makeDescriptor<T,>(
       onfulfilled?: (value: T,) => R1 | PromiseLike<R1>,
       onrejected?: (reason: unknown,) => R2 | PromiseLike<R2>,
     ): PromiseLike<R1 | R2> {
+      /* oxlint-disable promise/prefer-catch -- PromiseLike.then takes both handlers at once so a throw from onfulfilled is not routed to onrejected; a catch chain would change the contract; see DECISION.sync-scratch-root-and-native-then.md. */
       return run({ effectiveConcurrency: DEFAULT_CONCURRENCY, },)
         .then(
         onfulfilled,
         onrejected,
         );
+      /* oxlint-enable promise/prefer-catch */
     },
     [RUN_WITH_CONTEXT]: runWithContext,
   };

@@ -13,7 +13,7 @@ import {
 import {
   englishGerund,
   englishThirdSingular,
-} from './morphology.ts';
+} from '../../../dist/final/neutral/index.mjs';
 
 /** One regular morphology fallback expectation. */
 type MorphologyCase = Readonly<{

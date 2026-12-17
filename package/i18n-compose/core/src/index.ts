@@ -133,3 +133,30 @@ export {
 export { defineCustomLocale, } from './locale/custom.ts';
 
 //endregion Locale builders
+
+//region Internal surface the tests read from built output
+// A test of this package reads the artifact consumers load, never sibling source,
+// so the behaviour those tests exercise is exported here and marked internal.
+
+/**
+ Renders capitalization and joins tokens for locale renderers, exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  applyCapitalization,
+  type CaseInvariantSet,
+  joinTokens,
+} from './render-helpers.ts';
+
+/**
+ Derives regular English verb forms from a base, exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  englishGerund,
+  englishThirdSingular,
+} from './locale/en/morphology.ts';
+
+//endregion Internal surface

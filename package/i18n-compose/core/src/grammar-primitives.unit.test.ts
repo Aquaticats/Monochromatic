@@ -19,7 +19,7 @@ import {
   personNumberKey,
   type Tense,
   type VerbFragmentForm,
-} from './grammar-primitives.ts';
+} from '../dist/final/neutral/index.mjs';
 
 await describe({
   name: 'grammar-primitives',

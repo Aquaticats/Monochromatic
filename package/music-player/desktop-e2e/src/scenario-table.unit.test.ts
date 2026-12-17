@@ -58,6 +58,7 @@ type ScenarioSource = { readonly file: string; readonly session: SessionName; };
 const SCENARIO_FILES: readonly ScenarioSource[] = [
   { file: 'wide-focus.ts', session: 'wide', },
   { file: 'wide-playback.ts', session: 'wide', },
+  { file: 'wide-playback-modes.ts', session: 'wide', },
   { file: 'wide-seek.ts', session: 'wide', },
   { file: 'seek-chord-checks.ts', session: 'wide', },
   { file: 'wide-browse.ts', session: 'wide', },
