@@ -350,7 +350,11 @@ fn a_short_restored_position_while_paused_is_an_immediate_seek() {
     let mut machine = TaskbarProgress::new();
     let duration = 15.0;
     let restored = 1.408;
-    for update in [now_playing(duration), Update::Position(0.0), Update::Playing(false)] {
+    for update in [
+        now_playing(duration),
+        Update::Position(0.0),
+        Update::Playing(false),
+    ] {
         machine.apply_update(&update, at(0));
     }
     assert_eq!(
