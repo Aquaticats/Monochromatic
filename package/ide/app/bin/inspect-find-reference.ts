@@ -45,14 +45,32 @@ writeFileSync(
 );
 const environment = Object.fromEntries(Object.entries(process.env)
   .filter(([key]) => !key.startsWith('AGENT_BROWSER_')));
-const options = ['--config', config, '--namespace', basename(directory), '--session', basename(directory), '--profile', profile, '--headed', 'false', '--no-webmcp', '--engine', 'chrome', '--json'];
+const options = [
+  '--config',
+  config,
+  '--namespace',
+  basename(directory),
+  '--session',
+  basename(directory),
+  '--profile',
+  profile,
+  '--headed',
+  'false',
+  '--no-webmcp',
+  '--engine',
+  'chrome',
+  '--json'
+];
 // What the browser reports for one case: whether Window.find found the query, and what it selected.
 interface FindRow { name: string; text: string; query: string; found: boolean; selected: string; startUtf16: number; endUtf16: number }
 interface FindOutput { userAgent: string; results: FindRow[] }
 const call = (args: readonly string[]): { result?: FindOutput } => {
   const output = execFileSync(
     'agent-browser',
-    [...options, ...args],
+    [
+      ...options,
+      ...args
+    ],
     {
       env: environment,
       encoding: 'utf8',
@@ -212,8 +230,11 @@ const cases = [
   },
 ];
 try {
-  call(['open', pathToFileURL(fixture)
-    .href]);
+  call([
+    'open',
+    pathToFileURL(fixture)
+    .href
+  ]);
   const script = `(() => {
     if (typeof window.find !== 'function') throw new Error('This browser does not expose Window.find');
     const sample = document.querySelector('#sample');
@@ -231,7 +252,10 @@ try {
     }
     return { userAgent: navigator.userAgent, results };
   })()`;
-  const output = call(['eval', script]);
+  const output = call([
+    'eval',
+    script
+  ]);
   writeFileSync(
     join(directory, 'results.json'),
     JSON.stringify(output, null, 2)

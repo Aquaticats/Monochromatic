@@ -101,8 +101,14 @@ const injected = {
     },
   ],
 };
-const sizes = [['wide', '1100x660'], ['narrow', '760x660']] as const;
-for (const scheme of ['light', 'dark']) {
+const sizes = [
+  ['wide', '1100x660'],
+  ['narrow', '760x660']
+] as const;
+for (const scheme of [
+  'light',
+  'dark'
+]) {
   for (const [name, size] of sizes) {
     const directory = join(
       output,

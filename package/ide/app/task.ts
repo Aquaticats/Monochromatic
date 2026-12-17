@@ -309,7 +309,10 @@ console.log('Slint software renderer is not linked into any build of this packag
   },
   "build:debug": {
     description: "Build the debug IDE and its helper binaries in the bounded container",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: {
       shell: "node --input-type=module-typescript -e",
       run: `const { execFileSync } = await import('node:child_process')
@@ -337,7 +340,10 @@ runCargo(['build'])
   },
   "build": {
     description: "Build the optimized application binary in the bounded container, as sibling applications name their release build",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: {
       shell: "node --input-type=module-typescript -e",
       run: `const { execFileSync } = await import('node:child_process')
@@ -505,7 +511,10 @@ runCargo(['nextest', 'run', '--no-default-features', '--test', 'minimap', '--tes
   },
   "test:native": {
     description: "Exercise native window events and fonts in process-isolated tests that render on the GPU without a display",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     usage: "arg \"[filter]\" help=\"Optional nextest filter expression, for example test(/sidebar/); default is every native test\"",
     run: {
       shell: "node --input-type=module-typescript -e",
@@ -538,7 +547,10 @@ runBounded(['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', ...filter],
   },
   "test:native:stress": {
     description: "Run filtered native tests many times at once in a GPU container limited to 2 CPUs and 2 GiB, and count failures per test (see bin/stress-native.ts)",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     usage: `flag "--filter <expression>" help="Nextest filter expression, for example test(rows_arriving_in_view)"
 flag "--count <n>" default="20" help="Iterations each copy runs one after the other"
 flag "--copies <n>" default="4" help="Concurrent nextest invocations in the container"
@@ -659,7 +671,10 @@ runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_open'])
   },
   "test:cli": {
     description: "Verify native-path argument grammar and executable help without display startup",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: {
       shell: "node --input-type=module-typescript -e",
       run: `const { execFileSync } = await import('node:child_process')
@@ -757,7 +772,10 @@ runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--t
   },
   "lint:clippy": {
     description: "Check all IDE targets with warnings denied",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: {
       shell: "node --input-type=module-typescript -e",
       run: `const { execFileSync } = await import('node:child_process')
@@ -785,7 +803,10 @@ runCargo(['clippy', '--all-targets', '--', '--deny', 'warnings'])
   },
   "lint:release": {
     description: "Check the application binary under the release profile with warnings denied, as the build task compiles it",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: {
       shell: "node --input-type=module-typescript -e",
       run: `const { execFileSync } = await import('node:child_process')
@@ -951,7 +972,10 @@ runCargo(['nextest', 'run', '--no-default-features', '--test', 'row_map', '--tes
   },
   "test:annotations-native": {
     description: "Exercise injected inlay hints and diagnostics through native window events in process-isolated tests that render on the GPU",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: {
       shell: "node --input-type=module-typescript -e",
       run: `const { execFileSync } = await import('node:child_process')
@@ -1092,7 +1116,10 @@ arg "[folders]" default="1,12,100" help="Comma-separated counts of expanded fold
 arg "[seconds]" default="60" help="Length of each measured interval; at least three safety sweeps of the slower build"
 arg "[runs]" default="3" help="Runs per build and folder count, for run-to-run spread"
 `,
-    depends: ["runtime", "notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: "node bin/inspect-idle-cost.ts",
   },
   "inspect:watch-limit": {
@@ -1103,7 +1130,10 @@ arg "[folders]" default="12" help="Expanded sibling folders"
 arg "[limit]" default="4" help="Watch limit of the namespace; below the number of shown directories"
 arg "[seconds]" default="60" help="Length of the observed interval under the limit"
 `,
-    depends: ["runtime", "notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: "node bin/inspect-watch-limit.ts",
   },
   "inspect:watch-scope": {
@@ -1445,7 +1475,10 @@ arg "[only]" help="Comma-separated case names to run; default is every case"
 arg "[cargo]" help="Private copy of the Cargo home below the private agent scratch root; default is the shared ide-cargo volume"
 arg "[seconds]" help="Length of each measurement while keys move the caret; default 30"
 `,
-    depends: ["runtime", "notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     run: "node bin/inspect-log-stall.ts",
   },
   "inspect:language-reap-rate": {
@@ -1468,7 +1501,10 @@ arg "[only]" help="Comma-separated guard names to run; default is every guard"
   },
   "inspect:native": {
     description: "Run the IDE in the repo compositor with isolated theme and font configuration; the printed control socket takes screenshot, click, move, drag, scroll, key, type, and a11y commands",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     usage: `arg "[scheme]" default="dark" help="Private system appearance: dark or light"
 arg "[fixture]" default="basic" help="Source fixture: basic, scroll, syntax, or annotations (injected inlay hints and diagnostics)"
 `,
@@ -1652,7 +1688,10 @@ execFileSync(compositor, ['--socket', socket, '--size', size, '--scale', scale, 
   },
   "inspect:cadence": {
     description: "Record the IDE's frames in the repo compositor during a scroll or a held minimap drag and print how many changed or stayed identical, with the longest identical run and every run",
-    depends: ["runtime","notices"],
+    depends: [
+      "runtime",
+      "notices"
+    ],
     usage: `arg "<scenario>" help="Input to send: scroll (a two-finger scroll over the source) or drag (hold the minimap viewport box and pull it down)"
 arg "<project>" help="Disposable project directory below the private agent scratch root"
 arg "<file>" help="File to open, relative to the project"

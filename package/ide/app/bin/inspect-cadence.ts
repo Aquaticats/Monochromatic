@@ -138,7 +138,11 @@ const artifact = mkdtempSync(join(
   privateRoot,
   'ide-cadence-'
 ));
-for (const name of ['config', 'cache', 'data']) mkdirSync(join(
+for (const name of [
+  'config',
+  'cache',
+  'data'
+]) mkdirSync(join(
   artifact,
   name
 ));
@@ -215,10 +219,28 @@ const environment = {
 };
 const host = spawn(
   compositor,
-  ['--socket', socket, '--size', size, '--scale', '1', '--color-scheme', 'dark', '--', binary, project, '--file', sourceFile],
+  [
+    '--socket',
+    socket,
+    '--size',
+    size,
+    '--scale',
+    '1',
+    '--color-scheme',
+    'dark',
+    '--',
+    binary,
+    project,
+    '--file',
+    sourceFile
+  ],
   {
     env: environment,
-    stdio: ['ignore', log, log]
+    stdio: [
+      'ignore',
+      log,
+      log
+    ]
   }
 );
 const exited = new Promise(done => host.on(

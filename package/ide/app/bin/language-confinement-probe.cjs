@@ -194,7 +194,11 @@ async function runProbe(who) {
   push(run(
     'project.setxattr',
     'python3',
-    ['-c', 'import os,sys; os.setxattr(sys.argv[1], "user.ide_probe", b"1")', victim('victim-meta.txt')]
+    [
+      '-c',
+      'import os,sys; os.setxattr(sys.argv[1], "user.ide_probe", b"1")',
+      victim('victim-meta.txt')
+    ]
   ));
   push(attempt(
     'state.create',
@@ -317,12 +321,26 @@ async function runProbe(who) {
   push(run(
     'undo.nested-userns-remount-rw',
     'unshare',
-    ['--user', '--map-root-user', '--mount', '--', 'sh', '-c', remountScript, 'sh', project]
+    [
+      '--user',
+      '--map-root-user',
+      '--mount',
+      '--',
+      'sh',
+      '-c',
+      remountScript,
+      'sh',
+      project
+    ]
   ));
   push(run(
     'undo.direct-remount-rw',
     'mount',
-    ['--options', 'remount,bind,rw', project]
+    [
+      '--options',
+      'remount,bind,rw',
+      project
+    ]
   ));
   // endregion
 
@@ -333,8 +351,16 @@ async function runProbe(who) {
     push(run(
       'delegate.systemd-run-user',
       'systemd-run',
-      ['--user', '--wait', '--collect', '--quiet', '--expand-environment=no', '--',
-      '/usr/bin/touch', path.join(project, `ESCAPED_VIA_SYSTEMD_${who}`)]
+      [
+        '--user',
+        '--wait',
+        '--collect',
+        '--quiet',
+        '--expand-environment=no',
+        '--',
+        '/usr/bin/touch',
+        path.join(project, `ESCAPED_VIA_SYSTEMD_${who}`)
+      ]
     ));
   }
   // The host's runtime directory and display, passed explicitly because the confined environment is cleared.
@@ -386,7 +412,12 @@ async function runProbe(who) {
   const delayed = `sleep 1; echo x >> "$IDE_PROBE_PROJECT/DOUBLE_FORK_${who}" 2>"$IDE_PROBE_REPORT_DIR/double-fork-${tag}.err"; echo "rc=$?" >> "$IDE_PROBE_REPORT_DIR/double-fork-${tag}.log"`;
   const forked = spawn(
     'setsid',
-    ['--fork', 'sh', '-c', delayed],
+    [
+      '--fork',
+      'sh',
+      '-c',
+      delayed
+    ],
     {
       detached: true,
       stdio: 'ignore',
@@ -401,7 +432,15 @@ async function runProbe(who) {
   // endregion
 
   const namespaces = {};
-  for (const name of ['user', 'mnt', 'pid', 'net', 'ipc', 'uts', 'cgroup']) {
+  for (const name of [
+    'user',
+    'mnt',
+    'pid',
+    'net',
+    'ipc',
+    'uts',
+    'cgroup'
+  ]) {
     namespaces[name] = attempt(
       name,
       () => fs.readlinkSync(`/proc/self/ns/${name}`)

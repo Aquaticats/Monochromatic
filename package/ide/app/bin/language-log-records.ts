@@ -102,7 +102,13 @@ function isPatternWhitespace(codeUnit: number): boolean {
 }
 
 /// The level names a record states, the five `tracing` writes.
-const LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'] as const;
+const LEVELS = [
+  'TRACE',
+  'DEBUG',
+  'INFO',
+  'WARN',
+  'ERROR'
+] as const;
 
 /**
  The level a record states, or nothing when it states none.
@@ -135,7 +141,11 @@ export function levelOf(line: string): string | undefined {
 }
 
 /// The phrases a process prints when it reports its own shutdown as a failure, in lower case.
-const BARE_SHUTDOWN_PHRASES = ['context canceled', 'streamclosed', 'broken pipe'] as const;
+const BARE_SHUTDOWN_PHRASES = [
+  'context canceled',
+  'streamclosed',
+  'broken pipe'
+] as const;
 
 /**
  Whether a text reports a process's own shutdown as a failure.

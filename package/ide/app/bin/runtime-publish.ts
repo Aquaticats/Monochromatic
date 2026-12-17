@@ -222,7 +222,11 @@ export const withExclusiveLock = async <Result>(
       '--eval',
       'console.log("held"); process.stdin.resume()',
     ],
-    { stdio: ['pipe', 'pipe', 'inherit'] },
+    { stdio: [
+      'pipe',
+      'pipe',
+      'inherit'
+    ] },
   );
   // Closing the pipe of a holder that already died reports EPIPE; the exit is handled by the waits below.
   holder.stdin
@@ -253,7 +257,10 @@ export const withExclusiveLock = async <Result>(
     1000
   );
   try {
-    await Promise.race([reportsHeld(), failedToStart()]);
+    await Promise.race([
+      reportsHeld(),
+      failedToStart()
+    ]);
   } finally {
     clearTimeout(waiting);
   }

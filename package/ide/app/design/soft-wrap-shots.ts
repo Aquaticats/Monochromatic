@@ -26,7 +26,10 @@ const sample = [
   '}',
   '',
 ].join('\n');
-for (const scheme of ['light', 'dark']) {
+for (const scheme of [
+  'light',
+  'dark'
+]) {
   const directory = join(
     output,
     'work-' + scheme

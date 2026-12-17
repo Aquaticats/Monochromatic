@@ -169,7 +169,10 @@ export function createRunBounded({
     switches: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions = {},
   ): unknown {
     return runBounded(
-      ['cargo', ...args,],
+      [
+        'cargo',
+        ...args,
+      ],
       switches,
     );
   }

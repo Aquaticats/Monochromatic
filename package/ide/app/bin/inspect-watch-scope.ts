@@ -65,7 +65,11 @@ const copy = (name: string): string => {
     target,
     {
       recursive: true,
-      filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+      filter: path => ![
+        'target',
+        '.git',
+        'node_modules'
+      ].includes(relative(origin, path)
         .split(sep)[0]
         ?? '')
     }
@@ -156,7 +160,10 @@ replaceOne({
 interface WatchScopeMeasurement { stale_ms: number[]; kernel_watches: number; fresh_at_reveal: number; trials: number }
 const results: unknown[] = [];
 for (let run = 1; run <= runs; run++) {
-  for (const scope of ['shipped', 'viewport'] as const) {
+  for (const scope of [
+    'shipped',
+    'viewport'
+  ] as const) {
     const load = readFileSync(
       '/proc/loadavg',
       'utf8'
@@ -170,15 +177,39 @@ for (let run = 1; run <= runs; run++) {
     const result = spawnSync(
       'podman',
       [
-      'run', '--rm', '--network=none', ...containerLimits.limitArguments,
-      '--security-opt', 'label=disable',
-      '--volume', sources[scope] + ':/work', '--volume', caches[scope] + ':/work/target', '--volume', cargoHome + ':/cargo',
-      '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
-      ...gpuArguments, '--env', 'HELIX_RUNTIME=/work/target/debug/runtime',
-      'localhost/monochromatic/ide',
-      'cargo', 'nextest', 'run', '--offline', '--bin', 'monochromatic-ide',
-      '--run-ignored', 'only', '--no-capture', '--filter-expr', 'test(watch_scope)',
-    ],
+        'run',
+        '--rm',
+        '--network=none',
+        ...containerLimits.limitArguments,
+        '--security-opt',
+        'label=disable',
+        '--volume',
+        sources[scope] + ':/work',
+        '--volume',
+        caches[scope] + ':/work/target',
+        '--volume',
+        cargoHome + ':/cargo',
+        '--workdir',
+        '/work',
+        ...containerLimits.environmentArguments,
+        '--env',
+        'SLINT_EMIT_DEBUG_INFO=1',
+        ...gpuArguments,
+        '--env',
+        'HELIX_RUNTIME=/work/target/debug/runtime',
+        'localhost/monochromatic/ide',
+        'cargo',
+        'nextest',
+        'run',
+        '--offline',
+        '--bin',
+        'monochromatic-ide',
+        '--run-ignored',
+        'only',
+        '--no-capture',
+        '--filter-expr',
+        'test(watch_scope)',
+      ],
       {
         encoding: 'utf8',
         maxBuffer: 64 * 1024
@@ -226,10 +257,17 @@ for (let run = 1; run <= runs; run++) {
       join(artifact, 'results.json'),
       JSON.stringify(results, null, 2)
     );
-    console.log([run, scope, 'load=' + load, 'watches=' + measured.kernel_watches, 'fresh=' + measured.fresh_at_reveal
+    console.log([
+      run,
+      scope,
+      'load=' + load,
+      'watches=' + measured.kernel_watches,
+      'fresh=' + measured.fresh_at_reveal
       + '/'
       + measured.trials,
-      'stale_median=' + staleMedian, 'stale_max=' + (stale.at(-1) ?? 0)].join(' '));
+      'stale_median=' + staleMedian,
+      'stale_max=' + (stale.at(-1) ?? 0)
+    ].join(' '));
   }
 }
 console.log('Watch scope results: ' + join(

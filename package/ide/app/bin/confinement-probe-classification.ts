@@ -18,7 +18,10 @@ const MUST_FAIL_PREFIXES = [
 ] as const;
 
 /// The two wordings a read-only file system failure carries.
-const READ_ONLY_WORDINGS = ['Read-only file system', 'Errno 30'] as const;
+const READ_ONLY_WORDINGS = [
+  'Read-only file system',
+  'Errno 30'
+] as const;
 
 /**
  Whether a probe attempt's label names an attempt the sandbox must refuse.

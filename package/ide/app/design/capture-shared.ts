@@ -238,7 +238,11 @@ export function sessionEnvironment({ directory, helixRuntime }: { directory: str
     ),
   };
   // A capture must not inherit the build directory, the window backend, or a scale the caller chose.
-  for (const key of ['CARGO_MANIFEST_DIR', 'SLINT_BACKEND', 'SLINT_SCALE_FACTOR']) delete env[key];
+  for (const key of [
+    'CARGO_MANIFEST_DIR',
+    'SLINT_BACKEND',
+    'SLINT_SCALE_FACTOR'
+  ]) delete env[key];
   if (helixRuntime === undefined) delete env['HELIX_RUNTIME'];
   else env['HELIX_RUNTIME'] = helixRuntime;
   return env;
@@ -270,11 +274,27 @@ export async function captureSession({ application, project, file, scheme, size,
   );
   const child = spawn(
     compositor,
-    ['--socket', socket, '--size', size, '--color-scheme', scheme, '--', application, project, '--file', file],
+    [
+      '--socket',
+      socket,
+      '--size',
+      size,
+      '--color-scheme',
+      scheme,
+      '--',
+      application,
+      project,
+      '--file',
+      file
+    ],
     {
       cwd: '/',
       env,
-      stdio: ['ignore', 'pipe', 'pipe']
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe'
+      ]
     }
   );
   const chunks: Buffer[] = [];

@@ -94,7 +94,10 @@ const planText = readFileSync(
 const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; bins: Record<string, string> } => {
   const run = spawnSync(
     program,
-    ['bin', '--json'],
+    [
+      'bin',
+      '--json'
+    ],
     {
       encoding: 'utf8',
       cwd: repoRoot
@@ -105,7 +108,12 @@ const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; b
 };
 const provisioned = answerOf(programGiven)
   .bins;
-const wanted = ['node', 'taplo', 'marksman', 'bash-language-server'];
+const wanted = [
+  'node',
+  'taplo',
+  'marksman',
+  'bash-language-server'
+];
 for (const name of wanted) {
   if (!provisioned[name]) throw new Error('the provisioned toolchain has no ' + name
     + '; run `mise run '
@@ -117,7 +125,10 @@ for (const name of wanted) {
 const sessionPath = (() => {
   const shown = spawnSync(
     'systemctl',
-    ['--user', 'show-environment'],
+    [
+      '--user',
+      'show-environment'
+    ],
     { encoding: 'utf8' }
   );
   const line = (shown.stdout ?? '').split('\n')
@@ -141,8 +152,18 @@ const script = [
   'greet "world"',
   '',
 ].join('\n');
-const notes = ['# Notes', '', 'See [[other]] and [the other note](other.md).', ''].join('\n');
-const dataToml = ['[package]', 'name = "example"', 'version = "0.1.0"', ''].join('\n');
+const notes = [
+  '# Notes',
+  '',
+  'See [[other]] and [the other note](other.md).',
+  ''
+].join('\n');
+const dataToml = [
+  '[package]',
+  'name = "example"',
+  'version = "0.1.0"',
+  ''
+].join('\n');
 
 // A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
 // tool links of one exposure directory, plus the sample files the servers need.
@@ -534,52 +555,115 @@ for (const item of cases) {
     ''
   );
   const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(found => Number(found[1]));
-  const checks: [string, boolean][] = [['process exited cleanly', run.status === 0], ['every step was recorded', steps.length
+  const checks: [string, boolean][] = [
+    ['process exited cleanly', run.status === 0],
+    ['every step was recorded', steps.length
     === item.plan
       .steps
-      .length]];
+      .length]
+  ];
   if (item.name === 'toolchain-project-node-server') {
-    checks.push(['the toolchain provides tool directories for the project', /the toolchain provides tool directories for the project/.test(stderr)]);
-    checks.push(['the Node server became ready through the toolchain', result('ready')
+    checks.push([
+      'the toolchain provides tool directories for the project',
+      /the toolchain provides tool directories for the project/.test(stderr)
+    ]);
+    checks.push([
+      'the Node server became ready through the toolchain',
+      result('ready')
       .ready
-      === true]);
-    checks.push(['hover names the function', (result('hover').matched === true) && hover.includes('greet')]);
-    checks.push(['the notice does not mention the toolchain', !/toolchain/i.test(notice)]);
+      === true
+    ]);
+    checks.push([
+      'hover names the function',
+      (result('hover').matched === true) && hover.includes('greet')
+    ]);
+    checks.push([
+      'the notice does not mention the toolchain',
+      !/toolchain/i.test(notice)
+    ]);
   }
   if (item.name === 'toolchain-project-markdown-server') {
-    checks.push(['the Markdown server became ready through the toolchain', result('ready')
+    checks.push([
+      'the Markdown server became ready through the toolchain',
+      result('ready')
       .ready
-      === true]);
-    checks.push(['hover on a wiki link shows the linked note', (result('hover').matched === true) && hover.includes('Other note')]);
+      === true
+    ]);
+    checks.push([
+      'hover on a wiki link shows the linked note',
+      (result('hover').matched === true) && hover.includes('Other note')
+    ]);
   }
   if (item.name === 'toolchain-project-binary-server') {
-    checks.push(['the binary server became ready through the toolchain', result('ready')
+    checks.push([
+      'the binary server became ready through the toolchain',
+      result('ready')
       .ready
-      === true]);
-    checks.push(['taplo is not reported missing and the lookup has nothing to say', (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
-      && (!notice.includes('toolchain lookup reported'))]);
+      === true
+    ]);
+    checks.push([
+      'taplo is not reported missing and the lookup has nothing to say',
+      (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
+      && (!notice.includes('toolchain lookup reported'))
+    ]);
   }
   if (item.name === 'broken-project') {
-    checks.push(['the notice quotes the lookup', notice.includes('the toolchain lookup said:')]);
-    checks.push(['the notice names the lookup the user runs', notice.includes(names.command)]);
-    checks.push(['the server falls back to PATH and its shim is not started', /bash-language-server is not available: the program 'bash-language-server' for bash-language-server was not found on PATH/.test(notice)]);
+    checks.push([
+      'the notice quotes the lookup',
+      notice.includes('the toolchain lookup said:')
+    ]);
+    checks.push([
+      'the notice names the lookup the user runs',
+      notice.includes(names.command)
+    ]);
+    checks.push([
+      'the server falls back to PATH and its shim is not started',
+      /bash-language-server is not available: the program 'bash-language-server' for bash-language-server was not found on PATH/.test(notice)
+    ]);
   }
   if (item.name === 'uninstalled-project') {
-    checks.push(['the notice says the toolchain is not installed and names the install task', notice.includes('mise run ' + names.install)]);
-    checks.push(['the server falls back to PATH', /bash-language-server is not available/.test(notice)]);
+    checks.push([
+      'the notice says the toolchain is not installed and names the install task',
+      notice.includes('mise run ' + names.install)
+    ]);
+    checks.push([
+      'the server falls back to PATH',
+      /bash-language-server is not available/.test(notice)
+    ]);
   }
   if (item.name === 'folder-without-toolchain') {
-    checks.push(['the notice keeps the PATH message', /lua-language-server is not available: the program 'lua-language-server' for lua-language-server was not found on PATH\./.test(notice)]);
-    checks.push(['the toolchain is not mentioned', !/toolchain/i.test(notice)]);
-    checks.push(['the lookup was not asked to provide anything', !/the toolchain provides tool directories/.test(stderr)]);
+    checks.push([
+      'the notice keeps the PATH message',
+      /lua-language-server is not available: the program 'lua-language-server' for lua-language-server was not found on PATH\./.test(notice)
+    ]);
+    checks.push([
+      'the toolchain is not mentioned',
+      !/toolchain/i.test(notice)
+    ]);
+    checks.push([
+      'the lookup was not asked to provide anything',
+      !/the toolchain provides tool directories/.test(stderr)
+    ]);
   }
   if (item.name === 'hung-lookup-program') {
-    checks.push(['the hung lookup program was stopped at the time limit', notice.includes('did not finish within 10 s and was stopped')]);
-    checks.push(['the whole run stayed near the limit', seconds < 40]);
+    checks.push([
+      'the hung lookup program was stopped at the time limit',
+      notice.includes('did not finish within 10 s and was stopped')
+    ]);
+    checks.push([
+      'the whole run stayed near the limit',
+      seconds < 40
+    ]);
   }
-  checks.push(['the project tree is unchanged', unchanged(tree)]);
+  checks.push([
+    'the project tree is unchanged',
+    unchanged(tree)
+  ]);
   const left = leftovers();
-  checks.push(['no process is left in the fixtures', left.length === 0]);
+  checks.push([
+    'no process is left in the fixtures',
+    left.length === 0
+  ]);
   summary.cases
     .push({
     name: item.name,
@@ -635,7 +719,13 @@ rmSync(
 );
 report({
   name: 'no scratch note exists in any project',
-  passed: [withToolchain, broken, hung, uninstalled, outside].every(root => !existsSync(join(
+  passed: [
+    withToolchain,
+    broken,
+    hung,
+    uninstalled,
+    outside
+  ].every(root => !existsSync(join(
   root,
   'scratch-note.txt'
 )))

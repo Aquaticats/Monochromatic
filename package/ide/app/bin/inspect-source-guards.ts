@@ -2504,7 +2504,10 @@ const cases: Guard[] = [
     // Without the mark the request is made again at every tick and each one replaces the one before it.
     // When the host is quiet enough no answer is ever shown; when answers outpace the ticks the popup
     // is shown, dismissed, and asked for again, which the second assertion names.
-    failure: ['no hover appeared for the resting pointer', 'the same rest asked again']
+    failure: [
+      'no hover appeared for the resting pointer',
+      'the same rest asked again'
+    ]
   },
   {
     name: 'hover-asked-about-marks',

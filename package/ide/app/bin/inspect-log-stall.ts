@@ -91,7 +91,11 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+    filter: path => ![
+      'target',
+      '.git',
+      'node_modules'
+    ].includes(relative(origin, path)
       .split(sep)[0]
       ?? '')
   }
@@ -119,12 +123,30 @@ const build = (label: string): string => {
   const result = spawnSync(
     'podman',
     [
-    'run', '--rm', '--network=none', ...containerLimits.limitArguments,
-    '--security-opt', 'label=disable',
-    '--volume', source + ':/work', '--volume', cache + ':/work/target', '--volume', cargoHome + ':/cargo',
-    '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
-    'localhost/monochromatic/ide', 'cargo', 'build', '--offline', '--bin', 'monochromatic-ide',
-  ],
+      'run',
+      '--rm',
+      '--network=none',
+      ...containerLimits.limitArguments,
+      '--security-opt',
+      'label=disable',
+      '--volume',
+      source + ':/work',
+      '--volume',
+      cache + ':/work/target',
+      '--volume',
+      cargoHome + ':/cargo',
+      '--workdir',
+      '/work',
+      ...containerLimits.environmentArguments,
+      '--env',
+      'SLINT_EMIT_DEBUG_INFO=1',
+      'localhost/monochromatic/ide',
+      'cargo',
+      'build',
+      '--offline',
+      '--bin',
+      'monochromatic-ide',
+    ],
     {
       encoding: 'utf8',
       maxBuffer: 64 * 1024
@@ -240,17 +262,24 @@ writeFileSync(
   fontConfig,
   '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
 );
-for (const name of ['config', 'cache', 'data']) mkdirSync(join(
+for (const name of [
+  'config',
+  'cache',
+  'data'
+]) mkdirSync(join(
   artifact,
   name
 ));
-const runtime = [join(
+const runtime = [
+  join(
   origin,
   'target/debug/runtime'
-), join(
+),
+  join(
   cache,
   'debug/runtime'
-)].find(existsSync);
+)
+].find(existsSync);
 // The private font cache is built once before the first session; otherwise the first window waits for it
 // (38 s once at a load average of 90) and the two variants would start under different conditions.
 const fontWarmup = spawnSync(
@@ -258,7 +287,11 @@ const fontWarmup = spawnSync(
   [],
   {
     env: { ...process.env, FONTCONFIG_FILE: fontConfig, XDG_CACHE_HOME: join(artifact, 'cache') },
-    stdio: ['ignore', 'ignore', 'pipe'],
+    stdio: [
+      'ignore',
+      'ignore',
+      'pipe'
+    ],
     encoding: 'utf8'
   }
 );
@@ -321,7 +354,10 @@ const session = async (variant: Variant): Promise<Variant> => {
   );
   if (spawnSync(
     'mkfifo',
-    ['--mode=600', fifo]
+    [
+      '--mode=600',
+      fifo
+    ]
   )
     .status
     !== 0) throw new Error('mkfifo failed for ' + fifo);
@@ -366,13 +402,34 @@ const session = async (variant: Variant): Promise<Variant> => {
   // Only the IDE's standard output goes to the FIFO, and only the IDE gets RUST_LOG; the compositor logs to a file.
   // The compositor hands its own standard streams to the program it hosts, so the redirection happens in a shell
   // that then becomes the IDE (`exec`); redirecting the compositor itself would stall the compositor too.
-  const launcher = ['/bin/sh', '-c', 'RUST_LOG="$IDE_STALL_RUST_LOG" exec "$0" "$@" >"$IDE_STALL_FIFO"', variant.binary, project, '--file', file];
+  const launcher = [
+    '/bin/sh',
+    '-c',
+    'RUST_LOG="$IDE_STALL_RUST_LOG" exec "$0" "$@" >"$IDE_STALL_FIFO"',
+    variant.binary,
+    project,
+    '--file',
+    file
+  ];
   const host = spawn(
     compositor,
-    ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--', ...launcher],
+    [
+      '--socket',
+      socketPath,
+      '--size',
+      '1100x660',
+      '--color-scheme',
+      'dark',
+      '--',
+      ...launcher
+    ],
     {
       env: environment,
-      stdio: ['ignore', compositorLog, compositorLog]
+      stdio: [
+        'ignore',
+        compositorLog,
+        compositorLog
+      ]
     }
   );
   const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(done => host.on(
@@ -442,10 +499,13 @@ const session = async (variant: Variant): Promise<Variant> => {
       socketPath,
       path: picturePath
     }) : undefined;
-    if (lastHash !== undefined) probes.push([0, lastHash.slice(
+    if (lastHash !== undefined) probes.push([
+      0,
+      lastHash.slice(
       0,
       12
-    )]);
+    )
+    ]);
     while (variant.windowShown && (performance.now() < end)) {
       await wait(200);
       const at = Date.now() - measuredFrom;
@@ -453,10 +513,13 @@ const session = async (variant: Variant): Promise<Variant> => {
         socketPath,
         path: picturePath
       });
-      probes.push([at, hash.slice(
+      probes.push([
+        at,
+        hash.slice(
         0,
         12
-      )]);
+      )
+      ]);
       if (hash !== lastHash) changes.push(at);
       lastHash = hash;
     }
@@ -532,7 +595,10 @@ const session = async (variant: Variant): Promise<Variant> => {
     // Processes the compositor started for this session (its private bus) must be gone with it.
     variant.leftovers = spawnSync(
       'pgrep',
-      ['--full', 'monochromatic-nested-wayland-session-' + host.pid + '-'],
+      [
+        '--full',
+        'monochromatic-nested-wayland-session-' + host.pid + '-'
+      ],
       { encoding: 'utf8' }
     )
       .stdout
@@ -582,7 +648,11 @@ const session = async (variant: Variant): Promise<Variant> => {
       to: new Date(measuredTo).toISOString()
     };
     // The interval's start and end count as edges, so a window that stops handling keys for good shows that pause too.
-    const edges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [measuredFrom, ...handled, measuredTo];
+    const edges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [
+      measuredFrom,
+      ...handled,
+      measuredTo
+    ];
     variant.longestInputPauseMs = longestGap(edges);
     variant.probes = probes;
     variant.gapWarnings = text.split('\n')
@@ -594,7 +664,11 @@ const session = async (variant: Variant): Promise<Variant> => {
   }
   // The longest time the picture stood still, counted from the start of the measurement and to its end, so a picture
   // that stops changing for good shows that stillness too. The resolution is one photograph, about 200 ms.
-  const stillEdges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [0, ...changes, measuredTo - measuredFrom];
+  const stillEdges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [
+    0,
+    ...changes,
+    measuredTo - measuredFrom
+  ];
   Object.assign(
     variant,
     {
@@ -637,17 +711,32 @@ const stalled = (item: Variant): boolean => (!item.windowShown) || (item.keysHan
 const stillPicture = (item: Variant): boolean => (!item.windowShown) || (item.longestStillMs === null)
   || ((item.longestStillMs ?? 0) >= 5000);
 const checks: [string, boolean][] = [
-  ['with the background writer, the window kept handling input (' + describe(current)
-    + ')', !stalled(current)],
-  ['with the background writer, the picture kept changing (' + describePicture(current)
-    + ')', !stillPicture(current)],
-  ['with the synchronous writer, the window stopped handling input (' + describe(synchronous)
-    + ')', stalled(synchronous)],
-  ['with the synchronous writer, the picture stood still (' + describePicture(synchronous)
-    + ')', stillPicture(synchronous)],
-  ['no process the compositor started outlived it', results.every(item => item.leftovers
+  [
+    'with the background writer, the window kept handling input (' + describe(current)
+    + ')',
+    !stalled(current)
+  ],
+  [
+    'with the background writer, the picture kept changing (' + describePicture(current)
+    + ')',
+    !stillPicture(current)
+  ],
+  [
+    'with the synchronous writer, the window stopped handling input (' + describe(synchronous)
+    + ')',
+    stalled(synchronous)
+  ],
+  [
+    'with the synchronous writer, the picture stood still (' + describePicture(synchronous)
+    + ')',
+    stillPicture(synchronous)
+  ],
+  [
+    'no process the compositor started outlived it',
+    results.every(item => item.leftovers
     ?.length
-    === 0)],
+    === 0)
+  ],
 ];
 for (const [check, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + check);
 const resultsPath = join(

@@ -64,7 +64,10 @@ const cases: GuardCase[] = [
     copy,
     0o644
   ),
-    checks: ['inventory', 'license-texts'],
+    checks: [
+      'inventory',
+      'license-texts'
+    ],
     fails: { inventory: 'is not executable', 'license-texts': 'could not run' }
   },
   {
@@ -73,7 +76,11 @@ const cases: GuardCase[] = [
     runtime,
     'queries/sql/highlights.scm'
   )),
-    checks: ['inventory', 'license-texts', 'lone-copy-highlights'],
+    checks: [
+      'inventory',
+      'license-texts',
+      'lone-copy-highlights'
+    ],
     fails: { inventory: 'runtime/queries/sql/highlights.scm', 'lone-copy-highlights': 'runtime/queries/sql/highlights.scm embedded in' }
   },
   {
@@ -82,7 +89,11 @@ const cases: GuardCase[] = [
     runtime,
     'grammars/sql.so'
   )),
-    checks: ['inventory', 'license-texts', 'lone-copy-highlights'],
+    checks: [
+      'inventory',
+      'license-texts',
+      'lone-copy-highlights'
+    ],
     fails: { inventory: 'runtime/grammars/sql.so', 'lone-copy-highlights': 'runtime/grammars/sql.so embedded in' }
   },
   {
@@ -91,19 +102,28 @@ const cases: GuardCase[] = [
     runtime,
     'licenses/rust/LICENSE'
   )),
-    checks: ['inventory', 'license-texts'],
+    checks: [
+      'inventory',
+      'license-texts'
+    ],
     fails: { inventory: 'runtime/licenses/rust/LICENSE', 'license-texts': 'runtime/licenses/rust/LICENSE' }
   },
   {
     name: 'embedded-font-notice-damaged',
     damage: flipInside(resolve('asset/font/Inter-LICENSE.txt')),
-    checks: ['inventory', 'license-texts'],
+    checks: [
+      'inventory',
+      'license-texts'
+    ],
     fails: { inventory: 'LICENSES/font/Inter-LICENSE.txt', 'license-texts': 'LICENSES/font/Inter-LICENSE.txt' }
   },
   {
     name: 'embedded-application-license-damaged',
     damage: flipInside(resolve('LICENSES/LGPL-3.0-or-later.txt')),
-    checks: ['inventory', 'license-texts'],
+    checks: [
+      'inventory',
+      'license-texts'
+    ],
     fails: { inventory: 'LICENSES/LGPL-3.0-or-later.txt', 'license-texts': 'LICENSES/LGPL-3.0-or-later.txt' }
   },
   {
@@ -112,7 +132,10 @@ const cases: GuardCase[] = [
     runtime,
     'Helix-LICENSE'
   )),
-    checks: ['inventory', 'license-texts'],
+    checks: [
+      'inventory',
+      'license-texts'
+    ],
     fails: { inventory: 'runtime/Helix-LICENSE', 'license-texts': 'runtime/Helix-LICENSE' }
   },
   {
@@ -123,7 +146,11 @@ const cases: GuardCase[] = [
     '..',
     'crate-licenses.json'
   )),
-    checks: ['inventory', 'license-texts', 'crate-licenses'],
+    checks: [
+      'inventory',
+      'license-texts',
+      'crate-licenses'
+    ],
     fails: { inventory: 'LICENSES/crates.json', 'license-texts': 'LICENSES/crates.json', 'crate-licenses': 'LICENSES/crates.json' }
   },
 ];

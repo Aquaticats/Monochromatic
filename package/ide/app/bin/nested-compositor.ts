@@ -26,7 +26,11 @@ export const compositor = 'monochromatic-nested-wayland-session';
 /**
  The oldest version these checks have run against that launches the window minimized (0.4.0).
  */
-export const oldestCompositor: readonly [number, number, number] = [0, 4, 0];
+export const oldestCompositor: readonly [number, number, number] = [
+  0,
+  4,
+  0
+];
 
 /**
  The first `major.minor.patch` run of ASCII digits in `text` as three numbers, or null when there is none.
@@ -63,16 +67,20 @@ export function readVersion(text: string): [number, number, number] | null {
     if ((text[majorEnd] === '.') && (minorEnd > minorStart)
       && (text[minorEnd] === '.')
       && (patchEnd > patchStart)) {
-      return [Number(text.slice(
+      return [
+        Number(text.slice(
         start,
         majorEnd
-      )), Number(text.slice(
+      )),
+        Number(text.slice(
         minorStart,
         minorEnd
-      )), Number(text.slice(
+      )),
+        Number(text.slice(
         patchStart,
         patchEnd
-      ))];
+      ))
+      ];
     }
     start = majorEnd;
   }
@@ -140,7 +148,10 @@ export async function silentFor(ms: number): Promise<undefined> {
  @returns true when the session ended first
  */
 export async function endedWithin(exited: Promise<unknown>, ms: number): Promise<boolean> {
-  return await Promise.race([endedNow(exited), stillRunningAfter(ms)]);
+  return await Promise.race([
+    endedNow(exited),
+    stillRunningAfter(ms)
+  ]);
 }
 
 /**

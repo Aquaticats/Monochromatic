@@ -71,7 +71,11 @@ const liveRoot = process.env
   .XDG_RUNTIME_DIR;
 if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
   || (statfsSync(liveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log');
-for (const tool of ['unshare', 'nsenter', 'strace']) {
+for (const tool of [
+  'unshare',
+  'nsenter',
+  'strace'
+]) {
   if (spawnSync(
     tool,
     ['--version'],
@@ -96,7 +100,11 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+    filter: path => ![
+      'target',
+      '.git',
+      'node_modules'
+    ].includes(relative(origin, path)
       .split(sep)[0]
       ?? '')
   }
@@ -114,12 +122,30 @@ console.log('WATCH_LIMIT_ARTIFACT=' + artifact);
 const built = spawnSync(
   'podman',
   [
-  'run', '--rm', '--network=none', ...containerLimits.limitArguments,
-  '--security-opt', 'label=disable',
-  '--volume', source + ':/work', '--volume', cache + ':/work/target', '--volume', cargoHome + ':/cargo',
-  '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
-  'localhost/monochromatic/ide', 'cargo', 'build', '--offline', '--bin', 'monochromatic-ide',
-],
+    'run',
+    '--rm',
+    '--network=none',
+    ...containerLimits.limitArguments,
+    '--security-opt',
+    'label=disable',
+    '--volume',
+    source + ':/work',
+    '--volume',
+    cache + ':/work/target',
+    '--volume',
+    cargoHome + ':/cargo',
+    '--workdir',
+    '/work',
+    ...containerLimits.environmentArguments,
+    '--env',
+    'SLINT_EMIT_DEBUG_INFO=1',
+    'localhost/monochromatic/ide',
+    'cargo',
+    'build',
+    '--offline',
+    '--bin',
+    'monochromatic-ide',
+  ],
   {
     encoding: 'utf8',
     maxBuffer: 64 * 1024
@@ -182,7 +208,11 @@ writeFileSync(
   fontConfig,
   '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
 );
-for (const name of ['config', 'cache', 'data']) mkdirSync(join(
+for (const name of [
+  'config',
+  'cache',
+  'data'
+]) mkdirSync(join(
   artifact,
   name
 ));
@@ -266,11 +296,32 @@ const inner = 'echo ' + limit
   + ' > /proc/sys/user/max_inotify_watches && exec "$0" "$@"';
 const host = spawn(
   compositor,
-  ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--',
-  'unshare', '--user', '--map-root-user', 'sh', '-c', inner, binary, project, '--file', displayed],
+  [
+    '--socket',
+    socketPath,
+    '--size',
+    '1100x660',
+    '--color-scheme',
+    'dark',
+    '--',
+    'unshare',
+    '--user',
+    '--map-root-user',
+    'sh',
+    '-c',
+    inner,
+    binary,
+    project,
+    '--file',
+    displayed
+  ],
   {
     env: environment,
-    stdio: ['ignore', log, log]
+    stdio: [
+      'ignore',
+      log,
+      log
+    ]
   }
 );
 const exited = once(
@@ -317,7 +368,10 @@ try {
     if (performance.now() > deadline) throw new Error('The IDE did not start in 120 s');
     const children = spawnSync(
       'pgrep',
-      ['--parent', String(host.pid)],
+      [
+        '--parent',
+        String(host.pid)
+      ],
       { encoding: 'utf8' }
     )
       .stdout
@@ -349,7 +403,10 @@ try {
     .filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-'))
     .map(line => listedDirectoryPath(line))).size;
   for (let attempt = 0; (attempt < 6) && (listed() < folders); attempt++) {
-    for (const name of ['tab', 'home']) await key({
+    for (const name of [
+      'tab',
+      'home'
+    ]) await key({
       socketPath,
       name
     });
@@ -379,7 +436,12 @@ try {
   // Every thread of the IDE, so the watch thread's calls are seen; only the watch calls are recorded.
   const tracer = spawn(
     'strace',
-    ['--follow-forks', '--trace=inotify_add_watch', '--output=' + tracePath, '--attach=' + pid],
+    [
+      '--follow-forks',
+      '--trace=inotify_add_watch',
+      '--output=' + tracePath,
+      '--attach=' + pid
+    ],
     { stdio: 'ignore' }
   );
   const traced = once(
@@ -447,7 +509,13 @@ try {
   );
   const scrollTracer = spawn(
     'strace',
-    ['--follow-forks', '--timestamps=format:unix,precision:ms', '--trace=inotify_add_watch', '--output=' + scrollTrace, '--attach=' + pid],
+    [
+      '--follow-forks',
+      '--timestamps=format:unix,precision:ms',
+      '--trace=inotify_add_watch',
+      '--output=' + scrollTrace,
+      '--attach=' + pid
+    ],
     { stdio: 'ignore' }
   );
   const scrollTraced = once(
@@ -482,7 +550,15 @@ try {
   // Raise the namespace's limit from inside the namespace, then wait for a retry to watch everything.
   const raised = spawnSync(
     'nsenter',
-    ['--target', String(pid), '--user', '--preserve-credentials', 'sh', '-c', 'echo 1000 > /proc/sys/user/max_inotify_watches'],
+    [
+      '--target',
+      String(pid),
+      '--user',
+      '--preserve-credentials',
+      'sh',
+      '-c',
+      'echo 1000 > /proc/sys/user/max_inotify_watches'
+    ],
     { encoding: 'utf8' }
   );
   results.raise_status = raised.status;

@@ -103,7 +103,11 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+    filter: path => ![
+      'target',
+      '.git',
+      'node_modules'
+    ].includes(relative(origin, path)
       .split(sep)[0]
       ?? '')
   }
@@ -141,12 +145,29 @@ const build = (label: string): string => {
   const result = spawnSync(
     'podman',
     [
-    'run', '--rm', '--network=none', ...containerLimits.limitArguments,
-    '--security-opt', 'label=disable',
-    '--volume', source + ':/work', '--volume', cache + ':/work/target', '--volume', cargoHome + ':/cargo',
-    '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
-    'localhost/monochromatic/ide', 'cargo', 'build', '--offline', ...(profile === 'release' ? ['--release'] : []),
-  ],
+      'run',
+      '--rm',
+      '--network=none',
+      ...containerLimits.limitArguments,
+      '--security-opt',
+      'label=disable',
+      '--volume',
+      source + ':/work',
+      '--volume',
+      cache + ':/work/target',
+      '--volume',
+      cargoHome + ':/cargo',
+      '--workdir',
+      '/work',
+      ...containerLimits.environmentArguments,
+      '--env',
+      'SLINT_EMIT_DEBUG_INFO=1',
+      'localhost/monochromatic/ide',
+      'cargo',
+      'build',
+      '--offline',
+      ...(profile === 'release' ? ['--release'] : []),
+    ],
     {
       encoding: 'utf8',
       maxBuffer: 64 * 1024
@@ -241,17 +262,24 @@ writeFileSync(
   fontConfig,
   '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
 );
-for (const name of ['config', 'cache', 'data']) mkdirSync(join(
+for (const name of [
+  'config',
+  'cache',
+  'data'
+]) mkdirSync(join(
   artifact,
   name
 ));
-const runtime = [join(
+const runtime = [
+  join(
   origin,
   'target/debug/runtime'
-), join(
+),
+  join(
   cache,
   'debug/runtime'
-)].find(existsSync);
+)
+].find(existsSync);
 // The IDE logs warnings only unless RUST_LOG asks for more; this measurement reads its debug records and the
 // compositor's close records, and both programs read RUST_LOG.
 const environment: NodeJS.ProcessEnv = {
@@ -302,7 +330,10 @@ const io = (pid: string): ProcessIo => Object.fromEntries(readFileSync(
   .trim()
   .split('\n')
   .map(line => line.split(': '))
-  .map(([key, value]) => [key, Number(value)])) as ProcessIo;
+  .map(([key, value]) => [
+    key,
+    Number(value)
+  ])) as ProcessIo;
 const ticksPerSecond = Number(spawnSync(
   'getconf',
   ['CLK_TCK'],
@@ -311,7 +342,10 @@ const ticksPerSecond = Number(spawnSync(
   .stdout
   .trim());
 // Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
-const pressure = (): Record<string, number> => ['cpu', 'io'].map(resource => pressureShares({
+const pressure = (): Record<string, number> => [
+  'cpu',
+  'io'
+].map(resource => pressureShares({
   resource,
   text: readFileSync(
   '/proc/pressure/' + resource,
@@ -423,10 +457,26 @@ const session = async <Value>({ variant, count, tag, measure }: {
   );
   const host = spawn(
     compositor,
-    ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--', variant.binary, project, '--file', file],
+    [
+      '--socket',
+      socketPath,
+      '--size',
+      '1100x660',
+      '--color-scheme',
+      'dark',
+      '--',
+      variant.binary,
+      project,
+      '--file',
+      file
+    ],
     {
       env: environment,
-      stdio: ['ignore', log, log]
+      stdio: [
+        'ignore',
+        log,
+        log
+      ]
     }
   );
   const exited = once(
@@ -444,7 +494,10 @@ const session = async <Value>({ variant, count, tag, measure }: {
       // compositor's own command line, so only a child whose program is exactly the IDE binary counts.
       pid ??= spawnSync(
         'pgrep',
-        ['--parent', String(host.pid)],
+        [
+          '--parent',
+          String(host.pid)
+        ],
         { encoding: 'utf8' }
       )
         .stdout
@@ -568,8 +621,12 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
   const lines = appended.split('\n')
     .filter(Boolean);
   const own = lines.filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::'));
-  const stamps = [before.wall, ...own.map(stampOf)
-    .filter(Number.isFinite), after.wall];
+  const stamps = [
+    before.wall,
+    ...own.map(stampOf)
+    .filter(Number.isFinite),
+    after.wall
+  ];
   const silence = Math.max(...differences(stamps)) / 1000;
   const sweeps = own.filter(line => line.includes('started the safety reread'))
     .map(stampOf);
@@ -698,7 +755,12 @@ try {
         measure: async pid => {
         const tracer = spawn(
           'strace',
-          ['--follow-forks', '--summary-only', '--attach=' + pid, '--output=' + summaryPath],
+          [
+            '--follow-forks',
+            '--summary-only',
+            '--attach=' + pid,
+            '--output=' + summaryPath
+          ],
           { stdio: 'ignore' }
         );
         const done = once(
@@ -733,7 +795,18 @@ try {
         calls_per_s: calls
       });
       save();
-      const shown = ['openat', 'getdents64', 'read', 'statx', 'newfstatat', 'readlink', 'close', 'write', 'futex', 'total'].map(name => name + '=' + (calls[name] ?? 0))
+      const shown = [
+        'openat',
+        'getdents64',
+        'read',
+        'statx',
+        'newfstatat',
+        'readlink',
+        'close',
+        'write',
+        'futex',
+        'total'
+      ].map(name => name + '=' + (calls[name] ?? 0))
         .join(' ');
       console.log(JSON.stringify({
         sweep_s: variant.sweep,
@@ -757,17 +830,27 @@ try {
 // build is the noise that a difference between builds has to exceed.
 const spread = (values: number[]): string => {
   const sorted = [...values].sort((left, right) => left - right);
-  return sorted.length === 0 ? 'none' : [sorted[0], sorted[Math.floor(sorted.length / 2)], sorted.at(-1)].join('/');
+  return sorted.length === 0 ? 'none' : [
+    sorted[0],
+    sorted[Math.floor(sorted.length / 2)],
+    sorted.at(-1)
+  ].join('/');
 };
 for (const count of folderCounts) {
   for (const variant of variants) {
     const all = results.filter(row => (row.folders === count) && (row.sweep_s === variant.sweep)
       && (row.run !== 'strace'));
     const kept = all.filter(row => !row.rejected);
-    console.log(['SUMMARY', 'folders=' + count, 'sweep=' + variant.sweep
-      + 's', 'accepted=' + kept.length, 'rejected=' + (all.length - kept.length),
+    console.log([
+      'SUMMARY',
+      'folders=' + count,
+      'sweep=' + variant.sweep
+      + 's',
+      'accepted=' + kept.length,
+      'rejected=' + (all.length - kept.length),
       ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => name + '='
-        + spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]]))))].join(' '));
+        + spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]]))))
+    ].join(' '));
   }
 }
 console.log('Idle cost results: ' + join(

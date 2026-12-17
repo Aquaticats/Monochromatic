@@ -55,7 +55,11 @@ const parallel = Number(process.env
 const rounds = Number(process.env
   .usage_rounds
   ?? 2);
-if (![runs, parallel, rounds].every(value => Number.isInteger(value) && (value >= 1))) throw new Error('runs, parallel, and rounds must be positive whole numbers');
+if (![
+  runs,
+  parallel,
+  rounds
+].every(value => Number.isInteger(value) && (value >= 1))) throw new Error('runs, parallel, and rounds must be positive whole numbers');
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-language-reap-rate-'
@@ -70,7 +74,11 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path)
+    filter: path => ![
+      'target',
+      '.git',
+      'node_modules'
+    ].includes(relative(origin, path)
       .split(sep)[0]
       ?? '')
   }
@@ -84,12 +92,25 @@ console.log('LANGUAGE_REAP_RATE_ARTIFACT=' + artifact);
 const bounded = ({ volumes, command }: { volumes: string[]; command: string[] }): SpawnSyncReturns<string> => spawnSync(
   'podman',
   [
-  'run', '--rm', '--network=none', ...containerLimits.limitArguments,
-  '--security-opt', 'label=disable',
-  '--volume', source + ':/work', '--volume', cache + ':/work/target', ...volumes,
-  '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'HELIX_RUNTIME=/work/target/debug/runtime',
-  'localhost/monochromatic/ide', ...command,
-],
+    'run',
+    '--rm',
+    '--network=none',
+    ...containerLimits.limitArguments,
+    '--security-opt',
+    'label=disable',
+    '--volume',
+    source + ':/work',
+    '--volume',
+    cache + ':/work/target',
+    ...volumes,
+    '--workdir',
+    '/work',
+    ...containerLimits.environmentArguments,
+    '--env',
+    'HELIX_RUNTIME=/work/target/debug/runtime',
+    'localhost/monochromatic/ide',
+    ...command,
+  ],
   {
     encoding: 'utf8',
     maxBuffer: 64 * 1024
@@ -97,13 +118,27 @@ const bounded = ({ volumes, command }: { volumes: string[]; command: string[] })
   }
 );
 // The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
-const tests = ['lifecycle::shutdown::dropping_the_worker_leaves_no_child_process', 'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'];
+const tests = [
+  'lifecycle::shutdown::dropping_the_worker_leaves_no_child_process',
+  'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'
+];
 interface ReapResult { label: string; test: string; runs: number; parallel: number; zombie: number; running: number; other: number; ioPressure: string }
 const results: ReapResult[] = [];
 const measure = (label: string): void => {
   const build = bounded({
-    volumes: ['--volume', cargoHome + ':/cargo'],
-    command: ['cargo', 'test', '--offline', '--no-default-features', '--test', 'language', '--no-run']
+    volumes: [
+      '--volume',
+      cargoHome + ':/cargo'
+    ],
+    command: [
+      'cargo',
+      'test',
+      '--offline',
+      '--no-default-features',
+      '--test',
+      'language',
+      '--no-run'
+    ]
   });
   writeFileSync(
     join(artifact, label + '-build.log'),
@@ -131,13 +166,20 @@ const measure = (label: string): void => {
       + test
       + ' --exact --nocapture > /out/runs/{}.log 2>&1 || touch /out/runs/{}.failed';
     const loop = bounded({
-      volumes: ['--volume', out + ':/out'],
-      command: ['bash', '-c', 'seq ' + runs
+      volumes: [
+        '--volume',
+        out + ':/out'
+      ],
+      command: [
+        'bash',
+        '-c',
+        'seq ' + runs
         + ' | xargs --max-procs='
         + parallel
         + " -I{} bash -c '"
         + one
-        + "'"]
+        + "'"
+      ]
     });
     if (loop.error) throw loop.error;
     const failed = readdirSync(join(
@@ -241,14 +283,21 @@ const total = ({ prefix, test, kind }: { prefix: string; test: string; kind: 'zo
   0
 );
 for (const test of tests) {
-  for (const variant of ['fixed-pause', 'reaping']) console.log(test
+  for (const variant of [
+    'fixed-pause',
+    'reaping'
+  ]) console.log(test
     + ' with '
     + variant
     + ', of '
     + (runs
       * rounds)
     + ' runs: '
-    + (['zombie', 'running', 'other'] as const).map(kind => total({
+    + ([
+      'zombie',
+      'running',
+      'other'
+    ] as const).map(kind => total({
     prefix: variant,
     test,
     kind

@@ -18,10 +18,13 @@ export const bringWhatTheBuildEmbeds = ({ origin, cache, profile }: {
   readonly cache: string;
   readonly profile: string;
 }): void => {
-  for (const part of [join(
+  for (const part of [
+    join(
     profile,
     'runtime'
-  ), 'crate-licenses.json']) {
+  ),
+    'crate-licenses.json'
+  ]) {
     const prepared = join(
       origin,
       'target',

@@ -24,7 +24,18 @@ import { preparedSyntaxSpanCount } from './prepared-syntax-record.ts';
 import { registryCratesNamedIn } from './registry-crate-paths.ts';
 import { isRuntimeCacheKeyFolderName, isRuntimeCacheLastUsedMarker } from './runtime-cache-key.ts';
 
-const names = ['inventory', 'license-texts', 'lone-copy-highlights', 'later-start-reuses-cache', 'damaged-cache-rebuilt', 'shadowing-query-ignored', 'concurrent-first-starts', 'damaged-embedded-part-reported', 'old-cache-folders-removed', 'crate-licenses'];
+const names = [
+  'inventory',
+  'license-texts',
+  'lone-copy-highlights',
+  'later-start-reuses-cache',
+  'damaged-cache-rebuilt',
+  'shadowing-query-ignored',
+  'concurrent-first-starts',
+  'damaged-embedded-part-reported',
+  'old-cache-folders-removed',
+  'crate-licenses'
+];
 const only = process.env
   .usage_only ? new Set(process.env
   .usage_only
@@ -113,59 +124,83 @@ const listedGrammars = (): { revision: unknown; libraries: string[] } => {
 // Every file the build script embeds, as [path in the embedded layout, file on disk]: the same list as build.rs.
 const expectedFiles = (): [string, string][] => {
   const { libraries } = listedGrammars();
-  const files: [string, string][] = [['runtime/manifest.json', join(
+  const files: [string, string][] = [
+    ['runtime/manifest.json', join(
     runtime,
     'manifest.json'
-  )], ['runtime/Helix-LICENSE', join(
+  )],
+    ['runtime/Helix-LICENSE', join(
     runtime,
     'Helix-LICENSE'
-  )]];
+  )]
+  ];
   for (const relative of filesBelow(join(
     runtime,
     'queries'
-  ))) files.push(['runtime/queries/' + relative, join(
+  ))) files.push([
+    'runtime/queries/' + relative,
+    join(
     runtime,
     'queries',
     relative
-  )]);
+  )
+  ]);
   for (const library of libraries) {
     const name = library.slice(
       0,
       -3
     );
-    files.push(['runtime/grammars/' + library, join(
+    files.push([
+      'runtime/grammars/' + library,
+      join(
       runtime,
       'grammars',
       library
-    )]);
+    )
+    ]);
     for (const relative of filesBelow(join(
       runtime,
       'licenses',
       name
-    ))) files.push(['runtime/licenses/' + name
+    ))) files.push([
+      'runtime/licenses/' + name
       + '/'
-      + relative, join(
+      + relative,
+      join(
       runtime,
       'licenses',
       name,
       relative
-    )]);
+    )
+    ]);
   }
   for (const relative of filesBelow(join(
     source,
     'LICENSES'
-  ))) files.push(['LICENSES/' + relative, join(
+  ))) files.push([
+    'LICENSES/' + relative,
+    join(
     source,
     'LICENSES',
     relative
-  )]);
-  for (const notice of ['Inter-LICENSE.txt', 'JetBrainsMono-OFL.txt']) files.push(['LICENSES/font/' + notice, join(
+  )
+  ]);
+  for (const notice of [
+    'Inter-LICENSE.txt',
+    'JetBrainsMono-OFL.txt'
+  ]) files.push([
+    'LICENSES/font/' + notice,
+    join(
     source,
     'asset',
     'font',
     notice
-  )]);
-  files.push(['LICENSES/crates.json', crateLicensesFile]);
+  )
+  ]);
+  files.push([
+    'LICENSES/crates.json',
+    crateLicensesFile
+  ]);
   return files;
 };
 let binaryBytes: Buffer | undefined;
@@ -202,7 +237,12 @@ const checks: Record<string, Check> = {
       0,
       4
     )
-        .equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46])),
+        .equals(Buffer.from([
+          0x7f,
+          0x45,
+          0x4c,
+          0x46
+        ])),
       message: executable + ' is not an ELF executable'
     });
     const { revision, libraries } = listedGrammars();
@@ -246,11 +286,26 @@ const checks: Record<string, Check> = {
   // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
   'license-texts': async () => {
     const expected: [string, string][] = [
-      ['LICENSES/LGPL-3.0-or-later.txt', 'GNU LESSER GENERAL PUBLIC LICENSE'],
-      ['LICENSES/GPL-3.0-or-later.txt', 'GNU GENERAL PUBLIC LICENSE'],
-      ['LICENSES/font/Inter-LICENSE.txt', 'SIL OPEN FONT LICENSE'],
-      ['LICENSES/font/JetBrainsMono-OFL.txt', 'SIL OPEN FONT LICENSE'],
-      ['runtime/Helix-LICENSE', 'Mozilla Public License Version 2.0'],
+      [
+        'LICENSES/LGPL-3.0-or-later.txt',
+        'GNU LESSER GENERAL PUBLIC LICENSE'
+      ],
+      [
+        'LICENSES/GPL-3.0-or-later.txt',
+        'GNU GENERAL PUBLIC LICENSE'
+      ],
+      [
+        'LICENSES/font/Inter-LICENSE.txt',
+        'SIL OPEN FONT LICENSE'
+      ],
+      [
+        'LICENSES/font/JetBrainsMono-OFL.txt',
+        'SIL OPEN FONT LICENSE'
+      ],
+      [
+        'runtime/Helix-LICENSE',
+        'Mozilla Public License Version 2.0'
+      ],
     ];
     const files = new Map(expectedFiles());
     // The build input file behind an embedded path; a path the build does not list is as good as a missing file.
@@ -275,7 +330,10 @@ const checks: Record<string, Check> = {
           + '"'
       });
     }
-    for (const relative of ['LICENSES/font/Inter-LICENSE.txt', 'LICENSES/font/JetBrainsMono-OFL.txt']) {
+    for (const relative of [
+      'LICENSES/font/Inter-LICENSE.txt',
+      'LICENSES/font/JetBrainsMono-OFL.txt'
+    ]) {
       demand({
         condition: hasProjectAuthorsCopyrightLine(readFileSync(
         inputFile(relative),
@@ -428,7 +486,10 @@ const checks: Record<string, Check> = {
         + unprinted.map(([relative]) => relative)
           .join(', ')
     });
-    const missing = notEmbedded([...expected.map(([relative]) => relative), ...notices]);
+    const missing = notEmbedded([
+      ...expected.map(([relative]) => relative),
+      ...notices
+    ]);
     demand({
       condition: missing.length === 0,
       message: 'license texts not embedded byte for byte: ' + missing.join(', ')
@@ -507,7 +568,10 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     directory,
     'project'
   );
-  for (const part of ['data', 'project']) mkdirSync(
+  for (const part of [
+    'data',
+    'project'
+  ]) mkdirSync(
     join(directory, part),
     { recursive: true }
   );
@@ -522,7 +586,11 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
   // SQL has a bundled grammar and no configured language server, so nothing but the application starts.
   writeFileSync(
     join(project, 'fixture.sql'),
-    ['-- A comment, a keyword, a string, and a number.', "select 'cat' as name, 42 as answer from pets where name = 'cat';", ''].join('\n')
+    [
+      '-- A comment, a keyword, a string, and a number.',
+      "select 'cat' as name, 42 as answer from pets where name = 'cat';",
+      ''
+    ].join('\n')
   );
   // Nothing may point at the source tree: no runtime variable, no Cargo variable, private XDG homes.
   const env: NodeJS.ProcessEnv = {
@@ -534,7 +602,13 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     'data'
   )
   };
-  for (const key of ['HELIX_RUNTIME', 'CARGO_MANIFEST_DIR', 'SLINT_BACKEND', 'SLINT_SCALE_FACTOR', 'RUST_LOG']) delete env[key];
+  for (const key of [
+    'HELIX_RUNTIME',
+    'CARGO_MANIFEST_DIR',
+    'SLINT_BACKEND',
+    'SLINT_SCALE_FACTOR',
+    'RUST_LOG'
+  ]) delete env[key];
   const socket = join(
     directory,
     'control.sock'
@@ -542,14 +616,34 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
   const started = performance.now();
   // RUST_LOG asks the application for the debug records these checks read (a build whose default level is lower
   // shows them only through it); it is set for the application alone, because the compositor reads it too.
-  const hosted = ['/usr/bin/env', 'RUST_LOG=ide_app=debug,monochromatic_ide=debug', application, project, '--file', 'fixture.sql'];
+  const hosted = [
+    '/usr/bin/env',
+    'RUST_LOG=ide_app=debug,monochromatic_ide=debug',
+    application,
+    project,
+    '--file',
+    'fixture.sql'
+  ];
   const child = spawn(
     compositor,
-    ['--socket', socket, '--size', '1100x660', '--color-scheme', 'dark', '--', ...hosted],
+    [
+      '--socket',
+      socket,
+      '--size',
+      '1100x660',
+      '--color-scheme',
+      'dark',
+      '--',
+      ...hosted
+    ],
     {
       cwd: '/',
       env,
-      stdio: ['ignore', 'pipe', 'pipe']
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe'
+      ]
     }
   );
   const chunks: Buffer[] = [];
@@ -691,7 +785,10 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     // A failed session is asked to quit first and stopped by a signal only when that does not end it.
     if ((child.exitCode === null) && (child.signalCode === null)) {
       // A compositor already going away may close its socket instead of replying, so the reply is bounded too.
-      const asked = await Promise.race([quietReply(() => control('quit')), silentFor(2000)]);
+      const asked = await Promise.race([
+        quietReply(() => control('quit')),
+        silentFor(2000)
+      ]);
       const force = setTimeout(
         () => child.kill('SIGKILL'),
         asked === 'ok' ? 5000 : 0
@@ -821,7 +918,11 @@ checks['lone-copy-highlights'] = async () => {
   );
   demand({
     condition: (version.status === 0) && namesApplicationVersion(version.stdout),
-    message: 'the copy did not report its version: ' + JSON.stringify([version.status, version.stdout, version.stderr])
+    message: 'the copy did not report its version: ' + JSON.stringify([
+      version.status,
+      version.stdout,
+      version.stderr
+    ])
   });
   const cache = join(
     artifact,
@@ -1120,14 +1221,20 @@ checks['concurrent-first-starts'] = async () => {
     'config'
   )
   });
-  const [left, right] = await Promise.all([start('concurrent-left'), start('concurrent-right')]);
-  const spans = [spansOf({
+  const [left, right] = await Promise.all([
+    start('concurrent-left'),
+    start('concurrent-right')
+  ]);
+  const spans = [
+    spansOf({
     output: left.output,
     what: 'the first concurrent start'
-  }), spansOf({
+  }),
+    spansOf({
     output: right.output,
     what: 'the second concurrent start'
-  })];
+  })
+  ];
   demand({
     condition: readFileSync(cachedSql(cache))
       .equals(sqlLibrary()),
@@ -1149,7 +1256,10 @@ checks['concurrent-first-starts'] = async () => {
     condition: right.ending === undefined,
     message: right.ending
   });
-  const writers = [left, right].filter(run => run.output.includes(unpackedPhrase))
+  const writers = [
+    left,
+    right
+  ].filter(run => run.output.includes(unpackedPhrase))
     .length;
   return {
     spans,
