@@ -120,6 +120,39 @@ and to adding an optional `serde` feature to this crate:
   in a trial on 2026-12-17,
   version 0.34.2 took `{ "a": 1 "b": 2 }` without its comma and keys without quotes unless told otherwise.
 
+## Texts and numbers keep only their spelling
+
+Since version 0.2.0 a key,
+a text and a number hold the spelling from the document and nothing else
+(`JsoncText` and `JsoncNumber` in `src/spelling.rs`).
+Before that every one of them also held its decoded UTF-16 code units or its exact value,
+worked out while parsing.
+
+- Both follow from the spelling,
+  so nothing is lost,
+  and the two can no longer disagree in a value built by hand.
+- Of the programs here that read texts,
+  nearly all turned the code units into a Rust text at once,
+  and only two ever asked for the exact value of a number.
+- Two values still compare equal exactly when their spelling and their comments are the same.
+
+Measured on 2026-12-17 on a busy machine,
+in 41 alternating rounds against version 0.1.3,
+as the middle of the ratios of the parse times
+(the release against itself gave 0.96 to 1.01):
+
+- plain texts 0.32,
+  long texts 0.19,
+  texts with escapes 0.36,
+  other alphabets 0.40;
+- numbers 0.49,
+  nested containers 0.62,
+  entries with comments 0.80;
+- one comment of 2,000 lines 0.03,
+  because joining the lines had copied all earlier ones for every new line.
+
+`package/jsonc-edit/core-rust.bench` times the crate against `serde_json`.
+
 ## Rejected alternatives
 
 - `biome_json_parser` 0.5.7 with a projection adapter:
