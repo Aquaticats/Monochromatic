@@ -272,7 +272,7 @@ and the program's tests hold copies of them.
 }
 ```
 
-Until 2026-12-17T10:06:34-05:00 this rule only said "Use: sudo atop".
+Until 2026-12-17T10:06:34-05:00 this rule only named `sudo atop` in its warning.
 The question then offered nothing but the line as it was typed,
 and the owner wrote:
 "Rewrite our rules."
