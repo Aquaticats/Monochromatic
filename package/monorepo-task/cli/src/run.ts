@@ -23,12 +23,20 @@
  ```
  */
 
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+
 import {
   createTaskInvocation,
   type TaskEvent,
 } from './task-invocation.ts';
 import { findRepoRoot, } from './task-locations.ts';
 import { dispatchTask, } from './task-dispatch.ts';
+import {
+  type MiseHandover,
+  miseHandoverOf,
+  NO_MISE_HANDOVER,
+} from './mise-handover.ts';
 
 /**
  Writes task lifecycle events as exact terminal output without exposing inputs.
@@ -37,6 +45,36 @@ import { dispatchTask, } from './task-dispatch.ts';
  */
 function reportTask(event: TaskEvent,): void {
   console.error(`task-run [${event.state}] ${JSON.stringify(event.name)}`);
+}
+
+/**
+ Runs one `mise run` handover with inherited streams and returns its exit status.
+
+ @param handover - program and argument words for `mise`
+
+ @returns exit status of `mise`
+ */
+async function runMiseHandover(handover: MiseHandover,): Promise<number> {
+  /**
+   The child inherits the terminal's input, output and error streams.
+   */
+  const child = spawn(
+    handover.program,
+    [...handover.args,],
+    { stdio: 'inherit', },
+  );
+  /**
+   The child's close event arguments: its exit status and terminating signal.
+   */
+  const closed: readonly unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   The child's exit status, which is absent when a signal ended it.
+   */
+  const [status] = closed;
+  return (typeof status) === 'number' ? status : 1;
 }
 
 /**
@@ -55,17 +93,37 @@ const root = await findRepoRoot();
  */
 const environment = { ...process.env };
 /**
- Shared completion cache belongs to this one command invocation.
+ A package without `task.ts` whose `mise` runs the same words is handed over before task definitions are loaded.
  */
-const runTask = createTaskInvocation({
-  execute: async function execute(context) { await dispatchTask({
-    root,
-    environment,
-    ...context
-  }); },
-  report: reportTask,
-});
-await runTask({
-  name: taskName,
-  argv
-});
+const handover = await miseHandoverOf({
+  root,
+  taskName,
+  argv,
+  environment,
+},);
+if (handover !== NO_MISE_HANDOVER) {
+  console.error(`task-run: ${handover.packagePath} has no task.ts; running ${taskName} through mise run`,);
+  /**
+   The handed-over command's exit status is this CLI's own.
+   */
+  const status = await runMiseHandover(handover,);
+  if (status !== 0)
+    process.exitCode = status;
+}
+else {
+  /**
+   Shared completion cache belongs to this one command invocation.
+   */
+  const runTask = createTaskInvocation({
+    execute: async function execute(context) { await dispatchTask({
+      root,
+      environment,
+      ...context
+    }); },
+    report: reportTask,
+  });
+  await runTask({
+    name: taskName,
+    argv
+  });
+}

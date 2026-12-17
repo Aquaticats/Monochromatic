@@ -30,7 +30,7 @@ const COMPANION_SOURCE_DIRECTORY = join(SOURCE_DIRECTORY, '..', '..', 'cli-quick
  A name that matches a policy word below must be in `POLICY_WORD_EXCEPTIONS` instead.
  */
 const REVIEWED_ENVIRONMENT: Readonly<Record<string, string>> = {
-  PATH: 'Searches the root-owned secure path for tools by name; it never names the process watcher by path.',
+  PATH: 'Searches the root-owned secure path for tools by name, and resolves a program the OpenSnitch answer command only reports on; it never names the process watcher by path.',
   HOME: 'Locates the caller\'s own caches and toolchain directories after a check that the home belongs to the caller.',
   SUDO_UID: 'Identifies the user whose processes the watcher follows; sudo sets it, and no other name selects the user.',
   SUDO_GID: 'Pairs with SUDO_UID for the privilege drop of the desktop notification client; sudo sets it, and it names no program and no policy.',
@@ -483,13 +483,18 @@ await describe({
         /**
          Files that touch PATH:
          the TypeScript resolver reads it,
+         the OpenSnitch rule answer command reads it to resolve a program name the user asked about
+         without running any program and without root,
          and two Rust files set a fixed search path for a child they start with a cleared environment:
          the client that runs `busctl` as the watched user,
          and the bounded runner that runs `systemd-run` and `systemctl` for the sentinel launch.
          Neither reads the caller's value.
          */
         const pathFiles = [...new Set(found.get('PATH',),),].toSorted((left, right,) => left.localeCompare(right,),);
-        expect(pathFiles.filter((file,) => file.endsWith('.ts',),),).toEqual(['application-exemption-command.ts',],);
+        expect(pathFiles.filter((file,) => file.endsWith('.ts',),),).toEqual([
+          'application-exemption-command.ts',
+          'opensnitch-program-subject.ts',
+        ],);
         expect(pathFiles.filter((file,) => file.endsWith('.rs',),),).toEqual(['bounded_command.rs', 'impostor_guard_child.rs', 'user_client.rs',],);
       },
     },),
