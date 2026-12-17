@@ -6,7 +6,10 @@
 //!  one process took 14.3 seconds and four processes took 7.1 seconds for the same tree,
 //!  so the checkout is split into contiguous path chunks run on the host's four processors.
 //!  Each worker reads a private copy of the tree's index and writes only its own chunk,
-//!  so no worker writes another's index or a path another checks out.
+//!  so no worker writes another's index or a path another checks out;
+//!  every parent directory is made once before the workers start,
+//!  because two `checkout-index` processes that create the same leading directory at once made one refuse
+//!  with `unable to unlink ...: Is a directory` in a real merge on 2026-12-17.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,7 +19,6 @@
 /// The questions an isolated merge asks Git,
 /// awaited from the merge's runtime task.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::{
-    ContextRunner,
     GitReply,
     GitRunner,
 };
@@ -26,6 +28,12 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// The set of parent directories to make once before the workers start.
+use std::collections::BTreeSet;
+/// Reading an OS path from the NUL-separated tree listing.
+use std::os::unix::ffi::OsStrExt;
+/// Running the directory preparation off the runtime's worker thread.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 
 /// The number of checkout-index processes a tree checkout runs at once.
 /// Measured on 2026-12-17 on this host's four processors at a load average of 37 to 47:
@@ -66,9 +74,56 @@ fn split_tree_paths(
     return chunks;
 }
 
+/// Make every parent directory named by the NUL-separated tree paths below `root`.
+/// Why:
+///  Git's `checkout-index` workers each create leading directories as they go,
+///  and two workers creating one directory at the same instant made one fail in a real merge on 2026-12-17;
+///  making each directory once before any worker starts removes that race.
+fn create_parent_directories(
+    root: &Path,
+    paths: &[u8],
+) -> Result<(), String> {
+    let mut parents: BTreeSet<PathBuf> = BTreeSet::<PathBuf>::new();
+    let mut start: usize = 0;
+    for (index, byte) in paths.iter().enumerate() {
+        if *byte != 0 {
+            continue;
+        }
+        let bytes: &[u8] = &paths[start..index];
+        start = index + 1;
+        if bytes.is_empty() {
+            continue;
+        }
+        let relative: &Path = Path::new(std::ffi::OsStr::from_bytes(bytes));
+        if let Some(parent) = relative.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            parents.insert(parent.to_path_buf());
+        }
+    }
+    if start < paths.len() {
+        let relative: &Path = Path::new(std::ffi::OsStr::from_bytes(&paths[start..]));
+        if let Some(parent) = relative.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            parents.insert(parent.to_path_buf());
+        }
+    }
+    for parent in parents {
+        let full: PathBuf = root.join(parent.as_path());
+        if let Err(error) = std::fs::create_dir_all(full.as_path()) {
+            return Err(format!(
+                "the build folder's directory {} could not be made: {error}",
+                full.display()
+            ));
+        }
+    }
+    return Ok(());
+}
+
 /// Run one worker's `checkout-index` over its private index and path chunk.
 async fn run_worker(
-    runner: &ContextRunner<'_>,
+    runner: &dyn GitRunner,
     root: &str,
     worker_index: &Path,
     chunk: &[u8],
@@ -116,7 +171,7 @@ async fn run_worker(
 /// async function checkoutTree(runner, tree, root, index, state): Promise<void>;
 /// ```
 pub(crate) async fn checkout_tree(
-    runner: &ContextRunner<'_>,
+    runner: &dyn GitRunner,
     tree: &str,
     root: &Path,
     index: &Path,
@@ -150,6 +205,24 @@ pub(crate) async fn checkout_tree(
     };
     if let Err(error) = std::fs::create_dir_all(state) {
         return Err(format!("the build state folder could not be made: {error}"));
+    }
+    let root_for_directories: PathBuf = root.to_path_buf();
+    let paths_for_directories: Vec<u8> = listed.stdout.clone();
+    match run_blocking_job_within_the_budget(move || {
+        return create_parent_directories(
+            root_for_directories.as_path(),
+            paths_for_directories.as_slice(),
+        );
+    })
+    .await
+    {
+        Ok(Ok(())) => {}
+        Ok(Err(reason)) => return Err(reason),
+        Err(refusal) => {
+            return Err(format!(
+                "the build folder's directories could not be made: {refusal}"
+            ));
+        }
     }
     let chunks: Vec<Vec<u8>> = split_tree_paths(listed.stdout.as_slice(), CHECKOUT_INDEX_WORKERS);
     let mut worker_indexes: Vec<PathBuf> = Vec::<PathBuf>::with_capacity(CHECKOUT_INDEX_WORKERS);
