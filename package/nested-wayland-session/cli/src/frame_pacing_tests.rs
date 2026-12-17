@@ -128,3 +128,136 @@ fn nested_window_pacing_is_unchanged() {
     assert!(!nested.fallback_due(false, start));
     assert!(nested.fallback_due(false, start + STALL_THRESHOLD));
 }
+
+/// A tick made late by the host must not push the frame after it off the 60 Hz grid;
+///  a fake client and injected times drive the pacing schedule without a display.
+#[test]
+fn late_tick_does_not_cost_the_client_the_next_frame() {
+    let start = Instant::now();
+    let mut pacing = FramePacing::for_backend(BackendKind::Headless, start);
+    // Fake client: two frame callbacks are pending after each commit (one from winit and one
+    // from Slint), and it commits one millisecond after each answered callback.
+    let draw_time = Duration::from_millis(1);
+    let late_by = Duration::from_millis(5);
+    let callbacks_per_commit = 2usize;
+    let mut client_committed_at = start;
+    let mut answered_at: Vec<Instant> = Vec::new();
+    for tick_index in 0..3 {
+        let due = pacing.next_tick();
+        // Only the second tick is made late; the first and third are due on the grid.
+        let late = if tick_index == 1 {
+            late_by
+        } else {
+            Duration::ZERO
+        };
+        let ran = due + late;
+        assert!(
+            client_committed_at <= ran,
+            "the fake client must have committed before tick {tick_index}",
+        );
+        assert!(pacing.fallback_due(false, ran));
+        // The client has asked for both callbacks since its last commit.
+        answered_at.push(ran);
+        client_committed_at = ran + draw_time;
+        pacing.tick_completed(due, ran, true, callbacks_per_commit);
+    }
+    // The first and third ticks are two frame intervals apart on the clock;
+    // a late second tick moves neither the third tick nor the frame after it.
+    assert_eq!(
+        answered_at[2].saturating_duration_since(answered_at[0]),
+        FRAME_INTERVAL * 2,
+        "the tick after the late tick moved off the 60 Hz grid",
+    );
+}
+
+/// A client commit that lands after a tick found no pending callback must be answered
+///  at the commit rather than waiting another frame interval.
+#[test]
+fn commit_after_a_missed_tick_is_answered_without_waiting_the_next_tick() {
+    let start = Instant::now();
+    let mut pacing = FramePacing::for_backend(BackendKind::Headless, start);
+    let draw_time = Duration::from_millis(10);
+    let late_by = Duration::from_millis(10);
+    let first_due = pacing.next_tick();
+    assert!(pacing.fallback_due(false, first_due));
+    pacing.tick_completed(first_due, first_due, true, 2);
+    let second_due = pacing.next_tick();
+    assert_eq!(
+        second_due.saturating_duration_since(first_due),
+        FRAME_INTERVAL,
+    );
+    // The second tick runs late, and the client commits ten milliseconds after its answer.
+    let second_ran = second_due + late_by;
+    assert!(pacing.fallback_due(false, second_ran));
+    pacing.tick_completed(second_due, second_ran, true, 2);
+    let client_commit = second_ran + draw_time;
+    let third_due = pacing.next_tick();
+    assert!(
+        client_commit > third_due,
+        "the scenario needs the commit after the next grid tick",
+    );
+    assert_eq!(
+        third_due.saturating_duration_since(first_due),
+        FRAME_INTERVAL * 2,
+        "the grid tick after the late tick moved off the 60 Hz grid",
+    );
+    // The third grid tick runs before the client commits and finds nothing to answer.
+    assert!(pacing.fallback_due(false, third_due));
+    pacing.tick_completed(third_due, third_due, true, 0);
+    assert!(
+        pacing.commit_should_answer(false, client_commit),
+        "the commit after the empty tick was not answered at once",
+    );
+    // One commit is answered at once; the next one waits for the timer again.
+    assert!(!pacing.commit_should_answer(false, client_commit + draw_time));
+}
+
+/// A client whose draw takes slightly longer than one refresh must keep drawing near 60 Hz
+///  instead of losing every second tick (the 30.5-per-second failure).
+#[test]
+fn client_drawing_slightly_past_one_refresh_keeps_its_frame_rate() {
+    let start = Instant::now();
+    let mut pacing = FramePacing::for_backend(BackendKind::Headless, start);
+    let draw_time = Duration::from_millis(18);
+    let window = Duration::from_secs(4);
+    let end = start + window;
+    let mut pending_callbacks = false;
+    let mut commit_at: Option<Instant> = Some(start);
+    let mut answers = 0usize;
+    let mut next_tick = pacing.next_tick();
+    loop {
+        let tick_due = next_tick <= end;
+        let commit_due = match commit_at {
+            Some(moment) => moment <= end && (!tick_due || moment <= next_tick),
+            None => false,
+        };
+        if !tick_due && !commit_due {
+            break;
+        }
+        if commit_due {
+            let moment = commit_at.unwrap_or(next_tick);
+            commit_at = None;
+            pending_callbacks = true;
+            if pacing.commit_should_answer(false, moment) {
+                answers += 1;
+                pending_callbacks = false;
+                commit_at = Some(moment + draw_time);
+            }
+            continue;
+        }
+        let due = next_tick;
+        assert!(pacing.fallback_due(false, due));
+        let answered = if pending_callbacks { 2 } else { 0 };
+        if pending_callbacks {
+            answers += 1;
+            pending_callbacks = false;
+            commit_at = Some(due + draw_time);
+        }
+        next_tick = pacing.tick_completed(due, due, true, answered);
+    }
+    let rate = answers as f64 / window.as_secs_f64();
+    assert!(
+        (55.0..=62.0).contains(&rate),
+        "a client drawing for 18 ms got {rate:.1} frame callbacks per second; expected 55 to 62",
+    );
+}

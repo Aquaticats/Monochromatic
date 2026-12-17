@@ -622,11 +622,34 @@ await describe({
           rustupHome: '/u',
           backupDirectory: '/k',
           dryRun: true,
+          programs: [],
+          commandLines: [],
         },);
         expect(parseOpenSnitchRulesArgs({ argv: ['apply',], },),).toEqual({
           action: 'apply',
           repositoryRoots: [],
           dryRun: false,
+          programs: [],
+          commandLines: [],
+        },);
+        expect(
+          parseOpenSnitchRulesArgs({
+            argv: [
+              'answer',
+              '--rules-directory',
+              '/r',
+              '/usr/bin/scp',
+              '--command-line',
+              'git status',
+            ],
+          },),
+        ).toEqual({
+          action: 'answer',
+          rulesDirectory: '/r',
+          repositoryRoots: [],
+          dryRun: false,
+          programs: ['/usr/bin/scp',],
+          commandLines: ['git status',],
         },);
       },
     },),
@@ -642,6 +665,10 @@ await describe({
             ['apply', '--rules-directory', 'relative',],
             ['apply', '--repository-root', 'relative',],
             ['apply', '--rules-directory',],
+            ['answer',],
+            ['answer', '--dry-run', '/usr/bin/scp',],
+            ['answer', '--repository-root', '/a', '/usr/bin/scp',],
+            ['apply', '--command-line', 'git status',],
           ].filter((argv,) => !usageFailure({ argv, },).includes('CliUsageError',)),
         ).toEqual([],);
       },

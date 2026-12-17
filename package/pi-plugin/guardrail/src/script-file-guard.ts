@@ -14,10 +14,13 @@
 import { resolve, } from 'node:path';
 
 import {
+  editAddsHereDocument,
+  hereDocumentInScriptRefusal,
   literalRmPathFindingsAnEditWouldAdd,
   literalRmPathFindingsAWriteWouldAdd,
   literalRmPathRefusal,
   type TextEdit,
+  writeAddsHereDocument,
 } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -277,7 +280,7 @@ function fileChangeOf({
 //region Guard evaluation
 
 /**
- Refuses a file change that adds a computed deletion to a shell script.
+ Refuses a file change that adds a computed deletion, or a first here-document, to a shell script.
  
  @param change - file change the call asks for
  
@@ -301,12 +304,31 @@ async function evaluateFileChange(change: PiFileChange,): Promise<GuardrailDecis
       path: change.path,
       edits: change.edits,
     },);
-  if (findings.length === 0)
-    return GUARDRAIL_NOT_BLOCKED;
-  return {
-    block: true,
-    reason: literalRmPathRefusal({ findings, },),
-  };
+  if (findings.length > 0) {
+    return {
+      block: true,
+      reason: literalRmPathRefusal({ findings, },),
+    };
+  }
+
+  /**
+   Whether the call would give a shell script its first here-document.
+   */
+  const addsHereDocument = (change.kind === 'write')
+    ? await writeAddsHereDocument({
+      path: change.path,
+      content: change.content,
+    },)
+    : await editAddsHereDocument({
+      path: change.path,
+      edits: change.edits,
+    },);
+  return addsHereDocument
+    ? {
+      block: true,
+      reason: hereDocumentInScriptRefusal({ path: change.path, },),
+    }
+    : GUARDRAIL_NOT_BLOCKED;
 }
 
 /**

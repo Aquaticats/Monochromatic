@@ -8,7 +8,7 @@
    (Shadow DOM styles in the browser); no filesystem, no process globals.
  
  Browser bundles must import `expandCssMixins` from
- `\@monochromatic-dev/css-cli/ts/expand` directly: this index also
+ `\@monochromatic-dev/css-cli/ts/expand.ts` directly: this index also
  re-exports the node-only file pipeline, whose path utilities would pull
  node builtins into a client bundle.
  

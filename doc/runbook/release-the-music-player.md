@@ -493,12 +493,51 @@ The former allowed 17 simulated cases in which publication should stop.
 The replacement allowed none.
 The simulation did not publish any files or exercise GitHub's scheduler.
 
+Run 49961535942 then exercised the failure case on GitHub.
+All files passed the checksum job and the Windows x64 search test failed.
+The release job was skipped.
+The search test had stopped collecting answers after 920 ms while accepting debug latencies up to 1500 ms.
+Codex changed it to observe the worker's replies through the last keystroke and the subsequent batch refreshes.
+The latency assertions still apply.
+All five Windows and Alpine test jobs passed in run 49964574402.
+
+### Gradle repository failures (2026-12-16T22:32:51-05:00)
+
+Run 49964574402 stopped in the Android notices task.
+Gradle reported `could not resolve plugin artifact` for `org.jetbrains.kotlin.plugin.compose` version `2.5.0`.
+Codex checked the plugin marker at Maven Central and the Gradle Plugin Portal.
+Both returned HTTP 200 after that failure.
+The runner's reason for failing to resolve it is unknown.
+
+The owner asked "Surely you can make our stack more resilient?"
+and "And why aren't Gradle deps cached?"
+Codex found `save_gradle_cache=false` in the workflow and no entries under `music-player-gradle-` on GitHub.
+The [Depot plan](../planning/depot-cache-admission.md) that introduced the hold was withdrawn.
+Codex replaced it with the [download cache](../decision/ci-caching.md#gradle-downloads-for-the-player)
+and a retry of the affected task.
+
+The Android notices and assembly steps keep the original logs.
+After a failed plugin lookup or an HTTPS `GET` or `HEAD` failure reported by Gradle,
+`package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts` runs that task once more.
+A second failure stops the job.
+Check the coordinate and the configured repositories if it repeats.
+The retry tests exercise both output channels,
+a permanent failure,
+and a successful second invocation.
+A compilation,
+license or signing error alone ends the step immediately.
+
 ## Caches
 
-The build jobs restore cargo,
-target and Gradle caches (keys that start with `music-player-`),
-so a run after a small change takes minutes and not tens of minutes.
-Only runs on `main` and manual dispatches save them.
+Only runs on `main` save caches,
+including manual dispatches on that branch.
+Other branches can restore them.
+The Gradle key covers the settings and build scripts,
+Gradle properties,
+wrapper properties and jar,
+version catalog and dependency lock files.
+On a miss the Android build resolves missing modules as usual.
+Check the Android job's cache notice and the save step separately.
 A changed lock file starts from the previous entry and rebuilds only what changed.
 The entries together are about 4 GB,
 against the repository's 10 GB cap.
