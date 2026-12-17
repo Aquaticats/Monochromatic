@@ -228,6 +228,12 @@ Its own task runs it:
 mise run //package/pi-plugin/bash-poke:test:tui
 ```
 
+When `tmux` is not on `PATH`,
+the task ends at once with a one-sentence install hint and a nonzero status,
+never as a skip or a pass.
+Pi's footer shows a working directory below `HOME` with a leading `~`,
+so the suite waits for that displayed path and names it and the pane when it times out.
+
 It skips itself inside a Pi session,
 because Pi sets `PI_CODING_AGENT` for every child process.
 Force it with the override flag:

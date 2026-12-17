@@ -18,7 +18,13 @@ import { execFile, } from 'node:child_process';
 import { randomUUID, } from 'node:crypto';
 import { mkdtemp, rm, } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
+import {
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import { promisify, } from 'node:util';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
@@ -98,6 +104,11 @@ const SESSION_ROWS = 40;
 const SETTLE_MS = 1_000;
 
 /**
+ One sentence naming how to get the missing `tmux` this suite drives.
+ */
+const MISSING_TMUX_MESSAGE = 'This suite needs tmux, which is not installed on PATH; install tmux (for example `apt-get install tmux` on Ubuntu or `brew install tmux` with Homebrew) and run this task again.';
+
+/**
  Shared `it` options that skip this suite inside a Pi session.
  
  Pi sets `PI_CODING_AGENT` for every child process, which is the cheapest
@@ -133,6 +144,75 @@ type TmuxSession = {
 //endregion Types
 
 //region Terminal driving
+
+/**
+ Formats a directory as Pi's footer displays it.
+ 
+ Pi replaces a leading home directory with `~` (`formatCwdForFooter` in the
+ installed Pi at `dist/modes/interactive/components/footer.js`), so a scratch
+ directory below `HOME` appears as `~/...` in the pane rather than as its
+ absolute path.
+ 
+ @param path - directory Pi was started in
+ 
+ @param home - `HOME` the nested Pi inherits
+ 
+ @returns the path as Pi's footer shows it
+ 
+ @example
+ ```ts
+ displayedDirectory({ path: '/home/me/work', home: '/home/me', },);
+ ```
+ */
+function displayedDirectory(
+  {
+    path,
+    home,
+  }: {
+    readonly path: string;
+    readonly home: string;
+  },
+): string {
+  if (home === '')
+    return resolve(path, );
+  /**
+   Path relative to home, or a path outside it.
+   */
+  const relativeToHome = relative(resolve(home, ), resolve(path, ), );
+  if (relativeToHome === '')
+    return '~';
+  if (relativeToHome === '..')
+    return resolve(path, );
+  if (relativeToHome.startsWith(`..${sep}`, ))
+    return resolve(path, );
+  if (isAbsolute(relativeToHome, ))
+    return resolve(path, );
+  return `~${sep}${relativeToHome}`;
+}
+
+/**
+ Reports whether `tmux` is on PATH.
+ 
+ @returns whether the version probe succeeded
+ 
+ @throws when `tmux` exists but the probe failed for another reason
+ 
+ @example
+ ```ts
+ await tmuxIsInstalled();
+ ```
+ */
+async function tmuxIsInstalled(): Promise<boolean> {
+  try {
+    await run('tmux', ['-V',], );
+    return true;
+  }
+  catch (error: unknown) {
+    if (Error.isError(error, ) && ('code' in error) && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
 
 /**
  Reads the visible pane text.
@@ -340,16 +420,24 @@ async function startPiTui(): Promise<TmuxSession> {
   ], );
 
   /**
+   Working directory as Pi's footer displays it, with `HOME` shortened to `~`.
+   */
+  const displayedWork = displayedDirectory({
+    path: work,
+    home: process.env.HOME ?? process.env.USERPROFILE ?? '',
+  }, );
+
+  /**
    Pane text proving Pi reached its editor before any case sends keystrokes.
    */
   const ready = await waitForPaneText({
     name,
-    needle: work,
+    needle: displayedWork,
     deadlineMs: STARTUP_DEADLINE_MS,
   }, );
-  if (!ready.includes(work, )) {
+  if (!ready.includes(displayedWork, )) {
     await run('tmux', ['kill-session', '-t', name, ], );
-    throw new Error(`Pi never showed its working directory; pane was:\n${ready}`);
+    throw new Error(`Pi never showed its working directory ${displayedWork}; pane was:\n${ready}`);
   }
 
   return {
@@ -365,111 +453,117 @@ async function startPiTui(): Promise<TmuxSession> {
 
 //endregion Session lifecycle
 
-await describe({
-  name: 'Pi TUI through a fake terminal',
-  concurrency: 1,
-  children: [
-    it({
-      name: 'hands the editor back with a placeholder and pokes when the command exits',
-      ...skipOptions,
-      timeout: STARTUP_DEADLINE_MS + PANE_DEADLINE_MS,
-      fn: async () => {
-        await using session = await startPiTui();
+if (await tmuxIsInstalled()) {
+  await describe({
+    name: 'Pi TUI through a fake terminal',
+    concurrency: 1,
+    children: [
+      it({
+        name: 'hands the editor back with a placeholder and pokes when the command exits',
+        ...skipOptions,
+        timeout: STARTUP_DEADLINE_MS + PANE_DEADLINE_MS,
+        fn: async () => {
+          await using session = await startPiTui();
 
-        /**
-         Marker unique to this case, so no earlier transcript can satisfy it.
-         */
-        const marker = `poke${randomUUID().split('-').join('', ).slice(0, 8, )}`;
-        await sendLine({ name: session.name, text: `! printf ${marker}`, }, );
+          /**
+           Marker unique to this case, so no earlier transcript can satisfy it.
+           */
+          const marker = `poke${randomUUID().split('-').join('', ).slice(0, 8, )}`;
+          await sendLine({ name: session.name, text: `! printf ${marker}`, }, );
 
-        /**
-         Pane captured once the poke card has been rendered.
-         */
-        const pane = await waitForPaneText({
-          name: session.name,
-          needle: `[bash finished] $ printf ${marker} (exit 0)`,
-          deadlineMs: PANE_DEADLINE_MS,
-        }, );
-        expect(pane.includes(constants.PENDING_NOTE, ), ).toBe(true);
-        expect(pane.includes('bash-poke exit 0', ), ).toBe(true);
-        expect(pane.includes(marker, ), ).toBe(true);
-        // The default instruction is empty, so the card must end at its closing
-        // fence instead of trailing a machine-written imperative. Checking the
-        // constant here would be vacuous once it is the empty string.
-        expect(
-          pane.split('\n', )
-            .map(function trimLine(line: string, ): string {
-              return line.trim();
-            }, )
-            .includes('continue', ),
-        ).toBe(false);
-      },
-    }, ),
-    it({
-      name: 'leaves a hidden command to Pi without a poke',
-      ...skipOptions,
-      timeout: STARTUP_DEADLINE_MS + PANE_DEADLINE_MS,
-      fn: async () => {
-        await using session = await startPiTui();
+          /**
+           Pane captured once the poke card has been rendered.
+           */
+          const pane = await waitForPaneText({
+            name: session.name,
+            needle: `[bash finished] $ printf ${marker} (exit 0)`,
+            deadlineMs: PANE_DEADLINE_MS,
+          }, );
+          expect(pane.includes(constants.PENDING_NOTE, ), ).toBe(true);
+          expect(pane.includes('bash-poke exit 0', ), ).toBe(true);
+          expect(pane.includes(marker, ), ).toBe(true);
+          // The default instruction is empty, so the card must end at its closing
+          // fence instead of trailing a machine-written imperative. Checking the
+          // constant here would be vacuous once it is the empty string.
+          expect(
+            pane.split('\n', )
+              .map(function trimLine(line: string, ): string {
+                return line.trim();
+              }, )
+              .includes('continue', ),
+          ).toBe(false);
+        },
+      }, ),
+      it({
+        name: 'leaves a hidden command to Pi without a poke',
+        ...skipOptions,
+        timeout: STARTUP_DEADLINE_MS + PANE_DEADLINE_MS,
+        fn: async () => {
+          await using session = await startPiTui();
 
-        /**
-         Marker unique to this case.
-         */
-        const marker = `hidden${randomUUID().split('-').join('', ).slice(0, 8, )}`;
-        await sendLine({ name: session.name, text: `!! printf ${marker}`, }, );
+          /**
+           Marker unique to this case.
+           */
+          const marker = `hidden${randomUUID().split('-').join('', ).slice(0, 8, )}`;
+          await sendLine({ name: session.name, text: `!! printf ${marker}`, }, );
 
-        /**
-         Pane captured once Pi's own execution has shown the output.
-         */
-        const pane = await waitForPaneText({
-          name: session.name,
-          needle: marker,
-          deadlineMs: PANE_DEADLINE_MS,
-        }, );
-        expect(pane.includes(`$ printf ${marker}`, ), ).toBe(true);
-        // A hidden command belongs to Pi, so no poke card may claim it.
-        expect(pane.includes(`[bash finished] $ printf ${marker}`, ), ).toBe(false);
-        expect(pane.includes(constants.PENDING_NOTE, ), ).toBe(false);
-      },
-    }, ),
-    it({
-      name: 'shows a live progress row and cancels the job on a lone escape',
-      ...skipOptions,
-      timeout: STARTUP_DEADLINE_MS + (PANE_DEADLINE_MS * 2),
-      fn: async () => {
-        await using session = await startPiTui();
-        await sendLine({ name: session.name, text: '! sleep 300', }, );
+          /**
+           Pane captured once Pi's own execution has shown the output.
+           */
+          const pane = await waitForPaneText({
+            name: session.name,
+            needle: marker,
+            deadlineMs: PANE_DEADLINE_MS,
+          }, );
+          expect(pane.includes(`$ printf ${marker}`, ), ).toBe(true);
+          // A hidden command belongs to Pi, so no poke card may claim it.
+          expect(pane.includes(`[bash finished] $ printf ${marker}`, ), ).toBe(false);
+          expect(pane.includes(constants.PENDING_NOTE, ), ).toBe(false);
+        },
+      }, ),
+      it({
+        name: 'shows a live progress row and cancels the job on a lone escape',
+        ...skipOptions,
+        timeout: STARTUP_DEADLINE_MS + (PANE_DEADLINE_MS * 2),
+        fn: async () => {
+          await using session = await startPiTui();
+          await sendLine({ name: session.name, text: '! sleep 300', }, );
 
-        /**
-         Pane captured once the progress row is above the editor.
-         */
-        const running = await waitForPaneText({
-          name: session.name,
-          needle: '! sleep 300 (',
-          deadlineMs: PANE_DEADLINE_MS,
-        }, );
-        expect(running.includes(constants.PENDING_NOTE, ), ).toBe(true);
+          /**
+           Pane captured once the progress row is above the editor.
+           */
+          const running = await waitForPaneText({
+            name: session.name,
+            needle: '! sleep 300 (',
+            deadlineMs: PANE_DEADLINE_MS,
+          }, );
+          expect(running.includes(constants.PENDING_NOTE, ), ).toBe(true);
 
-        await sendKey({ name: session.name, key: 'Escape', }, );
+          await sendKey({ name: session.name, key: 'Escape', }, );
 
-        /**
-         Pane captured once the cancellation has been reported.
-         */
-        const cancelled = await waitForPaneText({
-          name: session.name,
-          needle: 'Cancelled 1 background command(s)',
-          deadlineMs: PANE_DEADLINE_MS,
-        }, );
-        expect(cancelled.includes('[bash finished] $ sleep 300', ), ).toBe(false);
+          /**
+           Pane captured once the cancellation has been reported.
+           */
+          const cancelled = await waitForPaneText({
+            name: session.name,
+            needle: 'Cancelled 1 background command(s)',
+            deadlineMs: PANE_DEADLINE_MS,
+          }, );
+          expect(cancelled.includes('[bash finished] $ sleep 300', ), ).toBe(false);
 
-        await wait(SETTLE_MS, );
+          await wait(SETTLE_MS, );
 
-        /**
-         Pane after the cancelled job had every chance to report.
-         */
-        const settled = await capturePane({ name: session.name, }, );
-        expect(settled.includes('[bash finished] $ sleep 300', ), ).toBe(false);
-      },
-    }, ),
-  ],
-}, );
+          /**
+           Pane after the cancelled job had every chance to report.
+           */
+          const settled = await capturePane({ name: session.name, }, );
+          expect(settled.includes('[bash finished] $ sleep 300', ), ).toBe(false);
+        },
+      }, ),
+    ],
+  }, );
+}
+else {
+  process.stderr.write(`${MISSING_TMUX_MESSAGE}\n`, );
+  process.exitCode = 1;
+}
