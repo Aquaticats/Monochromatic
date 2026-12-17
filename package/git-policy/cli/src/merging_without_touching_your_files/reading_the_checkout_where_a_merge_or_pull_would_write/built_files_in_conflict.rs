@@ -178,6 +178,20 @@ pub(crate) async fn resolve_built_file_conflicts(
         Err(error) => return failed(format!("its build folder could not be made: {error}")),
     };
     let mut produced: BTreeSet<String> = BTreeSet::new();
+    let first_root: PathBuf = folder.root.clone();
+    let mut before = match run_blocking_job_within_the_budget(move || {
+        return snapshot_of(first_root.as_path());
+    })
+    .await
+    {
+        Ok(Ok(found)) => found,
+        Ok(Err(error)) => {
+            return failed(format!("the build folder could not be checked: {error}"));
+        }
+        Err(refusal) => {
+            return failed(format!("the build folder could not be checked: {refusal}"));
+        }
+    };
     for (entry, matcher) in &matched {
         say_line(
             format!(
@@ -186,26 +200,6 @@ pub(crate) async fn resolve_built_file_conflicts(
             )
             .as_str(),
         );
-        let before_root: PathBuf = folder.root.clone();
-        let before = match run_blocking_job_within_the_budget(move || {
-            return snapshot_of(before_root.as_path());
-        })
-        .await
-        {
-            Ok(Ok(found)) => found,
-            Ok(Err(error)) => {
-                return failed(format!(
-                    "task {} could not be prepared: {error}",
-                    entry.task
-                ));
-            }
-            Err(refusal) => {
-                return failed(format!(
-                    "task {} could not be prepared: {refusal}",
-                    entry.task
-                ));
-            }
-        };
         let mut command = match task_command(entry.task.as_str(), folder.root.as_path()) {
             Ok(found) => found,
             Err(error) => return failed(format!("task {} could not run: {error}", entry.task)),
@@ -253,6 +247,7 @@ pub(crate) async fn resolve_built_file_conflicts(
             }
             Err(error) => return failed(error),
         }
+        before = after;
     }
     for conflict in conflicts {
         let Some(path) = conflict_text(conflict) else {
