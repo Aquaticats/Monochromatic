@@ -4,10 +4,7 @@ import {
   join,
   resolve
 } from 'node:path';
-import {
-  homedir,
-  tmpdir
-} from 'node:os';
+import { homedir } from 'node:os';
 import {
   chmod,
   mkdir,
@@ -77,9 +74,26 @@ export const base: string = (await realpath(
 /**
  The outside value.
  */
+/**
+ The parent directory for projects placed outside the toolchain root.
+ */
+const outsideRoot = join(
+  import.meta.dirname,
+  '../../../..',
+  'node_modules',
+  '.monochromatic',
+  'ide-language-toolchain'
+);
+(await mkdir(
+  outsideRoot,
+  { recursive: true }
+));
+/**
+ The outside value.
+ */
 export const outside: string = (await realpath(
   (await mkdtemp(join(
-    tmpdir(),
+    outsideRoot,
     'ide-language-toolchain-'
   ))),
 ));

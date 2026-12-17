@@ -2,13 +2,13 @@
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 import { deepEqual, rejects } from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
+import { scratchRoot } from '../../../test-harness/core/src/scratch-root.ts';
 
 const places = (): { readonly root: string; readonly origin: string; readonly cache: string } => {
-  const root = mkdtempSync(join(tmpdir(), 'what-the-build-embeds-'));
+  const root = mkdtempSync(join(scratchRoot(), 'what-the-build-embeds-'));
   const origin = join(root, 'package');
   const cache = join(root, 'cache');
   mkdirSync(join(origin, 'target'), { recursive: true });

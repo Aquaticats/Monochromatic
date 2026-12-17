@@ -17,6 +17,7 @@
     "../../container-limit/core/src/disk-weight-options.ts",
     "../../container-limit/core/src/disk-weight-support.ts",
     "../../container-limit/core/src/disk-weight-files.ts",
+    "../../test-harness/core/src/scratch-root.ts",
     "../../monorepo-task/cli/src/types.ts",
   ],
 }
