@@ -7,6 +7,8 @@ set -g __before_enter_held
 set -g __before_enter_missing
 # Set while the program runs.
 set -g __before_enter_checking
+# What the person is told about a line that is about to run.
+set -g __before_enter_messages
 # Names this shell,
 # so each mistake in a rule file is told to it once.
 set -g __before_enter_session $fish_pid-(random)
@@ -15,10 +17,14 @@ set -g __before_enter_session $fish_pid-(random)
 function __before_enter_prompt --on-event fish_prompt --on-event fish_cancel
   set -g __before_enter_held
 end
-# Prints below the typed line.
-function __before_enter_show
-  printf '\n' >&2
-  printf '%s\n' $argv >&2
+# fish calls this after it has drawn the line for the last time and before it runs it.
+# Printing earlier would need `commandline -f repaint`,
+# and while a repaint waits,
+# fish puts `execute` behind everything that was typed ahead,
+# so several lines would become one.
+function __before_enter_tell --on-event fish_preexec
+  set -q __before_enter_messages[1]; and printf '%s\n' $__before_enter_messages >&2
+  set -g __before_enter_messages
 end
 # Does what the key did before this hook.
 function __before_enter_accept
@@ -45,14 +51,14 @@ function __before_enter_check
     __before_enter_accept $argv[1]
     return
   end
+  set -g __before_enter_messages
   # `string collect` keeps a text of several lines in one piece;
   # fish would make a list of it.
   set -l line (commandline | string collect)
-  # Answers 2 when the command is not finished;
-  # Enter then only adds a line.
-  commandline --is-valid
+  # fish runs a command only when it is finished and without mistakes.
+  # Enter adds a line to any other or shows the mistake.
   # `status current-command` is `fish` only while a command is being typed and not while a program or `read` asks something.
-  if test $status -eq 2; or test (status current-command) != fish; or test "$line" = "$__before_enter_held"
+  if not commandline --is-valid; or test (status current-command) != fish; or test "$line" = "$__before_enter_held"
     set -g __before_enter_held
     __before_enter_accept $argv[1]
     return
@@ -60,7 +66,7 @@ function __before_enter_check
   set -g __before_enter_held
   # `command -q` looks for a program of that name and ignores functions.
   if not command -q before-enter
-    set -q __before_enter_missing[1]; or __before_enter_show 'before-enter: command not found; commands run without checks'
+    set -q __before_enter_missing[1]; or set -g __before_enter_messages 'before-enter: command not found; commands run without checks'
     set -g __before_enter_missing 1
     __before_enter_accept $argv[1]
     return
@@ -78,17 +84,19 @@ function __before_enter_check
   # Any other answer is no answer,
   # and the line runs as it was typed.
   if test "$code" = 0; and set -q first[3]; and set -q out[(math $first[3] + 2)]
-    test $first[3] -gt 0; and __before_enter_show $out[2..(math $first[3] + 1)]
+    test $first[3] -gt 0; and set -g __before_enter_messages $out[2..(math $first[3] + 1)]
     # fish made a list of the lines,
     # and here they become one text again.
     set -l new (string join \n -- $out[(math $first[3] + 2)..-1] | string collect)
     test "$new" = "$line"; or commandline --replace -- $new
     # Leaving without accepting keeps the line at the prompt,
     # and `repaint` draws both again below the messages.
-    # A line that runs is drawn by fish itself,
-    # and asking for it here would mix up lines that were typed ahead.
-    if test $first[2] = hold
+    # fish would not run a line that a rule has broken,
+    # so that one stays as well.
+    if test $first[2] = hold; or not commandline --is-valid
       set -g __before_enter_held $new
+      printf '\n' >&2
+      __before_enter_tell
       commandline -f repaint
       return
     end
