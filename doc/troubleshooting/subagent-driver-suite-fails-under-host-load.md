@@ -1470,7 +1470,9 @@ the case and its two neighbours in `package/pi-shared/subagent-driver/src/drive-
 call `runUntilItsFeedShowsItsLineBeforeItsClockEnds` (line 1179),
 which gives the run `FIRST_WALL_CLOCK_SECONDS` (2 s),
 then `LONGER_WALL_CLOCK_TIMES` (4 times) longer after a clock ended the run before its feed showed the line,
-up to `WALL_CLOCK_TRIES` (3) clocks (2 s, 8 s, 32 s).
+up to `WALL_CLOCK_TRIES` (3) clocks (2 s,
+8 s,
+32 s).
 `wallClockMillisecondsToReach` and `WALL_CLOCK_ROOM_SHARE` are gone.
 The sections below keep the 2026-11-29 measurement and say what replaced it where a fact no longer holds.
 
@@ -1700,10 +1702,13 @@ while the sizing run before it had started more than four times faster.
 A larger room only moves the limit;
 two draws on a busy host have no share that always holds.
 
-- One helper, `runUntilItsFeedShowsItsLineBeforeItsClockEnds` at line 1179,
+- One helper,
+  `runUntilItsFeedShowsItsLineBeforeItsClockEnds` at line 1179,
   now runs every case of this file that needs a feed line before its wall clock ends.
   A run whose clock ended it before the line came is given a clock 4 times longer,
-  up to 3 clocks (2 s, 8 s, 32 s).
+  up to 3 clocks (2 s,
+  8 s,
+  32 s).
   The work each attempt leaves lives 2 times that attempt's clock,
   so the longer clock is outlasted too.
 - The sizing run is removed from all three cases.
@@ -1711,22 +1716,31 @@ two draws on a busy host have no share that always holds.
   the measuring run cost more than it saved and its draw could still be the faster one.
 - The planted-pause case is now the control:
   `reaches its wait behind a planted pause on a longer clock whose work still outlasts it` at line 1675.
-  Its stand-in reaches `waiting` after 3 s, later than the first 2 s clock,
+  Its stand-in reaches `waiting` after 3 s,
+  later than the first 2 s clock,
   so the first run ends at its clock before the line,
   and the 8 s clock reaches the line and ends at its wall clock with work living 16 s.
 - The old case was shown red without load by a stand-in whose turn held for 6 s before finishing:
-  its 3404 ms clock, sized from an 851 ms run, ended before the line
+  its 3404 ms clock,
+  sized from an 851 ms run,
+  ended before the line
   (`keep/control-red-before-mend.log` in the round's scratch folder).
   The mended case passed 2.3 s alone and the control passed 12.0 s in the file run.
-- With `WALL_CLOCK_TRIES` set to 1 as a guard check, the control failed in 3.6 s after the 2 s clock,
-  and its message named the line `waiting`, the clock tried `2000 ms`, and every line each feed held
+- With `WALL_CLOCK_TRIES` set to 1 as a guard check,
+  the control failed in 3.6 s after the 2 s clock,
+  and its message named the line `waiting`,
+  the clock tried `2000 ms`,
+  and every line each feed held
   (`keep/control-red-without-retry.log`).
 - After the mending the whole package unit suite passed in 78.75 s (`keep/package-unit-suite-after-mend.log`),
-  `lint:types` passed, and `lint:oxlint` found 0 warnings and 0 errors (`keep/lint-after-mend.log`).
+  `lint:types` passed,
+  and `lint:oxlint` found 0 warnings and 0 errors (`keep/lint-after-mend.log`).
 
 ### What this does not prove
 
-- A driver that never shows the line fails after the 3 clocks (2 s, 8 s, 32 s) with the feed in the message,
+- A driver that never shows the line fails after the 3 clocks (2 s,
+  8 s,
+  32 s) with the feed in the message,
   but this does not prove every loaded host reaches the line within 32 s.
   What it does prove is that a short clock is no longer read as a driver that kept nothing.
 - The two losses are two observations and not a rate.
@@ -1739,7 +1753,8 @@ two draws on a busy host have no share that always holds.
   every answer the driver waits for,
   and the watch".
   This record does not propose to change that.
-- On 2026-11-29, two planted rounds at `CPUQuota=1000%`,
+- On 2026-11-29,
+  two planted rounds at `CPUQuota=1000%`,
   1200 ms and 2400 ms before the bounded run's stand-in only,
   lost the line at the room of half again and at twice the moment.
   The first of them had its `state` at 3142 ms under a clock of 3129 ms.
@@ -2510,7 +2525,8 @@ the shared prelude,
 This section records the state before 2026-12-17,
 when `wallClockMillisecondsToReach` and the sizing run still existed;
 the section
-"A wall clock that reaches its own run's line, seen on 2026-11-16 and mended on 2026-12-17"
+"A wall clock that reaches its own run's line,
+seen on 2026-11-16 and mended on 2026-12-17"
 records their removal.
 The named control
 `sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind`
