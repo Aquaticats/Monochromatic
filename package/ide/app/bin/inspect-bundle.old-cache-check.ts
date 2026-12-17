@@ -221,7 +221,7 @@ checks['old-cache-folders-removed'] = async function valueCallback(): Promise<Re
   /**
    The own folder value.
    */
-  const ownFolder = own[0];
+  const [ownFolder] = own;
   if ((own.length !== 1) || (ownFolder === undefined)
     || (!isRuntimeCacheKeyFolderName(ownFolder))) throw new Error(`expected this build's key folder besides the kept one: ${  JSON.stringify(left)}`);
   /**

@@ -254,10 +254,10 @@ export async function scratchOf(state: string): Promise< string > {
   /**
    The newest value.
    */
-  const newest = entries.toSorted(function sortLeft(
+  const [newest] = entries.toSorted(function sortLeft(
     left,
     right
-  ) { return right.at - left.at; })[0];
+  ) { return right.at - left.at; });
   return join(
     state,
     newest?.name ?? 'tmp'

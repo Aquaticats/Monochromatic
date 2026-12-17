@@ -49,11 +49,11 @@ const png = (width: number, height: number, pixel: (row: number, column: number)
   for (let row = 0; row < height; row++) {
     const current = Buffer.alloc(stride);
     for (let column = 0; column < width; column++) {
-      const values = pixel(row, column);
-      current[column * 4] = values[0];
-      current[(column * 4) + 1] = values[1];
-      current[(column * 4) + 2] = values[2];
-      current[(column * 4) + 3] = values[3];
+      const [red, green, blue, alpha] = pixel(row, column);
+      current[column * 4] = red;
+      current[(column * 4) + 1] = green;
+      current[(column * 4) + 2] = blue;
+      current[(column * 4) + 3] = alpha;
     }
     const filter = filters[row % filters.length] ?? 0;
     raw.push(filter);

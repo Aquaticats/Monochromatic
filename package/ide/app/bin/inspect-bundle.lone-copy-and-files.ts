@@ -129,7 +129,7 @@ export async function keyFolder(cache: string): Promise< string > {
   /**
    The key value.
    */
-  const key = keys[0];
+  const [key] = keys;
   if ((keys.length !== 1) || (key === undefined)
     || (!isRuntimeCacheKeyFolderName(key))) throw new Error(`expected one runtime key folder below ${  root
        }, found ${
