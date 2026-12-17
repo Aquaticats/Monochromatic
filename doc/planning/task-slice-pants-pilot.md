@@ -7,7 +7,8 @@ rewritten for the pilot's second stage on 2026-12-16,
 with the one-place comparison added on 2026-12-17
 and the cold-run split,
 `.gitignore` fix and warm-daemon measurements on 2026-12-17
-(America/Toronto).
+(America/Toronto),
+and the generator promotion and first task checks on 2026-12-17.
 Checked:
 the measurements below,
 the one-place four-task comparison,
@@ -826,19 +827,21 @@ and an 80 GiB ceiling for twenty daemons is not a cost.
 
 ## How far the generator reaches and what Pants 2.34 changes
 
-The pilot generator is `package/monorepo-task/pants-build/generate.ts`.
+The generator is the package `package/monorepo-task/pants-build`
+(`@monochromatic-dev/monorepo-task-pants-build`),
+with `src/generate.ts`,
+library exports,
+the built `pants-build` command,
+unit tests and a README.
 It reads root and package `mise.toml` with the repository's TOML parser,
 resolves `extends`,
 expands `{{vars.*}}`,
 renames `:` to `.`,
 and writes `BUILD` files with `--all --write`.
-Its proposed home is a new `package/monorepo-task/pants-build` package;
-this branch changes
-no `mise.toml` or `package.json`,
-so it stays one runnable TypeScript file.
 The old TypeScript `file-enforcer` is gone;
-the Rust one is a generic rule engine,
-not a task reader.
+the Rust one is a generic rule engine whose rule kinds plan literal text from
+known inputs and never read the mise task graph,
+so the generator owns its two commands.
 
 The 2.34 release at writing is `2.34.0rc2`;
 2.33.2 stays the stable line.
@@ -853,6 +856,78 @@ a cache-key panic is fixed.
 The 4 GiB default,
 one daemon per workspace,
 workspace cache scope and symlink behavior stay.
+
+### The generator package
+
+The two commands are
+`task-run //package/monorepo-task/pants-build:write:builds`,
+which writes every `BUILD` file,
+and `task-run //package/monorepo-task/pants-build:check:builds`,
+which fails naming each missing or differing file.
+`--package <path>` limits both to one package plus the root `BUILD`.
+The generator now emits 3,276 of 3,306 package tasks and 69 of 72 root tasks
+into 258 `BUILD` files (257 package files plus the root `BUILD`).
+The 30 unsupported package tasks are never omitted:
+each gets an `adhoc_tool` that throws a sentence saying why,
+an `# Unsupported:` comment,
+and a line on standard error every time the generator runs.
+Their kinds are:
+18 relative commands such as `./gradlew` and `./target/debug/monochromatic-ide`
+("relative command ... is built at run time and cannot be a Pants system_binary"),
+four shell-syntax run bodies and two root ones
+("run body uses shell syntax that cannot become an argv list"),
+five `mise run` calls with forwarded arguments and one root one
+("mise run with forwarded arguments cannot become one Pants dependency"),
+two `{{ target }}` placeholders
+("placeholder {{ target }} is not a build-time variable Pants can expand"),
+and one environment assignment
+("an environment assignment before another task cannot pass through a Pants dependency").
+Watch tasks and tasks with `usage` are emitted with a notice that the timeout ends
+the watch task or that Pants runs the no-argument case only.
+
+Every target carries `timeout=900` unless its task names a positive timeout,
+and every target has `//:gitignore` in `execution_dependencies`;
+the root `BUILD` declares `files(name="gitignore", sources=[".gitignore"])`.
+The package's unit tests check both over every generated target,
+and both guards were shown failing when removed (899 instead of 900;
+missing `//:gitignore`) and passing when restored.
+`depends` entries and cross-package `//package/<path>:<task>` references become Pants
+dependencies.
+Formatters,
+committed-file generators,
+and every task in a package with `package.json` or `Cargo.toml`
+run in `environment="workspace"` with `cache_scope="session"`,
+so they are never answered from the local store;
+other targets run in a sandbox with `cache_scope="success"`.
+`extra_env_vars` passes `PATH`, `HOME`, `CARGO_HOME` and `RUSTUP_HOME` from the
+invoking process beside the `MISE_*` variables and task `env` table.
+
+In the measured container (4 CPUs, 12 GiB, 2,048 pids),
+26 tasks across three package kinds matched exit status in both arms:
+all nine model-pool TypeScript tasks exited 0 with byte-identical files;
+all six `package/cpu-temperature/cli` Rust tasks matched exit status,
+`lock:generate` and `test` produced identical files,
+and the other four kept identical stable files while differing only in Cargo's
+`target/.rustc_info.json` and incremental hash directory names;
+all eleven `package/config/pnpr` generator tasks matched exit status,
+and eight (including `build:js`, `build:js:node`, `generate:config`, `check:config`,
+`lint:oxlint` and `format:oxlint`) exited 0 with identical files.
+The other three `pnpr` tasks fail in both arms because `build` fans out to
+`build:image`, which calls `podman` and none is available in the container.
+Migration from the pilot found two defects:
+the Rust lockfile task needed `CARGO_HOME` passed through,
+and Cargo tasks in a sandbox differed by absolute build paths;
+both were fixed by the environment list and Cargo-in-workspace rule above.
+
+A fresh checkout wrote all 258 files in 0.707, 1.595 and 0.710 seconds
+(median 0.710 s);
+raw bytes are 12,670,033 (12.7 MB),
+and Git stores them as 335.94 KiB packed (309 KiB loose blobs).
+The recommendation is to commit all generated `BUILD` files once the owner
+settles the generator and to gate drift with `check:builds`;
+the Git cost is negligible, but a 0.7 s pre-step in every checkout is easy to miss
+and generated files hidden from review hide drift.
+Until then only the root `BUILD` and `package/pi-shared/model-pool/BUILD` are committed.
 
 ## What it means for the plan and the recommendation
 
@@ -940,8 +1015,9 @@ Stop or hold the migration if any of these becomes true:
 
 - a required package cannot resolve its lockfile links from the shared store here or on CI,
   or any of the nine model-pool tasks cannot pass in the sandbox;
-- the generator cannot cover enough of the 3,253 tasks to remove a package's Mise mirror
-  without a second task definition,
+- the generator cannot cover enough of the 3,306 tasks to remove a package's Mise mirror
+  without a second task definition
+  (currently 3,276 package tasks emitted, 30 named unsupported),
   or the migration needs a second source of truth;
 - Pants with `pantsd = false` stays slower per task than `task-run` for the work agents run most,
   measured in turns,
