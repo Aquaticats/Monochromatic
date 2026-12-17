@@ -114,8 +114,6 @@ pub struct ProbedPush {
     /// including up-to-date and rejected ones,
     /// in report order.
     pub targets: Vec<String>,
-    /// Every destination ref Git would delete.
-    pub deletions: Vec<String>,
     /// The branches the destination reported,
     /// so the upload plan asks the destination nothing.
     pub destination: Option<DestinationHeads>,
@@ -211,7 +209,6 @@ pub fn probe_manual_push_and_destination_on(
             return Ok(ProbedPush {
                 updates: Vec::new(),
                 targets: Vec::new(),
-                deletions: Vec::new(),
                 destination: None,
             });
         }
@@ -326,15 +323,12 @@ pub fn probe_manual_push_and_destination_on(
         updates.extend(one.updates);
     }
     let mut targets: Vec<String> = Vec::new();
-    let mut deletions: Vec<String> = Vec::new();
     for block in &blocks {
         targets.extend(block.targets.iter().cloned());
-        deletions.extend(block.deletions.iter().cloned());
     }
     return Ok(ProbedPush {
         updates,
         targets,
-        deletions,
         destination,
     });
 }

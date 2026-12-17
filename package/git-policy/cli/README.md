@@ -162,9 +162,11 @@ run the real Git unchanged.
   A `git add` that names its paths starts no process for this.
   `forced-push`,
   where listed,
-  refuses a push that asks Git to force or delete `main` on a remote,
+  refuses a push that asks Git to force `main` on a remote,
    while a forced push to another branch,
-  a tag deletion or a dry run passes.
+  a deletion,
+  a tag or a dry run passes.
+  The rule does not look at deletions.
 - Commits landed by a service.
   A `git commit` is prepared in a private index,
    the content policies check the exact bytes,
@@ -7823,29 +7825,25 @@ and a configuration that does not name a policy behaves exactly as it did before
 - `forced-push`:
    default `error`,
    no options.
-  Refuses at `pre-forward` a push that asks Git to force or delete `main` on a remote,
+  Refuses at `pre-forward` a push that asks Git to force `main` on a remote,
    in the repository that lists the policy,
    and `--no-enforce-forced-push` skips the check for one command.
+  The rule does not look at deletions.
   The finding code is `forces-main`,
    and its one sentence names `refs/heads/main`,
    says nothing was pushed,
    and names the ways forward:
    push without force,
-   push another branch,
-   pass the opt-out,
-   or run `/usr/bin/git` with the same arguments.
+   push to another branch,
+   and pass the opt-out.
   What counts as forcing:
    any option that enables force (`-f`,
    `--force`,
    their prefixes and clusters),
    `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
-   a refspec with a leading `+`,
+   a refspec with a leading `+` and a non-empty source,
    `--mirror` or a true `remote.<name>.mirror` for the remote the push sends to,
-   deletion of the branch (`--delete main`,
-   `:main`,
-   a deleting refspec configured for that remote,
-   or `--prune` when it would delete `main`),
-   and a bare push whose configured `remote.<name>.push` carries a leading `+` or deletes a branch.
+   and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
    For a bare push that names no remote,
    that remote is resolved from `branch.<name>.pushRemote`,
    `remote.pushDefault`,
@@ -7853,7 +7851,7 @@ and a configuration that does not name a policy behaves exactly as it did before
   `--force-if-includes` alone is not a force spelling,
    and `--no-force` after a force option cancels it.
   A push already up to date still counts when the command asks to force `main`.
-  A push with no force or deletion spelling returns before any Git start,
+  A push with no force spelling returns before any Git start,
    and a bare push reads the configuration in process rather than starting Git;
    a count of Git starts shows the same process count with the policy on as with it off.
   The push's destination refs come from the manual-push dry-run probe

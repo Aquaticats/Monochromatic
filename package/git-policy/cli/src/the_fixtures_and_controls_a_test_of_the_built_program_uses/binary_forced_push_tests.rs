@@ -155,6 +155,9 @@ fn assert_refused(observed: &Observed) {
     assert_eq!(stderr.matches('\n').count(), 1, "{stderr}");
     assert!(stderr.contains("--no-enforce-forced-push"), "{stderr}");
     assert!(stderr.contains("refs/heads/main"), "{stderr}");
+    assert!(stderr.contains("another branch"), "{stderr}");
+    assert!(!stderr.contains("/usr/bin/git"), "{stderr}");
+    assert!(!stderr.contains("delete"), "{stderr}");
 }
 
 /// Assert a wrapped command passed without this policy's finding.
@@ -192,7 +195,7 @@ fn with_opt_out(arguments: &[String]) -> Vec<String> {
 
 /// Every force flag,
 /// lease spelling,
-/// plus refspec and deletion is refused,
+/// and plus refspec is refused,
 /// and the opt-out lets each through.
 #[test]
 fn every_force_spelling_is_refused_and_its_opt_out_passes() {
@@ -382,9 +385,9 @@ fn configured_push_targets_of_main_are_refused() {
 
 /// `--mirror`,
 /// `--all`,
-/// `--branches` and deleting `main` are refused and the opt-out lets them through.
+/// `--branches` are refused and the opt-out lets them through.
 #[test]
-fn mirror_all_branches_and_deletion_are_refused() {
+fn mirror_and_all_branches_are_refused() {
     let fixture: Fixture = fixture("forced-push-wide");
     let world: RemoteRepository = remote_repository(&fixture, "repo");
     list_the_policy(world.repo.as_path());
@@ -414,35 +417,63 @@ fn mirror_all_branches_and_deletion_are_refused() {
             escaped.as_slice(),
         ));
     }
-    for arguments in [
+    remove(&fixture);
+}
+
+/// Deleting `main`, including through `--prune`, is not this rule's finding.
+#[test]
+fn deleting_main_is_not_refused() {
+    let fixture: Fixture = fixture("forced-push-deletions");
+    for (index, arguments) in [
         vec!["push", "--delete", "origin", "main"],
         vec!["push", "origin", ":main"],
         vec!["push", "origin", "+:main"],
-    ] {
-        assert_refused(&run_wrapped(
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let world: RemoteRepository =
+            remote_repository(&fixture, format!("repo-delete-{index}").as_str());
+        list_the_policy(world.repo.as_path());
+        assert_passed(&run_wrapped(
             &fixture,
             world.repo.as_path(),
             arguments.as_slice(),
         ));
-        assert_eq!(remote_main(&fixture, &world), before, "{arguments:?}");
+        let listing: std::process::Output = git(
+            &fixture,
+            world.bare.as_path(),
+            &["for-each-ref", "--format=%(refname)", "refs/heads/main"],
+        );
+        assert!(listing.stdout.is_empty(), "{arguments:?}");
     }
+    let pruned: RemoteRepository = remote_repository(&fixture, "repo-prune");
+    list_the_policy(pruned.repo.as_path());
+    git(
+        &fixture,
+        pruned.repo.as_path(),
+        &["checkout", "--quiet", "-b", "topic"],
+    );
+    git(&fixture, pruned.repo.as_path(), &["branch", "-D", "main"]);
+    git(
+        &fixture,
+        pruned.repo.as_path(),
+        &["config", "push.default", "current"],
+    );
     assert_passed(&run_wrapped(
         &fixture,
-        world.repo.as_path(),
-        &[
-            "push",
-            "--no-enforce-forced-push",
-            "--delete",
-            "origin",
-            "main",
-        ],
+        pruned.repo.as_path(),
+        &["push", "--prune", "origin"],
     ));
-    let listing: std::process::Output = git(
+    let pruned_main: std::process::Output = git(
         &fixture,
-        world.bare.as_path(),
+        pruned.bare.as_path(),
         &["for-each-ref", "--format=%(refname)", "refs/heads/main"],
     );
-    assert!(listing.stdout.is_empty(), "main remains on the remote");
+    assert!(
+        pruned_main.stdout.is_empty(),
+        "--prune deletes main and is not refused"
+    );
     remove(&fixture);
 }
 

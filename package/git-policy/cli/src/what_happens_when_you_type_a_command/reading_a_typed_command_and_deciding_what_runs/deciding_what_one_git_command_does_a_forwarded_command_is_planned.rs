@@ -98,7 +98,7 @@ use std::path::PathBuf;
 /// function realPushProbe(git: PushGit, prefix: string[], region: string[]): PushProbeResult {
 ///   try {
 ///     const probed = probeManualPushAndDestination(git, prefix, region);
-///     return { kind: 'refs', refs: { targets: probed.targets, deletions: probed.deletions } };
+///     return { kind: 'refs', refs: { targets: probed.targets } };
 ///   } catch (error) {
 ///     return { kind: 'failure', failure: error.refusal ? { kind: 'git-refused' } : { kind: 'unreadable', message: error.message } };
 ///   }
@@ -112,7 +112,6 @@ fn real_push_probe(
     return match probe_manual_push_and_destination(git, global_prefix, post_subcommand) {
         Ok(probed) => PushProbeResult::Refs(ProbedRefs {
             targets: probed.targets,
-            deletions: probed.deletions,
         }),
         Err(error) if error.refusal.is_some() => {
             PushProbeResult::Failed(PushProbeFailure::GitRefused)

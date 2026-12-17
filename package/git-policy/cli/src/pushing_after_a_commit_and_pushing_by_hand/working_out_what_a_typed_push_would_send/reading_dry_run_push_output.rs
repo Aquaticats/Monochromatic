@@ -72,8 +72,6 @@ pub struct PorcelainBlock {
     /// Every ref Git reported for this destination,
     /// up-to-date ones and rejected ones included.
     pub targets: Vec<String>,
-    /// The refs this destination would delete.
-    pub deletions: Vec<String>,
     /// The reported updates of this destination,
     /// up-to-date refs left out.
     pub updates: Vec<PorcelainUpdate>,
@@ -129,7 +127,6 @@ pub fn parse_porcelain(output: &str) -> Result<Vec<PorcelainBlock>, String> {
             blocks.push(PorcelainBlock {
                 shown: shown.to_owned(),
                 targets: Vec::new(),
-                deletions: Vec::new(),
                 updates: Vec::new(),
             });
             continue;
@@ -154,9 +151,6 @@ pub fn parse_porcelain(output: &str) -> Result<Vec<PorcelainBlock>, String> {
             return Err(format!("Porcelain line before any destination: {line}"));
         };
         block.targets.push(to.to_owned());
-        if flag == "-" {
-            block.deletions.push(to.to_owned());
-        }
         if flag == "=" {
             continue;
         }

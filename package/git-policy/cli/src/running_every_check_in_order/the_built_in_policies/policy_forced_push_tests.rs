@@ -54,21 +54,6 @@ fn probed(targets: &[&str]) -> PushProbeResult {
             .iter()
             .map(|target| return String::from(*target))
             .collect(),
-        deletions: Vec::new(),
-    });
-}
-
-/// A probed push that would delete the given refs.
-fn deleting(deletions: &[&str]) -> PushProbeResult {
-    return PushProbeResult::Refs(ProbedRefs {
-        targets: deletions
-            .iter()
-            .map(|target| return String::from(*target))
-            .collect(),
-        deletions: deletions
-            .iter()
-            .map(|target| return String::from(*target))
-            .collect(),
     });
 }
 
@@ -138,7 +123,9 @@ fn a_force_push_targeting_main_is_refused() {
     assert!(message.contains("refs/heads/main"), "{message}");
     assert!(message.contains("--no-enforce-forced-push"), "{message}");
     assert!(message.contains("`git push`"), "{message}");
-    assert!(message.contains("/usr/bin/git"), "{message}");
+    assert!(message.contains("another branch"), "{message}");
+    assert!(!message.contains("/usr/bin/git"), "{message}");
+    assert!(!message.contains("delete"), "{message}");
     assert!(message.contains("Nothing was pushed"), "{message}");
 }
 
@@ -163,31 +150,24 @@ fn a_force_push_to_another_ref_passes() {
     }
 }
 
-/// A deletion of `main` is refused when the probe reports it would delete that ref,
-/// and a plain `--prune` that only touches another ref passes.
+/// A deletion of `main` is no finding and starts no probe.
 #[test]
-fn a_deletion_of_main_is_refused_by_the_deleted_target() {
-    let (outcome, notices, calls) = run(
-        b"push",
-        &["--delete", "origin", "main"],
-        scripted_facts(),
-        deleting(&["refs/heads/main"]),
-    );
-    assert_eq!(calls, 1);
-    assert!(notices.is_empty(), "{notices:?}");
-    let PolicyOutcome::Findings(findings) = outcome else {
-        panic!("the check must report findings: {outcome:?}");
-    };
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].code, FORCED_PUSH_CODE);
-    let (prune_outcome, prune_notices, _) = run(
-        b"push",
-        &["--prune", "origin"],
-        scripted_facts(),
-        probed(&["refs/heads/other"]),
-    );
-    assert_eq!(prune_outcome, clean());
-    assert!(prune_notices.is_empty(), "{prune_notices:?}");
+fn a_deletion_of_main_is_not_refused() {
+    for values in [
+        vec!["--delete", "origin", "main"],
+        vec!["origin", ":main"],
+        vec!["origin", "+:main"],
+    ] {
+        let (outcome, notices, calls) = run(
+            b"push",
+            values.as_slice(),
+            scripted_facts(),
+            probed(&["refs/heads/main"]),
+        );
+        assert_eq!(outcome, clean(), "{values:?}");
+        assert!(notices.is_empty(), "{values:?}: {notices:?}");
+        assert_eq!(calls, 0, "{values:?}");
+    }
 }
 
 /// A probe failure Git itself explained lets Git refuse the real push silently.

@@ -1,6 +1,6 @@
 //! What:
 //!  The optional `forced-push` policy:
-//!  a push that asks Git to force or delete `main` on a remote is refused.
+//!  a push that asks Git to force `main` on a remote is refused.
 //! Why:
 //!  The owner decided on 2026-12-16 that only a forced push to `main` is blocked,
 //!  with a `--no-enforce-*` opt-out
@@ -33,7 +33,6 @@ use crate::running_every_check_in_order::the_built_in_policies::forced_push_prob
 use crate::running_every_check_in_order::the_built_in_policies::forced_push_region::{
     PushIntent,
     configured_push_intent,
-    deletes_the_protected_branch,
     push_intent,
     push_repository,
     targets_the_protected_branch,
@@ -212,7 +211,6 @@ where
     };
     let blocked: bool = match intent {
         PushIntent::Force => targets_the_protected_branch(refs.targets.as_slice()),
-        PushIntent::Delete => deletes_the_protected_branch(refs.deletions.as_slice()),
         PushIntent::NotForce | PushIntent::BareNeedsConfigurationCheck => false,
     };
     if blocked {

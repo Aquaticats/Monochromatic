@@ -10,7 +10,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type ProbedRefs = { targets: string[]; deletions: string[] };
+//! type ProbedRefs = { targets: string[] };
 //! type PushProbeFailure = { kind: 'git-refused' } | { kind: 'unreadable'; message: string };
 //! ```
 
@@ -19,20 +19,17 @@
 ///  `Vec<String>` is an owned list of decoded ref names.
 /// Why:
 ///  The policy compares them with `refs/heads/main`:
-///  `targets` holds every reported destination,
-///  `deletions` those Git would delete.
+///  `targets` holds every reported destination.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProbedRefs = { targets: string[]; deletions: string[] };
+/// type ProbedRefs = { targets: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct ProbedRefs {
     /// Every destination ref Git named,
     ///  including up-to-date and rejected ones.
     pub targets: Vec<String>,
-    /// Every destination ref Git would delete.
-    pub deletions: Vec<String>,
 }
 
 /// What:

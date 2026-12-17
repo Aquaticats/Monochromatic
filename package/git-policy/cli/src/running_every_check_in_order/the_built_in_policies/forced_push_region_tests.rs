@@ -15,7 +15,6 @@ use super::{
     PROTECTED_REF,
     PushIntent,
     configured_push_intent,
-    deletes_the_protected_branch,
     push_intent,
     push_repository,
     targets_the_protected_branch,
@@ -41,7 +40,7 @@ fn snapshot(entries: &[(&str, &str)]) -> ConfigSnapshot {
     return ConfigSnapshot::parse(bytes.as_slice(), true).expect("a valid listing");
 }
 
-/// A push without force or deletion asks for no Git start.
+/// A push without force asks for no Git start.
 #[test]
 fn plain_and_dry_run_pushes_are_not_force() {
     for values in [
@@ -86,7 +85,6 @@ fn force_spellings_reach_the_probe() {
         vec!["origin", "+HEAD:main"],
         vec!["origin", "+main:refs/heads/main"],
         vec!["origin", "+refs/heads/*:refs/heads/*"],
-        vec!["origin", "+:main"],
         vec!["-f", "--tags"],
     ] {
         assert_eq!(
@@ -97,20 +95,25 @@ fn force_spellings_reach_the_probe() {
     }
 }
 
-/// Deletion-only spellings reach the probe as deleting.
+/// Deletion spellings never reach the probe as forcing.
 #[test]
-fn deletion_spellings_reach_the_probe() {
+fn deletion_spellings_do_not_force() {
     for values in [
-        vec!["--prune", "origin"],
         vec!["--delete", "origin", "main"],
         vec!["origin", ":main"],
+        vec!["origin", "+:main"],
     ] {
         assert_eq!(
             push_intent(words(values.as_slice()).as_slice()),
-            PushIntent::Delete,
+            PushIntent::NotForce,
             "{values:?}"
         );
     }
+    assert_eq!(
+        push_intent(words(&["--prune", "origin"]).as_slice()),
+        PushIntent::BareNeedsConfigurationCheck,
+        "--prune is a bare push whose configuration is checked"
+    );
 }
 
 /// A bare push without a force spelling checks only the configuration.
@@ -125,7 +128,7 @@ fn a_bare_push_waits_for_the_configuration() {
     }
 }
 
-/// Configured forced or deleting refspecs and a true mirror are the only configuration that can force.
+/// Configured forced refspecs and a true mirror are the only configuration that can force.
 #[test]
 fn configured_push_refspecs_and_mirror_may_force() {
     for (entries, expected) in [
@@ -134,10 +137,10 @@ fn configured_push_refspecs_and_mirror_may_force() {
             PushIntent::Force,
         ),
         (vec![("remote.origin.push", "+main")], PushIntent::Force),
-        (vec![("remote.origin.push", ":main")], PushIntent::Delete),
+        (vec![("remote.origin.push", ":main")], PushIntent::NotForce),
         (
             vec![("remote.origin.push", "+:refs/heads/*")],
-            PushIntent::Force,
+            PushIntent::NotForce,
         ),
         (
             vec![("remote.origin.push", "refs/heads/main:refs/heads/main")],
@@ -192,7 +195,7 @@ fn configured_push_intent_resolves_the_default_remote() {
                 ("remote.pushdefault", "upstream"),
                 ("remote.upstream.push", ":main"),
             ],
-            PushIntent::Delete,
+            PushIntent::NotForce,
         ),
         (
             vec![
@@ -258,9 +261,4 @@ fn only_the_exact_main_ref_is_protected() {
         );
     }
     assert!(!targets_the_protected_branch(&[]));
-    assert!(deletes_the_protected_branch(&[String::from(PROTECTED_REF)]));
-    assert!(!deletes_the_protected_branch(&[String::from(
-        "refs/heads/maintenance"
-    )]));
-    assert!(!deletes_the_protected_branch(&[]));
 }

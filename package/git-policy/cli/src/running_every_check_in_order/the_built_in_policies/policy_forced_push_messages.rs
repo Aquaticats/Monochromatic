@@ -22,11 +22,10 @@ use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wr
 pub(crate) fn forced_push_message() -> String {
     return format!(
         "monochromatic-git-policy-cli: refused a push that forces `{PROTECTED_BRANCH}` ({PROTECTED_REF}) on the \
-         remote: a forced push can rewrite or delete that branch, and this repository lists the `forced-push` \
+         remote: a forced push can rewrite that branch, and this repository lists the `forced-push` \
          policy in monochromatic-git-policy-cli.config.jsonc. Nothing was pushed. Ways forward: push without force, \
-         as in `git push`; push a different branch; pass {FORCED_PUSH_ESCAPE_HATCH} on this command if forcing \
-         `{PROTECTED_BRANCH}` is intended; or run `/usr/bin/git` with the same arguments, which does not go through \
-         this wrapper."
+         as in `git push`; push to another branch; pass {FORCED_PUSH_ESCAPE_HATCH} on this command if forcing \
+         `{PROTECTED_BRANCH}` is intended."
     );
 }
 

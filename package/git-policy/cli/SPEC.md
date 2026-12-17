@@ -20438,25 +20438,22 @@ as for any unknown policy ID.
 
 `forced-push` refuses,
 at `pre-forward`,
-a push through the wrapper that asks Git to force or delete `main` on a remote
+a push through the wrapper that asks Git to force `main` on a remote
 (`src/running_every_check_in_order/the_built_in_policies/policy_forced_push.rs`,
 `forced_push_region.rs`).
 It is off unless a repository lists it,
 and it accepts no options.
-The finding code is `forces-main` and its message names `refs/heads/main` and `--no-enforce-forced-push`.
+The rule does not look at deletions.
+The finding code is `forces-main` and its message names `refs/heads/main` and `--no-enforce-forced-push`,
+and names the ways forward: push without force, push to another branch, or pass the opt-out.
 
 What counts as forcing is a force option (`-f`,
 `--force`,
 their prefixes and clusters),
 `--force-with-lease` with or without a value (also beside `--force-if-includes`),
-a refspec with a leading `+`,
+a refspec with a leading `+` and a non-empty source,
 `--mirror` or a configured mirror on the destination remote,
-a deletion of the branch
-(`--delete main`,
-`:main`,
-a deleting refspec configured for that remote,
-or `--prune` when it deletes `main`),
-and a bare push whose configured `remote.<name>.push` carries a leading `+` or deletes a branch.
+and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
 A bare push that names no remote resolves it from `branch.<name>.pushRemote`,
 `remote.pushDefault`,
 `branch.<name>.remote` and finally `origin`,
@@ -20473,7 +20470,7 @@ so every `push.default` value,
 a branch whose upstream is `main`,
 an alias and a linked worktree
 are judged by the refs Git itself resolves.
-A push with no force or deletion spelling returns before any Git start;
+A push with no force spelling returns before any Git start;
 a bare push reads configuration in process,
 so an unforced push starts no extra Git process.
 Only `refs/heads/main` is protected:
