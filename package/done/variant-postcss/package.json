@@ -17,7 +17,6 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
-    "@monochromatic-dev/rolldown-plugin-import-attributes": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   }

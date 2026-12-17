@@ -182,7 +182,7 @@ export {
 export {
   type CommandOutput,
   type RunCommand,
-  failureOf,
+  outputOfACommandThatThrew,
   runCommandWithChildProcess,
 } from './run-command.ts';
 export { latestRunFolderOf, } from './run-folder-of-a-unit.ts';
@@ -305,42 +305,9 @@ export {
 export { unitStateIsRunning, } from './wait-for-a-unit-to-end.ts';
 
 /**
- The commands that read what is going on: the processes whose command line holds a text, the running units whose worktree a
- removal or a merge took away, and the final report of each agent's newest finished run.
+ The library surface of the commands that read what is going on, kept in a file of its own for the same reason.
  */
-export {
-  COMMAND_LINE_CHARACTERS,
-  type CommandLineMatch,
-  commandHolds,
-  matchLineOf,
-  processesWhoseCommandLineHolds,
-} from './processes-whose-command-line-holds-text.ts';
-export {
-  type UnitWithoutItsWorktree,
-  countLineOf,
-  goneLineOf,
-  serviceUnitsIn,
-  unitsWhoseWorktreeIsGone,
-} from './units-whose-worktree-is-gone.ts';
-export {
-  NO_FINISHED_RUN_OF_THAT_NAME,
-  SUMMARY_FILE_NAME,
-  type AttemptOfARun,
-  attemptsOfARun,
-  entriesOrNothingIn,
-  isThere,
-  newestFinishedRunOf,
-} from './newest-finished-run-of-a-name.ts';
-export {
-  REPORT_LINES,
-  REPORT_MORE_LINES_SUFFIX,
-  REPORT_WIDTH,
-  type SummaryOfARun,
-  noFinishedRunLineOf,
-  reportLinesIn,
-  reportLinesOf,
-  summaryIn,
-} from './report-of-a-run.ts';
+export * from './index-of-reading-what-is-going-on.ts';
 
 /**
  The count of the machines a listing of rented machines holds, by the two-letter prefix of each machine's name against the

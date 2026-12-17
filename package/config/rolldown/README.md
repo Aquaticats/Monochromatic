@@ -39,6 +39,9 @@ and this package as a devDependency.
 
 ## Behavior notes
 
+- Import attributes are enabled through `experimental.importAttributes`,
+  so `with { type: 'text' }` loads text assets such as CSS without a plugin
+  (rolldown 1.3.0 and later).
 - Externalization reads the consuming package's `package.json` at build time:
   declared dependencies and peer dependencies stay external
   unless a bundle pattern forces them inline;

@@ -92,8 +92,12 @@ export async function workUntilTheUnitIsAsked(request: StartAfterTheWorktree,): 
     // path that is not there out of the unit's namespace, so a tool that made the folder under the run's read-only checkout would
     // be refused. The folder is made here, right before the unit is asked for, so a start refused earlier makes nothing.
     await makeTheFoldersAToolMakesIn({ checkoutFolder: request.checkoutFolder, },);
-    if (request.theCheckoutStaysOpen === true)
-      return { foldersAUnitCannotWrite: [], foldersAUnitMustWrite: [], };
+    if (request.theCheckoutStaysOpen === true) {
+      return {
+        foldersAUnitCannotWrite: [],
+        foldersAUnitMustWrite: [],
+      };
+    }
     return await fileSystemOfARun({
       git: request.git,
       checkoutFolder: request.checkoutFolder,
