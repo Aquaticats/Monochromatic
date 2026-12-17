@@ -6283,7 +6283,7 @@ in the environment that carried 38 credential-shaped variables,
 neither carrier held any of those values,
 compared rather than printed.
 
-Three variables Pi's environment gains are the driver's own,
+A few variables Pi's environment gains are the driver's own,
 never inherited:
 `TMPDIR`,
 `TMP` and `TEMP` name a short path that stands for the folder this run's temporary files go in,
@@ -6300,6 +6300,14 @@ and a command Pi's `bash` tool starts may read any of them.
 A `TMPDIR` the caller's own environment holds does not survive:
 rule `ATH` wants one run's files in one folder,
 and every launcher used to pass one by hand.
+
+`CARGO_SHADOW_PRIVATE_CARGO_STATE` names `cargo-shadow-private-cargo-state` under the run folder,
+the state folder `cargo-shadow` uses for a build-like Cargo command's private package-cache lock and
+copy-on-write Cargo registry view
+(`package/cargo-shadow/cli/README.md`,
+section "A private package-cache lock for a run's build commands").
+The folder is the run's own;
+a command started without the variable or with `cargo-shadow` not first on `PATH` keeps the shared Cargo home.
 
 ## What a tool's `bash` command gets as its standard input
 

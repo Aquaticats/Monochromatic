@@ -132,6 +132,48 @@ the one place the shadow adds an option to your command is the `--locked` descri
 Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
+
+### A private package-cache lock for a run's build commands
+
+When `CARGO_SHADOW_PRIVATE_CARGO_STATE` names a folder,
+which the subagent driver sets to `cargo-shadow-private-cargo-state` in the run folder,
+build-like verbs such as `build`,
+`check`,
+`test`,
+`clippy`,
+`doc`,
+`metadata`,
+`nextest`,
+`rustc`,
+`rustdoc` and `dylint`
+re-execute inside a user and mount namespace under
+`unshare --user --map-current-user --keep-caps --mount --propagation unchanged`,
+then drop capabilities with `setpriv`.
+The shared Cargo home keeps its path,
+so build folder fingerprints stay the same,
+while `.package-cache`,
+`.package-cache-mutate` and `.global-cache` are bound to empty files on a tmpfs mounted over the state folder,
+and `registry` and `git` are overlays over recursive bind copies of their shared mounts.
+Cargo runs with `CARGO_NET_OFFLINE=true` in that namespace;
+`fetch`,
+`update`,
+`add`,
+`remove`,
+`vendor`,
+`package`,
+`publish`,
+`info` and other online or registry-writing verbs stay on the shared Cargo home and its lock.
+The overlay upper layers live in the tmpfs and leave no files in the state folder after the command ends.
+
+Only a mount that is shared and holds a target of the view is made private,
+with `MS_PRIVATE` and no recursive descent;
+inherited worktree mounts keep their propagation and follow the host's unmounts (issue 6992).
+The shadow first binds `registry` and `git` onto recursive copies of their own mounts,
+so the overlays do not add mounts to the shared parent peer group.
+Without the variable,
+or with `--help` or `--version`,
+the shadow keeps the shared Cargo home and its old behaviour.
+
 The lockfile it reads is the one your cargo command resolves:
 the workspace's own for a crate whose folder is the catalog root,
 for a member of a workspace whose root is the catalog root,
