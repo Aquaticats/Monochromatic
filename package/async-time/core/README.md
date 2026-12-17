@@ -20,7 +20,7 @@ Async timing primitives.
 </tr>
 <tr>
 <td>`withTimeout`</td>
-<td>Races a promise against a deadline; rejects with a labeled `Error` if the deadline wins</td>
+<td>Races a promise against a deadline; rejects with a labeled `TimeoutError` if the deadline wins</td>
 </tr>
 <tr>
 <td>`settleWithin`</td>
@@ -45,6 +45,11 @@ const data = await withTimeout({
   label: 'fetch user data',
 },);
 ```
+
+`TimeoutError` is exported from the package root so callers can distinguish a
+missed deadline from a failure the raced promise produced by
+`error instanceof TimeoutError`; its `ms` and `label` fields carry the deadline
+and operation name.
 
 ### Design decisions
 
