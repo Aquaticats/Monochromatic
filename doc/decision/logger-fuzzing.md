@@ -174,7 +174,9 @@ Model defects the property found before the logger was ever wrong:
 - A write that never settles keeps `flush()` in its write drain until the deadline,
    so no flush hook runs;
   the model had run the hooks anyway.
-- A rejecting flush hook retires the sink (the shipped contract),
+- A rejecting flush hook retired the sink (the shipped contract until 2026-12-16;
+  since then the sink stays available and the next flush tries again,
+  issue 2353),
    so the always-available property restricts flush outcomes to resolve and never.
 
 No logger defect has been found by this layer yet.
@@ -381,7 +383,8 @@ Each is recorded in `package/logger/core/DECISIONS.md`.
    each with a measured local settle time of a few milliseconds.
 - Retire threshold of ten consecutive sink failures.
   Not shipped:
-   a write rejection stays transient with one breadcrumb and a rejecting flush hook retires the sink,
+   a write rejection stays transient with one breadcrumb,
+   and since 2026-12-16 a rejecting flush hook leaves the sink available too (issue 2353),
   per "Write failures do not disable a sink;
    only verify failure does".
 - Console boundary preserving well-formed SGR colour sequences.
