@@ -26,14 +26,14 @@ const RUNS_VARIABLE = 'P_MEMOIZE_FORK_FUZZ_RUNS';
  evaluates the module for itself instead of reusing the test process's
  import cache or environment.
  */
-const BUDGET_MODULE = new URL('./fuzz-budget.ts', import.meta.url).href;
+const BUDGET_MODULE = new URL('fuzz-budget.ts', import.meta.url).href;
 
 /**
  Override to hand the probe process.
  */
 type Override =
   | { readonly set: false; }
-  | { readonly set: true; readonly value: string; };
+    | { readonly set: true; readonly value: string; };
 
 /**
  Missing override.
