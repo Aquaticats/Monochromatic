@@ -1183,3 +1183,29 @@ fn fish_draws_the_new_line_before_the_message() {
     let message: Option<usize> = output.find("you typed");
     assert!(line.is_some() && line < message, "{output}");
 }
+
+/// fish draws a prompt of two lines from the first one on,
+/// and without room for it that line would cover the reason why nothing runs.
+#[test]
+fn a_prompt_of_two_lines_leaves_the_message_of_a_held_line_alone_in_fish() {
+    if !shell_ready(
+        Shell::Fish,
+        "a_prompt_of_two_lines_leaves_the_message_of_a_held_line_alone_in_fish",
+    ) {
+        return;
+    }
+    let mut session = Session::start(
+        Shell::Fish,
+        &[("r.jsonc", CHANGE_AND_HOLD)],
+        &[String::from(
+            "function fish_prompt; echo top; echo -n 'P> '; end",
+        )],
+    );
+    session.type_line("touch held");
+    assert!(
+        session.output().contains("held the line\r\n\r\n"),
+        "{}",
+        session.output()
+    );
+    assert!(!session.home().join("held").exists());
+}
