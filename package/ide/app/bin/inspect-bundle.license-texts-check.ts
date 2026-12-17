@@ -30,7 +30,7 @@ import {
 import type { Check } from './inspect-bundle.check-type.ts';
 
 export const licenseTextsCheck: Check = // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
-async function valueCallback() {
+  async function valueCallback() {
     /**
      The expected value.
      */
