@@ -25,10 +25,12 @@ so a user service re-applies `cpu.max` to it.
 
 The service is `claude-cpu-watch.service` (enabled,
 linger on);
-its unit file in `~/.config/systemd/user/` is a symlink to
+its unit file in `~/.config/systemd/user/` is a regular copy of
 `package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`,
-which runs `package/claude-cpu-cap/daemon/src/cpu-watch.ts`.
-The package README has the install commands.
+which runs the installed bundle at `~/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs`
+with the toolchain node exposure link.
+The package README (`package/claude-cpu-cap/daemon/README.md`,
+"Installed copy" and "Install") has the install commands and the checks.
 It reads the thread count from `~/.config/claude-cpu-cap/threads` every 2 seconds
 and writes `<threads * 100000> 100000` into the cgroup's `cpu.max` when the value differs.
 

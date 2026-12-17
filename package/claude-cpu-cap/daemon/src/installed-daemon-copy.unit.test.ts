@@ -136,6 +136,35 @@ const SIGNAL_BUNDLE = "process.kill(process.pid, 'SIGTERM');\n";
  */
 const HANGING_BUNDLE = 'setInterval(function keepAlive() {}, 1000);\n';
 
+/**
+ A fixture bundle that only exits zero when every writable probe path is inside the install home's `.probe-*` folder and the
+ hook run mode is end.
+ */
+const PROBE_PATHS_GUARD_BUNDLE = `
+const keys = [
+  'CPU_WATCH_CAP_FILE',
+  'CPU_WATCH_CGROUP_FILE',
+  'CPU_WATCH_IO_WEIGHT_FILE',
+  'CPU_WATCH_IO_BFQ_WEIGHT_FILE',
+  'CPU_WATCH_PROC_ROOT',
+  'CPU_WATCH_SAMPLE_DIR',
+  'CPU_WATCH_HOOK_CLAIMS_DIR',
+];
+const home = process.env.HOME ?? '';
+const prefix = home + '/.local/share/claude-cpu-cap/daemon/.probe-';
+for (const key of keys) {
+  const value = process.env[key] ?? '';
+  if (!value.startsWith(prefix)) {
+    console.error(key + '=' + value);
+    process.exit(5);
+  }
+}
+if (process.env.CPU_WATCH_HOOK_RUN_MODE !== 'end') {
+  console.error('CPU_WATCH_HOOK_RUN_MODE=' + process.env.CPU_WATCH_HOOK_RUN_MODE);
+  process.exit(5);
+}
+`;
+
 await describe({
   name: 'installed-daemon-copy',
   children: [
@@ -517,6 +546,34 @@ await describe({
          */
         const releasesPath = join(daemonDirectory, 'releases',);
         await expect(lstat(releasesPath,),).rejects.toThrow();
+      },
+    },),
+    it({
+      name: 'runs the start check with every writable path inside a disposable probe folder and the hook run mode end',
+      fn: async function probePathGuard() {
+        await using home = await disposableHome();
+        await using work = await mkdtempDisposable(join(
+          scratchRoot(),
+          'claude-cpu-cap-install-source-',
+        ),);
+        /**
+         Fixture bundle that checks its probe environment before exiting.
+         */
+        const guardBundle = await writeBundle({
+          folder: work.path,
+          name: 'probe-guard.mjs',
+          content: PROBE_PATHS_GUARD_BUNDLE,
+        },);
+        /**
+         Result of installing a bundle that passes that check.
+         */
+        const result = await installBuiltDaemonCopy({
+          home: home.path,
+          bundlePath: guardBundle,
+          nodePath: process.execPath,
+        },);
+        expect(result.currentChanged,).toBe(true,);
+        expect(await readlink(result.currentLink,),).toBe(`releases/${result.releaseName}`,);
       },
     },),
     it({
