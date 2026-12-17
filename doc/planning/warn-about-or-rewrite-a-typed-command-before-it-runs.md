@@ -34,8 +34,18 @@ so a second pass),
 and
 [what they found](../../package/before-enter/cli/doc/what-the-gate-review-found-before-the-first-release.md)
 is fixed or named there as left alone.
-The first crates.io release is open;
-versions labelled `alpha` go to GitHub releases.
+Versions labelled `alpha` go to GitHub releases,
+and the owner's machine-wide tools install the newest one from there.
+Bash, zsh and fish load the hooks on the owner's machine.
+
+Open:
+
+- The first crates.io release,
+  which needs the owner once
+  (`doc/runbook/publish-crate-first-time.md`).
+- The owner's hand-written `codex` functions in `~/.bashrc` and
+  `~/.config/fish/conf.d/codex-daemon-warning.fish` still warn beside the rule.
+  They go when the owner has seen the rule work.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
