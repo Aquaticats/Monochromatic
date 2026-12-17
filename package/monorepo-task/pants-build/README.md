@@ -47,7 +47,8 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   Their files stay where the checkout expects them,
   and an unchanged repeat is a Pants cache hit;
   an invalidated workspace hit does not restore deleted outputs.
-  Other targets, including read-only tasks of packages with a `package.json`,
+  Other targets,
+  including read-only tasks of packages with a `package.json`,
   run in the local sandbox with `cache_scope="success"`.
   The generator records the workspace reason beside each target as
   `# Workspace: ...`.
@@ -55,13 +56,17 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   so a package is built before its tests and lint,
   and its `build_outputs` target reads `dist/**`.
   Sandboxed tasks of packages with `package.json` run through
-  `src/sandbox-setup.ts`, which creates the workspace and pnpm store
+  `src/sandbox-setup.ts`,
+  which creates the workspace and pnpm store
   `node_modules` links from `sandbox-deps.json` shipped in the root `BUILD`.
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
-  `.*`, `node_modules/`, `target/` and the retired package folders stay ignored.
+  `.*`,
+  `node_modules/`,
+  `target/` and the retired package folders stay ignored.
 - Workspace dependency entries include `package.json` workspace links and
-  Cargo `path` dependencies; a change to a dependency package invalidates both
+  Cargo `path` dependencies;
+  a change to a dependency package invalidates both
   workspace and sandbox tasks that declare it.
 - `extra_env_vars` passes `PATH`,
   `HOME`,

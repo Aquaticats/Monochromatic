@@ -1054,10 +1054,14 @@ Stop or hold the migration if any of these becomes true:
 ## Repeat of an unchanged task
 
 The generator first put every task of a package with `package.json` or `Cargo.toml`
-in the workspace environment with session cache scope, so every repeat re-ran.
-The rule now sends read-only tasks (type checks, linters without `--fix`, unit tests)
-to the sandbox with `cache_scope="success"`; writers stay in the workspace with
-`cache_scope="session"`; builds and Cargo targets run in the workspace with
+in the workspace environment with session cache scope,
+so every repeat re-ran.
+The rule now sends read-only tasks (type checks,
+linters without `--fix`,
+unit tests) to the sandbox with `cache_scope="success"`;
+writers stay in the workspace with
+`cache_scope="session"`;
+builds and Cargo targets run in the workspace with
 `cache_scope="success"` and `workspace_invalidation_sources` over the package entries,
 workspace dependency entries and root configuration files.
 The generator records the workspace reason as a `# Workspace: ...` comment on the target.
@@ -1065,10 +1069,13 @@ The generator records the workspace reason as a `# Workspace: ...` comment on th
 ### Measurement method
 
 Both passes ran inside one capped container (4 CPUs) with `export-codegen` and a warm `pantsd`.
-Each Pants arm used a fresh store per task and round; values are wall seconds from
-three interleaved rounds, median with min to max in parentheses.
+Each Pants arm used a fresh store per task and round;
+values are wall seconds from
+three interleaved rounds,
+median with min to max in parentheses.
 `task-run` runs the same mise task without Pants caching.
-The before pass used the generator from the previous round; the after pass used the rule above.
+The before pass used the generator from the previous round;
+the after pass used the rule above.
 
 ### Before the rule change
 
@@ -1133,74 +1140,109 @@ The before pass used the generator from the previous round; the after pass used 
   Pants unchanged repeat 0.59 s (0.28 to 0.68);
 
 `package/pi-shared/subagent-driver:test:unit` is missing from both lists.
-The demo checkout has no `.git` directory; the container also lacked `sops`. After mounting
-`sops` and `age`, `task-run` still failed 95 tests that inspect git worktrees; the earlier Pants
+The demo checkout has no `.git` directory;
+the container also lacked `sops`.
+After mounting `sops` and `age`,
+`task-run` still failed 95 tests that inspect git worktrees;
+the earlier Pants
 attempt without `sops` failed those tests too.
 The unit-task kind is therefore measured on `package/pi-shared/model-pool:test:unit`.
 
 ### What speaks against the sandbox for TypeScript packages
 
 The first sandboxed `lint:types` failed with `Cannot find module '../dist/final/node/index.mjs'`
-because `dist` was in `.gitignore` and `pants_ignore_use_gitignore` was true, so the
-`build_outputs` files target matched nothing.
-Setting `pants_ignore_use_gitignore = false` while keeping `.*`, `node_modules/` and
-`target/` ignored, adding `:build_outputs` (`dist/**`) to read-only targets, and adding
-`:build` as an execution dependency made `lint:types` pass.
-Pants retried source snapshots while the workspace build wrote `dist`; the unchanged repeat
+because `dist` was in `.gitignore` and `pants_ignore_use_gitignore` was true,
+so the `build_outputs` files target matched nothing.
+Setting `pants_ignore_use_gitignore = false` while keeping `.*`,
+`node_modules/` and `target/` ignored,
+adding `:build_outputs` (`dist/**`) to read-only targets,
+and adding `:build` as an execution dependency made `lint:types` pass.
+Pants retried source snapshots while the workspace build wrote `dist`;
+the unchanged repeat
 did not retry and did not start either target.
-A second limit is checkout metadata: tasks whose tests inspect the git worktree cannot
-pass in a copy without `.git`, whether run by Pants or `task-run`.
+A second limit is checkout metadata:
+tasks whose tests inspect the git worktree cannot
+pass in a copy without `.git`,
+whether run by Pants or `task-run`.
 
 ### Builds and the Pants way
 
 `experimental_workspace_environment` defaults to session cache scope and sets
 `use_working_directory_as_base_for_output_captures` to false.
 A workspace target with `output_directories` wrote its files in place but left `dist/codegen`
-empty under `export-codegen`; `export-codegen` writes hydrated generated sources there.
+empty under `export-codegen`;
+`export-codegen` writes hydrated generated sources there.
 The chosen build target runs in the workspace with `cache_scope="success"` and
-`workspace_invalidation_sources`, so its files stay where people and tools expect them and
+`workspace_invalidation_sources`,
+so its files stay where people and tools expect them and
 an unchanged repeat is a cache hit.
-A workspace cache hit does not restore deleted outputs; only a fresh run writes them.
+A workspace cache hit does not restore deleted outputs;
+only a fresh run writes them.
 Writers such as format tasks keep session scope and always run.
 
 ### Cargo repeats
 
-On `package/parallel-work-within-a-budget/core-rust:build`, `task-run` starts Cargo on every
-call: median 0.64 s wall (0.54 to 0.70)
+On `package/parallel-work-within-a-budget/core-rust:build`,
+`task-run` starts Cargo on every
+call:
+median 0.64 s wall (0.54 to 0.70)
 and 1.10 CPU s (1.09 to 1.11).
 Pants first run was 0.29 s wall (0.27 to 0.31)
-with the copied target folder, and the unchanged repeat was 0.23 s wall
+with the copied target folder,
+and the unchanged repeat was 0.23 s wall
 (0.23 to 0.26) and 0.22 CPU s
 (0.22 to 0.24).
-`workspace_invalidation_sources` spares even Cargo's own start: the repeat started no adhoc target.
+`workspace_invalidation_sources` spares even Cargo's own start:
+the repeat started no adhoc target.
 Cargo local path dependencies are included in the invalidation entries.
 
 ### Invalidation exercise
 
-In one container with `--no-pantsd`, each kind had a prime run, an unchanged repeat and
-four changes: a package file, a dependency package file, a root configuration file and a
+In one container with `--no-pantsd`,
+each kind had a prime run,
+an unchanged repeat and
+four changes:
+a package file,
+a dependency package file,
+a root configuration file and a
 tool version in `chromapm.lock.json`.
-Every unchanged repeat had exit 0 and started no adhoc target; every mutation had exit 0
+Every unchanged repeat had exit 0 and started no adhoc target;
+every mutation had exit 0
 and started the task target.
-The kinds were `model-pool` `lint:types`, `lint:oxlint`, `test:unit` and `build`, plus
-`parallel-work-within-a-budget/core-rust:build`.
+The kinds were `model-pool` `lint:types`,
+`lint:oxlint`,
+`test:unit` and `build`,
+plus `parallel-work-within-a-budget/core-rust:build`.
 The dependency file was `package/const/core/src/index.ts` for the TypeScript tasks and
 `package/disposable-test-folders/core-rust/src/lib.rs` for the Cargo task.
-Root files were `pnpm-workspace.yaml`, `oxlint.config.ts`, `unit_test_exempt_packages.json`
-and `pants.toml`; the lock changes were the `node` and `rust` tool versions.
+Root files were `pnpm-workspace.yaml`,
+`oxlint.config.ts`,
+`unit_test_exempt_packages.json` and `pants.toml`;
+the lock changes were the `node` and `rust` tool versions.
 
 ### Memory and where a repeat stays dear
 
-The new target graph raised the daemon peak: 281.32 MiB PSS on model-pool `lint:types`, then
-404.94 MiB on subagent-driver `lint:types` and 405.76 MiB on `lint:oxlint`.
-Under 256 MiB and 384 MiB the scheduler restarted, turning a repeat into 2.4 to 3.0 s;
-`pants.toml` now sets `pantsd_max_memory_usage = "512MiB"`, 106 MiB above the highest peak.
-After the change, unchanged repeats were 0.19 to 0.35 s for model-pool and 0.31 to 0.33 s
-for subagent-driver build/type check, close to the owner's 0.2 to 0.3 s target.
-Subagent-driver `lint:oxlint` stayed dear: its repeat median was 0.59 s (0.28 to 0.68),
-about 0.29 s above the 0.3 s target, while its task-run cost 12.40 s.
-Model-pool `lint:types` repeat was 0.35 s (0.28 to 0.39), about 0.15 s above its 0.2 s target.
-First runs also stay dear: subagent-driver `lint:oxlint` took 22.70 s against 12.40 s
-task-run, its type check 4.42 s against 1.25 s, and its build 1.73 s against 0.67 s.
-Workspace writers and the untested large-package unit task are not cached; Cargo repeat
-0.23 s beats task-run 0.64 s because Cargo is no longer started.
+The new target graph raised the daemon peak:
+281.32 MiB PSS on model-pool `lint:types`,
+then 404.94 MiB on subagent-driver `lint:types` and 405.76 MiB on `lint:oxlint`.
+Under 256 MiB and 384 MiB the scheduler restarted,
+turning a repeat into 2.4 to 3.0 s;
+`pants.toml` now sets `pantsd_max_memory_usage = "512MiB"`,
+106 MiB above the highest peak.
+After the change,
+unchanged repeats were 0.19 to 0.35 s for model-pool and 0.31 to 0.33 s
+for subagent-driver build/type check,
+close to the owner's 0.2 to 0.3 s target.
+Subagent-driver `lint:oxlint` stayed dear:
+its repeat median was 0.59 s (0.28 to 0.68),
+about 0.29 s above the 0.3 s target,
+while its task-run cost 12.40 s.
+Model-pool `lint:types` repeat was 0.35 s (0.28 to 0.39),
+about 0.15 s above its 0.2 s target.
+First runs also stay dear:
+subagent-driver `lint:oxlint` took 22.70 s against 12.40 s
+task-run,
+its type check 4.42 s against 1.25 s,
+and its build 1.73 s against 0.67 s.
+Workspace writers and the untested large-package unit task are not cached;
+Cargo repeat 0.23 s beats task-run 0.64 s because Cargo is no longer started.
