@@ -152,6 +152,38 @@ so consumers add `@monochromatic-dev/*` to `minimumReleaseAgeExclude`.
    unless the package stands with its reason in the record of packages published without their commands
    (`PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS` in `package/config/pnpr/src/generated-config-settings.ts`).
 
+### A version rises at once when a change lands
+
+Decided by the owner on 2026-12-17,
+and not built yet:
+until it is,
+section `Versions change only by manual bumps` says how a version rises.
+
+Asked how the versions of this registry should rise,
+the owner chose "At once with every commit",
+which the question described as
+"The Git wrapper raises the number in the same commit that changes a package."
+The ways that were compared,
+with what each costs,
+stand in [`how-the-versions-of-the-registry-could-rise-by-themselves.md`][versions-page];
+the weekly run was recommended and not taken.
+The reason for the change:
+148 of the 151 packages in the registry were older than `main` that day,
+so mends never reached whoever installs them.
+
+The question named one cost beside the number of publishes:
+when two branches change the same package,
+one version can get lost.
+The coordinating session's reading,
+open to the owner's veto:
+the number rises in the commit that lands on `main`,
+compared with what `main` holds at that moment,
+and never on a branch.
+Two branches then cannot pick the same number,
+and no branch carries a version line that another one changes too.
+
+[versions-page]: ../planning/how-the-versions-of-the-registry-could-rise-by-themselves.md
+
 ### Versions change only by manual bumps
 
 - The publish workflow publishes every version pnpr does not have;

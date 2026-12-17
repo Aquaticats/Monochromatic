@@ -148,6 +148,23 @@ an unchanged repeat):
 The method and the ranges are in the trial's page,
 [`task-slice-pants-pilot.md`](../planning/task-slice-pants-pilot.md).
 
+## The other jobs of Mise wait for the tasks
+
+Beside running tasks,
+Mise gives the agents' shells their search path and variables,
+hands programs the secrets of `.env.local.json` and hides them in output,
+and runs a few watchers
+([what Mise still does](../planning/what-mise-still-does-once-the-tasks-have-moved.md)).
+Asked on 2026-12-17 when these jobs should move,
+the owner chose "After Pants":
+nothing of it starts until the tasks have moved.
+
+The same day the owner wrote:
+"Also chromapm shouldn't own env var injection."
+So `chromapm` installs tools and says where they are,
+and whatever sets variables for a shell or a program is somebody else's job.
+Who that is was not decided.
+
 ## Why
 
 Each `mise run` reads the tasks of the whole repository before it starts its own.
