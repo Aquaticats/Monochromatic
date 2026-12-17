@@ -387,7 +387,7 @@ Agents also unpack released programs in scratch folders of their own below `~/te
 At 2026-12-16T19:33:05-05:00 the daemon's log has two denies for the test `live_registry_and_mozilla`
 of `package/browserslist/core-rust`,
 whose prompt nobody answered in time,
-and twelve for `chromapm` in four scratch folders since 2026-12-14.
+and twelve for `chromapm` at four paths in three scratch folders since 2026-12-14.
 
 `000-allow-monochromatic-programs-at-paths-that-change.json` takes `chromapm`,
 `cargo-shadow` and `file-enforcer` in both places,
