@@ -95,12 +95,7 @@ pub(super) fn paths_the_word_writes(
         match object_kind(facts, object.as_os_str())? {
             Some(ObjectKind::Commit) | Some(ObjectKind::Tag) => {}
             Some(_) => return Ok(None),
-            None => {
-                return Err(format!(
-                    "the guard could not find out what kind of object the word `{}` names, so it cannot tell what this command would write over",
-                    named.to_string_lossy()
-                ));
-            }
+            None => return Err(unknown_object_kind(named)),
         }
     }
     // List the resolved object's tree; a list that fails is either a blob or an unreadable tree.
@@ -109,10 +104,7 @@ pub(super) fn paths_the_word_writes(
         Err(listing_error) => match object_kind(facts, object.as_os_str())? {
             Some(ObjectKind::Blob) => Ok(None),
             Some(_) => Err(listing_error),
-            None => Err(format!(
-                "the guard could not find out what kind of object the word `{}` names, so it cannot tell what this command would write over",
-                named.to_string_lossy()
-            )),
+            None => Err(unknown_object_kind(named)),
         },
     };
 }
@@ -171,16 +163,7 @@ fn single_object(
     word: &[u8],
 ) -> Result<Option<OsString>, String> {
     // Build the argument list from the caller's global options and the word's exact bytes.
-    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
-    for token in [
-        "--no-optional-locks",
-        "rev-parse",
-        "--verify",
-        "--quiet",
-        "--end-of-options",
-    ] {
-        arguments.push(OsString::from(token));
-    }
+    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "rev-parse", "--verify", "--quiet", "--end-of-options"]);
     arguments.push(argument_from(word));
     // Ask Git which one object the word names.
     let output: MetadataOutput = facts.query(arguments, "the object this command writes")?;
@@ -262,15 +245,7 @@ fn merge_base_of_a_symmetric_range(
     named: &OsStr,
 ) -> Result<Option<OsString>, String> {
     // Ask Git what the word parses into, before deciding whether it is a symmetric range.
-    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
-    for token in [
-        "--no-optional-locks",
-        "rev-parse",
-        "--revs-only",
-        "--end-of-options",
-    ] {
-        arguments.push(OsString::from(token));
-    }
+    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "rev-parse", "--revs-only", "--end-of-options"]);
     arguments.push(named.to_os_string());
     let output: MetadataOutput = facts.query(arguments, "what a word of this command parses as")?;
     if !output.success {
@@ -314,9 +289,7 @@ fn merge_base_of_a_symmetric_range(
         return Ok(None);
     }
     // Otherwise ask merge-base for the two commits.
-    let mut merging: Vec<OsString> = facts.global_prefix.clone();
-    merging.push(OsString::from("--no-optional-locks"));
-    merging.push(OsString::from("merge-base"));
+    let mut merging: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "merge-base"]);
     merging.push(argument_from(
         plain.first().expect("two plain entries").as_slice(),
     ));
@@ -369,10 +342,7 @@ fn object_kind(
     object: &OsStr,
 ) -> Result<Option<ObjectKind>, String> {
     // Ask Git's own cat-file -t for the kind of the object.
-    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
-    for token in ["--no-optional-locks", "cat-file", "-t"] {
-        arguments.push(OsString::from(token));
-    }
+    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "cat-file", "-t"]);
     arguments.push(object.to_os_string());
     let output: MetadataOutput =
         facts.query(arguments, "what kind of object this command writes")?;
@@ -409,17 +379,7 @@ fn listed_paths_of(
     object: &OsStr,
 ) -> Result<Vec<Vec<u8>>, String> {
     // Ask Git to list the whole tree of the resolved object.
-    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
-    for token in [
-        "--no-optional-locks",
-        "ls-tree",
-        "-r",
-        "-z",
-        "--name-only",
-        "--full-tree",
-    ] {
-        arguments.push(OsString::from(token));
-    }
+    let mut arguments: Vec<OsString> = query_arguments(facts, &["--no-optional-locks", "ls-tree", "-r", "-z", "--name-only", "--full-tree"]);
     arguments.push(object.to_os_string());
     let output: MetadataOutput = facts.query(arguments, "the tree of a revision")?;
     if !output.success {
@@ -467,6 +427,39 @@ fn guessed_remote_branch_paths(
         return Ok(None);
     };
     return Ok(Some(listed_paths_of(facts, object.as_os_str())?));
+}
+
+/// What:
+///  The argument list of one query over the caller's global options and the given tokens.
+///  `Vec<OsString>` owns each argument; `&GitFacts` borrows the provider.
+/// Why:
+///  Every query starts from the same prefix, and one builder keeps each call on one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const queryArguments = (facts, tokens) => [...facts.global_prefix, ...tokens];
+/// ```
+fn query_arguments(facts: &GitFacts, tokens: &[&str]) -> Vec<OsString> {
+    // Copy the caller's global options and append each token as its own argument.
+    let mut arguments: Vec<OsString> = facts.global_prefix.clone();
+    for token in tokens {
+        arguments.push(OsString::from(*token));
+    }
+    return arguments;
+}
+
+/// What:
+///  The refusal sentence for a word whose object kind Git did not answer.
+///  `&OsStr` borrows the word.
+/// Why:
+///  Two readings ask the same question and share this sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unknownObjectKind = (word) => `the guard could not find out what kind of object the word \`${word}\` names, so it cannot tell what this command would write over`;
+/// ```
+fn unknown_object_kind(named: &OsStr) -> String {
+    return format!("the guard could not find out what kind of object the word `{}` names, so it cannot tell what this command would write over", named.to_string_lossy());
 }
 
 /// What:
