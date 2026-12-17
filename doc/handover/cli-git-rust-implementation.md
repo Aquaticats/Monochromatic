@@ -11281,14 +11281,11 @@ The branch `feat/git-policy-cli-built-files-in-conflict-are-built-again` is back
 
 #### The way to `task-run` and to Pants
 
-1.  `task-run` becomes a command in every checkout
-    (the branch that ends in `every-checkout-can-start-task-run`).
-2.  Both task lists of every package match
-    (the branch that ends in `every-test-a-package-lists-runs-on-github-too`,
-    issue 3384).
-    A test holds it.
-3.  Then the rules `CM3` and `CM5` in `AGENTS.md`,
-    the brief template and the skills name `task-run`.
+Agents start a package's task with `task-run` since 2026-12-16 (rules `CM3`,
+`CM5` and `CM6` in `AGENTS.md`).
+It is a command in every checkout,
+and it hands a package without a `task.ts` over to `mise run`.
+The tasks of the root stay with `mise run`.
 
 The Pants pilot is the first stage of the migration
 (the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`).
@@ -11325,6 +11322,13 @@ so each release is followed by a use of the installed program and then by closin
 - The music player has the most mends waiting,
   and another session works there.
   Its release is not part of this list.
+
+- The linter has a rule for code blocks nobody closed (`markdown/non-closing-fence-delimiter`,
+  issue 289),
+  which its settings do not name yet.
+  The installed linter ends every lint on a rule it does not know,
+  so first release and install it,
+  then add the rule.
 
 `@monochromatic-dev/type-guard-core` is on `main` and not on npm.
 Publish it before the first release of `config-rolldown` or `watch-restart-cli`,

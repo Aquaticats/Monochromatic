@@ -29,6 +29,10 @@ and migrate to pants asap."
 The option the owner picked said that agents switch only when both task lists of a package are shown to match,
 because one package had a list that left six test files out (issue 3384).
 
+Both conditions were met on 2026-12-16,
+and agents switched the same evening (recorded 2026-12-16T22:35:41-05:00).
+A test of `package/monorepo-task/core-exec` fails when the two lists of a package drift apart again.
+
 ## Why
 
 Each `mise run` reads the tasks of the whole repository before it starts its own.
