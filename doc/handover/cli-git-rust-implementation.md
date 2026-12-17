@@ -11221,7 +11221,7 @@ and what the probe shows.
   The cap stays at 17;
   whether it goes back up is the question already kept for the owner,
   and this is evidence for it
-# Git wrapper and shadows
+## Git wrapper and shadows
 
 ## Where the work stands at 2026-12-16T17:10:44-05:00
 
