@@ -85,7 +85,8 @@ pub fn wake(
     )],
     notices: &mut dyn Write,
 ) -> Result<(), ClientFailure> {
-    return wake_and_answer(config, git_dir, review_key, push_programs, notices).map(|_woken| ());
+    let _woken: Woken = wake_and_answer(config, git_dir, review_key, push_programs, notices)?;
+    return Ok(());
 }
 
 /// What:
@@ -97,8 +98,7 @@ pub fn wake(
 /// a wake line of a few hundred bytes fits one connection's buffers,
 /// so the write goes in whole even where the service reads nothing.
 /// The close is the one thing a service does after it has read a work line,
-/// which is the usual
-///  confirmation that it will act,
+/// which is the usual confirmation that it will act,
 /// and the wait for that close ends at the silence bound whatever the service sends:
 ///  a service that keeps answering resets the silence of every single read,
 /// so a loop that only reads waits for it without end,
@@ -107,8 +107,7 @@ pub fn wake(
 /// "nothing should ever wait forever or indefinitely").
 /// What is lost by reaching the bound is the confirmation,
 ///  and no command may say the service holds the record on that:
-/// the record
-///  it names is already durable,
+/// the record it names is already durable,
 ///  and what waits is when the service looks at it.
 ///
 pub(crate) fn wake_and_answer(

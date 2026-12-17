@@ -42,7 +42,13 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     ClaimTime,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    DONE,
+    PENDING,
+    state_directory,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
+use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::accepts;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TakingBackTheRecord;
 use std::future::Future;
 use std::path::{
@@ -55,9 +61,47 @@ use std::time::Duration;
 /// Tag used for diagnostics from this file's own lines.
 const TAG: &str = "packageRepairRelinkClaim";
 
+/// What:
+///  What the hand-over left the add to do:
+///  the service holds the record,
+///  the add takes it,
+///  or no record was written.
+/// Why:
+///   The orchestration names only what it needs without the public facade's types,
+///  and the facade turns this answer into the add's own record or its own run.
+///
+pub(crate) enum Answer {
+    /// The service holds the record:
+    /// work directory and id.
+    Held(PathBuf, String),
+    /// No service holds the record:
+    /// reason and what remains queued.
+    Stays(String, Option<QueuedBack>),
+    /// No record was written,
+    /// with the reason.
+    NotWritten(String),
+}
+
+/// What:
+///  The record a hand-over that no service took leaves the add to settle.
+/// Why:
+///   The public facade wraps a pending record as its own record value,
+///  and a claim carries its renewal until its run ends.
+///
+pub(crate) enum QueuedBack {
+    /// A pending record the add takes back after its own run:
+    /// work directory and id.
+    Pending(PathBuf, String),
+    /// A claim the add holds while the tools run.
+    Claim(RelinkClaimRunning),
+}
+
 /// How many times inside one lease a held claim is renewed,
 /// so a renewal that is late by up to two intervals still beats the lease.
 const RENEWALS_PER_LEASE: u32 = 3;
+
+/// How long the hand-over waits between looks at whether the service claimed its record.
+const CLAIM_POLL_PAUSE: Duration = Duration::from_millis(25);
 
 /// How often a held claim is renewed,
 /// a third of the lease the service uses.
@@ -159,7 +203,8 @@ impl HeldRelinkClaim {
 ///   The renewal writes a file,
 ///  so it runs beside the tools on the runtime's blocking pool rather than on a task that waits for them,
 ///  and its task sleeps on the runtime's own clock.
-///  Dropping this value, as a command that ends early does,
+///  Dropping this value,
+///  as a command that ends early does,
 ///  stops the renewal;
 ///  giving the claim back waits for the task to stop and then settles the record.
 ///
@@ -273,13 +318,15 @@ async fn renew_until_stopped(
     }
 }
 
-/// The renewal of one claim, as a job of the blocking pool.
+/// The renewal of one claim,
+/// as a job of the blocking pool.
 fn renew_in_a_job(state: (PathBuf, String)) -> Option<String> {
     let (work_dir, held): (PathBuf, String) = state;
     return renew_claim(work_dir.as_path(), held.as_str(), &ClaimTime::read());
 }
 
-/// The settle of one claim, as a job of the blocking pool.
+/// The settle of one claim,
+/// as a job of the blocking pool.
 fn settle_claim_in_a_job(state: (PathBuf, String)) -> Result<(), String> {
     let (work_dir, id): (PathBuf, String) = state;
     return settle_by_id(work_dir.as_path(), id.as_str());
@@ -298,8 +345,104 @@ fn settle_by_id(
     let Some(path) = find_claim(work_dir, id) else {
         return Err(format!("{id} is not claimed"));
     };
-    let name: String = path.file_name().map_or_else(String::new, |held| {
-        return held.to_string_lossy().into_owned();
-    });
+    let name: String = path.file_name().map_or_else(String::new, text_of_file_name);
     return settle_named(work_dir, name.as_str(), DONE);
+}
+
+/// The text of a claim file's name.
+fn text_of_file_name(held: &std::ffi::OsStr) -> String {
+    return held.to_string_lossy().into_owned();
+}
+
+/// The pending record of one id.
+pub(crate) fn pending_record(
+    work_dir: &Path,
+    id: &str,
+) -> PathBuf {
+    return state_directory(work_dir, PENDING).join(id);
+}
+
+/// What:
+///  Whether the service claimed the record `id` within `wait`,
+///  waiting only for this one record's claim under its own name.
+/// Why:
+///   A service that read the wake line is not yet proven to have taken the record:
+///  one that ended right after reading it leaves the record pending,
+///  and the add must then do the work itself rather than promise a relink nothing runs.
+///  The service claims the record from `pending` as the work of its slow lane,
+///  so the record's leaving `pending` (claimed,
+///  done or failed) is the proof that it took it.
+///  The pause between looks is the runtime's timer,
+///  so a wait that ends early stops its task at once,
+///  and each look reads the directory in a job of the blocking pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimed = async (workDir, id, wait) => { const until = now() + wait; while (pending(workDir, id).exists()) { if (now() >= until) return false; await sleep(25ms); } return true; };
+/// ```
+pub(crate) async fn the_service_claimed(
+    work_dir: &Path,
+    id: &str,
+    wait: Duration,
+) -> bool {
+    let until: tokio::time::Instant = tokio::time::Instant::now() + wait;
+    loop {
+        let state: (PathBuf, String) = (work_dir.to_path_buf(), String::from(id));
+        let pending: bool = match run_a_job_or_in_turn(state, pending_record_exists_in_a_job).await
+        {
+            Ok(pending) => pending,
+            Err(refusal) => {
+                debug(
+                    TAG,
+                    format!("the claim of {id} was not checked: {refusal}").as_str(),
+                );
+                return false;
+            }
+        };
+        if !pending {
+            return true;
+        }
+        let remaining: Duration = until.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            return false;
+        }
+        tokio::time::sleep(CLAIM_POLL_PAUSE.min(remaining)).await;
+    }
+}
+
+/// Whether the record `id` is still pending,
+/// as a job of the blocking pool.
+fn pending_record_exists_in_a_job(state: (PathBuf, String)) -> bool {
+    let (work_dir, id): (PathBuf, String) = state;
+    return pending_record(work_dir.as_path(), id.as_str()).exists();
+}
+
+/// What:
+///  Take back the claim of a service that claimed the record and ended before relinking,
+///  or answer nothing when a service still holds the address or the claim is gone.
+/// Why:
+///   A service that claimed the record and then ended left the record in `claimed` until its lease runs out;
+///  the add waits for a live service to hold the work,
+///  and one that no longer answers at its address did not keep it.
+///  The claim is moved back to `pending` and taken by the queue's own rename,
+///  so a service that starts meanwhile
+///  and claims it first keeps the work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimOfAServiceThatEnded = (workDir, id, address) => { if (accepts(address)) return undefined; const path = findClaim(workDir, id); if (!path) return undefined; if (!rename(path, pending(workDir, id))) return undefined; return HeldRelinkClaim.take(workDir, id); };
+/// ```
+pub(crate) fn claim_of_a_service_that_ended(
+    work_dir: &Path,
+    id: &str,
+    address: &Bind,
+) -> Option<HeldRelinkClaim> {
+    if accepts(address) {
+        return None;
+    }
+    let claimed: PathBuf = find_claim(work_dir, id)?;
+    if std::fs::rename(claimed.as_path(), pending_record(work_dir, id).as_path()).is_err() {
+        return None;
+    }
+    return HeldRelinkClaim::take(work_dir, id);
 }

@@ -28,6 +28,10 @@
 //! - `package_repair_relink_work_item.rs`
 //! - `package_repair_relink_claim.rs`:
 //!   The claim this command holds on one worktree's relink while its own run is going.
+//! - `package_repair_relink_hand_over_on_the_runtime.rs`:
+//!   The hand-over's record and wake,
+//!   the runtime wait for the service's claim,
+//!   and the jobs that finish the record.
 //! - `package_repair_relink.rs`:
 //!   Hand the relinking of a new worktree's copied package state to the commit service instead of.
 //! - `package_repair_relink_hand_over.rs`
@@ -71,6 +75,12 @@ pub mod package_repair_relink_work_item;
 /// The claim this command holds on one worktree's relink while its own run is going.
 #[cfg(target_os = "linux")]
 pub(crate) mod package_repair_relink_claim;
+
+/// The hand-over's record and wake,
+/// the runtime wait for the service's claim,
+/// and the jobs that finish the record.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_relink_hand_over_on_the_runtime;
 
 /// The hand-over of a new worktree's copied package state to the commit service,
 /// so the add does not wait for pnpm's relink or the toolchain install.
