@@ -58,6 +58,12 @@ export function internalSetup(): void {}
 /**
  Inherited docs exempt from @example.
  
+ @param a - first operand
+ 
+ @param b - second operand
+ 
+ @returns product of a and b
+ 
  {@inheritDoc multiply}
  */
 export function wrappedMultiply(a: number, b: number,): number {
