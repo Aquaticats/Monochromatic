@@ -305,18 +305,19 @@ fn selected_terminators_are_copied_and_marked() {
 ///  not a repeated literal that drifts when `CODE_ROW` changes.
 #[test]
 fn the_terminator_check_reads_the_production_code_row() {
-    // What: `include_str!` embeds this test file so the check reads its own source text.
-    // Why: The check guards the expression that computes the expected y in this file.
+    // What: `include_str!` embeds this test file and `split_once` keeps the text before this guard function.
+    // Why: The check guards the expression that computes the expected y, not its own assertion strings.
     let source = include_str!("reading_boundaries.rs");
-    // The patterns are built from parts so this guard's own text does not contain them.
-    let reads_row_height = concat!("row_map::", "CODE_ROW");
-    let repeats_row_height = concat!("line as f32 * ", "24.0");
+    let production = source
+        .split_once("fn the_terminator_check_reads_the_production_code_row")
+        .map(|(before, _)| before)
+        .expect("the guard function follows the terminator check");
     assert!(
-        source.contains(reads_row_height),
-        "the terminator check must read row_map::CODE_ROW"
+        production.contains("line as f32 * CODE_ROW"),
+        "the terminator check must multiply by row_map::CODE_ROW"
     );
     assert!(
-        !source.contains(repeats_row_height),
+        !production.contains("line as f32 * 24.0"),
         "the terminator check repeats the code row height as a literal"
     );
 }
