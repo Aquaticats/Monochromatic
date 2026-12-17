@@ -619,7 +619,7 @@ fn check(typed: &TypedLine) -> Result<String, String> {
             typed.cursor,
             typed.shell,
         ) {
-            Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
+            Ok(answer) => return Ok(answer),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }
     }

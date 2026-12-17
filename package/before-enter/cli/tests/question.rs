@@ -341,7 +341,7 @@ fn characters_that_cannot_be_seen_are_named() {
         "\u{2028}",
         "\u{200b}",
         "\u{3164}",
-        "\u{e0041}",
+        "\u{e0041}", "\u{fe00}", "\u{fffc}",
     ] {
         let code: u32 = character.chars().next().expect("one character") as u32;
         let rows: Vec<String> = plain(&about(&[&format!("a{character}b")], "a"), 0, 24, 80);
@@ -378,4 +378,22 @@ fn the_rows_behind_the_cursor_are_counted_as_the_screen_shows_them() {
             "{text:?} {cursor}"
         );
     }
+}
+
+/// The names of many rules can be longer than a row,
+/// and a person should see that something is missing.
+#[test]
+fn a_long_note_ends_with_dots() {
+    let question: Question = question_about(
+        vec![],
+        vec![(
+            String::from("b"),
+            vec![String::from("the-first-rule"), String::from("the-second-rule")],
+        )],
+        "a",
+    );
+    assert_eq!(
+        plain(&question, 0, 24, 30)[..2],
+        ["> 1  b", "        the-first-rule, the..."]
+    );
 }

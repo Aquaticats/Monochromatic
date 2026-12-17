@@ -1591,3 +1591,216 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
         }
     }
 }
+
+/// What:
+/// Types a line that a rule holds and waits until the question stands.
+/// Why:
+/// Several tests do something to an open question,
+/// and each needs a shell of its own for it.
+fn session_with_open_question(shell: Shell) -> Session {
+    let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+    session.write_text("touch typed\r");
+    assert!(
+        session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+        "shell {shell:?}: {}",
+        session.output()
+    );
+    return session;
+}
+
+/// What:
+/// Fails when one of these files is there.
+/// Why:
+/// A file says which line has run,
+/// and the screen does not.
+fn assert_none_exist(
+    session: &Session,
+    names: &[&str],
+    what: &str,
+) {
+    for name in names {
+        assert!(
+            !session.home().join(name).exists(),
+            "{what} made {name}: {:?}",
+            session.output()
+        );
+    }
+}
+
+/// A tool can send a long text right behind Enter.
+/// Its beginning is there before the question and the rest comes later,
+/// and none of it may be read as keys.
+#[test]
+fn a_paste_that_is_on_its_way_when_the_question_opens_runs_nothing() {
+    for shell in installed_shells("a_paste_that_is_on_its_way_when_the_question_opens_runs_nothing") {
+        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        // Far more than a terminal holds at once,
+        // which is 4096 bytes on Linux.
+        let pasted: String = (0..3000)
+            .map(|number| return format!("touch pasted{number}\n"))
+            .collect();
+        session.write_text(&format!("touch typed\r\x1b[200~{pasted}\x1b[201~"));
+        session.answer("1");
+        let changed: PathBuf = session.home().join("changed");
+        assert!(
+            session.wait_for_file(&changed, Duration::from_secs(5)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        session.wait_quiet(Duration::from_millis(500));
+        let made: Vec<String> = fs::read_dir(session.home())
+            .expect("read the home folder")
+            .flatten()
+            .map(|entry| return entry.file_name().to_string_lossy().to_string())
+            .filter(|name| return name.starts_with("pasted") || name == "typed")
+            .collect();
+        assert!(made.is_empty(), "shell {shell:?}: {made:?}");
+    }
+}
+
+/// A slow connection can cut a key into pieces.
+/// Ctrl+Down has a 1 in it,
+/// which is also the number of a line.
+#[test]
+fn a_key_that_arrives_in_pieces_is_no_answer() {
+    for shell in installed_shells("a_key_that_arrives_in_pieces_is_no_answer") {
+        for pieces in [["\x1b[", "1;5B"], ["\x1b[1", "~"], ["\x1bO", "P"]] {
+            let mut session = session_with_open_question(shell);
+            for piece in pieces {
+                session.write_text(piece);
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            session.wait_quiet(Duration::from_millis(300));
+            assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?} {pieces:?}"));
+            session.write_text("0");
+            let typed: PathBuf = session.home().join("typed");
+            assert!(
+                session.wait_for_file(&typed, Duration::from_secs(5)),
+                "shell {shell:?} {pieces:?}: {:?}",
+                session.output()
+            );
+        }
+    }
+}
+
+/// A text that was copied from a terminal can hold the character of Ctrl+C.
+#[test]
+fn ctrl_c_inside_a_pasted_text_is_no_answer() {
+    for shell in installed_shells("ctrl_c_inside_a_pasted_text_is_no_answer") {
+        let mut session = session_with_open_question(shell);
+        session.write_text("\x1b[200~one\x03touch pasted\r\x1b[201~");
+        session.wait_quiet(Duration::from_millis(400));
+        assert_none_exist(&session, &["typed", "changed", "pasted"], &format!("{shell:?}"));
+        session.write_text("1");
+        let changed: PathBuf = session.home().join("changed");
+        assert!(
+            session.wait_for_file(&changed, Duration::from_secs(5)),
+            "shell {shell:?}: {:?}",
+            session.output()
+        );
+    }
+}
+
+/// A pasted text whose end never comes must not lock anyone in.
+#[test]
+fn ctrl_c_ends_a_paste_that_never_ends() {
+    for shell in installed_shells("ctrl_c_ends_a_paste_that_never_ends") {
+        let mut session = session_with_open_question(shell);
+        session.write_text("\x1b[200~one");
+        session.wait_quiet(Duration::from_millis(300));
+        session.write_text("\x03");
+        session.wait_quiet(Duration::from_millis(400));
+        let next: PathBuf = session.home().join("next");
+        assert!(
+            session.type_line_until_file("touch next", &next),
+            "shell {shell:?}: {:?}",
+            session.output()
+        );
+        assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?}"));
+    }
+}
+
+/// A signal can interrupt the waiting for a key without ending the program,
+/// and then the question goes on.
+/// The first `SEGV` from outside is such a signal in every Rust program.
+#[test]
+fn a_signal_that_interrupts_the_question_runs_nothing() {
+    for shell in installed_shells("a_signal_that_interrupts_the_question_runs_nothing") {
+        let mut session = session_with_open_question(shell);
+        session.signal_asking_program("SEGV");
+        session.wait_quiet(Duration::from_millis(400));
+        assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?}"));
+        session.write_text("0");
+        let typed: PathBuf = session.home().join("typed");
+        assert!(
+            session.wait_for_file(&typed, Duration::from_secs(5)),
+            "shell {shell:?}: {:?}",
+            session.output()
+        );
+    }
+}
+
+/// After a drop the prompt is empty,
+/// and what is typed there is a new command and not keys for moving around.
+#[test]
+fn the_next_command_can_be_typed_after_a_drop_in_a_vi_mode() {
+    for shell in installed_shells("the_next_command_can_be_typed_after_a_drop_in_a_vi_mode") {
+        let vi_keys: String = String::from(match shell {
+            Shell::Bash => "set -o vi",
+            Shell::Zsh => "bindkey -v",
+            Shell::Fish => "fish_vi_key_bindings",
+        });
+        let mut session = Session::start(
+            shell,
+            &[("r.jsonc", ASK)],
+            std::slice::from_ref(&vi_keys),
+        );
+        session.write_text("touch typed");
+        session.wait_quiet(Duration::from_millis(300));
+        // Escape and Enter together would be another key.
+        session.write_text("\x1b");
+        session.wait_quiet(Duration::from_millis(700));
+        session.write_text("\r");
+        session.answer("\x1b");
+        session.wait_quiet(Duration::from_millis(300));
+        session.write_text("touch next\r");
+        let next: PathBuf = session.home().join("next");
+        assert!(
+            session.wait_for_file(&next, Duration::from_secs(5)),
+            "shell {shell:?}: {:?}",
+            session.output()
+        );
+        assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?}"));
+    }
+}
+
+/// fish runs this function after all start files,
+/// so a binding in it comes later than the hook.
+#[test]
+fn a_binding_in_fish_user_key_bindings_is_kept_and_checked() {
+    if !shell_ready(
+        Shell::Fish,
+        "a_binding_in_fish_user_key_bindings_is_kept_and_checked",
+    ) {
+        return;
+    }
+    let function: String = String::from(
+        "function fish_user_key_bindings; bind enter 'echo > $HOME/mine' execute; end",
+    );
+    let mut session = Session::start(
+        Shell::Fish,
+        &[("r.jsonc", ASK)],
+        std::slice::from_ref(&function),
+    );
+    session.type_line("touch typed");
+    session.answer("1");
+    for name in ["changed", "mine"] {
+        let made: PathBuf = session.home().join(name);
+        assert!(
+            session.wait_for_file(&made, Duration::from_secs(5)),
+            "{name}: {:?}",
+            session.output()
+        );
+    }
+    assert_none_exist(&session, &["typed"], "fish");
+}
