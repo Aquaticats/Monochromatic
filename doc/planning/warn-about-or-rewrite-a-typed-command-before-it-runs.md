@@ -635,7 +635,9 @@ What a reviewer found in the first version of it is in
 - fish binds Enter and Ctrl+J in its modes for inserting,
   for commands and for replacing.
   With vi keys its own binding also goes back to inserting,
-  and the hook does the same when the line runs.
+  and the hook does the same when the line runs or is dropped.
+  It puts itself in front of Enter at the start and once more at the first prompt,
+  because fish runs `fish_user_key_bindings` only then.
   Messages about a line that runs are printed at its `fish_preexec` event,
   because a repaint at Enter would mix up lines that were typed ahead.
 - Other ways to submit a line,
