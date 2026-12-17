@@ -341,7 +341,7 @@ fn fit_title(
     };
     let mut fonts = context.font_context().borrow_mut();
     let mut layout_context = parley::LayoutContext::new();
-    let mut shape = |text: &str| {
+    let [ellipsis, layout] = ["…", title.as_str()].map(|text| {
         return layout_text(
             &mut fonts,
             &mut layout_context,
@@ -350,9 +350,8 @@ fn fit_title(
             family.as_str(),
             parley::style::FontWeight::BOLD,
         );
-    };
-    let mut used = shape("…").full_width().ceil();
-    let layout = shape(title.as_str());
+    });
+    let mut used = ellipsis.full_width().ceil();
     let mut end = 0;
     for line in layout.lines() {
         for run in line.runs() {
