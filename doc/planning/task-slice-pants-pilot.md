@@ -1,392 +1,248 @@
 # Pants task-slice pilot
 
-Status:
-unapproved,
-non-final,
-written by the Pi run for the stage-zero pilot on 2026-12-16
-(America/Toronto).
-Checked:
-the measurements below,
-the generator run on `package/pi-shared/model-pool`,
-and the task comparisons.
-Owner acceptance:
-none recorded;
-the migration decision remains open.
+Status: unapproved, non-final; rewritten for the pilot's second stage on 2026-12-16 (America/Toronto).
+Checked: the measurements below, the merged package corpus, the nine model-pool sandbox tasks,
+and a ten-checkout Beam run. Owner acceptance: none recorded.
+The owner decided on 2026-12-16 that Pants takes over the tasks
+([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)):
+agents use `task-run` until each package switches, and nothing on `main` switches in this round.
+Pants runs only in a `podman` container on this computer.
 
-## What was measured and how
+## Method
 
-Pants 2.33.2 came from its GitHub release asset and source commit `d8a3214603f98ff9685f0d34eeb0625ad9543584`.
-It never ran on this computer:
-runs were in a `podman` container limited to 4 CPUs,
-12 GiB and 2,048 processes,
-with `[anonymous-telemetry] enabled = false` in its `pants.toml`.
-Memory was sampled from `/proc` (`smaps_rollup` PSS and RSS);
-processor time from the container cgroup's `cpu.stat`;
-wall time with a monotonic clock around each client.
-Host timing commands ran in `systemd-run --user --scope --slice=agent-work.slice`.
-The ten-checkout run used a Beam machine with prefix `wp`,
-8 vCPUs and 16 GiB on the spot tier;
-it was destroyed,
-and the prefix listing afterwards named no machine.
-The container host was busy with other agents,
-so wall times are context;
-two-arm ratios use interleaved runs.
+Pants 2.33.2 came from its release asset and source commit `d8a3214603f98ff9685f0d34eeb0625ad9543584`.
+Container runs used 4 CPUs, 12 GiB, 2,048 processes and `[anonymous-telemetry] enabled = false`.
+PSS and RSS came from `/proc/smaps_rollup`, CPU from the cgroup's `cpu.stat`,
+and wall time from a monotonic clock.
+Host commands ran in `systemd-run --user --scope --slice=agent-work.slice`.
+The ten-checkout run used a Beam machine with prefix `wp`, 8 vCPUs and 16 GiB on spot;
+it was destroyed, and the prefix listing afterwards named no machine.
+Host load made wall times noisy; interleaved comparisons use both arms in one round.
 
-## One daemon for every checkout
+## Sandboxed tasks build their own `node_modules`
 
-Pants keeps one `pantsd` for every workspace.
-`ProcessManager` puts metadata under `pants_subprocessdir`,
-default `<buildroot>/.pants.d/pids`
-(`src/python/pants/option/bootstrap_options.py`),
-and `PantsDaemonProcessManager` locks `.lock.pantsd` there.
-`pants_daemon.py` sets the process title to `pantsd [<buildroot>]`;
-ten checkouts therefore started ten daemons.
-The default `pantsd_max_memory_usage` is 4 GiB per daemon,
-checked against that daemon's RSS,
-not a sum.
-After one fixture run the daemon stayed at about 138 MiB PSS (133 MiB RSS);
-after ten checkout runs the ten daemons stayed at 1,136 MiB PSS (1,410 MiB RSS) at zero,
-ten and sixty seconds.
-The source has no idle exit:
-the loop ends only on invalidation globs,
-the memory limit,
-a pidfile disagreement,
-`kill-pantsd`,
-`clean-all` or restart.
-At about twenty agents,
-one Pants run per checkout leaves twenty daemons resident,
-about 2.3 GiB PSS idle,
-with a 4 GiB cap each and an 80 GiB worst-case ceiling.
-On this memory-short host that is the first thing the plan must state.
+`pnpm-workspace.yaml` sets `virtualStoreType: global`,
+so 299 workspace links leave the checkout and point into the shared store.
+Pants refuses those links as declared sources: `Globs may not traverse outside of the buildroot`.
+The pilot instead runs every task in the default local sandbox
+and has its first step create `node_modules` inside the sandbox.
 
-## One checkout: cold, warm, no daemon, concurrent
+`package/pi-shared/model-pool` ran in a copy with 27 workspace packages in its closure.
+A manifest from `pnpm-lock.yaml` and the installed links names each package's direct
+dependencies, workspace targets and `.bin` entries.
+The setup step creates absolute store links, relative workspace links and `.bin` shims,
+and checks that every store folder exists.
+A bare name and version can have several store digests:
+`browserslist@4.29.6` has 18 and `typescript@7.1.0-beta` has 2;
+resolve the actual link from the lockfile or store index, not the first digest.
 
-Fixture task:
-one `adhoc_tool` in a local-workspace environment running a small Node build.
-Cold means the first run in a fresh container;
-warm is the next invocation.
+### The nine tasks
 
-- Cold with `pantsd`:
-  5.451 s wall,
-  2.637 s CPU,
-  236.4 MiB peak PSS,
-  138.4 MiB PSS left as `pantsd`.
-- Warm with `pantsd`:
-  0.217 s wall,
-  0.145 s CPU,
-  143.6 MiB peak PSS,
-  140.5 MiB PSS left as `pantsd`.
-  The workspace task ran again in both invocations.
-- Cold with `--no-pantsd`:
-  3.981 s wall,
-  2.338 s CPU,
-  175.8 MiB peak PSS,
-  0 MiB left.
-- Warm with `--no-pantsd`:
-  2.704 s wall,
-  1.990 s CPU,
-  140.2 MiB peak PSS,
-  0 MiB left.
-- `--concurrent` alone bypasses `pantsd`:
-  cold 18.196 s wall,
-  3.380 s CPU,
-  402.5 MiB peak PSS,
-  0 left;
-  warm 4.577 s wall,
-  2.490 s CPU,
-  135.1 MiB peak PSS,
-  0 left.
-  The cold wall was inflated by host contention;
-  CPU and PSS are the stable part.
-The warm daemon is much faster than a fresh process,
-  but it is also the memory that never leaves.
+All nine finite tasks exited 0 in the sandbox:
+`build`, `build:js`, `build:js:node`, `lint`, `lint:types`, `lint:oxlint`, `test:unit`,
+`buildAndLint:types`, and `format:oxlint`.
+`dist/final/node/index.mjs` and `.d.mts` were byte-identical to the Mise and `task-run`
+builds by `sha256sum`.
+These declared inputs were needed to pass:
 
-## Two runs in one checkout
+- `lint:types` and `buildAndLint:types` needed the package build output as a dependency,
+  because the unit test imports `dist/final/node/index.mjs`.
+- `lint:oxlint` and `format:oxlint` needed `oxlint.config.ts`, `package/config/oxlint` sources,
+  `package/oxlint-plugin` packages and prebuilt `config/oxlint/dist` as declared sources.
+  The mtime rebuild check called `mise` until the prebuilt outputs were newer in the sandbox;
+  Pants must declare that build dependency instead.
+- `tsc-filter` and `oxlint-wrapper` came from prebuilt workspace `dist` inputs;
+  `tsc` and `oxlint` shims came from the setup step's root `.bin`.
+  Oxlint reported no errors but a `project-not-found` warning for `task.ts`.
 
-With `pantsd` the second client waits on `.lock.pantsd`.
-Its message says another invocation is running and it will wait up to 60 seconds.
-Two simultaneous runs of a three-second task serialized:
-the loser logged waiting lines,
-then ran after the winner.
-`--pantsd-timeout-when-multiple-invocations=2` made the second exit 1 after the wait.
-With `--concurrent` or `--no-pantsd` both clients overlapped and both tasks ran,
-writing the same workspace output.
-Workspace execution has no output lock:
-`context.rs` has a TODO about limiting in-workspace concurrency,
-and the task wrote the same `dist` file from both runs.
+## Result reuse across checkouts
 
-## Ten checkouts at once
+A second checkout at another path took the output over through Pants' shared local cache.
+Checkout A and B were separate; B had no `dist` and used the same cache.
+B logged `Writing generated files to dist/codegen` without `Starting: Running the adhoc_tool`,
+and its exported `index.mjs` and `.d.mts` matched A's hashes.
+Pants does not write sandbox outputs into the checkout: `export-codegen` wrote
+`dist/codegen/package/pi-shared/model-pool/dist/final/node/...`, so a materializer must copy
+`dist/codegen/<package>/dist` to `<package>/dist`.
+Exporting `:build` produced no files; exporting `:build.js.node` did.
+With a successful result cached:
 
-Ten checkouts on the Beam machine each changed one source file and ran the same local-workspace fixture task at once.
-All ten exited 0 in 2.55 to 2.56 s wall.
-Peak memory with all ten clients and children was 1,726.9 MiB PSS (2,258.0 MiB RSS) over 150 processes.
-Afterward the ten `pantsd` processes stayed at 1,135.9 MiB PSS (1,409.7 MiB RSS) at zero seconds,
-1,135.9 MiB at ten seconds and 1,135.6 MiB at sixty seconds.
-Nothing stopped them;
-only destroying the machine ended them.
+- `touch package/pi-shared/model-pool/src/index.ts` kept the cache hit and ran no task.
+- Changing its content, or `package/config/rolldown/src/index.node.ts` (a workspace package
+  the build reads), ran `build.js.node` again and exited 0.
+- Changing `@types/node` in `pnpm-lock.yaml` from 26.6.12 to 26.6.11 ran it again and exited 0;
+  updating the matching manifest link also ran it again and exited 0.
+Pants keyed these on declared file contents, not mtimes: the lockfile, the package `package.json`,
+its sources, the closure workspace sources and the manifest were declared inputs.
 
-## What the local store saves
-
-The local store is shared across checkouts by default:
-`local_store_dir` defaults to `~/.cache/pants/lmdb_store`
-(`bootstrap_options.py`,
-`DEFAULT_LOCAL_STORE_OPTIONS`).
-Whether a second checkout reuses a result depends on the cache scope.
-
-In a local-workspace environment the default cache scope is `session`
-(`default_cache_scope` in `core/environments/target_types.py`):
-a result lasts one Pants session,
-which is one invocation.
-A second checkout at another path ran the task again,
-and a second invocation in the first checkout ran it again.
-
-Setting `cache_scope="success"` on the workspace target changed this badly:
-
-- Checkout B at another path hit A's result and did not run;
-  B had no `pkg/dist/out.txt`.
-  The result was reused while the workspace side effect was absent.
-- Deleting A's output and running again hit the cache and did not recreate it.
-- Touching a file without changing content still hit the cache.
-- Changing a declared input's content invalidated and ran the task.
-- Adding `workspace_invalidation_sources` made the cache key include path,
-  created time and modified time
-  (`compute_workspace_invalidation_hash` in `adhoc_process_support.py`).
-  Copied checkouts with different creation times missed each other's cache,
-  and a `touch` invalidated and re-ran.
-
-So the plan's local-workspace mode keeps no results by default;
-opting into persistent results makes Pants
-skip side-effect work without restoring its output.
-It does not deliver the caching the plan expected from Pants.
-
-## What sandboxed mode needs for pnpm links
-
-Pants globs refuse a symlink whose target leaves the buildroot:
+When the manifest named a missing store folder and the task had to run,
+Pants exited 1 with:
 
 ```text
-InvalidFieldException: ... While expanding link "node_modules/helper":
-Globs may not traverse outside of the buildroot: "node_modules/../../store-helper"
+store folder named by sandbox-deps.json is missing: ... (for @types/node from package/pi-shared/model-pool)
 ```
 
-That was true for an explicit symlink source and for `node_modules/**`.
-A workspace-package link whose target stays inside the buildroot worked:
-Pants dereferenced it into real files.
-So sandboxed mode needs `node_modules` materialized inside the buildroot (copying every package per sandbox
-or declaring real files),
-or a named cache/mount at a path Node resolves,
-or a pnpm store inside the buildroot.
-The pnpm store links that point outside the checkout cannot be declared as Pants sources as they stand.
+A cached result still hit with the store not mounted at all, while a forced cache miss failed
+with the same message naming `@changesets/cli` from the root manifest.
+Missing store folders break uncached work, not cached reuse.
 
-## Same task through Mise and task-run
+### Tasks that write into the checkout
 
-Five interleaved rounds of `build` for `package/pi-shared/model-pool`,
-with Mise and `task-run` alternating:
+A sandboxed `format.oxlint` added a semicolon inside its sandbox copy
+while the checkout file hash stayed unchanged.
+A probe confirmed the boundary:
+a sandbox task's `written-by-sandbox.txt` was absent from the checkout,
+while a workspace-environment task's `written-by-workspace.txt` was there.
+Formatters and committed-file generators need the workspace environment,
+where writes land in the checkout, or declared output files plus a materializer.
+Workspace cache scope defaults to `session`;
+`cache_scope = "success"` across checkouts skipped the side effect without restoring output,
+so a workspace side-effect task must stay out of a cross-checkout success cache
+or use `workspace_invalidation_sources`.
 
-- Mise:
-  median 7.090 s wall,
-  median 7.021 s CPU;
-  wall 3.329 to 7.726 s,
-  CPU 5.986 to 7.301 s.
-- `task-run`:
-  median 0.593 s wall,
-  median 0.446 s CPU;
-  wall 0.351 to 0.835 s,
-  CPU 0.367 to 0.680 s.
-- Paired ratio `task-run` / Mise:
-  wall 0.084 to 0.139 (median 0.106),
-  CPU 0.056 to 0.097 (median 0.063).
+### Reused result against `task-run`
 
-`task-run` is currently the fastest arm and spawns no daemon.
-Mise's deprecation warning and monorepo task discovery dominate its CPU.
+Five interleaved rounds ran cached sandbox `package/pi-shared/model-pool:build`
+with `--no-pantsd` against `task-run //package/pi-shared/model-pool:build`.
 
-## What Pants 2.34 would change
+- Pants cached target: median 3.643 s wall (2.548 to 6.928) and 2.747 s CPU (2.489 to 3.432).
+- `task-run`: median 0.448 s wall (0.295 to 0.590) and 0.365 s CPU (0.327 to 0.771).
+- Paired Pants / `task-run` medians: wall 9.43 (5.09 to 15.47), CPU 7.98 (3.23 to 8.54);
+  `task-run` / Pants medians were 0.106 wall and 0.125 CPU.
 
-The newest 2.34 release at writing is `2.34.0rc2`,
-a prerelease;
-2.33.2 stays the stable line the plan names.
+The reused Pants result still paid Pants startup and graph setup,
+about eight times the CPU of `task-run` building the package fresh.
+With a warm `pantsd`, the whole-repository build was 1.869 s wall and 1.098 s CPU,
+still slower than `task-run`.
 
-- 2.34 defaults to free-threaded CPython 3.14t.
-  Launching it needs a newer `scie-pants` launcher;
-  older launchers cannot find the renamed `cp314t` asset.
-- `sandboxer` defaults to true,
-  and concurrent runs in one repo no longer preempt each other's sandboxer,
-  fixing failed runs and leaked LMDB reader slots.
-- Local store options restart `pantsd` when changed;
-  an idle `pantsd` no longer rewrites leases every 72 seconds;
-  LMDB reader threads are capped below 126.
-- Cached outputs removed by garbage collection re-run and re-cache;
-  `CreateDigest` renews stale leases;
-  a cache-key error panic is fixed.
-- The 4 GiB `pantsd` default,
-  one daemon per workspace,
-  workspace cache scope and workspace symlink behavior stay.
+## Whole repository
 
-## One package with both tools
+The generator wrote 253 package `BUILD` files and root `BUILD` in a throwaway copy:
+2,930 of 3,253 package tasks emitted, 2,232 with no listed restriction (earlier 2,925 of 3,244;
+the merge grew the corpus). Root tasks not generated: 71.
+The rest need 425 watch tasks, 306 usage/argument forwarding, 112 unresolved placeholders,
+93 `dir`, 82 non-plain array run items, 14 cross-package dependencies, 8 shell syntax,
+7 array run object shapes, 5 non-plain command names, 4 `env` tables,
+3 missing run bodies and 12 missing task names.
 
-Package:
-`package/pi-shared/model-pool`.
-Its last commit before the pilot was `8e9698a252f` on 2026-12-15T17:53:44-05:00,
-outside the last day's touched paths.
-It has a build,
-unit tests,
-type check,
-Oxlint and workspace dependencies.
+The generator now rejects five non-plain commands instead of naming invalid
+`system_binary` targets.
+Before that fix, Pants refused `pants list ::` on generated root `BUILD`
+with `InvalidTargetNameError` for names such as `./dist/monochromatic-ide`.
+After sanitizing names and rejecting those five, a minimal 254-`BUILD` copy listed 4,085 targets.
 
-### Generator and proposed home
+### One checkout
+
+Target `package/pi-shared/model-pool:build` in the whole-repository copy,
+fresh cache and `.pants.d` per arm:
+
+- With `pantsd`, cold: wall 16.699 s, CPU 6.685 s, peak PSS 299.6 MiB (322.7 RSS),
+  processes 7, peak `pantsd` PSS 135.3 MiB; one daemon left at 143.3 MiB PSS (145.5 RSS).
+- With `pantsd`, warm: wall 1.869 s, CPU 1.098 s, peak PSS 249.3 MiB (257.2 RSS),
+  processes 4, peak `pantsd` PSS 146.4 MiB; one daemon left at 147.1 MiB PSS (148.9 RSS).
+  The workspace task ran again in the second invocation.
+- With `--no-pantsd`, cold: wall 8.985 s, CPU 4.058 s, peak PSS 237.1 MiB (241.0 RSS), processes 2, no process left.
+- With `--no-pantsd`, warm: wall 2.735 s, CPU 1.807 s, peak PSS 225.5 MiB (229.1 RSS), no process left.
+
+### Ten checkouts at once
+
+Ten Beam checkouts each ran `pants list ::` on the whole-repository copy at once.
+All ten exited 0 in 3.837 to 3.841 s wall (3.842 s for the batch).
+Peak memory was 2,096.2 MiB PSS (2,697.4 MiB RSS) over 27 processes,
+with peak `pantsd` PSS 1,604.7 MiB.
+Afterward the ten daemons stayed at 1,606.9 MiB PSS (1,968.9 MiB RSS) and 17 processes at 0 s,
+1,605.8 MiB PSS (1,968.1 MiB RSS) at 10 s, and 1,605.6 MiB PSS (1,968.1 MiB RSS) at 60 s.
+That is about 160.6 MiB PSS and 196.8 MiB RSS per idle daemon on Beam.
+Memory available was 13.68 GiB of 16.16 GiB at the 0 s sample.
+Nothing stopped the daemons; only destroying the machine ended them.
+
+### Idle cost and the smallest bound
+
+Pants source has no idle exit: `pantsd` ends only on invalidation globs, its memory limit,
+a pidfile disagreement, `kill-pantsd`, `clean-all` or restart.
+Left idle 60 s, one whole-repository daemon used 0.455 s CPU and held 143.3 MiB PSS (145.5 MiB RSS).
+With container swap disabled, a 300 s idle kept 139.7 MiB PSS (141.5 MiB RSS), 0 swap and 2.766 s CPU;
+with swap available it fell from 143.3 to 39.2 MiB PSS at 300 s on a swapping host.
+Over an hour an unused daemon stays alive, keeps about 140 to 147 MiB of memory
+(possibly in swap) and spends about 33 CPU-seconds, 0.9% of one core, extending leases.
+
+The default `pantsd_max_memory_usage` is 4 GiB per daemon, checked against RSS, not a sum.
+On the whole-repository build target, 152 MiB worked cold and warm (daemon RSS 148.9 MiB)
+and 148 MiB failed after warm at 150.19 MiB; 144, 128 and 96 MiB failed and restarted a scheduler,
+while 160, 192 and 256 MiB worked.
+For full-graph `list ::` (4,085 targets), the cold daemon held about 205 MiB RSS:
+256 MiB worked cold and warm, while 248, 240, 232, 224, 208, 192, 176 and 160 MiB failed
+and restarted a scheduler on the next run.
+The 4 GiB default is a bound nobody reaches, and an 80 GiB ceiling for twenty daemons is not a cost.
+
+## How far the generator reaches and what Pants 2.34 changes
 
 The pilot generator is `package/monorepo-task/pants-build/generate.ts`.
-It reads root and package `mise.toml` with the repository's TOML parser,
-resolves `extends` templates,
-expands `{{vars.*}}`,
-renames `:` to `.`,
-and writes root and package `BUILD` files.
-It emits a root workspace environment and system binaries,
-a package `files` sources target,
-and `adhoc_tool` targets with workspace execution,
-`execution_dependencies`,
-`extra_env_vars`,
-a 900-second timeout and log output.
-Sequence arrays are chained through hidden step targets so each step waits for the previous one;
-fanout targets depend on their direct children.
+It reads root and package `mise.toml` with the repository's TOML parser, resolves `extends`,
+expands `{{vars.*}}`, renames `:` to `.`, and writes `BUILD` files with `--all --write`.
+Its proposed home is a new `package/monorepo-task/pants-build` package; this branch changes
+no `mise.toml` or `package.json`, so it stays one runnable TypeScript file.
+The old TypeScript `file-enforcer` is gone; the Rust one is a generic rule engine, not a task reader.
 
-Proposed home:
-new package `package/monorepo-task/pants-build`.
-The old TypeScript `file-enforcer` is gone;
-the Rust `file-enforcer` is a generic rule engine with JSONC config,
-not a task-semantics reader,
-and would need a new rule kind and schema.
-`monorepo-task/core-exec` and the `task-run` CLI are the stopgap the plan retires;
-root `mise.toml` tasks retire too.
-This branch changes no `mise.toml` or `package.json`,
-so the pilot keeps the generator as one runnable TypeScript
-file in that proposed folder rather than registering a new workspace package and lock entry.
-
-### Task comparison
-
-Both tools ran the nine finite tasks after a build:
-`build`,
-`build:js`,
-`build:js:node`,
-`lint`,
-`lint:types`,
-`lint:oxlint`,
-`test:unit`,
-`buildAndLint:types`,
-`format:oxlint`.
-All nine exited 0 with both tools.
-
-- Output files:
-  `dist/final/node/index.mjs` and `index.d.mts` were byte-identical by `sha256sum`.
-  `.cache/typescript/tsconfig.tsbuildinfo` differed in size (159,868 against 159,739 bytes):
-  its JSON `missingPackageJsons` list had 177 against 175 entries because the Pants checkout copy lacked two
-  unrelated packages.
-- Streams and text:
-  Mise writes child output to the child's own stream (`rolldown`,
-  Oxlint and test PASS lines on
-  stdout) and adds a deprecation warning and task lines on stderr.
-  Pants captures every child stream into `[INFO]` log lines on stderr,
-  adds system-binary probing and
-  `Writing generated files to dist/codegen`,
-  and left stdout empty.
-- Order:
-  Pants ran the `lint` steps in order after the sequence fix;
-  Mise's `lint` also runs `lint:types` then
-  `lint:oxlint`.
-  Pants re-ran the build prerequisite for `lint:oxlint` and `buildAndLint:types`;
-  Mise did too through `depends`.
-
-### A build that fails before its tests
-
-With a syntax error appended to `src/index.ts` and a stale `dist` present:
-
-- Mise `test:unit` exited 1 in the build task and did not run the test body.
-- Pants `test.unit` exited 1 with `ProcessExecutionFailure` for `build.js.node` and did not run `test.unit`.
-- Mise `buildAndTest -- package/pi-shared/model-pool/src/index.unit.test.ts` exited 1 with an aggregate build
-  failure,
-  but its test body ran and printed all three PASS lines.
-- Pants has no generated root `buildAndTest`;
-  under its dependency edge `test.unit` is blocked by a failed `build`.
-  The plan's reporter or body-level tolerance still has to carry tests-after-build-failure.
-
-### A task allowed to fail
-
-`package/pi-shared/model-pool` has no tolerant task.
-Mise's root `try` task run around the failing build exited 0 and printed the build failure.
-A hand-written Pants `adhoc_tool` body that catches the failing `rolldown` child and exits 0 did the same.
-This matches the plan:
-`adhoc_tool` has no `allowFailure` field,
-so tolerance is an in-body concern.
-
-### Watch tasks
-
-Under a three-second timeout,
-Mise `watch:build`,
-`watch:build:js` and `watch:build:js:node` exited 124 and
-printed rebuilding/waiting lines from `rolldown --watch`;
-Pants exited 137 at the forced kill.
-Pants used its ordinary 900-second timeout,
-not a `--loop` watch path;
-full watch behavior was not run.
-
-## How far the generator reaches
-
-Report on the active `package/*/*/mise.toml` corpus:
-
-- 2,925 of 3,244 package tasks are emitted as targets;
-  2,234 have no listed restriction.
-- Root tasks are not generated: 71.
-- The rest need,
-  with overlaps:
-  425 watch tasks need long-running handling;
-  298 usage/argument tasks need argument forwarding;
-  112 have unresolved template placeholders;
-  93 use `dir`;
-  84 have array run items that are not plain `mise run <task>`;
-  14 depend on another package or a root task;
-  7 use shell syntax;
-  7 use array run object shapes;
-  4 set an `env` table;
-  3 have no run body;
-  12 name missing tasks.
-
-The generator as it stands does not handle argument forwarding,
-`dir`,
-`env`,
-per-task timeouts,
-cross-package dependency addresses,
-root tasks or non-node shell bodies.
+The 2.34 release at writing is `2.34.0rc2`; 2.33.2 stays the stable line.
+2.34 defaults to free-threaded CPython 3.14t and needs a newer `scie-pants` launcher;
+`sandboxer` defaults to true; local store options restart `pantsd`; an idle `pantsd` no longer
+rewrites leases every 72 s; LMDB reader threads are capped below 126; garbage-collected outputs
+re-run and re-cache; a cache-key panic is fixed. The 4 GiB default, one daemon per workspace,
+workspace cache scope and symlink behavior stay.
 
 ## What it means for the plan and the recommendation
 
-One `pantsd` per checkout is real and stays forever,
-about 138 MiB PSS each on a small fixture,
-4 GiB cap each.
-Ten checkouts at once worked in 2.56 s and left 1.1 GiB PSS resident;
-twenty would leave about 2.3 GiB PSS idle and up to 80 GiB capped.
-With `--no-pantsd` or `--concurrent`,
-memory left behind is zero.
+### Memory against today
 
-The bigger finding is that the plan's chosen local-workspace mode does not keep results by default,
-and its persistent-cache switch skips workspace side effects without restoring them.
-Sandboxed mode,
-where results are captured and cached,
-cannot declare pnpm's external `node_modules` symlinks.
-Both are project decisions to settle before wave 1.
+On 2026-12-16, with about fifteen agents, 62 to 72 `mise` processes held 7.1 GiB together,
+about 100 MiB each (62 processes, median 99 MiB, largest 218 MiB), and 26 starting `mise`
+processes kept 76 threads ready to run on a 32-core machine; the busiest had waited 10 to 35 s
+([plan](task-slice-pants-migration.md), "Where the plan stands on 2026-12-16").
 
-Recommendation:
-do not adopt Pants across the twenty worktrees with the plan's current `pantsd` default and
-local-workspace caching assumption.
-If the pilot continues,
-set `pantsd = false` (or a short-lived bounded daemon per checkout) and keep workspace
-mode only for side-effect tasks with no persistent success cache,
-or choose sandboxed mode and first give
-`node_modules` a Pants-accepted home inside the buildroot or a named cache.
-Keep the plan's carry-ins:
-a timeout above 30 seconds,
-the dependents summary and aggregate exit reporter,
-and body-level tolerance.
-What would change this recommendation:
-a measured per-checkout daemon lifecycle with a low cap,
-workspace output capture and safe invalidation across checkouts,
-or a sandbox `node_modules` mount that resolves
-the pnpm links.
+Pants holds memory when no task runs: 143 to 147 MiB PSS per daemon after a build,
+about 205 MiB RSS after a full-graph `list ::`, and 160.6 MiB PSS (196.8 MiB RSS) on Beam.
+Ten checkouts left 1.57 GiB PSS (1.92 GiB RSS) idle, so twenty would leave about 3.14 GiB PSS
+(3.85 GiB RSS) idle. Active peak was 2.05 GiB PSS (2.63 GiB RSS) for ten checkouts at once,
+and 0.29 GiB PSS (0.32 GiB RSS) for one whole-repository checkout; with `--no-pantsd`
+nothing is left. Compared with the 7.1 GiB of `mise` processes under fifteen agents,
+twenty idle daemons at 3.1 GiB PSS are lower, but they stay per checkout rather than only
+while a task runs, and a 4 GiB cap each obscures the real 3.1 GiB resident cost.
+
+### First, second and third
+
+1. Make sandboxed execution the default migration path, with the setup step building
+   `node_modules` from the lockfile and package `package.json`, declared outputs, and a
+   materializer from `dist/codegen`. Reason: it is the only tested mode that reuses results
+   across checkouts without skipping side effects, and all nine model-pool tasks passed.
+   The generator must also declare the build dependencies and oxlint build that mtime checks
+   and `mise` calls hid.
+2. Set `pantsd = false` by default, or cap it near 256 MiB if a daemon is kept,
+   instead of the 4 GiB default.
+   Reason: an idle daemon never exits and keeps about 140 to 160 MiB of memory per checkout;
+   the smallest tested working bound was 152 MiB for the build target and 256 MiB for the full graph,
+   while 4 GiB is never reached.
+   Reused Pants sandbox results with `--no-pantsd` took median 3.64 s wall and 2.75 s CPU
+   against `task-run`'s 0.45 s wall and 0.37 s CPU,
+   so keeping a daemon only wins if its measured benefit is worth that residency.
+3. Keep side-effect tasks such as formatters and committed-file generators
+   in the workspace environment with session scope or invalidation sources,
+   and migrate the remaining 323 tasks only after the generator handles
+   argument forwarding, `dir`, `env`, timeouts, root tasks and cross-package dependencies.
+   Reason: sandbox writes are discarded, and 2,930 of 3,253 tasks are emitted
+   with 2,232 having no listed restriction;
+   moving package by package without these leaves agents with two task systems longer.
+
+### What would stop it
+
+Stop or hold the migration if any of these becomes true:
+
+- a required package cannot resolve its lockfile links from the shared store here or on CI,
+  or any of the nine model-pool tasks cannot pass in the sandbox;
+- the generator cannot cover enough of the 3,253 tasks to remove a package's Mise mirror
+  without a second task definition, or the migration needs a second source of truth;
+- Pants with `pantsd = false` stays slower per task than `task-run` for the work agents run most,
+  measured in turns, after startup is paid;
+- the project cannot accept 3.1 GiB PSS idle for twenty checkouts and the bound cannot be
+  enforced below that without restarting every run;
+- or Pants 2.34's launcher or sandbox changes break the setup step on the repository's images.
