@@ -133,8 +133,8 @@ export function validateConcurrency(concurrency: unknown,): number {
  @throws InvalidRejectOnClearError when `rejectOnClear` is present but not a
  boolean.
  
- @throws TypeError when the input is a non-object, non-number value that
- cannot be destructured, matching upstream `p-limit`.
+ @throws TypeError when the input is `null`, the only non-object value whose
+ destructuring fails, matching upstream `p-limit`.
  
  @example
  ```ts
@@ -143,15 +143,17 @@ export function validateConcurrency(concurrency: unknown,): number {
  ```
  */
 export function resolveLimitOptions(concurrencyOrOptions: number | LimitOptions,): ResolvedLimitOptions {
-  if ((typeof concurrencyOrOptions) === 'number')
+  if ((typeof concurrencyOrOptions) !== 'object') {
     return {
       concurrency: validateConcurrency(concurrencyOrOptions,),
       rejectOnClear: false,
     };
+  }
 
   /**
-   Destructuring matches upstream `p-limit`: a non-object, non-number input
-   fails here with a plain `TypeError`, before any option validation runs.
+   Destructuring matches upstream `p-limit`: `null` is the only non-object
+   input that reaches here and fails with a plain `TypeError`, while undefined
+   and other primitives route to concurrency validation above.
    */
   const {
     concurrency,

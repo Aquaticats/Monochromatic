@@ -13,7 +13,7 @@ import { formatUnknownValue, } from './format-unknown-value.ts';
  
  The runtime check accepts:
  - strings (always sync-iterable)
- - objects and functions with `Symbol.iterator` or `Symbol.asyncIterator`
+ - objects and functions with a callable `Symbol.iterator` or `Symbol.asyncIterator` method
  
  Primitives other than strings, `null`, and `undefined` throw. Objects and
  functions with neither symbol throw.
@@ -50,11 +50,19 @@ export function maybeAsyncIterableOrThrow<T,>(
       `Expected iterable or async iterable, got ${typeof value} ${formatUnknownValue(value,)}`,
     );
   }
-  if ((!(Symbol.iterator
-    in value)) && (!(Symbol.asyncIterator
-      in value))) {
+  /**
+   Whether value carries a callable `Symbol.iterator` method.
+   */
+  const hasCallableSyncIterator = (Symbol.iterator in value)
+    && ((typeof value[Symbol.iterator]) === 'function');
+  /**
+   Whether value carries a callable `Symbol.asyncIterator` method.
+   */
+  const hasCallableAsyncIterator = (Symbol.asyncIterator in value)
+    && ((typeof value[Symbol.asyncIterator]) === 'function');
+  if ((!hasCallableSyncIterator) && (!hasCallableAsyncIterator)) {
     throw new Error(
-      `Expected iterable or async iterable, got object without either Symbol.iterator or Symbol.asyncIterator`,
+      `Expected iterable or async iterable, got object without a callable Symbol.iterator or Symbol.asyncIterator method`,
     );
   }
   // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- protocol-symbol presence narrows the runtime shape; TypeScript does not propagate this

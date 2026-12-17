@@ -89,6 +89,16 @@ pub fn run_isolated_merge(input: &IsolatedMergeInput<'_>) -> IsolatedMerge {
                 notice: None,
             };
         }
+        // A conflict is parked by the round itself and never reaches this face; forwarding is the safe answer to one that did.
+        Err(Bail::Conflict(..)) => {
+            debug(
+                TAG,
+                "a conflict escaped the attempt; native Git runs the merge",
+            );
+            return IsolatedMerge::Forward {
+                notice: None,
+            };
+        }
     }
 }
 

@@ -209,6 +209,9 @@ runCargo(['check'])
 description = "Check the typed task definitions used by the release runner"
 run = "tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:clippy"]
 description = "Run clippy with warnings denied (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"

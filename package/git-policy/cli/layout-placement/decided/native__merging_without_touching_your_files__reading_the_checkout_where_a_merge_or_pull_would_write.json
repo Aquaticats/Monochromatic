@@ -1,0 +1,8 @@
+{
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_park_conflict.rs": {
+    "crate": "cli",
+    "file": "merge_isolation_park_conflict",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "It parks a merge in conflict in the main checkout on a side ref and writes the record and the line that say where to resolve it, split out of the merge tree file by role."
+  }
+}
