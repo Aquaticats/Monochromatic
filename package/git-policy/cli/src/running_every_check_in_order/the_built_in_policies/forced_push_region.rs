@@ -122,17 +122,14 @@ pub(crate) fn push_intent(region: &[OsString]) -> PushIntent {
     let Some(shape) = push_shape(region) else {
         return PushIntent::NotForce;
     };
-    let mut intent: PushIntent = if parsed.force
-        || parsed.force_with_lease
-        || parsed.mirror
-        || shape.mirror
-    {
-        PushIntent::Force
-    } else if parsed.prune || parsed.delete || shape.deletes {
-        PushIntent::Delete
-    } else {
-        PushIntent::NotForce
-    };
+    let mut intent: PushIntent =
+        if parsed.force || parsed.force_with_lease || parsed.mirror || shape.mirror {
+            PushIntent::Force
+        } else if parsed.prune || parsed.delete || shape.deletes {
+            PushIntent::Delete
+        } else {
+            PushIntent::NotForce
+        };
     for spec in &shape.refspecs {
         intent = stronger(intent, refspec_intent(spec.as_encoded_bytes()));
     }
@@ -153,7 +150,9 @@ pub(crate) fn targets_the_protected_branch(targets: &[String]) -> bool {
 
 /// Whether the dry run would delete the protected branch.
 pub(crate) fn deletes_the_protected_branch(deletions: &[String]) -> bool {
-    return deletions.iter().any(|target| return target == PROTECTED_REF);
+    return deletions
+        .iter()
+        .any(|target| return target == PROTECTED_REF);
 }
 
 /// Refspec reading stays out of the release executable.

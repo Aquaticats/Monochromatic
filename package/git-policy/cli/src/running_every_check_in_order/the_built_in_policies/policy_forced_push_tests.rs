@@ -55,8 +55,14 @@ fn probed(targets: &[&str]) -> ProbedPush {
 fn deleting(deletions: &[&str]) -> ProbedPush {
     return ProbedPush {
         updates: Vec::new(),
-        targets: deletions.iter().map(|target| String::from(*target)).collect(),
-        deletions: deletions.iter().map(|target| String::from(*target)).collect(),
+        targets: deletions
+            .iter()
+            .map(|target| String::from(*target))
+            .collect(),
+        deletions: deletions
+            .iter()
+            .map(|target| String::from(*target))
+            .collect(),
         destination: None,
     };
 }
@@ -97,8 +103,12 @@ fn only_a_force_spelling_starts_the_probe() {
     ] {
         let mut facts: ScriptedFacts = scripted_facts();
         facts.location = Err(String::from("must not be asked"));
-        let (outcome, notices, calls) =
-            run(word, values.as_slice(), facts, Ok(probed(&["refs/heads/main"])));
+        let (outcome, notices, calls) = run(
+            word,
+            values.as_slice(),
+            facts,
+            Ok(probed(&["refs/heads/main"])),
+        );
         assert_eq!(outcome, clean(), "{values:?}");
         assert!(notices.is_empty(), "{values:?}");
         assert_eq!(calls, 0, "{values:?}");
@@ -188,12 +198,7 @@ fn a_git_refusal_runs_the_push_unchanged_silently() {
         }),
         cause: ManualPushCause::SelfExplained,
     };
-    let (outcome, notices, calls) = run(
-        b"push",
-        &["-f"],
-        scripted_facts(),
-        Err(refusal),
-    );
+    let (outcome, notices, calls) = run(b"push", &["-f"], scripted_facts(), Err(refusal));
     assert_eq!(outcome, clean());
     assert!(notices.is_empty(), "{notices:?}");
     assert_eq!(calls, 1);
@@ -202,8 +207,10 @@ fn a_git_refusal_runs_the_push_unchanged_silently() {
 /// A probe the wrapper could not read lets the push run with one notice naming the reason.
 #[test]
 fn an_unreadable_probe_runs_the_push_with_a_notice() {
-    let failure: ManualPushProbeError =
-        probe_error(ManualPushCause::RemoteUnreachable, String::from("remote did not answer"));
+    let failure: ManualPushProbeError = probe_error(
+        ManualPushCause::RemoteUnreachable,
+        String::from("remote did not answer"),
+    );
     let (outcome, notices, calls) = run(
         b"push",
         &["-f", "origin", "main"],
@@ -214,7 +221,11 @@ fn an_unreadable_probe_runs_the_push_with_a_notice() {
     assert_eq!(notices.len(), 1, "{notices:?}");
     assert!(notices[0].contains("could not check"), "{}", notices[0]);
     assert!(notices[0].contains("runs unchanged"), "{}", notices[0]);
-    assert!(notices[0].contains("remote did not answer"), "{}", notices[0]);
+    assert!(
+        notices[0].contains("remote did not answer"),
+        "{}",
+        notices[0]
+    );
     assert_eq!(calls, 1);
 }
 
@@ -232,6 +243,10 @@ fn an_unreadable_location_runs_the_push_with_a_notice() {
     assert_eq!(outcome, clean());
     assert_eq!(notices.len(), 1, "{notices:?}");
     assert!(notices[0].contains("runs unchanged"), "{}", notices[0]);
-    assert!(notices[0].contains("git could not be asked"), "{}", notices[0]);
+    assert!(
+        notices[0].contains("git could not be asked"),
+        "{}",
+        notices[0]
+    );
     assert_eq!(calls, 0);
 }

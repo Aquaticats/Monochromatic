@@ -100,7 +100,11 @@ pub(crate) fn check_forced_push_with_probe(
     environment: &[(OsString, OsString)],
     start_directory: Option<&Path>,
     notices: &mut Vec<String>,
-    probe: &mut dyn FnMut(&PushGit, &[OsString], &[OsString]) -> Result<ProbedPush, ManualPushProbeError>,
+    probe: &mut dyn FnMut(
+        &PushGit,
+        &[OsString],
+        &[OsString],
+    ) -> Result<ProbedPush, ManualPushProbeError>,
 ) -> PolicyOutcome {
     if effective_word != b"push" {
         return clean();

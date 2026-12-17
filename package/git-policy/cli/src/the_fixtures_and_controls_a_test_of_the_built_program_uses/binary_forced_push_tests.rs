@@ -125,7 +125,12 @@ fn make_main_diverged(
     git(
         fixture,
         world.repo.as_path(),
-        &["commit", "--quiet", "--allow-empty", "--message=remote ahead"],
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=remote ahead",
+        ],
     );
     git(
         fixture,
@@ -212,8 +217,16 @@ fn every_force_spelling_is_refused_and_its_opt_out_passes() {
         owned(&["push", "origin", "+main:refs/heads/main"]),
         owned(&["push", "origin", "+refs/heads/*:refs/heads/*"]),
     ] {
-        assert_refused(&wrapped_owned(&fixture, world.repo.as_path(), arguments.as_slice()));
-        assert_eq!(remote_main(&fixture, &world), remote_before, "{arguments:?}");
+        assert_refused(&wrapped_owned(
+            &fixture,
+            world.repo.as_path(),
+            arguments.as_slice(),
+        ));
+        assert_eq!(
+            remote_main(&fixture, &world),
+            remote_before,
+            "{arguments:?}"
+        );
         let escaped: Observed = wrapped_owned(
             &fixture,
             world.repo.as_path(),
@@ -245,8 +258,7 @@ fn every_force_spelling_is_refused_and_its_opt_out_passes() {
 fn bare_pushes_under_every_push_default_are_judged() {
     let fixture: Fixture = fixture("forced-push-defaults");
     for value in ["nothing", "simple", "current", "matching", "upstream"] {
-        let world: RemoteRepository =
-            remote_repository(&fixture, format!("repo-{value}").as_str());
+        let world: RemoteRepository = remote_repository(&fixture, format!("repo-{value}").as_str());
         list_the_policy(world.repo.as_path());
         git(
             &fixture,
@@ -258,10 +270,7 @@ fn bare_pushes_under_every_push_default_are_judged() {
         let stderr: String = stderr_of(&refused);
         if value == "nothing" {
             assert_ne!(refused.code, Some(0), "{stderr}");
-            assert!(
-                !stderr.contains("\"policyId\":\"forced-push\""),
-                "{stderr}"
-            );
+            assert!(!stderr.contains("\"policyId\":\"forced-push\""), "{stderr}");
         } else {
             assert_refused(&refused);
             let escaped: Observed = run_wrapped(
@@ -380,11 +389,7 @@ fn mirror_all_branches_and_deletion_are_refused() {
     let fixture: Fixture = fixture("forced-push-wide");
     let world: RemoteRepository = remote_repository(&fixture, "repo");
     list_the_policy(world.repo.as_path());
-    git(
-        &fixture,
-        world.repo.as_path(),
-        &["branch", "other", "main"],
-    );
+    git(&fixture, world.repo.as_path(), &["branch", "other", "main"]);
     git(
         &fixture,
         world.repo.as_path(),
@@ -404,7 +409,11 @@ fn mirror_all_branches_and_deletion_are_refused() {
         assert_eq!(remote_main(&fixture, &world), before, "{arguments:?}");
         let mut escaped: Vec<&str> = arguments.clone();
         escaped.insert(1, "--no-enforce-forced-push");
-        assert_passed(&run_wrapped(&fixture, world.repo.as_path(), escaped.as_slice()));
+        assert_passed(&run_wrapped(
+            &fixture,
+            world.repo.as_path(),
+            escaped.as_slice(),
+        ));
     }
     for arguments in [
         vec!["push", "--delete", "origin", "main"],
@@ -452,14 +461,23 @@ fn other_refs_and_unforced_commands_still_pass() {
     git(
         &fixture,
         world.repo.as_path(),
-        &["commit", "--quiet", "--allow-empty", "--message=other ahead"],
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=other ahead",
+        ],
     );
     git(
         &fixture,
         world.repo.as_path(),
         &["push", "--quiet", "origin", "other"],
     );
-    git(&fixture, world.repo.as_path(), &["checkout", "--quiet", "main"]);
+    git(
+        &fixture,
+        world.repo.as_path(),
+        &["checkout", "--quiet", "main"],
+    );
     let other_before: String = {
         let output: std::process::Output = git(
             &fixture,
@@ -504,7 +522,12 @@ fn other_refs_and_unforced_commands_still_pass() {
     git(
         &fixture,
         world.repo.as_path(),
-        &["commit", "--quiet", "--allow-empty", "--message=local ahead"],
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=local ahead",
+        ],
     );
     let before_dry_run: String = remote_main(&fixture, &world);
     assert_passed(&run_wrapped(
@@ -518,7 +541,10 @@ fn other_refs_and_unforced_commands_still_pass() {
         world.repo.as_path(),
         &["push", "--force", "--no-force", "origin", "main"],
     ));
-    assert_eq!(remote_main(&fixture, &world), local_main(&fixture, world.repo.as_path()));
+    assert_eq!(
+        remote_main(&fixture, &world),
+        local_main(&fixture, world.repo.as_path())
+    );
     assert_passed(&run_wrapped(
         &fixture,
         world.repo.as_path(),
@@ -529,11 +555,7 @@ fn other_refs_and_unforced_commands_still_pass() {
         world.repo.as_path(),
         &["config", "alias.fpush", "push -f"],
     );
-    let alias: Observed = run_wrapped(
-        &fixture,
-        world.repo.as_path(),
-        &["fpush", "origin", "main"],
-    );
+    let alias: Observed = run_wrapped(&fixture, world.repo.as_path(), &["fpush", "origin", "main"]);
     assert_refused(&alias);
     assert_passed(&run_wrapped(
         &fixture,
@@ -630,8 +652,11 @@ fn an_unforced_push_starts_no_extra_git() {
         world.repo.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=first"],
     );
-    let (listed, listed_log) =
-        run_counted(&fixture, world.repo.as_path(), &["push", "--quiet", "origin", "main"]);
+    let (listed, listed_log) = run_counted(
+        &fixture,
+        world.repo.as_path(),
+        &["push", "--quiet", "origin", "main"],
+    );
     assert_passed(&listed);
     std::fs::write(world.repo.join(CONFIG_FILE_NAME), LISTED_OFF).expect("off configuration");
     git(
@@ -639,14 +664,20 @@ fn an_unforced_push_starts_no_extra_git() {
         world.repo.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=second"],
     );
-    let (off, off_log) =
-        run_counted(&fixture, world.repo.as_path(), &["push", "--quiet", "origin", "main"]);
+    let (off, off_log) = run_counted(
+        &fixture,
+        world.repo.as_path(),
+        &["push", "--quiet", "origin", "main"],
+    );
     assert_passed(&off);
     assert_eq!(listed_log, off_log, "an unforced push paid for the policy");
     assert!(!listed_log.contains("--dry-run"), "{listed_log}");
     list_the_policy(world.repo.as_path());
-    let (forced, forced_log) =
-        run_counted(&fixture, world.repo.as_path(), &["push", "--quiet", "-f", "origin", "main"]);
+    let (forced, forced_log) = run_counted(
+        &fixture,
+        world.repo.as_path(),
+        &["push", "--quiet", "-f", "origin", "main"],
+    );
     assert_refused(&forced);
     assert!(forced_log.contains("--dry-run"), "{forced_log}");
     assert!(forced_log.contains("--porcelain"), "{forced_log}");
@@ -668,7 +699,10 @@ fn an_unforced_push_starts_no_extra_git() {
     let (bare_off, bare_off_log) =
         run_counted(&fixture, world.repo.as_path(), &["push", "--quiet"]);
     assert_passed(&bare_off);
-    assert_eq!(bare_listed_log, bare_off_log, "a bare unforced push paid for the policy");
+    assert_eq!(
+        bare_listed_log, bare_off_log,
+        "a bare unforced push paid for the policy"
+    );
     assert!(!bare_listed_log.contains("--dry-run"), "{bare_listed_log}");
     remove(&fixture);
 }

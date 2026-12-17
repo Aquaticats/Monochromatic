@@ -72,7 +72,12 @@ fn force_spellings_reach_the_probe() {
         vec!["--force", "origin", "main"],
         vec!["--force-with-lease", "origin", "main"],
         vec!["--force-with-lease=main:abc", "origin", "main"],
-        vec!["--force-with-lease", "--force-if-includes", "origin", "main"],
+        vec![
+            "--force-with-lease",
+            "--force-if-includes",
+            "origin",
+            "main",
+        ],
         vec!["--mirror", "origin"],
         vec!["-f", "--all"],
         vec!["-f", "origin", "other"],
@@ -129,15 +134,24 @@ fn configured_push_refspecs_and_mirror_may_force() {
         ),
         (vec![("remote.origin.push", "+main")], PushIntent::Force),
         (vec![("remote.origin.push", ":main")], PushIntent::Delete),
-        (vec![("remote.origin.push", "+:refs/heads/*")], PushIntent::Force),
+        (
+            vec![("remote.origin.push", "+:refs/heads/*")],
+            PushIntent::Force,
+        ),
         (
             vec![("remote.origin.push", "refs/heads/main:refs/heads/main")],
             PushIntent::NotForce,
         ),
         (vec![("remote.origin.push", ":")], PushIntent::NotForce),
         (vec![("remote.origin.mirror", "true")], PushIntent::Force),
-        (vec![("remote.origin.mirror", "false")], PushIntent::NotForce),
-        (vec![("branch.main.merge", "refs/heads/main")], PushIntent::NotForce),
+        (
+            vec![("remote.origin.mirror", "false")],
+            PushIntent::NotForce,
+        ),
+        (
+            vec![("branch.main.merge", "refs/heads/main")],
+            PushIntent::NotForce,
+        ),
         (vec![("push.default", "matching")], PushIntent::NotForce),
         (vec![("remote.upstream.url", "+main")], PushIntent::NotForce),
     ] {
