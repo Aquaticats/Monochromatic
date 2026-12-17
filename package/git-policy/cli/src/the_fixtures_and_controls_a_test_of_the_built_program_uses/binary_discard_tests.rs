@@ -4211,7 +4211,11 @@ fn a_linked_worktree_with_an_executable_bit_the_index_mark_hides(
     mark: &str,
 ) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    git(fixture, repo.as_path(), &["config", "core.filemode", "true"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["config", "core.filemode", "true"],
+    );
     std::fs::write(repo.join("f.txt"), b"base\n").expect("tracked file");
     std::fs::set_permissions(
         repo.join("f.txt"),
@@ -4320,18 +4324,8 @@ fn a_changed_executable_bit_the_index_mark_hides_is_kept() {
         &["update-index", "--skip-worktree", "--", "f.txt"],
     );
     for arguments in [
-        vec![
-            "checkout",
-            "--ignore-skip-worktree-bits",
-            "--",
-            "f.txt",
-        ],
-        vec![
-            "restore",
-            "--ignore-skip-worktree-bits",
-            "--",
-            "f.txt",
-        ],
+        vec!["checkout", "--ignore-skip-worktree-bits", "--", "f.txt"],
+        vec!["restore", "--ignore-skip-worktree-bits", "--", "f.txt"],
     ] {
         let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
         assert_eq!(

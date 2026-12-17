@@ -98,9 +98,7 @@ pub(super) fn the_repository_records_file_modes(
     if !answer.success {
         return true;
     }
-    return String::from_utf8_lossy(answer.stdout.as_slice())
-        .trim()
-        != "false";
+    return String::from_utf8_lossy(answer.stdout.as_slice()).trim() != "false";
 }
 
 /// What:
@@ -239,10 +237,7 @@ fn held_object(
     let answer: crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput =
         facts.query(arguments, "the object an entry the index marks holds")?;
     if !answer.success {
-        return Err(failed(
-            &answer,
-            "the object an entry the index marks holds",
-        ));
+        return Err(failed(&answer, "the object an entry the index marks holds"));
     }
     return Ok(answer.stdout);
 }
