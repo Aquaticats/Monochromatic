@@ -68,6 +68,21 @@ That gives exactly the logged pair of lines,
 and the reason is a debug message that is off by default.
 A momentary link fault in the chip or its firmware would look the same in this log.
 
+To settle it,
+turn that message on and wait for the next drop.
+This kernel is built with `CONFIG_DYNAMIC_DEBUG=y`,
+and `/proc/dynamic_debug/control` lists the message as off.
+The setting changes logging only and is lost at reboot:
+
+```bash
+echo 'file drivers/usb/core/hub.c func usb_port_resume +p' | sudo tee /proc/dynamic_debug/control
+```
+
+A `can't resume, status` line for `7-2` just before the disconnect proves the failed wake.
+A drop without one rules it out.
+Run this test without the udev rule in place,
+because the rule keeps the hub from sleeping.
+
 ## Verification
 
 Read on kernel 7.3.8-1-cachyos,
