@@ -292,7 +292,7 @@ export component TransportDeck inherits Rectangle {
     property <length> seg-vpad: 10px;
     // Edge length of the drawn transport glyphs, on the 24 by 24 grid of the Android icons.
     property <length> icon-size: 24px;
-    // Outer horizontal inset of the seek row and the mode control, measured from the capture.
+    // Shared outside edge for the heading, clock digits and own-row mode control (D136).
     property <length> pad-x: 31px;
     // Outer vertical padding above the heading and below the mode control.
     property <length> pad-y: 16px;
@@ -374,14 +374,12 @@ export component TransportDeck inherits Rectangle {
     property <length> folder-w: root.folder == "" ? 0px : min(m-folder.preferred-width, root.width * 0.4);
     // Separator width, present only together with a folder part.
     property <length> sep-w: root.folder == "" ? 0px : m-sep.preferred-width;
-    // Horizontal inset of the title line from each deck edge, so the folder and title never touch the edges.
-    property <length> title-inset: 16px;
-    // Title part width: its full text, or the room left inside the insets after the folder part and the separator.
-    property <length> title-w: min(m-title.preferred-width, max(0px, root.width - 2 * root.title-inset - root.folder-w - root.sep-w));
+    // The heading can use the seek row's width, including the space above the clock digits.
+    property <length> title-w: min(m-title.preferred-width, max(0px, root.avail - root.folder-w - root.sep-w));
     // Width of the whole title line.
     property <length> title-line-w: root.folder-w + root.sep-w + root.title-w;
     // Left edge of the title line, which centers it in the deck and never sits closer than the inset to an edge.
-    property <length> title-line-x: max(root.title-inset, (root.width - root.title-line-w) / 2);
+    property <length> title-line-x: root.pad-x + max(0px, (root.avail - root.title-line-w) / 2);
     // Height of the title line click targets, from the deck's top edge and at least 48 px tall.
     property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
 
@@ -457,9 +455,9 @@ export component TransportDeck inherits Rectangle {
     }
     // Subtitle text under the title.
     subtitle-text := Text {
-        x: 0px;
+        x: root.pad-x;
         y: title-text.y + title-text.height;
-        width: root.width;
+        width: root.avail;
         height: max(self.preferred-height, root.font-sub * 1.33);
         text: root.subtitle;
         font-size: root.font-sub;
@@ -545,7 +543,7 @@ export component TransportDeck inherits Rectangle {
     }
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
-    // Elapsed clock label in a fixed box at the inset, its text right-aligned against the slider.
+    // Align the digits to the outside. The unused part of each fixed clock slot faces the slider.
     elapsed-text := Text {
         x: root.pad-x;
         y: root.seek-y;
@@ -556,12 +554,12 @@ export component TransportDeck inherits Rectangle {
         font-family: root.font-family;
         color: Theme.on-surface-variant;
         vertical-alignment: center;
-        horizontal-alignment: right;
+        horizontal-alignment: left;
         wrap: no-wrap;
     }
-    // Total clock label in a fixed box ending at the inset, its text left-aligned against the slider.
+    // Anchor the duration to the same outside edge even if the slider has no space.
     total-text := Text {
-        x: root.slider-x + root.slider-w + root.control-gap;
+        x: root.width - root.pad-x - self.width;
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
@@ -570,13 +568,13 @@ export component TransportDeck inherits Rectangle {
         font-family: root.font-family;
         color: Theme.on-surface-variant;
         vertical-alignment: center;
-        horizontal-alignment: left;
+        horizontal-alignment: right;
         wrap: no-wrap;
     }
     // Left edge of the slider track, after the fixed-width elapsed label.
     property <length> slider-x: root.pad-x + root.time-w + root.control-gap;
     // Slider track width between the two fixed-width labels; it follows only the label widths and the inset.
-    property <length> slider-w: max(0px, root.width - 2 * root.pad-x - 2 * root.time-w - 2 * root.control-gap);
+    property <length> slider-w: max(0px, root.avail - 2 * root.time-w - 2 * root.control-gap);
     // Top of the slider bar, centered in the seek row.
     property <length> track-y: root.seek-y + (root.target - root.track-h) / 2;
     // Thumb center on the track. It moves between half a thumb width inside each end, so at position 0 the thumb's left edge
