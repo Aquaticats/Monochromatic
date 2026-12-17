@@ -140,10 +140,6 @@ jobs:
       monochromatic_pnpm_shadow_version: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_version }}
       monochromatic_pnpm_shadow_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_goes_to_crates_io }}
       monochromatic_pnpm_shadow_detected: ${{ steps.detect.outputs.monochromatic_pnpm_shadow_detected }}
-      monochromatic_before_enter_should_publish: ${{ steps.detect.outputs.monochromatic_before_enter_should_publish }}
-      monochromatic_before_enter_version: ${{ steps.detect.outputs.monochromatic_before_enter_version }}
-      monochromatic_before_enter_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_before_enter_goes_to_crates_io }}
-      monochromatic_before_enter_detected: ${{ steps.detect.outputs.monochromatic_before_enter_detected }}
       monochromatic_file_enforcer_cli_should_publish: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_should_publish }}
       monochromatic_file_enforcer_cli_version: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_version }}
       monochromatic_file_enforcer_cli_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_file_enforcer_cli_goes_to_crates_io }}
@@ -152,6 +148,10 @@ jobs:
       monochromatic_zfs_request_to_openzfs_kernel_device_version: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_version }}
       monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_goes_to_crates_io }}
       monochromatic_zfs_request_to_openzfs_kernel_device_detected: ${{ steps.detect.outputs.monochromatic_zfs_request_to_openzfs_kernel_device_detected }}
+      monochromatic_before_enter_should_publish: ${{ steps.detect.outputs.monochromatic_before_enter_should_publish }}
+      monochromatic_before_enter_version: ${{ steps.detect.outputs.monochromatic_before_enter_version }}
+      monochromatic_before_enter_goes_to_crates_io: ${{ steps.detect.outputs.monochromatic_before_enter_goes_to_crates_io }}
+      monochromatic_before_enter_detected: ${{ steps.detect.outputs.monochromatic_before_enter_detected }}
       detection_failed: ${{ steps.detect.outputs.detection_failed }}
       detection_errors: ${{ steps.detect.outputs.detection_errors }}
     steps:
