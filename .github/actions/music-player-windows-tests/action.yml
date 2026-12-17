@@ -36,7 +36,6 @@ runs:
         echo "$(cygpath --windows "$dest")" >> "$GITHUB_PATH"
         echo "PLAYER_NEXTEST_READY=$NEXTEST_SHA256" >> "$GITHUB_ENV"
 
-    # Decide once whether this run may write caches: runs on main only, dispatches from main included.
     - name: Restore the cargo and target cache
       id: cargo-cache
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae

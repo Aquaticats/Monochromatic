@@ -202,13 +202,13 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        mkdir --parents "$CI_CACHE/cargo" "$RUNNER_TEMP/target"
+        mkdir --parents "$RUNNER_TEMP/cargo" "$RUNNER_TEMP/target"
         # The source is mounted read-only. The registry and the target directory are fresh for every run, so the
         # bytes that ship are built from the locked sources by this run alone.
         podman run --rm \
           --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
           --volume "$GITHUB_WORKSPACE/package/music-player:/src:ro" \
-          --volume "$CI_CACHE/cargo:/cargo" \
+          --volume "$RUNNER_TEMP/cargo:/cargo" \
           --volume "$RUNNER_TEMP/target:/target" \
           --volume "$GITHUB_WORKSPACE/$NOTICES:/notices/THIRD-PARTY-LICENSES.txt:ro" \
           --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
@@ -220,7 +220,7 @@ runs:
           cargo build --release --locked --features alsa-fallback
         ls -l "$RUNNER_TEMP/target/release/music-player"
         # Recorded so a later decision about caching has the size of what a cache would hold.
-        du --summarize --human-readable "$CI_CACHE/cargo" "$RUNNER_TEMP/target"
+        du --summarize --human-readable "$RUNNER_TEMP/cargo" "$RUNNER_TEMP/target"
 
     # The runtime image holds only the packages INSTALL.txt lists, so this fails if that list is short.
     - name: Smoke test the binary in the runtime image (--version)

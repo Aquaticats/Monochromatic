@@ -43,9 +43,7 @@ runs:
           exit 1
         fi
 
-    # Package download cache of the preinstalled MSYS2 (C:\msys64): the .pkg.tar.zst files pacman downloads. The key
-    # is the same one the workflow's test-windows GNU leg uses, so both jobs share one entry per month; it rotates
-    # monthly because MSYS2 publishes new package versions all the time and a cache entry is never updated.
+    # Restore the monthly MSYS2 package downloads once for the GNU checks and release.
     - name: Name the month for the MSYS2 cache key
       id: month
       if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' }}
@@ -174,6 +172,12 @@ runs:
       working-directory: package/music-player/desktop-app
       run: |
         set -euo pipefail
+        if [ "$TARGET" = 'x86_64-pc-windows-gnu' ]; then
+          # MSVC and the GNU checks have populated the default registry. This release starts from locked sources.
+          mkdir --parents "$RUNNER_TEMP/release-gnu-cargo"
+          CARGO_HOME=$(cygpath --windows "$RUNNER_TEMP/release-gnu-cargo")
+          export CARGO_HOME
+        fi
         if [ "$OS" = 'windows' ]; then
           cargo rustc --release --locked --target "$TARGET" --bin music-player -- --print link-args \
             > "${RUNNER_TEMP}/link-args.txt"
@@ -440,8 +444,7 @@ runs:
           package/music-player/desktop-app/target
         key: ${{ steps.cache.outputs.cache-primary-key }}
 
-    # The pacman downloads are tools of the build, not shipped bytes; the entry is small (about 70 MB) and shared with
-    # the test-windows GNU leg, which saves under the same key.
+    # Keep the GNU tool downloads separate from the release build.
     - name: Save the MSYS2 package cache
       if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' && inputs.save_cache == 'true' && steps.msys2-cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae

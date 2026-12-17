@@ -339,9 +339,9 @@ await describe({
         const compile = alpine.slice(alpine.indexOf('Build the release binary in the Alpine image',),);
         expect(compile,).toContain('$RUNNER_TEMP/cargo:/cargo',);
         expect(compile,).not.toContain('$CI_CACHE/cargo:/cargo',);
-        expect(native,).toContain('export CARGO_HOME=',);
+        expect(native,).toContain('export CARGO_HOME',);
         expect(native,).toContain('$RUNNER_TEMP/release-gnu-cargo',);
-        expect(native.indexOf('export CARGO_HOME=',),).toBeLessThan(native.indexOf('cargo rustc --release',),);
+        expect(native.indexOf('export CARGO_HOME',),).toBeLessThan(native.indexOf('cargo rustc --release',),);
       },
     },),
 
