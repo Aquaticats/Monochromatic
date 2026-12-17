@@ -8,12 +8,12 @@ use crate::fixtures::{
     SCALES,
     WIDTHS,
     at,
+    blank_and_tab_hang,
     exact_fit,
     place,
     prose,
     rows_of,
     tab_ends_a_row,
-    tab_starts_a_row,
 };
 use ide_app::document::{
     Document,
@@ -111,7 +111,7 @@ fn home_on_shaped_rows_at_every_width_and_scale() {
 fn end_on_shaped_rows_at_every_width_and_scale() {
     let builders: [(&str, fn(f32, f32) -> String); 4] = [
         ("prose", prose),
-        ("tab starts a row", tab_starts_a_row),
+        ("blank and tab hang", blank_and_tab_hang),
         ("tab ends a row", tab_ends_a_row),
         ("exact fit", exact_fit),
     ];

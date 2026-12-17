@@ -92,13 +92,12 @@ pub fn prose(
     return text.trim_end().to_string();
 }
 
-/// A line whose second row starts with a tab:
-/// a first row filled by an unbreakable token,
-/// a blank that hangs on it
-///  (an overflowing blank stays on the upper row,
-/// so a tab right after it starts the next row),
-/// then the tab.
-pub fn tab_starts_a_row(
+/// A line whose first row is filled by an unbreakable token,
+/// with a blank and a tab after it that both hang past the edge:
+///  the engine follows the CSS rule for blanks at a line end,
+/// so neither of them starts the next row,
+/// which begins with the word after them.
+pub fn blank_and_tab_hang(
     width: f32,
     scale: f32,
 ) -> String {
@@ -162,17 +161,16 @@ fn the_fixtures_wrap_as_described() {
                 rows.len()
             );
             assert_tiles(&rows, text.chars().count(), &label);
-            let tabbed = tab_starts_a_row(width, scale);
-            let tab_rows = rows_of(&tabbed, 0, width, scale);
-            let mut continuation_starts_with_tab = false;
-            for row in tab_rows.iter().skip(1) {
-                if tabbed.chars().nth(row.start) == Some('\t') {
-                    continuation_starts_with_tab = true;
-                }
-            }
+            let hanging = blank_and_tab_hang(width, scale);
+            let hanging_rows = rows_of(&hanging, 0, width, scale);
             assert!(
-                continuation_starts_with_tab,
-                "{label}: some continuation row starts with a tab, rows {tab_rows:?}"
+                hanging_rows.len() >= 2,
+                "{label}: the words after the hanging blanks take a row of their own, rows {hanging_rows:?}"
+            );
+            assert_eq!(
+                hanging.chars().nth(hanging_rows[0].end - 1),
+                Some('\t'),
+                "{label}: the blank and the tab hang on the first row, rows {hanging_rows:?}"
             );
             let ending = tab_ends_a_row(width, scale);
             let ending_rows = rows_of(&ending, 0, width, scale);
@@ -261,7 +259,7 @@ pub fn several_lines(
     return format!(
         "{}\nshort\n\n{}\n{}",
         prose(width, scale),
-        tab_starts_a_row(width, scale),
+        blank_and_tab_hang(width, scale),
         exact_fit(width, scale)
     );
 }
