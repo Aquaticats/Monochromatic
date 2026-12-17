@@ -10669,8 +10669,14 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   one line each,
   and counts none of them as passed
   (`notRunControlLinesOf` in `bin/native-rented-gate-summary.ts`);
-  on Beam the guest kernel has no btrfs support,
-  so the preparation makes its btrfs fixture root a plain directory and the btrfs controls are among those named.
+  a machine whose kernel has no btrfs support gets btrfs from modules the preparation builds for that running release
+  from kernel.org's source with that release's configuration,
+  checked against kernel.org's `sha256sums.asc`,
+  kept under `/opt/btrfs-modules/<release>` and loaded with `insmod`,
+  so `native:rented:test` really runs the btrfs controls there;
+  when Beam changes its kernel the next preparation builds the new release's folder,
+  and a release with no source or digest stops the preparation nonzero with a sentence naming the release and the source,
+  never leaving a plain directory that would turn the btrfs controls into failed tests.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
