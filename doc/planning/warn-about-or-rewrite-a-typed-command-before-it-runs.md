@@ -390,8 +390,21 @@ because the line shows what they stand for.
 `trash-put` comes from the package `trash-cli`.
 It takes the options of `rm` and works in `/tmp`,
 where `gio trash` refuses.
-`sudo rm` stays as typed,
-because its files would go to a trash folder of root that nobody looks at.
+`sudo rm` becomes `sudo trash-put` in the same cases,
+by the owner's "Cover sudo rm and warn with where the trash lands."
+The line runs at once and the warning names the place,
+because root has a trash of its own.
+`trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
+from `/home` to `/home/.Trash-0`
+and from `/tmp` to `/tmp/.Trash-0` (tried on 2026-12-17):
+it uses the trash in root's home only for files on the same file system,
+and otherwise a folder at the top of the file system the files are on.
+`sudo trash-list` showed all of them,
+and `sudo trash-restore` in the old folder brought them back.
+Other options of `sudo` before `rm`,
+such as `sudo -u name rm`,
+stay as typed,
+because the files would go to the trash of another account.
 
 The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
 
