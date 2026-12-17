@@ -76,6 +76,13 @@
 //! - `policy_forbidden_strings.rs`:
 //!   the optional forbidden-strings policy over the linked scanner,
 //!   with redacted findings.
+//! - `forced_push_region.rs`:
+//!   whether one push asks Git to force or delete a ref.
+//! - `policy_forced_push_messages.rs`:
+//!   the sentences of the forced-push refusal and its unchecked notice.
+//! - `policy_forced_push.rs`:
+//!   the optional forced-push policy:
+//!   a push that forces `main` is refused.
 //! - `policy_linked_worktree_the_places_it_judged.rs`:
 //!   the two places a dirty refusal names,
 //!   read from the identity the facts answered with.
@@ -233,6 +240,16 @@ pub mod policy_forbidden_strings_scanner;
 /// The optional forbidden-strings policy over the linked scanner,
 ///  with redacted findings.
 pub mod policy_forbidden_strings;
+
+/// Whether one push asks Git to force or delete a ref.
+pub(crate) mod forced_push_region;
+
+/// The sentences of the forced-push refusal and its unchecked notice.
+pub(crate) mod policy_forced_push_messages;
+
+/// The optional forced-push policy:
+///  a push that forces `main` is refused.
+pub(crate) mod policy_forced_push;
 
 /// The abort and skip forms,
 ///  decided by the work they would discard before any status is read.

@@ -85,6 +85,10 @@ use std::path::{
 pub struct GuardedForwarded {
     /// What the guard decides about the command Git will run.
     pub decision: LinkedWorktreeDecision,
+    /// The subcommand word Git will run,
+    /// after alias expansion when the wrapper resolved it;
+    /// empty when no command word was read.
+    pub effective_word: Vec<u8>,
     /// The arguments Git receives:
     ///  the caller's own,
     ///  or the alias expansion the wrapper forwards.
@@ -152,6 +156,7 @@ pub fn decide_guarded_forwarded(
     let Some((word, region)) = command_tokens(arguments) else {
         return GuardedForwarded {
             decision: LinkedWorktreeDecision::Pass,
+            effective_word: Vec::<u8>::new(),
             arguments: arguments.to_vec(),
             decided_region: Vec::<OsString>::new(),
             shell_directory: None,
@@ -162,6 +167,7 @@ pub fn decide_guarded_forwarded(
     if is_git_builtin(word.as_encoded_bytes()) {
         return GuardedForwarded {
             decision: decide_guarded_word(word.as_encoded_bytes(), region),
+            effective_word: word.as_encoded_bytes().to_vec(),
             arguments: arguments.to_vec(),
             decided_region: region.to_vec(),
             shell_directory: None,
@@ -177,6 +183,7 @@ pub fn decide_guarded_forwarded(
     let Some(command_git_runs) = the_command_git_runs(&resolved) else {
         return GuardedForwarded {
             decision: LinkedWorktreeDecision::Pass,
+            effective_word: Vec::<u8>::new(),
             arguments: arguments.to_vec(),
             decided_region: Vec::<OsString>::new(),
             shell_directory: None,
@@ -222,6 +229,7 @@ pub fn decide_guarded_forwarded(
         };
         return GuardedForwarded {
             decision: decide_guarded_word(command_git_runs.word(), command_git_runs.region()),
+            effective_word: command_git_runs.word().to_vec(),
             arguments: arguments.to_vec(),
             decided_region: command_git_runs.region().to_vec(),
             // The command the shell runs is read from the directory Git put the shell in, not from the caller's.
@@ -237,6 +245,7 @@ pub fn decide_guarded_forwarded(
     if resolved.route != Route::Alias || resolved.subcommand.is_none() {
         return GuardedForwarded {
             decision: LinkedWorktreeDecision::Pass,
+            effective_word: Vec::<u8>::new(),
             arguments: arguments.to_vec(),
             decided_region: Vec::<OsString>::new(),
             shell_directory: None,
@@ -246,6 +255,7 @@ pub fn decide_guarded_forwarded(
     let decided_region: Vec<OsString> = command_git_runs.region().to_vec();
     return GuardedForwarded {
         decision: decide_guarded_word(command_git_runs.word(), command_git_runs.region()),
+        effective_word: command_git_runs.word().to_vec(),
         arguments: command_git_runs.arguments,
         decided_region,
         shell_directory: None,

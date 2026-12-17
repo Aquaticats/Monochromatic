@@ -161,6 +161,8 @@ run the real Git unchanged.
   `git add sub/..`),
    and says how many paths it selected.
   A `git add` that names its paths starts no process for this.
+  `forced-push`, where listed, refuses a push that asks Git to force or delete `main` on a remote,
+   while a forced push to another branch, a tag deletion or a dry run passes.
 - Commits landed by a service.
   A `git commit` is prepared in a private index,
    the content policies check the exact bytes,
@@ -7661,6 +7663,7 @@ The keys `plugins` and `trust` are refused.
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
     "name-description": "error",
+    "forced-push": "error",
     "worktree-place": ["error", { "place": ".claude/worktrees" }],
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
@@ -7820,6 +7823,51 @@ and a configuration that does not name a policy behaves exactly as it did before
   Issue 6313;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
    "The shape of the worktree rule (issue 6313)".
+- `forced-push`:
+   default `error`,
+   no options.
+  Refuses at `pre-forward` a push that asks Git to force or delete `main` on a remote,
+   in the repository that lists the policy,
+   and `--no-enforce-forced-push` skips the check for one command.
+  The finding code is `forces-main`,
+   and its one sentence names `refs/heads/main`,
+   says nothing was pushed,
+   and names the ways forward: push without force, push another branch, pass the opt-out,
+   or run `/usr/bin/git` with the same arguments.
+  What counts as forcing: any option that enables force (`-f`,
+   `--force`,
+   their prefixes and clusters),
+   `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
+   a refspec with a leading `+`,
+   `--mirror` or a configured `remote.<name>.mirror=true`,
+   deletion of the branch (`--delete main`,
+   `:main`,
+   a configured deleting refspec, or `--prune` when it would delete `main`),
+   and a bare push whose configured `remote.<name>.push` carries a leading `+` or deletes a branch.
+  `--force-if-includes` alone is not a force spelling,
+   and `--no-force` after a force option cancels it.
+  A push already up to date still counts when the command asks to force `main`.
+  A push with no force or deletion spelling returns before any Git start,
+   and a bare push reads the configuration in process rather than starting Git;
+   a count of Git starts shows the same process count with the policy on as with it off.
+  The push's destination refs come from the manual-push dry-run probe
+   (`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send`),
+   so a bare push under every `push.default` value,
+   `remote.<name>.push`,
+   `branch.main.merge` and a branch whose upstream is `main` are judged by the refs Git itself resolves,
+   and a reprefixed or aliased push is judged by the command Git will run.
+  Where the wrapper cannot tell (the probe fails for a reason other than Git's own refusal,
+   the repository location or configuration cannot be read),
+   rule `BKU` lets the push run unchanged and prints one notice naming the reason;
+   when Git itself refuses the dry run, the wrapper adds nothing and the real push prints Git's refusal.
+  Only `refs/heads/main` is protected:
+   `maintenance`, `fix/main` and `refs/tags/main` pass,
+   a plain push of `main` passes,
+   a forced push of another branch while `main` is checked out passes,
+   and `--tags` passes with or without force.
+  The policy does not reach `/usr/bin/git` or the commit service's own push;
+   it is off unless a repository lists it (issue 7009,
+   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,

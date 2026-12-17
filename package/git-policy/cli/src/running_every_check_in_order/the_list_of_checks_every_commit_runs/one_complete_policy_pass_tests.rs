@@ -186,6 +186,7 @@ fn the_registry_splits_into_two_stages() {
             PolicyId::DependentVersionBump,
             PolicyId::CatalogSpecifiers,
             PolicyId::ForbiddenStrings,
+            PolicyId::ForcedPush,
         ]
     );
     // What: the two stages hold as many policies as the registry publishes.

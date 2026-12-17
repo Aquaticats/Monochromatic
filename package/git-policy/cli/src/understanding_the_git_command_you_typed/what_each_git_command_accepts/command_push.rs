@@ -200,6 +200,18 @@ pub struct PushRegion {
     /// The `pre-push` hooks are bypassed (`--no-verify`,
     /// in any accepted abbreviation).
     pub no_verify: bool,
+    /// `-f` or `--force` is on after every use was applied.
+    pub force: bool,
+    /// `--force-with-lease` is on after every use was applied.
+    pub force_with_lease: bool,
+    /// `--force-if-includes` is on after every use was applied.
+    pub force_if_includes: bool,
+    /// `--mirror` is on.
+    pub mirror: bool,
+    /// `--prune` is on.
+    pub prune: bool,
+    /// `-d` or `--delete` is on.
+    pub delete: bool,
     /// Wrapper-only flags in option position;
     ///  `flag` indexes the caller's list.
     pub wrapper: Vec<WrapperOccurrence>,
@@ -227,6 +239,12 @@ pub fn parse_push_region(
         atomic_stated: is_stated(&parsed, ATOMIC),
         dry_run: is_enabled(&parsed, DRY_RUN),
         no_verify: is_enabled(&parsed, NO_VERIFY),
+        force: is_enabled(&parsed, FORCE),
+        force_with_lease: is_enabled(&parsed, FORCE_WITH_LEASE),
+        force_if_includes: is_enabled(&parsed, FORCE_IF_INCLUDES),
+        mirror: is_enabled(&parsed, MIRROR),
+        prune: is_enabled(&parsed, PRUNE),
+        delete: is_enabled(&parsed, DELETE),
         wrapper: parsed.wrapper,
     });
 }

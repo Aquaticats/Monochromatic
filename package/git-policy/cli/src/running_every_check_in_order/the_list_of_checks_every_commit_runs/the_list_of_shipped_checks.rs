@@ -93,6 +93,9 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
 /// The name-description check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_name_description::check_name_description;
+/// The forced-push check,
+/// one policy of its own file.
+use crate::running_every_check_in_order::the_built_in_policies::policy_forced_push::check_forced_push;
 /// The worktree-place check and the place its settings name.
 use crate::running_every_check_in_order::the_built_in_policies::policy_worktree_place::check_worktree_place;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::WorktreePlaceOptions;
@@ -504,6 +507,17 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     &mut self.facts,
                     &self.scanner_settings,
                     &mut self.scanner,
+                );
+            }
+            PolicyId::ForcedPush => {
+                let forwarded: GuardedForwarded = guarded_forwarded(self);
+                return check_forced_push(
+                    &mut self.facts,
+                    forwarded.effective_word.as_slice(),
+                    forwarded.decided_region.as_slice(),
+                    self.environment.as_slice(),
+                    self.start_directory.path(),
+                    &mut self.notices,
                 );
             }
         }
