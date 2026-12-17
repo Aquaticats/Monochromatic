@@ -42,6 +42,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-chromapm.ts',
     './src/ci-push-checks-testing.ts',
     './src/testing-music-player-release.ts',
+    './src/pants-build.ts',
   ],
 },);
 
