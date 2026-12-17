@@ -9,6 +9,13 @@ Each has its own canonical section.
 
 ## Bug 1: `with { type: 'text' }` parsed but not used for module loading
 
+**Resolved in rolldown 1.3.0.**
+Rolldown 1.3.0 added experimental import-attribute support,
+including `type: 'text'` without a plugin,
+behind `experimental.importAttributes: true`.
+This repository enables it in `@monochromatic-dev/config-rolldown` and removed the
+`@monochromatic-dev/rolldown-plugin-import-attributes` workaround.
+
 Upstream issue:
 [rolldown/rolldown#2758](https://github.com/rolldown/rolldown/issues/2758) (open,
 assigned to `@shulaoda`,

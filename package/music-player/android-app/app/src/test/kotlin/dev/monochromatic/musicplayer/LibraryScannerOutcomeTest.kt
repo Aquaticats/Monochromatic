@@ -1,0 +1,109 @@
+// The scan outcome owns the ingest's worker thread: complete releases it on success, and close releases it when the
+// load fails or is cancelled after the hand-over.
+
+package dev.monochromatic.musicplayer
+
+import dev.monochromatic.musicplayer.core.FinalLibrary
+import dev.monochromatic.musicplayer.core.LibraryFeed
+import dev.monochromatic.musicplayer.core.LibraryIngest
+import dev.monochromatic.musicplayer.core.SearchService
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Guards the shutdown of a scan outcome's ingest worker thread. */
+class LibraryScannerOutcomeTest {
+    /** Reads one Kotlin source file of the app, wherever Gradle starts the test JVM. */
+    private fun source(relative: String): String {
+        /** The source path below the Android app module. */
+        val tail = "src/main/kotlin/dev/monochromatic/musicplayer/" + relative
+        /** Candidate roots, from the app module down to the repository root. */
+        val roots = listOf("", "app/", "package/music-player/android-app/", "package/music-player/android-app/app/")
+        /** The first directory that holds the source file. */
+        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (dir != null) {
+            for (root in roots) {
+                /** The source file under this candidate root. */
+                val file = File(dir, root + tail)
+                if (file.isFile) {
+                    return file.readText()
+                }
+            }
+            dir = dir.parentFile
+        }
+        error("the source file $tail was not found above ${System.getProperty("user.dir")}")
+    }
+
+    /** One finished ingest with the worker it owns. */
+    private class Fixture {
+        /** Search service the feed fills. */
+        val service = SearchService(deliver = {})
+
+        /** Single worker thread of the ingest. */
+        val executor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
+
+        /** Ingest under test. */
+        val ingest: LibraryIngest = LibraryIngest(
+            feed = LibraryFeed(service, service.replaceLibrary(emptyList(), null)),
+            install = { true },
+            executor = executor,
+        )
+
+        /** Complete library the scan built. */
+        val final: FinalLibrary = ingest.finish()
+
+        /** Stops the Search service when the test ends. */
+        fun close() {
+            service.close()
+            executor.shutdownNow()
+        }
+    }
+
+    /** Closing an outcome whose complete never ran cancels the ingest executor. */
+    @Test
+    fun closingAnUncompletedOutcomeStopsTheIngestExecutor() {
+        val fixture = Fixture()
+        try {
+            /** Outcome handed to a load that then failed before installing the library. */
+            val outcome = ScanOutcome(fixture.ingest, fixture.final, emptyList())
+            outcome.close()
+            assertTrue("closing the outcome stops its ingest", fixture.executor.isShutdown)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    /** Completing the outcome shuts its executor down, and a later close is harmless. */
+    @Test
+    fun completingAnOutcomeStopsTheIngestExecutorAndCloseAfterIsHarmless() {
+        val fixture = Fixture()
+        try {
+            /** Outcome whose library gets installed. */
+            val outcome = ScanOutcome(fixture.ingest, fixture.final, emptyList())
+            outcome.complete()
+            outcome.close()
+            assertTrue("completing the outcome stops its ingest", fixture.executor.isShutdown)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    /** Both load paths in PlaybackService release the outcome in a finally block. */
+    @Test
+    fun playbackServiceReleasesTheOutcomeInFinally() {
+        /** PlaybackService source text. */
+        val service: String = source("PlaybackService.kt")
+        /** Number of finally blocks that close the scan outcome. */
+        val releases: Int = Regex("""finally \{\s*outcome\.close\(\)""").findAll(service).count()
+        assertEquals("each load path releases its scan outcome", 2, releases)
+        assertFalse(
+            "no caller reaches into the ingest to complete it directly",
+            service.contains("outcome.ingest.complete"),
+        )
+        assertEquals("each load path calls complete on the outcome", 2, Regex("""outcome\.complete\(\)""").findAll(service).count())
+    }
+}

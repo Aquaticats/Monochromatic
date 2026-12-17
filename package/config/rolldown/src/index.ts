@@ -52,6 +52,9 @@ const _default_1: RolldownOptions = defineConfig({
   external: await packageExternals({ alwaysBundle: NEUTRAL_ALWAYS_BUNDLE, },),
   transform: { target: [...target,], },
   plugins: [dts({ generator: 'oxc', },),],
+  experimental: {
+    importAttributes: true,
+  },
   output: {
     dir: 'dist/final/neutral',
     format: 'es',

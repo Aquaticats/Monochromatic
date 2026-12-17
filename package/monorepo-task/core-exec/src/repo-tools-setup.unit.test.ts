@@ -653,7 +653,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser, uv.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -999,6 +999,64 @@ await describe({
     },),
 
     //endregion Caddy, whose archive holds its program at the root
+
+    //region uv, whose archive holds its program inside a folder
+
+    it({
+      name: 'installs uv from the archive row of the lock, whose program sits one folder down',
+      fn: async function installsUv() {
+        await using fixture = await createStepFixture();
+        /**
+         The release archive the lock row names, with the program inside one top folder as uv publishes it.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'uv-x64.tar.gz',
+          top: 'uv-x86_64-unknown-linux-gnu',
+          members: { uv: releaseProgramSource(), },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              uv: {
+                version: '0.13.16',
+                bins: ['uv', 'uvx',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/uv-x64.tar.gz', sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/uv-x64.tar.gz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'uv', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('/uv.tar.gz: OK\n',);
+        expect(run.stdout,).toContain('uv 1.2.3-fake\n',);
+        expect(run.stderr,).toBe('',);
+        expect(
+          await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
+        ).toEqual(['uv',],);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'names the lock row and the fix when the lock has no archive row of this platform for uv',
+      fn: async function uvRowMissing() {
+        await using fixture = await createStepFixture();
+        await writeLock({ fixture, lock: { tools: { uv: { version: '0.13.16', bins: ['uv', 'uvx',], artifacts: {}, }, }, }, },);
+        const run = await runSetup({ fixture, tools: 'uv', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: chromapm.lock.json has no uv archive row for linux-x64; run 'chromapm update'\n`,
+        );
+      },
+    },),
+
+    //endregion uv, whose archive holds its program inside a folder
 
     //region The npm route
 

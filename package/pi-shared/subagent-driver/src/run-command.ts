@@ -198,10 +198,10 @@ function killedByItsOwnBoundIn({ caught, }: { readonly caught: object },): boole
 
  @example
  ```ts
- const failed = failureOf(new Error('x'),);
+ const failed = outputOfACommandThatThrew(new Error('x'),);
  ```
  */
-export function failureOf(caught: unknown,): CommandOutput {
+export function outputOfACommandThatThrew(caught: unknown,): CommandOutput {
   if (((typeof caught) !== 'object') || (caught === null)) {
     return {
       status: -1,
@@ -310,7 +310,7 @@ export async function runCommandWithChildProcess({
   catch (caught) {
     // A command that exits non-zero, or that ran past its own bound and was killed, rejects here, and its own output is what
     // the caller reads.
-    return failureOf(caught,);
+    return outputOfACommandThatThrew(caught,);
   }
 }
 

@@ -16,6 +16,7 @@
 /// Imports `toml_edit::{DocumentMut, Item, Key, Table, TableLike, Value}`.
 use toml_edit::{
     DocumentMut,
+    InlineTable,
     Item,
     Key,
     Table,
@@ -130,7 +131,7 @@ fn ensure_catalog_table(
 
 /// Keys of a table in source order,
 /// copied so the table can be changed while they are walked.
-pub fn table_key_names(table: &Table) -> Vec<String> {
+pub fn table_key_names(table: &dyn TableLike) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for (name, _) in table.iter() {
         names.push(name.to_string());
@@ -178,6 +179,44 @@ fn insert_sorted(
 }
 
 /// What:
+/// `fn insert_sorted_inline(table: &mut InlineTable, name: &str, value: Value)` inserts a new entry by name
+/// in an inline catalog table.
+/// Why:
+/// A catalog written as `catalog = { ... }` keeps the same name order as a `[catalog]` table;
+/// the inline table's members are ordered by `toml_edit` only in the order they are inserted,
+/// so a plain insert would append the new entry after every existing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const existing = inlineEntries(table).filter((pair) => pair.name <= name); // keep the entries that sort before it
+/// rebuildInlineTable([...existing, { name, value }, ...after]); // in name order
+/// ```
+fn insert_sorted_inline(
+    table: &mut InlineTable,
+    name: &str,
+    value: Value,
+) {
+    let names: Vec<String> = table_key_names(table);
+    let mut entries: Vec<(Key, Value)> = Vec::new();
+    for existing in &names {
+        if let Some(pair) = table.remove_entry(existing) {
+            entries.push(pair);
+        }
+    }
+    let mut index: usize = entries.len();
+    for (position, (key, _)) in entries.iter().enumerate() {
+        if key.get() > name {
+            index = position;
+            break;
+        }
+    }
+    entries.insert(index, (Key::new(name), value));
+    for (key, item) in entries {
+        table.insert_formatted(&key, item);
+    }
+}
+
+/// What:
 /// `pub fn edit_catalog(...)` applies adoption (new entries,
 /// raised floors) and pruning to the catalog document,
 /// and returns the names it touched for the change report.
@@ -199,6 +238,12 @@ pub fn edit_catalog(
         if let Some(Item::Table(table)) = document.as_table_mut().get_mut("catalog") {
             for (name, entry) in sorted_additions(&plan.additions) {
                 insert_sorted(table, name, parse_value(&render_entry_value(entry)));
+            }
+        } else if let Some(Item::Value(Value::InlineTable(table))) =
+            document.as_table_mut().get_mut("catalog")
+        {
+            for (name, entry) in sorted_additions(&plan.additions) {
+                insert_sorted_inline(table, name, parse_value(&render_entry_value(entry)));
             }
         } else if let Some(table) = document
             .as_table_mut()

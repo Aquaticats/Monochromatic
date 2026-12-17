@@ -10,13 +10,13 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { defineChineseLocale, } from './locale/zh/index.ts';
+import { defineChineseLocale, } from '@monochromatic-dev/i18n-compose-core';
 import {
   zhLabels,
   zhNouns,
   zhSubjects,
   zhVerbs,
-} from './test-vocab/index.ts';
+} from './test-vocab/fixture.index.ts';
 
 /** Chinese spec used by every test in this file. */
 const zh = defineChineseLocale({ labels: zhLabels, subjects: zhSubjects, nouns: zhNouns,

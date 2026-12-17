@@ -131,6 +131,9 @@ fn is_ascii_digit_byte(byte: u8) -> bool {
 /// when it starts with one of the prefixes and the rest is dot-separated decimal digits.
 /// Why:
 ///  `IntelliJIdea2026.2-backup` and `IntelliJIdeaCE` are not versioned products.
+///  When several prefixes match the name,
+///  the longest one that leaves a valid version wins,
+/// so a shorter prefix that is the start of a longer one (`PyCharm` beside `PyCharmCE`) never hides the product.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,23 +143,32 @@ pub fn version_parts(
     name: &str,
     prefixes: &[String],
 ) -> Option<Vec<u64>> {
-    let mut matched: Option<&String> = None;
+    let mut best: Option<Vec<u64>> = None;
+    let mut best_length: usize = 0;
     for candidate in prefixes {
-        if name.starts_with(candidate.as_str()) {
-            matched = Some(candidate);
-            break;
+        if !name.starts_with(candidate.as_str()) || candidate.len() < best_length {
+            continue;
+        }
+        let suffix = &name[candidate.len()..];
+        let mut parts: Vec<u64> = Vec::new();
+        let mut valid = true;
+        for segment in suffix.split('.') {
+            if segment.is_empty() || !segment.bytes().all(is_ascii_digit_byte) {
+                valid = false;
+                break;
+            }
+            let Some(part) = segment.parse::<u64>().ok() else {
+                valid = false;
+                break;
+            };
+            parts.push(part);
+        }
+        if valid {
+            best = Some(parts);
+            best_length = candidate.len();
         }
     }
-    let prefix = matched?;
-    let suffix = &name[prefix.len()..];
-    let mut parts: Vec<u64> = Vec::new();
-    for segment in suffix.split('.') {
-        if segment.is_empty() || !segment.bytes().all(is_ascii_digit_byte) {
-            return None;
-        }
-        parts.push(segment.parse::<u64>().ok()?);
-    }
-    return Some(parts);
+    return best;
 }
 
 /// What:

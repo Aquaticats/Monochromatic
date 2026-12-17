@@ -46,8 +46,6 @@ export component FolderPickerPane inherits Rectangle {
     // Invoked with the folder name and the kind of pointer event (`down`, `up`, `move` or `cancel`) that the name's
     // target received, so the app's log can say a press reached the picker and which name it landed on.
     callback name-pointer-event(string, string);
-    // Invoked with the cell key when a rail cell is tapped, after the names scroll to that cell.
-    callback select-cell(string);
     // Name of the folder the keyboard ring is on; empty for none. The Rust side moves it with the list keys.
     in property <string> ring-folder: "";
     // Changes each time the ring moves, so the names scroll the ringed folder into view.
@@ -195,7 +193,6 @@ export component FolderPickerPane inherits Rectangle {
                     clicked => {
                         root.tapped-cell = cell.key;
                         root.request-scroll(cell.key);
-                        root.select-cell(cell.key);
                     }
                 }
             }

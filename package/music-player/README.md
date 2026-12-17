@@ -624,6 +624,11 @@ so it shows a folder name whole when it fits and shortens a longer one with an e
 Where it shares a line with the transport buttons it hugs its content.
 Every segment keeps room for the check mark,
 so a label keeps its width whichever mode is selected.
+The selected button centers its check and label together.
+The others center their labels alone.
+When the mode changes,
+the two affected labels slide as their checks fade.
+Button edges and the cut in a long name stay put.
 
 The deck shows a play control while the track is paused,
 and the playing row stays selected.
@@ -984,6 +989,20 @@ lint,
 install,
 and run commands.
 Run these commands from the repository root.
+
+### Application icons
+
+The [play triangle](desktop-app/asset/icon.svg) has equal sides.
+Its center of mass sits at the center of the square,
+so the tip has a narrower margin than the vertical side.
+The white outline has a transparent center and surround.
+Android adaptive icons use a black background under the same outline,
+and themed launchers can tint the monochrome layer.
+
+Run `mise run //package/music-player/desktop-app:gen:icons` after changing the vector.
+Commit the regenerated macOS and Windows icons and the legacy Android launcher PNGs.
+Keep the matching path in [the Android vector](android-app/app/src/main/res/drawable/ic_stat_analysis.xml)
+in sync for notifications and the adaptive foreground.
 
 ### The desktop application
 

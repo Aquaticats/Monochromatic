@@ -11,12 +11,14 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { createI18n, } from './create-i18n.ts';
-import type { LocaleSpec, } from './locale-spec.ts';
-import { defineCatalanLocale, } from './locale/ca/index.ts';
-import { defineCustomLocale, } from './locale/custom.ts';
-import { defineEnglishLocale, } from './locale/en/index.ts';
-import { defineChineseLocale, } from './locale/zh/index.ts';
+import {
+  createI18n,
+  defineCatalanLocale,
+  defineChineseLocale,
+  defineCustomLocale,
+  defineEnglishLocale,
+  type LocaleSpec,
+} from '../dist/final/neutral/index.mjs';
 import {
   caLabels,
   caNouns,
@@ -34,7 +36,7 @@ import {
   zhNouns,
   zhSubjects,
   zhVerbs,
-} from './test-vocab/index.ts';
+} from './test-vocab/fixture.index.ts';
 
 /** Locale list used across the test cases below. */
 const locales = ['ca', 'en', 'zh',] as const;

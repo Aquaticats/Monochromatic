@@ -55,7 +55,10 @@ use crate::ui_screen::{
 };
 use crate::ui_screen_view::Route;
 use crate::ui_settings::open_settings;
-use crate::ui_test_support::fresh_window_at;
+use crate::ui_test_support::{
+    fresh_window_at,
+    logged_by,
+};
 
 /// Height of the window in every test,
 /// tall enough for the whole Settings list.
@@ -921,4 +924,39 @@ fn the_secondary_pair_follows_the_primary_pair_in_both_schemes() {
             "scheme {scheme}"
         );
     }
+}
+
+#[test]
+fn an_open_of_a_settings_row_that_does_not_exist_warns_with_the_index() {
+    let app = open_settings_at(443.0);
+    let log: String = logged_by(|| return app.invoke_settings_open_template(99));
+    assert!(
+        log.contains("ignored an open of a Settings row that does not exist"),
+        "the dropped open is logged: {log}"
+    );
+    assert!(
+        log.contains("index=99"),
+        "the warning names the index: {log}"
+    );
+    assert_eq!(
+        app.get_route(),
+        Route::Settings.to_int(),
+        "the invalid row opens nothing"
+    );
+}
+
+#[test]
+fn an_insertion_of_a_template_field_row_that_does_not_exist_warns_with_the_index() {
+    let app = open_settings_at(443.0);
+    app.invoke_settings_open_template(0);
+    settle();
+    let log: String = logged_by(|| return app.invoke_editor_insert_field(99));
+    assert!(
+        log.contains("ignored an insertion of a template field row that does not exist"),
+        "the dropped insertion is logged: {log}"
+    );
+    assert!(
+        log.contains("index=99"),
+        "the warning names the index: {log}"
+    );
 }

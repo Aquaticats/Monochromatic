@@ -328,8 +328,8 @@ console.log(JSON.stringify(
   {
     total: findings.length,
     counts,
-    activeIssuesToFIle: inScopeUnnecessary.length,
-    pausedIssuesToFIle: pausedUnnecessary.length,
+    activeIssuesToFile: inScopeUnnecessary.length,
+    pausedIssuesToFile: pausedUnnecessary.length,
     activeFiles: new Set(inScopeUnnecessary.map((finding) => finding.repoPath)).size,
   },
   null,

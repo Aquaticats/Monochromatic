@@ -237,6 +237,10 @@ pub(super) fn open_template(
     index: i32,
 ) {
     let Some(kind) = usize::try_from(index).ok().and_then(kind_of_index) else {
+        tracing::warn!(
+            index,
+            "ignored an open of a Settings row that does not exist"
+        );
         return;
     };
     if let Some(editor) = current_editor() {

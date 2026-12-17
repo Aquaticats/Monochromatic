@@ -19,7 +19,7 @@ import type {
   Sentence,
   WhQuestion,
   YesNoQuestion,
-} from './ast.ts';
+} from '../dist/final/neutral/index.mjs';
 
 /** Test subject union. */
 type S = 'I' | 'you';

@@ -149,15 +149,18 @@ android {
     }
 
     // One release APK per ABI: arm64-v8a for devices and x86_64 for emulators, each carrying only its own native
-    // library (about half the size of one APK that holds both). Splits apply to release builds only, because the
-    // instrumented-test flow installs app/build/outputs/apk/debug/app-debug.apk by that exact name (mise.toml).
-    // No universal APK is built, so every release asset says which ABI it is for.
+    // library (about half the size of one APK that holds both). Splits are enabled for the whole project here because
+    // AGP's split option is project-wide; `onVariants` below gives each variant its own outputs: every release variant
+    // keeps its two ABI-filtered APKs and disables the universal one, while the debug variant keeps only the universal
+    // APK renamed to app-debug.apk, because the instrumented-test flow installs app/build/outputs/apk/debug/app-debug.apk
+    // by that exact name (mise.toml). No universal APK is built for a release, whatever task assembles it, so every
+    // release asset says which ABI it is for.
     splits {
         abi {
-            isEnable = gradle.startParameter.taskNames.any { taskName -> taskName.contains("Release", ignoreCase = true) }
+            isEnable = true
             reset()
             include("arm64-v8a", "x86_64")
-            isUniversalApk = false
+            isUniversalApk = true
         }
     }
 
@@ -418,6 +421,14 @@ val thirdPartyLicensesAsset = tasks.register<ThirdPartyLicensesAssetTask>("third
 // MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true (the release workflow) fails on a missing file.
 androidComponents {
     onVariants { variant ->
+        val release = variant.buildType == "release"
+        for (output in variant.outputs) {
+            val universal = output.filters.isEmpty()
+            output.enabled.set(if (release) !universal else universal)
+            if (!release && universal) {
+                output.outputFileName.set("app-debug.apk")
+            }
+        }
         variant.sources.assets?.addGeneratedSourceDirectory(thirdPartyLicensesAsset, ThirdPartyLicensesAssetTask::outputDirectory)
     }
 }

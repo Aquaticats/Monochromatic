@@ -58,6 +58,14 @@ records `uses_algebra` so the differential target skips set algebra `regex` cann
 The same file's `RulesetAndBuffer` generates a small compiled ruleset plus a matching
 multi-line buffer and `starts` array for `fuzz_line_matches`.
 
+## Decoding a crash artifact
+
+`decode_artifact <artifact-path> <pattern-and-content|ruleset-and-buffer>`
+decodes a libFuzzer artifact back into the structured input of the generator named:
+`pattern-and-content` for `fuzz_roundtrip` and `fuzz_differential`,
+`ruleset-and-buffer` for `fuzz_line_matches` and `fuzz_is_match_matches`.
+The generator argument is required because the same bytes decode differently through each generator.
+
 ## Commands
 
 [`mise.toml`](mise.toml) defines this package's tasks.

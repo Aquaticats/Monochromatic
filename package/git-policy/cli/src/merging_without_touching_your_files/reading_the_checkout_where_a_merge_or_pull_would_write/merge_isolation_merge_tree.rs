@@ -163,8 +163,22 @@ pub async fn merge_tree_awaiting(
         //  resolve; the second pass then runs on the stopped merge in the worktree. A checkout that holds the person's own work
         //  in the paths this merge changes cannot be handed to native Git, whose merge refuses such a path outright, so the pass
         //  runs here and a conflict no resolution settles is refused with the paths named and nothing changed.
-        Some(1) if !staged_work && !carrying => return Err(Bail::Forward(None)),
         Some(1) => {
+            let built = crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict::resolve_built_file_conflicts(
+                session,
+                root,
+                environment,
+                repository,
+                tree.as_str(),
+                conflicts.as_slice(),
+            )
+            .await;
+            if let crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict::BuiltFilesOutcome::Resolved { tree: rebuilt_tree } = built {
+                return Ok((rebuilt_tree, Vec::new()));
+            }
+            if !staged_work && !carrying {
+                return Err(Bail::Forward(None));
+            }
             // The second pass runs from the top of the worktree with the person's configuration options only.
             let top_context: GitContext = GitContext {
                 global_prefix: config_options(&session.context.global_prefix),

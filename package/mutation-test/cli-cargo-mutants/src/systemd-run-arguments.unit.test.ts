@@ -97,7 +97,11 @@ await describe({
           },
         }),
         // The three forms `systemd-run` reads as a grammar of its own, each a whole argument of the command a unit runs.
-        ...['${NAME}', '$NAME', '$$',].map(function mapForm(form,) {
+        ...[
+          ['$', '{NAME}',].join('',),
+          '$NAME',
+          '$$',
+        ].map(function mapForm(form,) {
           return it({
             name: `hands the whole argument ${form} to the unit unchanged, with the expansion switched off in front of it`,
             fn: async () => {

@@ -634,7 +634,6 @@ export function pMapIterable<Element, NewElement>(
               void closeIterator(iterator,);
           },
         };
-        void sourceShutdown;
 
         /* oxlint-disable no-await-in-loop -- the consumer collects pulls one at a time, in yield order */
         while (state.headIndex < promises.length) {

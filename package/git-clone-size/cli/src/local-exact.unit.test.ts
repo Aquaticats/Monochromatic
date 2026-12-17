@@ -29,8 +29,8 @@ import {
 import {
   countObjectsSizePack,
   localExact,
-} from './local-exact.ts';
-import { isMeasured, } from './measure.ts';
+  isMeasured,
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Sums the byte size of every `*.pack` file under a repo's pack directory,

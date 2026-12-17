@@ -38,8 +38,8 @@ word-boundary matched):
 - "why would you"
 - "that's wrong" / "this is wrong"
 - "you got that/this/it wrong"
-- "you're not feeling well" / "you're not paying attention" (any feeling/paying with well/attention combination)
-- "are you paying attention" / "aren't you paying attention" (with or without "not")
+- "you're not paying attention" (with or without the apostrophe)
+- "are you paying attention" / "aren't you paying attention" / "are you not paying attention" (with or without the apostrophe)
 - "please be more careful"
 
 ## Why this hook exists

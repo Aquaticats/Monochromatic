@@ -143,8 +143,7 @@ await describe({
         /**
          Wrapped function counting invocations.
          */
-        async function fixture(key: object,): Promise<number> {
-          void key;
+        async function fixture(_key: object,): Promise<number> {
           return state.index++;
         }
         const memoized = pMemoize({
@@ -196,8 +195,7 @@ await describe({
         /**
          Wrapped function counting invocations.
          */
-        async function fixture(key: object,): Promise<number> {
-          void key;
+        async function fixture(_key: object,): Promise<number> {
           return state.index++;
         }
         const memoized = pMemoize({

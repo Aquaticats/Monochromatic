@@ -507,6 +507,11 @@ mod merge_isolation;
 
 #[path = "binary_merge_at_once_endings_tests.rs"]
 mod merge_at_once_endings;
+
+/// Built files in conflict are rebuilt by the configured task and taken into the merge,
+/// while a failed task or one writing other files is a real conflict.
+#[path = "binary_built_files_in_conflict_tests.rs"]
+mod built_files_in_conflict;
 /// Two merges at once in one checkout whose checkout writes overlap:
 /// the index equals the branch and both merges land.
 #[path = "binary_merge_at_once_index_tests.rs"]

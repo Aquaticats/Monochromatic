@@ -689,7 +689,21 @@ export async function decideRun({
       .join('\n',)}\n`,
     'utf8',
   );
-  return `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`;
+  /**
+   What each check's line says about whether it starts: a check reported failed starts nothing, one the plan selected
+   runs, and every other check stays skipped.
+   */
+  const checkLines = decisions.map(function lineOf(decision: { readonly id: string; readonly run: boolean; readonly fail: boolean; readonly reason: string },): string {
+    /**
+     What this check is about to do, in words a reader of the run's log acts on.
+     */
+    const action = decision.fail ? 'fails without starting' : decision.run ? 'starts' : 'does not start';
+    return `check ${decision.id}: ${action}: ${decision.reason}`;
+  },);
+  return [
+    `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`,
+    ...checkLines,
+  ].join('\n',);
 }
 
 //endregion The plan

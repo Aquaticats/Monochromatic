@@ -205,6 +205,10 @@ runCargo(['check'])
 {{vars.forwarded_arguments_marker}}
 """
 
+[tasks."lint:types"]
+description = "Check the typed task definitions used by the release runner"
+run = "tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts"
+
 [tasks."lint:clippy"]
 description = "Run clippy with warnings denied (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
@@ -534,6 +538,9 @@ let bin
 if (process.platform !== 'linux') {
   bin = process.platform === 'win32' ? './target/release/music-player.exe' : './target/release/music-player'
 } else if (home !== '') {
+  const iconsDir = join(home, '.local/share/icons/hicolor/scalable/apps')
+  mkdirSync(iconsDir, { recursive: true })
+  copyFileSync('asset/icon.svg', join(iconsDir, 'music-player.svg'))
   const appsDir = join(home, '.local/share/applications')
   mkdirSync(appsDir, { recursive: true })
   copyFileSync('share/applications/monochromatic.music-player.desktop', join(appsDir, 'monochromatic.music-player.desktop'))
@@ -632,12 +639,12 @@ execFileSync('ffmpeg', ['-y', '-i', 'fixture/tone.opus', '-c', 'copy', '-output_
 """
 
 [tasks."gen:icons"]
-description = "Regenerate the macOS .icns + Windows .ico from asset/icon.svg (run once, commit results)"
+description = "Regenerate macOS, Windows and legacy Android launcher icons from asset/icon.svg"
 # The host (immutable Fedora) carries none of the icon tools, so generation runs
 # in the Containerfile.icons image (built first; layer-cached after the first
 # run). rsvg-convert renders the SVG to PNG at each size; png2icns packs the macOS
 # set, icotool packs the Windows set. The PNGs are throwaway (under dist/,
-# gitignored); the committed outputs are asset/music-player.{icns,ico}.
+# gitignored). Commit the two icon containers and Android's density-specific launcher PNGs.
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
@@ -663,7 +670,17 @@ for (const size of [16, 32, 48, 64, 128, 256, 512, 1024]) {
 }
 inContainer(['png2icns', 'asset/music-player.icns', 'dist/icons/icon-16.png', 'dist/icons/icon-32.png', 'dist/icons/icon-48.png', 'dist/icons/icon-128.png', 'dist/icons/icon-256.png', 'dist/icons/icon-512.png', 'dist/icons/icon-1024.png'])
 inContainer(['icotool', '-c', '-o', 'asset/music-player.ico', 'dist/icons/icon-16.png', 'dist/icons/icon-32.png', 'dist/icons/icon-48.png', 'dist/icons/icon-64.png', 'dist/icons/icon-128.png', 'dist/icons/icon-256.png'])
-console.log('regenerated asset/music-player.icns and asset/music-player.ico; commit them')
+// Android's legacy launcher densities use the same alpha silhouette as the desktop, at 48dp.
+const { copyFileSync } = await import('node:fs')
+for (const [density, scale] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]]) {
+  const size = String(48 * scale)
+  const directory = '../android-app/app/src/main/res/mipmap-' + density
+  const png = 'dist/icons/launcher-' + density + '.png'
+  inContainer(['rsvg-convert', '--width', size, '--height', size, 'asset/icon.svg', '--output', png])
+  mkdirSync(directory, { recursive: true })
+  copyFileSync(png, directory + '/ic_launcher.png')
+}
+console.log('regenerated desktop icons and legacy Android launcher icons; commit them')
 {{vars.forwarded_arguments_marker}}
 """
 
