@@ -1,0 +1,190 @@
+# Probe workflow for the Pants push-checks question.
+# Only a push that changes this file on this branch starts it; it has no secrets and read-only contents permission.
+name: pants-ci-probe
+
+on:
+  push:
+    branches:
+      - docs/the-push-checks-start-through-pants-without-mise
+    paths:
+      - .github/workflows/pants-ci-probe.yml
+
+permissions:
+  contents: read
+
+jobs:
+  linux-cold-and-save:
+    name: linux cold start and cache save
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+      - name: Put the package binaries on PATH for Pants system binaries
+        run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Run the task through task-run for the same-job baseline
+        run: task-run //package/pi-shared/model-pool:build
+      - name: Create the launcher folder
+        run: mkdir -p "$RUNNER_TEMP/pants-bin"
+      - name: Download the pinned Pants launcher
+        run: curl --fail --silent --show-error --location https://github.com/pantsbuild/scie-pants/releases/download/v0.13.4/scie-pants-linux-x86_64 --output "$RUNNER_TEMP/pants-bin/pants"
+      - name: Verify and make the launcher executable
+        run: node -e 'const {createHash}=require("node:crypto");const {readFileSync,chmodSync}=require("node:fs");const path=process.argv[1];const actual=createHash("sha256").update(readFileSync(path)).digest("hex");if(actual!==process.argv[2]){console.error("hash mismatch",actual);process.exit(1)}chmodSync(path,0o755)' "$RUNNER_TEMP/pants-bin/pants" "2acdb810465f5c1764c116688bdd8425ccdaf98e92fb1f54f2455729407728f0"
+      - name: Put the launcher on PATH
+        run: echo "$RUNNER_TEMP/pants-bin" >> "$GITHUB_PATH"
+      - name: Bootstrap Pants cold
+        run: pants --version
+      - name: Run the task through Pants cold
+        run: pants //package/pi-shared/model-pool:build
+      - name: Measure the Pants directories
+        shell: node {0}
+        run: |
+          const { readdirSync, statSync, existsSync } = await import('node:fs');
+          const { homedir } = await import('node:os');
+          const { join } = await import('node:path');
+          const walk = (path) => {
+            if (!existsSync(path)) return { bytes: 0, files: 0 };
+            const stats = statSync(path);
+            if (stats.isFile()) return { bytes: stats.size, files: 1 };
+            let bytes = 0;
+            let files = 0;
+            for (const name of readdirSync(path)) {
+              const child = walk(join(path, name));
+              bytes += child.bytes;
+              files += child.files;
+            }
+            return { bytes, files };
+          };
+          const root = homedir();
+          for (const relative of ['.cache/nce', '.cache/pants', '.cache/pants/lmdb_store', '.cache/pants/named_caches']) {
+            const size = walk(join(root, relative));
+            console.log(`PANTS_CACHE ${relative} bytes=${size.bytes} files=${size.files}`);
+          }
+          const workspaceState = walk(join(process.cwd(), '.pants.d'));
+          console.log(`PANTS_CACHE workspace/.pants.d bytes=${workspaceState.bytes} files=${workspaceState.files}`);
+      - name: Save the Pants bootstrap cache
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ~/.cache/nce
+          key: pants-probe-nce-v1
+      - name: Save the Pants local cache
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ~/.cache/pants
+          key: pants-probe-pants-v1
+
+  linux-warm:
+    name: linux warm bootstrap and local cache
+    needs: linux-cold-and-save
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+      - name: Put the package binaries on PATH for Pants system binaries
+        run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Restore the Pants bootstrap cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ~/.cache/nce
+          key: pants-probe-nce-v1
+      - name: Create the launcher folder
+        run: mkdir -p "$RUNNER_TEMP/pants-bin"
+      - name: Download the pinned Pants launcher
+        run: curl --fail --silent --show-error --location https://github.com/pantsbuild/scie-pants/releases/download/v0.13.4/scie-pants-linux-x86_64 --output "$RUNNER_TEMP/pants-bin/pants"
+      - name: Verify and make the launcher executable
+        run: node -e 'const {createHash}=require("node:crypto");const {readFileSync,chmodSync}=require("node:fs");const path=process.argv[1];const actual=createHash("sha256").update(readFileSync(path)).digest("hex");if(actual!==process.argv[2]){console.error("hash mismatch",actual);process.exit(1)}chmodSync(path,0o755)' "$RUNNER_TEMP/pants-bin/pants" "2acdb810465f5c1764c116688bdd8425ccdaf98e92fb1f54f2455729407728f0"
+      - name: Put the launcher on PATH
+        run: echo "$RUNNER_TEMP/pants-bin" >> "$GITHUB_PATH"
+      - name: Bootstrap Pants with warm bootstrap cache
+        run: pants --version
+      - name: Restore the Pants local cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ~/.cache/pants
+          key: pants-probe-pants-v1
+      - name: Run the task through Pants with warm cache
+        run: pants //package/pi-shared/model-pool:build
+      - name: Run the task through Pants again in the same job
+        run: pants //package/pi-shared/model-pool:build
+      - name: Measure the Pants directories
+        shell: node {0}
+        run: |
+          const { readdirSync, statSync, existsSync } = await import('node:fs');
+          const { homedir } = await import('node:os');
+          const { join } = await import('node:path');
+          const walk = (path) => {
+            if (!existsSync(path)) return { bytes: 0, files: 0 };
+            const stats = statSync(path);
+            if (stats.isFile()) return { bytes: stats.size, files: 1 };
+            let bytes = 0;
+            let files = 0;
+            for (const name of readdirSync(path)) {
+              const child = walk(join(path, name));
+              bytes += child.bytes;
+              files += child.files;
+            }
+            return { bytes, files };
+          };
+          const root = homedir();
+          for (const relative of ['.cache/nce', '.cache/pants', '.cache/pants/lmdb_store', '.cache/pants/named_caches']) {
+            const size = walk(join(root, relative));
+            console.log(`PANTS_CACHE ${relative} bytes=${size.bytes} files=${size.files}`);
+          }
+          const workspaceState = walk(join(process.cwd(), '.pants.d'));
+          console.log(`PANTS_CACHE workspace/.pants.d bytes=${workspaceState.bytes} files=${workspaceState.files}`);
+  macos-cold:
+    name: macos-15 cold start
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/task-cli-setup
+      - name: Put the package binaries on PATH for Pants system binaries
+        run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Check the runner architecture
+        run: uname -m
+      - name: Create the launcher folder
+        run: mkdir -p "$RUNNER_TEMP/pants-bin"
+      - name: Download the pinned Pants launcher
+        run: curl --fail --silent --show-error --location https://github.com/pantsbuild/scie-pants/releases/download/v0.13.4/scie-pants-macos-aarch64 --output "$RUNNER_TEMP/pants-bin/pants"
+      - name: Verify and make the launcher executable
+        run: node -e 'const {createHash}=require("node:crypto");const {readFileSync,chmodSync}=require("node:fs");const path=process.argv[1];const actual=createHash("sha256").update(readFileSync(path)).digest("hex");if(actual!==process.argv[2]){console.error("hash mismatch",actual);process.exit(1)}chmodSync(path,0o755)' "$RUNNER_TEMP/pants-bin/pants" "687229e71caa059a7ce009f57c02dbb7795a05d050e1dbfa2d933d8ec3600d78"
+      - name: Put the launcher on PATH
+        run: echo "$RUNNER_TEMP/pants-bin" >> "$GITHUB_PATH"
+      - name: Bootstrap Pants on macOS
+        run: pants --version
+      - name: Run the task through Pants on macOS
+        run: pants //package/pi-shared/model-pool:build
+
+  windows-probe:
+    name: windows-latest Pants availability
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Show the runner operating system
+        run: Write-Output "$env:RUNNER_OS $env:RUNNER_ARCH"
+      - name: Check for a Windows launcher asset
+        continue-on-error: true
+        run: curl.exe --fail --silent --show-error --location --head https://github.com/pantsbuild/scie-pants/releases/download/v0.13.4/scie-pants-windows-x86_64
+      - name: Check whether Pants is already installed
+        continue-on-error: true
+        run: pants --version
+      - name: Check whether WSL is available
+        continue-on-error: true
+        run: wsl.exe --status
+      - name: List WSL distributions
+        continue-on-error: true
+        run: wsl.exe --list --verbose
