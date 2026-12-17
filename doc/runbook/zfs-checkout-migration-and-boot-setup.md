@@ -1992,6 +1992,13 @@ an agent asks before running any of them.
 With about twenty worktrees mounted,
 none of these unmounts or removes a worktree.
 
+**Root's own copy of the program comes first.**
+While `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` is older than this release,
+every root run and every boot makes the checkout private again,
+and none of the steps here lasts.
+Its version is what that program prints for `monochromatic-git-policy-cli zfs-root --version`;
+[how it is installed](#write-the-routes-root-owned-files).
+
 1.  Install the release:
     `mise run //package/git-policy/cli:native:install -- <version>`.
     This exchanges the installed executable and the commit service's copy atomically and updates `chromapm.lock.json`;

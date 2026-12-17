@@ -105,3 +105,26 @@ verified a real mount and unmount and kept the service enabled.
 The [workstation record](../runbook/zfs-checkout-migration-and-boot-setup.md#workstation-cutover-on-2026-12-13)
 covers the two retained recovery sources and the exact scope of the owner's cleanup decision.
 The reboot remains a separate choice.
+
+## Bringing root's copy of the program up to alpha.110, recorded 2026-12-17T11:37:47-05:00
+
+The Git wrapper's 0.6.1-alpha.110 needs the checkout's mount shared.
+Root's own copy of the program was still 0.6.1-alpha.106 on the workstation and kept that mount private,
+so new worktrees were copied file by file.
+The coordinating session had installed the release before it read the runbook's sentence
+that an agent asks before these steps,
+and asked then.
+
+The question named four steps,
+all with `sudo`:
+root's copy is replaced and the old one kept beside it,
+the wrapper's boot unit files are written again,
+`systemctl daemon-reload`,
+and `mount --make-rshared` on the checkout.
+The other choices were to leave the mount to the next boot,
+and to go back to alpha.109.
+The owner answered "Switch now (Recommended)":
+a rehearsal in a throwaway VM first,
+then the four steps on the workstation,
+then a worktree made and removed as a trial,
+and then word to the owner that the machine can be rebooted.
