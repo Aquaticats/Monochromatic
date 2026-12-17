@@ -5,8 +5,7 @@ Directory one monochromatic tool keeps its scratch files under.
 This is a small private package of its own because the tools that call it ship:
 shipped code must not depend on the test harness,
 and a scratch folder is not the logger's subject.
-It depends on `@monochromatic-dev/logger-core` for the nearest ancestor
-`node_modules` lookup.
+It depends on `@monochromatic-dev/logger-core` for the nearest ancestor `node_modules` lookup.
 
 ## Usage
 
@@ -23,10 +22,8 @@ const directory = await mkdtemp(
 
 ## Where it points
 
-Inside a project it is
-`<nearest ancestor node_modules>/.monochromatic/<name>`.
-Outside any project it is
-`<user cache>/monochromatic-dev/<name>`,
+Inside a project it is `<nearest ancestor node_modules>/.monochromatic/<name>`.
+Outside any project it is `<user cache>/monochromatic-dev/<name>`,
 where the user cache is an absolute `XDG_CACHE_HOME`,
 else `.cache` in the home directory.
 An empty or relative `XDG_CACHE_HOME` is ignored,
@@ -36,8 +33,7 @@ and no path ever lies under the system temporary directory.
 
 ## Export
 
-`@monochromatic-dev/scratch-parent` exports `scratchParent({ name })`
-from the built Node entry,
+`@monochromatic-dev/scratch-parent` exports `scratchParent({ name })` from the built Node entry,
 and `@monochromatic-dev/scratch-parent/ts` exports the TypeScript source
 for workspace imports.
 
