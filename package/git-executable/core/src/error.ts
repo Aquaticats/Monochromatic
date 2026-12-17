@@ -22,6 +22,10 @@ export type RealGitNotFoundEvidence = {
    Non-native candidates larger than the script inspection bound.
    */
   readonly skippedOversizedCandidatePaths: readonly string[];
+  /**
+   Candidates whose execute permission was denied.
+   */
+  readonly skippedAccessDeniedCandidatePaths: readonly string[];
 };
 
 /**
@@ -38,6 +42,8 @@ export type RealGitNotFoundEvidence = {
  
  @param skippedOversizedCandidatePaths - Non-native candidates larger than the inspection bound.
  
+ @param skippedAccessDeniedCandidatePaths - Candidates whose execute permission was denied.
+ 
  @returns Message naming the counts, the rejected candidate paths, and each remediation.
  
  @example
@@ -47,6 +53,7 @@ export type RealGitNotFoundEvidence = {
    skippedSelfShimCount: 0,
    skippedNonRegularCandidatePaths: ['/fixture/bin/git'],
    skippedOversizedCandidatePaths: [],
+   skippedAccessDeniedCandidatePaths: [],
  });
  ```
  */
@@ -55,6 +62,7 @@ function resolutionFailureMessage({
   skippedSelfShimCount,
   skippedNonRegularCandidatePaths,
   skippedOversizedCandidatePaths,
+  skippedAccessDeniedCandidatePaths,
 }: RealGitNotFoundEvidence,): string {
   /**
    Sentences naming rejections whose reason PATH alone cannot show.
@@ -72,6 +80,13 @@ function resolutionFailureMessage({
         + `${String(SELF_SHIM_INSPECTION_KIBIBYTES,)} KiB inspection bound: `
         + `${skippedOversizedCandidatePaths.join(', ',)}. `
         + 'Install native Git, or shrink each wrapper script below that bound.',
+    );
+  }
+  if (skippedAccessDeniedCandidatePaths.length > 0) {
+    skipSentences.push(
+      `Candidates rejected because execute permission was denied: `
+        + `${skippedAccessDeniedCandidatePaths.join(', ',)}. `
+        + 'Check each candidate\'s execute permission and whether its filesystem is mounted noexec.',
     );
   }
   /**
@@ -103,6 +118,7 @@ function resolutionFailureMessage({
    skippedSelfShimCount: 1,
    skippedNonRegularCandidatePaths: [],
    skippedOversizedCandidatePaths: [],
+   skippedAccessDeniedCandidatePaths: [],
  });
  ```
  */
@@ -124,6 +140,7 @@ export class RealGitNotFoundError extends Error {
      skippedSelfShimCount: 1,
      skippedNonRegularCandidatePaths: ['/fixture/bin/git'],
      skippedOversizedCandidatePaths: [],
+     skippedAccessDeniedCandidatePaths: [],
    });
    ```
    */

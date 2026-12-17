@@ -1236,9 +1236,14 @@ The simplest correct rule is "all-Singles when total residual count is small,
 
 The scan path runs each file's bytes against the rule sets `frx_load::load_listed` builds.
 `src/lib.rs` owns CLI dispatch and the parallel per-file fan-out;
-`src/candidate_file_scan.rs` reads each file through `read_with_binary_check`,
+`src/candidate_file_scan.rs` opens each file through `streaming_file_scan::scan_path_with_binary_check`,
 scans its pathname,
-and hands its bytes to `frx_scan::scan_content`.
+and hands each complete-line chunk to `frx_scan::scan_content`.
+A NUL-free file past the 8 KiB probe is streamed in `SCAN_CHUNK_BYTES` (64 KiB) chunks of complete lines,
+so a large text file's resident memory stays bounded by the chunk plus its longest line.
+Measured 2026-12-16 on a 16 MiB NUL-free text fixture:
+the streaming scan peaked at 11,876 KiB resident against 19,740 KiB for the whole-file read,
+and an 8 MiB fixture under a 24 MiB address-space cap failed the whole-file read with `read error: out of memory` while the streaming scan found its final-line secret.
 
 `src/runtime_matcher.rs` owns the hybrid runtime matcher.
 Exact literals compile into one Aho-Corasick automaton,

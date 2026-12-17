@@ -163,13 +163,13 @@ export function chordCommands(
  
  @param socket - path of the compositor's control socket
  
- @param line - command, without the final newline
+ @param line - command, without the final newline and with no line break inside it
  
  @param timeoutMs - milliseconds to wait for the answer line; defaults to `CONTROL_REPLY_TIMEOUT_MS`
  
  @returns the answer, trimmed
  
- @throws Error when the socket cannot be reached
+ @throws Error when the line holds a line break or the socket cannot be reached
  
  @throws ControlReplyTimeoutError when no answer line arrives within `timeoutMs`
  
@@ -189,6 +189,8 @@ export async function sendCommand(
     readonly timeoutMs?: number;
   },
 ): Promise<string> {
+  if (line.includes('\n',) || line.includes('\r',))
+    throw new Error(`control command must be one line; it carries a line break: ${JSON.stringify(line,)}`,);
   /**
    The connection; writes made before it is open wait for it.
    */

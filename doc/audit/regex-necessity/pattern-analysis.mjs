@@ -255,7 +255,7 @@ function tokenize(body) {
         type: 'group',
         inner,
         named: nameMatch === null ? null : nameMatch[1],
-        nonCapturing: inner.startsWith('?'),
+        nonCapturing: inner.startsWith('?') && (nameMatch === null),
         innerAtoms: tokenize(inner.replace(
           /^\?(?:<[^>]*>|:|=|!|<=|<!)/,
           ''

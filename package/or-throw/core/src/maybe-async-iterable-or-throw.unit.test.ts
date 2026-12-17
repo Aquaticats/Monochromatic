@@ -70,6 +70,33 @@ await describe({
     },),
 
     it({
+      name: 'throws when protocol symbols are present but not callable',
+      fn: async () => {
+        expect(() => maybeAsyncIterableOrThrow({ [Symbol.iterator]: 42, },),).toThrow('iterable',);
+        expect(() => maybeAsyncIterableOrThrow({ [Symbol.asyncIterator]: 42, },),).toThrow(
+          'iterable',
+        );
+        expect(() => maybeAsyncIterableOrThrow({
+          [Symbol.iterator]: 42,
+          [Symbol.asyncIterator]: null,
+        },),).toThrow('iterable',);
+      },
+    },),
+
+    it({
+      name: 'accepts a callable async protocol when the sync symbol is not callable',
+      fn: async () => {
+        const asyncIterable = {
+          [Symbol.iterator]: 42,
+          async *[Symbol.asyncIterator]() {
+            yield 1;
+          },
+        };
+        expect(maybeAsyncIterableOrThrow(asyncIterable,),).toBe(asyncIterable,);
+      },
+    },),
+
+    it({
       name: 'throws on values that implement neither protocol',
       fn: async () => {
         expect(() => maybeAsyncIterableOrThrow(42,)).toThrow('iterable',);

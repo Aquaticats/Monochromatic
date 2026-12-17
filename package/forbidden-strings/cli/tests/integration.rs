@@ -117,6 +117,15 @@ mod read_error_tests;
 //           have no other test at this boundary.
 #[path = "integration/binary_probe_tests.rs"]
 mod binary_probe_tests;
+// What:     `#[path = "integration/streaming_large_file_tests.rs"]
+//           mod streaming_large_file_tests;` declares the module that pins the
+//           streaming scan of a large NUL-free text file under a bounded address
+//           space.
+// Why:      The whole-file read held one huge Vec per worker and failed an
+//           eight-mebibyte file under a 24 MiB cap instead of reporting its
+//           tail secret.
+#[path = "integration/streaming_large_file_tests.rs"]
+mod streaming_large_file_tests;
 // What:     `#[path = "integration/file_selection_tests.rs"]
 //           mod file_selection_tests;` declares the module deciding which paths
 //           a run scans and which it skips.

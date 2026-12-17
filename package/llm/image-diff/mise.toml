@@ -53,6 +53,13 @@ extends = "test:unit"
 # exports map to dist/final/node, so the artifact must exist before they run.
 depends = ["build"]
 
+# Live provider tests call the paid Voyage and Gemini embedding APIs and need
+# IMAGE_DIFF_VOYAGE_API_KEY and IMAGE_DIFF_GEMINI_API_KEY from the root environment.
+[tasks."test:live"]
+description = "Run the live provider client tests (paid Voyage and Gemini API calls; excluded from test:unit by .expensive.)"
+depends = ["build"]
+run = "node src/client.expensive.unit.test.ts"
+
 [tasks.buildAndTest]
 description = "Build the node lib + bin, then run unit tests; cli.unit.test.ts spawns the built cli.mjs"
 run = ["mise run build", "mise run test:unit"]

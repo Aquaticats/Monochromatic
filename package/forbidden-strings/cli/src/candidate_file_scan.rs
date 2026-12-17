@@ -14,15 +14,13 @@ use std::path::PathBuf;
 
 /// Imports the compiled rules every file is scanned with.
 use crate::frx_load::LoadedRules;
-/// Imports the module that scans one file's lines with the rules.
-use crate::frx_scan;
 /// Imports the module that scans a file's logical name with the rules.
 use crate::path_scan;
-/// Imports the two skip decisions and the binary-checked file read that the scan of one file starts with.
+/// Imports the two skip decisions and the streaming file scan that the scan of one file starts with.
 use crate::{
     is_config_file_at_cwd,
     is_walker_skipped,
-    read_with_binary_check,
+    streaming_file_scan,
 };
 
 /// The facts of one run that every file's scan reads and none changes.
@@ -160,28 +158,26 @@ pub(crate) fn scan_candidate_file(
     let pathname = path_scan::scan_path_native(logical.as_path(), loaded);
     let display: String = pathname.display;
     let mut findings: Vec<String> = pathname.findings;
-    let content_result = match read_with_binary_check(p.as_path()) {
-        Ok(c) => Some(c),
-        Err(e) => {
-            findings.push(format!("{}: read error: {}", display, e));
-            None
-        }
-    };
-    // What:     `frx_scan::scan_file(p, &content, &loaded)` splits the file
-    //           into lines and runs each loaded set's `line_matches` under a
-    //           fail-closed unwind boundary, returning `PATH:LINE rule=N`
-    //           findings. `&content` and `&loaded` are read-only borrows; the
-    //           returned `Vec<String>` is this function's tail expression.
-    // Why:      Hand the just-read bytes to the engine line scan; the returned
-    //           findings become this function's contribution to the parallel
-    //           flat_map output.
+    // What:     `streaming_file_scan::scan_path_with_binary_check(p, &display, loaded)`
+    //           opens the file, applies the 8 KiB binary probe, and streams a
+    //           NUL-free file through whole-line chunks into the same line
+    //           scanner, returning `PATH:LINE rule=N` strings.
+    // Why:      Hand the path to the streaming reader instead of a whole-file
+    //           Vec so one large tracked text file cannot keep gigabytes
+    //           resident in one rayon worker during `--all`; a read failure
+    //           stays the existing synthetic read-error finding.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return scanFile(p, content, loaded);
+    // try {
+    //   findings.push(...scanPathWithBinaryCheck(p, display, loaded));
+    // } catch (e) {
+    //   findings.push(`${display}: read error: ${e}`);
+    // }
     // ```
-    if let Some(content) = content_result {
-        findings.extend(frx_scan::scan_file(&display, &content, loaded));
+    match streaming_file_scan::scan_path_with_binary_check(p.as_path(), &display, loaded) {
+        Ok(content_findings) => findings.extend(content_findings),
+        Err(e) => findings.push(format!("{}: read error: {}", display, e)),
     }
     // An opaque operand index lets policy clients recover candidate
     // identity even when several paths redact to the same label.

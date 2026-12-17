@@ -6246,6 +6246,7 @@ Just it."
   BSD-3-Clause,
   Zlib,
   Unicode-3.0,
+  BSL-1.0,
   MPL-2.0,
   CC0-1.0,
   Unlicense,

@@ -627,7 +627,7 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-unit-logger-core-runs', },),).toBe('false',);
             expect(answerOf({ output: run.output, name: 'check-logger-fuzz-since', },),).toBe('whole-tree',);
             expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=20`,
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
               'repos/Example/Repository/actions/runs/71/jobs?filter=latest&per_page=100',
             ],);
           },
@@ -636,6 +636,76 @@ await describe({
     },),
 
     //endregion A record behind the depth of the checkout
+
+    //region A carried pass older than the run window
+
+    describe({
+      name: 'a carried pass older than the run window',
+      children: [
+        it({
+          name: 'deepens the clone to the carried pass\'s own moment, accepts its ancestor, and skips the unchanged check',
+          timeout: ARM_TIMEOUT_MILLISECONDS,
+          fn: async () => {
+            await using fixture = await createFixture({ commits: [
+              {
+                message: 'the package one check reads',
+                path: 'package/logger/core/package.json',
+                text: '{"name":"@monochromatic-dev/logger-core","dependencies":{}}\n',
+                committedAt: '2026-10-01T00:00:00Z',
+              },
+              {
+                message: 'a document',
+                path: 'doc/plan/one.md',
+                text: '# one\n',
+                committedAt: '2026-12-06T09:00:00Z',
+              },
+              {
+                message: 'the commit this push validates',
+                path: 'doc/plan/two.md',
+                text: '# two\n',
+                committedAt: '2026-12-06T11:00:00Z',
+              },
+            ],},);
+            const head = fixture.commits.at(-1,) ?? '';
+            const old = fixture.commits.at(0,) ?? '';
+            const passedAt = Math.floor(Date.parse('2026-10-01T00:00:05Z') / 1_000,);
+            await fixture.answer('runs.json', runsAnswerOf({ runs: [
+              { id: 70, headSha: head, createdAt: '2026-12-06T11:00:05Z', },
+            ], },),);
+            await fixture.answer('jobs-70.json', jobsAnswerOf({
+              jobs: [[
+                { name: `record build-logger-core ci-push-checks-task-v1 passed=${old} passedAt=${String(passedAt,)}`, conclusion: 'success', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            const held = await gitIn({
+              folder: fixture.folder,
+              checkout: fixture.checkout,
+              args: ['rev-list', '--count', 'HEAD',],
+            },);
+            expect(held.stdout.trim(),).toBe('3',);
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain('the checkout was deepened to commits since 2026-09-30T00:00:05.000Z');
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(old,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
+            expect(run.ghCalls,).toStrictEqual([
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
+              'repos/Example/Repository/actions/runs/70/jobs?filter=latest&per_page=100',
+            ],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion A carried pass older than the run window
 
     //region A check two earlier runs recorded
 

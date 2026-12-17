@@ -26,6 +26,8 @@ use ide_app::document::ReadingAffinity;
 use ide_app::row_map::CODE_ROW;
 /// A wrap width must be a positive number of pixels.
 use ide_app::wrap::has_wrap_width;
+/// The window trait that gives the display scale.
+use slint::ComponentHandle;
 /// Checked shared ownership remains confined to the UI thread.
 use std::{
     cell::RefCell,

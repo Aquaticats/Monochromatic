@@ -496,7 +496,8 @@ Done:
    `src/probe.ts` (orchestrator) + `src/probe-fields.ts` (per-field probes + helpers) + `src/probe-transitive.ts`
    (depth-bounded dep walk).
    Failed entries return a stub via `failedProbe` with `unknownReason: 'fetch-failed'`
-   and no fabricated version, leaf flag or measured numeric fields.
+   and no fabricated version,
+   leaf flag or measured numeric fields.
 - ~~Task 6 (filter + state)~~:
    `src/script/filter.ts` exports `computeVisibleIndices`,
    `extractDim`,

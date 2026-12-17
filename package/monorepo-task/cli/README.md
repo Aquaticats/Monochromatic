@@ -70,7 +70,8 @@ so shared prerequisites execute once.
 Pending dependency cycles fail with their task path.
 A completed task cannot start more dependencies through its old callback.
 A valued option followed by another option is rejected at the boundary as missing its value.
-When a Cargo host probe fails, the runner reports the failing probe and its reason
+When a Cargo host probe fails,
+the runner reports the failing probe and its reason
 before taking the container path.
 
 Task function bodies receive their working directory,

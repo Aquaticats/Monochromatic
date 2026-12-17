@@ -117,6 +117,20 @@ On an unfinished multi-line command,
 bash and zsh call the hook for each line,
 while fish hands over the whole text each time.
 
+Further runs on 2026-12-16T20:46:18-05:00 found:
+
+- A line or a block brought back with Up arrow reaches the hook in all three shells,
+  also after a copy of this machine's real configuration had loaded.
+- bash and zsh can give the hook every line of an unfinished command,
+  and the tree-sitter grammars then do not report a here-document's body as commands.
+- The hook also runs for answers typed at `read -e`,
+  `vared` and fish's `read`.
+  It can tell these apart by `PROMPT_COMMAND` and `PS0` in bash,
+  `CONTEXT` in zsh,
+  and `status current-command` in fish.
+- The fish grammar gives `FOO=1 git push` as one command text,
+  without marking the assignment.
+
 ### After the line is accepted
 
 - zsh `preexec` and the `fish_preexec` event could warn and could not stop the command.
@@ -142,7 +156,21 @@ The fish runs ranged from below zero to 1.27 ms,
 so that figure is within noise.
 This is a floor:
 a real helper also reads its rules and compiles its expressions,
-which was not measured.
+which the next paragraphs estimate.
+
+On 2026-12-16T20:52:48-05:00 a stand-in program was timed against `/usr/bin/true`,
+in interleaved rounds started from Python.
+It loads one tree-sitter grammar,
+compiles the example patterns,
+and splits and matches one line of four commands.
+It took about twice as long as `true`
+(median ratio 1.92 for the bash grammar,
+1.90 for zsh and 1.98 for fish;
+rounds from 1.47 to 3.54),
+which added about 1 ms.
+It does not read rule files,
+and it leaves out the shell's own work in the hook,
+so the finished program still needs its own measurement.
 
 ## Regular expression engine
 

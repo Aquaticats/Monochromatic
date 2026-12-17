@@ -152,7 +152,7 @@ impl PropagationCalls for Scripted {
         return Ok(answer);
     }
 
-    fn make_private(
+    fn make_shared(
         &self,
         _descriptor: &std::fs::File,
     ) -> Result<(), CallFailure> {
@@ -341,11 +341,11 @@ fn filed(places: &PropagationPlaces) -> PropagationRecord {
 }
 
 #[test]
-fn a_shared_checkout_is_set_private_through_the_descriptor_and_the_record_says_so() {
+fn a_private_checkout_is_set_shared_through_the_descriptor_and_the_record_says_so() {
     let places: PropagationPlaces = places();
     let calls: Scripted = Scripted::answering(
-        vec![facts(shared(), None), facts(private(), None)],
-        vec![row(shared())],
+        vec![facts(private(), None), facts(shared(), None)],
+        vec![row(private())],
     );
     let done: PropagationDone = run_the_step(&places, &at(), &calls).expect("the repair");
     assert_eq!(done.outcome, PropagationOutcome::Applied);
@@ -357,52 +357,40 @@ fn a_shared_checkout_is_set_private_through_the_descriptor_and_the_record_says_s
     let record: PropagationRecord = filed(&places);
     assert_eq!(record.outcome, PropagationOutcome::Applied);
     assert_eq!(record.step, PropagationStep::NoStep);
-    assert_eq!(record.before.map(|set| return set.word()), Some("shared"));
-    assert_eq!(record.after.map(|set| return set.word()), Some("private"));
+    assert_eq!(record.before.map(|set| return set.word()), Some("private"));
+    assert_eq!(record.after.map(|set| return set.word()), Some("shared"));
     assert_eq!(record.beneath.word(), "0");
     assert!(done.line.contains("applied"), "the line: {}", done.line);
 }
 
 #[test]
-fn a_shared_and_slave_checkout_is_set_private_and_the_master_it_detaches_is_recorded() {
+fn a_shared_and_slave_checkout_is_reported_as_already_shared_and_its_master_stays() {
     let places: PropagationPlaces = places();
-    let calls: Scripted = Scripted::answering(
-        vec![facts(both(), Some(3)), facts(private(), None)],
-        vec![row(both())],
-    );
-    let done: PropagationDone = run_the_step(&places, &at(), &calls).expect("the repair");
-    assert_eq!(done.outcome, PropagationOutcome::Applied);
+    let calls: Scripted = Scripted::answering(vec![facts(both(), Some(3))], vec![row(both())]);
+    let done: PropagationDone = run_the_step(&places, &at(), &calls).expect("the report");
+    assert_eq!(done.outcome, PropagationOutcome::AlreadyShared);
+    assert_eq!(calls.acts(), vec!["open", "read", "table"]);
     let record: PropagationRecord = filed(&places);
     assert_eq!(
         record.before.map(|set| return set.word()),
         Some("shared+slave")
     );
-    assert_eq!(
-        record.master,
-        Some(3),
-        "the cost of setting such a mount private is the master it stops receiving"
-    );
-    assert!(
-        done.line
-            .contains("no longer receives that master's mounts"),
-        "the line says the cost where a person meets it: {}",
-        done.line
-    );
+    assert_eq!(record.master, Some(3));
 }
 
 #[test]
-fn a_private_checkout_is_reported_as_already_private_and_nothing_is_set() {
+fn a_shared_checkout_is_reported_as_already_shared_and_nothing_is_set() {
     let places: PropagationPlaces = places();
-    let calls: Scripted = Scripted::answering(vec![facts(private(), None)], vec![row(private())]);
+    let calls: Scripted = Scripted::answering(vec![facts(shared(), None)], vec![row(shared())]);
     let done: PropagationDone = run_the_step(&places, &at(), &calls).expect("the report");
-    assert_eq!(done.outcome, PropagationOutcome::AlreadyPrivate);
+    assert_eq!(done.outcome, PropagationOutcome::AlreadyShared);
     assert_eq!(
         calls.acts(),
         vec!["open", "read", "table"],
-        "a mount that is already private is never set"
+        "a mount that is already shared is never set"
     );
     let record: PropagationRecord = filed(&places);
-    assert_eq!(done.outcome, PropagationOutcome::AlreadyPrivate);
+    assert_eq!(done.outcome, PropagationOutcome::AlreadyShared);
     assert_eq!(
         record.before, record.after,
         "a run that changed nothing has one set"
@@ -445,7 +433,7 @@ fn a_slave_checkout_and_an_unbindable_one_are_reported_and_left() {
 #[test]
 fn a_refused_set_refuses_with_its_number_and_changes_nothing() {
     let places: PropagationPlaces = places();
-    let mut calls: Scripted = Scripted::answering(vec![facts(shared(), None)], vec![row(shared())]);
+    let mut calls: Scripted = Scripted::answering(vec![facts(private(), None)], vec![row(private())]);
     calls.refuse_set = Some(libc::EPERM);
     let refusal: PropagationRefusal =
         run_the_step(&places, &at(), &calls).expect_err("the kernel's refusal");
@@ -467,8 +455,8 @@ fn a_refused_set_refuses_with_its_number_and_changes_nothing() {
 fn a_set_that_reports_success_and_leaves_the_set_standing_is_refused() {
     let places: PropagationPlaces = places();
     let calls: Scripted = Scripted::answering(
-        vec![facts(shared(), None), facts(shared(), None)],
-        vec![row(shared())],
+        vec![facts(private(), None), facts(private(), None)],
+        vec![row(private())],
     );
     let refusal: PropagationRefusal =
         run_the_step(&places, &at(), &calls).expect_err("the read after the set");
@@ -477,7 +465,7 @@ fn a_set_that_reports_success_and_leaves_the_set_standing_is_refused() {
     assert_eq!(record.step, PropagationStep::VerifyAfter);
     assert_eq!(
         record.after.map(|set| return set.word()),
-        Some("shared"),
+        Some("private"),
         "the record says what the read after the set found"
     );
 }
@@ -488,7 +476,7 @@ fn a_set_on_another_instance_is_refused_because_the_unique_number_moved() {
     let mut replaced: DescriptorMount = facts(private(), None);
     replaced.mount_id = 9002;
     let calls: Scripted =
-        Scripted::answering(vec![facts(shared(), None), replaced], vec![row(shared())]);
+        Scripted::answering(vec![facts(private(), None), replaced], vec![row(private())]);
     let refusal: PropagationRefusal =
         run_the_step(&places, &at(), &calls).expect_err("another instance's answer");
     assert_eq!(
@@ -611,8 +599,8 @@ fn the_shared_mounts_beneath_are_counted_for_an_answer_and_for_a_refused_set() {
     for refuse_set in [None, Some(libc::EPERM)] {
         let places: PropagationPlaces = places();
         let mut calls: Scripted = Scripted::answering(
-            vec![facts(shared(), None), facts(private(), None)],
-            vec![row(shared()), nested.clone()],
+            vec![facts(private(), None), facts(shared(), None)],
+            vec![row(private()), nested.clone()],
         );
         calls.refuse_set = refuse_set;
         let _answer: Result<PropagationDone, PropagationRefusal> =
@@ -644,7 +632,7 @@ fn a_record_that_cannot_be_filed_is_its_own_refusal() {
         record: PropagationFile::at(place, owner),
         boot: String::from("6f1c2b8a-2b9f-4b4d-9a1f-0e5e6f7a8b9c"),
     };
-    let calls: Scripted = Scripted::answering(vec![facts(private(), None)], vec![row(private())]);
+    let calls: Scripted = Scripted::answering(vec![facts(shared(), None)], vec![row(shared())]);
     let refusal: PropagationRefusal =
         run_the_step(&places, &at(), &calls).expect_err("the answer could not be filed");
     assert_eq!(refusal.step, PropagationStep::Record);

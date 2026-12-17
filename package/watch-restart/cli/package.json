@@ -46,6 +46,9 @@
   },
   "private": false,
   "sideEffects": false,
+  "engines": {
+    "node": ">=24"
+  },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/watch-restart/cli",
   "publishConfig": {
     "exports": {

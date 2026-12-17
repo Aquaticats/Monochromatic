@@ -122,7 +122,7 @@ await describe({
       name: mutantId.name,
       children: [
         it({
-          name: 'is deterministic and coordinate-sensitive',
+          name: 'is deterministic and sensitive to every defining coordinate',
           fn: async () => {
             /**
              Baseline coordinates for identity comparison.
@@ -135,6 +135,22 @@ await describe({
               replacement: '-',
             };
             expect(mutantId(base,),).toBe(mutantId({ ...base, },),);
+            expect(mutantId(base,),).not.toBe(mutantId({
+              ...base,
+              file: 'src/b.ts',
+            },),);
+            expect(mutantId(base,),).not.toBe(mutantId({
+              ...base,
+              start: 1,
+            },),);
+            expect(mutantId(base,),).not.toBe(mutantId({
+              ...base,
+              end: 4,
+            },),);
+            expect(mutantId(base,),).not.toBe(mutantId({
+              ...base,
+              operator: 'logical',
+            },),);
             expect(mutantId(base,),).not.toBe(mutantId({
               ...base,
               replacement: '*',

@@ -22,7 +22,7 @@ the `package-paused/` tree is deliberately not wired into:
   so paused packages are not workspace members:
   pnpm does not install or link them,
   and their `workspace:*` dependencies do not resolve.
-- `mise.toml` `config_roots`,
+- the search of `mise.toml` for packages (`task.monorepo_exclude_dirs` names this folder),
   so their mise tasks are not discoverable,
   and they drop out of the `//package/...` build,
   lint and test fan-out.
