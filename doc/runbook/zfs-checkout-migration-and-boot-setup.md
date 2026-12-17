@@ -2008,8 +2008,7 @@ and it needs a line that allows the unmount at the worktree:
   umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
 ```
 
-Load it with
-`sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/zed`.
+Load it with `sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/zed`.
 Without it a removal ends with `cancelled`,
 root's journal says `step=unmount` and `Permission denied (os error 13)`,
 and the request stays open:

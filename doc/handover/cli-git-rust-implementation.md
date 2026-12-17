@@ -11257,21 +11257,27 @@ The installed service tries again and again to remove worktrees another program 
 it took 28 % of one processor over five hours that evening,
 and 6996 ends that.
 
-1.  Run the whole gate on a machine at Beam,
-    on the branch that bundles what is still missing,
-    and land that branch when the gate is green (changed 2026-12-17T10:06:26-05:00).
-    The branch ends in `held-worktrees-quick-merges-and-honest-push-words` and holds four finished branches:
-    the removal that goes on when a program only holds a copy of the worktree's mount (issue 6992),
-    the merge that returns before finished worktrees are examined (issue 7013),
-    honest words for a push that could not ask Git (issue 7019),
-    and the mends of six tests that were red in the gate on `main` of 2026-12-17.
-    Those six had three causes,
-    none of them in the program:
-    the test image lacked `mise`,
-    a test looked for code in a file it had moved out of,
-    and a file kept its own copy of a shared helper.
-    The warning about a file written outside the worktree is on `main`
-    ([decision](../decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md)).
+1.  Land what the agents of 2026-12-17 finished (changed 2026-12-17T16:17:09-05:00).
+    Wrapper 0.6.1-alpha.110 is released and installed,
+    root's own copy is the same version,
+    the checkout's mount is shared,
+    and a ZFS worktree can be made and removed again
+    ([what was done as root](../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md)).
+    The owner reboots next.
+    After it,
+    look first whether the checkout and the worktrees are mounted and shared
+    and whether one worktree can be made and removed,
+    then land the branches.
+    All agent runs of that day ended by themselves,
+    their branches are on `origin`,
+    and their reports stand in `final` messages of the runs under `~/temp/agent/pi-runs`
+    until the daily clean-up takes them.
+    For the alpha after this one:
+    a clone is searched through every copied worktree it carries before it is handed over (issue 7029),
+    every command reads all worktree registrations (issue 7028),
+    a refused removal leaves its unmount request open (issue 7031),
+    and a worktree whose creation was cut off cannot be removed (issue 7002,
+    its branch is finished).
     A rented machine prepared before commit `7d210390335` fails every test that pushes through the service,
     because root owned the state folder there.
     The refusal of a forced push to `main` (issue 7009,
