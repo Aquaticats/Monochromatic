@@ -4,7 +4,8 @@
 //!  and the comparison that names only entries whose identity changed.
 //! Why:
 //!  The owner's answer is that the command runs and the wrapper names the overwritten file afterwards;
-//!  the notice must stay short, say no copy was kept,
+//!  the notice must stay short,
+//!  say no copy was kept,
 //!  and never name a file Git left alone.
 //!
 //! In TS you'd write (pseudocode):
@@ -26,7 +27,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::path::PathBuf;
 
 /// What:
-///  A notice names at most five paths, counts the rest,
+///  A notice names at most five paths,
+///  counts the rest,
 ///  says the files were overwritten and that the wrapper kept no copy of them,
 ///  and a single path reads as one.
 /// Why:
@@ -58,7 +60,9 @@ fn the_notice_lists_a_bounded_number_and_says_no_copy_was_kept() {
 
 /// What:
 ///  Only an entry whose identity changed between the look and the read after Git ran is named:
-///  an unchanged file is left out, a rewritten one is named, and a missing one is named.
+///  an unchanged file is left out,
+///  a rewritten one is named,
+///  and a missing one is named.
 /// Why:
 ///  Git may write some of the places and leave others alone,
 ///  and the notice names none that Git left alone.

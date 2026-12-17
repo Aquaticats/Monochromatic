@@ -5216,10 +5216,13 @@ The rule is:
   or where one of those paths needs a directory,
   and the rejection names the path.
   The tracked state of the worktree is still what makes the worktree clean or dirty.
-- A written path outside the worktree, or one reached through a link, never stops a `git checkout-index --prefix` or a `git read-tree -u --prefix`:
+- A written path outside the worktree,
+  or one reached through a link,
+  never stops a `git checkout-index --prefix` or a `git read-tree -u --prefix`:
   the command runs,
   and the wrapper names the overwritten files and links afterwards in one short notice that says it kept no copy
-  (the owner's answer of 2026-12-17, "Only warn").
+  (the owner's answer of 2026-12-17,
+  "Only warn").
   What stood at those places or on the way to them is read before Git runs and again after it;
   the notice lists at most five paths and the number of the rest,
   names none Git left alone and nothing when the command failed before it wrote,

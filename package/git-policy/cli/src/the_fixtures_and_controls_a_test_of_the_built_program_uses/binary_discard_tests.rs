@@ -3816,11 +3816,15 @@ fn empty_the_outside_folder(outside_folder: &Path) {
 }
 
 /// What:
-///  A place outside the worktree, or one reached through a tracked link to an outside folder,
+///  A place outside the worktree,
+///  or one reached through a tracked link to an outside folder,
 ///  never stops `git checkout-index --prefix`:
-///  the command runs with Git's status, overwrites the person's file,
+///  the command runs with Git's status,
+///  overwrites the person's file,
 ///  and the wrapper names the overwritten file in one notice that says it kept no copy.
-///  A free path gives no notice, a failed command gives none, and `--quiet` keeps it quiet.
+///  A free path gives no notice,
+///  a failed command gives none,
+///  and `--quiet` keeps it quiet.
 /// Why:
 ///  The owner's answer of 2026-12-17 for a file outside the worktree is "Only warn":
 ///  the command runs and the wrapper names the overwritten file afterwards.
@@ -3991,7 +3995,8 @@ fn a_written_path_outside_the_worktree_is_named_after_git_runs() {
 /// Why:
 ///  The guard used to refuse an outside prefix itself,
 ///  while Git 2.56.1 refuses `../outside/` with `invalid path` and a tracked link with its untracked-file error,
-///  writing nothing; the command's own answer is the one a person must read.
+///  writing nothing;
+///  the command's own answer is the one a person must read.
 #[test]
 fn a_read_tree_prefix_outside_the_worktree_is_left_to_git() {
     let fixture: Fixture = fixture("discard-read-tree-prefix-outside");
