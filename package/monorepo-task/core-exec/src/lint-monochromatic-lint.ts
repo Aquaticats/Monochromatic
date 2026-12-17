@@ -36,6 +36,8 @@ import {
   type Absence,
 } from './ci-push-checks-types.ts';
 import { rustToolchainChannelFromLock, } from './rust-toolchain-file.ts';
+import { rustLockDirectoriesForLint, } from './lint-monochromatic-lint-rust-locks.ts';
+import { runFetchTask, } from './fetch-rust-dependencies-that-are-missing.ts';
 
 /**
  The linter, found on `PATH` in the mise environment the task runs in.
@@ -372,6 +374,15 @@ async function warmDriver({
 const repository = process.env
   .MISE_MONOREPO_ROOT
   ?? process.cwd();
+
+/**
+ The lock directories this run's linter inputs need fetched before its offline closure check reads the Cargo cache.
+ */
+const selection = await rustLockDirectoriesForLint({
+  args: process.argv.slice(2,),
+  cwd: process.cwd(),
+},);
+await runFetchTask(selection.fetchAll ? {} : { directories: selection.directories, },);
 
 /**
  The lock's whole text.
