@@ -36,8 +36,8 @@ const disposableRoot = join(
 if ((process.env
   .usage_project
   === undefined) || (process.env
-  .usage_project
-  === '')
+    .usage_project
+    === '')
   || (process.env
     .usage_file
     === undefined)
