@@ -195,7 +195,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
       connection.on(
         'data',
         function chunkCallback(chunk) {
-          reply += chunk;
+          reply += chunk.toString();
           if (reply.includes('\n')) {
             connection.end();
             resolve(reply.trim());

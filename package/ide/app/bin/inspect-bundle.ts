@@ -1217,7 +1217,7 @@ async function session({
       connection.on(
         'data',
         function chunkCallback(chunk) {
-          reply += chunk;
+          reply += chunk.toString();
           if (reply.includes('\n')) {
             connection.end();
             resolve(reply.trim());
