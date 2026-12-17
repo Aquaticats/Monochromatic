@@ -222,6 +222,27 @@ stageLibghosttyRuntimeLibs('debug')
 {{vars.forwarded_arguments_marker}}
 """
 
+[tasks."lint:types"]
+description = "Check the crate with cargo and Clippy and type-check the TypeScript"
+run = ["mise run lint:types:crate", "mise run lint:types:tooling"]
+
+[tasks."lint:types:crate"]
+description = "Run the cargo check and Clippy with warnings denied"
+run = ["mise run lint", "mise run lint:clippy"]
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
+[tasks."lint:types:tooling"]
+description = "Type-check the package TypeScript from its tsconfig"
+extends = "lint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
 [tasks.lint]
 description = "cargo check (host if Zig + dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"

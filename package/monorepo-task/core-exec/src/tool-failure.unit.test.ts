@@ -65,12 +65,12 @@ await describe({
           name: 'names the task, the tool, and what happened',
           fn: async () => {
             const error = new ToolNotStartedError({
-              task: 'task-tsc',
-              tool: 'tsc',
-              detail: 'Command failed: tsc --build',
+              task: 'task-tsrs',
+              tool: 'tsrs',
+              detail: 'Command failed: tsrs --build',
             },);
             expect(error.name,).toBe(ToolNotStartedError.name,);
-            expect(error.message,).toBe('[task-tsc] failed to execute tsc: Command failed: tsc --build',);
+            expect(error.message,).toBe('[task-tsrs] failed to execute tsrs: Command failed: tsrs --build',);
           },
         },),
       ],

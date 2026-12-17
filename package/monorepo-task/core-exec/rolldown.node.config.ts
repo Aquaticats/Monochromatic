@@ -8,7 +8,7 @@ import {
  
  Fifteen entries: four internal testing seams plus one per declared `bin`
  (task-command, task-append, task-depends, task-oxlint, task-pnpm,
- task-tsc, task-playwright-image, task-chromapm, task-daily-update,
+ task-tsrs, task-playwright-image, task-chromapm, task-daily-update,
  task-daily-update-status, task-daily-update-timer-install). The second seam
  carries the build that runs before a package's check, because the first is at
  the file's line limit, the third carries the music-player release programs'
@@ -16,7 +16,7 @@ import {
  bootstrap's names, lock reader and installer, for the same reason. The
  testing seams and eleven command-line entries land under `dist/final/node/` as
  `.mjs`; command-line shebangs remain preserved.
- node-only (node:fs/node:path, shells out to oxlint/tsc/pnpm).
+ node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
  `package.json#bin` names the source command-line files, and the build writes
  launchers at the old built paths for shims from older installs. Bootstrap-critical
  mise tasks use inline `node -e` dispatch (runWorkspaceNode) to call the built
@@ -30,7 +30,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/depends.ts',
     './src/oxlint-wrapper.ts',
     './src/pnpm-filter.ts',
-    './src/tsc-filter.ts',
+    './src/tsrs-filter.ts',
     './src/playwright-image.ts',
     './src/chromapm.ts',
     './src/daily-update.ts',

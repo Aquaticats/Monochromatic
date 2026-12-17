@@ -21,17 +21,17 @@ const execAsync = promisify(exec,);
  Creates a fresh throwaway test directory under `dist/temp/test` and returns the
  source CLI path plus that directory.
  
- @returns Absolute path to the source `tsc-filter.ts` and a unique scratch directory
+ @returns Absolute path to the source `tsrs-filter.ts` and a unique scratch directory
  */
 function setup() {
   const testFileDir = import.meta.dirname;
-  const cliPath = join(testFileDir, 'tsc-filter.ts',);
+  const cliPath = join(testFileDir, 'tsrs-filter.ts',);
 
   const packageDir = join(testFileDir, '..',);
   const timestamp = Date.now();
   const randomId = Math.random().toString(36,).slice(2, 8,);
   const testDir = join(packageDir, 'dist', 'temp', 'test',
-    `tsc-filter-${timestamp}-${randomId}`,);
+    `tsrs-filter-${timestamp}-${randomId}`,);
 
   if (!existsSync(testDir,))
     mkdirSync(testDir, { recursive: true, },);
@@ -49,21 +49,21 @@ function teardown({ testDir, }: { testDir: string; },) {
     rmSync(testDir, { recursive: true, },);
 }
 
-//region Integration tests for CLI execution (spawn real tsc; flaky under parallel load, hence .expensive.)
+//region Integration tests for CLI execution (spawn real tsrs; flaky under parallel load, hence .expensive.)
 
 await describe({
   name: '',
   children: [
     describe({
-      name: 'task-tsc CLI',
+      name: 'task-tsrs CLI',
       children: [
         it({
-          name: 'forwards arguments to tsc',
+          name: 'forwards arguments to tsrs',
           fn: async () => {
             const fixtures = setup();
             const { cliPath, } = fixtures;
 
-            // tsc --version should succeed and print version info
+            // tsrs --version should succeed and print version info
             const { stdout, } = await execAsync(`node ${cliPath} --version`,);
 
             expect(stdout.trim().length,).toBeGreaterThan(0,);
@@ -93,7 +93,7 @@ await describe({
           },
         },),
         it({
-          name: 'exits non-zero when tsc reports project errors',
+          name: 'exits non-zero when tsrs reports project errors',
           fn: async () => {
             const fixtures = setup();
             const { cliPath, testDir, } = fixtures;
@@ -110,7 +110,7 @@ await describe({
 
             try {
               await execAsync(`node ${cliPath} --noEmit -p ${tsconfig}`,);
-              // Should not reach here; tsc should fail on the type error
+              // Should not reach here; tsrs should fail on the type error
               expect(true,).toBe(false,);
             }
             catch (error: unknown) {
@@ -123,7 +123,7 @@ await describe({
           },
         },),
         it({
-          name: 'built CLI entry runs tsc and exits non-zero on project errors',
+          name: 'built CLI entry runs tsrs and exits non-zero on project errors',
           fn: async () => {
             const fixtures = setup();
             const { testDir, } = fixtures;
@@ -134,7 +134,7 @@ await describe({
               'dist',
               'final',
               'node',
-              'tsc-filter.mjs',
+              'tsrs-filter.mjs',
             );
             const tsconfig = join(testDir, 'tsconfig.json',);
             writeFileSync(tsconfig, JSON.stringify({
@@ -148,7 +148,7 @@ await describe({
 
             try {
               await execAsync(`node ${builtCliPath} --noEmit -p ${tsconfig}`,);
-              // Should not reach here; built entry must run tsc and fail on the type error
+              // Should not reach here; built entry must run tsrs and fail on the type error
               expect(true,).toBe(false,);
             }
             catch (error: unknown) {

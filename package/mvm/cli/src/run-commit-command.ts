@@ -52,6 +52,7 @@ export async function runCommitInAMachine({
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    ...(args.pull === undefined ? {} : { pull: args.pull, }),
     words: args.words,
   },);
   if (outcome.exitCode !== 0)

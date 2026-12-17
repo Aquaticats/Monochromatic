@@ -14,9 +14,9 @@
     "${configDir}/bak",
     "${configDir}/node_modules",
     "${configDir}/**/deprecated/**",
-    // tsgo's LSP panics on files with unrecognized extensions
+    // The TypeScript 7 LSP panics on files with unrecognized extensions
     // during project loading. See doc/troubleshooting/typescript.md
-    // "tsgo LSP panics on non-source files".
+    // "tsgo LSP panics on non-source files" (the incident names tsgo).
     "${configDir}/**/*.svg",
     "${configDir}/**/*.png",
     "${configDir}/**/*.jpg",
@@ -44,7 +44,7 @@
     },
     "outDir": "${configDir}/dist/final/types",
     // Incremental build state lives outside dist/final so it never ships in a
-    // package tarball (issue #336); task-util/tsc-filter.ts cleans this path.
+    // package tarball (issue #336); monorepo-task/core-exec/src/tsrs-filter.ts cleans this path.
     "tsBuildInfoFile": "${configDir}/.cache/typescript/tsconfig.tsbuildinfo",
     "strict": true,
     "exactOptionalPropertyTypes": true,

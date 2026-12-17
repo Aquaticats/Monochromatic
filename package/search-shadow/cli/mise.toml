@@ -10,6 +10,23 @@ run = "cargo build"
 description = "cargo check (no codegen)"
 run = "cargo check"
 
+[tasks."lint:types"]
+description = "Check Rust types and type-check the measurement scripts"
+run = ["cargo check", "mise run lint:types:tooling"]
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
+[tasks."lint:types:tooling"]
+description = "Type-check the measurement scripts from this package's tsconfig"
+extends = "lint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
 [tasks."lint:clippy"]
 description = "Run clippy over the lib, bin and tests with warnings denied"
 run = "cargo clippy --release --all-targets -- --deny warnings"

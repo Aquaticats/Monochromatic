@@ -1416,7 +1416,7 @@ await describe({
     },),
     //region The slow suites wired into the heavy Linux job
     describe({
-      name: 'the bash-poke terminal suite and the real-tsc integration suite',
+      name: 'the bash-poke terminal suite and the real-tsrs integration suite',
       children: [
         it({
           name: 'runs each task in the heavy Linux job only when the plan selects its check, and installs tmux for the bash-poke suite before it starts',
@@ -1430,7 +1430,7 @@ await describe({
              */
             const expected = [
               ['bash-poke-tui', '//package/pi-plugin/bash-poke:test:tui',],
-              ['tsc-filter', '//package/monorepo-task/core-exec:test:tsc-filter',],
+              ['tsrs-filter', '//package/monorepo-task/core-exec:test:tsrs-filter',],
             ] as const;
             for (const [id, task,] of expected) {
               /**

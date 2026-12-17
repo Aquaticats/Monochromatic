@@ -1,10 +1,11 @@
 /**
- The guest script a Beam run executes: check out one pushed commit and run the
- caller's command line in that checkout.
+ The guest script a Beam run executes: check out one pushed commit, prepare
+ the toolchain and run the caller's command line in that checkout.
 
- The tree keeps its ignored files between runs, so a named machine reuses its
- dependency and build folders; tracked changes and untracked non-ignored files
- are reset so every run starts from exactly the pushed commit.
+ The tree keeps its ignored files between runs in the worktree's Beam
+ template, so a later run reuses its dependency and build folders; tracked
+ changes and untracked non-ignored files are reset so every run starts from
+ exactly the pushed commit.
 
  @module
  */
@@ -47,6 +48,10 @@ function posixQuotedWord(word: string,): string {
 /**
  The guest script that checks out the commit and runs the command line.
  
+ @param preparation - shell lines that prepare the toolchain before the command
+ 
+
+ 
  @param source - commit hash and anonymous remote URL
  
  @param words - caller's command words
@@ -61,10 +66,12 @@ function posixQuotedWord(word: string,): string {
  ```
  */
 export function runCommitScriptOf({
+  preparation = [],
   source,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
 }: {
+  readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
@@ -132,6 +139,7 @@ export function runCommitScriptOf({
     '  exit 1',
     'fi',
     `cd ${dir}`,
+    ...preparation,
     commandLine,
     '',
   ].join('\n',);

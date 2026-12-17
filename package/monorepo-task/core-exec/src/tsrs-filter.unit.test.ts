@@ -5,8 +5,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  buildTscArgs,
-  filterTscOutput,
+  buildTsrsArgs,
+  filterTsrsOutput,
   isContinuationLine,
   isDiagnosticLine,
   isNodeModulesDiagnostic,
@@ -23,12 +23,12 @@ await describe({
   name: '',
   children: [
     describe({
-      name: buildTscArgs.name,
+      name: buildTsrsArgs.name,
       children: [
         it({
           name: 'defaults to build when no arguments are supplied',
           fn: async () => {
-            expect(buildTscArgs({
+            expect(buildTsrsArgs({
               cliArgs: [],
             },),).toEqual(['--build',],);
           },
@@ -36,7 +36,7 @@ await describe({
         it({
           name: 'preserves direct package-local arguments when env is absent',
           fn: async () => {
-            expect(buildTscArgs({
+            expect(buildTsrsArgs({
               cliArgs: ['--build', '--noEmit',],
             },),).toEqual(['--build', '--noEmit',],);
           },
@@ -44,7 +44,7 @@ await describe({
         it({
           name: 'injects singleThreaded after build for root fanout env',
           fn: async () => {
-            expect(buildTscArgs({
+            expect(buildTsrsArgs({
               cliArgs: ['--build',],
               singleThreadedEnv: '1',
             },),).toEqual(['--build', '--singleThreaded',],);
@@ -53,7 +53,7 @@ await describe({
         it({
           name: 'injects singleThreaded before non-build arguments',
           fn: async () => {
-            expect(buildTscArgs({
+            expect(buildTsrsArgs({
               cliArgs: ['--noEmit', '--project', 'tsconfig.json',],
               singleThreadedEnv: '1',
             },),).toEqual([
@@ -67,7 +67,7 @@ await describe({
         it({
           name: 'does not duplicate an explicit singleThreaded flag',
           fn: async () => {
-            expect(buildTscArgs({
+            expect(buildTsrsArgs({
               cliArgs: ['--singleThreaded', '--build',],
               singleThreadedEnv: '1',
             },),).toEqual(['--singleThreaded', '--build',],);
@@ -76,7 +76,7 @@ await describe({
         it({
           name: 'treats false env values as opt out',
           fn: async () => {
-            expect(buildTscArgs({
+            expect(buildTsrsArgs({
               cliArgs: ['--build',],
               singleThreadedEnv: 'false',
             },),).toEqual(['--build',],);
@@ -88,7 +88,7 @@ await describe({
       name: isDiagnosticLine.name,
       children: [
         it({
-          name: 'matches standard tsc diagnostic format',
+          name: 'matches standard tsrs diagnostic format',
           fn: async () => {
             expect(isDiagnosticLine(
               "src/index.ts(1,15): error TS2304: Cannot find name 'foo'.",
@@ -329,7 +329,7 @@ await describe({
       ],
     },),
     describe({
-      name: filterTscOutput.name,
+      name: filterTsrsOutput.name,
       children: [
         it({
           name: 'passes through output with no node_modules diagnostics',
@@ -341,7 +341,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe(input,);
             expect(result.hasRemainingErrors,).toBe(true,);
@@ -358,7 +358,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe([
               "src/app.ts(5,3): error TS2304: Cannot find name 'foo'.",
@@ -379,7 +379,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe('Found 2 errors.',);
             expect(result.hasRemainingErrors,).toBe(false,);
@@ -388,7 +388,7 @@ await describe({
         it({
           name: 'handles empty output',
           fn: async () => {
-            const result = filterTscOutput('',);
+            const result = filterTsrsOutput('',);
 
             expect(result.filtered,).toBe('',);
             expect(result.hasRemainingErrors,).toBe(false,);
@@ -408,7 +408,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe('Found 2 errors.',);
             expect(result.hasRemainingErrors,).toBe(false,);
@@ -427,7 +427,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe([
               "src/a.ts(1,1): error TS2304: Cannot find name 'a'.",
@@ -448,7 +448,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe('Found 1 error.',);
             expect(result.hasRemainingErrors,).toBe(false,);
@@ -464,7 +464,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe(input,);
             expect(result.hasRemainingErrors,).toBe(true,);
@@ -480,7 +480,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe(input,);
             expect(result.hasRemainingErrors,).toBe(true,);
@@ -496,7 +496,7 @@ await describe({
             ]
               .join('\n',);
 
-            const result = filterTscOutput(input,);
+            const result = filterTsrsOutput(input,);
 
             expect(result.filtered,).toBe('Found 1 error.',);
             expect(result.hasRemainingErrors,).toBe(false,);
