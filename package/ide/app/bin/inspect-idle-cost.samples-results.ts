@@ -235,7 +235,6 @@ export const results: IdleRow[] = [];
 /**
  The save function.
 
- @returns The save result.
  */
 async function save(): Promise<void> {
   (await writeFile(

@@ -237,7 +237,6 @@ export const results: WatchLimitResults = {
 /**
  The save function.
 
- @returns The save result.
 
  @internal
  */
