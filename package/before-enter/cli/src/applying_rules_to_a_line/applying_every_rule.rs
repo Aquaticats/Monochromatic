@@ -438,7 +438,9 @@ fn evaluate_in_parallel(
         .all(|(left, right)| return changes[*left].holds && changes[*right].holds);
     if !everyone_holds {
         for (left, right) in conflicts {
-            total.warnings.push(clash_warning(&changes[left], &changes[right]));
+            total
+                .warnings
+                .push(clash_warning(&changes[left], &changes[right]));
         }
         // Nobody can say what should have happened,
         // so the line stays as it was and the person is asked about it.

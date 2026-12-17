@@ -85,7 +85,16 @@ function __before_enter_check
     test "$new" = "$line"; or commandline --replace -- $new
     # A line to edit and the empty one after a drop stay at the prompt.
     test $first[2] = run; or return
-  else if test "$code" = 130; or test -z "$code"
+  else if test -z "$code"; or contains -- "$code" 129 130 137 143
+    # Something from outside has ended the program:
+    # Ctrl+C,
+    # a closed terminal,
+    # or a system without memory.
+    # It may have been asking,
+    # so nobody has agreed to the line and it stays at the prompt.
+    # The codes show the cursor and wrap long rows again,
+    # which the question had changed.
+    printf '\e[?25h\e[?7h' >&2
     return
   end
   __before_enter_accept $argv[1]

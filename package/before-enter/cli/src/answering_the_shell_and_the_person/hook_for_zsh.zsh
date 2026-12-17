@@ -47,11 +47,20 @@ __before_enter_ask() {
   # `(f)` splits at line ends,
   # and `(@)` keeps empty lines.
   lines=("${(@f)out}")
-  # Ctrl+C ended the program,
-  # and then the line is not to run.
-  if [[ -z $out || ${lines[-1]} == *'|130' ]]; then
-    return 1
-  fi
+  # Something from outside has ended the program:
+  # Ctrl+C,
+  # a closed terminal,
+  # or a system without memory.
+  # It may have been asking,
+  # so nobody has agreed to the line and it stays at the prompt.
+  # The codes show the cursor and wrap long rows again,
+  # which the question had changed.
+  case $out in
+    ''|*'|129'|*'|130'|*'|137'|*'|143')
+      print -u2 -n '\e[?25h\e[?7h'
+      return 1
+      ;;
+  esac
   # A whole answer is `run`, `edit` or `drop` with the number of messages,
   # these messages,
   # the text to use and the exit code in a line of its own.

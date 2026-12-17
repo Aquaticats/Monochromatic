@@ -152,7 +152,8 @@ editing and dropping worked in all three,
 and the shells did not notice that something had been drawn below their line.
 Keys typed ahead were thrown away before the question.
 One of seven runs in bash ended with an empty screen,
-for a reason that was not found then.
+for a reason that was not found.
+It did not come back in forty runs of the real program.
 
 ## Rule files
 
@@ -573,7 +574,10 @@ $ claude --yolo
   that is printed while their line editor is active,
   so only the hook can show them in the right place.
   An answer that lacks any of it counts as none.
-  Any exit code but 0 means the line runs as typed.
+  Any exit code but 0 means the line runs as typed,
+  unless something from outside ended the program:
+  it may have been asking,
+  and then the line stays at the prompt.
 - `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
   their joined patterns,
   and what each did,

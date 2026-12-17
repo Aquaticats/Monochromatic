@@ -1002,7 +1002,12 @@ impl Session {
     ) {
         let asked: bool =
             self.wait_for_output_after(self.answered_until, "Esc drop", Duration::from_secs(5));
-        assert!(asked, "shell {:?} did not ask: {}", self.shell, self.output());
+        assert!(
+            asked,
+            "shell {:?} did not ask: {}",
+            self.shell,
+            self.output()
+        );
         self.wait_quiet(Duration::from_millis(400));
         self.answered_until = self.raw.len();
         self.write_text(key);

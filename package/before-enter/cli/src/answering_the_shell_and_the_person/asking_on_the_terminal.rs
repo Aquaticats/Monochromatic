@@ -298,9 +298,9 @@ impl Drop for Terminal {
         // `?7h` lets long rows go on in the next one again,
         // and `?25h` shows the cursor.
         let end_of_text: String = down(self.rows_below);
-        let _ = self.file.write_all(
-            format!("\x1b7{end_of_text}\r\n\x1b[J\x1b8\x1b[?7h\x1b[?25h").as_bytes(),
-        );
+        let _ = self
+            .file
+            .write_all(format!("\x1b7{end_of_text}\r\n\x1b[J\x1b8\x1b[?7h\x1b[?25h").as_bytes());
         let _ = self.file.flush();
         let _ = tcsetattr(&self.file, OptionalActions::Drain, &self.before);
     }

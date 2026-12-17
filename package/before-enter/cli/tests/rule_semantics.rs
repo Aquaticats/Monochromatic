@@ -306,10 +306,11 @@ fn parallel_rules_that_clash_and_hold_offer_each_result() {
     assert_eq!(result.offers[0].rules, ["lease"]);
     assert_eq!(result.offers[1].rules, ["dry"]);
     assert!(
-        result
-            .warnings
-            .iter()
-            .all(|warning| return !warning.text.as_deref().unwrap_or("").contains("same text")),
+        result.warnings.iter().all(|warning| return !warning
+            .text
+            .as_deref()
+            .unwrap_or("")
+            .contains("same text")),
         "{:?}",
         result.warnings
     );
@@ -324,7 +325,10 @@ fn one_clashing_rule_without_hold_makes_it_a_mistake() {
     assert!(result.offers.is_empty());
     assert_eq!(result.line, "git push --force");
     let warnings: String = format!("{:?}", result.warnings);
-    assert!(warnings.contains("lease") && warnings.contains("dry"), "{warnings}");
+    assert!(
+        warnings.contains("lease") && warnings.contains("dry"),
+        "{warnings}"
+    );
 }
 
 /// A rule that gets on with both sides of a clash is no part of the choice,

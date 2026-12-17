@@ -282,6 +282,12 @@ claude --dangerously-skip-permissions
   or only the earlier lines of an unfinished command.
 
 With any exit code but 0 the hook runs the line as it was typed.
+The exception is a program that was ended from outside
+(129,
+130,
+137 and 143):
+it may have been asking,
+so the line stays at the prompt.
 `--session` is a name for the running shell that begins with its process number;
 each mistake in a rule file is told once to each session.
 The hooks this program prints are in `src/answering_the_shell_and_the_person/`.

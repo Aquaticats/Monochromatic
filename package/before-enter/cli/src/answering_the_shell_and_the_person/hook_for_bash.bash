@@ -84,9 +84,16 @@ __before_enter_check() {
   # so the exit code behind `|` keeps them in.
   out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session" --earlier-lines="${#earlier}" --ask; printf '|%s' "${PIPESTATUS[1]}")
   mapfile -t lines <<< "$out"
-  # Ctrl+C ended the program,
-  # and then the line is not to run.
-  if [[ -z $out || ${lines[-1]} == *'|130' ]]; then
+  # Something from outside has ended the program:
+  # Ctrl+C,
+  # a closed terminal,
+  # or a system without memory.
+  # It may have been asking,
+  # so nobody has agreed to the line and it stays at the prompt.
+  # The codes show the cursor and wrap long rows again,
+  # which the question had changed.
+  if [[ -z $out || ${lines[-1]} == *'|'@(129|130|137|143) ]]; then
+    printf '\e[?25h\e[?7h' >&2
     return
   fi
   # A whole answer is `run`, `edit` or `drop` with the number of messages,

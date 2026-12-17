@@ -383,11 +383,7 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
         let before: usize = session.output_len();
         session.type_line("typed");
         assert!(
-            session.wait_for_output_after(
-                before,
-                "as you typed it",
-                Duration::from_secs(3)
-            ),
+            session.wait_for_output_after(before, "as you typed it", Duration::from_secs(3)),
             "shell {shell:?} did not show the typed line: {}",
             session.output()
         );
@@ -1344,7 +1340,10 @@ fn rules_that_clash_and_hold_are_a_choice() {
             session.output()
         );
         for name in ["first", "typed"] {
-            assert!(!session.home().join(name).exists(), "shell {shell:?} {name}");
+            assert!(
+                !session.home().join(name).exists(),
+                "shell {shell:?} {name}"
+            );
         }
     }
 }
@@ -1378,4 +1377,34 @@ fn the_question_starts_below_the_whole_text_in_fish() {
         "{}",
         session.output()
     );
+}
+
+/// The program can be ended from outside while it asks,
+/// for example when the system runs out of memory.
+/// Nobody has agreed to the line then.
+#[test]
+fn a_line_does_not_run_because_the_program_was_killed() {
+    for shell in installed_shells("a_line_does_not_run_because_the_program_was_killed") {
+        for signal in ["KILL", "TERM", "HUP"] {
+            let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+            session.replace_program(&format!("#!/bin/sh\ncat > /dev/null\nkill -{signal} $$\n"));
+            session.type_line("touch typed");
+            session.wait_quiet(Duration::from_millis(300));
+            let typed: PathBuf = session.home().join("typed");
+            assert!(
+                !typed.exists(),
+                "shell {shell:?} signal {signal}: {}",
+                session.output()
+            );
+            // The line is still there and is asked about again.
+            session.restore_program();
+            session.write_text("\r");
+            session.answer("0");
+            assert!(
+                session.wait_for_file(&typed, Duration::from_secs(3)),
+                "shell {shell:?} signal {signal}: {}",
+                session.output()
+            );
+        }
+    }
 }

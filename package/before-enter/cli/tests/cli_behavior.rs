@@ -489,12 +489,8 @@ fn a_reader_that_leaves_early_is_no_failure() {
 fn a_held_rewrite_without_a_question_runs_as_typed() {
     let rules =
         r#"{"rules":[{"name":"a","when":"^a","rewrite":{"replace":"^a","with":"b"},"hold":true}]}"#;
-    let output: Output = common::run_cli(
-        &["check", "--shell=bash"],
-        "a",
-        &[("r.jsonc", rules)],
-        &[],
-    );
+    let output: Output =
+        common::run_cli(&["check", "--shell=bash"], "a", &[("r.jsonc", rules)], &[]);
     assert_eq!(
         common::stdout_text(&output),
         "run 1\nbefore-enter: rule \"a\" held the line\na\n"

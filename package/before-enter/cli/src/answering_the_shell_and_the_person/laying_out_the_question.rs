@@ -113,7 +113,9 @@ pub fn question_rows(
             first_row,
         ));
     }
-    rows.push(dim("  Enter or number run   Up/Down choose   Tab edit   Esc drop"));
+    rows.push(dim(
+        "  Enter or number run   Up/Down choose   Tab edit   Esc drop",
+    ));
     let too_many: usize = rows.len().saturating_sub(room);
     return rows.split_off(too_many);
 }
@@ -165,7 +167,11 @@ fn choice_rows(
 ) -> Vec<String> {
     let lines: Vec<&str> = choice.line.split('\n').collect();
     let fits: bool = lines.len() <= limit;
-    let skipped: usize = if fits { 0 } else { first_row.min(lines.len() - 1) };
+    let skipped: usize = if fits {
+        0
+    } else {
+        first_row.min(lines.len() - 1)
+    };
     let shown: &[&str] = &lines[skipped..];
     let shown: &[&str] = &shown[..shown.len().min(limit)];
     let number: String = choice.number.map_or(String::from(" "), String::from);
