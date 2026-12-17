@@ -6,7 +6,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/const-core": "workspace:*"
   },
   "devDependencies": {
