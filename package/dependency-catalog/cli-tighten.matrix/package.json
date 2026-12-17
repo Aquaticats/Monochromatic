@@ -10,7 +10,6 @@
     "@types/node": "catalog:"
   },
   "dependencies": {
-    "@monochromatic-dev/logger-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
   "version": "0.0.1",

@@ -10,7 +10,6 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@monochromatic-dev/toml-edit-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
-    "@monochromatic-dev/test-fixture-toml-edit": "workspace:*",
     "@types/node": "catalog:",
     "fast-check": "catalog:",
     "toml-eslint-parser": "catalog:",

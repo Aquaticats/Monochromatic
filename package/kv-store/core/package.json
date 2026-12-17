@@ -28,7 +28,6 @@
   },
   "dependencies": {
     "@monochromatic-dev/logger-core": "workspace:*",
-    "decircular": "catalog:",
     "superjson": "catalog:",
     "type-fest": "catalog:"
   },
