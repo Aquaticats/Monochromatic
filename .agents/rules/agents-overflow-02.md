@@ -5,6 +5,16 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 
 Generated from `AGENTS.md` by file-enforcer.
 
+GCG:
+Commit subjects:
+`<type>(<scope>): <subject>`;
+scope:
+package name minus `@monochromatic-dev/`,
+doc family (`docs(planning)`),
+root file or tool name (`mise`,
+`AGENTS.md`),
+or `*` for multi-package.
+
 GBN:
 Branch names:
 `<type>/<scope>-<subject>`,
@@ -102,10 +112,9 @@ Leaks can endanger people or break networks.
 ## Agent skills
 
 SK1:
-**Issue tracker**:
-GitHub Issues via `gh`.
-"Resolve issue N" authorizes fix + commit;
-`Closes #N` in the commit body auto-closes on auto-push.
+Use `gh` for GitHub Issues.
+"Resolve issue N" authorizes a fix and commit.
+Use `Refs #N` in commits and pull requests to avoid automatic closure.
 See `doc/agent/issue-tracker.md`.
 
 SK2:
