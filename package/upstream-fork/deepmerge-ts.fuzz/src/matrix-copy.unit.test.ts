@@ -21,6 +21,57 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import { copySidecar, } from './surface-type-matrix.ts';
 
+/**
+ Relative module specifiers one copied source file imports.
+
+ @param text - contents of a copied source file
+
+ @returns each specifier after `from './`, in file order
+
+ @example
+ ```ts
+ localImportSpecifiers("import { x, } from './x.js';"); // ['x.js']
+ ```
+ */
+function localImportSpecifiers(text: string,): readonly string[] {
+  /**
+   Specifiers found in file order.
+   */
+  const specifiers: string[] = [];
+  /**
+   Text that opens every relative import specifier.
+   */
+  const marker = "from './";
+  /**
+   Scan position in this file's text.
+   */
+  const scan = { from: 0, };
+  for (;;) {
+    /**
+     Where the next relative import specifier starts, or -1 when none remains.
+     */
+    const start = text.indexOf(marker, scan.from,);
+    if (start === (-1))
+      return specifiers;
+    /**
+     First character after the opening quote of the specifier.
+     */
+    const valueStart = start + marker.length;
+    /**
+     Closing quote of the specifier, or -1 when the file has none.
+     */
+    const end = text.indexOf("'", valueStart,);
+    if (end === (-1))
+      return specifiers;
+    if (end > valueStart)
+      specifiers.push(text.slice(
+        valueStart,
+        end,
+      ),);
+    scan.from = end + 1;
+  }
+}
+
 await describe({
   name: copySidecar.name,
   children: [
@@ -32,15 +83,22 @@ await describe({
         const sidecar = join(scratch.path, 'sidecar',);
         const copied = new Set(await readdir(sidecar,),);
         const unresolved: string[] = [];
-        for (const file of copied) {
-          if (!file.endsWith('.ts',)) continue;
-          const text = await readFile(join(sidecar, file,), 'utf8',);
-          for (const match of text.matchAll(/from '\.\/([^']+)'/g)) {
-            const specifier = match[1]!;
+        const texts = await Promise.all(copied.values()
+          .filter(function isTypeScript(file: string,): boolean {
+            return file.endsWith('.ts',);
+          },)
+          .map(async function readCopied(file: string,) {
+            return [
+              file,
+              await readFile(join(sidecar, file,), 'utf8',),
+            ] as const;
+          },),);
+        for (const [file, text,] of texts) {
+          for (const specifier of localImportSpecifiers(text,)) {
             const sourceName = specifier.endsWith('.js',)
               ? `${specifier.slice(0, -'.js'.length,)}.ts`
               : specifier;
-            if (!copied.has(specifier,) && !copied.has(sourceName,))
+            if ((!copied.has(specifier,)) && (!copied.has(sourceName,)))
               unresolved.push(`${file}: ${specifier}`,);
           }
         }
