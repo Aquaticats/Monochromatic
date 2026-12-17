@@ -15,14 +15,9 @@ import {
   readFile,
 } from 'node:fs/promises';
 import {
-  dirname,
   join,
-  relative,
   resolve,
 } from 'node:path';
-import {
-  fileURLToPath,
-} from 'node:url';
 
 import {
   describe,
@@ -35,7 +30,7 @@ import {
 /**
  Absolute repository root, four folders above this package's `src` folder.
  */
-const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+const REPOSITORY_ROOT = resolve(import.meta.dirname, '../../../..',);
 
 /**
  Glob naming every workspace package manifest under `package/`.
@@ -51,11 +46,6 @@ const LAUNCHER_MARKER = 'monochromatic:the-command-runs-the-source-beside-it';
  Marker a built command that names its stale copy at start carries.
  */
 const STALE_BUILT_COPY_MARKER = 'monochromatic:the-command-names-a-stale-built-copy';
-
-/**
- Prefix every workspace package path begins with.
- */
-const PACKAGE_PREFIX = 'package/';
 
 /**
  Prefix of the Claude Code plugin packages whose committed bundles Claude Code caches without dependencies.
@@ -91,6 +81,18 @@ type WorkspaceCommand = {
   readonly targetPath: string;
   readonly targetRelative: string;
 };
+
+/**
+ What one command's target is: TypeScript source, a guarded built copy, a committed bundle or a fault.
+ */
+type CommandJudgment =
+  | {
+    readonly kind: 'source' | 'staleGuard' | 'pluginBundle';
+  }
+    | {
+      readonly kind: 'fault';
+      readonly fault: string;
+    };
 
 //endregion Constants
 
@@ -135,17 +137,22 @@ async function workspaceCommands(): Promise<readonly WorkspaceCommand[]> {
     { cwd: REPOSITORY_ROOT, },
   ),);
   /**
-   Commands collected from every manifest.
+   Parsed manifests in directory-listing order.
    */
-  const commands: WorkspaceCommand[] = [];
-  for (const manifestPath of manifestPaths.toSorted()) {
-    /**
-     Parsed manifest, untrusted until narrowed.
-     */
+  const manifests = await Promise.all(manifestPaths.toSorted().map(async function readManifest(
+    manifestPath,
+  ): Promise<{ readonly manifestPath: string; readonly manifest: unknown; }> {
     const manifest: unknown = JSON.parse(await readFile(join(
       REPOSITORY_ROOT,
       manifestPath,
     ), 'utf8',),);
+    return { manifestPath, manifest, };
+  },),);
+  /**
+   Commands collected from every manifest.
+   */
+  const commands: WorkspaceCommand[] = [];
+  for (const { manifestPath, manifest, } of manifests) {
     if (((typeof manifest) !== 'object') || (manifest === null))
       throw new Error(`${manifestPath} must parse to an object`,);
     /**
@@ -154,11 +161,21 @@ async function workspaceCommands(): Promise<readonly WorkspaceCommand[]> {
     const { bin, } = manifest as { readonly bin?: unknown; };
     if (bin === undefined)
       continue;
+    if (((typeof bin) !== 'string') && (((typeof bin) !== 'object') || (bin === null)))
+      throw new Error(`${manifestPath} bin field must be a string or an object`,);
+    /**
+     Raw package name before narrowing, used as a fallback command name for a string bin.
+     */
+    const rawName = (manifest as { readonly name?: unknown; }).name;
+    /**
+     Command name for a string bin, falling back to the manifest path when no name is present.
+     */
+    const stringBinCommandName = (typeof rawName) === 'string' ? rawName : manifestPath;
     /**
      Command-name and target pairs in manifest order.
      */
     const entries: readonly (readonly [string, unknown])[] = ((typeof bin) === 'string')
-      ? [[String((manifest as { readonly name?: unknown; }).name ?? '',), bin,],]
+      ? [[stringBinCommandName, bin,],]
       : Object.entries(bin,);
     /**
      Package folder relative to the repository root.
@@ -213,6 +230,64 @@ function faultOf({ command, }: { readonly command: WorkspaceCommand; }): string 
   return `${command.command} (${command.packageFolder}/${command.targetRelative}) starts a bundled program older than its source: name the TypeScript source in ${command.packageFolder}/package.json's bin field so the build writes a launcher, or build the package through @monochromatic-dev/config-rolldown so a built command names its stale copy at start`;
 }
 
+/**
+ Judges whether one command runs its source, a guarded built copy, a committed plugin bundle or an unguarded bundled program.
+
+ @param command - workspace command to judge
+
+ @returns its kind, or the fault statement naming it and its remedy
+
+ @example
+ ```ts
+ const judgment = await judgeCommand(command);
+ ```
+ */
+async function judgeCommand(command: WorkspaceCommand,): Promise<CommandJudgment> {
+  if (isSource(command.targetPath,)) {
+    try {
+      await readFile(command.targetPath, 'utf8',);
+      return { kind: 'source', };
+    }
+    catch (error) {
+      return {
+        kind: 'fault',
+        fault: `${command.command} (${command.packageFolder}/${command.targetRelative}) names a TypeScript source that does not exist: ${String(error)}`,
+      };
+    }
+  }
+  if (command.packageFolder.startsWith(PLUGIN_PACKAGE_PREFIX,)
+    && command.targetRelative.startsWith(PLUGIN_BUNDLE_FOLDER,)) {
+    return { kind: 'pluginBundle', };
+  }
+  if (command.targetRelative.startsWith(BUILT_COMMAND_FOLDER,)) {
+    try {
+      /**
+       Built command's text, which the plugin markers or a bundle tell apart.
+       */
+      const builtText = await readFile(command.targetPath, 'utf8',);
+      if (builtText.includes(LAUNCHER_MARKER,)) {
+        return {
+          kind: 'fault',
+          fault: `${faultOf({ command, })} (its built file still holds a launcher, so this manifest's built target is the old shape)`,
+        };
+      }
+      if (builtText.includes(STALE_BUILT_COPY_MARKER,)) {
+        return { kind: 'staleGuard', };
+      }
+    }
+    catch (error) {
+      return {
+        kind: 'fault',
+        fault: `${faultOf({ command, })} (its built file is missing; run its package build): ${String(error)}`,
+      };
+    }
+  }
+  return {
+    kind: 'fault',
+    fault: faultOf({ command, }),
+  };
+}
+
 //endregion Judging one command
 
 await describe({
@@ -227,6 +302,10 @@ await describe({
          */
         const commands = await workspaceCommands();
         expect(commands.length > 0,).toBe(true,);
+        /**
+         One judgment per declared command, read concurrently.
+         */
+        const judgments = await Promise.all(commands.map(judgeCommand,),);
         /**
          One statement per command that runs an unguarded bundled program.
          */
@@ -243,43 +322,20 @@ await describe({
          Whether at least one command ran a committed plugin bundle.
          */
         let sawPluginBundle = false;
-        for (const command of commands) {
-          if (isSource(command.targetPath,)) {
-            try {
-              await readFile(command.targetPath, 'utf8',);
-              sawSource = true;
-            }
-            catch {
-              faults.push(`${command.command} (${command.packageFolder}/${command.targetRelative}) names a TypeScript source that does not exist`,);
-            }
+        for (const judgment of judgments) {
+          if (judgment.kind === 'fault') {
+            faults.push(judgment.fault,);
             continue;
           }
-          if (command.packageFolder.startsWith(PLUGIN_PACKAGE_PREFIX,)
-            && command.targetRelative.startsWith(PLUGIN_BUNDLE_FOLDER,)) {
-            sawPluginBundle = true;
+          if (judgment.kind === 'source') {
+            sawSource = true;
             continue;
           }
-          if (command.targetRelative.startsWith(BUILT_COMMAND_FOLDER,)) {
-            try {
-              /**
-               Built command's text, which the plugin markers or a bundle tell apart.
-               */
-              const builtText = await readFile(command.targetPath, 'utf8',);
-              if (builtText.includes(LAUNCHER_MARKER,)) {
-                faults.push(`${faultOf({ command, })} (its built file still holds a launcher, so this manifest's built target is the old shape)`,);
-                continue;
-              }
-              if (builtText.includes(STALE_BUILT_COPY_MARKER,)) {
-                sawStaleGuard = true;
-                continue;
-              }
-            }
-            catch {
-              faults.push(`${faultOf({ command, })} (its built file is missing; run its package build)`,);
-              continue;
-            }
+          if (judgment.kind === 'staleGuard') {
+            sawStaleGuard = true;
+            continue;
           }
-          faults.push(faultOf({ command, }),);
+          sawPluginBundle = true;
         }
         expect(faults,).toEqual([],);
         expect(sawSource,).toBe(true,);
@@ -289,11 +345,8 @@ await describe({
          Launcher that core-exec's own build wrote for the `task-command` shim an older install names.
          */
         const ownLauncher = await readFile(join(
-          dirname(dirname(fileURLToPath(import.meta.url,),),),
-          'dist',
-          'final',
-          'node',
-          'command.mjs',
+          import.meta.dirname,
+          '../dist/final/node/command.mjs',
         ), 'utf8',);
         expect(ownLauncher,).toContain(LAUNCHER_MARKER,);
       },

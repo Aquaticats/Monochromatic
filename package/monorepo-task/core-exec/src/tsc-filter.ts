@@ -35,7 +35,6 @@ import {
   glob,
   unlink,
 } from 'node:fs/promises';
-import { fileURLToPath, } from 'node:url';
 
 import spawn from 'nano-spawn';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -224,7 +223,7 @@ async function main(): Promise<void> {
   }
 }
 
-if (import.meta.main || (process.argv[1] === fileURLToPath(import.meta.url,)))
+if (import.meta.main || (process.argv[1] === import.meta.filename))
   await main();
 
 //endregion Main execution

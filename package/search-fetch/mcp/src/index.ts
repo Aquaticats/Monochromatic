@@ -56,7 +56,7 @@ const l = tagged({
 //region Package manifest: version read from this package's manifest
 
 /**
- Reads this package's version from `package.json` beside the built entry.
+ Reads this package's version from `package.json` beside the source entry or the built entry.
 
  @returns version string from the package manifest
 
@@ -69,12 +69,29 @@ const l = tagged({
  */
 async function readPackageVersion(): Promise<string> {
   /**
-   Manifest location relative to the built entry under `dist/final/node`.
+   Manifest location beside the source entry.
    */
-  const manifestUrl = new URL(
+  const manifestFromSource = new URL(
+    '../package.json',
+    import.meta.url,
+  );
+  /**
+   Manifest location beside the built entry under `dist/final/node`.
+   */
+  const manifestFromBuilt = new URL(
     '../../../package.json',
     import.meta.url,
   );
+  /**
+   Whether the running module is the built entry under `dist/final/node`.
+   */
+  const runningFromBuiltEntry = import.meta
+    .url
+    .includes('/dist/final/node/');
+  /**
+   Manifest location for the entry that is running this module.
+   */
+  const manifestUrl = runningFromBuiltEntry ? manifestFromBuilt : manifestFromSource;
   /**
    Manifest text read from the package root.
    */
@@ -230,7 +247,10 @@ async function isDirectlyExecuted(): Promise<boolean> {
     /**
      Built launcher a shim an older install wrote names, which imports this source beside the build.
      */
-    const launcherPath = resolve(import.meta.dirname, '../dist/final/node/index.mjs',);
+    const launcherPath = resolve(
+      import.meta.dirname,
+      '../dist/final/node/index.mjs',
+    );
     return (launched === modulePath) || (launched === await realpath(launcherPath,));
   }
   catch (error: unknown) {

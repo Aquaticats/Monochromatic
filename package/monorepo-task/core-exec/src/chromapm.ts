@@ -24,7 +24,6 @@ import {
   dirname,
   join,
 } from 'node:path';
-import { fileURLToPath, } from 'node:url';
 
 import {
   downloadBytes,
@@ -152,7 +151,7 @@ async function main(args: readonly string[],): Promise<number> {
   },);
 }
 
-if (import.meta.main || (process.argv[1] === fileURLToPath(import.meta.url,))) {
+if (import.meta.main || (process.argv[1] === import.meta.filename)) {
   try {
     /**
      The program's exit status.

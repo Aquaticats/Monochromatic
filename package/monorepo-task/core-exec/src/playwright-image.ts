@@ -16,7 +16,6 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
 import { readFile, } from 'node:fs/promises';
-import { fileURLToPath, } from 'node:url';
 
 import {
   ensurePlaywrightImage,
@@ -69,7 +68,7 @@ async function runPodman(args: readonly string[],): Promise<PodmanResult> {
   }
 }
 
-if (import.meta.main || (process.argv[1] === fileURLToPath(import.meta.url,))) {
+if (import.meta.main || (process.argv[1] === import.meta.filename)) {
   /**
    Arguments after the entry; the command has none, so any would be silently ignored without this check.
    */

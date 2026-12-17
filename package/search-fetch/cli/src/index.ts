@@ -205,7 +205,10 @@ async function isDirectlyExecuted(): Promise<boolean> {
     /**
      Built launcher a shim an older install wrote names, which imports this source beside the build.
      */
-    const launcherPath = resolve(import.meta.dirname, '../dist/final/node/index.mjs',);
+    const launcherPath = resolve(
+      import.meta.dirname,
+      '../dist/final/node/index.mjs',
+    );
     return (launched === modulePath) || (launched === await realpath(launcherPath,));
   }
   catch (error: unknown) {
