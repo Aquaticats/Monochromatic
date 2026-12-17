@@ -23,6 +23,28 @@ import {
   tokenData,
 } from './token.ts';
 
+//region Nesting bound
+
+/**
+ Maximum block nesting depth the recursive consumers descend into.
+
+ CSS Syntax Module Level 3 section 5.5.8 says "Consume a simple block
+ from input and return the result." for an opening token, and section
+ 5.5.9 says "Consume a component value from input and append the result
+ to block's value." for anything else, making the two algorithms mutually
+ recursive with no nesting bound. This parser mirrors that recursion in
+ JavaScript call frames (consumeContents -> consumeAtRule -> consumeBlock),
+ so the bound protects the call stack. On 2026-12-16 in Node 26.15.0 on
+ its default main-thread stack, the at-rule nesting probe accepted 2,047
+ repeated levels and threw RangeError at 2,048; the rule-block probe
+ accepted 4,172 nested blocks and threw RangeError at 4,173. This cap of
+ 512 is one quarter of the 2,048 at-rule failure point and matches
+ `MAX_DEPTH` in `@monochromatic-dev/jsonc-edit`.
+ */
+export const MAX_DEPTH = 512;
+
+//endregion Nesting bound
+
 //region Step results
 
 /**
@@ -55,16 +77,20 @@ export type ConsumedContents = {
  
  @param openIndex - Index of the block's `{` token.
  
+ @param depth - Block nesting level this block sits at (1 for a top-level block).
+ 
  @returns Block node and the index after its `}`.
  
- @throws CssParseError when the block never closes.
+ @throws CssParseError when the block is nested past {@link MAX_DEPTH} or never closes.
  */
 function consumeBlock({
   tokens,
   openIndex,
+  depth,
 }: {
   readonly tokens: readonly CSSToken[];
   readonly openIndex: number;
+  readonly depth: number;
 },): {
   readonly block: CssBlock;
   readonly nextIndex: number;
@@ -79,6 +105,12 @@ function consumeBlock({
       offset: openToken === undefined ? 0 : openToken[2],
     },);
 
+  if (depth > MAX_DEPTH)
+    throw new CssParseError({
+      message: 'nesting too deep',
+      offset: openToken[2],
+    },);
+
   /**
    Structured interior of the block.
    */
@@ -86,6 +118,7 @@ function consumeBlock({
     tokens,
     start: openIndex + 1,
     insideBlock: true,
+    depth,
   },);
 
   return {
@@ -113,16 +146,20 @@ function consumeBlock({
  
  @param start - Index of the at-keyword token.
  
+ @param blockDepth - Block nesting level the at-rule sits at.
+ 
  @returns At-rule node and the index where consumption stopped.
  
- @throws CssParseError on unbalanced closing tokens inside the prelude.
+ @throws CssParseError on unbalanced closing tokens inside the prelude or a block past {@link MAX_DEPTH}.
  */
 function consumeAtRule({
   tokens,
   start,
+  blockDepth,
 }: {
   readonly tokens: readonly CSSToken[];
   readonly start: number;
+  readonly blockDepth: number;
 },): ConsumedNode<CssAtRule> {
   /**
    At-keyword token opening the rule.
@@ -181,6 +218,7 @@ function consumeAtRule({
           const consumed = consumeBlock({
             tokens,
             openIndex: index,
+            depth: blockDepth + 1,
           },);
           return {
             node: {
@@ -242,14 +280,16 @@ function consumeAtRule({
  
  @param insideBlock - Whether a `}` legitimately ends these contents.
  
+ @param depth - Block nesting level these contents sit at (0 at the stylesheet top level).
+ 
  @returns Children in source order, the stop index, and the closing token
  when inside a block.
  
- @throws CssParseError on a stray `}` at top level or an unclosed block.
+ @throws CssParseError on a stray `}` at top level, a block past {@link MAX_DEPTH}, or an unclosed block.
  
  @example
  ```ts
- consumeContents({ tokens, start: 0, insideBlock: false });
+ consumeContents({ tokens, start: 0, insideBlock: false, depth: 0 });
  // => { children: [...], nextIndex: 12 }
  ```
  */
@@ -257,10 +297,12 @@ export function consumeContents({
   tokens,
   start,
   insideBlock,
+  depth,
 }: {
   readonly tokens: readonly CSSToken[];
   readonly start: number;
   readonly insideBlock: boolean;
+  readonly depth: number;
 },): ConsumedContents {
   return (function scanContents(): ConsumedContents {
   /**
@@ -325,6 +367,7 @@ export function consumeContents({
         const consumed = consumeAtRule({
           tokens,
           start: index,
+          blockDepth: depth,
         },);
         children.push(consumed.node,);
         index = consumed.nextIndex;
@@ -357,6 +400,7 @@ export function consumeContents({
       const consumed = consumeBlock({
         tokens,
         openIndex: classified.blockOpenIndex,
+        depth: depth + 1,
       },);
     /**
      Qualified rule assembled from prelude slice and block.

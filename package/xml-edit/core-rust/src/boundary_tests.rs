@@ -81,11 +81,16 @@ fn references_decode_to_characters() {
             .offset,
         2
     );
+    // Boundary input past the removed 32-character reference-body lookahead.
+    const MANY_LEADING_ZEROS: usize = 64;
+    let zeros: String = "0".repeat(MANY_LEADING_ZEROS);
     assert_eq!(
-        decode_attribute_value("&#0000000000000000000000000000000000000000065;")
-            .expect_err("too long")
-            .offset,
-        0
+        decode_attribute_value(&format!("&#{zeros}65;")).expect("decimal with leading zeros"),
+        "A"
+    );
+    assert_eq!(
+        decode_attribute_value(&format!("&#x{zeros}41;")).expect("hex with leading zeros"),
+        "A"
     );
 }
 

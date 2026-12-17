@@ -45,6 +45,7 @@ import {
 } from 'woff2-encode-wasm';
 
 import { ICON_CODEPOINTS, } from '../lib/icon/codepoints.ts';
+import { fontSubsetOptions, } from './font-subset-options.ts';
 import {
   collectIconCallNames,
   stripBlockComments,
@@ -340,16 +341,12 @@ async function subsetOne(
   const sfntInput = await wawoff2.decompress(input,);
 
   /**
-   SFNT subset. `layoutFeatures: '*'` retains every GSUB/GPOS layout
-   feature, matching the prior `subset-font` default (it called
-   `hb_set_clear` + `hb_set_invert` on the layout-feature set).
+   SFNT subset with {@link fontSubsetOptions}, which keeps every GSUB/GPOS
+   layout feature and drops STAT (see its module doc for why).
    */
   const sfntSubset = await subset(
     sfntInput,
-    {
-      text,
-      layoutFeatures: '*',
-    },
+    fontSubsetOptions({ text, },),
   );
 
   /**
