@@ -14,47 +14,71 @@ the published command is `dist/final/node/run.mjs`.
 ## The checkout command
 
 The `node` row of `chromapm.plan.jsonc` runs `src/install-task-run.ts` after every install.
-That script strips the types from `src/task-run-launcher.ts` and writes the result, executable, as
-`.cache/toolchain-bin/task-run` in the checkout the install runs in.
-The file is a regular file rather than a symbolic link because the exposure farm removes symbolic links no lock
-row declares; a regular file survives the next install and is copied with `.cache` into a new worktree.
+That script strips the types from `src/task-run-launcher.ts`,
+then writes the result,
+executable,
+as `.cache/toolchain-bin/task-run` in the checkout the install runs in.
+The file is a regular file rather than a symbolic link,
+because the exposure farm removes symbolic links no lock row declares;
+a regular file survives the next install,
+and is copied with `.cache` into a new worktree.
 
-The launcher finds the checkout from the caller's working folder and imports that checkout's `src/run.ts`.
-It therefore runs the tasks and the source of the checkout it is called in, from any folder of that checkout.
-A checkout whose `src/mise-handover.ts` is missing, as in a branch from before this launcher, keeps the installed
-checkout's source while still reading its own root tasks.
-It never reads `dist/final/node/run.mjs`, so a checkout whose packages were never built starts without a build, a
-missing built file cannot fail with a module error, and an old built file cannot run silently.
+The launcher finds the checkout from the caller's working folder,
+and imports that checkout's `src/run.ts`.
+It therefore runs the tasks and the source of the checkout it is called in,
+from any folder of that checkout.
+A checkout whose `src/mise-handover.ts` is missing,
+as in a branch from before this launcher,
+keeps the installed checkout's source,
+while still reading its own root tasks.
+It never reads `dist/final/node/run.mjs`,
+so a checkout whose packages were never built starts without a build,
+a missing built file cannot fail with a module error,
+and an old built file cannot run silently.
 Running `src/run.ts` directly costs a median 1.62 times the processor time of the built file on a no-op task
-(0.115 s against 0.070 s), which is small beside a task build, so the checkout command uses the source.
+(0.115 s against 0.070 s),
+which is small beside a task build,
+so the checkout command uses the source.
 
-The launcher needs one `mise run chromapm:install` in a checkout to appear there; a new worktree copies the
-installed file from the checkout it was made from, and an agent's `PATH` from the main checkout finds the main
-checkout's copy for every worktree.
+The launcher needs one `mise run chromapm:install` in a checkout to appear there;
+a new worktree copies the installed file from the checkout it was made from,
+and an agent's `PATH` from the main checkout finds the main checkout's copy for every worktree.
 
 ### Packages without a task file
 
-A package without `task.ts` is handed to `mise run` with the same task name and the same words after it, and the
-launcher exits with `mise`'s own exit status.
-One line on standard error says the package has no `task.ts` and that `mise run` is carrying the request.
-Where `mise` is not on `PATH`, as on GitHub's runners, the refusal is the ordinary missing task file error.
+A package without `task.ts` is handed to `mise run` with the same task name,
+the same words after it,
+and `mise`'s own exit status.
+One line on standard error says the package has no `task.ts`,
+and that `mise run` is carrying the request.
+Where `mise` is not on `PATH`,
+as on GitHub's runners,
+the refusal is the ordinary missing task file error.
 A package that has `task.ts` but not the requested task keeps the task CLI's own refusal.
 
 ### Words after `--`
 
-Words after `--` reach the task as they do under `mise run`: shell bodies receive them as positional arguments,
-a Node-inline body receives them in `process.argv` after its script (and still in `usage_args` when it has no
-`usage` declaration), and paths, spaces and empty words all survive the handoff.
+Words after `--` reach the task as they do under `mise run`:
+shell bodies receive them as positional arguments,
+a Node-inline body receives them in `process.argv` after its script,
+and still in `usage_args` when it has no `usage` declaration,
+and paths,
+spaces and empty words all survive the handoff.
 
 Status:
 unapproved and non-final,
 written by the round that landed it on 2026-12-16,
 citing no owner acceptance for this change,
 no review by another vendor has read it.
-Checked by the package's unit tests, type check and Oxlint, by a real `task-run` run in the main checkout, the run's
-worktree, a new worktree without `.cache` or `node_modules`, and an older worktree.
-Open: the installed `chromapm` plan reaches main only when the branch merges and the checkout runs
-`mise run chromapm:install`.
+Checked by the package's unit tests,
+type check and Oxlint,
+by a real `task-run` run in the main checkout,
+the run's worktree,
+a new worktree without `.cache` or `node_modules`,
+and an older worktree.
+Open:
+the installed `chromapm` plan reaches main only when the branch merges,
+and the checkout runs `mise run chromapm:install`.
 
 ## Test discovery
 
@@ -141,7 +165,8 @@ Shell and Node-inline command bodies retain their existing subprocess behavior.
 - `src/task-dispatch.ts` selects package and root tasks.
 - `src/run.ts` owns a CLI invocation and its terminal progress output.
 - `src/mise-handover.ts` hands a package without `task.ts` to `mise run`.
-- `src/task-run-launcher.ts` is the checkout command's launcher, which imports the caller checkout's `src/run.ts`.
+- `src/task-run-launcher.ts` is the checkout command's launcher,
+  which imports the caller checkout's `src/run.ts`.
 - `src/install-task-run.ts` writes that launcher into `.cache/toolchain-bin` as chromapm's postinstall step.
 
 ## Verification
