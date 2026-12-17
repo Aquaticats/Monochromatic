@@ -1871,10 +1871,16 @@ so the step appends plain lines rather than a heredoc.
 ### A push every minute
 
 Status:
-unapproved and non-final,
-written by the round of 2026-12-17;
-no review by another vendor has read it,
-and no run of the changed workflow has been seen on GitHub yet.
+at work on GitHub since 40854c9f5aa (2026-12-17T04:44Z);
+no review by another vendor has read it.
+Seen there in the first ten minutes:
+
+- The quick job of 113d004c4 was replaced while it waited.
+  Its run ended green and took no runner for the quick job.
+- The heavy jobs of 40854c9f5aa were replaced,
+  and its status named their twenty checks as moved to a later run.
+  It was red for another reason:
+  the whole-tree lint found missing line breaks.
 
 Measured from GitHub's own runs and jobs API over 2026-12-16T04:03Z to 2026-12-17T04:03Z,
 392 push runs of this workflow on `main`,
