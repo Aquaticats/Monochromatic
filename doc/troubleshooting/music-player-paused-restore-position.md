@@ -48,3 +48,14 @@ With FFmpeg absent, the alternate track then started paused at zero.
 With FFmpeg available, the MP4 still restored at 97.5 seconds.
 Codex verified both in the isolated desktop and tested the fallback in the controller.
 This record cites no owner acceptance of the build.
+
+## Installed Linux update (2026-12-17T16:16:29-05:00)
+
+The owner authorized interruptions for this session.
+Codex closed the paused 0.1.16 window normally after checking its saved state.
+The session file before and after exit matched byte for byte.
+The desktop launcher started the published 0.1.19 executable.
+The restored window kept the selected track, Repeat mode, screen, size and position.
+The settled `ui_state` now reported 1.408 seconds, matching `position_secs` in the session file.
+The 0.1.16 window had reported zero on that same session.
+Codex verified the restore. This record cites no owner assessment of the desktop update.

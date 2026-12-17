@@ -6,26 +6,10 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T13:40:41-05:00)
+## Current player work (2026-12-17T16:18:50-05:00)
 
-### Confirm Android use after publication
-
-Codex published and [checked both releases][verified-019].
-Keep [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020)
-open until a user has tried the distributed Android deck at 150% text.
-The public 0.1.18 upgrade passed on the emulator.
-Both 0.1.19 APKs contain the same UI code and resources.
-The emulator stopped before installing 0.1.19 and neither physical device appeared in `adb devices -l`.
-No owner confirmation of use is recorded.
-[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision.
-
-[verified-019]: ../runbook/release-the-music-player.md#published-music-player-0119-2026-12-17t131838-0500
-
-### Confirm the Linux update
-
-The owner requested publication and has not chosen whether to update the running Linux installation.
-Codex verified that the installed binary still reports 0.1.16 and the recovered session is intact.
-Leave the local player undisturbed pending that choice.
+[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
+on the deck's lightness. Leave its current treatment intact while the focus is dark mode.
 
 ## State
 

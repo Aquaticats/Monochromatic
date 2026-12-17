@@ -97,7 +97,17 @@ The 130% comparison remained 2 px apart.
 At all three scales the subtitle and slider kept their vertical positions across track changes.
 The [Shuffle label check](music-player-android-shuffle-cjk-alignment.md) covers different text in the same deck.
 These checks used a debug build beside the public APK.
-This record cites no owner acceptance of the new build.
+
+## Verification after publication (2026-12-17T16:17:05-05:00)
+
+Codex repeated the checks on the [published 0.1.18 APK][published].
+The 150% and 200% measurements matched the corrected build.
+The UI code and resources in both public 0.1.19 APKs matched the tested APK byte for byte.
+The owner said "I can confirm #7020 works."
+Codex [closed issue 7020][closed] as completed. The confirmation did not specify a build number.
+
+[published]: ../runbook/release-the-music-player.md#published-music-player-0118-2026-12-17t121341-0500
+[closed]: https://github.com/Aquaticats/Monochromatic/issues/7020#issuecomment-7821243804
 
 ## What does not work
 

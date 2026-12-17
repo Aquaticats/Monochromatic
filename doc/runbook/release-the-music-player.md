@@ -841,8 +841,7 @@ At 130%, 150% and 200%, the visible centers of Shuffle and 花譜 differed by at
 with and without the check.
 At 150% the folder and separator centers were 1 px apart and at 200% they were 2 px apart.
 Short and long titles kept the controls in place.
-No owner confirmation of using this release is recorded.
-[Issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020) remains open until a user tries the release.
+The [reporter confirmed the heading fix][heading-confirmation] after publication.
 
 ### Published Music Player 0.1.19 (2026-12-17T13:18:38-05:00)
 
@@ -883,14 +882,28 @@ Codex compared the verified 0.1.18 x86_64 APK with the public 0.1.19 x86_64 APK.
 Only the manifest, license notices and native player library differed among the 172 archive entries.
 Both 0.1.19 APKs had byte-identical `classes.dex` and `resources.arsc` to that tested 0.1.18 APK.
 Codex did not exercise 0.1.19 on a physical Android device or play audio on Windows or macOS.
-No owner confirmation of use is recorded.
 
 [gradle-hit]: ../decision/ci-caching.md#confirmed-production-reuse-on-0119-2026-12-17t123831-0500
 [resume-failure]: ../troubleshooting/android-emulator-37-software-renderer-sigsegv.md
 
+### Installed desktop and confirmed Android use (2026-12-17T16:17:05-05:00)
+
+The owner authorized interruptions and releases for the current session.
+Codex verified the public Linux x64 archive against the published checksums and replaced the installed 0.1.16 binary.
+The launcher and icon already matched.
+The desktop launcher started one 0.1.19 process whose executable matched the downloaded bytes.
+The [restored position](../troubleshooting/music-player-paused-restore-position.md) matched the saved 1.408 seconds.
+The [startup scan](../troubleshooting/symphonia-he-aac-sbr.md) used installed FFmpeg for the reported MP4.
+
+The owner said "I can confirm #7020 works."
+Codex [closed the Android heading issue][heading-confirmation] as completed after publication and user confirmation.
+The confirmation did not specify which of the two published versions was used.
+
+[heading-confirmation]: https://github.com/Aquaticats/Monochromatic/issues/7020#issuecomment-7821243804
+
 ## Platforms that are not tested
 
-The project has run only the Linux x86_64 build and the Android app on emulators.
+The checks for these releases included desktop playback on Linux x86_64 and Android rendering on an emulator.
 The Windows and macOS programs and the Linux arm64 build are built by CI and started with `--version` there,
 and nothing more.
 The Alpine builds are started with `--version` in an Alpine container in the release run;
@@ -899,7 +912,7 @@ headless window and sound check in Alpine containers on both architectures,
 on debug builds and not on the released files,
 and the release waits on it.
 No real Alpine machine has run them.
-No released build has run on a real Android device other than the owner's Pixel 6,
-where 0.1.13 was installed while the targetSdk 37 check ran on 2026-12-02,
-and a debug build at targetSdk 37 was installed beside it on 2026-12-03.
-A bug report from one of these platforms is the first evidence about it.
+On the owner's Pixel 6, 0.1.13 was installed during the targetSdk 37 check on 2026-12-02.
+A debug build at targetSdk 37 was installed alongside it on 2026-12-03.
+The [large-text report](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
+also records use of 0.1.16 on that phone.

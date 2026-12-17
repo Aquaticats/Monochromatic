@@ -489,6 +489,16 @@ Restarting the track set it to zero.
 The cache trace recorded a written decision and no FFmpeg child remained after quit.
 The [notification check](music-player-repeated-unplayable-notification.md) covers a missing decoder.
 
+### Installed player startup (2026-12-17T16:16:09-05:00)
+
+With the owner's session authorization, Codex upgraded the installed desktop player to the public 0.1.19 build.
+The launched executable matched the published Linux x64 download.
+The startup log for the reported MP4 recorded `opening HE-AAC with installed FFmpeg`
+on track 2 after Symphonia rejected the AAC profile.
+The library scan finished. Codex kept the current song paused.
+The separate playback and seek checks used a private copy.
+This record cites no owner assessment of desktop playback.
+
 ## Verified workarounds
 
 ### Transcode HE-AAC/SBR files to AAC-LC
@@ -534,7 +544,8 @@ Tradeoffs:
 
 `ffmpeg -c:a copy` moves the HE-AAC bitstream into M4A without changing the codec profile.
 The copied file still reports `HE-AAC` and `mp4a.40.5`,
-and the production decoder still fails with `unsupported feature: aac: aac too complex`.
+and Symphonia still reports `unsupported feature: aac: aac too complex`.
+The desktop fallback in 0.1.19 can decode the original with installed FFmpeg.
 
 ### Changing MP4 stream selection
 
