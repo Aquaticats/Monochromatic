@@ -45,9 +45,18 @@ const positive = ({ name, fallback }: { name: string; fallback: string }): numbe
   if (!Number.isInteger(value) || value < 1) throw new Error(name + ' must be a positive integer');
   return value;
 };
-const compare = positive({ name: 'compare', fallback: '10' });
-const seconds = positive({ name: 'seconds', fallback: '60' });
-const runs = positive({ name: 'runs', fallback: '3' });
+const compare = positive({
+  name: 'compare',
+  fallback: '10'
+});
+const seconds = positive({
+  name: 'seconds',
+  fallback: '60'
+});
+const runs = positive({
+  name: 'runs',
+  fallback: '3'
+});
 const folderCounts = (process.env.usage_folders ?? '1,12,100').split(',').map(Number);
 if (folderCounts.some(count => !Number.isInteger(count) || count < 1 || count > 200)) throw new Error('folders must be whole numbers from 1 to 200');
 
@@ -78,13 +87,20 @@ const source = join(
 cpSync(
   origin,
   source,
-  { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') }
+  {
+    recursive: true,
+    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+  }
 );
 mkdirSync(
   join(source, 'target'),
   { recursive: true }
 );
-bringWhatTheBuildEmbeds({ origin, cache, profile });
+bringWhatTheBuildEmbeds({
+  origin,
+  cache,
+  profile
+});
 console.log('IDLE_COST_ARTIFACT=' + artifact + ' profile=' + profile);
 
 // Build the shipped interval first, then the comparison interval from the same copy.
@@ -112,7 +128,10 @@ const build = (label: string): string => {
     '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
     'localhost/monochromatic/ide', 'cargo', 'build', '--offline', ...(profile === 'release' ? ['--release'] : []),
   ],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024
+    }
   );
   writeFileSync(
     join(artifact, 'build-' + label + '.log'),
@@ -133,14 +152,20 @@ const build = (label: string): string => {
 // One build of the IDE with the sweep interval it was compiled with.
 interface Variant { sweep: number; binary: string }
 const shippedText = String(shipped.seconds);
-const shippedVariant: Variant = { sweep: shipped.seconds, binary: build(shippedText + 's') };
+const shippedVariant: Variant = {
+  sweep: shipped.seconds,
+  binary: build(shippedText + 's')
+};
 const variants: Variant[] = [shippedVariant];
 if (compare !== shippedVariant.sweep) {
   writeFileSync(
     policyPath,
     policy.replace(shipped.text, 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare + ');')
   );
-  variants.push({ sweep: compare, binary: build(compare + 's') });
+  variants.push({
+    sweep: compare,
+    binary: build(compare + 's')
+  });
   writeFileSync(
     policyPath,
     policy
@@ -176,7 +201,10 @@ const fixture = (count: number): { project: string; file: string } => {
     file,
     'I am a big cat.\n'.repeat(40)
   );
-  return { project, file };
+  return {
+    project,
+    file
+  };
 };
 const fontConfig = join(
   artifact,
@@ -199,16 +227,24 @@ const runtime = [join(
 )].find(existsSync);
 // The IDE logs warnings only unless RUST_LOG asks for more; this measurement reads its debug records and the
 // compositor's close records, and both programs read RUST_LOG.
-const environment: NodeJS.ProcessEnv = { ...process.env, SLINT_BACKEND: 'winit', FONTCONFIG_FILE: fontConfig, XDG_CONFIG_HOME: join(
+const environment: NodeJS.ProcessEnv = {
+  ...process.env,
+  SLINT_BACKEND: 'winit',
+  FONTCONFIG_FILE: fontConfig,
+  XDG_CONFIG_HOME: join(
   artifact,
   'config'
-), XDG_CACHE_HOME: join(
+),
+  XDG_CACHE_HOME: join(
   artifact,
   'cache'
-), XDG_DATA_HOME: join(
+),
+  XDG_DATA_HOME: join(
   artifact,
   'data'
-), RUST_LOG: 'nested_wayland_session=info,ide_app=debug,monochromatic_ide=debug' };
+),
+  RUST_LOG: 'nested_wayland_session=info,ide_app=debug,monochromatic_ide=debug'
+};
 if (runtime) environment.HELIX_RUNTIME = runtime;
 
 const cpuTicks = (pid: string): number => {
@@ -238,12 +274,18 @@ const ticksPerSecond = Number(spawnSync(
   { encoding: 'utf8' }
 ).stdout.trim());
 // Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
-const pressure = (): Record<string, number> => ['cpu', 'io'].map(resource => pressureShares({ resource, text: readFileSync(
+const pressure = (): Record<string, number> => ['cpu', 'io'].map(resource => pressureShares({
+  resource,
+  text: readFileSync(
   '/proc/pressure/' + resource,
   'utf8'
-) }))
+)
+}))
   .reduce(
-    (all, shares) => ({ ...all, ...shares }),
+    (all, shares) => ({
+      ...all,
+      ...shares
+    }),
     {}
   );
 const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
@@ -273,7 +315,10 @@ const stampOf = (line: string): number => Date.parse(line.slice(
 // focused index, which only makes the walk revisit rows, so each round presses twice the final row count.
 const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; logPath: string; count: number }): Promise<void> => {
   const key = async (name: string): Promise<void> => {
-    const response = await control({ socketPath, line: 'key ' + name });
+    const response = await control({
+      socketPath,
+      line: 'key ' + name
+    });
     if (!response.startsWith('ok')) throw new Error('Key ' + name + ' was refused: ' + response);
     await wait(8);
   };
@@ -326,7 +371,10 @@ const session = async <Value>({ variant, count, tag, measure }: {
   const host = spawn(
     compositor,
     ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--', variant.binary, project, '--file', file],
-    { env: environment, stdio: ['ignore', log, log] }
+    {
+      env: environment,
+      stdio: ['ignore', log, log]
+    }
   );
   const exited = once(
     host,
@@ -366,16 +414,29 @@ const session = async <Value>({ variant, count, tag, measure }: {
       await wait(200);
     }
     await wait(1000);
-    await expandAll({ socketPath, logPath: livePath, count });
+    await expandAll({
+      socketPath,
+      logPath: livePath,
+      count
+    });
     await wait(5000);
     value = await measure(
       pid,
       livePath
     );
   } finally {
-    const leftovers = { compositorProcess: host.pid, application: variant.binary, project };
+    const leftovers = {
+      compositorProcess: host.pid,
+      application: variant.binary,
+      project
+    };
     if (host.exitCode === null) {
-      await endSession({ ask: () => control({ socketPath, line: 'quit' }), exited, kill: (signal) => host.kill(signal), leftovers });
+      await endSession({
+        ask: () => control({ socketPath, line: 'quit' }),
+        exited,
+        kill: (signal) => host.kill(signal),
+        leftovers
+      });
     } else {
       sweepSessionLeftovers(leftovers);
     }
@@ -386,10 +447,13 @@ const session = async <Value>({ variant, count, tag, measure }: {
     );
     rmSync(livePath);
   }
-  return { value, forced_close: withoutColourSequences(readFileSync(
+  return {
+    value,
+    forced_close: withoutColourSequences(readFileSync(
     logPath,
     'utf8'
-  )).includes('ignored close request') };
+  )).includes('ignored close request')
+  };
 };
 
 // One sample of the idle IDE over the interval. `rejected` names why the interval cannot be used:
@@ -413,13 +477,26 @@ interface IdleSample {
   rejected?: string;
 }
 const sample = (sweep: number) => async (pid: string, logPath: string): Promise<IdleSample> => {
-  const before = { ticks: cpuTicks(pid), io: io(pid), log: statSync(logPath).size, at: performance.now(), wall: Date.now(), load: readFileSync(
+  const before = {
+    ticks: cpuTicks(pid),
+    io: io(pid),
+    log: statSync(logPath).size,
+    at: performance.now(),
+    wall: Date.now(),
+    load: readFileSync(
     '/proc/loadavg',
     'utf8'
-  ).split(' ')[0], pressure: pressure() };
+  ).split(' ')[0],
+    pressure: pressure()
+  };
   await wait(seconds * 1000);
   const elapsed = (performance.now() - before.at) / 1000;
-  const after = { ticks: cpuTicks(pid), io: io(pid), wall: Date.now(), pressure: pressure() };
+  const after = {
+    ticks: cpuTicks(pid),
+    io: io(pid),
+    wall: Date.now(),
+    pressure: pressure()
+  };
   const appended = withoutColourSequences(readFileSync(
     logPath,
     'utf8'
@@ -433,20 +510,41 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
   const listed = own.filter(line => line.includes('read directory snapshot'));
   return {
     inotify_watches: inotifyWatches(pid),
-    cpu_ms_per_s: round({ value: ((after.ticks - before.ticks) * 1000 / ticksPerSecond) / elapsed, digits: 2 }),
-    read_calls_per_s: round({ value: (after.io.syscr - before.io.syscr) / elapsed, digits: 1 }),
+    cpu_ms_per_s: round({
+      value: ((after.ticks - before.ticks) * 1000 / ticksPerSecond) / elapsed,
+      digits: 2
+    }),
+    read_calls_per_s: round({
+      value: (after.io.syscr - before.io.syscr) / elapsed,
+      digits: 1
+    }),
     read_bytes_per_s: Math.round((after.io.rchar - before.io.rchar) / elapsed),
-    listings_per_s: round({ value: listed.length / elapsed, digits: 2 }),
+    listings_per_s: round({
+      value: listed.length / elapsed,
+      digits: 2
+    }),
     directories_listed: new Set(listed.map(listedDirectoryPath)).size,
     sweeps_started: sweeps.length,
-    sweep_gap_median_s: gaps.length === 0 ? null : round({ value: (median(gaps) ?? 0) / 1000, digits: 2 }),
-    longest_silence_s: round({ value: silence, digits: 2 }),
-    log_lines_per_s: round({ value: lines.length / elapsed, digits: 1 }),
+    sweep_gap_median_s: gaps.length === 0 ? null : round({
+      value: (median(gaps) ?? 0) / 1000,
+      digits: 2
+    }),
+    longest_silence_s: round({
+      value: silence,
+      digits: 2
+    }),
+    log_lines_per_s: round({
+      value: lines.length / elapsed,
+      digits: 1
+    }),
     log_bytes_per_s: Math.round(Buffer.byteLength(appended) / elapsed),
     host_load: Number(before.load),
     pressure_before: before.pressure,
     pressure_after: after.pressure,
-    ...(silence > sweep + 1 ? { rejected: 'the IDE logged nothing for ' + round({ value: silence, digits: 1 }) + ' s, longer than one ' + sweep + ' s sweep plus 1 s' } : {}),
+    ...(silence > sweep + 1 ? { rejected: 'the IDE logged nothing for ' + round({
+      value: silence,
+      digits: 1
+    }) + ' s, longer than one ' + sweep + ' s sweep plus 1 s' } : {}),
   };
 };
 
@@ -463,7 +561,13 @@ interface IdleRow extends Partial<IdleSample> {
 const results: IdleRow[] = [];
 const save = () => writeFileSync(
   join(artifact, 'results.json'),
-  JSON.stringify({ profile, seconds, runs, variants: variants.map(item => item.sweep), results }, null, 2)
+  JSON.stringify({
+    profile,
+    seconds,
+    runs,
+    variants: variants.map(item => item.sweep),
+    results
+  }, null, 2)
 );
 try {
   for (const count of folderCounts) {
@@ -472,8 +576,20 @@ try {
       for (const variant of variants) {
         for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
           const tag = variant.sweep + 's-' + count + '-run' + run + (attempt === 1 ? '' : '-try' + attempt);
-          const { value, forced_close } = await session({ variant, count, tag, measure: sample(variant.sweep) });
-          const row: IdleRow = { sweep_s: variant.sweep, folders: count, run, attempt, ...value, forced_close };
+          const { value, forced_close } = await session({
+            variant,
+            count,
+            tag,
+            measure: sample(variant.sweep)
+          });
+          const row: IdleRow = {
+            sweep_s: variant.sweep,
+            folders: count,
+            run,
+            attempt,
+            ...value,
+            forced_close
+          };
           if (forced_close && !row.rejected) row.rejected = 'the IDE did not close when asked, so it had stalled';
           results.push(row);
           save();
@@ -489,7 +605,11 @@ try {
         artifact,
         'strace-' + tag + '.txt'
       );
-      const { value: calls } = await session({ variant, count, tag, measure: async pid => {
+      const { value: calls } = await session({
+        variant,
+        count,
+        tag,
+        measure: async pid => {
         const tracer = spawn(
           'strace',
           ['--follow-forks', '--summary-only', '--attach=' + pid, '--output=' + summaryPath],
@@ -516,17 +636,30 @@ try {
           if (row.length >= 5 && isPrintedDecimal(seconds) && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
         }
         return counted;
-      } });
-      results.push({ sweep_s: variant.sweep, folders: count, run: 'strace', calls_per_s: calls });
+      }
+      });
+      results.push({
+        sweep_s: variant.sweep,
+        folders: count,
+        run: 'strace',
+        calls_per_s: calls
+      });
       save();
       const shown = ['openat', 'getdents64', 'read', 'statx', 'newfstatat', 'readlink', 'close', 'write', 'futex', 'total'].map(name => name + '=' + (calls[name] ?? 0)).join(' ');
-      console.log(JSON.stringify({ sweep_s: variant.sweep, folders: count, run: 'strace' }) + ' ' + shown);
+      console.log(JSON.stringify({
+        sweep_s: variant.sweep,
+        folders: count,
+        run: 'strace'
+      }) + ' ' + shown);
     }
   }
 } finally {
   rmSync(
     live,
-    { recursive: true, force: true }
+    {
+      recursive: true,
+      force: true
+    }
   );
 }
 

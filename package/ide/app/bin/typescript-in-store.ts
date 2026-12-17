@@ -17,8 +17,14 @@ import { join } from 'node:path';
  */
 export function typescriptInStore({ store }: { store: string }): { compiler: string; platformBinary: string } {
   return {
-    compiler: packageInStore({ store, name: 'typescript' }),
-    platformBinary: packageInStore({ store, name: '@typescript/typescript-linux-x64' }),
+    compiler: packageInStore({
+      store,
+      name: 'typescript'
+    }),
+    platformBinary: packageInStore({
+      store,
+      name: '@typescript/typescript-linux-x64'
+    }),
   };
 }
 
@@ -47,11 +53,21 @@ function packageInStore({ store, name }: { store: string; name: string }): strin
     '@',
     name
   );
-  const versions = entriesOf({ directory: holder, store, name, step: 'version' });
-  const contents = entriesOf({ directory: join(
+  const versions = entriesOf({
+    directory: holder,
+    store,
+    name,
+    step: 'version'
+  });
+  const contents = entriesOf({
+    directory: join(
     holder,
     versions[0] ?? ''
-  ), store, name, step: 'content' });
+  ),
+    store,
+    name,
+    step: 'content'
+  });
   return join(
     holder,
     versions[0] ?? '',

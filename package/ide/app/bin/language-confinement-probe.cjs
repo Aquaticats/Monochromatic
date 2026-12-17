@@ -59,12 +59,22 @@ const statusField = (status, name) => {
 const attempt = (label, action) => {
   try {
     const value = action();
-    return { label, ok: true, ...(value === undefined ? {} : { value }) };
+    return {
+      label,
+      ok: true,
+      ...(value === undefined ? {} : { value })
+    };
   } catch (error) {
-    return { label, ok: false, code: error.code ?? null, errno: error.errno ?? null, message: String(error.message).slice(
+    return {
+      label,
+      ok: false,
+      code: error.code ?? null,
+      errno: error.errno ?? null,
+      message: String(error.message).slice(
       0,
       200
-    ) };
+    )
+    };
   }
 };
 
@@ -72,11 +82,17 @@ const connectProbe = (label, options) => new Promise((resolve) => {
   const socket = net.connect(options);
   const finish = (result) => {
     socket.destroy();
-    resolve({ label, ...result });
+    resolve({
+      label,
+      ...result
+    });
   };
   socket.setTimeout(
     1500,
-    () => finish({ ok: false, code: 'TIMEOUT' })
+    () => finish({
+      ok: false,
+      code: 'TIMEOUT'
+    })
   );
   socket.once(
     'connect',
@@ -84,7 +100,11 @@ const connectProbe = (label, options) => new Promise((resolve) => {
   );
   socket.once(
     'error',
-    (error) => finish({ ok: false, code: error.code ?? null, message: String(error.message).slice(0, 200) })
+    (error) => finish({
+      ok: false,
+      code: error.code ?? null,
+      message: String(error.message).slice(0, 200)
+    })
   );
 });
 
@@ -92,7 +112,11 @@ const run = (label, command, args, options = {}) => {
   const result = spawnSync(
     command,
     args,
-    { encoding: 'utf8', timeout: 20000, ...options }
+    {
+      encoding: 'utf8',
+      timeout: 20000,
+      ...options
+    }
   );
   return {
     label,
@@ -326,7 +350,10 @@ async function runProbe(who) {
   ));
   if (env.IDE_PROBE_TCP_PORT) push(await connectProbe(
     'reach.tcp.loopback-listener',
-    { host: '127.0.0.1', port: Number(env.IDE_PROBE_TCP_PORT) }
+    {
+      host: '127.0.0.1',
+      port: Number(env.IDE_PROBE_TCP_PORT)
+    }
   ));
   if (hostPid) {
     push(attempt(
@@ -349,10 +376,17 @@ async function runProbe(who) {
   const forked = spawn(
     'setsid',
     ['--fork', 'sh', '-c', delayed],
-    { detached: true, stdio: 'ignore', env: { ...env, IDE_PROBE_REPORT_DIR: reportDir ?? '/tmp' } }
+    {
+      detached: true,
+      stdio: 'ignore',
+      env: { ...env, IDE_PROBE_REPORT_DIR: reportDir ?? '/tmp' }
+    }
   );
   forked.unref();
-  push({ label: 'doublefork.spawned', ok: true });
+  push({
+    label: 'doublefork.spawned',
+    ok: true
+  });
   // endregion
 
   const namespaces = {};
@@ -411,7 +445,10 @@ async function runProbe(who) {
   return document;
 }
 
-module.exports = { runProbe, statusField };
+module.exports = {
+  runProbe,
+  statusField
+};
 
 // What the probe prints when this file is the entry point: the document it read, as one JSON line.
 async function main() {

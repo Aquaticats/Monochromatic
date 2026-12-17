@@ -26,7 +26,10 @@ const pathSeparator = '/';
  @returns whether the name has the shape this application gives a key folder
  */
 export function isRuntimeCacheKeyFolderName(name: string): boolean {
-  return isHexadecimalText({ text: name, length: runtimeCacheKeyLength });
+  return isHexadecimalText({
+    text: name,
+    length: runtimeCacheKeyLength
+  });
 }
 
 /**

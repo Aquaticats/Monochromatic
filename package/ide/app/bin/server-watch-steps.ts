@@ -45,7 +45,11 @@ export function stepEvent({ events, steps, label }: { readonly events: readonly 
  @returns the result of the step's event, or undefined when the step or its event is absent
  */
 export function stepOutcome({ events, steps, label }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[]; readonly label: string }): ServerEvent['result'] {
-  return stepEvent({ events, steps, label })?.result;
+  return stepEvent({
+    events,
+    steps,
+    label
+  })?.result;
 }
 
 /**
@@ -56,5 +60,9 @@ export function stepOutcome({ events, steps, label }: { readonly events: readonl
  @returns true only when the `ready` step's event carries `ready: true`
  */
 export function readyFromEvents({ events, steps }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[] }): boolean {
-  return stepEvent({ events, steps, label: 'ready' })?.result?.ready === true;
+  return stepEvent({
+    events,
+    steps,
+    label: 'ready'
+  })?.result?.ready === true;
 }

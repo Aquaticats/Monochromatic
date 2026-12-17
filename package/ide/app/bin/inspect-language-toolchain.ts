@@ -64,7 +64,13 @@ const repoRoot = resolve(
   dirname(import.meta.filename),
   '../../../..'
 );
-const names = { plan: 'chromapm.plan.jsonc', lock: 'chromapm.lock.json', program: 'chromapm', command: 'chromapm bin --json', install: 'chromapm:install' };
+const names = {
+  plan: 'chromapm.plan.jsonc',
+  lock: 'chromapm.lock.json',
+  program: 'chromapm',
+  command: 'chromapm bin --json',
+  install: 'chromapm:install'
+};
 // The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is
 // run by the link path itself, as the IDE does, because the launcher behind the link learns the tree from the path it was
 // started under.
@@ -82,7 +88,10 @@ const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; b
   const run = spawnSync(
     program,
     ['bin', '--json'],
-    { encoding: 'utf8', cwd: repoRoot }
+    {
+      encoding: 'utf8',
+      cwd: repoRoot
+    }
   );
   if (run.status !== 0) throw new Error('the bin lookup failed: ' + (run.stderr || run.stdout));
   return JSON.parse(run.stdout);
@@ -123,7 +132,11 @@ const dataToml = ['[package]', 'name = "example"', 'version = "0.1.0"', ''].join
 // A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
 // tool links of one exposure directory, plus the sample files the servers need.
 const worktree = ({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void => {
-  write({ root, relative: names.plan, text: planText });
+  write({
+    root,
+    relative: names.plan,
+    text: planText
+  });
   mkdirSync(
     join(root, '.cache/toolchain-bin'),
     { recursive: true }
@@ -156,12 +169,32 @@ const worktree = ({ root, tools = wanted, program }: { root: string; tools?: str
       0o755
     );
   }
-  write({ root, relative: 'run.sh', text: script });
-  write({ root, relative: 'data.toml', text: dataToml });
-  write({ root, relative: 'notes.md', text: notes });
+  write({
+    root,
+    relative: 'run.sh',
+    text: script
+  });
+  write({
+    root,
+    relative: 'data.toml',
+    text: dataToml
+  });
+  write({
+    root,
+    relative: 'notes.md',
+    text: notes
+  });
   // marksman roots its workspace at a folder with this marker (or a .git folder).
-  write({ root, relative: '.marksman.toml', text: '[core]\n' });
-  write({ root, relative: 'other.md', text: '# Other note\n\nSome text.\n' });
+  write({
+    root,
+    relative: '.marksman.toml',
+    text: '[core]\n'
+  });
+  write({
+    root,
+    relative: 'other.md',
+    text: '# Other note\n\nSome text.\n'
+  });
 };
 const withToolchain = join(
   base,
@@ -173,27 +206,50 @@ const broken = join(
   base,
   'broken-project'
 );
-worktree({ root: broken, program: { text: '#!/bin/sh\necho "' + names.program + ': ' + names.lock + ' is unreadable" >&2\nexit 1\n' } });
+worktree({
+  root: broken,
+  program: { text: '#!/bin/sh\necho "' + names.program + ': ' + names.lock + ' is unreadable" >&2\nexit 1\n' }
+});
 const hung = join(
   base,
   'hung-project'
 );
-worktree({ root: hung, program: { text: '#!/bin/sh\nexec sleep 600\n' } });
+worktree({
+  root: hung,
+  program: { text: '#!/bin/sh\nexec sleep 600\n' }
+});
 // A worktree that has the plan and no program link: nothing is installed yet.
 const uninstalled = join(
   base,
   'uninstalled-project'
 );
-worktree({ root: uninstalled, program: null });
-write({ root: outside, relative: 'a.lua', text: 'local value = 1\nprint(value)\n' });
+worktree({
+  root: uninstalled,
+  program: null
+});
+write({
+  root: outside,
+  relative: 'a.lua',
+  text: 'local value = 1\nprint(value)\n'
+});
 
 interface PlanStep {
   label: string;
   do: string;
   [field: string]: unknown;
 }
-const plan = ({ root, steps }: { root: string; steps: PlanStep[] }): { project: string; steps: PlanStep[] } => ({ project: root, steps });
-const bashHover = (at: number): PlanStep => ({ label: 'hover', do: 'request', kind: 'hover', at, until: 'hover', seconds: 60 });
+const plan = ({ root, steps }: { root: string; steps: PlanStep[] }): { project: string; steps: PlanStep[] } => ({
+  project: root,
+  steps
+});
+const bashHover = (at: number): PlanStep => ({
+  label: 'hover',
+  do: 'request',
+  kind: 'hover',
+  at,
+  until: 'hover',
+  seconds: 60
+});
 interface LookupCase {
   name: string;
   root: string;
@@ -205,79 +261,100 @@ const cases: LookupCase[] = [
     name: 'toolchain-project-node-server',
     root: withToolchain,
     path: sessionPath,
-    plan: plan({ root: withToolchain, steps: [
+    plan: plan({
+      root: withToolchain,
+      steps: [
       { label: 'open', do: 'open', file: 'run.sh' },
       { label: 'ready', do: 'ready', seconds: 60 },
       bashHover(offsetOf({ text: script, needle: 'greet "world"', within: 1 })),
       { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
       { label: 'close', do: 'close' },
-    ] }),
+    ]
+    }),
   },
   {
     name: 'toolchain-project-binary-server',
     root: withToolchain,
     path: sessionPath,
-    plan: plan({ root: withToolchain, steps: [
+    plan: plan({
+      root: withToolchain,
+      steps: [
       { label: 'open', do: 'open', file: 'data.toml' },
       { label: 'ready', do: 'ready', seconds: 60 },
       { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
       { label: 'close', do: 'close' },
-    ] }),
+    ]
+    }),
   },
   {
     name: 'toolchain-project-markdown-server',
     root: withToolchain,
     path: sessionPath,
-    plan: plan({ root: withToolchain, steps: [
+    plan: plan({
+      root: withToolchain,
+      steps: [
       { label: 'open', do: 'open', file: 'notes.md' },
       { label: 'ready', do: 'ready', seconds: 60 },
       { label: 'hover', do: 'request', kind: 'hover', at: offsetOf({ text: notes, needle: '[[other]]', within: 3 }), until: 'hover', seconds: 60 },
       { label: 'close', do: 'close' },
-    ] }),
+    ]
+    }),
   },
   {
     name: 'broken-project',
     root: broken,
     path: sessionPath,
-    plan: plan({ root: broken, steps: [
+    plan: plan({
+      root: broken,
+      steps: [
       { label: 'open', do: 'open', file: 'run.sh' },
       { label: 'sleep', do: 'sleep', milliseconds: 1500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
       { label: 'close', do: 'close' },
-    ] }),
+    ]
+    }),
   },
   {
     name: 'uninstalled-project',
     root: uninstalled,
     path: sessionPath,
-    plan: plan({ root: uninstalled, steps: [
+    plan: plan({
+      root: uninstalled,
+      steps: [
       { label: 'open', do: 'open', file: 'run.sh' },
       { label: 'sleep', do: 'sleep', milliseconds: 1500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
       { label: 'close', do: 'close' },
-    ] }),
+    ]
+    }),
   },
   {
     name: 'folder-without-toolchain',
     root: outside,
     path: sessionPath,
-    plan: plan({ root: outside, steps: [
+    plan: plan({
+      root: outside,
+      steps: [
       { label: 'open', do: 'open', file: 'a.lua' },
       { label: 'sleep', do: 'sleep', milliseconds: 1500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
       { label: 'close', do: 'close' },
-    ] }),
+    ]
+    }),
   },
   {
     name: 'hung-lookup-program',
     root: hung,
     path: sessionPath,
-    plan: plan({ root: hung, steps: [
+    plan: plan({
+      root: hung,
+      steps: [
       { label: 'open', do: 'open', file: 'run.sh' },
       { label: 'sleep', do: 'sleep', milliseconds: 1500 },
       { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 60 },
       { label: 'close', do: 'close' },
-    ] }),
+    ]
+    }),
   },
 ];
 
@@ -304,7 +381,14 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
         path,
         { bigint: true }
       );
-      const entry: SnapshotEntry = { mode: Number(stat.mode), size: Number(stat.size), mtime: String(stat.mtimeNs), ctime: String(stat.ctimeNs), nlink: Number(stat.nlink), ino: String(stat.ino) };
+      const entry: SnapshotEntry = {
+        mode: Number(stat.mode),
+        size: Number(stat.size),
+        mtime: String(stat.mtimeNs),
+        ctime: String(stat.ctimeNs),
+        nlink: Number(stat.nlink),
+        ino: String(stat.ino)
+      };
       if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
       else if (stat.isFile()) entry.sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
       entries[path.slice(root.length + 1)] = entry;
@@ -339,17 +423,26 @@ const leftovers = () => readdirSync('/proc').filter(name => /^\d+$/.test(name)).
   } catch { return []; }
 });
 
-const summary: { base: string; outside: string; tools: string[]; cases: unknown[] } = { base, outside, tools: wanted, cases: [] };
+const summary: { base: string; outside: string; tools: string[]; cases: unknown[] } = {
+  base,
+  outside,
+  tools: wanted,
+  cases: []
+};
 let failed = false;
 const report = ({ name, passed }: { name: string; passed: boolean }): void => {
   if (!passed) failed = true;
   console.log((passed ? 'PASS ' : 'FAIL ') + name);
 };
 // The application's private state goes below the fixture. The launcher-like PATH replaces the shell's.
-const environment = (path: string): NodeJS.ProcessEnv => ({ ...process.env, PATH: path, XDG_CACHE_HOME: join(
+const environment = (path: string): NodeJS.ProcessEnv => ({
+  ...process.env,
+  PATH: path,
+  XDG_CACHE_HOME: join(
   base,
   'app-cache'
-) });
+)
+});
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
 interface LookupEvent {
   step?: unknown;
@@ -374,10 +467,17 @@ for (const item of cases) {
   const run = spawnSync(
     binary,
     [planPath],
-    { encoding: 'utf8', env: environment(item.path), maxBuffer: 64 * 1024 * 1024 }
+    {
+      encoding: 'utf8',
+      env: environment(item.path),
+      maxBuffer: 64 * 1024 * 1024
+    }
   );
   const seconds = (Date.now() - started) / 1000;
-  const tree = difference({ before, after: snapshot(item.root) });
+  const tree = difference({
+    before,
+    after: snapshot(item.root)
+  });
   writeFileSync(
     join(results, item.name + '.events.jsonl'),
     run.stdout ?? ''
@@ -434,11 +534,23 @@ for (const item of cases) {
   checks.push(['the project tree is unchanged', unchanged(tree)]);
   const left = leftovers();
   checks.push(['no process is left in the fixtures', left.length === 0]);
-  summary.cases.push({ name: item.name, seconds, lookupMilliseconds: elapsed, tree, leftovers: left, notice, hover: hover.slice(
+  summary.cases.push({
+    name: item.name,
+    seconds,
+    lookupMilliseconds: elapsed,
+    tree,
+    leftovers: left,
+    notice,
+    hover: hover.slice(
     0,
     300
-  ), checks: checks.map(([name, passed]) => ({ name, passed })) });
-  for (const [name, passed] of checks) report({ name: item.name + ': ' + name, passed });
+  ),
+    checks: checks.map(([name, passed]) => ({ name, passed }))
+  });
+  for (const [name, passed] of checks) report({
+    name: item.name + ': ' + name,
+    passed
+  });
 }
 
 // Positive control: the comparison sees a created file.
@@ -452,17 +564,33 @@ cpSync(
   { recursive: true }
 );
 const controlBefore = snapshot(control);
-write({ root: control, relative: 'scratch-note.txt', text: '# written by the control\n' });
-const controlTree = difference({ before: controlBefore, after: snapshot(control) });
-report({ name: 'control: the tree comparison sees a created file', passed: controlTree.added.includes('scratch-note.txt') });
+write({
+  root: control,
+  relative: 'scratch-note.txt',
+  text: '# written by the control\n'
+});
+const controlTree = difference({
+  before: controlBefore,
+  after: snapshot(control)
+});
+report({
+  name: 'control: the tree comparison sees a created file',
+  passed: controlTree.added.includes('scratch-note.txt')
+});
 rmSync(
   control,
-  { recursive: true, force: true }
+  {
+    recursive: true,
+    force: true
+  }
 );
-report({ name: 'no scratch note exists in any project', passed: [withToolchain, broken, hung, uninstalled, outside].every(root => !existsSync(join(
+report({
+  name: 'no scratch note exists in any project',
+  passed: [withToolchain, broken, hung, uninstalled, outside].every(root => !existsSync(join(
   root,
   'scratch-note.txt'
-))) });
+)))
+});
 
 const resultsPath = join(
   results,

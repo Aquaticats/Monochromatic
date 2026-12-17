@@ -35,16 +35,36 @@ const whole = ({ name, text, minimum = 1 }: { name: string; text: string; minimu
   if (!Number.isInteger(value) || value < minimum) throw new Error(name + ' must be a whole number of at least ' + String(minimum) + ', not ' + String(text));
   return value;
 };
-const steps = whole({ name: 'steps', text: process.env.usage_steps ?? '120' });
-const stepMs = whole({ name: 'IDE_CADENCE_STEP_MS', text: process.env.IDE_CADENCE_STEP_MS ?? '16' });
-const settleMs = whole({ name: 'IDE_CADENCE_SETTLE', text: process.env.IDE_CADENCE_SETTLE ?? '10000', minimum: 0 });
+const steps = whole({
+  name: 'steps',
+  text: process.env.usage_steps ?? '120'
+});
+const stepMs = whole({
+  name: 'IDE_CADENCE_STEP_MS',
+  text: process.env.IDE_CADENCE_STEP_MS ?? '16'
+});
+const settleMs = whole({
+  name: 'IDE_CADENCE_SETTLE',
+  text: process.env.IDE_CADENCE_SETTLE ?? '10000',
+  minimum: 0
+});
 // The pointer grabs the minimap viewport box 55 pixels from the right edge, inside the strip the minimap fills.
-const grab = whole({ name: 'IDE_CADENCE_GRAB', text: process.env.IDE_CADENCE_GRAB ?? '60', minimum: 0 });
+const grab = whole({
+  name: 'IDE_CADENCE_GRAB',
+  text: process.env.IDE_CADENCE_GRAB ?? '60',
+  minimum: 0
+});
 const dragEnd = Math.min(
-  grab + whole({ name: 'IDE_CADENCE_DISTANCE', text: process.env.IDE_CADENCE_DISTANCE ?? '400' }),
+  grab + whole({
+    name: 'IDE_CADENCE_DISTANCE',
+    text: process.env.IDE_CADENCE_DISTANCE ?? '400'
+  }),
   height - 1
 );
-const scrollDelta = whole({ name: 'IDE_CADENCE_SCROLL', text: process.env.IDE_CADENCE_SCROLL ?? '3000' });
+const scrollDelta = whole({
+  name: 'IDE_CADENCE_SCROLL',
+  text: process.env.IDE_CADENCE_SCROLL ?? '3000'
+});
 if (!process.env.usage_project || !process.env.usage_file) throw new Error('Name the project directory and the file in it');
 // endregion
 
@@ -81,7 +101,10 @@ const privateRoot = join(
 );
 mkdirSync(
   privateRoot,
-  { recursive: true, mode: 0o700 }
+  {
+    recursive: true,
+    mode: 0o700
+  }
 );
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const artifact = mkdtempSync(join(
@@ -164,7 +187,10 @@ const environment = {
 const host = spawn(
   compositor,
   ['--socket', socket, '--size', size, '--scale', '1', '--color-scheme', 'dark', '--', binary, project, '--file', sourceFile],
-  { env: environment, stdio: ['ignore', log, log] }
+  {
+    env: environment,
+    stdio: ['ignore', log, log]
+  }
 );
 const exited = new Promise(done => host.on(
   'exit',
@@ -217,7 +243,14 @@ try {
   const offsetMs = sentAt - recordStartedAt;
   await wait(700);
   const recordStop = await control('record stop');
-  run = { record, command, commandReply, inputMs, offsetMs, recordStop };
+  run = {
+    record,
+    command,
+    commandReply,
+    inputMs,
+    offsetMs,
+    recordStop
+  };
   await control('screenshot ' + join(
     artifact,
     'after.png'
@@ -227,7 +260,11 @@ try {
     ask: () => control('quit'),
     exited,
     kill: (signal) => host.kill(signal),
-    leftovers: { compositorProcess: host.pid, application: binary, project },
+    leftovers: {
+      compositorProcess: host.pid,
+      application: binary,
+      project
+    },
   });
   closeSync(log);
 }
@@ -241,11 +278,20 @@ const hashes = names.map(name => frameHash(readFileSync(join(
   framesDirectory,
   name
 ))));
-const window = inputWindow({ offsetMs: run.offsetMs, inputMs: run.inputMs });
-const cadence = analyzeCadence({ hashes, window });
+const window = inputWindow({
+  offsetMs: run.offsetMs,
+  inputMs: run.inputMs
+});
+const cadence = analyzeCadence({
+  hashes,
+  window
+});
 if (!process.env.IDE_CADENCE_KEEP_FRAMES) rmSync(
   framesDirectory,
-  { recursive: true, force: true }
+  {
+    recursive: true,
+    force: true
+  }
 );
 writeFileSync(
   join(artifact, 'hashes.json'),
@@ -255,10 +301,17 @@ const report = formatCadenceReport({
   hashes,
   cadence,
   run: {
-    scenario, profile, size, sourceFile,
-    command: run.command, commandReply: run.commandReply, inputMs: run.inputMs,
-    record: run.record, recordStop: run.recordStop,
-    artifact, failureLog: join(
+    scenario,
+    profile,
+    size,
+    sourceFile,
+    command: run.command,
+    commandReply: run.commandReply,
+    inputMs: run.inputMs,
+    record: run.record,
+    recordStop: run.recordStop,
+    artifact,
+    failureLog: join(
       artifact,
       'run.log'
     ),

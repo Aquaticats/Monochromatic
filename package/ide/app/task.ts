@@ -8,29 +8,37 @@ import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 const tasks: PackageTaskFile = {
   "image": {
     description: "Rebuild the bounded native IDE toolchain image",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
 console.error(containerLimits.summary)
 const { execFileSync } = await import('node:child_process')
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
 containerImageBuild({ image: 'localhost/monochromatic/ide', containerfile: 'Containerfile', buildArguments: ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()], boundingFlags: containerLimits.imageBuildArguments, baseImages: ['localhost/monochromatic/terminal'], force: true })
-` },
+`
+    },
   },
   "image:release": {
     description: "Rebuild the Ubuntu 24.04 release image that shipped IDE binaries are compiled in (FROM localhost/monochromatic/terminal-release, built by //package/terminal/app:image:release); the other tasks use it when IDE_RELEASE=1",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
 console.error(containerLimits.summary)
 const { execFileSync } = await import('node:child_process')
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
 containerImageBuild({ image: 'localhost/monochromatic/ide-release', containerfile: 'Containerfile.release', buildArguments: ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()], boundingFlags: containerLimits.imageBuildArguments, baseImages: ['localhost/monochromatic/terminal-release'], force: true })
-` },
+`
+    },
   },
   "fetch": {
     description: "Fetch the selected Rust dependencies in the bounded build container",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -50,11 +58,14 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['fetch'], { network: true })
-` },
+`
+    },
   },
   "runtime": {
     description: "Prepare pinned Helix grammars, queries, and notices for the measured language inventory in bounded build-only storage",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -138,12 +149,15 @@ await withExclusiveLock({ lockFile: 'target/runtime.lock', work: () => {
     publishBytes({ output: join(destination, 'manifest.json'), bytes: Buffer.from(manifest) })
   }
 } })
-` },
+`
+    },
   },
   "notices": {
     description: "Collect the license text of every Rust crate the executable is built from with cargo-about into target/crate-licenses.json",
     depends: ["fetch"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -199,11 +213,14 @@ if (existsSync(output) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim(
   writeFileSync(stamp, digest + String.fromCharCode(10))
   console.log('Wrote ' + output + ': ' + list.licenses.length + ' license texts for ' + new Set(list.licenses.flatMap(item => item.crates.map(used => used.name + ' ' + used.version))).size + ' crates')
 }
-` },
+`
+    },
   },
   "linked-crates": {
     description: "List the crates linked into the application binary (no procedural-macro or build edges) in target/linked-crates.txt for the bundle checks",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -232,11 +249,14 @@ const tree = runCargo(['tree', '--frozen', '--edges', 'normal,no-proc-macro', '-
 const crates = [...new Set(tree.split(String.fromCharCode(10)).filter(Boolean).map(line => line.replace(/ [(][*][)]$/, '').replace(/ [(].*[)]$/, '').replace(' v', ' ')))].sort()
 writeFileSync('target/linked-crates.txt', crates.join(String.fromCharCode(10)) + String.fromCharCode(10))
 console.log('Wrote target/linked-crates.txt: ' + crates.length + ' crates, the package itself included')
-` },
+`
+    },
   },
   "inspect:no-software-renderer": {
     description: "Fail when Slint's software renderer is linked into any build the package defines, and prove the check can see it by requesting that renderer explicitly",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -284,12 +304,15 @@ for (const target of releaseTargets) {
   }
 }
 console.log('Slint software renderer is not linked into any build of this package for ' + releaseTargets.join(' and ') + '; --features slint/renderer-software and slint/mcp do reach it for each')
-` },
+`
+    },
   },
   "build:debug": {
     description: "Build the debug IDE and its helper binaries in the bounded container",
     depends: ["runtime","notices"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -309,12 +332,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['build'])
-` },
+`
+    },
   },
   "build": {
     description: "Build the optimized application binary in the bounded container, as sibling applications name their release build",
     depends: ["runtime","notices"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -338,12 +364,15 @@ const { runBounded, runCargo } = createRunBounded({ image, containerLimits, root
 // The earlier fixed 2 GiB and 2 CPU bound was enough: measured on 2026-10-05, a build from an empty release directory
 // peaked at 1,116 MiB of anonymous memory with no out-of-memory kill and took 15 to 19 minutes on a loaded host.
 runBounded(['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'build', '--release', '--bin', 'monochromatic-ide'])
-` },
+`
+    },
   },
   "bundle": {
     description: "Copy the release binary to dist/monochromatic-ide: one executable that carries its language runtime and license texts",
     depends: ["build"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { chmodSync, copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } = await import('node:fs')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { chmodSync, copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } = await import('node:fs')
 const binary = 'target/release/monochromatic-ide'
 if (!existsSync(binary)) throw new Error('Missing ' + binary + '; run the build task')
 // The build script embedded target/release/runtime and the license texts into the binary; nothing goes beside it.
@@ -358,7 +387,8 @@ chmodSync(staging, 0o755)
 rmSync(destination, { recursive: true, force: true })
 renameSync(staging, destination)
 console.log('Copied ' + destination + ' (' + statSync(destination).size + ' bytes)')
-` },
+`
+    },
   },
   "install": {
     description: "Install dist/monochromatic-ide as ~/.local/bin/monochromatic-ide and its launcher entry in ~/.local/share/applications",
@@ -391,7 +421,9 @@ arg "[only]" help="Comma-separated case names to run; default is every case"
     description: "Run library and integration tests in the bounded container",
     depends: ["runtime"],
     usage: "arg \"[filter]\" help=\"Optional nextest filter expression that selects or excludes tests, for example not test(/every_row_of_real_source/); default is every library and integration test\"",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -413,11 +445,14 @@ const { runBounded, runCargo } = createRunBounded({ image, containerLimits, root
 // A filtered run keeps going after a failure so that every selected test reports, as the native task does.
 const filter = process.env.usage_filter ? ['--no-fail-fast', '--filter-expr', process.env.usage_filter] : []
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--tests', ...filter])
-` },
+`
+    },
   },
   "test:wrap": {
     description: "Run the soft-wrap break rule unit tests and the wrapping integration tests in the bounded container",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -438,11 +473,14 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--lib', 'wrap::'])
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'wrap', '--test', 'wrap_rows', '--test', 'row_map', '--test', 'wrap_keys', '--test', 'vertical_motion'])
-` },
+`
+    },
   },
   "test:minimap": {
     description: "Run the minimap geometry and picture-scene tests in the bounded container",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -462,13 +500,16 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'minimap', '--test', 'minimap_scene'])
-` },
+`
+    },
   },
   "test:native": {
     description: "Exercise native window events and fonts in process-isolated tests that render on the GPU without a display",
     depends: ["runtime","notices"],
     usage: "arg \"[filter]\" help=\"Optional nextest filter expression, for example test(/sidebar/); default is every native test\"",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -492,7 +533,8 @@ runCargo(['build', '--bin', 'ide-scripted-lsp'])
 // A filtered run prints what its tests print, such as measured contrast ratios, and runs every selected test.
 const filter = process.env.usage_filter ? ['--no-capture', '--no-fail-fast', '--filter-expr', process.env.usage_filter] : []
 runBounded(['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', ...filter], { gpu: true })
-` },
+`
+    },
   },
   "test:native:stress": {
     description: "Run filtered native tests many times at once in a GPU container limited to 2 CPUs and 2 GiB, and count failures per test (see bin/stress-native.ts)",
@@ -508,7 +550,9 @@ flag "--deadline-minutes <n>" default="60" help="The container is removed after 
   },
   "test:fonts": {
     description: "Exercise embedded font features and ligature selection through production geometry",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -528,11 +572,14 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'font_features', '--test', 'inter_features', '--test', 'variable_fonts', '--no-capture'])
-` },
+`
+    },
   },
   "test:search": {
     description: "Check native ripgrep records and editord-compatible filename matching",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -552,11 +599,14 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'search_protocol', '--test', 'search_worker', '--test', 'search_scope', '--test', 'search_input'])
-` },
+`
+    },
   },
   "test:reader-lifecycle": {
     description: "Exercise real disconnected reader channels without crashing worker threads",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -576,12 +626,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--lib'])
-` },
+`
+    },
   },
   "test:open": {
     description: "Verify latest-request source opening, project boundaries, cancellation, and syntax revisions",
     depends: ["runtime"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -601,12 +654,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_open'])
-` },
+`
+    },
   },
   "test:cli": {
     description: "Verify native-path argument grammar and executable help without display startup",
     depends: ["runtime","notices"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -626,7 +682,8 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--test', 'cli_args', '--test', 'cli_process'])
-` },
+`
+    },
   },
   "test:nextest-config": {
     description: "Check in the build container that cargo-nextest reads .config/nextest.toml of this package and that its timeout kills a hung test",
@@ -642,7 +699,9 @@ runCargo(['nextest', 'run', '--test', 'cli_args', '--test', 'cli_process'])
   },
   "test:ignored": {
     description: "Run the gitignore matching unit tests, the tree and reader tests that carry its answers, and the rule file notification test",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -666,11 +725,14 @@ runCargo(['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::'])
 runCargo(['nextest', 'run', '--no-default-features', '--lib', 'git_ignore::tests::measure', '--run-ignored', 'only', '--no-capture'])
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'file_tree_ignored', '--test', 'directory_worker', '--test', 'directory_worker_ignored'])
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'change_watch', 'an_ignore_rule_file'])
-` },
+`
+    },
   },
   "test:tree": {
     description: "Exercise lazy tree snapshots, native names, expansion, and invalid reply rejection",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -690,12 +752,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'file_tree', '--test', 'file_tree_validation', '--test', 'file_tree_requests', '--test', 'directory_worker'])
-` },
+`
+    },
   },
   "lint:clippy": {
     description: "Check all IDE targets with warnings denied",
     depends: ["runtime","notices"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -715,12 +780,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['clippy', '--all-targets', '--', '--deny', 'warnings'])
-` },
+`
+    },
   },
   "lint:release": {
     description: "Check the application binary under the release profile with warnings denied, as the build task compiles it",
     depends: ["runtime","notices"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -741,11 +809,14 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 // Code behind cfg(debug_assertions) is absent from release builds, so unused items there show only in this profile.
 runBounded(['env', '--unset=SLINT_EMIT_DEBUG_INFO', 'cargo', 'clippy', '--release', '--bin', 'monochromatic-ide', '--', '--deny', 'warnings'])
-` },
+`
+    },
   },
   "inspect:search-runtime": {
     description: "Probe the actual ripgrep runtime available in the bounded IDE environment",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -765,12 +836,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runBounded(['rg', '--version'])
-` },
+`
+    },
   },
   "inspect:listview-algorithm": {
     description: "Run isolated scroll-algorithm controls against a supplied Slint repeater source file",
     usage: "arg \"<source>\" help=\"Path to Slint internal/core/model/repeater.rs\"",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { mkdtempSync, readFileSync, writeFileSync, copyFileSync } = await import('node:fs')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { mkdtempSync, readFileSync, writeFileSync, copyFileSync } = await import('node:fs')
 const { homedir } = await import('node:os')
 const { join, resolve } = await import('node:path')
 const source = readFileSync(process.env.usage_source, 'utf8')
@@ -787,11 +861,14 @@ const { runBounded } = createRunBounded({ image: 'localhost/monochromatic/ide', 
 console.log('Standalone algorithm controls: ' + directory)
 runBounded(['rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'])
 runBounded(['/work/harness', '--nocapture'])
-` },
+`
+    },
   },
   "inspect:layout-constraints": {
     description: "Check accepted and rejected Slint sizing declarations using disposable markup",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { mkdtempSync, writeFileSync } = await import('node:fs')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { mkdtempSync, writeFileSync } = await import('node:fs')
 const { homedir } = await import('node:os')
 const { join } = await import('node:path')
 const { spawnSync } = await import('node:child_process')
@@ -815,11 +892,14 @@ for (const item of cases) {
 }
 writeFileSync(join(directory, 'results.json'), JSON.stringify(results, null, 2))
 console.log(JSON.stringify({ directory, results }, null, 2))
-` },
+`
+    },
   },
   "test:find": {
     description: "Check the plain in-file matcher, match navigation, worker identity, match painting, and pinned browser differences",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -839,11 +919,14 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'find', '--test', 'find_navigation', '--test', 'find_worker', '--test', 'find_reference', '--test', 'find_paint', '--test', 'source_frame'])
-` },
+`
+    },
   },
   "test:annotations": {
     description: "Check the vertical row mapping, virtual-row rules, inlay-hint and diagnostic layout, painting, stale-snapshot rejection, and the measured placement probe",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -863,12 +946,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'row_map', '--test', 'virtual_row', '--test', 'annotation', '--test', 'annotation_frame', '--test', 'annotation_layout', '--test', 'annotation_placement', '--test', 'wrap_annotations', '--test', 'source_frame', '--no-capture'])
-` },
+`
+    },
   },
   "test:annotations-native": {
     description: "Exercise injected inlay hints and diagnostics through native window events in process-isolated tests that render on the GPU",
     depends: ["runtime","notices"],
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -888,11 +974,14 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runBounded(['cargo', 'nextest', 'run', '--bin', 'monochromatic-ide', '--no-capture', '--filter-expr', 'test(/annotation/)'], { gpu: true })
-` },
+`
+    },
   },
   "inspect:find-regex": {
     description: "Print the production plain matcher's per-case comparison against captured Chromium find cases",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -912,7 +1001,8 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'find_reference', '--no-capture'])
-` },
+`
+    },
   },
   "inspect:find-reference": {
     description: "Probe browser-provided literal find against disposable Unicode and whitespace fixtures",
@@ -1027,7 +1117,9 @@ arg "[runs]" default="3" help="Alternating runs per scope, for run-to-run spread
   },
   "inspect:server-watches": {
     description: "Count the inotify watches of confined language servers on large disposable Rust and TypeScript projects",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1048,11 +1140,14 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-server-watches.ts'], { stdio: 'inherit' })
-` },
+`
+    },
   },
   "inspect:search-accessibility": {
     description: "Verify accepted search landmarks and rejected dialog role declarations in disposable markup",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { mkdtempSync, writeFileSync } = await import('node:fs')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { mkdtempSync, writeFileSync } = await import('node:fs')
 const { homedir } = await import('node:os')
 const { join } = await import('node:path')
 const { spawnSync } = await import('node:child_process')
@@ -1072,7 +1167,8 @@ for (const role of ['search', 'region', 'dialog']) {
 const record = { directory, version: version.stdout.trim(), results }
 writeFileSync(join(directory, 'results.json'), JSON.stringify(record, null, 2))
 console.log(JSON.stringify(record, null, 2))
-` },
+`
+    },
   },
   "lint:slint": {
     description: "Check the native UI declaration",
@@ -1089,7 +1185,9 @@ console.log(JSON.stringify(record, null, 2))
   },
   "lint:rustfmt": {
     description: "Check that application-owned Rust sources are formatted as cargo fmt writes them",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1109,7 +1207,8 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['fmt', '--check'])
-` },
+`
+    },
   },
   "lint:oxlint": {
     extends: "lint:oxlint",
@@ -1129,7 +1228,9 @@ runCargo(['fmt', '--check'])
   },
   "format:rust": {
     description: "Format application-owned Rust sources",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1149,12 +1250,15 @@ const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['fmt'])
-` },
+`
+    },
   },
   "test:syntax": {
     description: "Check syntax recognition, highlighting, injections, Markdown roles, and their faces: the syntax integration tests",
     usage: "arg \"[filter]\" help=\"Optional test-name filter passed to the test harness\"",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1175,12 +1279,15 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 const filter = process.env.usage_filter ? [process.env.usage_filter] : []
 runCargo(['nextest', 'run', '--no-default-features', '--test', 'syntax', '--test', 'syntax_injection', '--test', 'syntax_inventory', '--test', 'syntax_markdown', '--test', 'syntax_markdown_faces', '--test', 'syntax_provisioning', '--test', 'syntax_shadowing', ...filter, ...(filter.length ? ['--', '--nocapture'] : [])])
-` },
+`
+    },
   },
   "test:language": {
     description: "Check the headless Language module: unit rules and scripted-server sessions",
     usage: "arg \"[filter]\" help=\"Optional test-name filter passed to the test harness\"",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1201,11 +1308,14 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 const filter = process.env.usage_filter ? [process.env.usage_filter] : []
 runCargo(['nextest', 'run', '--no-default-features', '--lib', '--test', 'language', ...filter])
-` },
+`
+    },
   },
   "inspect:language": {
     description: "Run the five Language feature paths, a reload, and the stale-reply case against real TypeScript and Rust servers on disposable projects",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1226,11 +1336,14 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-language.ts'], { stdio: 'inherit' })
-` },
+`
+    },
   },
   "inspect:language-lifecycle": {
     description: "Check on real confined servers that open, one request, close, and shutdown log no ERROR-level record or bare shutdown error, and that SIGKILL of the application leaves no server or sandbox process",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1251,11 +1364,14 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-language-lifecycle.ts'], { stdio: 'inherit' })
-` },
+`
+    },
   },
   "inspect:language-confinement": {
     description: "Run the write-confinement acceptance tests: real servers in bubblewrap on disposable projects, escape and delegation probes, fail-closed cases, and the unconfined guard control",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1276,11 +1392,14 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect', '--bin', 'ide-scripted-lsp'])
 execFileSync('node', ['bin/inspect-language-confinement.ts'], { stdio: 'inherit' })
-` },
+`
+    },
   },
   "inspect:language-toolchain": {
     description: "Run real servers found through the toolchain lookup of disposable worktrees: a Node and a binary server started confined, a failed lookup that falls back to PATH with its notice, a folder without the toolchain that keeps the PATH message, a hung entry point that is stopped, and project trees compared before and after",
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1301,7 +1420,8 @@ const { createRunBounded } = await import((await import('node:path')).resolve('b
 const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
 runCargo(['build', '--no-default-features', '--bin', 'ide-language-inspect'])
 execFileSync('node', ['bin/inspect-language-toolchain.ts'], { stdio: 'inherit' })
-` },
+`
+    },
   },
   "inspect:language-guards": {
     description: "Remove Language fencing, readiness, edit-refusal, ask-again, hint-window, diagnostics-hold, and start-allowance guards only in a disposable copy and observe named regression failures",
@@ -1352,7 +1472,9 @@ arg "[only]" help="Comma-separated guard names to run; default is every guard"
     usage: `arg "[scheme]" default="dark" help="Private system appearance: dark or light"
 arg "[fixture]" default="basic" help="Source fixture: basic, scroll, syntax, or annotations (injected inlay hints and diagnostics)"
 `,
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1525,7 +1647,8 @@ if (!/^[0-9]+([.][0-9]+)?$/.test(scale)) { throw new Error('IDE_NATIVE_SCALE mus
 // (roles, names, states, and screen bounds). It is on here for the agent that drives this session and off in the
 // measuring tasks, which run the application as shipped.
 execFileSync(compositor, ['--socket', socket, '--size', size, '--scale', scale, '--color-scheme', scheme, '--accessibility', '--', resolve('target/debug/monochromatic-ide'), project, '--file', sourceFile], { env, stdio: 'inherit' })
-` },
+`
+    },
   },
   "inspect:cadence": {
     description: "Record the IDE's frames in the repo compositor during a scroll or a held minimap drag and print how many changed or stayed identical, with the longest identical run and every run",
@@ -1537,7 +1660,9 @@ arg "[profile]" default="debug" help="Cargo profile of the binary to build and d
 arg "[size]" default="1100x660" help="Nested screen size as WIDTHxHEIGHT"
 arg "[steps]" default="120" help="Pointer events of the input, sent 16 ms apart"
 `,
-    run: { shell: "node --input-type=module-typescript -e", run: `const { execFileSync } = await import('node:child_process')
+    run: {
+      shell: "node --input-type=module-typescript -e",
+      run: `const { execFileSync } = await import('node:child_process')
 // Node strips the types of the shared bound module; the import names an absolute path because the task runs from -e.
 const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
@@ -1565,7 +1690,8 @@ if (profile === 'release') {
   runCargo(['build', '--bin', 'monochromatic-ide'])
 }
 execFileSync('node', ['bin/inspect-cadence.ts'], { stdio: 'inherit' })
-` },
+`
+    },
   },
   "run": {
     description: "Run the debug IDE from the build:debug task against a local root supplied as an argument",

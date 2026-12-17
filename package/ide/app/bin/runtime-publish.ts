@@ -59,7 +59,10 @@ const isSameFile = ({ left, right }: { left: Buffer; right: string }): boolean =
  * @param options - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
  */
 export const publishBytes = ({ output, bytes, mode = 0o644 }: { output: string; bytes: Buffer; mode?: number }): void => {
-  if (isSameFile({ left: bytes, right: output })) {
+  if (isSameFile({
+    left: bytes,
+    right: output
+  })) {
     return;
   }
   const staging = stagingPathFor({ output });
@@ -89,7 +92,10 @@ export const publishBytes = ({ output, bytes, mode = 0o644 }: { output: string; 
  */
 export const publishFile = ({ source, output }: { source: string; output: string }): void => {
   const bytes = readFileSync(source);
-  if (isSameFile({ left: bytes, right: output })) {
+  if (isSameFile({
+    left: bytes,
+    right: output
+  })) {
     return;
   }
   const staging = stagingPathFor({ output });
@@ -120,7 +126,10 @@ export const publishFile = ({ source, output }: { source: string; output: string
 export const publishTree = ({ source, destination }: { source: string; destination: string }): void => {
   const kind = lstatSync(source);
   if (kind.isFile()) {
-    publishFile({ source, output: destination });
+    publishFile({
+      source,
+      output: destination
+    });
     return;
   }
   if (kind.isSymbolicLink()) {
@@ -144,13 +153,16 @@ export const publishTree = ({ source, destination }: { source: string; destinati
     { recursive: true }
   );
   for (const name of readdirSync(source)) {
-    publishTree({ source: join(
+    publishTree({
+      source: join(
       source,
       name
-    ), destination: join(
+    ),
+      destination: join(
       destination,
       name
-    ) });
+    )
+    });
   }
 };
 

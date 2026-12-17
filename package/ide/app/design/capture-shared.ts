@@ -264,7 +264,11 @@ export async function captureSession({ application, project, file, scheme, size,
   const child = spawn(
     compositor,
     ['--socket', socket, '--size', size, '--color-scheme', scheme, '--', application, project, '--file', file],
-    { cwd: '/', env, stdio: ['ignore', 'pipe', 'pipe'] }
+    {
+      cwd: '/',
+      env,
+      stdio: ['ignore', 'pipe', 'pipe']
+    }
   );
   const chunks: Buffer[] = [];
   child.stdout.on(
@@ -280,7 +284,11 @@ export async function captureSession({ application, project, file, scheme, size,
     'exit'
   );
   const control = controlTo(socket);
-  const leftovers = { compositorProcess: child.pid, application, project };
+  const leftovers = {
+    compositorProcess: child.pid,
+    application,
+    project
+  };
   try {
     await waitForCompositor(control);
     await body(control);
@@ -288,7 +296,13 @@ export async function captureSession({ application, project, file, scheme, size,
     // A failed session is asked to quit first and stopped by a signal only when that does not end it; either way
     // what a signal-ended compositor leaves behind is swept before the script returns.
     if (child.exitCode === null) {
-      await endSession({ ask: () => control('quit'), exited, kill: (signal) => child.kill(signal), patienceMs: QUIT_PATIENCE_MS, leftovers });
+      await endSession({
+        ask: () => control('quit'),
+        exited,
+        kill: (signal) => child.kill(signal),
+        patienceMs: QUIT_PATIENCE_MS,
+        leftovers
+      });
     } else {
       sweepSessionLeftovers(leftovers);
     }

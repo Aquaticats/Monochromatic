@@ -49,42 +49,74 @@ interface GuardCase {
   fails: Record<string, string>;
 }
 const cases: GuardCase[] = [
-  { name: 'executable-bit-cleared', damage: copy => chmodSync(
+  {
+    name: 'executable-bit-cleared',
+    damage: copy => chmodSync(
     copy,
     0o644
-  ), checks: ['inventory', 'license-texts'],
-    fails: { inventory: 'is not executable', 'license-texts': 'could not run' } },
-  { name: 'embedded-query-damaged', damage: flipInside(join(
+  ),
+    checks: ['inventory', 'license-texts'],
+    fails: { inventory: 'is not executable', 'license-texts': 'could not run' }
+  },
+  {
+    name: 'embedded-query-damaged',
+    damage: flipInside(join(
     runtime,
     'queries/sql/highlights.scm'
-  )), checks: ['inventory', 'license-texts', 'lone-copy-highlights'],
-    fails: { inventory: 'runtime/queries/sql/highlights.scm', 'lone-copy-highlights': 'runtime/queries/sql/highlights.scm embedded in' } },
-  { name: 'embedded-grammar-damaged', damage: flipInside(join(
+  )),
+    checks: ['inventory', 'license-texts', 'lone-copy-highlights'],
+    fails: { inventory: 'runtime/queries/sql/highlights.scm', 'lone-copy-highlights': 'runtime/queries/sql/highlights.scm embedded in' }
+  },
+  {
+    name: 'embedded-grammar-damaged',
+    damage: flipInside(join(
     runtime,
     'grammars/sql.so'
-  )), checks: ['inventory', 'license-texts', 'lone-copy-highlights'],
-    fails: { inventory: 'runtime/grammars/sql.so', 'lone-copy-highlights': 'runtime/grammars/sql.so embedded in' } },
-  { name: 'embedded-grammar-notice-damaged', damage: flipInside(join(
+  )),
+    checks: ['inventory', 'license-texts', 'lone-copy-highlights'],
+    fails: { inventory: 'runtime/grammars/sql.so', 'lone-copy-highlights': 'runtime/grammars/sql.so embedded in' }
+  },
+  {
+    name: 'embedded-grammar-notice-damaged',
+    damage: flipInside(join(
     runtime,
     'licenses/rust/LICENSE'
-  )), checks: ['inventory', 'license-texts'],
-    fails: { inventory: 'runtime/licenses/rust/LICENSE', 'license-texts': 'runtime/licenses/rust/LICENSE' } },
-  { name: 'embedded-font-notice-damaged', damage: flipInside(resolve('asset/font/Inter-LICENSE.txt')), checks: ['inventory', 'license-texts'],
-    fails: { inventory: 'LICENSES/font/Inter-LICENSE.txt', 'license-texts': 'LICENSES/font/Inter-LICENSE.txt' } },
-  { name: 'embedded-application-license-damaged', damage: flipInside(resolve('LICENSES/LGPL-3.0-or-later.txt')), checks: ['inventory', 'license-texts'],
-    fails: { inventory: 'LICENSES/LGPL-3.0-or-later.txt', 'license-texts': 'LICENSES/LGPL-3.0-or-later.txt' } },
-  { name: 'embedded-helix-license-damaged', damage: flipInside(join(
+  )),
+    checks: ['inventory', 'license-texts'],
+    fails: { inventory: 'runtime/licenses/rust/LICENSE', 'license-texts': 'runtime/licenses/rust/LICENSE' }
+  },
+  {
+    name: 'embedded-font-notice-damaged',
+    damage: flipInside(resolve('asset/font/Inter-LICENSE.txt')),
+    checks: ['inventory', 'license-texts'],
+    fails: { inventory: 'LICENSES/font/Inter-LICENSE.txt', 'license-texts': 'LICENSES/font/Inter-LICENSE.txt' }
+  },
+  {
+    name: 'embedded-application-license-damaged',
+    damage: flipInside(resolve('LICENSES/LGPL-3.0-or-later.txt')),
+    checks: ['inventory', 'license-texts'],
+    fails: { inventory: 'LICENSES/LGPL-3.0-or-later.txt', 'license-texts': 'LICENSES/LGPL-3.0-or-later.txt' }
+  },
+  {
+    name: 'embedded-helix-license-damaged',
+    damage: flipInside(join(
     runtime,
     'Helix-LICENSE'
-  )), checks: ['inventory', 'license-texts'],
-    fails: { inventory: 'runtime/Helix-LICENSE', 'license-texts': 'runtime/Helix-LICENSE' } },
-  { name: 'embedded-crate-licenses-damaged', damage: flipInside(resolve(
+  )),
+    checks: ['inventory', 'license-texts'],
+    fails: { inventory: 'runtime/Helix-LICENSE', 'license-texts': 'runtime/Helix-LICENSE' }
+  },
+  {
+    name: 'embedded-crate-licenses-damaged',
+    damage: flipInside(resolve(
     runtime,
     '..',
     '..',
     'crate-licenses.json'
-  )), checks: ['inventory', 'license-texts', 'crate-licenses'],
-    fails: { inventory: 'LICENSES/crates.json', 'license-texts': 'LICENSES/crates.json', 'crate-licenses': 'LICENSES/crates.json' } },
+  )),
+    checks: ['inventory', 'license-texts', 'crate-licenses'],
+    fails: { inventory: 'LICENSES/crates.json', 'license-texts': 'LICENSES/crates.json', 'crate-licenses': 'LICENSES/crates.json' }
+  },
 ];
 const only = process.env.usage_only ? new Set(process.env.usage_only.split(',')) : undefined;
 const selected = only ? cases.filter(item => only.has(item.name)) : cases;
@@ -96,7 +128,11 @@ const inspect = ({ name, file, checks }: { name: string; file: string; checks: s
   const run = spawnSync(
     process.execPath,
     ['bin/inspect-bundle.ts'],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, usage_file: file, usage_runtime: runtime, usage_only: checks.join(',') } }
+    {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, usage_file: file, usage_runtime: runtime, usage_only: checks.join(',') }
+    }
   );
   const output = (run.stdout ?? '') + (run.stderr ?? '');
   writeFileSync(
@@ -106,7 +142,10 @@ const inspect = ({ name, file, checks }: { name: string; file: string; checks: s
   if (run.error) throw run.error;
   const records = output.split('\n').filter(line => line.startsWith('{"name":')).map(line => JSON.parse(line));
   if (records.length !== checks.length) throw new Error('Expected ' + checks.length + ' check records for ' + name + ', saw ' + records.length + '; inspect ' + artifact);
-  return { status: run.status, records };
+  return {
+    status: run.status,
+    records
+  };
 };
 const note = (entry: unknown): void => { results.push(entry); writeFileSync(
   join(artifact, 'results.json'),
@@ -115,9 +154,18 @@ const note = (entry: unknown): void => { results.push(entry); writeFileSync(
 
 // The undamaged executable passes every check any case runs; this is the baseline for all of them.
 const used = [...new Set(selected.flatMap(item => item.checks))];
-const baseline = inspect({ name: 'baseline', file: executable, checks: used });
+const baseline = inspect({
+  name: 'baseline',
+  file: executable,
+  checks: used
+});
 const baselinePassed = baseline.status === 0 && baseline.records.every(record => record.passed);
-note({ name: 'baseline', phase: 'intact', checks: used, accepted: baselinePassed });
+note({
+  name: 'baseline',
+  phase: 'intact',
+  checks: used,
+  accepted: baselinePassed
+});
 if (!baselinePassed) throw new Error('The intact executable does not pass its checks; inspect ' + artifact);
 
 for (const item of selected) {
@@ -134,17 +182,33 @@ for (const item of selected) {
     0o755
   );
   item.damage(copy);
-  const { status, records } = inspect({ name: item.name, file: copy, checks: item.checks });
+  const { status, records } = inspect({
+    name: item.name,
+    file: copy,
+    checks: item.checks
+  });
   const verdicts = records.map(record => {
     const phrase = item.fails[record.name];
     const asExpected = phrase === undefined ? record.passed : !record.passed && String(record.detail).includes(phrase);
-    return { check: record.name, expected: phrase === undefined ? 'pass' : 'fail: ' + phrase, passed: record.passed, asExpected, detail: record.passed ? undefined : String(record.detail).slice(
+    return {
+      check: record.name,
+      expected: phrase === undefined ? 'pass' : 'fail: ' + phrase,
+      passed: record.passed,
+      asExpected,
+      detail: record.passed ? undefined : String(record.detail).slice(
       0,
       300
-    ) };
+    )
+    };
   });
   const accepted = status !== 0 && verdicts.every(verdict => verdict.asExpected);
-  note({ name: item.name, phase: 'damaged', status, accepted, verdicts });
+  note({
+    name: item.name,
+    phase: 'damaged',
+    status,
+    accepted,
+    verdicts
+  });
   if (!accepted) throw new Error('Unexpected result for ' + item.name + '; inspect ' + artifact);
 }
 console.log('Bundle guard controls passed: ' + artifact + ' (' + selected.length + ' of ' + cases.length + ' cases)');

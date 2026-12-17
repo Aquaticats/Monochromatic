@@ -179,10 +179,13 @@ function readUsedBy(text: string, from: number): { block: string; next: number }
     if (nextEnd === undefined) return undefined;
     cursor = nextEnd;
   }
-  return { block: text.slice(
+  return {
+    block: text.slice(
     from,
     cursor
-  ), next: cursor };
+  ),
+    next: cursor
+  };
 }
 
 /**

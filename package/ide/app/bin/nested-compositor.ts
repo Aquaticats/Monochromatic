@@ -248,7 +248,10 @@ export function sweepSessionLeftovers({
       found.push(directory);
       rmSync(
         directory,
-        { recursive: true, force: true }
+        {
+          recursive: true,
+          force: true
+        }
       );
     }
   }

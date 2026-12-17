@@ -30,10 +30,16 @@ export function stopForSignal({ signal, cleanUp }: { readonly signal: StopSignal
 export function registerStopHandlers(cleanUp: () => void): void {
   process.on(
     'SIGINT',
-    () => stopForSignal({ signal: 'SIGINT', cleanUp })
+    () => stopForSignal({
+      signal: 'SIGINT',
+      cleanUp
+    })
   );
   process.on(
     'SIGTERM',
-    () => stopForSignal({ signal: 'SIGTERM', cleanUp })
+    () => stopForSignal({
+      signal: 'SIGTERM',
+      cleanUp
+    })
   );
 }

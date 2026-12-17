@@ -41,17 +41,62 @@ const at = (needle: string): number => {
 const longMessage = 'expected `String`, found `&str`: the argument named second_value is a string slice here, so it has to be converted with `to_string` before it can be formatted into the message of the macro';
 const injected = {
   hints: [
-    { position: at('message ='), label: ': String', kind: 'type' },
-    { position: at('first_value,'), label: 'first:', kind: 'parameter' },
-    { position: at('second_value)'), label: 'second:', kind: 'parameter' },
-    { position: at('compute_total(') + 'compute_total('.length, label: 'first_item:', kind: 'parameter' },
-    { position: at('sixth_item)'), label: 'sixth_item:', kind: 'parameter' },
-    { position: at('area(2') + 'area('.length, label: 'width:', kind: 'parameter' },
+    {
+      position: at('message ='),
+      label: ': String',
+      kind: 'type'
+    },
+    {
+      position: at('first_value,'),
+      label: 'first:',
+      kind: 'parameter'
+    },
+    {
+      position: at('second_value)'),
+      label: 'second:',
+      kind: 'parameter'
+    },
+    {
+      position: at('compute_total(') + 'compute_total('.length,
+      label: 'first_item:',
+      kind: 'parameter'
+    },
+    {
+      position: at('sixth_item)'),
+      label: 'sixth_item:',
+      kind: 'parameter'
+    },
+    {
+      position: at('area(2') + 'area('.length,
+      label: 'width:',
+      kind: 'parameter'
+    },
   ],
   diagnostics: [
-    { source: 'rustc', start: at('second_value)'), end: at('second_value)') + 'second_value'.length, severity: 'error', code: 'E0308', message: longMessage },
-    { source: 'rustc', start: at('short();'), end: at('short();') + 5, severity: 'warning', code: 'W0001', message: 'unused result' },
-    { source: 'clippy', start: at('deeply_indented'), end: at('deeply_indented') + 'deeply_indented'.length, severity: 'warning', code: 'clippy::needless_late_init', message: 'this binding is only used in the next call, so it could be written inline' },
+    {
+      source: 'rustc',
+      start: at('second_value)'),
+      end: at('second_value)') + 'second_value'.length,
+      severity: 'error',
+      code: 'E0308',
+      message: longMessage
+    },
+    {
+      source: 'rustc',
+      start: at('short();'),
+      end: at('short();') + 5,
+      severity: 'warning',
+      code: 'W0001',
+      message: 'unused result'
+    },
+    {
+      source: 'clippy',
+      start: at('deeply_indented'),
+      end: at('deeply_indented') + 'deeply_indented'.length,
+      severity: 'warning',
+      code: 'clippy::needless_late_init',
+      message: 'this binding is only used in the next call, so it could be written inline'
+    },
   ],
 };
 const sizes = [['wide', '1100x660'], ['narrow', '760x660']] as const;
@@ -61,7 +106,10 @@ for (const scheme of ['light', 'dark']) {
       output,
       'work-' + scheme + '-' + name
     );
-    const project = disposableProject({ directory, sample });
+    const project = disposableProject({
+      directory,
+      sample
+    });
     const inspection = join(
       directory,
       'annotations.json'
@@ -70,7 +118,10 @@ for (const scheme of ['light', 'dark']) {
       inspection,
       JSON.stringify(injected, null, 2)
     );
-    const env = { ...sessionEnvironment({ directory, helixRuntime: resolve(runtime) }), IDE_INSPECT_ANNOTATIONS: inspection };
+    const env = {
+      ...sessionEnvironment({ directory, helixRuntime: resolve(runtime) }),
+      IDE_INSPECT_ANNOTATIONS: inspection
+    };
     await captureSession(
       {
       application,
@@ -85,7 +136,10 @@ for (const scheme of ['light', 'dark']) {
     },
       async control => {
       await wait(5000);
-      await settleScreenshot({ control, path: join(output, 'wrap-annotations-' + scheme + '-' + name + '.png') });
+      await settleScreenshot({
+        control,
+        path: join(output, 'wrap-annotations-' + scheme + '-' + name + '.png')
+      });
     }
     );
   }

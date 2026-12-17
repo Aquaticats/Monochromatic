@@ -72,16 +72,32 @@ function runEnd({ text, from, accepts }: { text: string; from: number; accepts: 
  @returns the index of the first code unit after the release, or a negative number
  */
 function releaseEnd({ text, from }: { text: string; from: number }): number {
-  let end = runEnd({ text, from, accepts: isAsciiDigit });
+  let end = runEnd({
+    text,
+    from,
+    accepts: isAsciiDigit
+  });
   if (end === from || text[end] !== '.') return -1;
   const minorStart = end + 1;
-  end = runEnd({ text, from: minorStart, accepts: isAsciiDigit });
+  end = runEnd({
+    text,
+    from: minorStart,
+    accepts: isAsciiDigit
+  });
   if (end === minorStart || text[end] !== '.') return -1;
   const patchStart = end + 1;
-  end = runEnd({ text, from: patchStart, accepts: isAsciiDigit });
+  end = runEnd({
+    text,
+    from: patchStart,
+    accepts: isAsciiDigit
+  });
   if (end === patchStart) return -1;
   const suffix = text.charCodeAt(end);
-  if (suffix === 0x2b || suffix === 0x2d) end = runEnd({ text, from: end + 1, accepts: isVersionSuffixCharacter });
+  if (suffix === 0x2b || suffix === 0x2d) end = runEnd({
+    text,
+    from: end + 1,
+    accepts: isVersionSuffixCharacter
+  });
   return end;
 }
 
@@ -97,7 +113,11 @@ function releaseEnd({ text, from }: { text: string; from: number }): number {
  @returns the crate and the index after the closing `/`, or nothing
  */
 function crateAt({ text, hashStart }: { text: string; hashStart: number }): { name: string; version: string; end: number } | undefined {
-  const hashEnd = runEnd({ text, from: hashStart, accepts: isLowercaseHexadecimalDigit });
+  const hashEnd = runEnd({
+    text,
+    from: hashStart,
+    accepts: isLowercaseHexadecimalDigit
+  });
   if (hashEnd === hashStart || text[hashEnd] !== '/') return undefined;
   const directoryStart = hashEnd + 1;
   if (!isNameCharacter(text[directoryStart] ?? '')) return undefined;
@@ -105,15 +125,22 @@ function crateAt({ text, hashStart }: { text: string; hashStart: number }): { na
     if (!isNameCharacter(text[hyphen] ?? '')) return undefined;
     if (text[hyphen] !== NAME_VERSION_SEPARATOR) continue;
     const versionStart = hyphen + 1;
-    const versionEnd = releaseEnd({ text, from: versionStart });
+    const versionEnd = releaseEnd({
+      text,
+      from: versionStart
+    });
     if (versionEnd < 0 || text[versionEnd] !== '/') continue;
-    return { name: text.slice(
+    return {
+      name: text.slice(
       directoryStart,
       hyphen
-    ), version: text.slice(
+    ),
+      version: text.slice(
       versionStart,
       versionEnd
-    ), end: versionEnd + 1 };
+    ),
+      end: versionEnd + 1
+    };
   }
   return undefined;
 }
@@ -139,12 +166,18 @@ export function registryCratesNamedIn(text: string): { name: string; version: st
       search
     );
     if (prefixStart < 0) break;
-    const crate = crateAt({ text, hashStart: prefixStart + REGISTRY_SOURCE_PREFIX.length });
+    const crate = crateAt({
+      text,
+      hashStart: prefixStart + REGISTRY_SOURCE_PREFIX.length
+    });
     if (crate === undefined) {
       search = prefixStart + 1;
       continue;
     }
-    crates.push({ name: crate.name, version: crate.version });
+    crates.push({
+      name: crate.name,
+      version: crate.version
+    });
     search = crate.end;
   }
   return crates;

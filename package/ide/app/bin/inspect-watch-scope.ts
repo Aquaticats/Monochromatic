@@ -27,9 +27,15 @@ const disposable = ({ name, value }: { name: string; value: string | undefined }
   if (!path.startsWith(realpathSync(privateRoot) + sep) || !statSync(path).isDirectory()) throw new Error(name + ' must be a disposable directory below ' + privateRoot);
   return path;
 };
-const caches = { shipped: disposable({ name: 'the shipped-scope target cache', value: process.env.usage_cache }), viewport: disposable({ name: 'the viewport-scope target cache', value: process.env.usage_viewport_cache }) };
+const caches = {
+  shipped: disposable({ name: 'the shipped-scope target cache', value: process.env.usage_cache }),
+  viewport: disposable({ name: 'the viewport-scope target cache', value: process.env.usage_viewport_cache })
+};
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
-const cargoHome = process.env.usage_cargo ? disposable({ name: 'the Cargo home copy', value: process.env.usage_cargo }) : 'ide-cargo';
+const cargoHome = process.env.usage_cargo ? disposable({
+  name: 'the Cargo home copy',
+  value: process.env.usage_cargo
+}) : 'ide-cargo';
 const runs = Number(process.env.usage_runs ?? '3');
 if (!Number.isInteger(runs) || runs < 1) throw new Error('runs must be a positive integer');
 
@@ -47,7 +53,10 @@ const copy = (name: string): string => {
   cpSync(
     origin,
     target,
-    { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') }
+    {
+      recursive: true,
+      filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+    }
   );
   mkdirSync(
     join(target, 'target'),
@@ -55,7 +64,10 @@ const copy = (name: string): string => {
   );
   return target;
 };
-const sources = { shipped: copy('shipped'), viewport: copy('viewport') };
+const sources = {
+  shipped: copy('shipped'),
+  viewport: copy('viewport')
+};
 const replaceOne = ({ path, before, after }: { path: string; before: string; after: string }): void => {
   const text = readFileSync(
     path,
@@ -78,7 +90,11 @@ const watchFile = join(
   sources.viewport,
   'src/native/navigation/watch.rs'
 );
-replaceOne({ path: watchFile, before: '    navigation.watcher.watch_only(&wanted, file.as_deref());\n    navigation.shown = shown;', after: '    let _ = (&wanted, &file);\n    navigation.shown = shown;' });
+replaceOne({
+  path: watchFile,
+  before: '    navigation.watcher.watch_only(&wanted, file.as_deref());\n    navigation.shown = shown;',
+  after: '    let _ = (&wanted, &file);\n    navigation.shown = shown;'
+});
 writeFileSync(
   watchFile,
   readFileSync(watchFile, 'utf8') + `
@@ -112,10 +128,14 @@ pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navi
 }
 `
 );
-replaceOne({ path: join(
+replaceOne({
+  path: join(
   sources.viewport,
   'src/native/navigation/tick.rs'
-), before: '    watch::update(source, &mut navigation);\n', after: '    watch::update(source, &mut navigation);\n    watch::scope(window, source, &mut navigation);\n' });
+),
+  before: '    watch::update(source, &mut navigation);\n',
+  after: '    watch::update(source, &mut navigation);\n    watch::scope(window, source, &mut navigation);\n'
+});
 
 // What the ignored native measurement prints on one line.
 interface WatchScopeMeasurement { stale_ms: number[]; kernel_watches: number; fresh_at_reveal: number; trials: number }
@@ -141,7 +161,10 @@ for (let run = 1; run <= runs; run++) {
       'cargo', 'nextest', 'run', '--offline', '--bin', 'monochromatic-ide',
       '--run-ignored', 'only', '--no-capture', '--filter-expr', 'test(watch_scope)',
     ],
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+      {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024
+      }
     );
     const output = (result.stdout ?? '') + (result.stderr ?? '');
     writeFileSync(
@@ -161,7 +184,12 @@ for (let run = 1; run <= runs; run++) {
     const measured: WatchScopeMeasurement = JSON.parse(line);
     const stale = measured.stale_ms.filter(value => value > 0).sort((left, right) => left - right);
     const staleMedian = median(stale) ?? 0;
-    results.push({ run, scope, load, ...measured });
+    results.push({
+      run,
+      scope,
+      load,
+      ...measured
+    });
     writeFileSync(
       join(artifact, 'results.json'),
       JSON.stringify(results, null, 2)

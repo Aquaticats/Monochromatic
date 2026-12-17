@@ -42,8 +42,14 @@ const disposable = ({ value, what }: { value: string; what: string }): string =>
   return resolved;
 };
 if (!process.env.usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
-const cache = disposable({ value: process.env.usage_cache, what: 'Target cache' });
-const cargoHome = process.env.usage_cargo ? disposable({ value: process.env.usage_cargo, what: 'Cargo home copy' }) : 'ide-cargo';
+const cache = disposable({
+  value: process.env.usage_cache,
+  what: 'Target cache'
+});
+const cargoHome = process.env.usage_cargo ? disposable({
+  value: process.env.usage_cargo,
+  what: 'Cargo home copy'
+}) : 'ide-cargo';
 const seconds = Number(process.env.usage_seconds ?? 30);
 if (!Number.isInteger(seconds) || seconds < 5) throw new Error('seconds must be a whole number of at least 5');
 const origin = process.cwd();
@@ -71,13 +77,20 @@ const source = join(
 cpSync(
   origin,
   source,
-  { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') }
+  {
+    recursive: true,
+    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+  }
 );
 mkdirSync(
   join(source, 'target'),
   { recursive: true }
 );
-bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' });
+bringWhatTheBuildEmbeds({
+  origin,
+  cache,
+  profile: 'debug'
+});
 console.log('LOG_STALL_ARTIFACT=' + artifact + ' load=' + readFileSync(
   '/proc/loadavg',
   'utf8'
@@ -94,7 +107,10 @@ const build = (label: string): string => {
     '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
     'localhost/monochromatic/ide', 'cargo', 'build', '--offline', '--bin', 'monochromatic-ide',
   ],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024
+    }
   );
   writeFileSync(
     join(artifact, 'build-' + label + '.log'),
@@ -154,13 +170,23 @@ interface Variant {
   pictureChanges?: number;
   longestStillMs?: number | null;
 }
-const variants: Variant[] = [{ name: 'background-writer', binary: build('background-writer') }];
+const variants: Variant[] = [{
+  name: 'background-writer',
+  binary: build('background-writer')
+}];
 try {
   writeFileSync(
     nativePath,
-    replaceOne({ text: native, before: 'logging::install(logging::filter(""), log_writer, None)?;', after: 'drop(log_writer);\n    logging::install(logging::filter(""), std::io::stdout, None)?;' })
+    replaceOne({
+      text: native,
+      before: 'logging::install(logging::filter(""), log_writer, None)?;',
+      after: 'drop(log_writer);\n    logging::install(logging::filter(""), std::io::stdout, None)?;'
+    })
   );
-  variants.push({ name: 'synchronous-writer', binary: build('synchronous-writer') });
+  variants.push({
+    name: 'synchronous-writer',
+    binary: build('synchronous-writer')
+  });
 } finally { writeFileSync(
   nativePath,
   native
@@ -205,7 +231,11 @@ const runtime = [join(
 const fontWarmup = spawnSync(
   'fc-list',
   [],
-  { env: { ...process.env, FONTCONFIG_FILE: fontConfig, XDG_CACHE_HOME: join(artifact, 'cache') }, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' }
+  {
+    env: { ...process.env, FONTCONFIG_FILE: fontConfig, XDG_CACHE_HOME: join(artifact, 'cache') },
+    stdio: ['ignore', 'ignore', 'pipe'],
+    encoding: 'utf8'
+  }
 );
 if (fontWarmup.status !== 0) throw new Error('fc-list failed while building the private font cache: ' + fontWarmup.stderr);
 // One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
@@ -232,7 +262,10 @@ const control = async ({ socketPath, line }: { socketPath: string; line: string 
 };
 // The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
 const pictureHash = async ({ socketPath, path }: { socketPath: string; path: string }): Promise<string> => {
-  const response = await control({ socketPath, line: 'screenshot ' + path });
+  const response = await control({
+    socketPath,
+    line: 'screenshot ' + path
+  });
   if (!response.startsWith('ok')) throw new Error('screenshot was refused: ' + response);
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 };
@@ -277,16 +310,25 @@ const session = async (variant: Variant): Promise<Variant> => {
     compositorLogPath,
     'w'
   );
-  const environment: NodeJS.ProcessEnv = { ...process.env, SLINT_BACKEND: 'winit', FONTCONFIG_FILE: fontConfig, XDG_CONFIG_HOME: join(
+  const environment: NodeJS.ProcessEnv = {
+    ...process.env,
+    SLINT_BACKEND: 'winit',
+    FONTCONFIG_FILE: fontConfig,
+    XDG_CONFIG_HOME: join(
     artifact,
     'config'
-  ), XDG_CACHE_HOME: join(
+  ),
+    XDG_CACHE_HOME: join(
     artifact,
     'cache'
-  ), XDG_DATA_HOME: join(
+  ),
+    XDG_DATA_HOME: join(
     artifact,
     'data'
-  ), IDE_STALL_FIFO: fifo, IDE_STALL_RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' };
+  ),
+    IDE_STALL_FIFO: fifo,
+    IDE_STALL_RUST_LOG: 'ide_app=debug,monochromatic_ide=debug'
+  };
   if (runtime) environment.HELIX_RUNTIME = runtime;
   delete environment.RUST_LOG;
   // Only the IDE's standard output goes to the FIFO, and only the IDE gets RUST_LOG; the compositor logs to a file.
@@ -296,11 +338,17 @@ const session = async (variant: Variant): Promise<Variant> => {
   const host = spawn(
     compositor,
     ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--', ...launcher],
-    { env: environment, stdio: ['ignore', compositorLog, compositorLog] }
+    {
+      env: environment,
+      stdio: ['ignore', compositorLog, compositorLog]
+    }
   );
   const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(done => host.on(
     'exit',
-    (code, signal) => done({ code, signal })
+    (code, signal) => done({
+      code,
+      signal
+    })
   ));
   // [milliseconds into the measurement, picture hash] for each photograph, and the times the picture changed.
   const probes: [number, string][] = [];
@@ -321,7 +369,10 @@ const session = async (variant: Variant): Promise<Variant> => {
     while (performance.now() < ready) {
       if (host.exitCode !== null) throw new Error(variant.name + ': the compositor exited early; inspect ' + directory);
       try {
-        const windows = await control({ socketPath, line: 'windows' });
+        const windows = await control({
+          socketPath,
+          line: 'windows'
+        });
         if (windows.startsWith('ok') && !/^ok 0\b/.test(windows)) {
           variant.windowShown = true;
           break;
@@ -342,14 +393,20 @@ const session = async (variant: Variant): Promise<Variant> => {
     let down = true;
     const typing = (async () => {
       while (variant.windowShown && performance.now() < end) {
-        const response = await control({ socketPath, line: 'key ' + (down ? 'down' : 'up') });
+        const response = await control({
+          socketPath,
+          line: 'key ' + (down ? 'down' : 'up')
+        });
         if (response.startsWith('ok')) keys += 1;
         if (keys % 40 === 0) down = !down;
         await wait(50);
       }
     })();
     // The first photograph opens the measurement, so a picture that never changes shows as no change at all.
-    let lastHash = variant.windowShown ? await pictureHash({ socketPath, path: picturePath }) : undefined;
+    let lastHash = variant.windowShown ? await pictureHash({
+      socketPath,
+      path: picturePath
+    }) : undefined;
     if (lastHash !== undefined) probes.push([0, lastHash.slice(
       0,
       12
@@ -357,7 +414,10 @@ const session = async (variant: Variant): Promise<Variant> => {
     while (variant.windowShown && performance.now() < end) {
       await wait(200);
       const at = Date.now() - measuredFrom;
-      const hash = await pictureHash({ socketPath, path: picturePath });
+      const hash = await pictureHash({
+        socketPath,
+        path: picturePath
+      });
       probes.push([at, hash.slice(
         0,
         12
@@ -401,7 +461,10 @@ const session = async (variant: Variant): Promise<Variant> => {
     await wait(500);
     const quitAt = performance.now();
     try {
-      await control({ socketPath, line: 'quit' });
+      await control({
+        socketPath,
+        line: 'quit'
+      });
     } catch (error) {
       // The session cannot be asked to quit; a signal is the only way to end it.
       console.error('the session did not accept its quit request: ' + (error instanceof Error ? error.message : String(error)));
@@ -451,7 +514,10 @@ const session = async (variant: Variant): Promise<Variant> => {
     );
     rmSync(
       live,
-      { recursive: true, force: true }
+      {
+        recursive: true,
+        force: true
+      }
     );
     variant.drainedBytes = Buffer.concat(drained).length;
     variant.forcedByCompositor = readFileSync(
@@ -465,7 +531,10 @@ const session = async (variant: Variant): Promise<Variant> => {
       27
     ))).filter(at => at >= (measuredFrom ?? Infinity) && at <= (measuredTo ?? -Infinity));
     variant.keysHandled = handled.length;
-    variant.measured = measuredFrom === undefined || measuredTo === undefined ? null : { from: new Date(measuredFrom).toISOString(), to: new Date(measuredTo).toISOString() };
+    variant.measured = measuredFrom === undefined || measuredTo === undefined ? null : {
+      from: new Date(measuredFrom).toISOString(),
+      to: new Date(measuredTo).toISOString()
+    };
     // The interval's start and end count as edges, so a window that stops handling keys for good shows that pause too.
     const edges = measuredFrom === undefined || measuredTo === undefined ? [] : [measuredFrom, ...handled, measuredTo];
     variant.longestInputPauseMs = longestGap(edges);
@@ -524,7 +593,11 @@ const resultsPath = join(
 );
 writeFileSync(
   resultsPath,
-  JSON.stringify({ load: readFileSync('/proc/loadavg', 'utf8').trim(), results, checks }, null, 2)
+  JSON.stringify({
+    load: readFileSync('/proc/loadavg', 'utf8').trim(),
+    results,
+    checks
+  }, null, 2)
 );
 if (!checks.every(([, passed]) => passed)) throw new Error('Log stall check FAILED: ' + resultsPath);
 console.log('Log stall check passed: ' + resultsPath);

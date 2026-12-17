@@ -30,8 +30,14 @@ const disposable = ({ value, what }: { value: string; what: string }): string =>
   return resolved;
 };
 if (!process.env.usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
-const cache = disposable({ value: process.env.usage_cache, what: 'Target cache' });
-const cargoHome = process.env.usage_cargo ? disposable({ value: process.env.usage_cargo, what: 'Cargo home copy' }) : 'ide-cargo';
+const cache = disposable({
+  value: process.env.usage_cache,
+  what: 'Target cache'
+});
+const cargoHome = process.env.usage_cargo ? disposable({
+  value: process.env.usage_cargo,
+  what: 'Cargo home copy'
+}) : 'ide-cargo';
 const runs = Number(process.env.usage_runs ?? 600);
 const parallel = Number(process.env.usage_parallel ?? 16);
 const rounds = Number(process.env.usage_rounds ?? 2);
@@ -48,7 +54,10 @@ const origin = process.cwd();
 cpSync(
   origin,
   source,
-  { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') }
+  {
+    recursive: true,
+    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+  }
 );
 mkdirSync(
   join(source, 'target'),
@@ -65,14 +74,20 @@ const bounded = ({ volumes, command }: { volumes: string[]; command: string[] })
   '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'HELIX_RUNTIME=/work/target/debug/runtime',
   'localhost/monochromatic/ide', ...command,
 ],
-  { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+  {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024
+  }
 );
 // The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
 const tests = ['lifecycle::shutdown::dropping_the_worker_leaves_no_child_process', 'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'];
 interface ReapResult { label: string; test: string; runs: number; parallel: number; zombie: number; running: number; other: number; ioPressure: string }
 const results: ReapResult[] = [];
 const measure = (label: string): void => {
-  const build = bounded({ volumes: ['--volume', cargoHome + ':/cargo'], command: ['cargo', 'test', '--offline', '--no-default-features', '--test', 'language', '--no-run'] });
+  const build = bounded({
+    volumes: ['--volume', cargoHome + ':/cargo'],
+    command: ['cargo', 'test', '--offline', '--no-default-features', '--test', 'language', '--no-run']
+  });
   writeFileSync(
     join(artifact, label + '-build.log'),
     (build.stdout ?? '') + (build.stderr ?? '')
@@ -92,7 +107,10 @@ const measure = (label: string): void => {
     );
     // xargs replaces {} with the run number; a failed run leaves a marker beside its log.
     const one = '/work/' + binary + ' ' + test + ' --exact --nocapture > /out/runs/{}.log 2>&1 || touch /out/runs/{}.failed';
-    const loop = bounded({ volumes: ['--volume', out + ':/out'], command: ['bash', '-c', 'seq ' + runs + ' | xargs --max-procs=' + parallel + " -I{} bash -c '" + one + "'"] });
+    const loop = bounded({
+      volumes: ['--volume', out + ':/out'],
+      command: ['bash', '-c', 'seq ' + runs + ' | xargs --max-procs=' + parallel + " -I{} bash -c '" + one + "'"]
+    });
     if (loop.error) throw loop.error;
     const failed = readdirSync(join(
       out,
@@ -105,7 +123,11 @@ const measure = (label: string): void => {
     // - zombie: the process ended and nobody collected it, which is the worker's reaping;
     // - running: the kernel had not ended the killed process when the test stopped waiting (state D or R);
     // - other: no leftover child, for example a server that was not ready in time under the load.
-    const kinds = { zombie: 0, running: 0, other: 0 };
+    const kinds = {
+      zombie: 0,
+      running: 0,
+      other: 0
+    };
     for (const run of failed) {
       const left = reportedLeftoverChildren(readFileSync(
         join(out, 'runs', run + '.log'),
@@ -118,7 +140,14 @@ const measure = (label: string): void => {
       '/proc/pressure/io',
       'utf8'
     ).split('\n')[0] ?? '' : 'unavailable';
-    results.push({ label, test, runs, parallel, ...kinds, ioPressure: pressure });
+    results.push({
+      label,
+      test,
+      runs,
+      parallel,
+      ...kinds,
+      ioPressure: pressure
+    });
     writeFileSync(
       join(artifact, 'results.json'),
       JSON.stringify(results, null, 2)
@@ -148,7 +177,11 @@ const current = readFileSync(
   'utf8'
 );
 const former = replaceOne({
-  text: replaceOne({ text: current, before: '            drop(runtime);\n            reap::finish(REAP_GRACE);\n', after: '' }),
+  text: replaceOne({
+    text: current,
+    before: '            drop(runtime);\n            reap::finish(REAP_GRACE);\n',
+    after: ''
+  }),
   before: '        drop(self.session);\n        drop(self.registry);\n    }',
   after: '        drop(self.session);\n        drop(self.registry);\n        tokio::time::sleep(Duration::from_millis(50)).await;\n    }',
 });
@@ -174,7 +207,11 @@ const total = ({ prefix, test, kind }: { prefix: string; test: string; kind: 'zo
   0
 );
 for (const test of tests) {
-  for (const variant of ['fixed-pause', 'reaping']) console.log(test + ' with ' + variant + ', of ' + runs * rounds + ' runs: ' + (['zombie', 'running', 'other'] as const).map(kind => total({ prefix: variant, test, kind }) + ' ' + kind).join(', '));
+  for (const variant of ['fixed-pause', 'reaping']) console.log(test + ' with ' + variant + ', of ' + runs * rounds + ' runs: ' + (['zombie', 'running', 'other'] as const).map(kind => total({
+    prefix: variant,
+    test,
+    kind
+  }) + ' ' + kind).join(', '));
 }
 console.log('Language reap rates: ' + join(
   artifact,

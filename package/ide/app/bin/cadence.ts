@@ -259,6 +259,14 @@ export function formatCadenceReport({ hashes, cadence, run }: { readonly hashes:
     'record: ' + run.record + '; stop: ' + run.recordStop,
     ...formatCadence(cadence),
     'artifact: ' + run.artifact,
-    'CADENCE ' + JSON.stringify({ scenario: run.scenario, profile: run.profile, ...cadence, pattern: undefined, command: run.command, inputMs: run.inputMs, recordStop: run.recordStop }),
+    'CADENCE ' + JSON.stringify({
+      scenario: run.scenario,
+      profile: run.profile,
+      ...cadence,
+      pattern: undefined,
+      command: run.command,
+      inputMs: run.inputMs,
+      recordStop: run.recordStop
+    }),
   ];
 }

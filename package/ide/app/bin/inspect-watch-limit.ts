@@ -42,9 +42,18 @@ const positive = ({ name, fallback }: { name: string; fallback: string }): numbe
   if (!Number.isInteger(value) || value < 1) throw new Error(name + ' must be a positive integer');
   return value;
 };
-const folders = positive({ name: 'folders', fallback: '12' });
-const limit = positive({ name: 'limit', fallback: '4' });
-const seconds = positive({ name: 'seconds', fallback: '60' });
+const folders = positive({
+  name: 'folders',
+  fallback: '12'
+});
+const limit = positive({
+  name: 'limit',
+  fallback: '4'
+});
+const seconds = positive({
+  name: 'seconds',
+  fallback: '60'
+});
 if (limit >= folders + 1) throw new Error('limit must be below the number of shown directories (folders + 1)');
 
 // The IDE logs from the UI thread; a live log on a busy disk would stall it, so it goes to memory-backed storage.
@@ -72,13 +81,20 @@ const source = join(
 cpSync(
   origin,
   source,
-  { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') }
+  {
+    recursive: true,
+    filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '')
+  }
 );
 mkdirSync(
   join(source, 'target'),
   { recursive: true }
 );
-bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' });
+bringWhatTheBuildEmbeds({
+  origin,
+  cache,
+  profile: 'debug'
+});
 console.log('WATCH_LIMIT_ARTIFACT=' + artifact);
 const built = spawnSync(
   'podman',
@@ -89,7 +105,10 @@ const built = spawnSync(
   '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
   'localhost/monochromatic/ide', 'cargo', 'build', '--offline', '--bin', 'monochromatic-ide',
 ],
-  { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+  {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024
+  }
 );
 writeFileSync(
   join(artifact, 'build.log'),
@@ -149,16 +168,24 @@ for (const name of ['config', 'cache', 'data']) mkdirSync(join(
   name
 ));
 // The measurement reads the IDE's debug lines; a build that logs warnings by default shows more when RUST_LOG asks.
-const environment: NodeJS.ProcessEnv = { ...process.env, RUST_LOG: 'ide_app=debug,monochromatic_ide=debug', SLINT_BACKEND: 'winit', FONTCONFIG_FILE: fontConfig, XDG_CONFIG_HOME: join(
+const environment: NodeJS.ProcessEnv = {
+  ...process.env,
+  RUST_LOG: 'ide_app=debug,monochromatic_ide=debug',
+  SLINT_BACKEND: 'winit',
+  FONTCONFIG_FILE: fontConfig,
+  XDG_CONFIG_HOME: join(
   artifact,
   'config'
-), XDG_CACHE_HOME: join(
+),
+  XDG_CACHE_HOME: join(
   artifact,
   'cache'
-), XDG_DATA_HOME: join(
+),
+  XDG_DATA_HOME: join(
   artifact,
   'data'
-) };
+)
+};
 
 const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
   const socket = createConnection(socketPath);
@@ -177,7 +204,10 @@ const control = async ({ socketPath, line }: { socketPath: string; line: string 
 // Keys are paced: a burst faster than the IDE reads its events overflows the compositor's 4096-byte
 // buffer for the client, and libwayland then disconnects the IDE (measured: 'Data too big for buffer').
 const key = async ({ socketPath, name }: { socketPath: string; name: string }): Promise<void> => {
-  const response = await control({ socketPath, line: 'key ' + name });
+  const response = await control({
+    socketPath,
+    line: 'key ' + name
+  });
   if (!response.startsWith('ok')) throw new Error('Key ' + name + ' was refused: ' + response);
   await wait(8);
 };
@@ -212,7 +242,10 @@ const host = spawn(
   compositor,
   ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--',
   'unshare', '--user', '--map-root-user', 'sh', '-c', inner, binary, project, '--file', displayed],
-  { env: environment, stdio: ['ignore', log, log] }
+  {
+    env: environment,
+    stdio: ['ignore', log, log]
+  }
 );
 const exited = once(
   host,
@@ -240,7 +273,11 @@ interface WatchLimitResults {
   available_again_after_ms?: number | null;
   available_again_lines?: number;
 }
-const results: WatchLimitResults = { folders, limit, seconds };
+const results: WatchLimitResults = {
+  folders,
+  limit,
+  seconds
+};
 const save = () => writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
@@ -276,10 +313,19 @@ try {
   // Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
   const listed = () => new Set(own().filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-')).map(line => listedDirectoryPath(line))).size;
   for (let attempt = 0; attempt < 6 && listed() < folders; attempt++) {
-    for (const name of ['tab', 'home']) await key({ socketPath, name });
+    for (const name of ['tab', 'home']) await key({
+      socketPath,
+      name
+    });
     for (let step = 0; step < 2 * (9 * folders + 2) && listed() < folders; step++) {
-      await key({ socketPath, name: 'right' });
-      await key({ socketPath, name: 'down' });
+      await key({
+        socketPath,
+        name: 'right'
+      });
+      await key({
+        socketPath,
+        name: 'down'
+      });
     }
     await wait(500);
   }
@@ -354,7 +400,10 @@ try {
   );
   await wait(1500);
   const scrolledAt = Date.now();
-  await key({ socketPath, name: 'home' });
+  await key({
+    socketPath,
+    name: 'home'
+  });
   await wait(1500);
   scrollTracer.kill('SIGINT');
   await scrollTraced;
@@ -384,9 +433,18 @@ try {
   results.available_again_lines = own().filter(line => line.includes(limitEndedLine)).length;
   save();
 } finally {
-  const leftovers = { compositorProcess: host.pid, application: binary, project };
+  const leftovers = {
+    compositorProcess: host.pid,
+    application: binary,
+    project
+  };
   if (host.exitCode === null) {
-    await endSession({ ask: () => control({ socketPath, line: 'quit' }), exited, kill: (signal) => host.kill(signal), leftovers });
+    await endSession({
+      ask: () => control({ socketPath, line: 'quit' }),
+      exited,
+      kill: (signal) => host.kill(signal),
+      leftovers
+    });
   } else {
     sweepSessionLeftovers(leftovers);
   }
@@ -397,7 +455,10 @@ try {
   );
   rmSync(
     live,
-    { recursive: true, force: true }
+    {
+      recursive: true,
+      force: true
+    }
   );
 }
 console.log(JSON.stringify(

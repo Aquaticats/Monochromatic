@@ -29,7 +29,10 @@ for (const scheme of ['light', 'dark']) {
     output,
     'work-' + scheme
   );
-  const project = disposableProject({ directory, sample });
+  const project = disposableProject({
+    directory,
+    sample
+  });
   const env = sessionEnvironment({ directory });
   await captureSession(
     {
@@ -45,18 +48,27 @@ for (const scheme of ['light', 'dark']) {
   },
     async control => {
     await wait(4000);
-    await settleScreenshot({ control, path: join(output, 'wrap-' + scheme + '.png') });
+    await settleScreenshot({
+      control,
+      path: join(output, 'wrap-' + scheme + '.png')
+    });
     // Select from the middle of the first long row to the middle of the third long line, across wrapped rows, with a click and a Shift+click.
     console.log(await control('click 400 56'));
     await wait(700);
-    await settleScreenshot({ control, path: join(output, 'wrap-' + scheme + '-click.png') });
+    await settleScreenshot({
+      control,
+      path: join(output, 'wrap-' + scheme + '-click.png')
+    });
     await control('key shift press');
     await wait(200);
     console.log(await control('click 520 230'));
     await wait(300);
     await control('key shift release');
     await wait(500);
-    await settleScreenshot({ control, path: join(output, 'wrap-' + scheme + '-selection.png') });
+    await settleScreenshot({
+      control,
+      path: join(output, 'wrap-' + scheme + '-selection.png')
+    });
   }
   );
 }
