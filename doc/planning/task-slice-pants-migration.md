@@ -8,6 +8,11 @@ no task file changed.
 
 ## Where the plan stands on 2026-12-16
 
+The migration is decided since 2026-12-16 ([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+The owner's answer of the same evening to the pilot,
+quoted next,
+came before it.
+
 The owner chose on 2026-12-16,
 recorded 2026-12-16T20:59:21-05:00:
 "Pilot now (Recommended)".
@@ -44,6 +49,36 @@ With 14 agents at work 72 of them held 7.1 GiB together,
 which was the second largest share of the memory after the compiler's 13.0 GiB.
 So the question for the pilot is what both hold with the same work running,
 not what Pants holds alone.
+
+What a start costs is the larger part,
+recorded 2026-12-16T21:45:55-05:00.
+Each `mise run` reads the tasks of the whole repository before it starts its own,
+and a task that calls `mise run` again pays for it again.
+With 14 agents at work 26 starting `mise` processes kept 76 threads ready to run on a computer of 32,
+and the busiest of them had waited ten to thirty-five seconds without having started their task.
+
+The same tasks through `mise run` and through `task-run`,
+which the push checks use,
+six times each in turns,
+with the processor time of everything they start:
+
+- `//package/const/core:build`:
+  6.5 s against 1.0 s,
+  a ratio of 6.6 (4.8 to 10.1);
+  waited for,
+  a ratio of 8.6 (5.6 to 29.5).
+- `//package/logger/core:build`:
+  9.3 s against 2.6 s,
+  a ratio of 3.6 (2.2 to 4.2);
+  waited for,
+  a ratio of 4.3 (3.4 to 5.0).
+- `//package/logger/core:lint:types`:
+  2.3 s against 1.0 s,
+  a ratio of 2.1 (2.0 to 2.5);
+  waited for,
+  a ratio of 2.0 (1.6 to 2.4).
+
+So the pilot compares Pants with both.
 
 ## Corrections applied 2026-10-29
 

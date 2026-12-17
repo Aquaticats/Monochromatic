@@ -345,16 +345,6 @@ class SearchIndex(
             from += MAX_BATCH_TRACKS
         }
     }
-
-    /** Estimates the heap the index holds in bytes, excluding the path strings it shares with the caller. */
-    fun heapBytes(): Long {
-        /** Bytes of the bucket arrays at their capacity. */
-        val buckets: Long = byFirst.sumOf { list -> (list?.data?.size ?: 0).toLong() * Int.SIZE_BYTES } +
-            byPair.values.sumOf { list -> list.data.size.toLong() * Int.SIZE_BYTES } +
-            byTriple.values.sumOf { list -> list.data.size.toLong() * Int.SIZE_BYTES }
-        return buckets + chars.size.toLong() * Char.SIZE_BYTES + ends.size.toLong() * Int.SIZE_BYTES +
-            (paths.size + uris.size).toLong() * Int.SIZE_BYTES
-    }
 }
 
 /** Reports whether two display paths have the same title text, without building the titles. */
