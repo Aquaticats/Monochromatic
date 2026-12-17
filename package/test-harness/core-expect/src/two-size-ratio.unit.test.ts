@@ -7,16 +7,18 @@ import {
   TwoSizeRatioInputError,
 } from '@monochromatic-dev/test-harness-core-expect';
 
+/**
+ Base input size whose one-pass work clears the thread CPU clock's readable floor.
+ */
+const LINEAR_SIZE = 1_000_000;
+
 await describe({
   name: 'two-size ratio',
+  concurrency: 1,
   children: [
     it({
       name: 'measures best and worst rounds at both sizes',
       fn: async () => {
-        /**
-         Base input size handed to the generator.
-         */
-        const size = 20_000;
         const measurement = measureTwoSizeRatio({
           grow: (inputSize,) => 'a'.repeat(inputSize,),
           run: (text,) => {
@@ -24,10 +26,11 @@ await describe({
             for (const char of text) seen += char.length;
             return seen;
           },
-          size,
+          size: LINEAR_SIZE,
         },);
-        verify(measurement.base.size,).toEqual(size,);
-        verify(measurement.doubled.size,).toEqual(size * 2,);
+        verify(measurement.clock,).toEqual('threadCpu',);
+        verify(measurement.base.size,).toEqual(LINEAR_SIZE,);
+        verify(measurement.doubled.size,).toEqual(LINEAR_SIZE * 2,);
         verify(measurement.base.worstMs >= measurement.base.bestMs,).toBe(true,);
         verify(measurement.doubled.worstMs >= measurement.doubled.bestMs,).toBe(true,);
         verify(measurement.ratio > 0,).toBe(true,);
@@ -43,9 +46,50 @@ await describe({
             for (const char of text) seen += char.length;
             return seen;
           },
-          size: 50_000,
+          size: LINEAR_SIZE,
         },);
+        verify(measurement.clock,).toEqual('threadCpu',);
         verify(measurement.ratio < 3,).toBe(true,);
+      },
+    },),
+    it({
+      name: 'does not let a stretched wall clock fool the default thread CPU measurement',
+      fn: async () => {
+        const originalNow = performance.now.bind(performance,);
+        using restoreWallClock = {
+          [Symbol.dispose]: function restoreWallClock(): void {
+            performance.now = originalNow;
+          },
+        };
+        let wallReads = 0;
+        performance.now = function stretchedWallClock(): number {
+          const call = wallReads;
+          wallReads += 1;
+          const pair = Math.floor(call / 2,);
+          const isDoubled = (pair < 2) || (((pair - 2) % 2) === 1);
+          const duration = isDoubled ? 10 : 1_000;
+          return (pair * 10_000) + ((call % 2) === 0 ? 0 : duration);
+        };
+        let thrown: unknown;
+        try {
+          expectLinearTimeGrowth({
+            grow: (size,) => 'a'.repeat(size,),
+            run: (text,) => {
+              let ops = 0;
+              for (const outer of text) {
+                for (const inner of text) {
+                  ops += outer.length + inner.length;
+                }
+              }
+              return ops;
+            },
+            size: 2_000,
+          },);
+        } catch (error) {
+          thrown = error;
+        }
+        verify(wallReads,).toBe(0,);
+        verify(thrown instanceof TwoSizeRatioError,).toBe(true,);
       },
     },),
     it({
@@ -88,10 +132,17 @@ await describe({
             for (const char of text) seen += char.length;
             return seen;
           },
-          size: 50_000,
+          size: LINEAR_SIZE,
           repeats: 2,
         },);
-        verify(calls,).toEqual([100_000, 100_000, 50_000, 100_000, 50_000, 100_000,],);
+        verify(calls,).toEqual([
+          LINEAR_SIZE * 2,
+          LINEAR_SIZE * 2,
+          LINEAR_SIZE,
+          LINEAR_SIZE * 2,
+          LINEAR_SIZE,
+          LINEAR_SIZE * 2,
+        ],);
       },
     },),
     it({
@@ -118,6 +169,75 @@ await describe({
         }
         verify(thrown instanceof TwoSizeRatioError,).toBe(true,);
         verify((thrown as TwoSizeRatioError).maxRatio,).toEqual(1.01,);
+      },
+    },),
+    it({
+      name: 'uses the wall clock only when the caller asks and reports it',
+      fn: async () => {
+        const measurement = measureTwoSizeRatio({
+          grow: (size,) => 'a'.repeat(size,),
+          run: (text,) => {
+            let seen = 0;
+            for (const char of text) seen += char.length;
+            return seen;
+          },
+          size: LINEAR_SIZE,
+          clock: 'wall',
+        },);
+        verify(measurement.clock,).toEqual('wall',);
+        verify(measurement.ratio > 0,).toBe(true,);
+      },
+    },),
+    it({
+      name: 'refuses a runtime without a thread CPU clock and names the explicit wall option',
+      fn: async () => {
+        const original = process.threadCpuUsage.bind(process,);
+        using restoreThreadCpuClock = {
+          [Symbol.dispose]: function restoreThreadCpuClock(): void {
+            Object.defineProperty(process, 'threadCpuUsage', {
+              value: original,
+              configurable: true,
+              enumerable: true,
+              writable: true,
+            },);
+          },
+        };
+        Object.defineProperty(process, 'threadCpuUsage', {
+          value: undefined,
+          configurable: true,
+          enumerable: true,
+          writable: true,
+        },);
+        let growCalls = 0;
+        let thrown: unknown;
+        try {
+          expectLinearTimeGrowth({
+            grow: (size,) => {
+              growCalls += 1;
+              return 'a'.repeat(size,);
+            },
+            run: (text,) => text.length,
+            size: LINEAR_SIZE,
+          },);
+        } catch (error) {
+          thrown = error;
+        }
+        verify(growCalls,).toBe(0,);
+        verify(thrown instanceof TwoSizeRatioInputError,).toBe(true,);
+        const { message, } = thrown as Error;
+        verify(message.includes('threadCpuUsage',),).toBe(true,);
+        verify(message.includes("clock: 'wall'"),).toBe(true,);
+        const measurement = measureTwoSizeRatio({
+          grow: (size,) => 'a'.repeat(size,),
+          run: (text,) => {
+            let seen = 0;
+            for (const char of text) seen += char.length;
+            return seen;
+          },
+          size: LINEAR_SIZE,
+          clock: 'wall',
+        },);
+        verify(measurement.clock,).toEqual('wall',);
       },
     },),
     it({
@@ -214,7 +334,7 @@ await describe({
       },
     },),
     it({
-      name: 'prints the conservative ratio the verdict compared',
+      name: 'prints the ratio the verdict compared',
       fn: async () => {
         const BASE_SIZE = 10;
         const DOUBLED_SIZE = 20;
@@ -223,12 +343,14 @@ await describe({
         const DOUBLED_BEST_MS = 3;
         const DOUBLED_WORST_MS = 5;
         const MAX_RATIO = 0.5;
+        const VERDICT_RATIO = 0.75;
         const RATIO_DECIMALS = 2;
-        const expectedRatioText = (DOUBLED_BEST_MS / BASE_WORST_MS).toFixed(
+        const expectedRatioText = VERDICT_RATIO.toFixed(
           RATIO_DECIMALS,
         );
         const error = new TwoSizeRatioError({
           measurement: {
+            clock: 'threadCpu',
             base: {
               size: BASE_SIZE,
               bestMs: BASE_BEST_MS,
@@ -239,12 +361,13 @@ await describe({
               bestMs: DOUBLED_BEST_MS,
               worstMs: DOUBLED_WORST_MS,
             },
-            ratio: DOUBLED_BEST_MS / BASE_BEST_MS,
+            ratio: VERDICT_RATIO,
           },
           maxRatio: MAX_RATIO,
         },);
         verify(error.message,).toContain(`${expectedRatioText}x per doubling`,);
-        verify(error.message,).toContain('conservative criterion',);
+        verify(error.message,).toContain('trimmed paired ratio',);
+        verify(error.message,).toContain('thread CPU time',);
       },
     },),
   ],
