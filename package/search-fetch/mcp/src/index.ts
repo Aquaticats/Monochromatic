@@ -14,6 +14,7 @@ import {
   readFile,
   realpath,
 } from 'node:fs/promises';
+import { resolve, } from 'node:path';
 import {
   createSearchFetchClient,
   loadLinkupConfig,
@@ -222,7 +223,15 @@ async function isDirectlyExecuted(): Promise<boolean> {
   // Deliberate catch-and-return: a launch path that cannot be resolved means an import,
   // not a bin launch, so resolution failure must never start the server by accident.
   try {
-    return (await realpath(launchedPath,)) === modulePath;
+    /**
+     Real path the process was launched through.
+     */
+    const launched = await realpath(launchedPath,);
+    /**
+     Built launcher a shim an older install wrote names, which imports this source beside the build.
+     */
+    const launcherPath = resolve(import.meta.dirname, '../dist/final/node/index.mjs',);
+    return (launched === modulePath) || (launched === await realpath(launcherPath,));
   }
   catch (error: unknown) {
     l.debug(`could not resolve launch path ${launchedPath}: ${String(error,)}`,);

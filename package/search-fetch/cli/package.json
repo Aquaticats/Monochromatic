@@ -6,7 +6,7 @@
   "private": true,
   "version": "0.0.2",
   "bin": {
-    "search-fetch": "dist/final/node/index.mjs"
+    "search-fetch": "src/index.ts"
   },
   "dependencies": {
     "@monochromatic-dev/search-fetch-core": "workspace:*",

@@ -6,7 +6,7 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "wg-allowedips": "dist/final/node/index.mjs"
+    "wg-allowedips": "src/index.ts"
   },
   "files": [
     "dist/final",

@@ -6,7 +6,7 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "rgffplay": "dist/final/node/index.mjs"
+    "rgffplay": "src/index.ts"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

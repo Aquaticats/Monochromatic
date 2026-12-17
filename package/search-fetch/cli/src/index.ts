@@ -13,6 +13,7 @@
  */
 
 import { realpath, } from 'node:fs/promises';
+import { resolve, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
@@ -197,7 +198,15 @@ async function isDirectlyExecuted(): Promise<boolean> {
   // Deliberate catch-and-return: a launch path that cannot be resolved means an import,
   // not a bin launch, so resolution failure must never run the command by accident.
   try {
-    return (await realpath(launchedPath,)) === modulePath;
+    /**
+     Real path the process was launched through.
+     */
+    const launched = await realpath(launchedPath,);
+    /**
+     Built launcher a shim an older install wrote names, which imports this source beside the build.
+     */
+    const launcherPath = resolve(import.meta.dirname, '../dist/final/node/index.mjs',);
+    return (launched === modulePath) || (launched === await realpath(launcherPath,));
   }
   catch (error: unknown) {
     l.debug(`could not resolve launch path ${launchedPath}: ${caughtValueText(error,)}`,);

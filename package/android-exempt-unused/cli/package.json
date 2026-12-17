@@ -6,7 +6,7 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "android-exempt-unused": "dist/final/node/index.mjs"
+    "android-exempt-unused": "src/index.ts"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
