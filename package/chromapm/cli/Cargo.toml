@@ -76,7 +76,7 @@ hyper-rustls = { workspace = true }
 rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
 # Reads `chromapm.plan.jsonc`: comments and trailing commas are data to this parser, not errors.
-monochromatic-jsonc-edit = { version = "=0.1.3", path = "../../jsonc-edit/core-rust" }
+monochromatic-jsonc-edit = { version = "=0.1.4", path = "../../jsonc-edit/core-rust" }
 
 # Match literal tool and file names with only * as a wildcard.
 regex = { workspace = true }
