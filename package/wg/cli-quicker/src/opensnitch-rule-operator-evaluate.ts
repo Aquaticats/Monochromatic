@@ -1,6 +1,11 @@
 /**
  Matching and describing the OpenSnitch 1.8.0 rule operators that decide one program's answer.
 
+ Every operand follows `Operator.Match` in `daemon/rule/operator.go` at tag `v1.8.0`.
+ The connection fields come from a stated question:
+ destination address, host, port, protocol and the asking account are evaluated;
+ fields the question does not name, such as source address and process id, answer `not known`.
+
  @module
  */
 
@@ -9,34 +14,28 @@ import type {
   PreparedOperator,
   RuleSubject,
 } from './opensnitch-rule-operator.ts';
+import {
+  compareValue,
+  evaluateNetworkDestination,
+  evaluateTextValues,
+} from './opensnitch-rule-operator-match.ts';
 
 /**
- Operand values the daemon's `Operator.Match` knows but compares against connection fields
- a program path and command line do not carry.
+ Operand values the daemon's `Operator.Match` knows but this question does not carry.
  */
-const CONNECTION_OPERANDS: ReadonlySet<string> = new Set([
+const UNKNOWN_CONNECTION_OPERANDS: ReadonlySet<string> = new Set([
   'process.id',
   'process.parent.path',
-  'process.hash.md5',
-  'process.hash.sha1',
-  'user.id',
-  'user.name',
   'source.ip',
   'source.port',
-  'dest.ip',
-  'dest.host',
-  'dest.port',
-  'dest.network',
   'source.network',
-  'protocol',
   'iface.in',
   'iface.out',
   'lists.domains',
   'lists.domains_regexp',
   'lists.ips',
-  'lists.nets',
   'lists.hash.md5',
-],);
+]);
 
 /**
  Prefix of the per-variable environment operands the daemon matches from `process.env.<name>`.
@@ -72,64 +71,17 @@ export function describeOperator({ operator, }: { readonly operator: PreparedOpe
 }
 
 /**
- Compares one string against a ready `simple` or `regexp` operator.
-
- @param operator - Prepared operator.
-
- @param value - String the daemon passes to the operator callback.
-
- @returns Whether the operator matches.
-
- @example
- ```ts
- compareValue({ operator: prepared, value: '/usr/bin/x' });
- ```
- */
-function compareValue(
-  {
-    operator,
-    value,
-  }: {
-    readonly operator: PreparedOperator;
-    readonly value: string;
-  },
-): boolean {
-  if (operator.shape
-    .type
-    === 'regexp') {
-    /**
-     Subject text lowered when the rule is case-insensitive.
-     */
-    const subject = operator.shape
-      .sensitive ? value : value.toLowerCase();
-    if (operator.regex === undefined)
-      return false;
-    return operator.regex
-      .test(subject,);
-  }
-  if (operator.shape
-    .sensitive)
-    return value
-      === operator.shape
-        .data;
-  return value.toLowerCase()
-    === operator.shape
-      .data
-      .toLowerCase();
-}
-
-/**
- Evaluates one prepared operator against a program subject the way `Operator.Match` does.
+ Evaluates one prepared operator against a question subject the way `Operator.Match` does.
 
  @param operator - Prepared operator the daemon would load.
 
- @param subject - Program path and optional command line.
+ @param subject - Program path, command line and connection question.
 
  @returns Match, no match, or why the outcome is not known.
 
  @example
  ```ts
- evaluateOperator({ operator: prepared, subject: { processPath: '/usr/bin/curl' } });
+ evaluateOperator({ operator: prepared, subject });
  ```
  */
 export function evaluateOperator(
@@ -222,12 +174,86 @@ export function evaluateOperator(
       ? { match: 'match', }
       : { match: 'no match', };
   }
-  if (CONNECTION_OPERANDS.has(operator.operand,)
+  if (operator.operand === 'dest.host') {
+    return evaluateTextValues({
+      operator,
+      operandName: 'dest.host',
+      values: [subject.destHost,],
+    },);
+  }
+  if (operator.operand === 'dest.ip') {
+    /**
+     Destination address the question names.
+     */
+    const address = subject.destAddress;
+    if (address === undefined) {
+      return {
+        match: 'not known',
+        reason: 'operand dest.ip needs a destination address; pass --address',
+      };
+    }
+    return evaluateTextValues({
+      operator,
+      operandName: 'dest.ip',
+      values: [address.text,],
+    },);
+  }
+  if (operator.operand === 'dest.port') {
+    return evaluateTextValues({
+      operator,
+      operandName: 'dest.port',
+      values: [String(subject.destPort,),],
+    },);
+  }
+  if (operator.operand === 'protocol') {
+    return evaluateTextValues({
+      operator,
+      operandName: 'protocol',
+      values: subject.protocols,
+    },);
+  }
+  if (operator.operand === 'user.id') {
+    return evaluateTextValues({
+      operator,
+      operandName: 'user.id',
+      values: [subject.userId,],
+    },);
+  }
+  if (operator.operand === 'user.name') {
+    if (operator.shape
+      .type
+      === 'simple') {
+      return (operator.shape
+        .data
+        !== '')
+        && (operator.shape
+          .data
+          === subject.accountName)
+        ? { match: 'match', }
+        : { match: 'no match', };
+    }
+    return evaluateTextValues({
+      operator,
+      operandName: 'user.name',
+      values: [subject.userId,],
+    },);
+  }
+  if ((operator.operand === 'dest.network') || (operator.operand === 'lists.nets')) {
+    return evaluateNetworkDestination({
+      operator,
+      operandName: operator.operand,
+      subject,
+    },);
+  }
+  if ((operator.operand === 'process.hash.md5') || (operator.operand === 'process.hash.sha1')) {
+    return { match: 'match', };
+  }
+  if (UNKNOWN_CONNECTION_OPERANDS.has(operator.operand,)
     || operator.operand
       .startsWith(PROCESS_ENV_OPERAND_PREFIX,))
     return {
       match: 'not known',
-      reason: `operand ${operator.operand} is not known for a program`,
+      reason: `operand ${operator.operand} is not known for this connection question`,
     };
   return { match: 'no match', };
 }
