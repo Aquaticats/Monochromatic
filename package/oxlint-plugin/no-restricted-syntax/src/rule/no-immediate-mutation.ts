@@ -7,14 +7,17 @@ import type {
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 import {
+  NO_STATIC_MEMBER_NAME,
+  staticMemberName,
+} from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
+import {
   NO_INIT_INFO,
   NO_PREVIOUS_STATEMENT,
-  NO_STATIC_MEMBER_NAME,
   type InitInfo,
   previousInitInfo,
   previousSiblingStatement,
   referencesIdentifier,
-  staticMemberName,
   unwrapExpression,
 } from './no-immediate-mutation.syntax.ts';
 

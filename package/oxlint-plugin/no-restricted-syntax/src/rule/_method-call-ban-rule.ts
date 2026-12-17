@@ -6,10 +6,9 @@ import type {
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-import {
-  getStaticCallMemberName,
-  NO_STATIC_MEMBER_NAME,
-} from './ast-shared.ts';
+import { NO_STATIC_MEMBER_NAME, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
+import { getStaticCallMemberName, } from './ast-shared.ts';
 
 /**
  Creates an oxlint rule that bans calling any of a set of method names
