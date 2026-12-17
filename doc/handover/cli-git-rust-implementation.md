@@ -11406,22 +11406,59 @@ Whether a conflict in a clean shared checkout may stay open is left as Git does 
   its Rust change was never compiled,
   because AppArmor denies the container's `git` the cargo cache.
 
-### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00)
+### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00, corrected 2026-12-16T21:17:25-05:00)
 
 `@monochromatic-dev/type-guard-core` is on `main` since 2026-12-16 and is not published.
-Public packages use it,
-`config-rolldown` and `watch-restart-cli` among them.
-Publish it before or with the next release of any of them:
-a published package depends only on published packages (`doc/decision/npm-publishing.md`).
+It holds up no release of `logger-core` or `fs-path-core`:
+their built files carry its code,
+shown by installing both packed files into an empty project.
+Publish it before the first release of `config-rolldown` or `watch-restart-cli`,
+if their built files import it then.
+
+### Releases the owner chose on 2026-12-16 (recorded 2026-12-16T21:17:25-05:00)
+
+The choice is in [the decision record](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md).
+An issue closes only when its users got the mend by the normal way,
+so each release is followed by a use of the installed program and then by closing what it mended.
+
+- `nested-wayland-session` 0.7.0:
+  its release run is through,
+  and the publish run follows.
+  Then the lock,
+  the install and one use.
+  Issue 7007 stays open:
+  a client now and then gets half the frame callbacks,
+  in the released version too.
+- `logger-core` 0.5.0 and `fs-path-core` 0.2.3:
+  the version pull request is merged.
+  Each is published with `npm-publish.yml`.
+- `forbidden-strings`:
+  waits for the branch `docs/the-linters-findings-outside-the-wrapper-are-mended`,
+  which touches its sources.
+- The editor:
+  waits for the held mends to be compiled and tested,
+  then for a look at the running window.
+- The music player has the most mends waiting,
+  and another session works there:
+  its release is not part of this list.
 
 ### Agents
 
 How many run at once and what bounds them is in
 [agents at once on this machine](agents-at-once-on-this-machine.md).
-Beam is under trial:
-whether its work runs in a sandbox or a container.
-An idle machine there pauses after fifteen minutes since 2026-12-16 (`package/mvm/cli`).
-Until the result a machine is rented only for the run before a wrapper release.
+
+Everything has to be able to run on Beam
+([decision](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)).
+A pilot runs since 2026-12-16 on the branch that ends in `any-work-of-this-repository-runs-on-beam`:
+one command for any command line,
+a dozen real tasks of different kinds,
+and the kinds of machine compared.
+Until its result only the run before a wrapper release rents a machine.
+An idle machine there pauses after fifteen minutes (`package/mvm/cli`).
+
+A pilot of Pants runs beside it,
+on the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`
+([plan](../planning/task-slice-pants-migration.md)).
 
 ## Current workstation at 2026-12-15T13:59:02+00:00
 
