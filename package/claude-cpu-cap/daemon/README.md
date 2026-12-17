@@ -644,30 +644,46 @@ so they are out of scope for this package.
 
 ## Installed copy
 
-The service runs a built copy, never repository source.
-`mise run //package/claude-cpu-cap/daemon:build` writes `dist/final/node/cpu-watch.mjs`, a self-contained bundle that
+The service runs a built copy,
+never repository source.
+`mise run //package/claude-cpu-cap/daemon:build` writes `dist/final/node/cpu-watch.mjs`,
+a self-contained bundle that
 imports only node built-ins.
 `mise run //package/claude-cpu-cap/daemon:install` copies that bundle into
 `~/.local/share/claude-cpu-cap/daemon/releases/<sha256>/cpu-watch.mjs` and points the symbolic link
 `~/.local/share/claude-cpu-cap/daemon/current` at that release.
 The release folder is named by the SHA-256 digest of its bundle bytes.
 
-Before the link moves, the copied bundle runs once with `--check-start` under a disposable `.probe-*` folder inside the
+Before the link moves,
+the copied bundle runs once with `--check-start` under a disposable `.probe-*` folder inside the
 installed daemon folder.
-That run resolves paths, sensors, limits and inputs, writes the `WATCHER-STARTED` line and exits zero.
-Its `CPU_WATCH_CAP_FILE`, `CPU_WATCH_CGROUP_FILE`, `CPU_WATCH_IO_WEIGHT_FILE`, `CPU_WATCH_IO_BFQ_WEIGHT_FILE`,
-`CPU_WATCH_PROC_ROOT`, `CPU_WATCH_SAMPLE_DIR` and `CPU_WATCH_HOOK_CLAIMS_DIR` all point inside that probe folder,
-so even a copy that ignored `--check-start` could not write the live cgroup, sample log or hook claims before a ten
+That run resolves paths,
+sensors,
+limits and inputs,
+writes the `WATCHER-STARTED` line and exits zero.
+Its `CPU_WATCH_CAP_FILE`,
+`CPU_WATCH_CGROUP_FILE`,
+`CPU_WATCH_IO_WEIGHT_FILE`,
+`CPU_WATCH_IO_BFQ_WEIGHT_FILE`,
+`CPU_WATCH_PROC_ROOT`,
+`CPU_WATCH_SAMPLE_DIR` and `CPU_WATCH_HOOK_CLAIMS_DIR` all point inside that probe folder,
+so even a copy that ignored `--check-start` could not write the live cgroup,
+sample log or hook claims before a ten
 second deadline kills it.
 
-A copy that does not start is removed and the install command exits one, naming the failure, its output and the copy
+A copy that does not start is removed and the install command exits one,
+naming the failure,
+its output and the copy
 that remains current.
-The `current` link is replaced with a sibling link renamed over it in one step, so a running watcher keeps the release
+The `current` link is replaced with a sibling link renamed over it in one step,
+so a running watcher keeps the release
 it started from.
-After a successful switch the older release folders are removed; a release folder that cannot be removed is reported
+After a successful switch the older release folders are removed;
+a release folder that cannot be removed is reported
 as a warning and kept.
 
-The `install` task never restarts the unit; it prints the `systemctl --user restart claude-cpu-watch.service` line
+The `install` task never restarts the unit;
+it prints the `systemctl --user restart claude-cpu-watch.service` line
 for the coordinating session to run after the merge.
 
 ## Install
@@ -677,7 +693,8 @@ not a link into the repository:
 the user manager reads it while loading units,
 and a copy stays loadable whatever happens to the checkout.
 `ExecStart` runs `%h/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs` with
-`%h/.local/share/monochromatic-dev/toolchain-global/exposure/node`, the machine-global exposure link the toolchain
+`%h/.local/share/monochromatic-dev/toolchain-global/exposure/node`,
+the machine-global exposure link the toolchain
 lock pins.
 `Restart=on-failure` with `RestartSec=30` and no start limit starts the watcher again after it fails,
 so it never ends in a failed state.
@@ -685,7 +702,8 @@ Until the 2026-11-17 move to CachyOS the unit also ran the repository link check
 because the repository lived on the 860 drive and could be unmounted when the manager started;
 the repository now lives on the home volume.
 
-Install the built copy and the unit once per computer, and after each edit of the unit file:
+Install the built copy and the unit once per computer,
+and after each edit of the unit file:
 
 ```bash
 # Install the built watcher copy before restarting the unit.
@@ -700,7 +718,8 @@ systemctl --user restart claude-cpu-watch.service
 ```
 
 `mise run //package/claude-cpu-cap/daemon:check:installed-unit` compares the installed unit with the one in `systemd/`,
-checks that `current` points at a release whose bundle digest matches its folder name, and fails with the difference.
+checks that `current` points at a release whose bundle digest matches its folder name,
+and fails with the difference.
 
 ## State that stays on the host
 
