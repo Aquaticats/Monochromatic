@@ -11408,6 +11408,11 @@ the clone stays at its slot and the turn answers the checked busy reattach outco
 which files a `cancelled` receipt and cancels the removal.
 A mount the account stacks on the slot before the call does not match the expected mount ID and
 source and refuses without a call.
+A retried unmount whose slot record the earlier unmount ended answers `done` without another
+unmount when the clone's previous unmount receipt stands as `done` and the host table lists no
+mount of the clone or at the slot; it files a fresh clear holder scan for the new request nonce.
+A slot record missing with no earlier done receipt, or with such a mount still listed, refuses
+`slot-identity`.
 
 A namespace whose copy follows the host's unmount is not a holder the preflight refuses for:
 the preflight reads the namespace's table and drops that namespace when every clone mount it holds
