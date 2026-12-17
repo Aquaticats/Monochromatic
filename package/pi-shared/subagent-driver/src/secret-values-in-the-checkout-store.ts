@@ -10,6 +10,8 @@
  */
 
 import { join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
+import { tagged, } from '@monochromatic-dev/logger-core/ts/tagged.ts';
 import { openAnOrdinaryFile, } from './ordinary-file-opened-without-waiting.ts';
 import {
   STORE_FILE_NAME,
@@ -24,6 +26,8 @@ import {
 } from '@monochromatic-dev/env-local-json-core/ts/discovery.ts';
 import { readEnvLocalJson, } from '@monochromatic-dev/env-local-json-core/ts';
 import { isNonBlank, } from '@monochromatic-dev/env-local-json-core/ts/environment.ts';
+import { START_PAUSE_MILLISECONDS, } from './driver-constants.ts';
+import { driverLogger, } from './the-logger-a-driver-reports-through.ts';
 import {
   isMaskableValue,
   type SecretValue,
@@ -39,6 +43,16 @@ import {
  The metadata key a sops store holds beside its values. It is not a variable, and what it holds encrypts nothing.
  */
 const SOPS_METADATA_KEY = 'sops';
+
+/**
+ How many times one read of the checkout's store is made when sops gives no answer inside `SOPS_TIMEOUT_MS`.
+
+ Issue 6556's four starts of 2026-11-26 and the suite failure of 2026-12-17 each met one sops timeout: a disk table that
+ was busy for a moment is what `doc/troubleshooting/pi-neuralwatt-encrypted-store-timeout.md` walks. One more try after the
+ pause a start already gives a condition that passes lets that moment pass, and a store that times out twice still stops the run
+ before Pi is started, so no run begins without its values masked.
+ */
+const STORE_READ_ATTEMPTS = 2;
 
 //endregion Constants
 
@@ -306,10 +320,23 @@ export async function valuesInTheCheckoutStore({
   checkoutFolder,
   environment,
   home,
+  readTheStoresValues,
+  waitForRetry = waitForTheStoreToAnswerAgain,
 }: {
   readonly checkoutFolder: string;
   readonly environment: EnvironmentOfThisMachine;
   readonly home: string;
+
+  /**
+   How the store's values are read, which a test replaces to stage a reader that times out once without waiting out
+   `SOPS_TIMEOUT_MS`.
+   */
+  readonly readTheStoresValues?: () => Promise<StoreValuesRead>;
+
+  /**
+   How long to wait before a retry, which a test replaces to record the pause without waiting it out.
+   */
+  readonly waitForRetry?: (milliseconds: number) => Promise<void>;
 },): Promise<ValuesInTheCheckoutStore> {
   /**
    What the store's ciphertext names, and where it is.
@@ -329,15 +356,58 @@ export async function valuesInTheCheckoutStore({
     },);
   }
   /**
+   The store's path and the names it declares, which the reader is asked for.
+   */
+  const { storePath, names, } = found;
+  /**
+   The logger of this module's own lines, tagged with the name of the function that writes them.
+   */
+  const l = tagged({
+    l: driverLogger,
+    tag: valuesInTheCheckoutStore.name,
+  },);
+  /**
    The store's values, read by the reader that owns the store rather than by a second copy of its rules.
    */
-  const read = await valuesOfTheStore({
-    environment,
-    home,
-    storePath: found.storePath,
-    names: found.names,
-    checkoutFolder,
-  },);
+  const readOnce = readTheStoresValues ?? readTheStoresValuesOnce;
+  /**
+   Reads the store's values once through the reader that owns the store.
+
+   @returns the values, or why they could not be read
+   */
+  function readTheStoresValuesOnce(): Promise<StoreValuesRead> {
+    return valuesOfTheStore({
+      environment,
+      home,
+      storePath,
+      names,
+      checkoutFolder,
+    },);
+  }
+  /**
+   The store's values, or why the last attempt could not read them.
+   */
+  let read = await readOnce();
+  /* oxlint-disable eslint/no-await-in-loop -- one read answers before the retry of a timed-out one can begin; see
+     doc/lint/sequential-awaits.md */
+  for (
+    let attempt = 1;
+    ('cause' in read) && isATimeoutOfTheStore({ failure: read.failure, }) && (attempt < STORE_READ_ATTEMPTS);
+    attempt += 1
+  ) {
+    l.error(
+      `the ${STORE_FILE_NAME} of ${checkoutFolder} could not be read at attempt ${String(attempt,)} of ${String(
+        STORE_READ_ATTEMPTS,
+      )}: ${read.cause}. No Pi starts unless this store is read, so it is tried again in ${String(
+        START_PAUSE_MILLISECONDS,
+      )} ms`,
+    );
+    // The line is on standard error before the wait begins, so a reader of the unit journal meets it as it happens.
+    await l.flush();
+    await waitForRetry(START_PAUSE_MILLISECONDS,);
+    read = await readOnce();
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
   if ('cause' in read) {
     throw new SecretEnvironmentUnreadableError({
       source: `the ${STORE_FILE_NAME} of ${checkoutFolder}`,
@@ -345,10 +415,46 @@ export async function valuesInTheCheckoutStore({
     },);
   }
   return {
-    storePath: found.storePath,
-    names: found.names,
+    storePath,
+    names,
     values: read.values,
   };
+}
+
+/**
+ Waits before one more read of a store that timed out.
+
+ @param milliseconds - how long the pause is
+ */
+async function waitForTheStoreToAnswerAgain(milliseconds: number,): Promise<void> {
+  await wait(milliseconds,);
+}
+
+/**
+ The outcome of one read of a store's values, with the failure kept for telling a timeout from a refusal.
+ */
+type StoreValuesRead =
+  | { readonly values: readonly SecretValue[] }
+  | {
+    readonly cause: string;
+    readonly failure: unknown
+  };
+
+/**
+ Says whether a store read failed because sops timed out, which is a failure a moment later may answer.
+
+ The reader's error is bundled into this package's build, so an error built through the dependency's source entry is a copy of
+ the same class: its name and kind are what the reader builds and what this check reads across that boundary.
+
+ @param failure - the failure the reader threw
+
+ @returns whether it was a sops timeout
+ */
+function isATimeoutOfTheStore({ failure, }: { readonly failure: unknown },): boolean {
+  return Error.isError(failure,)
+    && (failure.name === 'EnvLocalJsonDecryptError')
+    && ('kind' in failure)
+    && (failure.kind === 'timeout');
 }
 
 /**
@@ -422,13 +528,7 @@ async function valuesOfTheStore({
   readonly storePath: string;
   readonly names: readonly string[];
   readonly checkoutFolder: string;
-},): Promise<
-  | { readonly values: readonly SecretValue[] }
-    | {
-      readonly cause: string;
-      readonly failure: unknown
-    }
-  > {
+},): Promise<StoreValuesRead> {
   try {
     /**
      What the reader answered for the names the store declares.
