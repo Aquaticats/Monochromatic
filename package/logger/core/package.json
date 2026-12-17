@@ -19,6 +19,10 @@
       "types": "./dist/final/neutral/browser.d.mts",
       "default": "./dist/final/neutral/browser.mjs"
     },
+    "./scratch-parent": {
+      "types": "./dist/final/node/scratch-parent.d.mts",
+      "default": "./dist/final/node/scratch-parent.mjs"
+    },
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
@@ -71,6 +75,10 @@
       "./browser": {
         "types": "./dist/final/neutral/browser.d.mts",
         "default": "./dist/final/neutral/browser.mjs"
+      },
+      "./scratch-parent": {
+        "types": "./dist/final/node/scratch-parent.d.mts",
+        "default": "./dist/final/node/scratch-parent.mjs"
       }
     }
   },
