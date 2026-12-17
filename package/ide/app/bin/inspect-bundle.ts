@@ -237,7 +237,10 @@ async function listedGrammars(): Promise< {
  
  @returns The expectedFiles result.
  */
-async function expectedFiles(): Promise<[ string, string ][]> {
+async function expectedFiles(): Promise<[
+  string,
+  string
+][]> {
   /**
    The anonymous value.
    */
