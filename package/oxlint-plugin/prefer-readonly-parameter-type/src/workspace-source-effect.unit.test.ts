@@ -101,7 +101,7 @@ await describe({
     },),
     it({
       name: 'records both copied source directories and the source revision in README',
-      fn: () => {
+      fn: async () => {
         const readme = readFileSync(
           new URL('../../../test-fixture/effect-subject-toml-edit/README.md', import.meta.url,),
           'utf8',
