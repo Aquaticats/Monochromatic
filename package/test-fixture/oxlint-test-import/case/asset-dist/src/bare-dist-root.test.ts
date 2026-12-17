@@ -6,16 +6,19 @@
  * eventual, which is the opposite of what this rule is for. The bare `dist`
  * root is therefore never counted, leaving only the default `dist/final` root.
  *
- * Expected diagnostics: two, for the intermediate and source imports.
+ * Every import below carries the verdict the test derives its expectations from.
  *
  * @module
  */
 
 // Default artifact root, always eventual: allowed.
+// expect: allowed
 import { shipped, } from '../dist/final/neutral/index.mjs';
 // Intermediate output beside the declared asset: rejected.
+// expect: test-import(require-eventual-artifact)
 import { intermediate, } from '../dist/temp/glyph.mjs';
 // Source: rejected.
+// expect: test-import(require-eventual-artifact)
 import { glyph, } from './glyph.ts';
 
 /**

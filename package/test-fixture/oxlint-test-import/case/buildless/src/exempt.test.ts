@@ -5,14 +5,16 @@
  * build task rather than on file layout makes it self-healing: adding a build
  * task re-arms the rule with no change to the plugin.
  *
- * Expected diagnostics: none.
+ * Every import below carries the verdict the test derives its expectations from.
  *
  * @module
  */
 
 // Source import that any building package would have rejected.
+// expect: allowed
 import { thing, } from './thing.ts';
 // Own `/ts` subpath, likewise rejected in any building package.
+// expect: allowed
 import { thing as thingThroughSource, } from '@monochromatic-dev/test-fixture-case-buildless/ts';
 
 /**
