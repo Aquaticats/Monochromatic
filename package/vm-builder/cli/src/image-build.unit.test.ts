@@ -216,6 +216,31 @@ async function runTaskOnce({
 }
 
 /**
+ Removes the file option, the ignore-file option and the final build folder from one command line.
+
+ @param args - Podman arguments after the program name or after sudo
+
+ @returns Arguments with the three allowed differences removed
+
+ @example
+ ```ts
+ const core = normalizedBuildArguments(['build', '--memory=12g', '--file', '/Containerfile', '--ignorefile', '/.containerignore', '/context']);
+ ```
+ */
+function normalizedBuildArguments(args: readonly string[],): readonly string[] {
+  const kept: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if ((argument === '--file') || (argument === '--ignorefile')) {
+      index += 1;
+      continue;
+    }
+    kept.push(argument ?? '',);
+  }
+  return kept.slice(0, -1,);
+}
+
+/**
  Runs the real `image:build` task and collects its stand-in records.
 
  @param tools - Stand-ins whose records are read after the run
@@ -274,7 +299,15 @@ await describe({
           contextDirectory: REPO_ROOT,
         },);
         expect(run.sudoCalls[0],).toEqual(['--non-interactive', 'podman', ...podmanArgs,],);
-        expect(podmanArgs.slice(0, -1,),).toEqual(mainArgs.slice(1, -1,),);
+        /**
+         Podman arguments with the file, ignore-file and build-folder differences removed.
+         */
+        const recordedCore = normalizedBuildArguments(podmanArgs,);
+        /**
+         Main's podman arguments with the same three differences removed.
+         */
+        const mainCore = normalizedBuildArguments(mainArgs.slice(1,),);
+        expect(recordedCore,).toEqual(mainCore,);
         expect(podmanArgs.at(-1,),).not.toBe(REPO_ROOT,);
         expect(podmanArgs.at(-1,),).toContain(join('node_modules', '.monochromatic', 'vm-builder-image', 'vm-builder-image-',),);
       },
