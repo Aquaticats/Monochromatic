@@ -19,7 +19,7 @@ import {
 } from 'node:fs/promises';
 import type { Readable, } from 'node:stream';
 
-import { wait, } from '@monochromatic-dev/async-time-core';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';

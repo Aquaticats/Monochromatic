@@ -39,6 +39,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "@types/chai": "catalog:",
     "@types/chai-as-promised": "catalog:",

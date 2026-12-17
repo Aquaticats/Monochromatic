@@ -51,6 +51,13 @@ It is not part of the shipped product and should not be extended with `done`-onl
    plus the `@monochromatic-dev/rolldown-plugin-import-attributes`
   devDependency that lets client code import pre-built CSS via `with { type: 'text' }`.
 
+### Database default
+
+- The default database is `~/.local/share/done/done-postcss.db`,
+  distinct from the canonical app's `~/.local/share/done/done.db`,
+  so both apps can run side by side from the same account without overwriting
+  each other's task data.
+
 ### tsdown config
 
 - `done`'s `tsdown.client.config.ts` registers no extra plugins.

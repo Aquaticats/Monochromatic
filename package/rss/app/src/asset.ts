@@ -72,6 +72,7 @@ export const indexHtmlStart: string = `<!DOCTYPE html>
     <head>
     <meta charset=UTF-8>
     <meta name=viewport content='width=device-width,initial-scale=1.0'>
+    <title>RSS Reader</title>
     <style>${css}</style>
     <script type=module>${
   js.replaceAll(

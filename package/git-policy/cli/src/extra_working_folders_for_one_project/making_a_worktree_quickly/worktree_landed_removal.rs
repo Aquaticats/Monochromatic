@@ -336,6 +336,7 @@ pub fn sweep_landed_worktrees(
                 worktree: one.worktree.clone(),
                 branch: branch.clone(),
             }),
+            Examined::Held => sweep.held += 1,
         }
     }
     return sweep;

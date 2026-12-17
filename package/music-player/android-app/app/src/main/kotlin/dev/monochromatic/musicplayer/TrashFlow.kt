@@ -120,7 +120,7 @@ internal class TrashMediaStoreRequest(
     // ```
     /** Starts the system request for one intent sender and stores the callback that receives whether it succeeded. */
     fun launch(intentSender: IntentSender, onResult: (Boolean) -> Unit) {
-        Log.i(LOG_TAG, "$TRASH_FLOW_TAG media store request launched")
+        Log.i(TRASH_FLOW_TAG, "media store request launched")
         waiting = onResult
         launcher.launch(IntentSenderRequest.Builder(intentSender).build())
     }
@@ -146,10 +146,10 @@ internal class TrashMediaStoreRequest(
         val callback: ((Boolean) -> Unit)? = waiting
         waiting = null
         if (callback == null) {
-            Log.w(LOG_TAG, "$TRASH_FLOW_TAG media store result with no request code=$resultCode")
+            Log.w(TRASH_FLOW_TAG, "media store result with no request code=$resultCode")
             return
         }
-        Log.i(LOG_TAG, "$TRASH_FLOW_TAG media store result code=$resultCode")
+        Log.i(TRASH_FLOW_TAG, "media store result code=$resultCode")
         callback(resultCode == Activity.RESULT_OK)
     }
 }
@@ -275,15 +275,15 @@ internal fun removeCopy(record: TrashRecord) {
     /** Cache file that holds the bytes of the trashed file. */
     val file = File(path)
     if (!file.exists()) {
-        Log.i(LOG_TAG, "$TRASH_FLOW_TAG copy already gone id=${record.id}")
+        Log.i(TRASH_FLOW_TAG, "copy already gone id=${record.id}")
         return
     }
     if (!file.delete()) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG copy could not be deleted id=${record.id}")
+        Log.w(TRASH_FLOW_TAG, "copy could not be deleted id=${record.id}")
         return
     }
     file.parentFile?.delete()
-    Log.i(LOG_TAG, "$TRASH_FLOW_TAG copy removed id=${record.id}")
+    Log.i(TRASH_FLOW_TAG, "copy removed id=${record.id}")
 }
 
 // What:     `internal fun purgeTrashCopies(context: Context)` deletes every cached copy left by an earlier process.
@@ -303,7 +303,7 @@ internal fun purgeTrashCopies(context: Context) {
     }
     /** Whether the cache folder was removed in full. */
     val removed: Boolean = folder.deleteRecursively()
-    Log.i(LOG_TAG, "$TRASH_FLOW_TAG startup sweep removed=$removed")
+    Log.i(TRASH_FLOW_TAG, "startup sweep removed=$removed")
 }
 
 // What:     `internal class TrashDocument` holds the provider facts the trash needs for one document.
@@ -377,7 +377,7 @@ internal fun queryDocument(context: Context, uri: Uri): TrashDocument? {
             }
         }
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG document facts query failed", expectedFailure)
+        Log.w(TRASH_FLOW_TAG, "document facts query failed", expectedFailure)
         null
     }
 }
@@ -396,7 +396,7 @@ internal fun documentExists(context: Context, uri: Uri): Boolean {
             rows.moveToFirst()
         } ?: false
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG existence query failed, assuming present", expectedFailure)
+        Log.w(TRASH_FLOW_TAG, "existence query failed, assuming present", expectedFailure)
         true
     }
 }
@@ -431,12 +431,12 @@ internal fun parentIdOf(context: Context, treeUri: Uri, documentUri: Uri): Strin
                 documentId = documentId,
             )
         ) {
-            Log.w(LOG_TAG, "$TRASH_FLOW_TAG parent not confirmed by provider")
+            Log.w(TRASH_FLOW_TAG, "parent not confirmed by provider")
             return null
         }
         parent
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG document path lookup failed", expectedFailure)
+        Log.w(TRASH_FLOW_TAG, "document path lookup failed", expectedFailure)
         null
     }
 }
@@ -479,7 +479,7 @@ private suspend fun copyToCache(context: Context, uri: Uri, facts: TrashDocument
     /** Folder for this trash operation under the app cache. */
     val folder = File(context.cacheDir, "$TRASH_CACHE_DIR/$id")
     if (!folder.isDirectory && !folder.mkdirs()) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG copy folder could not be created id=$id")
+        Log.w(TRASH_FLOW_TAG, "copy folder could not be created id=$id")
         trackActionFailure(TrackActionFailure.COPY_FAILED)
     }
     /** Cache file that receives the bytes of the document. */
@@ -493,17 +493,17 @@ private suspend fun copyToCache(context: Context, uri: Uri, facts: TrashDocument
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (expectedFailure: IOException) {
-            Log.w(LOG_TAG, "$TRASH_FLOW_TAG copy failed id=$id", expectedFailure)
+            Log.w(TRASH_FLOW_TAG, "copy failed id=$id", expectedFailure)
             file.delete()
             trackActionFailure(TrackActionFailure.COPY_FAILED, expectedFailure)
         }
     }
     if (!copyMatches(expectedBytes = facts.sizeBytes, copiedBytes = copied) || file.length() != copied) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG copy size mismatch id=$id expected=${facts.sizeBytes} copied=$copied")
+        Log.w(TRASH_FLOW_TAG, "copy size mismatch id=$id expected=${facts.sizeBytes} copied=$copied")
         file.delete()
         trackActionFailure(TrackActionFailure.COPY_FAILED)
     }
-    Log.i(LOG_TAG, "$TRASH_FLOW_TAG copy verified id=$id bytes=$copied")
+    Log.i(TRASH_FLOW_TAG, "copy verified id=$id bytes=$copied")
     return file
 }
 
@@ -536,16 +536,16 @@ internal suspend fun trashSaf(context: Context, track: Track, treeUri: Uri, id: 
         try {
             DocumentsContract.deleteDocument(context.contentResolver, documentUri)
         } catch (expectedFailure: Exception) {
-            Log.w(LOG_TAG, "$TRASH_FLOW_TAG delete threw id=$id", expectedFailure)
+            Log.w(TRASH_FLOW_TAG, "delete threw id=$id", expectedFailure)
             false
         }
     }
     if (!deleted && withContext(Dispatchers.IO) { documentExists(context, documentUri) }) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG delete refused and document still present id=$id")
+        Log.w(TRASH_FLOW_TAG, "delete refused and document still present id=$id")
         copy.delete()
         trackActionFailure(TrackActionFailure.DELETE_FAILED)
     }
-    Log.i(LOG_TAG, "$TRASH_FLOW_TAG document trashed id=$id deleted=$deleted")
+    Log.i(TRASH_FLOW_TAG, "document trashed id=$id deleted=$deleted")
     return TrashRecord(
         id = id,
         displayName = facts.name,
@@ -581,7 +581,7 @@ internal suspend fun restoreSaf(context: Context, record: TrashRecord) {
     /** Cache file that holds the bytes to write back. */
     val source = File(record.copyPath ?: trackActionFailure(TrackActionFailure.RESTORE_FAILED))
     if (!source.isFile || !copyMatches(expectedBytes = record.sizeBytes, copiedBytes = source.length())) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG restore refused, cache copy does not match id=${record.id}")
+        Log.w(TRASH_FLOW_TAG, "restore refused, cache copy does not match id=${record.id}")
         trackActionFailure(TrackActionFailure.RESTORE_FAILED)
     }
     /** Folder the document is recreated in. */
@@ -591,17 +591,17 @@ internal suspend fun restoreSaf(context: Context, record: TrashRecord) {
         try {
             DocumentsContract.createDocument(context.contentResolver, parentUri, record.mimeType, record.displayName)
         } catch (expectedFailure: Exception) {
-            Log.w(LOG_TAG, "$TRASH_FLOW_TAG create threw id=${record.id}", expectedFailure)
+            Log.w(TRASH_FLOW_TAG, "create threw id=${record.id}", expectedFailure)
             null
         }
     } ?: trackActionFailure(TrackActionFailure.RESTORE_FAILED)
     if (!writeAndVerify(context = context, created = created, source = source, record = record)) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG restored copy failed verification, removing it id=${record.id}")
+        Log.w(TRASH_FLOW_TAG, "restored copy failed verification, removing it id=${record.id}")
         withContext(Dispatchers.IO) { deleteCreated(context, created) }
         trackActionFailure(TrackActionFailure.RESTORE_FAILED)
     }
     source.delete()
-    Log.i(LOG_TAG, "$TRASH_FLOW_TAG document restored id=${record.id}")
+    Log.i(TRASH_FLOW_TAG, "document restored id=${record.id}")
 }
 
 // What:     `private suspend fun writeAndVerify(...)` writes the cache bytes into the created document and checks name
@@ -625,7 +625,7 @@ private suspend fun writeAndVerify(context: Context, created: Uri, source: File,
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (expectedFailure: Exception) {
-            Log.w(LOG_TAG, "$TRASH_FLOW_TAG write failed id=${record.id}", expectedFailure)
+            Log.w(TRASH_FLOW_TAG, "write failed id=${record.id}", expectedFailure)
             false
         }
     }
@@ -642,9 +642,9 @@ private fun deleteCreated(context: Context, created: Uri) {
     try {
         /** Whether the provider removed the document a failed restore created. */
         val removed: Boolean = DocumentsContract.deleteDocument(context.contentResolver, created)
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG removed failed restore removed=$removed")
+        Log.w(TRASH_FLOW_TAG, "removed failed restore removed=$removed")
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG removing failed restore threw", expectedFailure)
+        Log.w(TRASH_FLOW_TAG, "removing failed restore threw", expectedFailure)
     }
 }
 
@@ -659,13 +659,13 @@ private fun deleteCreated(context: Context, created: Uri) {
 /** Returns the pending intent of Android's trash or restore request, or throws when this system cannot make one. */
 internal fun mediaStoreRequest(context: Context, uri: Uri, trash: Boolean): PendingIntent {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG media store trash unsupported sdk=${Build.VERSION.SDK_INT}")
+        Log.w(TRASH_FLOW_TAG, "media store trash unsupported sdk=${Build.VERSION.SDK_INT}")
         trackActionFailure(TrackActionFailure.MEDIASTORE_TOO_OLD)
     }
     return try {
         MediaStore.createTrashRequest(context.contentResolver, listOf(uri), trash)
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG create trash request failed trash=$trash", expectedFailure)
+        Log.w(TRASH_FLOW_TAG, "create trash request failed trash=$trash", expectedFailure)
         trackActionFailure(TrackActionFailure.MEDIASTORE_FAILED, expectedFailure)
     }
 }
@@ -688,7 +688,7 @@ internal fun isMediaStoreTrashed(context: Context, uri: Uri): Boolean? {
             if (rows.moveToFirst()) rows.getInt(0) != 0 else null
         }
     } catch (expectedFailure: Exception) {
-        Log.w(LOG_TAG, "$TRASH_FLOW_TAG trashed-flag query failed", expectedFailure)
+        Log.w(TRASH_FLOW_TAG, "trashed-flag query failed", expectedFailure)
         null
     }
 }

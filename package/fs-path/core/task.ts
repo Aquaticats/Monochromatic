@@ -18,7 +18,14 @@ export default {
   'lint': { extends: 'lint', },
   'test:unit': { extends: 'test:unit', },
   'lint:types': { extends: 'lint:types', },
-  'watch:lint:types': { extends: 'watch:lint:types', },
+  'buildAndLint:types': { extends: 'buildAndLint:types', },
   'lint:oxlint': { extends: 'lint:oxlint', },
   'format:oxlint': { extends: 'format:oxlint', },
+  'buildAndTest': {
+    description: 'Build both platform artifacts, then run the unit tests (they import the built `.` and `./node` entries)',
+    depends: [
+      'build',
+      'test:unit',
+    ],
+  },
 } satisfies PackageTaskFile;

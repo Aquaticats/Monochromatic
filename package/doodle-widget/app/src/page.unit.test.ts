@@ -51,6 +51,55 @@ function backgroundsJsonText(html: string,): string {
   );
 }
 
+/**
+ Finds the opening tag that carries a given element id in rendered markup.
+ 
+ @param html - rendered page document
+ 
+ @param id - exact id attribute value of the element
+ 
+ @returns opening tag text without its closing bracket
+ 
+ @throws when no element carries the id
+ */
+function openingTagWithId(
+  html: string,
+  id: string,
+): string {
+  /**
+   Marker locating the id attribute inside its opening tag.
+   */
+  const idMarker = `id="${id}"`;
+  /**
+   Offset of the id attribute in the document.
+   */
+  const idIndex = html.indexOf(idMarker,);
+  if (idIndex === (-1))
+    throw new Error(`rendered page has no element with id ${id}`,);
+  /**
+   Start of the opening tag before the id attribute.
+   */
+  const tagStart = html.lastIndexOf(
+    '<',
+    idIndex,
+  );
+  if (tagStart === (-1))
+    throw new Error(`element ${id} has no opening tag`,);
+  /**
+   End of the opening tag after the id attribute.
+   */
+  const tagEnd = html.indexOf(
+    '>',
+    idIndex,
+  );
+  if (tagEnd === (-1))
+    throw new Error(`element ${id} has no opening tag end`,);
+  return html.slice(
+    tagStart,
+    tagEnd + 1,
+  );
+}
+
 await describe({
   name: renderPage.name,
   children: [
@@ -92,6 +141,48 @@ await describe({
          */
         const parsedBackgrounds: unknown = JSON.parse(backgroundsJsonText(html,),);
         expect(parsedBackgrounds,).toEqual(backgrounds,);
+      },
+    },),
+    it({
+      name: 'gives every toolbar form control a persistent accessible name',
+      fn: async () => {
+        const html = renderPage({
+          css: '',
+          js: '',
+          svgBackgrounds: ['', ''],
+          sourceUrl: 'https://example.com/doodle-widget',
+        },);
+
+        expect(openingTagWithId(html, 'color-picker',),).toContain(
+          'aria-label="Stroke color"',
+        );
+        expect(openingTagWithId(html, 'size-slider',),).toContain(
+          'aria-label="Stroke width"',
+        );
+        expect(openingTagWithId(html, 'format-select',),).toContain(
+          'aria-label="Export format"',
+        );
+        expect(openingTagWithId(html, 'upload-input',),).toContain(
+          'aria-label="SVG background file"',
+        );
+      },
+    },),
+    it({
+      name: 'labels the tool and page radio groups as named groups',
+      fn: async () => {
+        const html = renderPage({
+          css: '',
+          js: '',
+          svgBackgrounds: ['', ''],
+          sourceUrl: 'https://example.com/doodle-widget',
+        },);
+        const toolGroup = openingTagWithId(html, 'tool-toggle',);
+        const pageGroup = openingTagWithId(html, 'page-toggle',);
+
+        expect(toolGroup,).toContain('role="radiogroup"',);
+        expect(toolGroup,).toContain('aria-label="Tool"',);
+        expect(pageGroup,).toContain('role="radiogroup"',);
+        expect(pageGroup,).toContain('aria-label="Page"',);
       },
     },),
   ],

@@ -36,8 +36,23 @@ import {
   qwenTokenPlanIndividualLogger,
 } from './logging.ts';
 import {
+  sameJsonShape,
+  storedRouteOf,
+} from './route-document-guard.ts';
+import {
+  isQwenTokenPlanIndividualSettingsWriteDeferral,
+  isTransientQwenTokenPlanIndividualSettingsWriteFailure,
+} from './settings-write-failures.ts';
+import {
   qwenTokenPlanIndividualListingSnapshot,
 } from './snapshot.ts';
+
+export {
+  QWEN_TOKEN_PLAN_INDIVIDUAL_SETTINGS_WRITE_DEFERRAL_MARKERS,
+  isQwenTokenPlanIndividualSettingsWriteDeferral,
+  QWEN_TOKEN_PLAN_INDIVIDUAL_SETTINGS_WRITE_TRANSIENT_FAILURE_MARKERS,
+  isTransientQwenTokenPlanIndividualSettingsWriteFailure,
+} from './settings-write-failures.ts';
 
 //region Types
 
@@ -60,204 +75,6 @@ export type QwenTokenPlanIndividualSettingsTarget = {
 //endregion Types
 
 //region Helpers
-
-/**
- Structural equality over JSON-shaped values. The route write is skipped only
- on a true content match, and YAML round-trips may reorder keys, so the walk
- compares key sets instead of serialized text.
-
- @param left - stored-side value the skip decision treats as already present
-
- @param right - freshly mapped value the skip decision would otherwise write
-
- @returns whether both candidates hold the same JSON-shaped content
-
- @example
- ```ts
- sameJsonShape({ left: { id: 'a', models: [] }, right: { models: [], id: 'a' } });
- ```
- */
-function sameJsonShape({
-  left,
-  right,
-}: {
-  readonly left: unknown;
-  readonly right: unknown;
-}): boolean {
-  if (Object.is(
-    left,
-    right
-  )) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    /**
-     Right candidate narrowed to an array shape for element-wise comparison,
-     captured before the callback because narrowing does not reach closures.
-     */
-    const rightItems: readonly unknown[] = Array.isArray(right) ? right : [];
-    return Array.isArray(left)
-      && Array.isArray(right)
-      && (left.length === rightItems.length)
-      && left.every(function byElement(
-        item,
-        index
-      ) {
-        return sameJsonShape({
-          left: item,
-          right: rightItems[index]
-        });
-      });
-  }
-  if (
-    ((typeof left) !== 'object')
-      || (left === null)
-      || ((typeof right) !== 'object')
-      || (right === null)
-  ) return false;
-  /**
-   Left candidate narrowed to an object shape for field-wise comparison,
-   captured before the callback because narrowing does not reach closures.
-   */
-  const leftObject: object = left;
-  /**
-   Right candidate narrowed to an object shape for field-wise comparison,
-   captured before the callback because narrowing does not reach closures.
-   */
-  const rightObject: object = right;
-  /**
-   Own keys of the left candidate; the right candidate must carry exactly these.
-   */
-  const leftKeys = Object.keys(leftObject);
-  return (leftKeys.length
-    === Object.keys(rightObject)
-      .length)
-    && leftKeys.every(function byKey(key) {
-      /**
-       Stored field under one shared own key, compared field-wise.
-       */
-      const leftField: unknown = Reflect.get(
-        leftObject,
-        key
-      );
-      /**
-       Freshly mapped field under the same shared own key.
-       */
-      const rightField: unknown = Reflect.get(
-        rightObject,
-        key
-      );
-      return Object.hasOwn(
-        rightObject,
-        key
-      )
-        && sameJsonShape({
-          left: leftField,
-          right: rightField
-        });
-    });
-}
-
-/**
- Message fragments marking one settings write as a transient failure worth
- retrying, each quoted from the tool that throws it:
-
- - `atomic-write: timed out waiting for the writer lock at `: `@deepseek-ai/dsh-atomic-write` `withFileLock` gave up its `DEFAULT_LOCK_WAIT_MS` wait on the profile writer lock, which a boot-time or plugin-manager writer holds across a loader reload.
- - `Configuration entry changed during reload`, `Configuration entry is no longer available`, `Configuration plugin is no longer active`: `@deepseek-ai/dsh-config-editor` `ConfigEditor.edit` refused mid-recompose; the next attempt re-reads the entry.
-
- Every other refusal (no `llm-pi-ai` entry, a config overridden by a home
- patch, a schema rejection) is permanent and surfaces immediately without
- burning the retry budget.
- */
-export const QWEN_TOKEN_PLAN_INDIVIDUAL_SETTINGS_WRITE_TRANSIENT_FAILURE_MARKERS: readonly string[] = [
-  'atomic-write: timed out waiting for the writer lock at ',
-  'Configuration entry changed during reload',
-  'Configuration entry is no longer available',
-  'Configuration plugin is no longer active',
-];
-
-/**
- Whether one failed settings write is a transient contention shape, keyed on
- the message text of the throwing tool because `@deepseek-ai/dsh-atomic-write`
- and `@deepseek-ai/dsh-config-editor` throw plain `Error`s with no class to
- discriminate on.
-
- @param error - caught failure from `settings.update`
-
- @returns whether the write earns another attempt
-
- @example
- ```ts
- isTransientQwenTokenPlanIndividualSettingsWriteFailure({
-   error: new Error('atomic-write: timed out waiting for the writer lock at /x/package.json.lock'),
- });
- ```
- */
-export function isTransientQwenTokenPlanIndividualSettingsWriteFailure({
-  error,
-}: {
-  readonly error: unknown;
-}): boolean {
-  /**
-   Rendered failure text the markers are matched against.
-   */
-  const text = caughtValueText(error);
-  return QWEN_TOKEN_PLAN_INDIVIDUAL_SETTINGS_WRITE_TRANSIENT_FAILURE_MARKERS
-    .some(function byMarker(marker) {
-      return text.includes(marker);
-    });
-}
-
-/**
- Message fragments marking one settings write as deferred past the host's open
- reload transaction rather than failed, each quoted from the tool that throws
- it:
-
- - `HMR transactions cannot be nested`: `@deepseek-ai/dsh-hmr` `runExclusive`
-   refuses the `@deepseek-ai/dsh-config-editor` `ConfigEditor.edit` write while
-   the calling chain already runs inside a reload transaction
-   (`dsh-hmr` `lib/index.js:749`). The refusing chain keeps that transaction's
-   async context for the rest of its life (2026-11-11: both mount writes of one
-   refresh refused together at 2026-11-11T15:54:00Z on the live web host), so an
-   in-chain retry can never land and the write must be re-rooted outside.
-
- The plugin-manager composes this plugin inside exactly that transaction on
- every `set_plugin`, `install_bundle`, and `set_bundle`
- (`dsh-plugin-manager` `configure` → `runExclusive`), so this is the shape a
- live re-trigger takes.
- */
-export const QWEN_TOKEN_PLAN_INDIVIDUAL_SETTINGS_WRITE_DEFERRAL_MARKERS: readonly string[] = [
-  'HMR transactions cannot be nested',
-];
-
-/**
- Whether one failed settings write is a deferral past the host's open reload
- transaction, keyed on the message text of the throwing tool because
- `@deepseek-ai/dsh-hmr` throws a plain `Error` with no class to discriminate on.
-
- @param error - caught failure from `settings.update`
-
- @returns whether the write is owed a retry from outside that transaction
-
- @example
- ```ts
- isQwenTokenPlanIndividualSettingsWriteDeferral({
-   error: new Error('HMR transactions cannot be nested'),
- });
- ```
- */
-export function isQwenTokenPlanIndividualSettingsWriteDeferral({
-  error,
-}: {
-  readonly error: unknown;
-}): boolean {
-  /**
-   Rendered failure text the markers are matched against.
-   */
-  const text = caughtValueText(error);
-  return QWEN_TOKEN_PLAN_INDIVIDUAL_SETTINGS_WRITE_DEFERRAL_MARKERS
-    .some(function byMarker(marker) {
-      return text.includes(marker);
-    });
-}
 
 /**
  Look the route's credentials service up through the caller's lookup,
@@ -309,40 +126,6 @@ async function lookupQwenTokenPlanIndividualCredentials({
     }
   }
   return {};
-}
-
-/**
- Stored route profile inside a settings form value. Any shape other than the
- expected `providers` mapping counts as absent, so an unreadable stored value
- can only cause the route write to run again.
-
- @param value - settings form value read back from `describe`
-
- @returns stored route profile, or undefined when the form carries none
-
- @example
- ```ts
- storedRouteOf({ providers: { 'qwen-token-plan-individual': { models: [] } } });
- ```
- */
-function storedRouteOf(value: unknown): unknown {
-  if (((typeof value) !== 'object') || (value === null)) return undefined;
-  /**
-   Provider dict the stored form carries, before the per-route lookup.
-   */
-  const providers: unknown = Reflect.get(
-    value,
-    'providers'
-  );
-  if (((typeof providers) !== 'object') || (providers === null)) return undefined;
-  /**
-   Stored route profile under the served route key.
-   */
-  const route: unknown = Reflect.get(
-    providers,
-    QWEN_TOKEN_PLAN_INDIVIDUAL_ROUTE
-  );
-  return route;
 }
 
 //endregion Helpers

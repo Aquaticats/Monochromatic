@@ -247,11 +247,30 @@ run = "./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain"
 description = "Non-destructive on-device instrumented run (install -r + am instrument; keeps the SAF grant + warm cache). Defaults to the silent PeakSweepWorkerTest; override with the `class` arg."
 dir = "{{config_root}}"
 depends = ["test:instrumented:build"]
-run = [
-  "adb install -r app/build/outputs/apk/debug/app-debug.apk",
-  "adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
-  "adb shell am instrument -w -e class {{arg(name='class', default='dev.monochromatic.musicplayer.PeakSweepWorkerTest')}} dev.monochromatic.musicplayer.test/androidx.test.runner.AndroidJUnitRunner",
-]
+usage = '''
+arg "class" default="dev.monochromatic.musicplayer.PeakSweepWorkerTest" help="Fully-qualified test class to run"
+'''
+shell = "node --input-type=module-typescript -e"
+run = '''
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
+const { execFileSync } = await import("node:child_process");
+const { join } = await import("node:path");
+const sdk = process.env.ANDROID_HOME;
+if (!sdk) {
+  throw new Error("ANDROID_HOME is unset; the android-sdk mise tool exports it. Run `mise install` at the repo root.");
+}
+const adb = join(sdk, "platform-tools", "adb");
+const testClass = (process.env.usage_class ?? "dev.monochromatic.musicplayer.PeakSweepWorkerTest").trim();
+execFileSync(adb, ["install", "-r", "app/build/outputs/apk/debug/app-debug.apk"], { stdio: "inherit" });
+execFileSync(adb, ["install", "-r", "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"], { stdio: "inherit" });
+execFileSync(
+  adb,
+  ["shell", "am", "instrument", "-w", "-e", "class", testClass, "dev.monochromatic.musicplayer.test/androidx.test.runner.AndroidJUnitRunner"],
+  { stdio: "inherit" },
+);
+{{vars.forwarded_arguments_marker}}
+'''
 
 [tasks.lint]
 description = "Run Android Lint on the debug variant and enforce KDoc on the Kotlin sources"

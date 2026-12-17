@@ -19,7 +19,7 @@ const tracks = await loadTracks(new URL(
 ).pathname);
 const loudLong = tracks.filter((t) => (t.dur > SHORT_MAX) && (db(t.full) > CEILING_DB));
 
-// Tag the ledger's 43 clamp-tail tracks (under-read beyond margin + too-loud at 20% even).
+// Tag the ledger's clamp-tail tracks (under-read beyond margin + too-loud at 20% even).
 for (const t of loudLong) {
   const ur = db(t.full) - db(sampledMaxEven(
     t,
@@ -182,7 +182,7 @@ report(
   loudLong
 );
 report(
-  'LEDGER TAIL (43)',
+  'LEDGER TAIL',
   tail
 );
 

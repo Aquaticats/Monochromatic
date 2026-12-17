@@ -37,7 +37,10 @@ const EXPORT_FORMATS: Record<ExportFormat, true> = {
  @returns `true` if value is a recognized export format
  */
 function isExportFormat(value: string,): value is ExportFormat {
-  return value in EXPORT_FORMATS;
+  return Object.hasOwn(
+    EXPORT_FORMATS,
+    value,
+  );
 }
 
 /**

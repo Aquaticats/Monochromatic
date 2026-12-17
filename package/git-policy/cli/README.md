@@ -867,12 +867,21 @@ run the real Git unchanged.
   so a later resume keeps the tree,
   the clone and its snapshot when a person wrote into the half-filled worktree,
   and names them.
+  Each settle enters its timing step before it scans for a holder or digests the tree,
+  so a long digest is named rather than standing between two steps.
+  When the clone is mounted and answers the record's GUID,
+  the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
+  a mount of the exact clone dataset in another mount namespace of this account
+  answers that the clone is held before the add asks the handler for an unmount.
+  A process of another account is skipped by that read,
+  and its holder still reaches the handler's root scan and refusal.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  When the handler refuses the unmount because another mount namespace holds the clone's mount,
+  When another mount namespace holds the clone's mount,
+  whether this account's own task table found it or the handler refused the unmount,
   the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
   checking the same tree,
   keeping the clone and its snapshot as the worktree's own,
@@ -2044,6 +2053,16 @@ and a file that differs keeps the worktree,
 with the reason naming the file and the mark and the two ways forward:
 commit it,
 or remove the mark.
+A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
+is an add that was cut off before its checkout:
+no marked entry can hide an edit there,
+so the removal is not refused and runs as real Git runs it,
+and the branch stays.
+One file of any kind in that folder keeps the worktree,
+and the refusal names that file.
+A worktree whose add is still at work is kept:
+the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
+and a live owner there leaves the worktree untouched.
 Both questions are asked again in the moment before anything is destroyed,
 because the proof of cleanliness starts Git and walks every tracked file,
 and a commit or an edit made in that window would otherwise go with the worktree.
@@ -2112,6 +2131,16 @@ so that folder is one a process is working in.
 A worktree that holds another worktree keeps both,
 and `git worktree remove` of the inner one is the way forward,
 because it keeps that branch and refuses while anything there is uncommitted.
+A ZFS clone whose removal found its clone held by other mount namespaces is left in place
+while those recorded holder processes,
+by process number and start time,
+still run:
+an automatic removal skips it rather than trying again on every command,
+and the next command queues the removal again once every recorded holder has ended.
+That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
+which lists each holder's namespace,
+mount point and process details.
+A `git worktree remove` a person types still attempts the removal and prints its whole report.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -5511,6 +5540,12 @@ a cherry-pick and an `am` as well as for a merge:
 a path that still holds the recorded result was never touched by you,
 a resolution you wrote over it is named,
 and one you staged over it is named as content only the index holds.
+For a merge,
+an unstaged edit on a path the merge never changed survives `git merge --abort` (measured with Git 2.56.1),
+so it is kept and not refused;
+an unstaged edit on a path the merge changed,
+and content the index holds anywhere,
+are still refused.
 
 Where Git recorded no result,
 which a checked-in strategy can arrange (`git merge -s resolve` records none,
@@ -6473,6 +6508,10 @@ so two commands that judged the same dead mark cannot clear the live mark one of
 A guard's drop removes only a mark that still names its own record.
 The mark covers one worktree,
 so a merge in another worktree of the same repository installs beside this one.
+While a live mark stands no saved merge is settled,
+so a command arriving beside the installing merge leaves it alone,
+never calls the merge at work interrupted,
+and the next command after the install ends lands what was saved.
 
 A merge that finds the mark waits for it.
 The line names the process that holds it and where the mark is,

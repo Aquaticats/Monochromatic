@@ -12,6 +12,9 @@
 //!  but on the overlapping dialect the restricted engine should still win on raw scanning throughput;
 //!  this measures whether it does on realistic rules.
 
+/// The inline case-flag expander the porter shares with the scanner's own porter.
+mod caseexpand;
+
 /// The synthetic corpus generator.
 mod corpus;
 

@@ -13,8 +13,10 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
-    "@types/node": "catalog:",
-    "@types/hyphen": "catalog:"
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/hyphen": "catalog:",
+    "@types/node": "catalog:"
   },
   "repository": {
     "type": "git",

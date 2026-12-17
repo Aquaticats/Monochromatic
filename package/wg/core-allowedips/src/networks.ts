@@ -165,11 +165,20 @@ function parseNetwork({ entry, }: { readonly entry: string; },): string {
       `CIDR prefix exceeds IPv${String(family,)} maximum ${String(maximumPrefix,)}: ${entry}`,
     );
   }
-  /**
-   Dependency parse result used for the returned CIDR text.
-   */
-  const parsed = parseCidr(entry,);
-  return parsed.cidr;
+  try {
+    /**
+     Dependency parse result used for the returned CIDR text.
+     */
+    const parsed = parseCidr(entry,);
+    return parsed.cidr;
+  }
+  catch (error) {
+    l.error(`invalid CIDR entry: ${entry}`,);
+    throw new InputValidationError(
+      `Invalid CIDR entry: ${entry}: ${String(error,)}`,
+      { cause: error, },
+    );
+  }
 }
 
 /**

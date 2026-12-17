@@ -17,7 +17,10 @@ import {
 } from 'node:fs/promises';
 
 import { runCommand, } from './command.ts';
-import { expect, } from './errors.ts';
+import {
+  CheckFailureError,
+  expect,
+} from './errors.ts';
 import { numbersBelow, } from './numbers-below.ts';
 
 /**
@@ -194,7 +197,63 @@ function pixelOffset(
     readonly y: number;
   },
 ): number {
+  /**
+   Whether the point lies inside the image.
+   */
+  const inside = Number.isInteger(x,)
+    && Number.isInteger(y,)
+    && (x >= 0)
+    && (y >= 0)
+    && (x < image.width)
+    && (y < image.height);
+  if (!inside)
+    throw new CheckFailureError(`pixel (${x}, ${y}) is outside the ${image.width}x${image.height} image`,);
   return ((y * image.width) + x) * CHANNELS;
+}
+
+/**
+ Fails when a rectangle leaves an image, so a box that names pixels outside the screenshot cannot be walked as if the
+ missing pixels were black or equal.
+ 
+ @param image - the image the box must be inside
+ 
+ @param box - the rectangle to check
+ 
+ @param what - what the rectangle is, for the failure message
+ 
+ @throws CheckFailureError when the rectangle has a non-integer or negative edge or reaches past the image
+ 
+ @example
+ ```ts
+ assertBoxInsideImage({ image, box: { x: 0, y: 0, width: 10, height: 10, }, what: 'area', },);
+ ```
+ */
+function assertBoxInsideImage(
+  {
+    image,
+    box,
+    what,
+  }: {
+    readonly box: Box;
+    readonly image: Image;
+    readonly what: string;
+  },
+): void {
+  /**
+   Whether every edge lies in the image and the rectangle has no negative size.
+   */
+  const inside = Number.isInteger(box.x,)
+    && Number.isInteger(box.y,)
+    && Number.isInteger(box.width,)
+    && Number.isInteger(box.height,)
+    && (box.x >= 0)
+    && (box.y >= 0)
+    && (box.width >= 0)
+    && (box.height >= 0)
+    && ((box.x + box.width) <= image.width)
+    && ((box.y + box.height) <= image.height);
+  if (!inside)
+    throw new CheckFailureError(`the ${what} ${JSON.stringify(box,)} is outside the ${image.width}x${image.height} image`,);
 }
 
 /**
@@ -215,7 +274,7 @@ function pixelOffset(
  pixelDiffers({ a, b, x: 3, y: 4, },);
  ```
  */
-function pixelDiffers(
+export function pixelDiffers(
   {
     a,
     b,
@@ -432,10 +491,26 @@ export function colorAt(
     x,
     y,
   },);
+  /**
+   Red, green and blue bytes of the pixel.
+   */
+  const red = image.data[offset];
+  /**
+   Green byte of the pixel.
+   */
+  const green = image.data[offset + 1];
+  /**
+   Blue byte of the pixel.
+   */
+  const blue = image.data[offset + 2];
+  if ((red === undefined)
+    || (green === undefined)
+    || (blue === undefined))
+    throw new CheckFailureError(`the image data ends before pixel (${x}, ${y})`,);
   return [
-    image.data[offset] ?? 0,
-    image.data[offset + 1] ?? 0,
-    image.data[offset + 2] ?? 0,
+    red,
+    green,
+    blue,
   ];
 }
 
@@ -466,6 +541,16 @@ export function differencesWithin(
     readonly box: Box;
   },
 ): number {
+  assertBoxInsideImage({
+    image: a,
+    box,
+    what: 'comparison box',
+  },);
+  assertBoxInsideImage({
+    image: b,
+    box,
+    what: 'comparison box',
+  },);
   return pixelsMatchingInBox({
     area: box,
     matches: function differsAt(
@@ -538,6 +623,11 @@ export function countColor(
     readonly image: Image;
   },
 ): number {
+  assertBoxInsideImage({
+    image,
+    box,
+    what: 'count box',
+  },);
   return pixelsMatchingInBox({
     area: box,
     matches: function isColorAt(
@@ -584,6 +674,16 @@ export function diffBoxWithin(
     readonly b: Image;
   },
 ): Difference {
+  assertBoxInsideImage({
+    image: a,
+    box: area,
+    what: 'area',
+  },);
+  assertBoxInsideImage({
+    image: b,
+    box: area,
+    what: 'area',
+  },);
   return pixelsMatchingInBox({
     area,
     matches: function differsAt(

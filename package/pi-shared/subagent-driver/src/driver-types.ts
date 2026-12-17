@@ -240,6 +240,47 @@ export type AskToGoOn = {
 };
 
 /**
+ A command the driver ended because no process it or anything it started wrote a single byte for the idle limit, as the summary and
+ the notice Pi's extension hands the agent both carry it.
+ */
+export type EndedCommand = {
+  /**
+   The tool the call ran, which is the shell command tool Pi's own tools name.
+   */
+  readonly tool: string;
+
+  /**
+   The call's identifier in Pi, which is how the extension finds the call whose result it rewrites.
+   */
+  readonly toolCallId: string;
+
+  /**
+   The command as the agent wrote it, whole, so a reader of the summary knows what was ended.
+   */
+  readonly command: string;
+
+  /**
+   The process number of the command's shell, or of the program it became when the shell replaced itself with it.
+   */
+  readonly rootPid: number;
+
+  /**
+   How long the call had been open when the driver ended it, in milliseconds.
+   */
+  readonly openMilliseconds: number;
+
+  /**
+   How long nothing it or anything it started wrote a byte, in milliseconds.
+   */
+  readonly idleMilliseconds: number;
+
+  /**
+   The idle limit the driver ended it on, in milliseconds.
+   */
+  readonly limitMilliseconds: number;
+};
+
+/**
  What `summary.json` holds.
  */
 export type RunSummary = {
@@ -373,6 +414,12 @@ export type RunSummary = {
    tells a caller whether every start the driver allows failed or whether the time one start-up may take was already spent.
    */
   readonly piStartStoppedBy?: NoFurtherStart;
+
+  /**
+   Every command of this run the driver ended for writing no byte past the idle limit, in the order they were ended. A run that
+   ended none has no field, so a reader counts over a runs folder the runs that needed one.
+   */
+  readonly endedCommands?: readonly EndedCommand[];
 };
 
 /**
@@ -589,6 +636,11 @@ export type RecordOfPiRun = {
    Keeps what went wrong in the driver itself, for the summary.
    */
   readonly noteDriverFailure: (failure: string,) => void;
+
+  /**
+   Notes a command the driver ended for silent idleness, which the summary carries and the feed records.
+   */
+  readonly noteEndedCommand: (ended: EndedCommand,) => void;
 
   /**
    Keeps what the driver failed to read when it asked what the run left running, which the feed notes under its own name and the

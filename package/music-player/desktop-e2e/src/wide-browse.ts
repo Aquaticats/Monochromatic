@@ -15,7 +15,6 @@
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
-  anyState,
   chordKeys,
   focusIs,
   tapKey,
@@ -25,6 +24,7 @@ import {
   ringStartsWithZ,
 } from './conditions.ts';
 import type { RunContext, } from './context.ts';
+import { pageKeysMoveFolderRing, } from './folder-ring-page-keys.ts';
 import { expect, } from './errors.ts';
 import { NO_EFFECT_SETTLE_MS, } from './timing.ts';
 import { press, } from './press.ts';
@@ -222,6 +222,7 @@ export async function checkBrowsing(
   },);
 }
 
+
 /**
  Records the folder-list checks of the wide session.
  
@@ -328,30 +329,7 @@ export async function checkFolderList(
     id: 'folder-list/page-keys',
     title: 'PageUp and PageDown move the folder ring to the ends of a short list',
     body: async function pageKeysMoveToEnds(): Promise<string> {
-      await press({
-        session,
-        act: tapKey('pageup',),
-        until: anyState,
-        what: 'PageUp',
-      },);
-
-      /**
-       The folder under the ring after PageUp.
-       */
-      const top = (await session.last()).ring_folder;
-
-      /**
-       The state after PageDown.
-       */
-      const bottom = await press({
-        session,
-        act: tapKey('pagedown',),
-        until: function ringLeftTop(state: UiState,): boolean {
-          return state.ring_folder !== top;
-        },
-        what: 'PageDown',
-      },);
-      return `PageUp ${top}, PageDown ${bottom.ring_folder}`;
+      return await pageKeysMoveFolderRing(session,);
     },
   },);
   await recorder.check({

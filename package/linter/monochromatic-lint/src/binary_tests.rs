@@ -175,7 +175,16 @@ fn run(
         .expect("start the built executable");
     // Dropping the handle after writing closes the pipe, so the child sees end of input.
     let mut stdin = child.stdin.take().expect("piped standard input");
-    stdin.write_all(input).expect("write standard input");
+    // An executable that refuses its arguments exits without reading its input,
+    //  so the pipe may be closed before this writes;
+    //  the status and the streams the caller compares say what it did.
+    if let Err(error) = stdin.write_all(input) {
+        assert_eq!(
+            error.kind(),
+            std::io::ErrorKind::BrokenPipe,
+            "write standard input: {error}"
+        );
+    }
     drop(stdin);
     let output: Output = child.wait_with_output().expect("wait for the executable");
     return Run {

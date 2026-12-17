@@ -103,6 +103,27 @@ await describe({
               .toBe(UNPARSEABLE_DOCUMENT_TITLE,);
           },
         },),
+        it({
+          name: 'ignores suffixes the formatter never produces',
+          fn: async () => {
+            const suffixes = [
+              '0x10',
+              '1e3',
+              ' 5',
+              '+5',
+              '05',
+              '5.0',
+              '-0',
+              '9007199254740992',
+              '99999999999999999999',
+            ];
+            for (const suffix of suffixes) {
+              expect(
+                parseDocumentTitle({ title: `${APP_TITLE_PREFIX} :: count=${suffix}`, },),
+              ).toBe(UNPARSEABLE_DOCUMENT_TITLE,);
+            }
+          },
+        },),
       ],
     },),
   ],

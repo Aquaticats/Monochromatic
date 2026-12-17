@@ -94,10 +94,11 @@ type DependentIndexEvidence<
 type ArrayMemberDiagnosticUnion<
   ArrayValue extends readonly unknown[],
   Index extends number,
-  > =
-  | IndexEvidence<Index>
-    | EmptyArrayEvidence<ArrayValue>
-    | DependentIndexEvidence<ArrayValue, Index>;
+  > = ArrayValue extends readonly unknown[]
+    ? IndexEvidence<Index>
+      | EmptyArrayEvidence<ArrayValue>
+      | DependentIndexEvidence<ArrayValue, Index>
+    : never;
 
 /**
  Converts diagnostic union into readonly unordered collection type.

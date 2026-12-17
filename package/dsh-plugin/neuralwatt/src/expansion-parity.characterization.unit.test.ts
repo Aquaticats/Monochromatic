@@ -149,10 +149,9 @@ function fakeHostOf({
   };
   return {
     inject: function inject(
-      names: readonly string[],
+      _names: readonly string[],
       run: (child: unknown) => void
     ): void {
-      void names;
       run(child);
     },
     fiber: {
@@ -173,14 +172,11 @@ function fakeHostOf({
         : undefined;
     },
     waterfall: function waterfall(
-      name: string,
-      request: unknown,
-      headers: unknown,
+      _name: string,
+      _request: unknown,
+      _headers: unknown,
       next: () => unknown
     ): unknown {
-      void name;
-      void request;
-      void headers;
       return next();
     },
     logger: {
@@ -289,14 +285,13 @@ await describe({
          level, in whatever order the concurrent dispatches reached it.
          */
         const bodies: string[] = [];
-        ctx.sinon.stub(globalThis, 'fetch').callsFake(async function capture(url, init) {
-          void url;
+        ctx.sinon.stub(globalThis, 'fetch').callsFake(async function capture(_url, init) {
           bodies.push(bodyTextOf(init));
           return new Response('upstream error', { status: 500 });
         });
         await Promise.all(EXPECTED_LEVELS.map(async function dispatchLevel(level) {
           try {
-            for await (const chunk of adapter.stream({
+            for await (const _chunk of adapter.stream({
               provider: 'neuralwatt',
               model: 'gemma-4-31b',
               reasoningEffort: level,
@@ -307,11 +302,11 @@ await describe({
                 },
               ],
             })) {
-              void chunk;
+              // The stream is drained so the request goes out; its chunks say nothing here.
             }
           } catch (error) {
             // The stubbed 500 ends the dispatch; only the request body matters.
-            void error;
+            expect(Error.isError(error)).toBe(true);
           }
         }));
         /**

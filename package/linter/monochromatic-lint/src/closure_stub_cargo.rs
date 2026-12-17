@@ -170,6 +170,7 @@ fn main() {
             "CARGO_BUILD_BUILD_DIR",
             "QMAKE",
             "STUB_MARKER",
+            "PATH",
         ]
     } else if is_proxy_call(subcommand.as_str()) {
         &["RUSTUP_AUTO_INSTALL"]

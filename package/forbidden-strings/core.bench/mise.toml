@@ -14,6 +14,10 @@ run = "cargo check"
 description = "Run clippy with warnings denied"
 run = "cargo clippy --release --all-targets -- -D warnings"
 
+[tasks.test]
+description = "cargo nextest run"
+run = "cargo nextest run"
+
 [tasks."lock:members"]
 description = "Record a changed version of a path dependency in this lockfile without moving any other locked version"
 run = "cargo update --offline --workspace"

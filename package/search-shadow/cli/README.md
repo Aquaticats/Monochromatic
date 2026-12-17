@@ -65,6 +65,8 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   This is one of the crate's `unsafe` calls;
   the others ask the system whether this user may execute a candidate program,
   in `src/real_binary.rs`,
+  ask the file system for its used bytes with `statvfs`,
+  in `src/du_total/filesystem_usage.rs`,
   replace this process with the program,
   in `src/exec_directly.rs`,
   which also puts the pipe signal back to its default action as the standard library's own start does,
@@ -219,6 +221,15 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
   when that stream is not a terminal (see "The output cap").
   `ncdu` is the one name it never caps:
   a `ncdu` export cut short is not a valid export.
+- Rewrites a link-following walk so it reads each file once and ends,
+  while still searching a file that only a link reaches
+  (see "A search that follows links").
+  A search that follows no link pays nothing for this.
+- Answers a summarized `du` total for a folder that is the root of its own file system,
+  or that holds such a root below it,
+  from the file system's used bytes instead of walking it
+  (see "A `du` total read from the file system").
+  Every other `du` walks as it always did.
 - Only slows down the other tools
   (`ugrep` / `ug` / `ag` / `ack` / `fd` / `fdfind` / `tree` / `du` / `ncdu` / `tokei` / `cloc`).
   `fd` is never refused.
@@ -237,6 +248,100 @@ In Claude Code shells,
 `grep` and `find` are shell functions that run Claude's embedded `ugrep` and `bfs`.
 Functions win over PATH,
 so the links reach `rg` there but not those two.
+
+## A search that follows links
+
+Issue 6999:
+on 2026-12-16 two agents stood still for hours in `grep -R` and `du`,
+and the owner answered the same day:
+"We control search shadow,
+so this is a our problem."
+The links of the `uses/` folders and of `node_modules` make circles,
+so a tool that follows them reaches the same files over longer and longer paths and never ends.
+
+A command that names a flag to follow links is rewritten before the real tool starts;
+a command that follows no link returns from the flag check alone and pays no walk.
+The rewrite runs for `grep`,
+`egrep`,
+`fgrep`,
+`ugrep`,
+`ug`,
+`ag`,
+`ack`,
+`rg`,
+`fd`,
+`fdfind`,
+`find`,
+`bfs`,
+`du` and `tree`:
+
+- The shadow walks the requested folders without following any link.
+  It remembers every directory and file by its device and inode,
+  so a circle ends at the directory it already walked and a file reached by two paths is counted once.
+- The follow flag becomes its non-following form:
+  `grep -R` becomes `grep -r`,
+  `rg --follow` becomes `rg --no-follow`,
+  `find -L` becomes `find -H` (and bfs's `-follow` is dropped),
+  `du -L` becomes `du -D`,
+  `tree -l` is removed,
+  and for `rg`,
+  `fd` and `ugrep` a non-following switch is prepended so a configuration file
+  or a later word cannot turn following back on.
+- Each link path whose target lies outside the folders the real tool already walks is appended
+to the rewritten argument list.
+  The path keeps the spelling the link has inside the walked tree,
+  so a searcher prints the same match path it printed through the real tool.
+  A link whose target lies inside a walked folder is not added,
+  because the real tool already reaches that target without following the link.
+- A file that only a link reaches is therefore still searched.
+
+When a link was reached and the rewrite changed the real tool's own walk,
+the shadow writes one line to standard error saying how many link paths outside the walked folders it added,
+how many links inside them it left unfollowed,
+and that each file is read once.
+The line is printed whoever runs the command.
+For `find`,
+`bfs`,
+`du` and `tree` it also says that the output's paths and totals may differ
+from the real tool's own link-following walk,
+because their output shape cannot be reproduced by such a rewrite.
+For the searchers and `fd` the matched lines and listed paths stay the same
+apart from the duplicate paths the old walk printed through circles.
+
+The walk and the rewrite are in `src/follow_links.rs`,
+`src/follow_links/link_walk.rs` and one writer per tool family under `src/follow_links/`.
+The process test `tests/a_search_that_follows_links_ends.rs` builds a small folder
+whose twenty-four subfolders are tied into a ring by two links each,
+with one outside file reached by one link,
+and checks both that the search ends quickly with each file listed once and that the outside file is still searched.
+The unit tests in `src/follow_links_tests.rs` check each tool's flag rewrite,
+the no-link fast path and that an inside link is not added.
+
+What was measured on 2026-12-16:
+the issue's own command,
+`grep -R "observeLoggerCallbacks" -n package/ssg/aquati.cat package --include='*.test.ts'`,
+run in this checkout against `/usr/bin/grep` with a successful-open probe and a one-minute bound,
+opened 1,388,758 paths in 60 seconds but reached only 1,747 distinct regular files by device and inode,
+and was ended by the bound with status 124.
+The same command through the built shadow ended with status 0 in 32.791 seconds,
+printed its 16 matching lines,
+and reported 158 outside link paths added and 3,561 inside links left unfollowed.
+On the small ring fixture,
+direct `/usr/bin/grep -R -l needle root` on a fixture of eight ring files,
+one outside file,
+sixteen inside links and one outside link opened 1,060 paths
+and reached 10 distinct regular files by device and inode before ending with duplicated answers,
+while the same search through the built shadow ended in about 65 ms with the 25 expected paths once each.
+
+What this does not cover:
+a flag the rewrite does not know makes the ripgrep rewrite decline and run the real tool unchanged,
+`rg --in`/`--in0` path lists are not read,
+and `du --files0-from` is not read,
+so those runs keep the real tool's own walk.
+A hard link inside a walked tree is still reached through both its names,
+because the real tool walks both names.
+A path whose target is inside a walked folder but which the tool's own ignore rules skip at its
+real path is not searched through the link either.
 
 ## Which program runs
 
@@ -976,6 +1081,144 @@ and nothing measurable once the search itself takes milliseconds.
 The same search run directly by ripgrep took 1.81 ms and 6.56 ms,
 so the shadow's own start (the PATH lookup and the disk priority) is the larger part of what a search pays here.
 
+## A `du` total read from the file system
+
+Status of this section:
+unapproved and non-final.
+A Pi run wrote and checked it on 2026-12-16 and cites no owner acceptance.
+Open:
+a bind-mount case has a unit test and no container check.
+
+Twice in three days an agent asked for the size of the shared build folder and stood still:
+`du -sh ~/.cargo/build` ran for twenty minutes on 2026-12-16 until it was ended,
+and `du -sh ~/.cargo ~/.rustup ...` took twenty-four minutes.
+That folder is a file system of its own,
+so its size is known without a walk,
+and the shortcut makes such a question end at once with a useful answer.
+
+A summarized `du` total (`-s` or `--summarize`) is answered from the file system when
+
+- every option is one the shortcut reproduces:
+  `-h` / `--human-readable`,
+  `--si`,
+  `-k`,
+  `-m`,
+  `-B` / `--block-size`,
+  `-x` / `--one-file-system`,
+  and `-P` / `--no-dereference`;
+- every operand is an existing directory,
+  not a file or a symbolic link,
+  and no operand is repeated;
+- an operand is the root of a file system of its own (its device differs from its parent's),
+  or holds such a root below it and `-x` was not asked for.
+
+Standard output gets the same line `du --summarize` prints:
+the size of the operand,
+a tab,
+and the operand's path.
+Standard error gets one sentence saying what the shadow did instead:
+it names each file system and its size,
+says they came from the file system (`statvfs`) and not from a walk of the files,
+and gives the remaining walked part when the operand also had entries on its own file system.
+
+A folder that is the root of its own file system is answered from that file system's used bytes,
+plus the used bytes of any file system mounted below it.
+A folder that holds such a root below it is walked only on its own file system,
+skipping each nested file-system root,
+and each nested root contributes its file system's used bytes instead.
+No path of this workstation and no file-system type name is written into the code:
+it asks the system for device numbers,
+the process's mount list,
+and `statvfs` figures (`src/du_total.rs`,
+`src/du_total/mount_points.rs`,
+`src/du_total/mount_list.rs`,
+`src/du_total/filesystem_usage.rs`,
+`src/du_total/filesystem_walk.rs`,
+`src/du_total/filesystem_walk/directory_walk.rs`,
+`src/du_total/du_arguments.rs`,
+`src/du_total/block_size.rs`,
+`src/du_total/size_text.rs`).
+A folder that is no file system of its own,
+such as the build folder of a machine without ZFS,
+stays as it is and is walked.
+A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own:
+a folder holding one walks its entries,
+and a root of a file system that holds one below it is left to the real `du`.
+
+Every other `du` command runs as it does today with the same output:
+one that is not summarized,
+names a file or a link,
+repeats an operand,
+asks for an option the shortcut does not reproduce such as `--max-depth`,
+`--exclude`,
+`--apparent-size`,
+`--files0-from`,
+`-L` or `--total`,
+or names no folder that is a file-system root or holds one,
+is left to the real tool's own walk.
+The shortcut is in `src/du_total.rs`;
+its arguments are read in `src/du_total/du_arguments.rs`,
+sizes are formatted in `src/du_total/size_text.rs`,
+and the tests are in `src/du_total/du_arguments_tests.rs`,
+`src/du_total/size_text_tests.rs`,
+`src/du_total/mount_points_tests.rs`,
+`src/du_total/filesystem_walk_tests.rs` and `tests/du_total.rs`.
+
+### Which size a reader gets
+
+The answer is the file system's used bytes from `statvfs`:
+`(f_blocks - f_bfree) * f_frsize`,
+the same figure `df` shows in its Used column.
+That can differ from the sum a walk produces.
+Measured on 2026-12-16 in a container on a small `tmpfs`:
+
+- with a one-megabyte file,
+  `du -s -B1` walked 1,048,576 bytes and `df -B1 --output=used` reported 1,048,576 bytes;
+- after a second one-megabyte file was written and unlinked while a descriptor still held it open,
+  the walk still reported 1,048,576 bytes while the file system's used count reported 2,097,152 bytes;
+- after that descriptor closed,
+  both reported 1,048,576 bytes again.
+
+Compression and blocks shared between copies are other reasons the two counts can differ on a file system that has
+them.
+The full measurement,
+the container check and the GNU `du` size-text capture behind the formatter are in
+[`doc/du-total-from-the-filesystem.md`](doc/du-total-from-the-filesystem.md).
+The container check mounts a small file system of its own,
+checks the root answer against `df`,
+checks a folder holding that root below it against the walked remainder plus the file system's used bytes,
+checks a plain folder's output against the real `du` byte for byte,
+and checks the unlinked-open-file difference above.
+
+## A walk that is only slow
+
+A slow walk that prints nothing until it ends (a `du -sh` of a folder that is neither a file system of its own nor holds one,
+or another tool's large walk) is not cut by this crate.
+The owner decided on 2026-12-16 that a protection prefers to allow when it would keep something useful out.
+A bound on silence was weighed against the feeds of runs that did end and was not built:
+
+The feeds under `~/temp/agent/pi-runs/*/feed.jsonl` present at 2026-12-16T17:43:22-05:00 numbered 520,
+490 of them for runs with a `summary.json`.
+Reading only the record kind,
+the tool,
+the first word of the command,
+and the duration from `tool_start` to `tool_end`,
+found 81,051 closed tool calls,
+of which 14,993 were searches whose command word was one of the shadowed search tools.
+Among those that ended,
+the slowest completed walks were `du` at 1,445,345 ms (24.1 minutes),
+`grep` at 603,823 ms (10.1 minutes),
+`find` at 534,992 ms (8.9 minutes),
+and `rg` at 422,920 ms (7.0 minutes).
+The longest `grep` call in the feeds,
+20,047,368 ms (334.1 minutes),
+is the issue 6999 incident ended by hand.
+A bound that lies far beyond the slowest honest walk of 24 minutes would have to be hours,
+which would not have ended the 30-minute `du` incident;
+a bound near 30 minutes is only 1.25 times the slowest honest walk and would cut honest work.
+So no bound can be told apart from honest work from these numbers,
+and this crate builds none.
+
 ## When a start fails
 
 The real tool is started with `execve` itself,
@@ -1364,8 +1607,9 @@ mise run //package/search-shadow/cli:test
 # Installs the tools this host lacks inside a podman container (no network at run time, 2 GiB, 2 CPUs, the lowest
 # disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks what the links and the shim do there:
 # every shadowed name but fdfind is linked, a lone --version prints the real tool's output plus exactly one last line
-# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, and at a
-# repository root each refusal exits 2 while the tools that are only throttled are not refused.
+# and leaves its stderr and exit code alone, a shadowed grep and a shadowed find run at best-effort level 7, at a
+# repository root each refusal exits 2 while the tools that are only throttled are not refused, and a small mounted file
+# system answers a summarized du total from statvfs while a folder holding it adds the walked remainder.
 mise run //package/search-shadow/cli:test:container
 ```
 

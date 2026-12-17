@@ -505,6 +505,8 @@ mod merge_mode;
 #[path = "binary_merge_isolation_tests.rs"]
 mod merge_isolation;
 
+#[path = "binary_merge_at_once_endings_tests.rs"]
+mod merge_at_once_endings;
 /// Two merges at once in one checkout whose checkout writes overlap:
 /// the index equals the branch and both merges land.
 #[path = "binary_merge_at_once_index_tests.rs"]

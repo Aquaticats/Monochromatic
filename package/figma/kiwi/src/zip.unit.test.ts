@@ -1,6 +1,7 @@
 import {
   crc32,
   deflateRawSync,
+  zstdCompressSync,
 } from 'node:zlib';
 import { existsSync, } from 'node:fs';
 import { mkdtempDisposable, writeFile } from 'node:fs/promises';
@@ -14,6 +15,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  KiwiDecodeError,
   extractZipEntries,
   parseFigmaFile,
 } from '../dist/final/node/index.mjs';
@@ -144,6 +146,31 @@ const METHOD_UNSUPPORTED = 99;
 const CANVAS_VERSION_OFFSET = 8;
 
 /**
+ Byte offset of the general-purpose bit flag in a ZIP local file header.
+ */
+const LOCAL_GENERAL_PURPOSE_FLAG_OFFSET = 6;
+
+/**
+ Byte offset of the general-purpose bit flag in a ZIP central directory header.
+ */
+const CENTRAL_GENERAL_PURPOSE_FLAG_OFFSET = 8;
+
+/**
+ General-purpose flag bit 11, marking entry names as UTF-8.
+ */
+const UTF8_FILE_NAME_FLAG = 0x08_00;
+
+/**
+ Entry name the UTF-8 flag test expects to round-trip.
+ */
+const NON_ASCII_ENTRY_NAME = 'café.txt';
+
+/**
+ Repeated-field item count the crafted document declares without payload bytes.
+ */
+const DECLARED_ITEMS_WITHOUT_PAYLOAD = 5;
+
+/**
  Eight-byte ASCII prelude of a canvas.fig blob.
  */
 const CANVAS_PRELUDE = 'fig-kiwi';
@@ -164,6 +191,7 @@ const EMPTY_SCHEMA_BYTES = new Uint8Array([0,],);
 type ZipEntryFixture = {
   readonly compressedSizeOverride?: number;
   readonly content: Uint8Array;
+  readonly generalPurposeFlag?: number;
   readonly method?: number;
   readonly name: string;
   readonly uncompressedSizeOverride?: number;
@@ -256,6 +284,7 @@ function localRecord(
   const record = new Uint8Array(LOCAL_HEADER_LENGTH + nameBytes.length + compressed.length,);
   const view = new DataView(record.buffer,);
   view.setUint32(0, LOCAL_SIGNATURE, true,);
+  view.setUint16(LOCAL_GENERAL_PURPOSE_FLAG_OFFSET, entry.generalPurposeFlag ?? 0, true,);
   view.setUint32(14, crc32(entry.content,), true,);
   view.setUint32(18, compressed.length, true,);
   view.setUint32(22, entry.content.length, true,);
@@ -298,6 +327,7 @@ function centralRecord(
   const record = new Uint8Array(CENTRAL_HEADER_LENGTH + nameBytes.length + zip64Extra.length,);
   const view = new DataView(record.buffer,);
   view.setUint32(0, CENTRAL_SIGNATURE, true,);
+  view.setUint16(CENTRAL_GENERAL_PURPOSE_FLAG_OFFSET, entry.generalPurposeFlag ?? 0, true,);
   view.setUint16(10, entry.method ?? METHOD_STORED, true,);
   view.setUint32(16, crc32(entry.content,), true,);
   if (entry.zip64 === true) {
@@ -448,6 +478,57 @@ function canvasFigBytes(): Uint8Array {
 }
 
 /**
+ Builds a canvas.fig blob carrying the given schema and zstd document bytes.
+ 
+ @param schemaBytes - Uncompressed Kiwi schema bytes.
+ 
+ @param documentBytes - Uncompressed Kiwi document bytes.
+ 
+ @returns Complete canvas.fig bytes.
+ */
+function canvasFigWithDocument(
+  {
+    documentBytes,
+    schemaBytes,
+  }: {
+    readonly documentBytes: Uint8Array;
+    readonly schemaBytes: Uint8Array;
+  },
+): Uint8Array {
+  const header = new Uint8Array(16,);
+  header.set(new TextEncoder().encode(CANVAS_PRELUDE,), 0,);
+  new DataView(header.buffer,).setUint32(CANVAS_VERSION_OFFSET, CANVAS_VERSION, true,);
+  const compressedDocument = new Uint8Array(zstdCompressSync(documentBytes,),);
+  const sizePrefix = new Uint8Array(UINT32_BYTE_LENGTH,);
+  new DataView(sizePrefix.buffer,).setUint32(0, compressedDocument.length, true,);
+  return concat([
+    header,
+    new Uint8Array(deflateRawSync(schemaBytes,),),
+    sizePrefix,
+    compressedDocument,
+  ],);
+}
+
+/**
+ Builds a schema whose Message holds one repeated Item message field.
+ 
+ @returns Kiwi schema bytes with Message and Item definitions.
+ */
+function repeatedItemSchemaBytes(): Uint8Array {
+  return concat([
+    new Uint8Array([2,],),
+    utf8('Message\0',),
+    new Uint8Array([2, 1,],),
+    utf8('nodeChanges\0',),
+    new Uint8Array([2, 1, 1,],),
+    utf8('Item\0',),
+    new Uint8Array([2, 1,],),
+    utf8('label\0',),
+    new Uint8Array([11, 0, 1,],),
+  ],);
+}
+
+/**
  Encodes text as UTF-8 bytes.
  
  @param text - Source text.
@@ -484,6 +565,21 @@ await describe({
     describe({
       name: extractZipEntries.name,
       children: [
+        it({
+          name: 'decodes a UTF-8 entry name when the general-purpose flag is set',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [{
+                content: utf8('x',),
+                generalPurposeFlag: UTF8_FILE_NAME_FLAG,
+                name: NON_ASCII_ENTRY_NAME,
+              },],
+            },);
+            const entries = await extractZipEntries(archive,);
+            expect([...entries.keys(),],).toEqual([NON_ASCII_ENTRY_NAME,],);
+            expect([...await entries.get(NON_ASCII_ENTRY_NAME,) as Uint8Array,],).toEqual([0x78,],);
+          },
+        },),
         it({
           name: 'extracts stored entries with their bytes',
           fn: async () => {
@@ -761,6 +857,34 @@ await describe({
             },);
             const file = await parseFigmaFile(archive,);
             expect(file.thumbnail,).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'refuses a document whose repeated field declares more items than bytes remain',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [
+                {
+                  content: canvasFigWithDocument({
+                    documentBytes: new Uint8Array([0x01, DECLARED_ITEMS_WITHOUT_PAYLOAD,],),
+                    schemaBytes: repeatedItemSchemaBytes(),
+                  },),
+                  name: 'canvas.fig',
+                },
+                { content: utf8('{}',), name: 'meta.json', },
+              ],
+            },);
+            let caught: unknown;
+            try {
+              await parseFigmaFile(archive,);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(KiwiDecodeError,);
+            const refusedMessage = (caught as Error).message;
+            expect(refusedMessage,).toContain(`declares ${String(DECLARED_ITEMS_WITHOUT_PAYLOAD,)} items`,);
+            expect(refusedMessage,).toContain('0 bytes remain',);
           },
         },),
         it({

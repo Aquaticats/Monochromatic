@@ -260,6 +260,13 @@ await describe({
           },
         },),
         it({
+          name: 'excludes the IntelliJ theme whose exports exist only for its own tests',
+          fn: async () => {
+            const { publishedNames, } = await renderPnprConfigForWorkspace({ rootDir: REPOSITORY_ROOT, },);
+            expect(publishedNames,).not.toContain('@monochromatic-dev/intellij-plugin-islands-black',);
+          },
+        },),
+        it({
           name: 'counts every workspace manifest',
           fn: async () => {
             const { workspacePackageCount, } = await renderPnprConfigForWorkspace({ rootDir: REPOSITORY_ROOT, },);

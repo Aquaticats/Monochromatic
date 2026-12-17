@@ -9,7 +9,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { formatTrackedDuration, } from '@monochromatic-dev/numeric-format-core';
+import {
+  formatTrackedDuration,
+  NonFiniteNumberError,
+} from '@monochromatic-dev/numeric-format-core';
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3_600;
@@ -186,6 +189,27 @@ await describe({
         expect(formatTrackedDuration(0.7,),).toBe('0s',);
         expect(formatTrackedDuration(60.9,),).toBe('1m0s',);
         expect(formatTrackedDuration(5_400.5,),).toBe('1h30m',);
+      },
+    },),
+    it({
+      name: 'throws NonFiniteNumberError for NaN and infinities',
+      fn: async ({ expect, },) => {
+        for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY,]) {
+          let caught: unknown;
+          try {
+            formatTrackedDuration(value,);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(NonFiniteNumberError,);
+          const invalid = caught as NonFiniteNumberError;
+          expect(invalid.formatter,).toBe(formatTrackedDuration.name,);
+          if (Number.isNaN(value,))
+            expect(Number.isNaN(invalid.value,),).toBe(true,);
+          else
+            expect(invalid.value,).toBe(value,);
+        }
       },
     },),
     //endregion Input sanitization

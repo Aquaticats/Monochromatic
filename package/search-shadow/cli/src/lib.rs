@@ -30,6 +30,9 @@ pub mod cli;
 /// The line and section a shadowed tool adds after its own `--version` and `--help` output.
 pub mod announce;
 
+/// The rewrite that lets a walk following links read each file once and end instead of going round a link circle.
+pub mod follow_links;
+
 /// The shell's exit code for a child process that ended:
 /// its own code,
 /// or `128 + signal` when a signal ended it.
@@ -183,6 +186,14 @@ pub mod refused_start;
 /// the check of a candidate,
 /// and the arrival marker.
 pub mod shadow_identity;
+
+/// What:
+/// Answers a summarized `du` total for a folder that is a file system's root or holds one below it
+/// from the file system's used bytes instead of a walk.
+/// Why:
+/// The shared build folder is a file system of its own,
+/// and walking it held two runs for twenty minutes or more.
+pub mod du_total;
 
 /// The shadow mode:
 /// policy check,

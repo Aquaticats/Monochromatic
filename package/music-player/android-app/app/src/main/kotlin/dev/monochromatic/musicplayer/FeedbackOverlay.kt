@@ -144,7 +144,7 @@ private val FEEDBACK_START_INSET: Dp = 16.dp
 /** Inset between the trailing surface edge and the dismiss target. */
 private val FEEDBACK_END_INSET: Dp = 8.dp
 
-// What:     `private val FEEDBACK_ICON_GAP: Dp = 12.dp` separates the warning glyph from the text.
+// What:     `internal val FEEDBACK_ICON_GAP: Dp = 12.dp` separates the warning glyph from the text.
 // Why:      The accepted study spaces the warning glyph from the message text by 12dp.
 //
 // In TS you'd write (pseudocode):
@@ -152,9 +152,9 @@ private val FEEDBACK_END_INSET: Dp = 8.dp
 // const FEEDBACK_ICON_GAP = 12;
 // ```
 /** Gap between the warning glyph and the message text. */
-private val FEEDBACK_ICON_GAP: Dp = 12.dp
+internal val FEEDBACK_ICON_GAP: Dp = 12.dp
 
-// What:     `private val FEEDBACK_ICON_SIZE: Dp = 24.dp` sets the edge length of the warning glyph.
+// What:     `internal val FEEDBACK_ICON_SIZE: Dp = 24.dp` sets the edge length of the warning glyph.
 // Why:      The glyph matches the 24dp grid of the feedback icon set.
 //
 // In TS you'd write (pseudocode):
@@ -162,7 +162,7 @@ private val FEEDBACK_ICON_GAP: Dp = 12.dp
 // const FEEDBACK_ICON_SIZE = 24;
 // ```
 /** Edge length of the warning glyph. */
-private val FEEDBACK_ICON_SIZE: Dp = 24.dp
+internal val FEEDBACK_ICON_SIZE: Dp = 24.dp
 
 // What:     `private val FEEDBACK_TOUCH_TARGET: Dp = 48.dp` is the minimum size of every tappable control.
 // Why:      D83 and the accessibility floor require a 48dp dismiss target and action target.
@@ -203,6 +203,16 @@ internal const val FEEDBACK_TEXT_MAX_LINES: Int = 2
 // ```
 /** Test tag of one message's floating surface, whose bottom edge the overlay floats above the deck. */
 internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"
+
+// What:     `internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"` names the warning glyph for tests.
+// Why:      The wiring case reads the glyph's placed layout box to pin that its padding sits outside the 24 dp edge.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_ICON_TAG = "feedback-icon";
+// ```
+/** Test tag of the error message's warning glyph, whose layout box the size and gap constants set. */
+internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"
 
 // What:     `internal fun feedbackDismissDescription(kind: FeedbackKind): String` names the dismiss control for a kind.
 // Why:      Screen readers hear which message the dismiss control closes, so the two kinds read differently.
@@ -554,7 +564,10 @@ private fun feedbackMessageSurface(
                 Icon(
                     imageVector = FEEDBACK_WARNING_ICON,
                     contentDescription = null,
-                    modifier = Modifier.size(FEEDBACK_ICON_SIZE).padding(end = FEEDBACK_ICON_GAP),
+                    modifier = Modifier
+                        .testTag(FEEDBACK_ICON_TAG)
+                        .padding(end = FEEDBACK_ICON_GAP)
+                        .size(FEEDBACK_ICON_SIZE),
                     tint = content,
                 )
             }

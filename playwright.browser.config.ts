@@ -22,6 +22,7 @@ const config: PlaywrightTestConfig = defineConfig({
     'logger/core/src/**/*.browser.test.ts',
     'logger/core.fuzz/src/**/*.browser.test.ts',
     'wc/app/src/**/*.browser.test.ts',
+    'syllable-break-demo/app/src/**/*.browser.test.ts',
   ],
   fullyParallel: true,
   retries: isCi ? 2 : 0,

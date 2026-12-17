@@ -15,6 +15,7 @@ import {
   borderRadiusFull,
   flexCenter,
   focusOutline,
+  minTouchTarget,
 } from '../mixins.ts';
 
 /**
@@ -43,6 +44,12 @@ const NEG_HALF_PERCENT = -50;
 const THUMB_TRANSITION_S = 0.15;
 
 /**
+ Track block-size in rem, kept below the minimum touch target so the tap area
+ grows around the drawn track instead of stretching it.
+ */
+const TRACK_HEIGHT = 2;
+
+/**
  Compiled CSS string for `<toggle-switch>` Shadow DOM.
  */
 export const TOGGLE_SWITCH_STYLES: string = [
@@ -50,9 +57,11 @@ export const TOGGLE_SWITCH_STYLES: string = [
     rule: ':host',
     decls: {
       display: 'inline-flex',
+      'align-items': 'center',
       cursor: 'pointer',
       'inline-size': cssRem(TRACK_WIDTH,),
-      'block-size': cssRem(2,),
+      'block-size': cssRem(TRACK_HEIGHT,),
+      ...minTouchTarget(),
     },
   },),
   css({
@@ -63,7 +72,7 @@ export const TOGGLE_SWITCH_STYLES: string = [
     rule: '.track',
     decls: {
       'inline-size': cssPercent(FULL_PERCENT,),
-      'block-size': cssPercent(FULL_PERCENT,),
+      'block-size': cssRem(TRACK_HEIGHT,),
       'border-width': cssCalc(`${cssRem(1,)} / 16`,),
       'border-style': 'solid',
       'border-color': cssVar('fg',),
@@ -109,6 +118,16 @@ export const TOGGLE_SWITCH_STYLES: string = [
       'inset-inline-start': cssCalc(`${cssRem(-1,)} / 16`,),
       'inset-inline-end': 'auto',
     },
+  },),
+  css({
+    at: 'media',
+    params: '(prefers-reduced-motion: reduce)',
+    children: [
+      css({
+        rule: '.thumb',
+        decls: { 'transition-duration': cssS(0,), },
+      },),
+    ],
   },),
 ]
   .join('',);

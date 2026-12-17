@@ -14,6 +14,8 @@ An RSS/Atom feed reader that converts feeds to an HTML interface with memoized u
    safe rendering of feed descriptions in sandboxed iframes
 - **Auto-dismiss**:
    items that become fully visible and then scroll completely out of view are automatically marked as ignored
+- **Named reader page**:
+   the served document carries the title `RSS Reader`
 
 ## Feed content safety
 
@@ -22,6 +24,9 @@ so scripts,
 event-handler attributes,
 SVG scripts and forms carried by a feed cannot run in the reader.
 The description iframe keeps harmless feed markup unchanged.
+Each description iframe carries a `title` naming the item and its feed,
+with fallbacks for untitled entries,
+so assistive technology announces each frame distinctly.
 
 An item whose top-level link is missing or empty renders its title as text with no anchor.
 A link that is present becomes the title anchor only when it parses as an absolute `http:` or `https:` URL;

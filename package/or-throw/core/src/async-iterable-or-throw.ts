@@ -10,7 +10,7 @@ import { formatUnknownValue, } from './format-unknown-value.ts';
  Asserts that a value implements the async-iterable protocol, returning it
  intersected with `AsyncIterable<unknown>`.
  
- The runtime check accepts non-null objects with a `Symbol.asyncIterator`
+ The runtime check accepts non-null objects and functions with a `Symbol.asyncIterator`
  method. Primitives (including strings), `null`, and `undefined` throw.
  Sync-iterable values that do not also implement `Symbol.asyncIterator`
  throw; use {@link maybeAsyncIterableOrThrow} to accept either.
@@ -38,7 +38,7 @@ import { formatUnknownValue, } from './format-unknown-value.ts';
  */
 export function asyncIterableOrThrow<T,>(value: T,): T & AsyncIterable<unknown> {
   if ((value === null) || (value === undefined)
-    || ((typeof value) !== 'object'))
+    || (((typeof value) !== 'object') && ((typeof value) !== 'function')))
     throw new Error(`Expected async iterable, got ${typeof value} ${formatUnknownValue(value,)}`,);
   if (!(Symbol.asyncIterator
     in value))

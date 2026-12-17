@@ -84,6 +84,43 @@ function scratchProject(source: string,): { readonly filePath: string; readonly 
 }
 
 /**
+ Runs Oxlint and normalizes its settled shape, whether it exits zero or not.
+ 
+ @param args - Oxlint arguments of the run.
+ 
+ @param environment - Environment the run is started in.
+ 
+ @returns stdout, stderr, and exit code of the run.
+ 
+ @example
+ ```ts
+ const outcome = await settledOxlintRun({ args, environment: {} });
+ ```
+ */
+async function settledOxlintRun({
+  args,
+  environment,
+}: {
+  readonly args: readonly string[];
+  readonly environment: Readonly<Record<string, string>>;
+},): Promise<{ stdout: string; stderr: string; exitCode: number; }> {
+  try {
+    const result = await spawn('oxlint', args, { cwd: ROOT, env: environment, },);
+    return { stdout: result.stdout, stderr: result.stderr, exitCode: 0, };
+  }
+  catch (error: unknown) {
+    if (((typeof error) !== 'object') || (error === null) || (!('stdout' in error)) || (!('stderr' in error))
+      || (!('exitCode' in error)))
+      throw error;
+    return {
+      stdout: String(error.stdout,),
+      stderr: String(error.stderr,),
+      exitCode: Number(error.exitCode,),
+    };
+  }
+}
+
+/**
  Lints one source with one spread rule at a single worker, optionally with native spawns refused.
 
  @param rule - Rule enabled alone.
@@ -121,22 +158,7 @@ async function lint({
     ? { NODE_OPTIONS: `--import=${REFUSE_NATIVE_SPAWN}`, }
     : {};
   /** Process result whether Oxlint exits zero or not. */
-  const settled = await spawn('oxlint', args, { cwd: ROOT, env: environment, },)
-    .then(
-    function succeeded(result,): { stdout: string; stderr: string; exitCode: number; } {
-      return { stdout: result.stdout, stderr: result.stderr, exitCode: 0, };
-    },
-    function failed(error: unknown,): { stdout: string; stderr: string; exitCode: number; } {
-      if (((typeof error) !== 'object') || (error === null) || (!('stdout' in error)) || (!('stderr' in error))
-        || (!('exitCode' in error)))
-        throw error;
-      return {
-        stdout: String(error.stdout,),
-        stderr: String(error.stderr,),
-        exitCode: Number(error.exitCode,),
-      };
-    },
-    );
+  const settled = await settledOxlintRun({ args, environment, });
   /** Parsed report, whose diagnostics array is all these cases read. */
   const report = JSON.parse(settled.stdout,) as { readonly diagnostics: readonly ReportedDiagnostic[]; };
   return {

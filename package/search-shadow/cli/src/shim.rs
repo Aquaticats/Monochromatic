@@ -112,8 +112,14 @@ use crate::shadow_identity::{
     arrival_stop,
 };
 
+/// Imports the rewrite that keeps a link-following walk from going round a circle while still searching every file.
+use crate::follow_links::rewrite_following_walk_with_configuration;
+
 /// Imports the function that lowers the disk priority.
 use crate::priority::lower_disk_priority;
+
+/// Imports the shortcut that answers a summarized `du` total from the file system instead of a walk.
+use crate::du_total::answer_du_total;
 
 /// Imports the parts a refused start prints,
 /// and the reason they describe.
@@ -358,6 +364,35 @@ pub fn run_shim(
     // ```
     let real: PathBuf = found.unwrap_or_default();
 
+    // What:     `rewrite_following_walk_with_configuration` answers `Some(rewrite)` only when the arguments or
+    // ripgrep's configuration file ask to follow links;
+    // otherwise it returns at once from the flags alone and the original list is launched unchanged.
+    // Why:      A following walk must read each file once and end instead of going round a link circle, while a
+    // normal search must keep its two-millisecond start and pay nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rewrite = rewriteFollowingWalk(name, args, cwd);
+    // if (rewrite) { if (rewrite.notice) console.error(rewrite.notice); args = rewrite.arguments; }
+    // ```
+    let configuration_follows: bool = if name == "rg" {
+        crate::follow_links::rg_writer::configuration_follows_links(&invocation.ripgrep_config)
+    } else {
+        false
+    };
+    let mut launch_arguments: Vec<OsString> = arguments;
+    if let Some(rewrite) = rewrite_following_walk_with_configuration(
+        name,
+        &launch_arguments,
+        &invocation.working_directory,
+        configuration_follows,
+    ) {
+        if let Some(notice) = &rewrite.notice {
+            eprintln!("{notice}");
+        }
+        launch_arguments = rewrite.arguments;
+    }
+
     // What:     `lower_disk_priority();` lowers this process's disk priority and ignores whether the kernel accepted it.
     // Why:      The real tool inherits the priority through the process replacement below. If the kernel refuses (an old
     // kernel, a sandbox), the search simply runs at normal priority, which is still correct.
@@ -368,7 +403,22 @@ pub fn run_shim(
     // ```
     lower_disk_priority();
 
-    // What:     `announcement_for(name, &arguments)` answers with `Some(kind)` only when the whole argument list is
+    // What:     `answer_du_total(name, &launch_arguments)` answers `Some(exit_code)` only for a summarized `du`
+    // total whose folder is a file system root or holds one below it;
+    // every other `du` command and every other tool answers `None` and falls through to the real tool.
+    // Why:      A `du` over the shared build folder held a run for twenty minutes while its file system already
+    // knows the size; all other commands must keep `du`'s own output and walk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = answerDuTotal(name, args);
+    // if (answer !== undefined) return answer;
+    // ```
+    if let Some(exit_code) = answer_du_total(name, &launch_arguments) {
+        return exit_code;
+    }
+
+    // What:     `announcement_for(name, &launch_arguments)` answers with `Some(kind)` only when the whole argument list is
     // one version or help flag of this tool, and `!in_a_chain` keeps a shadow that a script of the family reached from
     // adding a second line beside the one the shadow the user started prints.
     // Why:      Such a run starts the real tool as a child and then adds the shadow's own line or section (see
@@ -379,8 +429,8 @@ pub fn run_shim(
     // const kind = inAChain ? undefined : announcementFor(name, args);
     // if (kind !== undefined) return runAnnounced(name, real, args, kind);
     // ```
-    if !in_a_chain && let Some(announcement) = announcement_for(name, &arguments) {
-        return run_announced(name, &real, &arguments, announcement);
+    if !in_a_chain && let Some(announcement) = announcement_for(name, &launch_arguments) {
+        return run_announced(name, &real, &launch_arguments, announcement);
     }
 
     // What:     `streams_to_cap(name)` asks, for each of this run's two streams, whether it goes somewhere a person is
@@ -408,13 +458,13 @@ pub fn run_shim(
     // ```
     let capped: CappedStreams = streams_to_cap(name);
     if !in_a_chain && capped.any() {
-        return run_capped(name, &real, &arguments, capped);
+        return run_capped(name, &real, &launch_arguments, capped);
     }
 
     // A returned value here means the launch failed; success replaced the process. `&real` and `&arguments` lend the
     // path and the argument list without giving them away, and `name` is the tool the arrival marker of that start
     // names.
-    let fault = replace_process(&real, &arguments, name);
+    let fault = replace_process(&real, &launch_arguments, name);
     // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the reason
     // together, and `.parts()` is what this crate prints for a start that did not happen.
     // Why:      The exec path and the spawn path must read the same for the same fault.

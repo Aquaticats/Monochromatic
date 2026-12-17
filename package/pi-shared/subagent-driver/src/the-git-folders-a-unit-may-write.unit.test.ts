@@ -27,16 +27,19 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
   ENTRIES_A_RUN_NEVER_WRITES,
   GitFolderAboveTheCheckoutError,
   fileSystemOfARun,
   fileSystemPropertiesOf,
   foldersAToolMakesIn,
   gitFoldersOf,
-  gitRunnerOf,
   makeTheFoldersAToolMakesIn,
-  runCommandWithChildProcess,
 } from '../dist/final/node/index.mjs';
+import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -49,17 +52,17 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
- How this test asks git a question, which is how the package asks it: this repository's wrapper, from the folder asked about.
- */
-const git = gitRunnerOf({ run: runCommandWithChildProcess, },);
-
-/**
  The variables git is asked with, so a fixture never waits for a prompt.
  */
 const GIT_ENVIRONMENT: Readonly<Record<string, string>> = {
   GIT_ASKPASS: '',
   GIT_TERMINAL_PROMPT: '0',
 };
+
+/**
+ How this test asks git a question: the standing Git with the shared fixture environment, from the folder asked about.
+ */
+const git = fixtureGit;
 
 /**
  A folder a test may write in, removed when the test ends.
@@ -156,10 +159,10 @@ async function gitIn({
   /**
    What git answered.
    */
-  const answered = await execFileAsync('git', [...words,], {
+  const answered = await execFileAsync(standingGitProgram, [...words,], {
     cwd: folder,
     env: {
-      ...process.env,
+      ...fixtureGitEnvironment(),
       ...GIT_ENVIRONMENT,
       ...environment,
     },
@@ -617,14 +620,10 @@ await describe({
             try {
               await fileSystemOfARun({
                 git: async function answeredByThisTest(request,) {
-                  return await runCommandWithChildProcess({
-                    command: 'git',
+                  return await fixtureGit({
                     words: request.words,
                     folder: request.folder,
-                    environment: {
-                      ...GIT_ENVIRONMENT,
-                      GIT_DIR: folder.path,
-                    },
+                    environment: { GIT_DIR: folder.path, },
                   },);
                 },
                 checkoutFolder: checkout,

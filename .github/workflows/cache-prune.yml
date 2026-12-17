@@ -50,9 +50,10 @@ jobs:
         // superseded by a newer one as well.
         const FAMILIES = [
           /^(cargo-v2-publish-(?:fs|nws|ml|gpc)-[A-Za-z0-9]+)-/u,
-          /^(cargo-v2-cli-git-release-[A-Za-z0-9]+)-/u,
           // The music player workflows: the key is the family, then the toolchain date, then a hash.
           /^(music-player-desktop-v1-.+?)-nightly-/u,
+          // The notices job's cargo registry cache: the runner OS and architecture are the family, then the lock hash.
+          /^(music-player-notices-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
           /^(music-player-android-native-v1-.+?)-nightly-/u,
           /^(mp-win-v1-.+?)-nightly-/u,
           // The Alpine guard: the runner architecture is the family; the toolchain (Alpine rustc) then the hashes follow.

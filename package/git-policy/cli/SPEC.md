@@ -4074,6 +4074,16 @@ that entry names,
 under the attributes Git would apply (`paths_whose_content_differs`),
 and a file that differs keeps the worktree with the file,
 the mark and the two ways forward named.
+A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
+is the state an add cut off before its checkout leaves:
+no marked entry can hide an edit there,
+so the reading answers no hidden edit and the removal goes on,
+and the branch stays.
+One file of any kind in that folder keeps the worktree,
+and the refusal names that file.
+A worktree whose add is still at work is kept:
+the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
+and a live owner there leaves the worktree untouched.
 Both questions are asked again in the moment the destroy is decided,
 after the proof of cleanliness and after the caller's own last look,
 because that proof starts Git and walks every tracked file:
@@ -4224,8 +4234,20 @@ on standard error,
 with the path,
 the branch and the reason,
 and that reason names every process that keeps the worktree,
-each by its number and the name of its program,
-and a record whose words could not be written stays for the next command,
+each by its number and the name of its program.
+A ZFS clone whose removal found its clone held by other mount namespaces is the exception:
+that attempt records each holder's process number,
+start time,
+namespace,
+mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`,
+and the one line says how many holders remain and names `git monochromatic-git-policy-cli doctor`,
+which lists each holder's details.
+An automatic removal,
+from a landed sweep or the commit service,
+skips a worktree while a recorded holder with the recorded start time still runs,
+and the next command queues the removal again once every recorded holder has ended,
+while a removal a person types still attempts the removal and says everything.
+A record whose words could not be written stays for the next command,
 exactly as a failed push's record does:
 the words count as written only when the thread that writes standard error answers that every byte of the line is in
 the stream,
@@ -5511,6 +5533,11 @@ and every step reads the state a kill at the step before it leaves:
   pool and checkout,
   and it refuses a repository whose Git does not ignore `.claude/cli-git-trash`,
   because the copied Git administration must be left somewhere the disposal can prove.
+  A source with an unfinished merge in its main checkout (`MERGE_HEAD`) declines the same way,
+  with the check `the source has an unfinished merge:`,
+  because the clone would carry the open merge and its unmerged index,
+  and the ladder finishes the add with Git's own checkout and its line naming the operation,
+  so the add goes through and leaves the open merge where it is.
   A source holding a path the fill's own restore would refuse makes the whole route decline,
   so that add takes the ladder,
   and the decline prints one line on standard error before the ladder runs,
@@ -5755,6 +5782,16 @@ and every step reads the state a kill at the step before it leaves:
   times,
   execute bit and link target,
   with directory times left out so a file added and then removed restores the digest.
+  The settle enters `zfsProofRetrySettle` or `zfsProofFallback` before it checks for a holder
+  and before it digests the mounted tree,
+  so a long digest is named by the standing notice and not left between two steps.
+  When the clone is mounted and answers the record's GUID,
+  the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
+  a task of this account in another mount namespace holding a mount of the exact clone dataset
+  answers that the clone is held before the add writes an unmount intent or asks the handler,
+  and the digest just recorded is used for the fill without a second walk.
+  A process of another account is skipped by that read,
+  and its holder still reaches the handler's root scan and refusal.
   The attempt then makes the wrapper's staging folder and takes its claim before it writes the unmount intent,
   through the same protocol a removal uses;
   the handler unmounts the clone at its slot,
@@ -5798,9 +5835,10 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
+  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
   the add cannot put the clone away and does not wait for that process:
-  it rechecks the tree digest the settle marker recorded,
+  it records or rechecks the tree digest for the fill,
+  reusing a digest just recorded for a fresh held clone without a second walk,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -5814,7 +5852,7 @@ and every step reads the state a kill at the step before it leaves:
   nothing is unmounted while the holder keeps its mount,
   the person reads a line saying the clone stays mounted and Git's own checkout finishes the worktree from it,
   and a kill during that fill leaves the marker and the fill's own state for the next add to resume.
-  The same refusal in either the retry or the fallback settle takes this path.
+  The same holder answer in either the retry or the fallback settle takes this path.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;
@@ -13486,6 +13524,12 @@ so it removes only a mark that still names its own record.
 The mark covers one worktree's install and nothing else:
 a worktree's records live in its own Git directory,
 so a merge in another worktree of the same repository installs beside this one.
+
+While a live install mark stands no merge record is settled:
+the next command beside the installing merge leaves every saved merge to the command after the install ends,
+so the installing merge's own files and index are never read as another merge's partial work
+and no line calls a merge at work interrupted
+(`binary_merge_at_once_endings_tests.rs`).
 
 A merge that finds the mark waits for it,
 bounded by `MERGE_LOCK_CEILING`,
@@ -24304,6 +24348,8 @@ Those blobs go into one pack file and its index in the commit's object directory
 written and renamed into place in this process and deflated on as many threads as the machine reports it can run
 (`commit_objects_pack.rs`),
 so the index names no object Git cannot read before the first Git start of the commit writes one.
+A thread the system refuses leaves that part to the thread that asked,
+so the pack holds the same bytes and a commit at the process limit goes on (issue 6995).
 A path this route does not take is staged by `git add` before the policies run,
 exactly as before:
 a link,
@@ -28335,6 +28381,13 @@ so an untouched conflicted path is not named;
 a resolution written over it is,
 and a resolution staged over it is named as content only the index holds,
 because the worktree still holds the recorded result.
+For a merge,
+a worktree path whose tree `HEAD` and the recorded result agree on is never rewritten by the reset:
+measured with Git 2.56.1,
+an unstaged edit there survives `git merge --abort`,
+so it is not work the abort discards and is not refused,
+while an unstaged edit on a path the merge changed is refused,
+and content the index holds is refused wherever it stands because the reset drops the index.
 Where Git recorded no result (a Git older than the ref,
 or a state none is written for),
 the listings compare each side with the other

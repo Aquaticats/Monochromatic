@@ -13,6 +13,9 @@ The [module-test runner](../core/README.md#output-format) still re-exports the e
 - `extractAssertionExpression`,
   `extractLocationSubstring`,
   and `isIntegerString` support source extraction.
+- `HARNESS_INTERNAL_FRAGMENTS` is exported so harness self-tests
+  derive their frame-filtering checks from the same fragment list the
+  formatter filters with.
 
 This is test-oriented formatting,
 not a generic replacement for `module-caught-value`.

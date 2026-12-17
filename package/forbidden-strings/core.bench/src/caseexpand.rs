@@ -18,7 +18,8 @@
 //! Scope tracking follows PCRE:
 //!  `(?i)` turns case-insensitivity on for the remainder of its enclosing group,
 //!  `(?i:...)` turns it on inside the group,
-//!  and `(?-i:...)` turns it back off;
+//!  `(?-i:...)` turns it back off inside the group,
+//!  and a bare `(?-i)` turns it back off for the remainder of its enclosing group;
 //! child groups inherit the flag state at their point.
 //!  A pattern with no inline case flag is returned byte-identical,
 //!  so only the affected rules are transformed.
@@ -38,10 +39,12 @@ mod three_casing_of_literal_runs;
 #[path = "caseexpand/letter_case_widening_of_classes.rs"]
 mod letter_case_widening_of_classes;
 
-/// Imports the class-span and group-span helpers shared with the porter.
+/// Imports the class-span and group-span helpers shared with the porter,
+///  and the whole-character reader the byte walkers use.
 use crate::port::{
     class_end,
     matching_close,
+    next_char,
 };
 
 /// Imports the three-casing alternation a flag-on run flushes through.
@@ -75,11 +78,13 @@ pub(crate) fn expand_case(pattern: &str) -> String {
 /// What:
 ///  true for `(?i)`,
 ///  `(?i:`,
-///  or `(?-i:`.
+///  `(?-i:`,
+///  or a bare `(?-i)`.
 ///  Why:
-///  gates the byte-identity fast path.
+///  gates the byte-identity fast path;
+///  a bare `(?-i)` must reach the walker so the flag is dropped instead of kept as literals.
 fn has_case_flag(s: &str) -> bool {
-    return s.contains("(?i)") || s.contains("(?i:") || s.contains("(?-i:");
+    return s.contains("(?i)") || s.contains("(?i:") || s.contains("(?-i:") || s.contains("(?-i)");
 }
 
 /// Processes one (sub)pattern under case-insensitivity flag `initial_ci`.
@@ -112,8 +117,23 @@ fn expand_scope(
             i += 4;
             continue;
         }
+        if c == b'(' && s[i..].starts_with("(?-i)") {
+            // What:    a bare `(?-i)` turns case-insensitivity back off for the rest of this scope.
+            // Why:     it was walked as an ordinary group, leaving the flag on and matching the flag text literally.
+            flush_run(&mut run, ci, &mut out);
+            ci = false;
+            i += 5;
+            continue;
+        }
         if c == b'(' {
             flush_run(&mut run, ci, &mut out);
+            // What:    an unmatched group open is copied literally instead of sliced to a bogus close.
+            // Why:     matching_close returned the last byte's index when the group never closed.
+            let Some(close) = matching_close(b, i) else {
+                out.push('(');
+                i += 1;
+                continue;
+            };
             let (prefix, child_ci, open_len): (&str, bool, usize) = if s[i..].starts_with("(?i:") {
                 ("(?:", true, 4)
             } else if s[i..].starts_with("(?-i:") {
@@ -123,7 +143,6 @@ fn expand_scope(
             } else {
                 ("(", ci, 1)
             };
-            let close = matching_close(b, i);
             out.push_str(prefix);
             out.push_str(&expand_scope(&s[i + open_len..close], child_ci));
             out.push(')');
@@ -150,17 +169,25 @@ fn expand_scope(
                     emit_quantified_unit(&s[i..i + 2], &s[i + 2..i + 2 + q], ci, &mut out);
                     i += 2 + q;
                 } else {
+                    // What:    copy the escaped character whole into the literal run.
+                    // Why:     a byte pushed as a char turned a non-ASCII escape into a Latin-1 mis-decode.
+                    let (escaped, next) = next_char(s, i + 1);
                     run.push('\\');
-                    run.push(n as char);
-                    i += 2;
+                    run.push(escaped);
+                    i = next;
                 }
             } else {
                 flush_run(&mut run, ci, &mut out);
                 out.push('\\');
                 if i + 1 < b.len() {
-                    out.push(n as char);
+                    // What:    copy the escaped character whole.
+                    // Why:     a byte pushed as a char turned a non-ASCII escape into a Latin-1 mis-decode.
+                    let (escaped, next) = next_char(s, i + 1);
+                    out.push(escaped);
+                    i = next;
+                } else {
+                    i += 1;
                 }
-                i += 2;
             }
             continue;
         }
@@ -183,14 +210,18 @@ fn expand_scope(
             i += 1;
             continue;
         }
-        let q = quant_len(b, i + 1);
+        // What:    read the whole character before checking for a quantifier after it.
+        // Why:     a byte pushed as a char corrupted every non-ASCII character,
+        //          and slicing one byte out of it could split the character.
+        let (ch, unit_end) = next_char(s, i);
+        let q = quant_len(b, unit_end);
         if q > 0 {
             flush_run(&mut run, ci, &mut out);
-            emit_quantified_unit(&s[i..i + 1], &s[i + 1..i + 1 + q], ci, &mut out);
-            i += 1 + q;
+            emit_quantified_unit(&s[i..unit_end], &s[unit_end..unit_end + q], ci, &mut out);
+            i = unit_end + q;
         } else {
-            run.push(c as char);
-            i += 1;
+            run.push(ch);
+            i = unit_end;
         }
     }
     flush_run(&mut run, ci, &mut out);
@@ -309,3 +340,8 @@ fn brace_end(
     }
     return pos + 1;
 }
+
+/// Unit tests for the inline case-flag three-casing expander.
+#[cfg(test)]
+#[path = "caseexpand_tests.rs"]
+mod tests;

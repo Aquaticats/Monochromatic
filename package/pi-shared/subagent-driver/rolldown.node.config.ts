@@ -19,6 +19,9 @@ const config: NodeFlavorConfig = nodeConfig({
     // The other extension Pi loads for every run: it refuses an edit or write call that names the repository's main checkout,
     // whose folders the driver hands over on `--extension` and in the environment beside it. Not a bin, for the same reason.
     'main-checkout-guard-extension': './src/main-checkout-guard-extension.ts',
+    // The extension Pi loads beside those two: it replaces the result of a shell call the driver ended for silence with the
+    // sentence saying it was ended and where long work belongs. Not a bin, for the same reason.
+    'ended-command-notice-extension': './src/ended-command-notice-extension.ts',
     // The program a run reaches as `systemctl` and as `systemd-run`: the guard that refuses a call which would ask the system
     // service manager. The driver links it first on the run's PATH, so it is a bin and the build gives it a shebang.
     'system-manager-guard-stand-in': './src/system-manager-guard-stand-in.ts',

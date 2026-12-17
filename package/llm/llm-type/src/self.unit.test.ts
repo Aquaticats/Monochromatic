@@ -7,9 +7,11 @@
  @module
  */
 
-// oxlint-disable no-unassigned-import -- test files execute on import via top-level await
+// Each test file executes on import via top-level await.
 
-import './role.unit.test.ts';
-import './message.unit.test.ts';
-import './content-part.unit.test.ts';
-import './completion.unit.test.ts';
+await import('./role.unit.test.ts');
+await import('./message.unit.test.ts');
+await import('./content-part.unit.test.ts');
+await import('./completion.unit.test.ts');
+
+export {};

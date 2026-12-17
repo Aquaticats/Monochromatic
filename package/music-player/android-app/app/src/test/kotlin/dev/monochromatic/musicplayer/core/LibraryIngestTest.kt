@@ -25,6 +25,9 @@ import org.junit.Test
 /** Longest wait for any one event in these cases. */
 private const val WAIT_SECONDS: Long = 30L
 
+/** Spacing between publications in the burst case: longer than the burst takes, so one post is the whole test. */
+private const val BURST_INTERVAL_NANOS: Long = 60_000_000_000L
+
 /** Orders tracks the way the sources sort them. */
 private val BY_PATH: Comparator<Track> = Comparator { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
 
@@ -83,9 +86,14 @@ class LibraryIngestTest {
         val rig = Rig(minIntervalNanos = 1_000_000L)
         try {
             val all = List(3000) { track(it) }
+            /** Number of batches accepted so far, which each waits to be published before the next is fed. */
+            var accepted = 0
             all.chunked(128).forEach { batch ->
                 rig.ingest.accept(batch)
-                Thread.sleep(2L)
+                accepted += 1
+                waitUntilBlocking("publication of batch $accepted", TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+                    rig.installed.size >= accepted
+                }
             }
             val final = rig.ingest.finish()
             rig.ingest.complete(final)
@@ -122,12 +130,14 @@ class LibraryIngestTest {
     /** Publications are spaced: a burst of batches is published far fewer times than it has batches. */
     @Test
     fun aBurstIsPublishedLessOftenThanItArrives() {
-        val rig = Rig(minIntervalNanos = 200_000_000L)
+        val rig = Rig(minIntervalNanos = BURST_INTERVAL_NANOS)
         try {
             List(40) { batch -> List(10) { track(batch * 10 + it) } }.forEach { rig.ingest.accept(it) }
-            Thread.sleep(500L)
+            waitUntilBlocking("the burst's first publication", TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+                rig.installed.isNotEmpty()
+            }
             val final = rig.ingest.finish()
-            assertTrue("published ${rig.installed.size} times for 40 batches", rig.installed.size in 1..4)
+            assertEquals("the burst must publish once, not per batch", 1, rig.installed.size)
             assertEquals(400, final.built.tracks.size)
         } finally {
             rig.close()

@@ -1814,26 +1814,20 @@ and the queue was filled again.
 
 ### What a session that coordinates agents starts first (recorded 2026-12-16T17:26:29-05:00)
 
-The owner,
-on 2026-12-16:
-"How did you not catch stuck agent sooner?
-Why don't you have things set up?"
-
-The driver had named the first of the three at 11:23,
-thirteen minutes after its start,
-in `overdue-call.txt` in the folder of its run.
-The session read that file at 16:51,
-because it waited for agents that end,
-and an agent that stands still does not end.
+Since 2026-12-16T18:42:52-05:00 the driver ends a shell command that writes no byte for fifteen minutes,
+and the agent reads why in the result of its call
+(`package/pi-shared/subagent-driver/README.md`,
+issue 7003).
+Two kinds of stillness are left to the session:
+a command in a unit or scope of its own,
+which the driver leaves alone because such a command may work without writing here,
+and an agent whose driver started before that time.
 
 So a session that coordinates agents,
 also one that starts again after a restart,
-does this before anything else:
-
-1.  Read every `overdue-call.txt` of a run that is going,
-    with `check-in-on-pi-runs`.
-2.  Start `watch-overdue-pi-runs` in the background,
-    and start it again each time it has reported.
-3.  Wait for an agent only with a command that also ends when one has been silent for twenty minutes.
-
-This section goes when the driver ends such a command by itself (issue 7003).
+starts `watch-overdue-pi-runs` in the background,
+starts it again each time it has reported,
+and looks at the run it names with `check-in-on-pi-runs`.
+A wait that ends only when an agent ends does not see one that stands still:
+on 2026-12-16 the driver had named a still command at 11:23 in `overdue-call.txt`,
+and the session read it at 16:51.

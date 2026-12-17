@@ -215,8 +215,7 @@ export type DeferredArgs = {
  
  The single `as`-cast from {@link RunArgs} in the core targets this type; the cast only widens
  parameter variance (`this: void` is preserved), so applying a step stays safe and the typed
- overloads remain the public surface. `fn10?: never` keeps the runtime overflow destructure
- typed. Not re-exported.
+ overloads remain the public surface. Not re-exported.
  */
 export type RunCallableArgs = {
   readonly value: unknown;

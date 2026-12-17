@@ -12,6 +12,7 @@ package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,8 +21,11 @@ import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -206,6 +210,35 @@ class PlayerHostWiringTest {
             composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
         }
         assertEquals(0, countNodesWithText(titleOf(0)))
+    }
+
+    // What:     `@Test fun ctrlGShowsThePlayingFolderWhenAnotherFolderIsShown()` checks reveal switches folders first.
+    // Why:      HostKeyContext carries no folder, so the pure keyboard case cannot name a playing track on another
+    //           folder; only this case drives the host's reveal with the playing index off the shown page and fails if
+    //           reveal leaves the player on the shown folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("reveal another folder", () => { show(beta, playing alpha 40); press("Ctrl+g"); expect(visible("Track 40")).toBe(true); });
+    // ```
+    /** With track 40 of Alpha playing while Beta is shown, Ctrl+G switches to Alpha and selects the playing row. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun ctrlGShowsThePlayingFolderWhenAnotherFolderIsShown() {
+        controller.openLibrary(alpha(count = 60) + beta(count = 60))
+        controller.playIndex(40)
+        showHost()
+        change { controller.selectPage(1) }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countNodesWithText("Other 00") == 1 }
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.CtrlLeft)
+            pressKey(Key.G)
+            keyUp(Key.CtrlLeft)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
+        }
+        assertEquals(0, countNodesWithText("Other 00"))
     }
 
     // What:     `@Test fun theMeasureRefreshStartsAtTheFirstVisibleTrack()` checks the list reports its top row to the host.

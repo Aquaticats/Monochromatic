@@ -25,8 +25,7 @@ with appropriate `--label` and `--state` filters.
    `gh issue comment <number> --body "..."`
 - **Apply / remove labels**:
    `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**:
-   `gh issue close <number> --comment "..."`
+- For closure, follow the [resolution workflow](#resolution-workflow).
 - **Mark blocked work**:
    an issue that waits on something carries a `blockedBy:<specific>` label,
    created when it does not exist yet;
@@ -48,19 +47,23 @@ the form "Conventions" gives for reading an issue.
 
 ## Resolution workflow
 
-When the user says "resolve issue N" (or links to a specific issue),
-the verb authorizes the full workflow:
-fix and commit.
-Put a `Closes #N` line in the commit body.
-Auto-push (the `APG` rule) lands the commit on the default branch,
-so GitHub closes the issue automatically once the push is processed.
-Reference what changed from the commit message so a reader landing on the closed issue can find it.
+When the user says "resolve issue N",
+fix and commit the change.
+Use `Refs #N` in commits and pull requests.
+Avoid closing keywords and links that would close the issue on merge.
 
-Close manually with `gh issue close <N> --comment "..."` only when no fix commit carries the closing keyword:
-a wontfix,
-duplicate,
-or already-fixed issue,
-or work that landed on a non-default branch GitHub will not scan.
+Keep the issue open until there is evidence that users have used the fix in production.
+For a desktop app,
+check which build the launcher starts and which build is running.
+Installing a new binary can leave the old process running.
+Even a successful restart and an agent's test leave actual use unconfirmed.
+
+Verify that users exercised the affected behavior on the fixed version during normal use.
+A user's report or existing production records can establish that.
+If the evidence is missing or the problem persists,
+leave the issue open.
+Once verified,
+close with `gh issue close <number> --comment "..."` and summarize the evidence without private details.
 
 ## Paused packages
 

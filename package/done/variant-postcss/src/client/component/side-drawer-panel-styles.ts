@@ -66,4 +66,14 @@ export const SIDE_DRAWER_PANEL_STYLES: string = `
     block-size: 100%;
     @apply --flex-column;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel:popover-open {
+      animation-duration: 0s;
+    }
+
+    .panel:popover-open > .panel-drawer {
+      animation-duration: 0s;
+    }
+  }
 `;

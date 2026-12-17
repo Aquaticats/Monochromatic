@@ -31,14 +31,15 @@ import {
   type Box,
   type Color,
   colorAt,
-  countColor,
   diffBoxWithin,
   differencesWithin,
   type Image,
   loadImage,
 } from './image.ts';
+import { countChangedColor, } from './image-changed-color.ts';
 import {
   WIDE_POINTS,
+  WIDE_RING_AREAS,
   WIDE_WINDOW,
 } from './layout.ts';
 import {
@@ -86,17 +87,6 @@ const SETTINGS_FIRST_ROW = {
   x: 180,
   y: 144,
 } as const;
-
-/**
- Where the Open folder pill and its ring are, in pixels of the wide window: the ring is searched for only here, so a change
- elsewhere on the page (a pointer press that selects a folder) never counts as part of it.
- */
-const PILL_AREA: Box = {
-  x: 330,
-  y: 0,
-  width: 180,
-  height: 60,
-};
 
 /**
  Where the Play circle and its ring are, in pixels of the wide window.
@@ -152,6 +142,13 @@ const CORNER_INSET_SHARE = 0.2929;
  fill would change far more.
  */
 const MAX_CHANGED_PER_OUTLINE_PIXEL = 3.5;
+
+/**
+ Least share of the ring's bounding-box outline that must be exactly the primary role. A curved ring such as the Play
+ circle's has about pi/4 of its box's perimeter, and anti-aliasing blends the edge pixels of the stroke, so half the box
+ outline is the bound a real primary ring meets while a ring in another color has none.
+ */
+const LEAST_PRIMARY_OUTLINE_SHARE = 0.5;
 
 /**
  The other focus stops of the player page, each photographed with its ring: the seek bar, the transport circles, the mode
@@ -236,7 +233,7 @@ async function ringOff(
  checkRingOnly({ plain, ringed, primary: [69, 84, 129], what: 'the Play circle', },);
  ```
  */
-function checkRingOnly(
+export function checkRingOnly(
   {
     area,
     plain,
@@ -311,16 +308,18 @@ function checkRingOnly(
   },);
 
   /**
-   How many pixels of the ring are exactly the primary role.
+   How many pixels the ring changed are exactly the primary role. Pixels inside the ring that focus did not change are
+   not part of the ring, so a filled element such as the Play circle cannot satisfy this count on its own.
    */
-  const primaryPixels = countColor({
-    image: ringed,
+  const primaryPixels = countChangedColor({
+    a: plain,
+    b: ringed,
     box,
     color: primary,
   },);
   expect({
-    condition: primaryPixels >= outline,
-    message: `${what}: only ${primaryPixels} ring pixels are the primary role ${primary.join(',',)}, fewer than the outline ${outline}`,
+    condition: primaryPixels >= (outline * LEAST_PRIMARY_OUTLINE_SHARE),
+    message: `${what}: only ${primaryPixels} ring pixels are the primary role ${primary.join(',',)}, fewer than half the outline ${outline}`,
   },);
   return `${what}: ${delta.count} ring pixels, ${primaryPixels} in the primary role`;
 }
@@ -495,7 +494,7 @@ export async function runRingSession(
         checkRingOnly({
           plain: pillPlain,
           ringed: pill,
-          area: PILL_AREA,
+          area: WIDE_RING_AREAS.openPill,
           primary,
           radius: 20,
           what: 'the Open folder pill',

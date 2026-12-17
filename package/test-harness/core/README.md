@@ -120,6 +120,12 @@ and unbounded modes all work without wrapping children in thunks.
      unbounded concurrency via raw `Promise.allSettled`,
      no `p-limit` overhead
 
+  A value that is neither sequential nor unbounded and is not a whole number
+  is rejected with a `TypeError` naming the suite,
+  the value,
+  and the accepted forms,
+  instead of reaching `p-limit` as an unattributed error.
+
   **Inherited by child describes.
   ** A nested `describe` without its own `concurrency` inherits the parent's effective value,
    so setting `concurrency: 1` once at the top sequences all descendants.

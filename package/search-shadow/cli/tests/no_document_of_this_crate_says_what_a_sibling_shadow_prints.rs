@@ -166,9 +166,98 @@ const THE_SOURCES: &[(&str, &str)] = &[
     ),
     ("src/cli.rs", include_str!("../src/cli.rs")),
     ("src/constants.rs", include_str!("../src/constants.rs")),
+    ("src/du_total.rs", include_str!("../src/du_total.rs")),
+    (
+        "src/du_total/answer_output.rs",
+        include_str!("../src/du_total/answer_output.rs"),
+    ),
+    (
+        "src/du_total/block_size.rs",
+        include_str!("../src/du_total/block_size.rs"),
+    ),
+    (
+        "src/du_total/du_arguments.rs",
+        include_str!("../src/du_total/du_arguments.rs"),
+    ),
+    (
+        "src/du_total/du_arguments_tests.rs",
+        include_str!("../src/du_total/du_arguments_tests.rs"),
+    ),
+    (
+        "src/du_total/filesystem_usage.rs",
+        include_str!("../src/du_total/filesystem_usage.rs"),
+    ),
+    (
+        "src/du_total/filesystem_walk.rs",
+        include_str!("../src/du_total/filesystem_walk.rs"),
+    ),
+    (
+        "src/du_total/filesystem_walk/directory_walk.rs",
+        include_str!("../src/du_total/filesystem_walk/directory_walk.rs"),
+    ),
+    (
+        "src/du_total/filesystem_walk_tests.rs",
+        include_str!("../src/du_total/filesystem_walk_tests.rs"),
+    ),
+    (
+        "src/du_total/mount_list.rs",
+        include_str!("../src/du_total/mount_list.rs"),
+    ),
+    (
+        "src/du_total/mount_points.rs",
+        include_str!("../src/du_total/mount_points.rs"),
+    ),
+    (
+        "src/du_total/mount_points_tests.rs",
+        include_str!("../src/du_total/mount_points_tests.rs"),
+    ),
+    (
+        "src/du_total/size_text.rs",
+        include_str!("../src/du_total/size_text.rs"),
+    ),
+    (
+        "src/du_total/size_text_tests.rs",
+        include_str!("../src/du_total/size_text_tests.rs"),
+    ),
     (
         "src/exec_directly.rs",
         include_str!("../src/exec_directly.rs"),
+    ),
+    (
+        "src/follow_links.rs",
+        include_str!("../src/follow_links.rs"),
+    ),
+    (
+        "src/follow_links/du_writer.rs",
+        include_str!("../src/follow_links/du_writer.rs"),
+    ),
+    (
+        "src/follow_links/fd_writer.rs",
+        include_str!("../src/follow_links/fd_writer.rs"),
+    ),
+    (
+        "src/follow_links/find_writer.rs",
+        include_str!("../src/follow_links/find_writer.rs"),
+    ),
+    (
+        "src/follow_links/grep_like_writer.rs",
+        include_str!("../src/follow_links/grep_like_writer.rs"),
+    ),
+    (
+        "src/follow_links/link_walk.rs",
+        include_str!("../src/follow_links/link_walk.rs"),
+    ),
+    (
+        "src/follow_links/rg_writer.rs",
+        include_str!("../src/follow_links/rg_writer.rs"),
+    ),
+    (
+        "src/follow_links/tree_writer.rs",
+        include_str!("../src/follow_links/tree_writer.rs"),
+    ),
+    (
+        "src/follow_links_tests.rs",
+        include_str!("../src/follow_links_tests.rs"),
     ),
     (
         "src/invoked_name.rs",
@@ -417,10 +506,15 @@ const THE_TESTS: &[(&str, &str)] = &[
         include_str!("../tests/a_candidate_the_caller_may_not_execute.rs"),
     ),
     (
+        "tests/a_search_that_follows_links_ends.rs",
+        include_str!("../tests/a_search_that_follows_links_ends.rs"),
+    ),
+    (
         "tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs",
         include_str!("../tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs"),
     ),
     ("tests/announce.rs", include_str!("../tests/announce.rs")),
+    ("tests/du_total.rs", include_str!("../tests/du_total.rs")),
     (
         "tests/never_start_another_shadow.rs",
         include_str!("../tests/never_start_another_shadow.rs"),
@@ -516,6 +610,10 @@ const THE_PAGES: &[(&str, &str)] = &[
         include_str!(
             "../doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md"
         ),
+    ),
+    (
+        "doc/du-total-from-the-filesystem.md",
+        include_str!("../doc/du-total-from-the-filesystem.md"),
     ),
     (
         "doc/du-tree-tokei-and-cloc-remedies-run-under-the-cap-of-2026-12-01.md",

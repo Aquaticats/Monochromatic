@@ -229,6 +229,33 @@ pub fn merge_result_queries(global_prefix: &[OsString]) -> [Vec<OsString>; 2] {
 }
 
 /// What:
+///  The argument list of the query that names the paths the merge's own result changes from `HEAD`.
+///  `&[OsString]` borrows the caller's global options.
+/// Why:
+///  `git merge --abort` restores the checkout to `HEAD` and keeps unstaged edits on paths the merge
+///  did not change, because its reset only rewrites paths whose tree differs between the two commits;
+///  a path whose file differs from `AUTO_MERGE` and whose trees agree is therefore no work the abort discards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = ['--no-optional-locks', 'diff', '--name-only', '-z', 'HEAD', 'AUTO_MERGE'];
+/// ```
+pub(crate) fn merge_changed_paths_query(global_prefix: &[OsString]) -> Vec<OsString> {
+    let mut arguments: Vec<OsString> = global_prefix.to_vec();
+    for token in [
+        "--no-optional-locks",
+        "diff",
+        "--name-only",
+        "-z",
+        "HEAD",
+        "AUTO_MERGE",
+    ] {
+        arguments.push(OsString::from(token));
+    }
+    return arguments;
+}
+
+/// What:
 ///  The two listings that name every uncommitted change of the tracked files,
 ///  for a state where Git recorded no result to compare with:
 ///  the worktree against the index,

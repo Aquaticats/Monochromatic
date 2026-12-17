@@ -38,13 +38,12 @@ import { dshAdvisorLogger, } from './logging.ts';
 export function dshRankDefaultCandidates(
   {
     candidates,
-    maxOutputTokens,
+    maxOutputTokens: _maxOutputTokens,
   }: {
     readonly candidates: readonly AdvisorRankingCandidate[];
     readonly maxOutputTokens: number;
   },
 ): AdvisorDefaultRanking {
-  void maxOutputTokens;
   /**
    Logger tagged with the ranking policy name.
    */
