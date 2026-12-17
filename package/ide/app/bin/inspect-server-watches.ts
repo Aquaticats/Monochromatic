@@ -19,6 +19,8 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { readyFromEvents, stepEvent, stepOutcome, type PlanStep, type ServerEvent } from './server-watch-steps.ts';
+import { inotifyWatchCount, inotifyWatchInodes } from './inotify-fdinfo.ts';
+import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
@@ -122,7 +124,7 @@ const descendants = (root: number | undefined): WatchRow[] => {
   // A process that did not start has no descendants.
   if (root === undefined) return [];
   const parents = new Map<number, number>();
-  for (const pid of readdirSync('/proc').filter(name => /^\d+$/.test(name))) {
+  for (const pid of readdirSync('/proc').filter(name => isProcessNumberName(name))) {
     try {
       const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
       parents.set(Number(pid), Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]));
@@ -154,7 +156,7 @@ const descendants = (root: number | undefined): WatchRow[] => {
       try { target = readlinkSync('/proc/' + pid + '/fd/' + fd); } catch { continue; }
       if (target !== 'anon_inode:inotify') continue;
       instances++;
-      try { watches += (readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8').match(/^inotify wd:/gm) ?? []).length; } catch { /* closed */ }
+      try { watches += inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }); } catch { /* closed */ }
     }
     rows.push({ pid, comm, instances, watches });
   }
@@ -222,7 +224,7 @@ const watchedInodes = (pid: number): number[] => {
     if (target !== 'anon_inode:inotify') continue;
     let info = '';
     try { info = readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8'); } catch { continue; }
-    for (const match of info.matchAll(/^inotify wd:\S+ ino:([0-9a-f]+)/gm)) found.push(parseInt(match[1] ?? '', 16));
+    found.push(...inotifyWatchInodes({ fdinfo: info }));
   }
   return found;
 };
