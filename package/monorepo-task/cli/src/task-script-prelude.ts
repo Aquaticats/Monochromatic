@@ -6,9 +6,11 @@ export const BODY_PRELUDE = `
 const { execFileSync, spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { existsSync, mkdirSync, chmodSync, readdirSync, statSync, mkdtempSync, readFileSync, globSync } = await import('node:fs')
-const { availableParallelism, homedir } = await import('node:os')
+const { homedir } = await import('node:os')
 const { dirname, join, relative, resolve } = await import('node:path')
 const REPO_ROOT = process.env.TASK_REPO_ROOT
+// The processors this process may use come from the one reader beside the runner (repository rule ST3 for workspace source).
+const { availableProcessors } = await import(process.getBuiltinModule('node:url').pathToFileURL(join(REPO_ROOT, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')).href)
 // The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR). They are read on
 // first use, by a synchronous require of the source (node strips its types), so a body that starts no container never needs the file.
 const containerLimitArguments = (bound) => process.getBuiltinModule('node:module').createRequire(join(REPO_ROOT, 'package.json'))(join(REPO_ROOT, 'package', 'container-limit', 'core', 'src', 'index.ts')).containerLimitArguments(bound)
@@ -116,7 +118,7 @@ const runTestFiles = async (files, nodeArgs) => {
     execFileSync('mkdir', ['-p', '-m', '700', runLogDirectory], { stdio: 'inherit' })
     env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory
   }
-  const limit = Math.max(1, Math.min(availableParallelism(), files.length))
+  const limit = Math.max(1, Math.min(await availableProcessors(), files.length))
   const failures = []
   let next = 0
   const worker = async () => {

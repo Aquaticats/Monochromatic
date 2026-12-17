@@ -97,6 +97,7 @@ experimental = true
 task.disable_spec_from_run_scripts = true
 [vars]
 ${variableSection('mise_tasks_json_max_buffer',)}
+${variableSection('processor_allowance',)}
 ${oneLineVariable('forwarded_arguments_marker',)}
 ${variableSection('refuse_forwarded_words_without_usage',)}
 ${variableSection('parse_usage_args',)}

@@ -35,6 +35,19 @@ await describe({
             },),).toBe(4,);
           },
         },),
+        it({
+          name: 'leaves a sum equal to the maximum unchanged',
+          fn: async () => {
+            const a = 1;
+            const b = 2;
+            const max = a + b;
+            expect(clampedSum({
+              a,
+              b,
+              max,
+            },),).toBe(max,);
+          },
+        },),
       ],
     },),
     describe({
