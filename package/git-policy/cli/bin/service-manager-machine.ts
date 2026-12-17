@@ -13,6 +13,7 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as pause, } from 'node:timers/promises';
 
+import { containerLimitArguments, } from './container-limits.ts';
 import { nativeScratchBase, } from './native-container-scratch.ts';
 import {
   NativeVerificationError,
@@ -470,10 +471,7 @@ export async function startMachine({
       '--name',
       container,
       `--user=${containerUser}`,
-      '--cpus=2',
-      `--memory=${memoryLimit}`,
-      '--pids-limit=1024',
-      '--blkio-weight=10',
+      ...containerLimitArguments({ memory: memoryLimit, cpus: 2, pidsLimit: 1024, }),
       '--network=none',
       '--systemd=always',
       '--security-opt=label=disable',

@@ -15,6 +15,8 @@ import {
   LOWEST_DISK_WEIGHT,
 } from '@monochromatic-dev/container-limit-core/ts';
 
+export { containerLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
+
 import { CargoMutantsToolingError, } from './error.ts';
 
 /**
