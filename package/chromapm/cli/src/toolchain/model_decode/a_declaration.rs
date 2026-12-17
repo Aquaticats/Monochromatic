@@ -119,6 +119,11 @@ pub(super) fn decode_declaration_fields(
                 };
                 families.push(family);
             }
+            if families.is_empty() {
+                return Err(format!(
+                    "{path}.os names no operating system; name at least one of linux, macos or windows, or remove `os` to apply to every platform"
+                ));
+            }
             Some(families)
         }
         None => None,

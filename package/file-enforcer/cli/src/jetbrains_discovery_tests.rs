@@ -62,6 +62,31 @@ fn version_parts_accepts_only_numeric_suffixes() {
     }
 }
 
+/// A longer prefix that starts with a shorter one is consulted rather than hidden by the shorter one.
+#[test]
+fn a_longer_prefix_wins_over_a_shorter_one_it_starts_with() {
+    let wanted = prefixes(&["PyCharm", "PyCharmCE"]);
+    assert_eq!(
+        version_parts("PyCharmCE2026.2", &wanted),
+        Some(vec![2026, 2])
+    );
+    assert_eq!(
+        version_parts("PyCharm2026.1", &wanted),
+        Some(vec![2026, 1])
+    );
+    let dir = scratch_dir();
+    for name in ["PyCharm2026.1", "PyCharmCE2026.2"] {
+        std::fs::create_dir_all(dir.path().join(".config/JetBrains").join(name))
+            .expect("product directory");
+    }
+    let mut view = View::new(dir.path());
+    let found = latest_options_directory(&mut view, CONFIG_DIRECTORY, &wanted).expect("lists");
+    assert_eq!(
+        found.as_deref(),
+        Some(".config/JetBrains/PyCharmCE2026.2/options")
+    );
+}
+
 /// Comparison pads the shorter tuple with zeros.
 #[test]
 fn versions_compare_with_zero_padding() {

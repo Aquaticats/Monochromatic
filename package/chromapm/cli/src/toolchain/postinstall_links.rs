@@ -106,7 +106,8 @@ const LINKS_KEY: &str = "links";
 pub struct LinkNotices {
     /// One sentence per link removed.
     pub retired: Vec<String>,
-    /// One sentence per recorded path that holds something this tool did not make.
+    /// One sentence per recorded path that holds something this tool did not make,
+    /// and per postinstall link whose source program was not found.
     pub warnings: Vec<String>,
 }
 
@@ -429,9 +430,11 @@ pub fn sync_postinstall_links(
     tools: &[&LockedTool],
 ) -> Result<LinkNotices, ToolchainError> {
     let outcome = make_postinstall_links(ctx, tools);
-    let notices: Result<LinkNotices, ToolchainError> = reconcile(ctx, &outcome.made);
+    let reconciled: Result<LinkNotices, ToolchainError> = reconcile(ctx, &outcome.made);
     if let Some(error) = outcome.error {
         return Err(error);
     }
-    return notices;
+    let mut notices: LinkNotices = reconciled?;
+    notices.warnings.extend(outcome.warnings);
+    return Ok(notices);
 }
