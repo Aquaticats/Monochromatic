@@ -1461,6 +1461,58 @@ await describe({
           },
         },),
         it({
+          name: 'starts the bash-poke terminal suite when a push changes the package it reads',
+          fn: async () => {
+            const check = checkOfCatalogue('bash-poke-tui',);
+            expect(check.task,).toBe('//package/pi-plugin/bash-poke:test:tui',);
+            expect(check.job,).toBe('heavy-linux',);
+            expect(check.wholeTree,).toBe(false,);
+            expect(check.alwaysRun,).toBe(false,);
+            for (const path of [
+              'package/pi-plugin/bash-poke/src/tui.expensive.unit.test.ts',
+              'package/pi-plugin/bash-poke/task.ts',
+              'package/pi-plugin/bash-poke/README.md',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph: GRAPH,
+              },).changeCount,).toBeGreaterThan(0,);
+            }
+            expect(coverageOf({
+              check,
+              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
+              graph: GRAPH,
+            },).changeCount,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'starts the real-tsc integration suite when a push changes what it reads',
+          fn: async () => {
+            const check = checkOfCatalogue('tsc-filter',);
+            expect(check.task,).toBe('//package/monorepo-task/core-exec:test:tsc-filter',);
+            expect(check.job,).toBe('heavy-linux',);
+            expect(check.wholeTree,).toBe(false,);
+            expect(check.alwaysRun,).toBe(false,);
+            for (const path of [
+              'package/monorepo-task/core-exec/src/tsc-filter.expensive.unit.test.ts',
+              'package/monorepo-task/core-exec/mise.toml',
+              'tsconfig.json',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph: GRAPH,
+              },).changeCount,).toBeGreaterThan(0,);
+            }
+            expect(coverageOf({
+              check,
+              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
+              graph: GRAPH,
+            },).changeCount,).toBe(0,);
+          },
+        },),
+        it({
           name: 'keeps every check of another operating system out of the push jobs the plan selects',
           fn: async () => {
             for (const check of CHECK_CATALOGUE) {
