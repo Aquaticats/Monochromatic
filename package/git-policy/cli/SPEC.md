@@ -4242,6 +4242,8 @@ namespace,
 mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`,
 and the one line says how many holders remain and names `git monochromatic-git-policy-cli doctor`,
 which lists each holder's details.
+A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
+a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
 An automatic removal,
 from a landed sweep or the commit service,
 skips a worktree while a recorded holder with the recorded start time still runs,
@@ -9741,7 +9743,7 @@ except `.parent`,
 which is the parent folder's record.
 
 Each record file has a versioned header and exactly one record line.
-For a whole private ZFS checkout the writer uses version 3.
+For a whole ZFS checkout the writer uses version 3.
 The permanent dataset GUID is the last colon-separated field,
 in nonzero unsigned decimal without a sign or leading zeros.
 The version 3 reader requires that proof on both the parent and each slot it compares across a change of device.

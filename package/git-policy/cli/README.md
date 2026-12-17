@@ -2140,6 +2140,8 @@ and the next command queues the removal again once every recorded holder has end
 That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
 which lists each holder's namespace,
 mount point and process details.
+A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
+a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
 A `git worktree remove` a person types still attempts the removal and prints its whole report.
 
 **Seeing what the snapshots hold.**
