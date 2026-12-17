@@ -249,7 +249,7 @@ prefix:
   boot from template plus checkout and checks 6.9 s,
   build 0.66 s,
   tests 14.3 s,
-  template removal and save 12.4 s,
+  template removal and save 11.8 s,
   destroy 12.1 s,
   and no toolchain download or `pnpm install`.
 - First Rust package run (`package/jsonc-edit/core-rust`,
@@ -265,10 +265,10 @@ prefix:
   of which 51.5 s was the preflight before mvm logged the template lookup
   (a bare `beam vm template list` took 3.84 s afterwards),
   then machine create 4.4 s,
-  boot from template and checkout 9.7 s,
+  boot from template and checkout 4.9 s,
   build 1.47 s,
   tests 0.26 s,
-  template removal and save 12.4 s,
+  template removal and save 13.4 s,
   destroy 10.2 s.
 - Local comparison on this workstation:
   the TypeScript build and unit tests took 6.3 s;
