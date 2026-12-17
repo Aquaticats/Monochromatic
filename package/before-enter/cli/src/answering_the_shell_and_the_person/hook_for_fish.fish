@@ -88,6 +88,10 @@ function __before_enter_check
     # fish made a list of the lines,
     # and here they become one text again.
     set -l new (string join \n -- $out[(math $first[3] + 2)..-1] | string collect)
+    # Where the typed text stands on the screen,
+    # which is needed below and changes with the next line.
+    set -l row (commandline --line)
+    set -l rows (commandline | count)
     test "$new" = "$line"; or commandline --replace -- $new
     # Leaving without accepting keeps the line at the prompt,
     # and `repaint` draws both again below the messages.
@@ -95,8 +99,13 @@ function __before_enter_check
     # so that one stays as well.
     if test $first[2] = hold; or not commandline --is-valid
       set -g __before_enter_held $new
-      printf '\n' >&2
+      # `repaint` starts at the first line of the prompt,
+      # which fish expects as far above the cursor as it was before.
+      # So the messages go below the last typed line,
+      # and behind them comes a line end for everything that is drawn above the cursor.
+      string repeat --no-newline --count (math $rows - $row + 1) \n >&2
       __before_enter_tell
+      string repeat --no-newline --count (math "max(0, $(count (fish_prompt)) + $row - 2)") \n >&2
       commandline -f repaint
       return
     end
