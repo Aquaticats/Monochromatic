@@ -197,6 +197,21 @@ await describe({
         }
       },
     },),
+    it({
+      name: 'refuses positional arguments beyond the two it takes',
+      fn: async () => {
+        for (const argv of [
+          ['up', 'wg0', 'typo',],
+          ['up', 'down', 'wg0',],
+          ['down', 'wg0', '--force',],
+        ]) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- Each case reads its own error.
+          const thrown = await thrownBy({ run: () => parseCliArgs({ argv, },), },);
+          expect(thrown,).toBeInstanceOf(Error,);
+          expect((thrown as Error).name,).toBe('CliUsageError',);
+        }
+      },
+    },),
   ],
 },);
 

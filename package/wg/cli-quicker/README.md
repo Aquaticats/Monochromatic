@@ -10,6 +10,9 @@ wg-quicker down wg0
 
 A bare interface name resolves to `/etc/wireguard/<name>.conf`.
 An explicit `.conf` path is also accepted.
+Exactly those two positional arguments are accepted;
+an extra argument is a usage error,
+so a mistyped command does not silently run another one.
 The interface name (the bare name,
 or the file name without `.conf`) becomes part of commands,
 file names and nft table names,

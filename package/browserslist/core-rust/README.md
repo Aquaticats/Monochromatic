@@ -153,6 +153,12 @@ reads `FIREFOX_ESR` from `https://product-details.mozilla.org/1.0/firefox_versio
 downloads and verifies the tarballs,
 proves they decode,
 and rewrites the lock.
+A registry version whose characters fall outside letters,
+digits,
+dot,
+dash and underscore is refused with the URL named,
+the same rule the lock reader enforces,
+so an update never writes a lock that `DataLock::from_json` rejects.
 The task then runs `conformance:regenerate`,
 so review the lock,
 fixture and expectation diff afterwards.

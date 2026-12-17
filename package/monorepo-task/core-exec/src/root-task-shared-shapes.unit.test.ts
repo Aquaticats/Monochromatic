@@ -233,7 +233,7 @@ function variableBody(name: string,): string {
 const argumentWordSources: readonly string[] = variableBody('parse_usage_args',).split('\n',)
   .flatMap(function nameOf(line,) {
     const [keyword, name, assignment, parameters, arrow,] = line.split(' ',);
-    if (keyword !== 'const' || assignment !== '=' || parameters !== '()' || arrow !== '=>') return [];
+    if ((keyword !== 'const') || (assignment !== '=') || (parameters !== '()') || (arrow !== '=>')) return [];
     return name === undefined ? [] : [name,];
   },);
 
@@ -551,7 +551,7 @@ const noSection = -1;
  */
 function sectionHeader(line: string,): { readonly name: string; readonly nested: boolean } {
   const opensNothing = { name: '', nested: false, };
-  if (!line.startsWith('[') || !line.endsWith(']',)) return opensNothing;
+  if ((!line.startsWith('[')) || (!line.endsWith(']',))) return opensNothing;
   const inner = line.slice(1, -1,);
   const prefix = inner.startsWith('tasks.',) ? 'tasks.' : inner.startsWith('task_templates.',) ? 'task_templates.' : '';
   if (prefix === '') return opensNothing;
@@ -601,7 +601,9 @@ function taskSections(file: PackageTaskFile,): TaskSection[] {
       const trimmed = line.trim();
       if (trimmed.startsWith('"',)) {
         const lastQuote = trimmed.endsWith('",') ? trimmed.length - 2 : trimmed.length - 1;
-        sections[current]?.bodies.push(unescapeNewlines(trimmed.slice(1, lastQuote,),),);
+        sections[current]?.bodies.push(
+          unescapeNewlines(trimmed.slice(1, lastQuote,),),
+        );
       }
       if (line.trimEnd().endsWith(']',)) inRunArray = false;
       continue;
@@ -609,7 +611,7 @@ function taskSections(file: PackageTaskFile,): TaskSection[] {
     if (line.startsWith('[',)) {
       current = noSection;
       const header = sectionHeader(line,);
-      if (header.name !== '' && !header.nested) {
+      if ((header.name !== '') && (!header.nested)) {
         sections.push({ name: header.name, declaresUsage: false, shellsNodeEval: false, bodies: [], },);
         current = sections.length - 1;
       }
@@ -637,13 +639,15 @@ function taskSections(file: PackageTaskFile,): TaskSection[] {
       if (section !== undefined) section.declaresUsage = true;
       continue;
     }
-    if (line === 'run = """' || line === "run = '''") {
+    if ((line === 'run = """') || (line === "run = '''")) {
       runDelimiter = line.endsWith('"""',) ? '"""' : "'''";
       runLines = [];
       continue;
     }
     if (line.startsWith('run = "',)) {
-      sections[current]?.bodies.push(unescapeNewlines(line.slice('run = "'.length, -1,),),);
+      sections[current]?.bodies.push(
+        unescapeNewlines(line.slice('run = "'.length, -1,),),
+      );
       continue;
     }
     if (line.startsWith('run = [',)) inRunArray = true;
@@ -671,7 +675,7 @@ type LocatedSection = {
 const nodeEvalSections: readonly LocatedSection[] = everyTaskFile.flatMap(
   function sectionsOf(file,) {
     return taskSections(file,)
-      .filter((section) => section.shellsNodeEval && section.bodies.length > 0,)
+      .filter((section) => section.shellsNodeEval && (section.bodies.length > 0),)
       .map((section) => ({ file: file.path, section, }),);
   },
 );
@@ -1316,9 +1320,9 @@ await describe({
         expect(guarded.length,).toBeGreaterThan(0,);
         const unguarded = named.filter(function neitherGuardsNorRecovers({ section },) {
           return section.bodies.every(
-            (body) => !body.includes(helpGuardSnippet,)
-              && !body.includes('forwardedArgumentWords',)
-              && !body.includes('usageArgWords',),
+            (body) => (!body.includes(helpGuardSnippet,))
+              && (!body.includes('forwardedArgumentWords',))
+              && (!body.includes('usageArgWords',)),
           );
         },);
         expect(unguarded.map(({ file, section }) => `${file} ${section.name}`,),).toEqual([],);

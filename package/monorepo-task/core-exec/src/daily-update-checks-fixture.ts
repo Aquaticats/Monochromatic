@@ -10,14 +10,25 @@
 import {
   type CheckEffects,
   type CheckOutcome,
+  type CommandOutcome,
   type DailyUpdateEffects,
+  type FileText,
   type GhRequest,
   type GhResult,
+  type ListedTask,
   type PackageCheck,
   type RenderedIssue,
   type UpdateCommand,
   FILE_NOT_THERE,
 } from '../dist/final/node/testing.mjs';
+import type { PackageSources, } from '../dist/final/node/testing-build.mjs';
+import type {
+  Fixture as FixtureShape,
+  FixtureCommit as FixtureCommitShape,
+  FixtureNotification as FixtureNotificationShape,
+  FixtureOptions as FixtureOptionsShape,
+  FixtureWorld as FixtureWorldShape,
+} from './daily-update-checks-fixture-types.ts';
 
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 import type {
@@ -48,144 +59,35 @@ export type { ScriptedCheckRun, } from './daily-update-checks-fixture-script.ts'
 export type { ScriptedPass, } from './daily-update-checks-fixture-script.ts';
 
 /**
+ A commit made by the fixture, with the paths it holds; defined in `daily-update-checks-fixture-types.ts`.
+ */
+export type FixtureCommit = FixtureCommitShape;
+
+/**
+ A notification the fixture received; defined in `daily-update-checks-fixture-types.ts`.
+ */
+export type FixtureNotification = FixtureNotificationShape;
+
+/**
+ What the fixture recorded; defined in `daily-update-checks-fixture-types.ts`.
+ */
+export type FixtureWorld = FixtureWorldShape;
+
+/**
+ Options of the fixture; defined in `daily-update-checks-fixture-types.ts`.
+ */
+export type FixtureOptions = FixtureOptionsShape;
+
+/**
+ What the fixture hands to a test; defined in `daily-update-checks-fixture-types.ts`.
+ */
+export type Fixture = FixtureShape;
+
+
+/**
  A pass that succeeds.
  */
 export const PASSES: ScriptedPass = { exitCode: 0, };
-
-/**
- A commit made by the fixture, with the paths it holds.
- */
-export type FixtureCommit = {
-  /**
-   Commit id.
-   */
-  readonly id: string;
-  /**
-   Commit message.
-   */
-  readonly message: string;
-  /**
-   Repository-relative paths committed.
-   */
-  readonly paths: readonly string[];
-};
-
-/**
- A notification the fixture received.
- */
-export type FixtureNotification = {
-  /**
-   Title.
-   */
-  readonly title: string;
-  /**
-   Body.
-   */
-  readonly body: string;
-};
-
-/**
- What the fixture recorded.
- */
-export type FixtureWorld = {
-  /**
-   Labels of the update commands that ran, in order.
-   */
-  readonly ran: string[];
-  /**
-   File texts by absolute path.
-   */
-  readonly files: Map<string, string>;
-  /**
-   Commits made.
-   */
-  readonly commits: FixtureCommit[];
-  /**
-   Notifications sent.
-   */
-  readonly notifications: FixtureNotification[];
-  /**
-   Package checks that ran, in order, each with the pass it ran in.
-   */
-  readonly checksRun: FixtureCheckRun[];
-  /**
-   Requests the stand-in `gh` received.
-   */
-  readonly ghCalls: GhRequest[];
-  /**
-   Pending issues the run persisted.
-   */
-  pending: readonly RenderedIssue[];
-  /**
-   Most package checks that were running at one moment.
-   */
-  maximumInFlight: number;
-  /**
-   Texts of tracked files at past commits: commit id, then repository-relative path.
-   */
-  readonly history: Map<string, ReadonlyMap<string, string>>;
-};
-
-/**
- Options of the fixture.
- */
-export type FixtureOptions = {
-  /**
-   Tracked file texts by repository-relative path.
-   */
-  readonly tracked: Readonly<Record<string, string>>;
-  /**
-   Checks the repository offers, as task names `//package/x/y:task`, with how each behaves.
-   */
-  readonly checks: Readonly<Record<string, ScriptedCheck>>;
-  /**
-   What each listed task runs, by task name; a task left out names no command, so its check takes its kind from the
-   task's name, as every check did before the kind came from the command.
-   */
-  readonly commands?: Readonly<Record<string, string>>;
-  /**
-   File edits per update command label.
-   */
-  readonly edits?: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  /**
-   Answers of the stand-in `gh`; the default answers an empty issue list and a created issue.
-   */
-  readonly gh?: (request: GhRequest,) => GhResult;
-  /**
-   Issues left pending by an earlier run.
-   */
-  readonly pending?: readonly RenderedIssue[];
-  /**
-   Whether listing the checks throws.
-   */
-  readonly listingFails?: boolean;
-  /**
-   Repository-relative paths that already have uncommitted changes when the run starts.
-   */
-  readonly dirty?: readonly string[];
-  /**
-   How a check is run, standing in for the package's own task; the fixture's scripted answer when absent.
-   */
-  readonly runCheck?: (check: PackageCheck,) => Promise<CheckOutcome>;
-};
-
-/**
- What the fixture hands to a test.
- */
-export type Fixture = {
-  /**
-   Effects of the update.
-   */
-  readonly effects: DailyUpdateEffects;
-  /**
-   Effects of the package checks.
-   */
-  readonly checkEffects: CheckEffects;
-  /**
-   What the effects recorded.
-   */
-  readonly world: FixtureWorld;
-};
 
 /**
  Takes the text of every tracked file now.
@@ -322,7 +224,7 @@ export function updateEffects({
   const edited = new Set<string>(options.dirty,);
   return {
     repository: FIXTURE_REPOSITORY,
-    runCommand: function runScripted(command: UpdateCommand,) {
+    runCommand: function runScripted(command: UpdateCommand,): Promise<CommandOutcome> {
       state.updated = true;
       world.ran
         .push(command.label,);
@@ -342,13 +244,13 @@ export function updateEffects({
         outputScanStandardOutput: '',
       },);
     },
-    dirtyPaths: function dirtyPaths() {
+    dirtyPaths: function dirtyPaths(): Promise<readonly string[]> {
       return Promise.resolve([...edited,],);
     },
-    trackedPaths: function listTracked() {
+    trackedPaths: function listTracked(): Promise<readonly string[]> {
       return Promise.resolve(trackedPaths,);
     },
-    readText: function readText(absolutePath,) {
+    readText: function readText(absolutePath,): Promise<FileText> {
       return Promise.resolve(world.files
         .get(absolutePath,)
         ?? FILE_NOT_THERE,);
@@ -356,7 +258,7 @@ export function updateEffects({
     writeText: function writeText({
       absolutePath,
       text,
-    },) {
+    },): Promise<void> {
       world.files
         .set(
         absolutePath,
@@ -364,7 +266,7 @@ export function updateEffects({
         );
       return Promise.resolve();
     },
-    removeFile: function removeFile(absolutePath,) {
+    removeFile: function removeFile(absolutePath,): Promise<void> {
       world.files
         .delete(absolutePath,);
       return Promise.resolve();
@@ -372,7 +274,7 @@ export function updateEffects({
     commit: function commit({
       message,
       paths,
-    },) {
+    },): Promise<void> {
       state.head = `c${world.commits
         .length
         + 1}`;
@@ -395,10 +297,10 @@ export function updateEffects({
       }
       return Promise.resolve();
     },
-    headCommit: function headCommit() {
+    headCommit: function headCommit(): Promise<string> {
       return Promise.resolve(state.head,);
     },
-    notify: function notify(request,) {
+    notify: function notify(request,): Promise<void> {
       world.notifications
         .push(request,);
       return Promise.resolve();
@@ -446,7 +348,7 @@ export function packageCheckEffects({
   },);
 
   return {
-    listTasks: function listTasksEffect() {
+    listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
       return options.listingFails === true
         ? Promise.reject(new Error('mise tasks ls failed',),)
         : Promise.resolve([...new Set([
@@ -461,7 +363,7 @@ export function packageCheckEffects({
           },),);
     },
     runCheck: options.runCheck ?? scripted.runCheck,
-    readPackage: function readPackageEffect(directory,) {
+    readPackage: function readPackageEffect(directory,): Promise<PackageSources> {
       return Promise.resolve(packageSourcesOf({
         files: world.files,
         repository: FIXTURE_REPOSITORY,
@@ -476,7 +378,7 @@ export function packageCheckEffects({
       /**
        Every file of the world, by absolute path.
        */
-      const files = world.files;
+      const {files} = world;
       /**
        The package's declaration, or nothing when the world holds none.
        */
@@ -488,21 +390,21 @@ export function packageCheckEffects({
     fileAt: function fileAt({
       commit,
       path,
-    },) {
+    },): Promise<string> {
       return Promise.resolve(world.history
         .get(commit,)
         ?.get(path,)
         ?? '',);
     },
-    gh: function gh(request,) {
+    gh: function gh(request,): Promise<GhResult> {
       world.ghCalls
         .push(request,);
       return Promise.resolve((options.gh ?? answerLikeAnEmptyTracker)(request,),);
     },
-    readPendingIssues: function readPendingIssues() {
+    readPendingIssues: function readPendingIssues(): Promise<readonly RenderedIssue[]> {
       return Promise.resolve(world.pending,);
     },
-    writePendingIssues: function writePendingIssues(issues,) {
+    writePendingIssues: function writePendingIssues(issues,): Promise<void> {
       world.pending = issues;
       return Promise.resolve();
     },

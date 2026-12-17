@@ -46,13 +46,21 @@ This matches file servers that serve precompressed variants when the client adve
    `<object data>`,
    `<audio src>`,
    `<video src>`,
+   `<video poster>`,
    `<use href>` / `<use xlink:href>`
 - **`<picture>` / `<video>` / `<audio>`**:
    a `<video>` or `<audio>` element's own `src` wins over its `<source>`
    children;
    otherwise the first `<source>` whose `media` is absent or `all`/`screen`
    and whose `type` is absent or a browser-renderable media type is picked,
-   and the `<picture>` `<img>` child or element `src` is the fallback
+   and the `<picture>` `<img>` child or element `src` is the fallback;
+   a `<video>` also contributes its `poster`,
+   and a `<video>` or `<audio>` contributes every `<track>` whose `default`
+   attribute enables a `subtitles` (the absent kind),
+   `captions` or `descriptions` track
+   (a track without `default`,
+   and a metadata track,
+   is not fetched while the page renders)
 - **`<img srcset>` and `<source srcset>`**:
    first candidate URL
 - **`<base href>`**:

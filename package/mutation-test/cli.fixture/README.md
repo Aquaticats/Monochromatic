@@ -6,7 +6,8 @@ Expected outcomes when the mutation tester runs against this package:
 
 - `src/calc.ts` `clampedSum`:
    fully tested,
-   so its arithmetic and conditional mutants must be killed.
+   so every active arithmetic and conditional mutant must be killed;
+   its `>` to `>=` swap is equivalent at a sum equal to the maximum and is suppressed as `equality:>=`.
 - `src/calc.ts` `describeSign`:
    tested on negative and positive inputs only,
    so its `<` to `<=` swap,

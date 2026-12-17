@@ -87,6 +87,11 @@ Environments that link the package into a `node_modules/.bin` on `PATH`,
 or install it globally,
 may keep the bare `"command": "search-fetch-mcp"` form.
 
+The package declares `typebox` though no source of it names the module:
+the shared build keeps it out of every built file (`NODE_ALWAYS_EXTERNAL` in `package/config/rolldown/src/index.node.ts`),
+so the built server imports it when it starts,
+and without the declaration an installed server does not start.
+
 ### open-codereview.ai
 
 OpenCodeReview registers MCP servers under `mcp_servers.<name>` in `~/.opencodereview/config.json`,

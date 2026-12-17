@@ -8,7 +8,8 @@
 /// `use std::io::Write;` brings the `write_all` method for sending an `about.toml` text to node's standard input.
 /// Why:
 /// the parser runs in node and reads its input from stdin;
-/// the sibling `fmt::Write` would write text, not bytes to a pipe.
+/// the sibling `fmt::Write` would write text,
+/// not bytes to a pipe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -18,7 +19,8 @@ use std::io::Write;
 /// What:
 /// `use std::path::PathBuf;` brings the owned path type for the helper module's location.
 /// Why:
-/// `PathBuf` owns the joined path across the child-process call, where a borrowed `&Path` of a temporary would not live.
+/// `PathBuf` owns the joined path across the child-process call,
+/// where a borrowed `&Path` of a temporary would not live.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +113,8 @@ fn parse_with_node(config: &str) -> Result<String, String> {
 }
 
 /// What:
-/// The notices script reads the intro list through `acceptedLicenses`, not its old two-space regex.
+/// The notices script reads the intro list through `acceptedLicenses`,
+/// not its old two-space regex.
 /// Why:
 /// a correct helper that the script never calls would leave the notice wrong;
 /// this checks the wiring (issue 3648).
@@ -134,7 +137,8 @@ fn the_notice_script_uses_the_accepted_list_parser() {
 }
 
 /// What:
-/// The parser reads only the `accepted` array, even when the `targets` array shares its indentation.
+/// The parser reads only the `accepted` array,
+/// even when the `targets` array shares its indentation.
 /// Why:
 /// the current notice intro listed all eight target triples as accepted licenses,
 /// which every reader of `THIRD-PARTY-LICENSES.txt` and `music-player --licenses` met (issue 3648).
@@ -161,7 +165,8 @@ fn the_accepted_list_holds_no_target_triples() {
 }
 
 /// What:
-/// The parser accepts any indentation of the `accepted` array, with or without a trailing comma.
+/// The parser accepts any indentation of the `accepted` array,
+/// with or without a trailing comma.
 /// Why:
 /// a formatter can change `about.toml` indentation or drop the last comma,
 /// and the notice intro must keep the same list (issue 3648).

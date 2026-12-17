@@ -15,7 +15,10 @@
 
 import { lintChangedFiles, } from './ci-push-checks-lint-files.ts';
 import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
-import { runStep, StepExitError } from './github-actions-step-support.ts';
+import {
+  runStep,
+  StepExitError
+} from './github-actions-step-support.ts';
 
 /**
  Runs the lint check for this step.
@@ -32,7 +35,9 @@ async function runLintCheck(): Promise<void> {
   /**
    The plan's own range value for the lint check, which it always writes.
    */
-  const since = process.env['SINCE'] ?? WHOLE_TREE_START;
+  const since = process.env
+    .SINCE
+    ?? WHOLE_TREE_START;
   /**
    The status the lint ended with.
    */

@@ -1,6 +1,6 @@
 // Search and page building at 1,000, 10,000, 100,000 and 1,000,000 tracks (D112, D47 to D74): the index must answer
-// exactly like the old matcher at every size. Query, heap and view timings are printed for anyone measuring the scale
-// cost, never asserted: a shared host cannot decide a wall-clock or heap bound.
+// exactly like the old matcher at every size. Query and view timings are printed for anyone measuring the scale
+// cost, never asserted: a shared host cannot decide a wall-clock bound.
 
 // What:     `package ...core` places the cases beside the index and the oracle.
 // Why:      The cases call both implementations and the synthetic library through the same package.
@@ -16,9 +16,6 @@ import org.junit.Test
 
 /** Tracks the index is given per append, which is how a scan with large batches feeds it. */
 private const val SCALE_APPEND_BATCH: Int = 10_000
-
-/** Bytes in a mebibyte, for the printed heap measurement. */
-private const val BYTES_PER_MIB: Double = 1_048_576.0
 
 /** Builds an index of [tracks] in batches the way a scan feeds it. */
 private fun indexOf(tracks: List<dev.monochromatic.musicplayer.Track>): SearchIndex {
@@ -67,13 +64,12 @@ class ScaleSearchTest {
         assertParity("100k", listOf("ka", "ashlinds", "q"), library, indexOf(library.tracks))
     }
 
-    /** A thousand artists: the index matches the oracle on a long term, and prints its heap and query cost. */
+    /** A thousand artists: the index matches the oracle on a long term, and prints its query cost. */
     @Test
     fun millionTracksMatchTheOracle() {
         val library = buildSyntheticLibrary(1000)
         assertEquals(1_000_000, library.tracks.size)
         val index = indexOf(library.tracks)
-        println("SCALE 1M heap_mib=${index.heapBytes() / BYTES_PER_MIB}")
         assertParity("1M", listOf("ashlinds"), library, index)
     }
 

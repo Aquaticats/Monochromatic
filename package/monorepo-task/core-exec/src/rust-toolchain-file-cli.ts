@@ -14,7 +14,10 @@
  ```
  */
 
-import { readFile, writeFile, } from 'node:fs/promises';
+import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -36,12 +39,16 @@ type ToolchainFileWrite = {
 /**
  The repository root: mise names the monorepo root of the checkout it runs in.
  */
-const repository = process.env.MISE_MONOREPO_ROOT ?? process.cwd();
+const repository = process.env
+  .MISE_MONOREPO_ROOT
+  ?? process.cwd();
 
 /**
  Writes the wanted text and returns what changed.
 
- @param write - the repository root, and the text the lock asks for
+ @param repository - the repository root
+
+ @param text - the text the lock asks for
 
  @returns `'wrote'` when the file changed, `'unchanged'` when it already held that text
 
@@ -59,24 +66,44 @@ async function writeToolchainFile({
   /**
    Absolute path of the generated file.
    */
-  const path = join(root, RUST_TOOLCHAIN_FILE_PATH,);
-  /**
-   What the file held before this run, or `null` when it was not there.
-   */
-  const before = await readFile(path, 'utf8',).catch(function absent() {
-    return null;
-  },);
-  if (before === text) {
-    return 'unchanged';
+  const path = join(
+    root,
+    RUST_TOOLCHAIN_FILE_PATH,
+  );
+  try {
+    /**
+     What the file held before this run.
+     */
+    const before = await readFile(
+      path,
+      'utf8',
+    );
+    if (before === text) {
+      return 'unchanged';
+    }
   }
-  await writeFile(path, text, 'utf8',);
+  catch (error) {
+    // A file that cannot be read is written, as it was when the read returned no text.
+    void String(error,);
+  }
+  await writeFile(
+    path,
+    text,
+    'utf8',
+  );
   return 'wrote';
 }
 
 /**
  The lock's whole text.
  */
-const lockText = await readFile(join(repository, 'chromapm.lock.json',), 'utf8',);
+const lockText = await readFile(
+  join(
+    repository,
+    'chromapm.lock.json',
+  ),
+  'utf8',
+);
 
 /**
  The dated nightly the lock installs, which the file names.

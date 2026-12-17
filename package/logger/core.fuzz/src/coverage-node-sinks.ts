@@ -200,6 +200,13 @@ async function enterThrowawayPackage({ layout, }: { readonly layout: PackageLayo
    */
   const previousStateHome = environment.XDG_STATE_HOME;
   /**
+   Log-directory override before this package was entered, restored on dispose.
+   It outranks the `process.cwd()` discovery these scenarios rely on, so
+   entering removes it for the scope and records stay in the staged package.
+   */
+  const previousLogDirectory = environment.MONOCHROMATIC_LOG_DIRECTORY;
+  delete environment.MONOCHROMATIC_LOG_DIRECTORY;
+  /**
    Fresh temporary root.
    */
   const dir = await mkdtemp(join(
@@ -229,6 +236,10 @@ async function enterThrowawayPackage({ layout, }: { readonly layout: PackageLayo
     dir,
     async [Symbol.asyncDispose](): Promise<void> {
       process.chdir(original,);
+      if (previousLogDirectory === undefined)
+        delete environment.MONOCHROMATIC_LOG_DIRECTORY;
+      else
+        environment.MONOCHROMATIC_LOG_DIRECTORY = previousLogDirectory;
       if (previousStateHome === undefined)
         delete environment.XDG_STATE_HOME;
       else
@@ -249,12 +260,16 @@ async function enterThrowawayPackage({ layout, }: { readonly layout: PackageLayo
 //region Scenarios
 
 /**
- File sink inside this package (an ancestor `node_modules` exists): the
- corpus lands as JSONL.
+ File sink inside a staged package (an ancestor `node_modules` exists): the
+ corpus lands as JSONL in that package.
  */
 async function exerciseFileSinkAvailable(): Promise<void> {
   /**
-   Sink resolving its log file under this package's `node_modules`.
+   Staged package entered for the scope.
+   */
+  await using _pkg = await enterThrowawayPackage({ layout: 'node-modules', },);
+  /**
+   Sink resolving its log file under the staged package's `node_modules`.
    */
   const sink = createFileSink();
   await walkSink({ sink, },);

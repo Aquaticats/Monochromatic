@@ -1,6 +1,13 @@
 //! Source-view binding gate;
 //!  filesystem and language integration follow separately.
 
+// What: rustc's `deprecated` lint, allowed for this module only.
+// Why: Slint 1.19 reports "no `#[edition]` is set" as a `#[deprecated]` constant inside the
+// `slint!` macro's expansion, so `-D warnings` fails the build. Rust refuses `#[allow]` on a macro
+// call, so the level goes on the module. Adopting edition 1.19 would also adopt its language
+// behaviour changes, which the window's layout and pixel baselines were not measured with.
+#![allow(deprecated)]
+
 /// What:
 ///  Slint's procedural macro imports the actual UI while retaining generated-code provenance.
 /// Why:

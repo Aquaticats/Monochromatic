@@ -2417,20 +2417,25 @@ The pids term the package's own task sets is unchanged,
 and so is every test file's bound:
 the cause was the plan and the bounds were the detectors that found it.
 
+Amended 2026-12-17T02:45:00-05:00:
+the quota reader moved from `mise.toml` to
+`package/monorepo-task/cli/src/processor-allowance.ts`,
+and its upward walk now takes the smallest finite quota at or above the cgroup
+rather than the nearest one.
+The root `task.ts`,
+the shared prelude,
+`task-dispatch.ts`,
+`task-execution.ts` and the root `mise.toml` fanout and test-file vars all call that one reader.
+
 ### What this section does not prove, and what stays open
 
 - The resource a test process loses for tens of seconds is not named.
   A 2 s bound firing on a child that costs 14 ms shows the parent got no turn,
   and `cpu.stat` and `memory.events` rule out a throttle of that length and any memory pressure,
   but the stall itself was not traced.
-- `task.ts` at the repository root holds a second copy of this runner,
-  whose `runTestFiles` still reads `availableParallelism()` alone.
-  No `mise run` reaches it,
-  so this round left it as it was and names it here.
-- The package fanout plans its workers the same way,
-  as `Math.min(availableParallelism(), targets.length)` for `vars.fanout`,
-  and the same mismatch holds there.
-  This round changed the unit runner only.
+- `task.ts` at the repository root and the package fanout this round left on
+  `availableParallelism()` now call the shared reader that the amendment of
+  2026-12-17 names.
 - These are one machine's figures.
   Another package's suite has other file counts and other caps,
   and a run capped at 1000 percent plans 10 workers by the same reading.

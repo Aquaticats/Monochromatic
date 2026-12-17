@@ -364,55 +364,7 @@ fn notify_managed_file_edited(path: &str) {
     let _ = run_notification(NOTIFICATION_COMMAND, &arguments, NOTIFICATION_ATTEMPT_TIMEOUT);
 }
 
-/// Unit tests for the notification arguments and the bounded process attempt.
+/// Keep behavior controls out of release artifacts.
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The arguments name the application and the edited path as separate words,
-    /// and no urgency:
-    /// the desktop keeps a critical notification on the screen until somebody closes it.
-    #[test]
-    fn the_arguments_name_the_path_as_one_word() {
-        let arguments = notification_arguments("CLAUDE.md");
-        assert_eq!(
-            arguments,
-            vec![
-                "--app-name=file-enforcer",
-                "file-enforcer: write protected",
-                "\"CLAUDE.md\" was modified externally and has been reverted.",
-            ]
-        );
-    }
-
-    /// A command that exits zero is reported as taken;
-    /// a program that does not exist is reported as not taken without panicking.
-    #[test]
-    fn a_present_command_succeeds_and_a_missing_one_fails_quietly() {
-        assert!(run_notification(
-            "/bin/true",
-            &[],
-            Duration::from_secs(2),
-        ));
-        assert!(!run_notification(
-            "/nonexistent/file-enforcer-notify-send",
-            &[],
-            Duration::from_secs(2),
-        ));
-    }
-
-    /// A child that outlives its bound is killed and reported as not taken.
-    #[test]
-    fn a_child_that_outlives_its_bound_is_killed() {
-        let started = Instant::now();
-        assert!(!run_notification(
-            "/bin/sleep",
-            &["30".to_string()],
-            Duration::from_millis(100),
-        ));
-        assert!(
-            started.elapsed() < Duration::from_secs(5),
-            "the bound ended the child without waiting for its sleep"
-        );
-    }
-}
+#[path = "watch_notification_tests.rs"]
+mod tests;
