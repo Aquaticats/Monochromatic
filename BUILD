@@ -46,7 +46,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:try"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:try"],
     timeout=900,
     log_output=True,
 )
@@ -61,7 +61,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:slopo:index"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:slopo:index"],
     timeout=900,
     log_output=True,
 )
@@ -76,7 +76,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:slopo:embed"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:slopo:embed"],
     timeout=900,
     log_output=True,
 )
@@ -91,7 +91,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:slopo:analyze"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:slopo:analyze"],
     timeout=900,
     log_output=True,
 )
@@ -106,7 +106,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
     timeout=900,
     log_output=True,
 )
@@ -121,7 +121,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:list"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:list"],
     timeout=900,
     log_output=True,
 )
@@ -136,7 +136,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update"],
     timeout=900,
     log_output=True,
 )
@@ -151,7 +151,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:outdated"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:outdated"],
     timeout=900,
     log_output=True,
 )
@@ -166,7 +166,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:lock:check"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:lock:check"],
     timeout=900,
     log_output=True,
 )
@@ -181,7 +181,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:rust-toolchain-file"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:rust-toolchain-file"],
     timeout=900,
     log_output=True,
 )
@@ -196,7 +196,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:playwright-dockerfile-bun-pin"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:playwright-dockerfile-bun-pin"],
     timeout=900,
     log_output=True,
 )
@@ -211,7 +211,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:playwright-dockerfile-image-pin"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:playwright-dockerfile-image-pin"],
     timeout=900,
     log_output=True,
 )
@@ -226,7 +226,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install:global"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install:global"],
     timeout=900,
     log_output=True,
 )
@@ -241,7 +241,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:list:global"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:list:global"],
     timeout=900,
     log_output=True,
 )
@@ -256,7 +256,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update:global"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update:global"],
     timeout=900,
     log_output=True,
 )
@@ -271,7 +271,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:outdated:global"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:outdated:global"],
     timeout=900,
     log_output=True,
 )
@@ -286,7 +286,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update:daily"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update:daily"],
     timeout=900,
     log_output=True,
 )
@@ -301,7 +301,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update:daily:status"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:update:daily:status"],
     timeout=900,
     log_output=True,
 )
@@ -316,7 +316,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:timer:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:timer:install"],
     timeout=900,
     log_output=True,
 )
@@ -331,7 +331,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:build"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:build"],
     timeout=900,
     log_output=True,
 )
@@ -346,7 +346,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:build"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:build"],
     timeout=900,
     log_output=True,
 )
@@ -361,7 +361,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test"],
     timeout=900,
     log_output=True,
 )
@@ -376,7 +376,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "FANOUT_TASK=test", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:packages"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "FANOUT_TASK=test", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:packages"],
     timeout=900,
     log_output=True,
 )
@@ -391,7 +391,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:unit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:unit"],
     timeout=900,
     log_output=True,
 )
@@ -406,7 +406,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser"],
     timeout=900,
     log_output=True,
 )
@@ -421,7 +421,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:e2e"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:e2e"],
     timeout=900,
     log_output=True,
 )
@@ -436,7 +436,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser:chromium"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser:chromium"],
     timeout=900,
     log_output=True,
 )
@@ -451,7 +451,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser:firefox"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser:firefox"],
     timeout=900,
     log_output=True,
 )
@@ -466,7 +466,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser:webkit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test:browser:webkit"],
     timeout=900,
     log_output=True,
 )
@@ -481,7 +481,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:test:unit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:test:unit"],
     timeout=900,
     log_output=True,
 )
@@ -496,7 +496,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:test"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:test"],
     timeout=900,
     log_output=True,
 )
@@ -511,7 +511,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:buildAndTest"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:buildAndTest"],
     timeout=900,
     log_output=True,
 )
@@ -526,7 +526,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
     timeout=900,
     log_output=True,
 )
@@ -540,7 +540,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
     timeout=900,
     log_output=True,
 )
@@ -554,7 +554,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:buildAndTest"],
     timeout=900,
     log_output=True,
 )
@@ -569,7 +569,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint", "OXLINT_THREADS=1", "TSC_SINGLE_THREADED=1"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint", "OXLINT_THREADS=1", "TSC_SINGLE_THREADED=1"],
     timeout=900,
     log_output=True,
 )
@@ -583,7 +583,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:dprint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:dprint"],
     timeout=900,
     log_output=True,
 )
@@ -597,7 +597,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:monochromatic-lint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:monochromatic-lint"],
     timeout=900,
     log_output=True,
 )
@@ -611,7 +611,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:skills"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:skills"],
     timeout=900,
     log_output=True,
 )
@@ -625,7 +625,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:agents-rules"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:agents-rules"],
     timeout=900,
     log_output=True,
 )
@@ -639,7 +639,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:forced-removal-record-amendments"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:forced-removal-record-amendments"],
     timeout=900,
     log_output=True,
 )
@@ -653,7 +653,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint", "OXLINT_THREADS=1", "TSC_SINGLE_THREADED=1"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint", "OXLINT_THREADS=1", "TSC_SINGLE_THREADED=1"],
     timeout=900,
     log_output=True,
 )
@@ -668,7 +668,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:oxlint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:oxlint"],
     timeout=900,
     log_output=True,
 )
@@ -683,7 +683,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:dprint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:dprint"],
     timeout=900,
     log_output=True,
 )
@@ -698,7 +698,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:fetch:rust-dependencies"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:fetch:rust-dependencies"],
     timeout=900,
     log_output=True,
 )
@@ -713,7 +713,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:monochromatic-lint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:monochromatic-lint"],
     timeout=900,
     log_output=True,
 )
@@ -728,7 +728,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:agents-rules"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:agents-rules"],
     timeout=900,
     log_output=True,
 )
@@ -743,7 +743,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:skills"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:skills"],
     timeout=900,
     log_output=True,
 )
@@ -758,7 +758,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:forced-removal-record-amendments"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:forced-removal-record-amendments"],
     timeout=900,
     log_output=True,
 )
@@ -773,7 +773,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:detekt"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:lint:detekt"],
     timeout=900,
     log_output=True,
 )
@@ -788,7 +788,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format"],
     timeout=900,
     log_output=True,
 )
@@ -802,7 +802,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format"],
     timeout=900,
     log_output=True,
 )
@@ -816,7 +816,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format:monochromatic-lint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format:monochromatic-lint"],
     timeout=900,
     log_output=True,
 )
@@ -830,7 +830,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format"],
     timeout=900,
     log_output=True,
 )
@@ -845,7 +845,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format:oxlint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format:oxlint"],
     timeout=900,
     log_output=True,
 )
@@ -860,7 +860,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format:monochromatic-lint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:format:monochromatic-lint"],
     timeout=900,
     log_output=True,
 )
@@ -875,7 +875,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:validate"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:validate"],
     timeout=900,
     log_output=True,
 )
@@ -889,7 +889,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:validate"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:validate"],
     timeout=900,
     log_output=True,
 )
@@ -903,7 +903,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:test"],
     timeout=900,
     log_output=True,
 )
@@ -917,7 +917,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:validate"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:validate"],
     timeout=900,
     log_output=True,
 )
@@ -932,7 +932,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
     timeout=900,
     log_output=True,
 )
@@ -946,7 +946,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:bootstrap"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:bootstrap"],
     timeout=900,
     log_output=True,
 )
@@ -961,7 +961,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare"],
     timeout=900,
     log_output=True,
 )
@@ -976,7 +976,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install"],
     timeout=900,
     log_output=True,
 )
@@ -990,7 +990,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:store-links"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:store-links"],
     timeout=900,
     log_output=True,
 )
@@ -1004,7 +1004,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:approve-builds"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:approve-builds"],
     timeout=900,
     log_output=True,
 )
@@ -1018,7 +1018,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:files"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:files"],
     timeout=900,
     log_output=True,
 )
@@ -1032,7 +1032,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm"],
     timeout=900,
     log_output=True,
 )
@@ -1047,7 +1047,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:install"],
     timeout=900,
     log_output=True,
 )
@@ -1062,7 +1062,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:store-links"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:store-links"],
     timeout=900,
     log_output=True,
 )
@@ -1077,7 +1077,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:approve-builds"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:approve-builds"],
     timeout=900,
     log_output=True,
 )
@@ -1092,7 +1092,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:files"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:pnpm:others:files"],
     timeout=900,
     log_output=True,
 )
@@ -1107,7 +1107,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:playwright"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:playwright"],
     timeout=900,
     log_output=True,
 )
@@ -1122,7 +1122,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:chromapm:install"],
     timeout=900,
     log_output=True,
 )
@@ -1136,7 +1136,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:android"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare:android"],
     timeout=900,
     log_output=True,
 )
@@ -1151,7 +1151,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepare"],
     timeout=900,
     log_output=True,
 )
@@ -1165,7 +1165,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepareAndBuild"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepareAndBuild"],
     timeout=900,
     log_output=True,
 )
@@ -1179,7 +1179,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepareAndBuild"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepareAndBuild"],
     timeout=900,
     log_output=True,
 )
@@ -1195,7 +1195,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepareAndBuild--allowFailure"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:prepareAndBuild--allowFailure"],
     timeout=900,
     log_output=True,
 )
@@ -1210,7 +1210,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:sync:files"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:sync:files"],
     timeout=900,
     log_output=True,
 )
@@ -1225,7 +1225,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:check:files"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:check:files"],
     timeout=900,
     log_output=True,
 )
@@ -1240,7 +1240,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:sync:files"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:watch:sync:files"],
     timeout=900,
     log_output=True,
 )
@@ -1255,7 +1255,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:edit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:edit"],
     timeout=900,
     log_output=True,
 )
@@ -1269,7 +1269,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:edit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:edit"],
     timeout=900,
     log_output=True,
 )
@@ -1283,7 +1283,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:edit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:edit"],
     timeout=900,
     log_output=True,
 )
@@ -1298,7 +1298,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
     timeout=900,
     log_output=True,
 )
@@ -1312,7 +1312,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
     timeout=900,
     log_output=True,
 )
@@ -1326,7 +1326,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:secrets:migrate"],
     timeout=900,
     log_output=True,
 )
@@ -1341,7 +1341,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:catalog:tighten"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:catalog:tighten"],
     timeout=900,
     log_output=True,
 )
@@ -1356,7 +1356,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:deps:update"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:deps:update"],
     timeout=900,
     log_output=True,
 )
@@ -1371,7 +1371,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:page:weight"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:page:weight"],
     timeout=900,
     log_output=True,
 )
@@ -1386,7 +1386,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:fix:reinstall"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:fix:reinstall"],
     timeout=900,
     log_output=True,
 )
@@ -1402,7 +1402,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:pack"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:pack"],
     timeout=900,
     log_output=True,
 )
@@ -1418,7 +1418,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:publish"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:npm:package:publish"],
     timeout=900,
     log_output=True,
 )
@@ -1433,7 +1433,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:add"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:add"],
     timeout=900,
     log_output=True,
 )
@@ -1448,7 +1448,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:status"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:status"],
     timeout=900,
     log_output=True,
 )
@@ -1463,7 +1463,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
     timeout=900,
     log_output=True,
 )
@@ -1477,7 +1477,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
     timeout=900,
     log_output=True,
 )
@@ -1491,7 +1491,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
     timeout=900,
     log_output=True,
 )
@@ -1505,7 +1505,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:version"],
     timeout=900,
     log_output=True,
 )
@@ -1520,7 +1520,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:build"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=.", "MISE_TASK_NAME=//:changeset:build"],
     timeout=900,
     log_output=True,
 )

@@ -12,7 +12,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:build"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:build"],
     timeout=900,
     log_output=True,
 )
@@ -27,7 +27,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:build:js"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:build:js"],
     timeout=900,
     log_output=True,
 )
@@ -43,7 +43,7 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     output_directories=["dist"],
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:build:js:node"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:build:js:node"],
     timeout=900,
     log_output=True,
 )
@@ -58,7 +58,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:watch:build"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:watch:build"],
     timeout=900,
     log_output=True,
 )
@@ -73,7 +73,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:watch:build:js"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:watch:build:js"],
     timeout=900,
     log_output=True,
 )
@@ -88,7 +88,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:watch:build:js:node"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:watch:build:js:node"],
     timeout=900,
     log_output=True,
 )
@@ -103,7 +103,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:types"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:types"],
     timeout=900,
     log_output=True,
 )
@@ -117,7 +117,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:oxlint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:oxlint"],
     timeout=900,
     log_output=True,
 )
@@ -131,7 +131,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint"],
     timeout=900,
     log_output=True,
 )
@@ -146,7 +146,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:types"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:types"],
     timeout=900,
     log_output=True,
 )
@@ -161,7 +161,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:buildAndLint:types"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:buildAndLint:types"],
     timeout=900,
     log_output=True,
 )
@@ -175,7 +175,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:types"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:types"],
     timeout=900,
     log_output=True,
 )
@@ -189,7 +189,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:buildAndLint:types"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:buildAndLint:types"],
     timeout=900,
     log_output=True,
 )
@@ -204,7 +204,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:oxlint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:lint:oxlint"],
     timeout=900,
     log_output=True,
 )
@@ -219,7 +219,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:format:oxlint"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:format:oxlint"],
     timeout=900,
     log_output=True,
 )
@@ -234,7 +234,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:test:unit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/pi-shared/model-pool:test:unit"],
     timeout=900,
     log_output=True,
 )

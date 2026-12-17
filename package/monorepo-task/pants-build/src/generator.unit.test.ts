@@ -96,6 +96,11 @@ run = ["mise run build:js:node", "node test.ts --filter 'a{b}'"]
 depends = ["build:js:node"]
 run = "node typecheck.ts"
 `,);
+  await writeFixtureFile(root, 'package/demo/crate/Cargo.toml', '[package]\nname = "crate"\n',);
+  await writeFixtureFile(root, 'package/demo/crate/mise.toml', `
+[tasks.build]
+run = "cargo build --locked"
+`,);
   await writeFixtureFile(root, 'package/demo/rust/mise.toml', `
 [vars]
 flag = "release"
@@ -209,6 +214,10 @@ run = "echo a | cat"
             expect(tsText,).toContain('name="format.oxlint"',);
             expect(/name="format\.oxlint"[\s\S]*environment="workspace"[\s\S]*cache_scope="session"/u.test(tsText,),).toBe(true,);
             expect(/name="build"[\s\S]*cache_scope="success"/u.test(rustText,),).toBe(true,);
+            const crateText = generation.files.get('package/demo/crate/BUILD',) ?? '';
+            expect(/name="build"[\s\S]*environment="workspace"[\s\S]*cache_scope="session"/u.test(crateText,),).toBe(true,);
+            expect(crateText,).toContain('HOME',);
+            expect(crateText,).toContain('CARGO_HOME',);
           },
         },),
         it({

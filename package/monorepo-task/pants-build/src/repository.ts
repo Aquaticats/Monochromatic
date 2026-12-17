@@ -294,12 +294,18 @@ export function generateRepository(rootDir: string,): Generation {
       plans,
     );
     /**
-     WorkspaceForNode value computed for this task.
+     Whether every task of this package runs in the workspace because its
+     checkout already holds the installed dependencies and build outputs that
+     Node or Cargo tasks read and write.
      */
     const workspaceForNode = existsSync(join(
       repoRoot,
       packagePath,
       'package.json',
+    ),) || existsSync(join(
+      repoRoot,
+      packagePath,
+      'Cargo.toml',
     ),);
     /**
      Rendered value computed for this task.

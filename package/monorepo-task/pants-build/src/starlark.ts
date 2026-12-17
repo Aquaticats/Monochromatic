@@ -119,11 +119,14 @@ export function adhocBlock(fields: {
 
  @param env - plan environment overrides
 
- @returns entries, starting with bare PATH
+ @returns entries, starting with bare PATH, HOME, CARGO_HOME and RUSTUP_HOME
  */
 export function envList(env: Readonly<Record<string, string>>,): string[] {
   return [
     'PATH',
+    'HOME',
+    'CARGO_HOME',
+    'RUSTUP_HOME',
     ...Object.entries(env,)
       .sort(function compareEntries(
         left: readonly [

@@ -33,9 +33,12 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
 - `depends` entries become Pants dependency addresses; cross-package
   `//package/<path>:<task>` entries resolve to the other package's target.
 - Writers (formatters, committed-file generators, sync and fix tasks, plus every
-  task in a Node package that needs the checkout's `node_modules`) run with
+  task in a package whose checkout already holds installed dependencies or build
+  outputs, recognised by `package.json` or `Cargo.toml`) run with
   `environment="workspace"` and `cache_scope="session"`, never answered from the
   local store. Other targets run in the local sandbox with `cache_scope="success"`.
+- `extra_env_vars` passes `PATH`, `HOME`, `CARGO_HOME` and `RUSTUP_HOME` from the
+  invoking process, alongside the `MISE_*` variables and the task's `env` table.
 - `dir` resolves `{{config_root}}`, sibling directories and repository-root paths to
   a Pants `workdir`; `env` tables become `extra_env_vars`; package-local `[vars]`
   and `{{vars.*}}` expand recursively.
@@ -85,5 +88,8 @@ requirements are met directly in the source.
 
 Checked by the package's unit tests, `lint:types` and `lint:oxlint`, and by running
 the generator on the full corpus and checking its written files in the measured
-container. Status: unapproved and non-final, written by the round of 2026-12-17;
-no other-vendor review has read it, and it cites no owner acceptance.
+container. The fresh-checkout write measured 0.71 to 1.60 seconds and the 258
+BUILD files take 12.7 MB raw and 336 KiB packed in Git; until the owner settles
+committing them, only the root `BUILD` and `package/pi-shared/model-pool/BUILD`
+stay committed. Status: unapproved and non-final, written by the round of
+2026-12-17; no other-vendor review has read it, and it cites no owner acceptance.
