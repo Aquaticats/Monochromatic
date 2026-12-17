@@ -73,7 +73,23 @@ const memoryOption = optional(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] -- <words...>`:
+ Option parser for repeatable `--pull PATH`: guest files to copy to the
+ caller's working folder before the machine is destroyed.
+ */
+const pullOption = multiple(
+  option(
+    '--pull',
+    string({ metavar: 'PATH', },),
+    {
+      description:
+        message`Copy this guest file to the caller's working folder before the machine is destroyed; repeat for more files, and a relative path starts at the checkout root`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `run-commit [--name NAME] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] [--pull PATH]... -- <words...>`:
  run a command line on a Beam machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
@@ -86,7 +102,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'NAME', },),
           {
             description:
-              message`Name a standing Beam machine to reuse, keeping its checkout and ignored build folders; omitted derives a stable name from the worktree's canonical path`,
+              message`Name the persistent Beam template that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
           },
         ),
       ),
@@ -96,12 +112,13 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'LETTERS', },),
           {
             description:
-              message`Two lowercase letters prefixed to the worktree-derived machine name when --name is omitted, such as a round's qd- prefix`,
+              message`Two lowercase letters prefixed to the worktree-derived template name and the ephemeral machine name, such as a round's qd- prefix`,
           },
         ),
       ),
       vcpus: vcpusOption,
       memory: memoryOption,
+      pull: pullOption,
       args: multiple(argument(commandToken,),),
     },),
     function toRunCommitArgs(v,): MvmArgs {
@@ -112,6 +129,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
+        pull: v.pull,
       };
     },
   ),

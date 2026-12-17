@@ -1,0 +1,32 @@
+[tasks.build]
+extends = "build"
+
+[tasks."build:js"]
+extends = "build:js"
+
+[tasks."build:js:node"]
+extends = "build:js:node"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
+[tasks."test:unit"]
+extends = "test:unit"
+depends = ["build"]
+
+[tasks."write:builds"]
+description = "Write or refresh Pants BUILD files for every package and the root"
+run = "node src/generate.ts --all --write"
+
+[tasks."check:builds"]
+description = "Compare the Pants BUILD files with what the generator writes and fail naming each differing file"
+run = "node src/generate.ts --all --check"

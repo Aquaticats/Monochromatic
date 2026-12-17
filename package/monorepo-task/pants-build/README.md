@@ -1,0 +1,177 @@
+# @monochromatic-dev/monorepo-task-pants-build
+
+Writes and checks the repository's Pants `BUILD` files from the `mise.toml` corpus,
+as wave 0 of [`doc/planning/task-slice-pants-migration.md`](../../../doc/planning/task-slice-pants-migration.md).
+The `mise.toml` files stay the source of truth until a later wave retires Mise.
+
+## Commands
+
+The two commands are the package tasks and the same flags on the generator:
+
+```sh
+# writes every package and root BUILD file
+task-run //package/monorepo-task/pants-build:write:builds
+node package/monorepo-task/pants-build/src/generate.ts --all --write
+
+# compares every BUILD file with what stands there and fails naming each missing or differing file
+task-run //package/monorepo-task/pants-build:check:builds
+node package/monorepo-task/pants-build/src/generate.ts --all --check
+```
+
+`write` and `check` are also accepted as the first word.
+`--package <path>` limits writing or checking to one package and the root `BUILD`;
+`--report` prints the covered,
+unsupported and restricted counts with every task name.
+The built command is `dist/final/node/generate.mjs` (`pants-build`).
+
+## What a target carries
+
+- Every `adhoc_tool` has `timeout=900` unless the task's own `timeout` field names
+  a positive number of seconds or duration.
+- Every target has `//:gitignore` in `execution_dependencies`.
+  The root `BUILD`
+  declares `files(name="gitignore", sources=[".gitignore"])`,
+  so a sandbox sees the
+  root ignore file that keeps tools from walking `node_modules/`.
+- `depends` entries become Pants dependency addresses;
+  cross-package `//package/<path>:<task>` entries resolve to the other package's target.
+- Writers (formatters,
+  committed-file generators,
+  sync and fix tasks) run with
+  `environment="workspace"` and `cache_scope="session"`,
+  so they are never answered from the local store.
+  Builds and Cargo packages also run in the workspace,
+  with `cache_scope="success"` and
+  `workspace_invalidation_sources` listing the package entries,
+  workspace dependency entries and root configuration files they can read.
+  Their files stay where the checkout expects them,
+  and an unchanged repeat is a Pants cache hit;
+  an invalidated workspace hit does not restore deleted outputs.
+  Other targets,
+  including read-only tasks of packages with a `package.json`,
+  run in the local sandbox with `cache_scope="success"`.
+  The generator records the workspace reason beside each target as
+  `# Workspace: ...`.
+- A sandboxed task whose package has a `build` target depends on `:build`,
+  so a package is built before its tests and lint,
+  and its `build_outputs` target reads `dist/**`.
+  Sandboxed tasks of packages with `package.json` run through
+  `src/sandbox-setup.ts`,
+  which creates the workspace and pnpm store
+  `node_modules` links from `sandbox-deps.json` shipped in the root `BUILD`.
+  `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
+  because `:build_outputs` must see build outputs;
+  `.*`,
+  `node_modules/`,
+  `target/` and the retired package folders stay ignored.
+- Workspace dependency entries include `package.json` workspace links and
+  Cargo `path` dependencies;
+  a change to a dependency package invalidates both
+  workspace and sandbox tasks that declare it.
+- `extra_env_vars` passes `PATH`,
+  `HOME`,
+  `CARGO_HOME` and `RUSTUP_HOME` from the
+  invoking process,
+  alongside the `MISE_*` variables and the task's `env` table.
+- `dir` resolves `{{config_root}}`,
+  sibling directories and repository-root paths to
+  a Pants `workdir`;
+  `env` tables become `extra_env_vars`;
+  package-local `[vars]` and `{{vars.*}}` expand recursively.
+- `run` arrays become ordered sequence targets,
+  object `{ tasks = [...] }` entries
+  become dependency groups,
+  wildcards expand against the root or package task names,
+  and fanout templates become dependency targets over their direct children.
+- Root tasks are generated in the root `BUILD`.
+  Repository-wide fanout tasks depend
+  on every matching package target;
+  a root task that cannot be expressed is named
+  with its reason.
+- A task that cannot be expressed gets an `adhoc_tool` target that throws an error
+  containing the sentence saying why,
+  an `# Unsupported:` comment in its `BUILD`
+  file,
+  and a line on standard error whenever the generator runs.
+  No task is left
+  out silently.
+- Tasks whose `usage` spec takes arguments after `--` get a target for the
+  no-argument case and a notice saying Pants cannot forward arguments;
+  watch tasks get a notice saying the timeout ends them.
+
+## What is not committed yet
+
+The pilot's `package/pi-shared/model-pool/BUILD` and the root `BUILD` are committed;
+the other generated package `BUILD` files are not.
+The fresh-checkout cost and the
+Git size of committing all of them are measured in the round record before deciding.
+
+## Why not file-enforcer
+
+`file-enforcer` is a generic rule engine (`concat`,
+`split-lines`,
+`mirror`,
+`toml-keys`,
+`json-keys`,
+`publish-exports`,
+`mise-path-list`,
+`rust-catalog`,
+`browserslist`).
+Its rules plan literal text from known inputs;
+none reads mise
+`extends`,
+templates,
+package-local variables and the task graph to run a command.
+Adding that kind would move the whole generator into the Rust rule engine without
+reusing any existing rule,
+so the generator owns its two commands and
+`file-enforcer` stays the owner of the files its existing rules plan.
+
+## Lint suppressions
+
+The source files carry scoped `/* oxlint-disable ... */` directives for generator
+boundaries whose code shape follows one pass over untyped TOML decoded by the
+repository parser:
+`no-sync`,
+`no-regex`,
+`no-nullish-union`,
+`no-unsafe-type-assertion`,
+`no-function-root-let`,
+`prefer-named-capture-group`,
+`prefer-destructuring`,
+`no-magic-numbers`,
+`strict-boolean-expressions`,
+`init-declarations`,
+`catch-binding`,
+`no-unused-expressions`,
+`require-returns-check`,
+`require-param`,
+`check-param-names`,
+`require-example`,
+`max-lines`,
+`prefer-describe-function-ref-name`,
+`no-immediate-mutation` and `unicorn/no-array-sort`.
+Each directive names its scope;
+the linter's forbidden-suppression rules (`require-tsdoc`,
+`prefer-readonly-parameter-types`,
+`require-destructured-params`,
+`no-arrow-function`) are not suppressed:
+their requirements are met directly in the source.
+
+Checked by the package's unit tests,
+`lint:types` and `lint:oxlint`,
+and by running
+the generator on the full corpus and checking its written files in the measured
+container.
+The fresh-checkout write measured 0.71 to 1.60 seconds and the 258
+BUILD files take 12.7 MB raw and 336 KiB packed in Git;
+until the owner settles
+committing them,
+only the root `BUILD` and `package/pi-shared/model-pool/BUILD`
+stay committed.
+Status:
+unapproved and non-final,
+written by the round of
+2026-12-17;
+no other-vendor review has read it,
+and it cites no owner acceptance.

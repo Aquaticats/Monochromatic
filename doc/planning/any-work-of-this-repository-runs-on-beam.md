@@ -5,54 +5,67 @@ unapproved and non-final.
 A Pi run wrote this page on 2026-12-17,
 with no owner acceptance cited.
 What is done:
-`mvm --backend beam run-commit` runs any command line on a Beam machine in a
-checkout of the current pushed commit,
-streams its output and returns its exit
-code,
-and a dozen real repository tasks were run through it or through
-`task-run` and `mise run` on the same machine.
+`mvm --backend beam run-commit` runs any command line on a fresh Beam machine
+in a checkout of the current pushed commit,
+streams its output,
+returns its exit code,
+brings back files named with `--pull`,
+and keeps the prepared toolchain,
+checkout and ignored build folders in a per-worktree Beam template between runs
+while destroying the machine at the end of every run.
+A dozen real repository tasks were run through it or through
+`task-run` and `mise run` on the same machine,
+and first and second runs of one TypeScript and one Rust package were timed
+from the command start to the first test.
 What is checked:
 the real Beam commands in the run's log folder,
 the package's built tests,
 type check and lint,
+a real run that printed standard output and standard error and exited 7,
+which returned 7 and destroyed its machine,
 and the machine listings the run ended with.
 What is open:
 the owner's decision on the recommended shape,
-named result files,
-pruning persistent worktree machines when their worktrees disappear,
+pruning persistent worktree templates when their worktrees disappear,
 and the remaining toolchain preparation for Android and ZFS/Btrfs guests.
 
 ## What the command does
 
-`mvm --backend beam run-commit [--name NAME] [--prefix LETTERS] [--vcpus N] [--memory GIB] -- COMMAND...`
+`mvm --backend beam run-commit [--name NAME] [--prefix LETTERS] [--vcpus N] [--memory GIB] [--pull PATH]... -- COMMAND...`
 lives in `package/mvm/cli/src/backend/beam/`.
 It reads the worktree's `HEAD`,
 its configured remote and the anonymous URL
 with credentials removed,
 refuses uncommitted or untracked changes and a
 commit the remote does not hold,
-and only then creates or reuses a Beam
-machine.
+and only then creates a fresh Beam machine.
 The guest checks out the exact commit with a shallow anonymous fetch,
 resets tracked files,
 deletes untracked non-ignored files and keeps ignored files,
-so dependency and build folders survive on a named machine.
+so dependency and build folders stay in the worktree's template.
 The command streams the guest command's output unchanged and exits with its
 status;
 its own progress goes to standard error.
-It brings back no named files.
-A run without `--name` derives its machine name from the canonical path of its
+Each `--pull PATH` names a guest file to copy to the caller's working folder
+under its file name before the machine is destroyed,
+and a run whose command succeeded exits 1 when a named file could not come back.
+A run without `--name` derives its template name from the canonical path of its
 worktree as a twelve-character hash under `wt-` or the two-letter `--prefix`:
-the same worktree finds its warm machine again and another worktree never does,
+the same worktree finds its warm template again and another worktree never does,
 and the name shows no account or folder path.
-A run with `--name` uses that name;
-either way a machine is created only when
-its listing lacks it and is left standing.
+A run with `--name` uses that name for the template.
+Every run makes an ephemeral machine with a random suffix under the prefix,
+boots it from the template when the template exists,
+replaces the template with the run's root before the end,
+and destroys the machine on success,
+failure or a signal,
+so no machine stays alive between runs.
+A template update failure is logged and leaves the command's status and output alone.
 A failed,
 interrupted or unreadable create removes no machine because it cannot
 know whether a machine of that name is its own;
 its message names `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
-A second local caller on one machine is refused before it writes the checkout,
+A second local caller of one template is refused before it writes the checkout,
 with a message saying to wait or use another `--name`;
 the guest script also holds `flock` on the checkout,
 and a caller killed in the
@@ -191,7 +204,8 @@ tools) and the same marker file:
   three seconds on a warm named machine.
   A paused machine keeps its disk,
   memory and running process and costs no compute on Beam's price page;
-  a prepared named machine is the cheapest repeated-run shape.
+  a prepared Beam template with a fresh machine per run is the repeated-run shape
+  that keeps no machine alive.
 - Price:
   at mvm's published rates read on 2026-12-15,
   4 vCPU and 8 GiB is
@@ -214,6 +228,81 @@ tools) and the same marker file:
   tools and cgroup compatibility.
   Use the plain container only for tasks that need neither podman nor container
   internals and can take a prepared image.
+
+## What the template cache costs and saves
+
+Measured on 2026-12-17 on 4 vCPU and 8 GiB spot machines under the round's `hm`
+prefix:
+
+- First TypeScript package run (`//package/logger/core:build` then `:test:unit`
+  through `run-commit`):
+  159.7 s from the first mvm log to the host end,
+  with machine create 2.1 s,
+  checkout plus toolchain and workspace preparation 102.3 s,
+  build 0.23 s,
+  tests 5.32 s,
+  template save 28.5 s and destroy 20.3 s.
+  No C compiler was installed for this package.
+- Second TypeScript run of the same worktree template:
+  54.6 s total,
+  with machine create 4.5 s,
+  boot from template plus checkout and checks 6.9 s,
+  build 0.66 s,
+  tests 14.3 s,
+  template removal and save 11.8 s,
+  destroy 12.1 s,
+  and no toolchain download or `pnpm install`.
+- First Rust package run (`package/jsonc-edit/core-rust`,
+  `cargo nextest run --release --no-run` then `run --release`):
+  171.6 s total,
+  with machine create 1.7 s,
+  minimal apt `gcc libc6-dev make` plus toolchain preparation 137.2 s,
+  build 1.47 s,
+  tests 0.12 s,
+  template save 14.6 s and destroy 11.3 s.
+- Second Rust run:
+  87.1 s total,
+  of which 51.5 s was the preflight before mvm logged the template lookup
+  (a bare `beam vm template list` took 3.84 s afterwards),
+  then machine create 4.4 s,
+  boot from template and checkout 4.9 s,
+  build 1.47 s,
+  tests 0.26 s,
+  template removal and save 13.4 s,
+  destroy 10.2 s.
+- Local comparison on this workstation:
+  the TypeScript build and unit tests took 6.3 s;
+  `mise run //package/jsonc-edit/core-rust:test` took 7.7 s.
+- One `--pull /root/pulled-1m.bin` landed as `pulled-1m.bin` in the caller's
+  working folder;
+  command end to template removal was 11.6 s for the 1,048,576-byte file.
+  Direct `mvm pull` measurements were 24.9 s for 1 MB,
+  27.1 s for 10 MB and 50.6 s for 100 MB;
+  `beam cp` on a Beam volume took 4.3 s up and 6.1 s down for 100 MB.
+
+Findings:
+
+- A Beam template carries the prepared toolchain,
+  checkout and ignored build folders without keeping a machine alive,
+  and boots in a few seconds instead of repeating preparation.
+  Saving the template and destroying the machine cost about 10 to 30 s per run.
+- The volume route was rejected:
+  a Beam volume mounted at `/root` is virtiofs,
+  and checkout and boot stalled on its small writes.
+- The Beam machine's cgroup v2 has no `io.weight` file and the kernel has no
+  btrfs;
+  `container-limit-core` already detects the missing file and omits the weight
+  with one stderr line.
+  Nothing measured there needs a disk weight,
+  so it stays out.
+- A raw `beam vm exec` answer of 100 MB fails with gRPC `ResourceExhausted`
+  above 16 MiB;
+  `beamPull` reads 6 MiB base64 chunks through exec,
+  so a small file pays per-call overhead plus one stat.
+- First runs pay about 160 to 170 s of toolchain and workspace preparation;
+  later runs of one template pay about 40 to 55 s of machine,
+  template and teardown overhead,
+  so work that finishes faster locally stays local.
 
 ## Unfinished work and pushes
 
@@ -357,23 +446,19 @@ rather than guessing one.
 
 ## Steps from here to the whole, smallest first
 
-1. Add named result files through one binary transport (a Beam volume,
-   a raw stream,
-   or a file upload/download API) rather than base64 over exec;
-   a 1 MB pull cost 11.684 s and a 100 MB pull 22.667 s here,
-   while a 1 MB push
-   cost 7.143 s and a 100 MB push 162.312 s.
-2. Decide how persistent worktree machines are pruned when their worktree
+1. Named result files now come back through `--pull` with `beamPull`
+   (base64 chunks over exec);
+   a binary transfer such as `beam cp` on a volume could still shorten a large
+   file,
+   though the volume route stalled on checkout.
+2. Decide how persistent worktree templates are pruned when their worktree
    disappears,
-   and make the second caller's message name the machine a person
+   and make the second caller's message name the template a person
    can inspect or remove.
-3. Build prepared machine images or volumes once per toolchain (Node/pnpm,
-   Rust/nextest,
-   podman,
-   browser,
-   Android SDK/NDK) and restore from them,
-   so a first run does not repeat the 21 s,
-   156 s and longer setup steps.
+3. Prepared toolchain,
+   checkout and ignored build folders are kept in the
+   worktree's Beam template;
+   browser and Android SDK/NDK preparation still repeats on a fresh template.
 4. Choose the machine kind per task from a measured capability table,
    keeping the VM as the default and the sandbox only for independently verified jobs.
 5. Wire task-run or the future task runner to the command by passing the task

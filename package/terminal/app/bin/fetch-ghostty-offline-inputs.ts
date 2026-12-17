@@ -7,107 +7,195 @@
 // Run from the package directory. The task is idempotent: a finished set of unchanged pins is left alone, and the
 // ready marker counts only while the source tree and package directories it promises are still there.
 
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { missingInputs, parseManifest, pinnedGhosttyCommit, readyMarkerFor, readyMarkerIsCurrent, sha256Of, verifyArchive } from './ghostty-offline-inputs.ts';
-import type { OfflineInputsManifest, PinnedPackage } from './ghostty-offline-inputs.ts';
+import {
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
-const manifestFile = 'ghostty-offline-inputs.json'
-const root = resolve('target', 'ghostty-offline')
-
-/**
- * The commit pinned by the libghostty-vt-sys crate that the lock file selects, read from the crate's build script in
- * the Cargo cache.
- */
-function lockedGhosttyCommit(): string {
-  const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--locked', '--offline'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 256 * 1024 * 1024 }))
-  const crate = metadata.packages.find((candidate: { name: string }) => candidate.name === 'libghostty-vt-sys')
-  if (crate === undefined) { throw new Error('cargo metadata lists no libghostty-vt-sys; fetch the crate with `mise run fetch:rust-dependencies -- package/terminal/app`.') }
-  return pinnedGhosttyCommit(readFileSync(join(dirname(crate.manifest_path), 'build.rs'), 'utf8'))
-}
-
-/**
- * Put Ghostty at the pinned commit in target/ghostty-offline/source, and prove it by asking Git for HEAD.
- */
-function prepareSource(manifest: OfflineInputsManifest): void {
-  const source = join(root, 'source')
-  if (!existsSync(join(source, '.git'))) {
-    rmSync(source, { recursive: true, force: true })
-    mkdirSync(root, { recursive: true })
-    execFileSync('git', ['clone', '--config', 'core.longpaths=true', '--filter=blob:none', '--no-checkout', manifest.ghosttyRepository, source], { stdio: 'inherit' })
-  }
-  const head = () => execFileSync('git', ['-C', source, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  let current = ''
-  try { current = head() } catch (error) { console.error('The source tree has no readable HEAD yet:', error) }
-  if (current !== manifest.ghosttyCommit) {
-    execFileSync('git', ['-C', source, 'checkout', manifest.ghosttyCommit], { stdio: 'inherit' })
-    current = head()
-  }
-  if (current !== manifest.ghosttyCommit) { throw new Error(`Ghostty source is at ${current}, not the pinned ${manifest.ghosttyCommit}.`) }
-}
+import {
+  missingInputs,
+  parseManifest,
+  promisedInputPaths,
+  readyMarkerFor,
+  readyMarkerIsCurrent,
+  type OfflineInputsManifest,
+} from './ghostty-offline-inputs.ts';
+import {
+  installPackage,
+  prepareSource,
+} from './install_the_ghostty_offline_inputs.ts';
+import {
+  lockedGhosttyCommit,
+  pathExists,
+} from './run_a_ghostty_fetch_command.ts';
 
 /**
- * Download one archive, verify its SHA-256 against the pin, and extract it to packages/<zig hash>.
- *
- * Zig names a package directory by the `.hash` of its zon file and reads it without hashing it again in system mode,
- * so the pinned SHA-256 is the integrity check of this step. As a second, independent check the archive is also given
- * to `zig fetch`, which prints the content hash that upstream's zon file declares.
+ Checked-in manifest file of the offline inputs.
  */
-async function installPackage(pinned: PinnedPackage): Promise<void> {
-  const archives = join(root, 'archives')
-  mkdirSync(archives, { recursive: true })
-  const archiveFile = join(archives, pinned.archive.split('/').pop()!)
-  let bytes: Uint8Array | undefined
-  if (existsSync(archiveFile)) {
-    const cached = readFileSync(archiveFile)
-    if (sha256Of(cached) === pinned.sha256) { bytes = cached }
-  }
-  if (bytes === undefined) {
-    const response = await fetch(pinned.archive)
-    if (!response.ok) { throw new Error(`${pinned.name}: ${pinned.archive} answered ${response.status}.`) }
-    bytes = new Uint8Array(await response.arrayBuffer())
-    verifyArchive({ bytes, pinned })
-    writeFileSync(archiveFile, bytes)
-  }
-  const scratch = join(root, 'zig-cross-check')
-  mkdirSync(scratch, { recursive: true })
-  const printed = execFileSync('zig', ['fetch', archiveFile], { encoding: 'utf8', env: { ...process.env, ZIG_GLOBAL_CACHE_DIR: scratch }, stdio: ['ignore', 'pipe', 'inherit'] }).trim()
-  if (printed !== pinned.zigHash) { throw new Error(`${pinned.name}: zig computes the content hash ${printed} for the verified archive, but the manifest records ${pinned.zigHash}.`) }
-  const destination = join(root, 'packages', pinned.zigHash)
-  if (existsSync(destination)) { return }
-  const partial = `${destination}.partial`
-  rmSync(partial, { recursive: true, force: true })
-  mkdirSync(partial, { recursive: true })
-  execFileSync('tar', ['--extract', '--gzip', '--strip-components=1', '--file', archiveFile, '--directory', partial])
-  if (readdirSync(partial).length === 0) { throw new Error(`${pinned.name}: the archive extracted to nothing.`) }
-  renameSync(partial, destination)
-}
+const manifestFile = 'ghostty-offline-inputs.json';
 
+/**
+ Scratch root the fetch leaves its inputs under.
+ */
+const root = resolve(
+  'target',
+  'ghostty-offline',
+);
+
+/**
+ Fetches the offline inputs when the manifest or the files on disk call for it, and writes the ready marker.
+
+ @throws when the locked crate's commit or any pin disagrees with the manifest
+ */
 async function main(): Promise<void> {
-  const manifestText = readFileSync(manifestFile, 'utf8')
-  const manifest = parseManifest(manifestText)
-  const locked = lockedGhosttyCommit()
+  /**
+   Exact text of the checked-in manifest.
+   */
+  const manifestText: string = await readFile(
+    manifestFile,
+    'utf8',
+  );
+  /**
+   Checked manifest of the offline inputs.
+   */
+  const manifest: OfflineInputsManifest = parseManifest(manifestText,);
+  /**
+   Commit libghostty-vt-sys builds in this lock.
+   */
+  const locked: string = await lockedGhosttyCommit();
   if (locked !== manifest.ghosttyCommit) {
-    throw new Error(`libghostty-vt-sys builds Ghostty ${locked}, but ${manifestFile} pins ${manifest.ghosttyCommit}. Re-derive the Zig packages for ${locked} (every url and hash in the build.zig.zon files that \`zig build -Demit-lib-vt=true\` reads), pin each archive's SHA-256, and update the manifest.`)
+    throw new Error(
+      `libghostty-vt-sys builds Ghostty ${locked}, but ${manifestFile} pins ${manifest.ghosttyCommit}. Re-derive the Zig packages for ${locked} (every url and hash in the build.zig.zon files that \`zig build -Demit-lib-vt=true\` reads), pin each archive's SHA-256, and update the manifest.`,
+    );
   }
-  const marker = join(root, 'ready')
-  const expected = readyMarkerFor(manifestText)
-  const markerText = existsSync(marker) ? readFileSync(marker, 'utf8') : undefined
-  const missing = missingInputs({ manifest, isPresent: (relativePath) => existsSync(join(root, relativePath)) })
-  if (readyMarkerIsCurrent({ markerText, expectedMarkerText: expected }) && missing.length === 0) {
-    console.error('The libghostty offline inputs are current for these pins.')
-    return
+  /**
+   Ready marker path of the offline inputs.
+   */
+  const marker = join(
+    root,
+    'ready',
+  );
+  /**
+   Marker text the current pins expect.
+   */
+  const expected = readyMarkerFor(manifestText,);
+  /**
+   Marker text on disk, absent when no marker exists.
+   */
+  const markerText = (await pathExists(marker,)) ? await readFile(
+    marker,
+    'utf8',
+  ) : undefined;
+  /**
+   Promised relative paths of the finished fetch.
+   */
+  const promised: readonly string[] = promisedInputPaths(manifest,);
+  /**
+   Whether each promised relative path exists under the scratch root.
+   */
+  const presence: readonly (readonly [
+    string,
+    boolean
+  ])[] = await Promise.all(
+    promised.map(async function promisedPresence(relativePath: string,): Promise<readonly [
+      string,
+      boolean
+    ]> {
+      /**
+       Whether the promised relative path exists.
+       */
+      const here: boolean = await pathExists(
+        join(
+          root,
+          relativePath,
+        ),
+      );
+      return [
+        relativePath,
+        here,
+      ];
+    },),
+  );
+  /**
+   Promised relative paths that exist on disk.
+   */
+  const present: ReadonlySet<string> = new Set(
+    presence
+      .filter(function found([, here,]: readonly [
+        string,
+        boolean
+      ],): boolean {
+        return here;
+      },)
+      .map(function pathOf([relativePath,]: readonly [
+        string,
+        boolean
+      ],): string {
+        return relativePath;
+      },),
+  );
+  /**
+   Promised paths the finished fetch would leave absent.
+   */
+  const missing: readonly string[] = missingInputs({
+    manifest,
+    isPresent: function presentOnDisk(relativePath: string,): boolean {
+      return present.has(relativePath,);
+    },
+  },);
+  if (
+    readyMarkerIsCurrent({
+      ...(markerText === undefined ? {} : { markerText, }),
+      expectedMarkerText: expected,
+    },)
+      && (missing.length === 0)
+  ) {
+    console.error('The libghostty offline inputs are current for these pins.',);
+    return;
   }
   if (missing.length > 0) {
-    console.error(`The offline inputs are missing ${missing.join(', ')}, so they are fetched again.`)
+    console.error(`The offline inputs are missing ${missing.join(', ',)}, so they are fetched again.`,);
   }
-  rmSync(marker, { force: true })
-  prepareSource(manifest)
-  rmSync(join(root, 'packages'), { recursive: true, force: true })
-  for (const pinned of manifest.packages) { await installPackage(pinned) }
-  writeFileSync(marker, expected)
-  console.error(`The libghostty offline inputs are ready in ${root} (${manifest.packages.length} packages, Ghostty ${manifest.ghosttyCommit}).`)
+  await rm(
+    marker,
+    { force: true, },
+  );
+  await prepareSource({
+    root,
+    manifest,
+  },);
+  await rm(
+    join(
+      root,
+      'packages',
+    ),
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+  for (const pinned of manifest.packages) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- packages share the archive folder and Zig cache; installing one at a time keeps their order and avoids cache races
+    await installPackage({
+      root,
+      pinned,
+    },);
+  }
+  await writeFile(
+    marker,
+    expected,
+  );
+  console.error(
+    `The libghostty offline inputs are ready in ${root} (${manifest.packages
+      .length} packages, Ghostty ${manifest.ghosttyCommit}).`,
+  );
 }
 
-if (import.meta.main) { await main() }
+if (import.meta.main) {
+  await main();
+}

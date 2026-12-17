@@ -28,7 +28,7 @@ export default {
   },
   'build:ts:app': {
     description: 'Compile shared counter and renderer TypeScript to browser ESM',
-    run: 'tsc --project tsconfig.build.json',
+    run: 'tsrs --project tsconfig.build.json',
   },
   'build:ts:tools': {
     description: 'Bundle build, distribution, and Wayland test tools',

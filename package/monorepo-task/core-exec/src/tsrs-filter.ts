@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 
 /**
- Wrapper for `tsc` that filters out diagnostics from known false-positive sources.
+ Wrapper for `tsrs` that filters out diagnostics from known false-positive sources.
  
  Suppressed sources:
  - `node_modules`: JSR packages ship `.ts` source files instead of `.d.ts` declarations.
    TypeScript's resolver prefers `.ts` siblings over `.js` exports,
    and `skipLibCheck` only covers `.d.ts` files.
-   This causes `tsc --build` to type-check JSR package source
+   This causes `tsrs --build` to type-check JSR package source
    under the consumer's tsconfig, producing false positives.
  - Auto-generated typesafe-i18n files (`i18n/i18n-*.ts`): these violate
    `--isolatedDeclarations` and carry "manual changes will be overwritten" headers.
  
  This wrapper:
- 1. Runs `tsc` with all provided arguments (defaults to `--build` if none given)
+ 1. Runs `tsrs` with all provided arguments (defaults to `--build` if none given)
  2. Captures stdout/stderr
  3. Drops diagnostic lines from suppressed sources
  4. Drops continuation lines (indented lines following a dropped diagnostic)
@@ -25,9 +25,9 @@
  
  @example
  ```bash
- task-tsc --build
- task-tsc --build --noEmit
- task-tsc --noEmit -p tsconfig.json
+ task-tsrs --build
+ task-tsrs --build --noEmit
+ task-tsrs --noEmit -p tsconfig.json
  ```
  */
 
@@ -40,11 +40,11 @@ import spawn from 'nano-spawn';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
-  buildTscArgs,
+  buildTsrsArgs,
   SINGLE_THREADED_ENV,
-} from './tsc-args.ts';
-import { filterTscOutput, } from './tsc-output-filter.ts';
-import { isFullySuppressedCompilerFailure } from './tsc-suppressed-failure.ts';
+} from './tsrs-args.ts';
+import { filterTsrsOutput, } from './tsrs-output-filter.ts';
+import { isFullySuppressedCompilerFailure } from './tsrs-suppressed-failure.ts';
 import {
   isCapturedSubprocessFailure,
   ToolKilledBySignalError,
@@ -54,7 +54,7 @@ import {
 //region Incremental cache cleanup
 
 /**
- Glob patterns for TypeScript incremental caches that `task-tsc` refreshes before each run.
+ Glob patterns for TypeScript incremental caches that `task-tsrs` refreshes before each run.
  */
 const BUILD_INFO_GLOBS = [
   'dist/**/*.tsbuildinfo',
@@ -65,7 +65,7 @@ const BUILD_INFO_GLOBS = [
  Removes all `.tsbuildinfo` files emitted by TypeScript in the current working directory.
  
  `composite: true` implies `incremental: true`, which produces `.tsbuildinfo` caches.
- tsc's `--build` mode has a cache invalidation bug (microsoft/typescript-go#2666) where stale `.tsbuildinfo`
+ `tsrs`'s `--build` mode has a cache invalidation bug (microsoft/typescript-go#2666) where stale `.tsbuildinfo`
  files cause false negatives after dependency updates. Deleting them before each build
  forces a clean check while preserving all other `composite` benefits
  (rootDir defaulting, include enforcement, declaration defaulting).
@@ -99,16 +99,16 @@ async function removeStaleBuildInfo(): Promise<void> {
 //region Main execution
 
 /**
- Runs the `task-tsc` command-line wrapper.
+ Runs the `task-tsrs` command-line wrapper.
  
- Clears stale incremental caches via {@link removeStaleBuildInfo}, runs `tsc`,
- and on failure filters the captured output through {@link filterTscOutput}
+ Clears stale incremental caches via {@link removeStaleBuildInfo}, runs `tsrs`,
+ and on failure filters the captured output through {@link filterTsrsOutput}
  before deciding the exit code.
  
- @throws {@link ToolKilledBySignalError} when tsc was killed by a signal, so
+ @throws {@link ToolKilledBySignalError} when tsrs was killed by a signal, so
  its filtered diagnostics are incomplete.
  
- @throws {@link ToolNotStartedError} when tsc never started, as when its
+ @throws {@link ToolNotStartedError} when tsrs never started, as when its
  executable is absent from `PATH`.
  
  @example
@@ -123,9 +123,9 @@ async function main(): Promise<void> {
   const singleThreadedEnv = process.env[SINGLE_THREADED_ENV];
 
   /**
-   Arguments forwarded to tsc, with wrapper defaults and root-fanout controls applied.
+   Arguments forwarded to tsrs, with wrapper defaults and root-fanout controls applied.
    */
-  const tscArgs = buildTscArgs({
+  const tsrsArgs = buildTsrsArgs({
     cliArgs: process.argv
       .slice(2,),
     ...((singleThreadedEnv === undefined)
@@ -138,14 +138,14 @@ async function main(): Promise<void> {
 
   try {
     /**
-     Successful spawn result; stdout/stderr are forwarded unfiltered when tsc exits 0.
+     Successful spawn result; stdout/stderr are forwarded unfiltered when tsrs exits 0.
      */
     const result = await spawn(
-      'tsc',
-      [...tscArgs,],
+      'tsrs',
+      [...tsrsArgs,],
     );
 
-    // tsc succeeded (exit 0): pass output through unfiltered
+    // tsrs succeeded (exit 0): pass output through unfiltered
     if (result.stdout
       .length
       > 0)
@@ -160,22 +160,22 @@ async function main(): Promise<void> {
   catch (error) {
     if (!isCapturedSubprocessFailure(error,))
       throw new ToolNotStartedError({
-        task: 'task-tsc',
-        tool: 'tsc',
+        task: 'task-tsrs',
+        tool: 'tsrs',
         detail: caughtValueText(error,),
       },);
 
     /**
-     Filtered stdout payload with low-value tsc diagnostics suppressed; written below when non-empty.
+     Filtered stdout payload with low-value tsrs diagnostics suppressed; written below when non-empty.
      */
-    // Filter stdout (where tsc writes diagnostics)
-    const stdoutResult = filterTscOutput(error.stdout
+    // Filter stdout (where tsrs writes diagnostics)
+    const stdoutResult = filterTsrsOutput(error.stdout
       ?? '',);
     /**
-     Filtered stderr payload with low-value tsc diagnostics suppressed; written below when non-empty.
+     Filtered stderr payload with low-value tsrs diagnostics suppressed; written below when non-empty.
      */
-    // Filter stderr as well in case tsc writes diagnostics there
-    const stderrResult = filterTscOutput(error.stderr
+    // Filter stderr as well in case tsrs writes diagnostics there
+    const stderrResult = filterTsrsOutput(error.stderr
       ?? '',);
 
     if (stdoutResult.filtered
@@ -216,8 +216,8 @@ async function main(): Promise<void> {
       && (error.signalName
         !== ''))
       throw new ToolKilledBySignalError({
-        task: 'task-tsc',
-        tool: 'tsc',
+        task: 'task-tsrs',
+        tool: 'tsrs',
         detail: error.signalName,
       },);
   }

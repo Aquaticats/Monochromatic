@@ -47,10 +47,10 @@ export const UNIT_TEST_TASK = 'test:unit';
 export const OXLINT_TASK = 'lint:oxlint';
 
 /**
- What kind a check of each task name is when its command names neither the Rust toolchain nor `tsc`.
+ What kind a check of each task name is when its command names neither the Rust toolchain nor a TypeScript compiler.
 
  This is the fallback only. On 2026-11-28, 15 of the repository's 266 checks were a Rust compile named `lint:types`,
- and one check named `lint:types` was the `tsc` run of a package whose directory also holds a `Cargo.toml`
+ and one check named `lint:types` was the TypeScript run of a package whose directory also holds a `Cargo.toml`
  (`package/git-policy/cli`).
  */
 const KIND_BY_TASK_NAME: ReadonlyMap<string, CheckKind> = new Map([
@@ -80,10 +80,11 @@ const BOUND_BY_KIND: Readonly<Record<CheckKind, number>> = {
 const RUST_TOOLCHAIN_IN_COMMAND = /\b(?:cargo|clippy|nextest|rustc|rustup)\b/iu;
 
 /**
- The TypeScript compiler's name in what a task runs: the repository's own wrapper is `tsc-filter`.
+ The TypeScript compiler's names in what a task runs: `tsc` for the direct tasks and `tsrs` for the wrapper and
+ direct tasks, whose wrapper is `tsrs-filter`.
  */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded task-command text, no nested quantifier, and the single fixed compiler name; a string scan would not carry the word boundary.
-const TYPESCRIPT_COMPILER_IN_COMMAND = /\btsc\b/iu;
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded task-command text, no nested quantifier, and a fixed alternation of two compiler names; a string scan would not carry the word boundary.
+const TYPESCRIPT_COMPILER_IN_COMMAND = /\b(?:tsc|tsrs)\b/iu;
 
 /**
  A task a command runs through `mise run`, with its name as the words after the verb.
@@ -136,9 +137,9 @@ const PACKAGE_PATH_SEGMENTS = 3;
 const TASK_SEPARATOR = ':';
 
 /**
- What kind a command says its check is, or nothing when it names neither the Rust toolchain nor `tsc`.
+ What kind a command says its check is, or nothing when it names neither the Rust toolchain nor a TypeScript compiler.
 
- A command that compiles Rust anywhere is a Rust check even when `tsc` runs in the same task: the compile costs
+ A command that compiles Rust anywhere is a Rust check even when `tsc` or `tsrs` runs in the same task: the compile costs
  minutes and the bound has to cover it.
 
  @param command - what a task runs
@@ -148,7 +149,7 @@ const TASK_SEPARATOR = ':';
  @example
  ```ts
  kindFromCommand('cargo check --all-targets',); // { present: true, value: 'rust' }
- kindFromCommand("runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', [])",); // { present: true, value: 'typescript' }
+ kindFromCommand("runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', [])",); // { present: true, value: 'typescript' }
  ```
  */
 function kindFromCommand(command: string,): Absence<CheckKind> {
