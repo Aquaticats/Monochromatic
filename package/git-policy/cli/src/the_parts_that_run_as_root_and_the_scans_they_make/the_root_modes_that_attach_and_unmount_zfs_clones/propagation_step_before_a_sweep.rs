@@ -1,16 +1,19 @@
 //! What:
-//!  The checkout's private-propagation step,
+//!  The checkout's shared-propagation step,
 //!  as the two modes that decide about attaches run it:
 //!  once,
 //!  at the head of a run,
 //!  for the checkout and dataset the configuration resolved,
 //!  and the answer or the refusal the mode reports.
 //! Why:
-//!  The project's V5 answer makes the gate's first act set the checkout's mount private
-//!  (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
-//!  "V5:
-//!  the gate makes the checkout private first"),
-//!  and `SPEC.md` narrows that call to `boot-reconcile` and the default sweep,
+//!  A clone's removal unmounts at its slot,
+//!  and that unmount reaches the copies other namespaces hold only when the checkout's mount is shared,
+//!  as the real-pool trial showed;
+//!  an older boot left the checkout private,
+//!  so the gate's first act makes a private checkout shared
+//!  and proves the setting on the same mount instance
+//!  (`doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md`).
+//!  `SPEC.md` narrows that call to `boot-reconcile` and the default sweep,
 //!  so one place holds the call both modes make and the seam a control hands its own step in through.
 //!  The step itself,
 //!  its states,

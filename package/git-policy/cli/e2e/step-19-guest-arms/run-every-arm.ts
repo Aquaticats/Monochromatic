@@ -27,6 +27,7 @@ import {
   removeThePlan,
   theFailingBoots,
 } from './boot.ts';
+import { theChangeover, } from './changeover.ts';
 import { migrateAndRollBack, } from './migration.ts';
 import { theStopsPassInARealShutdown, } from './shutdown.ts';
 
@@ -69,5 +70,6 @@ export async function everyArm({
     chosen,
     bootPlan: 'reboot',
   },);
+  await theChangeover({ chosen, },);
   await removeThePlan({ chosen, },);
 }

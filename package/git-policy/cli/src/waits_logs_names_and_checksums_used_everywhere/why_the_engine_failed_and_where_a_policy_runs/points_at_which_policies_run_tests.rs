@@ -79,6 +79,7 @@ fn every_policy_declares_the_incumbent_triggers() {
                 Trigger::DirectFix,
             ],
         ),
+        (PolicyId::ChangedPackageVersionBump, &[Trigger::PreForward]),
         (
             PolicyId::CatalogSpecifiers,
             &[

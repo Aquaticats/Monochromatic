@@ -137,6 +137,11 @@ because the script read the list of unit files from the wrong output stream.
 The checkout and all worktree mounts below it were shared afterwards,
 and still were after root's next runs.
 
+The rehearsal's verdict was `SAFE`;
+its commands,
+the way back and what differed are recorded in
+[the runbook's release section](../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot).
+
 ## One AppArmor line for the unmount at the worktree, recorded 2026-12-17T16:16:01-05:00
 
 After the switch every removal of a ZFS worktree was refused:

@@ -77,6 +77,11 @@ impl RepositoryFacts for ScriptedFacts {
         return self.index.clone();
     }
 
+    fn head_reference(&mut self) -> Result<Option<String>, String> {
+        self.asked.push(String::from("head-reference"));
+        return self.head_reference.clone();
+    }
+
     fn worktree_dirty(
         &mut self,
         scope: DirtyScope,
@@ -192,7 +197,7 @@ impl RepositoryFacts for ScriptedFacts {
     ) -> Result<
         Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>,
         String,
-    > {
+    >{
         self.asked.push(format!(
             "outside-entries-in-the-way:{command:?}:{}",
             region.join(OsStr::new(" ")).to_string_lossy()

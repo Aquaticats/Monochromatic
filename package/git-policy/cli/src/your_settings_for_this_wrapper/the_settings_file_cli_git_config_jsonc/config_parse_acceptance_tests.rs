@@ -224,7 +224,7 @@ fn literal_translation_silently_stops_the_unlisted_policy() {
 ///  and naming one turns on only that one.
 #[test]
 fn optional_policies_run_only_when_listed() {
-    let optional: [(PolicyId, &str, Severity); 6] = [
+    let optional: [(PolicyId, &str, Severity); 7] = [
         (
             PolicyId::MarkdownAutofix,
             "markdown/autofix",
@@ -238,6 +238,11 @@ fn optional_policies_run_only_when_listed() {
         (
             PolicyId::DependentVersionBump,
             "mono/dependent-version-bump",
+            Severity::Error,
+        ),
+        (
+            PolicyId::ChangedPackageVersionBump,
+            "mono/changed-package-version-bump",
             Severity::Error,
         ),
         (

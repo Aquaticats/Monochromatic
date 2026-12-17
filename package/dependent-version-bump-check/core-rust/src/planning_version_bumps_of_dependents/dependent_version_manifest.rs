@@ -211,7 +211,7 @@ fn manifest_syntax(
 /// ```ts
 /// const value: unknown = JSON.parse(text);
 /// ```
-fn parse_json(
+pub(crate) fn parse_json(
     path: &[u8],
     text: &str,
 ) -> Result<JsoncValue, WhatMakesAPolicyCheckIncomplete> {
@@ -244,7 +244,7 @@ fn parse_json(
 /// ```ts
 /// const value = parsed[key];
 /// ```
-fn member<'value>(
+pub(crate) fn member<'value>(
     entries: &'value [JsoncEntry],
     key: &str,
 ) -> Option<&'value JsoncValue> {

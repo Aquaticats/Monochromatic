@@ -32,6 +32,7 @@ import {
   buildInGuest,
   harnessInGuest,
 } from './build.ts';
+import { theChangeover, } from './changeover.ts';
 import { releaseBinary, } from './fixture.ts';
 import {
   buildAndInstall,
@@ -250,6 +251,12 @@ export function theSteps({
       'shutdown',
       async function shutdown(): Promise<void> {
         await theStopsPassInARealShutdown({ chosen, },);
+      },
+    ],
+    [
+      'changeover',
+      async function changeover(): Promise<void> {
+        await theChangeover({ chosen, },);
       },
     ],
     [

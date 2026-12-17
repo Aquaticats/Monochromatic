@@ -1,13 +1,12 @@
 # How the versions of the registry could rise by themselves
 
 Status:
-unapproved and non-final proposal for the owner,
-written 2026-12-17T10:48:58-05:00 by this Pi run,
-with no code,
-setting or decision changed.
-Checked by this run's own Git history measurement and anonymous registry reads;
+written 2026-12-17T10:48:58-05:00 as a proposal for the owner,
+and decided by the owner the same day in favor of Way 1 "Only on main".
+The implementation is the opt-in `mono/changed-package-version-bump` policy,
+which stays off until the coordinating session enables it after a wrapper release.
+The measurements here are the proposal's own Git history measurement and anonymous registry reads;
 not reviewed by another vendor.
-The owner's answer and the implementation remain open.
 
 The owner decision of 2026-09-14 in [`doc/decision/private-npm-registry.md`](../decision/private-npm-registry.md)
 stands until changed:

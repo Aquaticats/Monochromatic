@@ -72,6 +72,8 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_writes::write_the_rounds_merge;
+/// The version rises a merge on main applies to the merge tree before committing.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_version_rises::raise_changed_versions_on_merge;
 /// The values an isolated merge passes between its steps,
 /// the command's own ending,
 /// and the markers of other operations in progress.
@@ -411,7 +413,6 @@ pub(crate) fn attempt_round(
     {
         return Err(refused(2, line));
     }
-    let overlap: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), incoming.as_slice());
     // A named pipe, a socket or a device at a path this merge writes or deletes holds no bytes for the carry, and Git's update
     //  of the checkout would remove it without a copy; reading one could wait for a writer that never comes, so the merge stops
     //  before the first write and names what it kept (`SPEC.md`, "Merges and commits never fail").
@@ -422,6 +423,71 @@ pub(crate) fn attempt_round(
             a_special_file_line(reference.as_str(), special.as_slice()),
         ));
     }
+    // A merge on main raises changed registry package versions in its tree before the merge commit is made,
+    // and the manifest paths it changes join the dirtiness, overlap and special-file judgment as the merge's own paths.
+    let raised_tree: String = match raise_changed_versions_on_merge(
+        &session,
+        root,
+        git_dir,
+        common_dir,
+        head,
+        tree.as_str(),
+        touched.as_slice(),
+    ) {
+        Ok(rewritten) => rewritten,
+        Err(message) => {
+            return Err(refused(
+                1,
+                format!("monochromatic-git-policy-cli: git merge {reference}: {message}\n"),
+            ));
+        }
+    };
+    let incoming_after_raise: Vec<Vec<u8>> = diff_paths(
+        session
+            .run(&[
+                "diff-tree",
+                "-r",
+                "--name-only",
+                "-z",
+                "--no-renames",
+                head,
+                raised_tree.as_str(),
+            ])?
+            .stdout
+            .as_slice(),
+    );
+    if let Some(found) = a_directory_the_merge_would_replace(
+        &session.context,
+        root,
+        head,
+        raised_tree.as_str(),
+        incoming_after_raise.as_slice(),
+    )
+    .map_err(Bail::from)?
+    {
+        return Err(refused(1, the_line(reference.as_str(), &found)));
+    }
+    let mut final_dirty: Vec<Vec<u8>> = dirty_paths(
+        &session,
+        root,
+        incoming_after_raise.as_slice(),
+        repository.as_slice(),
+    )?;
+    final_dirty.extend(paths_the_status_hides(
+        &session.context,
+        root,
+        incoming_after_raise.as_slice(),
+    )?);
+    let overlap: Vec<Vec<u8>> =
+        overlapping_paths(final_dirty.as_slice(), incoming_after_raise.as_slice());
+    let special_after_raise: Vec<Vec<u8>> =
+        a_special_file_the_merge_changes(root, incoming_after_raise.as_slice());
+    if !special_after_raise.is_empty() {
+        return Err(refused(
+            1,
+            a_special_file_line(reference.as_str(), special_after_raise.as_slice()),
+        ));
+    }
     return write_the_rounds_merge(
         input,
         &session,
@@ -429,7 +495,7 @@ pub(crate) fn attempt_round(
         &config,
         (head, target, reference.as_str()),
         (git_dir, root),
-        tree.as_str(),
+        raised_tree.as_str(),
         description,
         overlap.as_slice(),
         opens_editor,
