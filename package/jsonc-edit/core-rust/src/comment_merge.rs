@@ -111,67 +111,76 @@ pub fn single_line(comment: &JsoncComment) -> bool {
 }
 
 /// What:
-///  Emit a comment before a node with two-space indentation.
+/// Writes a comment on its own lines in front of a node.
+/// `pad` is the indentation of these lines,
+/// and `out` is the document written so far,
+/// lent so that this can add to it.
 /// Why:
-///  A line comment is safe even when a block body contains `*/`.
+/// The text goes straight into the document,
+/// because a text of its own for every comment would be copied once more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function leading(comment: JsoncComment, depth: number): string;
+/// function leading(comment: JsoncComment, pad: string, out: string[]): void;
 /// ```
 pub fn leading(
     comment: &JsoncComment,
-    depth: usize,
-) -> String {
-    // What: `"  ".repeat` allocates a prefix for the current nesting level.
-    // Why: Canonical output follows the existing two-space house style.
+    pad: &str,
+    out: &mut String,
+) {
+    // A block comment may hold every kind of line end as it is,
+    // while a `//` line ends at each of them.
+    // A body that only has LF keeps one `//` line for each of its lines.
+    let has_carriage_return = comment.text.contains('\r');
+    let wants_block = comment.kind == JsoncCommentKind::Block || has_carriage_return;
+    if wants_block && !comment.text.contains("*/") {
+        out.push_str(pad);
+        out.push_str("/*");
+        out.push_str(&comment.text);
+        out.push_str("*/\n");
+        return;
+    }
+    // What: `normalized` is declared here and gets its value only in the branch that needs it;
+    //       `&normalized` lends that text, and `&comment.text` lends the original.
+    // Why: CRLF has to count as one line end,
+    //      or it would leave an empty comment line between two lines.
+    //      Most comments have no CR, and they are not copied.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pad = '  '.repeat(depth);
+    // const text = hasCarriageReturn ? comment.text.replaceAll('\r\n', '\n') : comment.text;
     // ```
-    let pad = "  ".repeat(depth);
-    // What: Prefer the block form for a block comment, or for any body carrying a bare CR.
-    // Why: A block comment may contain CR and LF verbatim, while a `//` line ends at either. A
-    //      body with only LF keeps the established one `//` line per body line layout.
-    let block_safe = !comment.text.contains("*/");
-    if block_safe && (comment.kind == JsoncCommentKind::Block || comment.text.contains('\r')) {
-        return format!("{pad}/*{}*/\n", comment.text);
+    let normalized: String;
+    let text: &str = if has_carriage_return {
+        normalized = comment.text.replace("\r\n", "\n");
+        &normalized
+    } else {
+        &comment.text
+    };
+    // Splitting at a lone CR loses that character,
+    // but a `//` line with a CR in it would end early and break the document.
+    for line in text.split(['\n', '\r']) {
+        out.push_str(pad);
+        out.push_str("//");
+        out.push_str(line);
+        out.push('\n');
     }
-    // What: An owned `String` accumulates lines, unlike borrowed `&str`.
-    // Why: Split preserving a final empty body line and prefix every line with `//`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let output = '';
-    // ```
-    let mut output = String::new();
-    // What: Split body lines on CRLF, LF or CR.
-    // Why: This fallback is reached only when the body contains the block close delimiter, so it
-    //      cannot be emitted as a block. Splitting on CR too is lossy for that character but never
-    //      corrupts the document, which an emitted `//` line containing CR would.
-    // What: Normalize CRLF to LF first, then split on either remaining terminator.
-    // Why: `str::split` accepts an array of chars as a pattern but not an array of strings, and
-    //      splitting a CRLF pair as two terminators would emit an empty comment line between them.
-    let normalized = comment.text.replace("\r\n", "\n");
-    for line in normalized.split(['\n', '\r']) {
-        output.push_str(&pad);
-        output.push_str("//");
-        output.push_str(line);
-        output.push('\n');
-    }
-    return output;
 }
 
 /// What:
-///  Emit a single-line attached comment after a value.
+/// Writes a comment of one line behind a value.
 /// Why:
-///  Using `//` avoids the block-comment close delimiter in arbitrary edited text.
+/// `//` needs no closing mark,
+/// so the text may hold `*/`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function trailing(comment: JsoncComment): string { return `//${comment.text}`; }
+/// function trailing(comment: JsoncComment, out: string[]): void { out.push('//', comment.text); }
 /// ```
-pub fn trailing(comment: &JsoncComment) -> String {
-    return format!("//{}", comment.text);
+pub fn trailing(
+    comment: &JsoncComment,
+    out: &mut String,
+) {
+    out.push_str("//");
+    out.push_str(&comment.text);
 }
