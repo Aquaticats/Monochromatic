@@ -290,7 +290,7 @@ for (let pkg = 0; pkg < 1_000; pkg++) (await folder({
     '[workspace]',
     'resolver = "3"',
     `members = [${
-       crates.map(function mapName(name) { return '"crates/' + name + '"'; })
+       crates.map(function mapName(name) { return `"crates/${  name  }"`; })
          .join(', ')
        }]`,
     ''

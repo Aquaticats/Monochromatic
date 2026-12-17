@@ -348,9 +348,9 @@ for (let run = 1; run <= runs; run++) {
        } scope failed; inspect ${
        join(
         artifact,
-        scope + '-run-'
-          + run
-          + '.log'
+        `${scope  }-run-${
+           run
+           }.log`
       )}`);
     /**
      The line value.
@@ -363,9 +363,9 @@ for (let run = 1; run <= runs; run++) {
        } scope printed no watch-scope record; inspect ${
        join(
         artifact,
-        scope + '-run-'
-          + run
-          + '.log'
+        `${scope  }-run-${
+           run
+           }.log`
       )}`);
     /**
      The measured value.

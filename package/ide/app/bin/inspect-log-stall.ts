@@ -397,8 +397,8 @@ const file = join(
     function _Callback(
     _,
     index
-  ) { return 'line ' + index
-    + ' of a file whose caret moves while the log is not read'; }
+  ) { return `line ${  index
+     } of a file whose caret moves while the log is not read`; }
   )
     .join('\n')
      }\n`

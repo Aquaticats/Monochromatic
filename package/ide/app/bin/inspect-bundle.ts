@@ -1103,7 +1103,7 @@ async function session({
       demand({
         condition: performance.now() < compositorDeadline,
         message: `the compositor did not answer its control socket within 120 s; see ${  log
-           }${failure === undefined ? '' : ': ' + failure}`
+           }${failure === undefined ? '' : `: ${  failure}`}`
       });
       await wait(100);
     }

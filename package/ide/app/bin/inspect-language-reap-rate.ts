@@ -483,11 +483,11 @@ for (const test of tests) {
       'zombie',
       'running',
       'other'
-    ] as const).map(function mapKind(kind) { return total({
+    ] as const).map(function mapKind(kind) { return `${total({
       prefix: variant,
       test,
       kind
-    }) + ' ' + kind; })
+    })  } ${  kind}`; })
        .join(', ')}`);
 }
 console.log(`Language reap rates: ${  join(
