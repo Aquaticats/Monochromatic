@@ -23,6 +23,11 @@ import type { PiRecord, } from './driver-types.ts';
 const MARKER_BAR = '｜';
 
 /**
+ What a read of a marker answers when no marker begins at the position it was given.
+ */
+const NO_MARKER: unique symbol = Symbol('marker is absent at this position',);
+
+/**
  The element names a closing tag of a call written as text may name.
  */
 const CALL_ELEMENT_NAMES: readonly string[] = [
@@ -39,8 +44,60 @@ const CALL_ELEMENT_NAMES: readonly string[] = [
  @returns whether it is a space, a tab or a line break
  */
 function isWhiteSpace(character: string,): boolean {
-  return (character === ' ') || (character === '\t') || (character === '\n')
-    || (character === '\r') || (character === '\f') || (character === '\v');
+  return (character === ' ')
+    || (character === '\t')
+    || (character === '\n')
+    || (character === '\r')
+    || (character === '\f')
+    || (character === '\v');
+}
+
+/**
+ Finds where a text ends once its trailing white space is set aside.
+
+ @param text - the text read
+
+ @returns the position after its last character that is not white space
+ */
+function endWithoutTrailingWhiteSpace(text: string,): number {
+  for (let end = text.length; ; end -= 1) {
+    if (end === 0) {
+      return end;
+    }
+    if (!isWhiteSpace(text.charAt(end - 1,),)) {
+      return end;
+    }
+  }
+}
+
+/**
+ Finds where a gap that begins at a position before an end ends.
+
+ @param text - the text read
+
+ @param from - where the gap may begin
+
+ @param end - the position that bounds the read
+
+ @returns the first position before the end that is no white space, or the end
+ */
+function endOfGapWithin({
+  text,
+  from,
+  end,
+}: {
+  readonly text: string;
+  readonly from: number;
+  readonly end: number;
+},): number {
+  for (let position = from; ; position += 1) {
+    if (position >= end) {
+      return position;
+    }
+    if (!isWhiteSpace(text.charAt(position,),)) {
+      return position;
+    }
+  }
 }
 
 /**
@@ -60,9 +117,9 @@ function markerEndAt({
 }: {
   readonly text: string;
   readonly from: number;
-},): number | undefined {
+},): number | typeof NO_MARKER {
   if (text.charAt(from,) !== MARKER_BAR) {
-    return undefined;
+    return NO_MARKER;
   }
   for (let position = from + 1; ; position += 1) {
     /**
@@ -71,11 +128,13 @@ function markerEndAt({
     const character = text.charAt(position,);
     if (character === MARKER_BAR) {
       // A marker holds a word, so two bars side by side are no marker.
-      return (position > (from + 1)) ? (position + 1) : undefined;
+      return (position > (from + 1)) ? (position + 1) : NO_MARKER;
     }
-    if ((character === '') || isWhiteSpace(character,)
-      || (character === '<') || (character === '>')) {
-      return undefined;
+    if ((character === '')
+      || isWhiteSpace(character,)
+      || (character === '<')
+      || (character === '>')) {
+      return NO_MARKER;
     }
   }
 }
@@ -100,17 +159,17 @@ export function endsInCallMarkup(text: string,): boolean {
   /**
    Where the text ends once its trailing white space is set aside.
    */
-  let end = text.length;
-  while ((end > 0) && isWhiteSpace(text.charAt(end - 1,),)) {
-    end -= 1;
-  }
+  const end = endWithoutTrailingWhiteSpace(text,);
   if ((end === 0) || (text.charAt(end - 1,) !== '>')) {
     return false;
   }
   /**
    Where the closing tag's `<` stands, which is the last one before the text's end.
    */
-  const at = text.lastIndexOf('<', end - 1,);
+  const at = text.lastIndexOf(
+    '<',
+    end - 1,
+  );
   if ((at === (-1)) || (text.charAt(at + 1,) !== '/')) {
     return false;
   }
@@ -121,27 +180,32 @@ export function endsInCallMarkup(text: string,): boolean {
     text,
     from: at + 2,
   },);
-  if (markerEnd === undefined) {
+  if ((typeof markerEnd) === 'symbol') {
     return false;
   }
   /**
    Where the element's name may begin, after any gap behind the marker.
    */
-  let position = markerEnd;
-  while ((position < end) && isWhiteSpace(text.charAt(position,),)) {
-    position += 1;
-  }
+  const nameStart = endOfGapWithin({
+    text,
+    from: markerEnd,
+    end,
+  },);
   for (const name of CALL_ELEMENT_NAMES) {
-    if (!text.startsWith(name, position,)) {
+    if (!text.startsWith(
+      name,
+      nameStart,
+    )) {
       continue;
     }
     /**
      Where the tag's `>` must stand once any gap behind the name is passed.
      */
-    let after = position + name.length;
-    while ((after < end) && isWhiteSpace(text.charAt(after,),)) {
-      after += 1;
-    }
+    const after = endOfGapWithin({
+      text,
+      from: nameStart + name.length,
+      end,
+    },);
     if (after === (end - 1)) {
       return true;
     }

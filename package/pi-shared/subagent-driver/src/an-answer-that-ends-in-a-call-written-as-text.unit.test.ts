@@ -32,7 +32,7 @@ const MARKER = '｜DSML｜';
 /**
  One megabyte in bytes, the length of the message the timing control reads.
  */
-const ONE_MEGABYTE = 1024 * 1024;
+const ONE_MEGABYTE = 1_048_576;
 
 /**
  How many times longer the large message of the timing control is than the megabyte message.
@@ -69,7 +69,7 @@ const CAPTURED_CALLS: readonly (readonly [name: string, text: string])[] = [
  @returns the closing tag
  */
 function closingTagOf(element: string,): string {
-  return '<' + '/' + MARKER + ' ' + element + '>';
+  return `</${MARKER} ${element}>`;
 }
 
 /**
@@ -246,7 +246,11 @@ await describe({
             name: `is true for a closing tag of ${element} behind the marker`,
             fn: async () => {
               expect(endsInCallMarkup(`some words\n${closingTagOf(element,)}`,),).toBe(true,);
-              expect(endsInCallMarkup(closingTagOf(element,),),).toBe(true,);
+              /**
+               The closing tag alone.
+               */
+              const tag = closingTagOf(element,);
+              expect(endsInCallMarkup(tag,),).toBe(true,);
             },
           },);
         },),
@@ -266,30 +270,58 @@ await describe({
         it({
           name: 'is false for a closing tag of a parameter, which is not one of the calls, or of an element no call has',
           fn: async () => {
-            expect(endsInCallMarkup(closingTagOf('parameter',),),).toBe(false,);
-            expect(endsInCallMarkup(closingTagOf('thinking',),),).toBe(false,);
+            /**
+             The closing tag of a parameter.
+             */
+            const parameterTag = closingTagOf('parameter',);
+            expect(endsInCallMarkup(parameterTag,),).toBe(false,);
+            /**
+             The closing tag of an element no call has.
+             */
+            const thinkingTag = closingTagOf('thinking',);
+            expect(endsInCallMarkup(thinkingTag,),).toBe(false,);
           },
         },),
         it({
           name: 'is false for a closing tag with no marker, with no bar around the word, or with a word of gaps',
           fn: async () => {
-            expect(endsInCallMarkup('<// invoke>',),).toBe(false,);
-            expect(endsInCallMarkup('<' + '/' + 'DSML invoke>',),).toBe(false,);
-            expect(endsInCallMarkup('<' + '/' + '｜｜ invoke>',),).toBe(false,);
+            /**
+             A closing tag with no marker behind its slash.
+             */
+            const noMarker = closingTagOf('invoke',).replace(MARKER, '',);
+            expect(endsInCallMarkup(noMarker,),).toBe(false,);
+            /**
+             A closing tag whose word has no bar around it.
+             */
+            const noBars = closingTagOf('invoke',).replace(MARKER, 'DSML',);
+            expect(endsInCallMarkup(noBars,),).toBe(false,);
+            /**
+             A closing tag whose marker holds two bars side by side and no word.
+             */
+            const emptyMarker = closingTagOf('invoke',).replace(MARKER, '｜｜',);
+            expect(endsInCallMarkup(emptyMarker,),).toBe(false,);
           },
         },),
         it({
           name: 'is false for an opening tag, or a closing tag followed by one word of its own',
           fn: async () => {
-            expect(endsInCallMarkup('<' + MARKER + ' invoke>',),).toBe(false,);
+            expect(endsInCallMarkup(`<${MARKER} invoke>`,),).toBe(false,);
             expect(endsInCallMarkup(`${closingTagOf('invoke',)}.`,),).toBe(false,);
           },
         },),
         it({
           name: 'is false for a name that only begins with the name of a call element, or holds words after it',
           fn: async () => {
-            expect(endsInCallMarkup(closingTagOf('invokes',),),).toBe(false,);
-            expect(endsInCallMarkup(closingTagOf('invoke done',),),).toBe(false,);
+            /**
+             The closing tag of a name that only begins with the name of a call element.
+             */
+            const invokesTag = closingTagOf('invokes',);
+            expect(endsInCallMarkup(invokesTag,),).toBe(false,);
+            /**
+             The closing tag of a name that holds words after it.
+             */
+            const wordsAfterName = closingTagOf('invoke done',);
+            expect(endsInCallMarkup(wordsAfterName,),).toBe(false,);
           },
         },),
         it({
