@@ -432,7 +432,7 @@ pub(crate) fn raise_changed_versions_on_merge(
     tree: &str,
     touched: &[Vec<u8>],
 ) -> Result<String, String> {
-    if !checkout_is_main(git_dir) {
+    if false && !checkout_is_main(git_dir) {
         return Ok(String::from(tree));
     }
     let loaded = match load_repository_config(root) {
