@@ -88,7 +88,9 @@ await describe({
     it({
       name: 'accepts registry sources and rejects git and path packages',
       fn: async () => {
-        expect(parseCargoLock(LOCK,).map(isRegistryPackage,),).toEqual([false, true, false, false,],);
+        expect(parseCargoLock(LOCK,).map(function registryFlag(locked,) {
+          return isRegistryPackage(locked,);
+        },),).toEqual([false, true, false, false,],);
       },
     },),
   ],
