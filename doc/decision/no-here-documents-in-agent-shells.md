@@ -43,19 +43,23 @@ and in a script handed to another shell as in `bash -c '...'`.
 The command is read as text first,
 because bash could not parse the command of the accident and still ran most of it.
 
+A file call that would give a shell script its first here-document.
+The owner,
+asked about script files on the same evening:
+"Refuse writing them but do not refuse running them,
+and editing an existing script that already have one isn't blocked."
+
 ## What stays allowed
 
 - Here-strings (`<<<`),
   whose text cannot end early.
 - Bit shifts in arithmetic,
   and `<<` inside quotes or a comment.
-- Running a script file that holds a here-document.
-  This session's reading of "shell",
-  open to the owner's veto:
-  the file was written whole by a file tool,
-  so a wrong end word shows in the file before anything runs.
+- Running a script file that holds a here-document,
+  and editing one that already does.
 
 ## Where it lives
 
-`holdsHereDocument` in `package/agent-harness-shared/shell-command-analyzer`,
+`holdsHereDocument`,
+`writeAddsHereDocument` and `editAddsHereDocument` in `package/agent-harness-shared/shell-command-analyzer`,
 called by `package/claude-code-plugin/guardrail` and `package/pi-plugin/guardrail`.

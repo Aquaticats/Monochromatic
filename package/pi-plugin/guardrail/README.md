@@ -63,8 +63,10 @@ Write the text with the `write` tool and name the file:
 `git commit --file=<path>`,
 `python3 <path>`.
 A here-string (`<<<`),
-a bit shift and a quoted `<<` stay allowed,
-and so does running a script file that holds a here-document.
+a bit shift and a quoted `<<` stay allowed.
+A `write` or `edit` call is refused when it would give a shell script its first here-document.
+Editing a script that already holds one stays allowed,
+and so does running it.
 The reason is in `doc/decision/no-here-documents-in-agent-shells.md`.
 
 ### Absolute-path real Git blocking
