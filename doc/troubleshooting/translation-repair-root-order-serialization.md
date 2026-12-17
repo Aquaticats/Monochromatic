@@ -1,5 +1,14 @@
 # Node 26.8.2 root-input JSON omits definition-order Set members
 
+Note 2026-12-16T23:25:58-05:00:
+`package/module/translation-repair/src/corpus-run/producer-prepare-app.ts` left the tree on 2026-09-15 in `cbedea3574`.
+`package/module/translation-repair/src/preparation-root-registration-model.ts` left the tree on 2026-09-15 in `cbedea3574`.
+`package/module/translation-repair/src/preparation-root-registration.ts` left the tree on 2026-09-15 in `cbedea3574`.
+`package/translation-repair/stage/src/pair-blocks-wire.ts` is now `package-paused/translation-repair/stage/src/pair-blocks-wire.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/stage/src/pair-definition-order.ts` is now `package-paused/translation-repair/stage/src/pair-definition-order.ts`,
+moved 2026-12-15 in `7626767621`.
+
 Note 2026-11-09T16:54:06-05:00:
 `package/module/translation-repair/src/` was split into the `src` folders of the packages under
 `package/translation-repair/` on 2026-10-18 in `4bd1aea8d5`.

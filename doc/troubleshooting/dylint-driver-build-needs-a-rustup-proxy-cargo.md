@@ -1,5 +1,9 @@
 # dylint_testing 6.4.0 cannot build its driver under a non-rustup `cargo`: `environment variable not found: RUSTUP_TOOLCHAIN`
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` is now `package/chromapm/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Evidence date 2026-11-25,
 host with `cargo-dylint` and `dylint-link` 6.4.0 (`chromapm.lock.json`,
 the `cargo:cargo-dylint` and `cargo:dylint-link` rows),

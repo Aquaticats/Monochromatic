@@ -14,6 +14,7 @@ import { homedir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
+import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { listedDirectoryPath } from './directory-snapshot-path.ts';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
@@ -56,6 +57,7 @@ const artifact = mkdtempSync(join(privateRoot, 'ide-watch-limit-'));
 const source = join(artifact, 'package');
 cpSync(origin, source, { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') });
 mkdirSync(join(source, 'target'), { recursive: true });
+bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' });
 console.log('WATCH_LIMIT_ARTIFACT=' + artifact);
 const built = spawnSync('podman', [
   'run', '--rm', '--network=none', ...containerLimits.limitArguments,

@@ -1,5 +1,11 @@
 # cli-git logger sink verify timeout
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/module/async-time` are now under `package/async-time/core`,
+moved 2026-10-29 in `592d78b143`.
+the files under `package/module/logger` are now under `package/logger/core`,
+moved 2026-10-29 in `592d78b143`.
+
 Issue [#573](https://github.com/Aquaticats/Monochromatic/issues/573) was closed at the owner's request
 with the comment "can't reproduce".
 The investigation identified the Node default sink and validated a timeout detector,

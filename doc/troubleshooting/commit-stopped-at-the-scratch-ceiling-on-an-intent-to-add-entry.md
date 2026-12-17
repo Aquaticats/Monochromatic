@@ -1,5 +1,19 @@
 # git-policy-cli 0.6.1-alpha.5 stops a commit at its 3 s scratch ceiling when the index holds an intent-to-add entry
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/commit/commit_index.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
+`package/git-policy/cli/src/native/commit/commit_index_copying.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_copying.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
+`package/git-policy/cli/src/native/commit/native_commit_waiting_notice.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
+`package/git-policy/cli/src/native/index/index_flags.rs` is now `package/git-policy/cli/src/reading_what_git_saved_on_disk/reading_and_writing_the_index_file_of_git/per_entry_flags.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `d6114e5c56`.
+
 A commit whose pathspec named a file staged with `git add -N` never landed here:
 the wrapper ran its scratch `git commit`,
 that step hashed every file of the work tree

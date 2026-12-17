@@ -1,5 +1,11 @@
 # V8: a function first called with the stack almost spent throws the stack-exhaustion `RangeError`
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/translation-repair` are now under `package-paused/translation-repair`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/document-structure/src/parse-mdx.ts` is now `package-paused/translation-repair/document-structure/src/parse-mdx.ts`,
+moved 2026-12-15 in `7626767621`.
+
 Code that catches a stack exhaustion and turns it into its own error can still let the engine's `RangeError` escape,
 when the handler's code has never run in that process.
 Seen in Node v26.11.1 in `package/translation-repair` (2026-10-14).

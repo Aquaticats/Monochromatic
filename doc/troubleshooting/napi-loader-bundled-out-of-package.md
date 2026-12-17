@@ -1,4 +1,10 @@
 # Sätteri 0.10.5 throws `Cannot find native binding`
+
+Note 2026-12-16T23:25:58-05:00:
+`package/cli/markdown-lint/src/index.ts` left the tree on 2026-10-13 in `5db89c1b61`.
+`package/cli/markdown-lint/src/lint.ts` left the tree on 2026-10-13 in `5db89c1b61`.
+`package/cli/markdown-lint/src/parse.ts` left the tree on 2026-10-13 in `5db89c1b61`.
+
 when rolldown inlines its napi loader into another package's `dist/final/node/`,
 because the loader resolves bindings from `import.meta.url`
 

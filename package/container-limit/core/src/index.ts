@@ -7,9 +7,22 @@
  The tasks, runners and workflows that start containers used to spell the weight themselves (several copies, one per
  package); they take it from here.
 
- This file imports nothing, so a `mise.toml` script of a package without a `package.json` can import it by relative path
- and node strips its types, as those scripts already import `package/test-harness/core-matrix/src/bin/*.ts`.
+ The weight is left out on a machine whose control groups cannot hold it, so a container still starts with its other
+ limits and one line on standard error says why. The inspection is in {@link diskWeightSupportOf}.
+
+ The file imports only Node built-ins, so a `mise.toml` script of a package without a `package.json` can import it by
+ relative path and node strips its types, as those scripts already import
+ `package/test-harness/core-matrix/src/bin/*.ts`.
  */
+
+import type { DiskWeightOptions, } from './disk-weight-options.ts';
+import { diskWeightSupportOf, } from './disk-weight-support.ts';
+
+export {
+  type DiskWeightOptions,
+  type DiskWeightSupport,
+} from './disk-weight-options.ts';
+export { diskWeightSupportOf, } from './disk-weight-support.ts';
 
 /**
  Lowest weight Podman accepts for a container's disk I/O (`podman run --blkio-weight` takes 10 to 1000).
@@ -44,6 +57,12 @@ export const DISK_WEIGHT_OFF = 'off';
 export const CFS_PERIOD_MICROSECONDS = 100_000;
 
 /**
+ Line written to standard error when a machine cannot carry the weight, so the container starts without it.
+ */
+const DISK_WEIGHT_UNAVAILABLE_NOTE =
+  'container-limit-core: this machine\'s control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay';
+
+/**
  Bounds of one container.
  */
 export type ContainerLimits = {
@@ -75,9 +94,20 @@ export type ImageBuildLimits = Pick<ContainerLimits, 'cpus' | 'memory'>;
  Passing both puts whichever file the host's scheduler reads at {@link LOWEST_DISK_WEIGHT}.
  `podman build` has neither option, so image builds are not covered.
 
+ On a machine whose control groups offer no `io.weight`, the machine's other limits stay and the weight is left out,
+ with one line on standard error saying so. When the inspection cannot tell, today's two options stay.
+
  @param environment - where {@link DISK_WEIGHT_SWITCH} is read; the process environment unless a test gives its own
 
- @returns `['--blkio-weight=10', '--cgroup-conf=io.weight=10']`, or no argument when the switch says off
+ @param controlGroupRoot - cgroup hierarchy root to inspect; `/sys/fs/cgroup` unless a test gives its own
+
+ @param userId - account that starts the container; the process effective user unless a test gives its own
+
+ @param rootful - whether rootful podman starts the container; derived from the account when absent
+
+ @param stderr - sink the one absence note is written to; standard error unless a test gives its own
+
+ @returns `['--blkio-weight=10', '--cgroup-conf=io.weight=10']`, or no argument when the switch says off or the machine has no disk weight
 
  @example
  ```ts
@@ -86,11 +116,26 @@ export type ImageBuildLimits = Pick<ContainerLimits, 'cpus' | 'memory'>;
  */
 export function diskWeightArguments({
   environment = process.env,
-}: {
-  readonly environment?: Readonly<NodeJS.ProcessEnv>;
-} = {},): readonly string[] {
+  controlGroupRoot,
+  userId,
+  rootful,
+  stderr,
+}: DiskWeightOptions = {},): readonly string[] {
   if (environment[DISK_WEIGHT_SWITCH] === DISK_WEIGHT_OFF)
     return [];
+  /**
+   What the control-group hierarchy says about the disk weight.
+   */
+  const support = diskWeightSupportOf({
+    ...((controlGroupRoot === undefined) ? {} : { controlGroupRoot, }),
+    ...((userId === undefined) ? {} : { userId, }),
+    ...((rootful === undefined) ? {} : { rootful, }),
+  },);
+  if (support === 'absent') {
+    (stderr ?? process.stderr)
+      .write(`${DISK_WEIGHT_UNAVAILABLE_NOTE}\n`,);
+    return [];
+  }
   return [
     `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
     `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
@@ -100,21 +145,51 @@ export function diskWeightArguments({
 /**
  Every bound of a started container: memory, CPUs, processes and the lowest disk weight.
 
- @param limits - memory, CPUs and processes sized to the container's job
+ @param memory - Podman memory size
+
+ @param cpus - CPUs the container may use
+
+ @param pidsLimit - processes the container may run
+
+ @param environment - where {@link DISK_WEIGHT_SWITCH} is read
+
+ @param controlGroupRoot - cgroup hierarchy root to inspect
+
+ @param userId - account that starts the container
+
+ @param rootful - whether rootful podman starts the container
+
+ @param stderr - sink the one absence note is written to
 
  @returns the `podman run` or `podman create` options; the weight is left out when {@link DISK_WEIGHT_SWITCH} says off
+   or the machine has no disk weight
 
  @example
  ```ts
  const options = containerLimitArguments({ memory: '2g', cpus: 2, pidsLimit: 512 });
  ```
  */
-export function containerLimitArguments(limits: ContainerLimits,): readonly string[] {
+export function containerLimitArguments({
+  memory,
+  cpus,
+  pidsLimit,
+  environment,
+  controlGroupRoot,
+  userId,
+  rootful,
+  stderr,
+}: ContainerLimits & DiskWeightOptions,): readonly string[] {
   return [
-    `--memory=${limits.memory}`,
-    `--cpus=${String(limits.cpus,)}`,
-    `--pids-limit=${String(limits.pidsLimit,)}`,
-    ...diskWeightArguments(),
+    `--memory=${memory}`,
+    `--cpus=${String(cpus,)}`,
+    `--pids-limit=${String(pidsLimit,)}`,
+    ...diskWeightArguments({
+      ...((environment === undefined) ? {} : { environment, }),
+      ...((controlGroupRoot === undefined) ? {} : { controlGroupRoot, }),
+      ...((userId === undefined) ? {} : { userId, }),
+      ...((rootful === undefined) ? {} : { rootful, }),
+      ...((stderr === undefined) ? {} : { stderr, }),
+    },),
   ];
 }
 

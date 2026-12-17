@@ -1,5 +1,15 @@
 # Synthetic `/v2/quotas` renamed its weekly block to `planWeeklyLimit` and the meter read unreadable for hours
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider-stream/src/synthetic-quota.ts` is now `package-paused/translation-repair/provider-stream/src/synthetic-quota.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/budget-routing.ts` is now `package-paused/translation-repair/provider/src/budget-routing.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/provider-budget.ts` is now `package-paused/translation-repair/provider/src/provider-budget.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/provider-meters.ts` is now `package-paused/translation-repair/provider/src/provider-meters.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 A corpus pass started on 2026-10-22 (`XingZ6020`) parsed Synthetic's quota body at its first read,
