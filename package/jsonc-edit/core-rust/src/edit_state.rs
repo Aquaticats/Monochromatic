@@ -41,15 +41,19 @@ use crate::error::JsoncParseError;
 /// ```
 use crate::parse::parse_jsonc;
 /// What:
-///      Import the document value type.
+///      Import the document value type and its kind payload enum.
 /// Why:
-///       The state holds one root value and hands out references to it.
+///       The state holds one root value,
+///  and the constructor checks its kind before accepting it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { JsoncValue } from './value';
+/// import type { JsoncKind, JsoncValue } from './value';
 /// ```
-use crate::value::JsoncValue;
+use crate::value::{
+    JsoncKind,
+    JsoncValue,
+};
 
 /// What:
 ///      One parsed JSONC document held for reading and editing.
@@ -102,10 +106,47 @@ pub fn parse_jsonc_edit(source: &str) -> Result<JsoncEditState, JsoncParseError>
 /// ```ts
 /// function jsoncStateFromValue(root: JsoncValue): JsoncEditState;
 /// ```
-pub fn jsonc_state_from_value(root: JsoncValue) -> JsoncEditState {
-    return JsoncEditState {
+///
+/// # Errors
+/// Returns the parser's root-shape failure when the value is not a record or an array.
+pub fn jsonc_state_from_value(root: JsoncValue) -> Result<JsoncEditState, JsoncParseError> {
+    // What: `!matches!(root.kind, Record | Array)` is true for every scalar payload kind.
+    // Why: The state contract is a container root. Accepting a scalar here would return a state
+    //      whose canonical emission the parser rejects, so this second public constructor must
+    //      enforce the same invariant jsonc_set enforces.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (root.kind !== 'record' && root.kind !== 'array') throw new JsoncParseError(...);
+    // ```
+    if !matches!(
+        root.kind,
+        JsoncKind::Record { .. } | JsoncKind::Array { .. }
+    ) {
+        // What: `Err(JsoncParseError { offset: 0, .. })` constructs the failure variant with the
+        //       same message a scalar parsed from source reports; `.to_string()` allocates the
+        //       owned `String` field from the literal.
+        // Why: Callers handle one root-shape error type from both state constructors.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { ok: false, error: { offset: 0, message: 'JSONC document root must be an object or array' } };
+        // ```
+        return Err(JsoncParseError {
+            offset: 0,
+            message: "JSONC document root must be an object or array".to_string(),
+        });
+    }
+    // What: `Ok(JsoncEditState { root })` wraps the accepted container state in the success variant.
+    // Why: The caller receives a state whose documented root invariant holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { ok: true, value: { root } };
+    // ```
+    return Ok(JsoncEditState {
         root,
-    };
+    });
 }
 
 /// What:

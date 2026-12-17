@@ -5,13 +5,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { compileRegex, } from '../cli-helpers.ts';
-import { HashCache, } from '../hash-cache.ts';
-import type {
-  WatchCtx,
-  WatchEvent,
-} from '../types.ts';
-import { regexFilter, } from './regex.ts';
+import {
+  compileRegex,
+  HashCache,
+  type WatchCtx,
+  type WatchEvent,
+  regexFilter,
+} from '../../dist/final/node/index.mjs';
+
+
+
 
 /**
  Logger root for watch-restart after removing the package log shim.

@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -77,20 +78,32 @@ class TimedDescriptorOpen<T : Closeable>(
     /** Scope that owns every pending open; independent children so one stalled open never cancels another. */
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher)
 
+    /** Guards [closed] and every outcome report, so [close] never races a late answer. */
+    private val stateLock: Any = Any()
+
+    /** True after [close], when no outcome is reported and any late descriptor is closed. */
+    private var closed: Boolean = false
+
     /**
      * Starts opening [uri] and returns at once; [onOutcome] runs later on a background thread.
      *
      * @param uri track location to open
-     * @param onOutcome receives the result exactly once; the receiver closes an opened descriptor
+     * @param onOutcome receives the result exactly once unless [close] ran first; the receiver closes an opened
+     * descriptor
      */
     fun open(uri: String, onOutcome: (DescriptorOutcome<T>) -> Unit) {
+        if (synchronized(stateLock) { closed }) {
+            return
+        }
         /** Set by whichever of the open and the watchdog finishes first, so only one of them reports. */
         val settled = AtomicBoolean(false)
         /** Reports the stall after the time limit unless the open finished first. */
         val watchdog: Job = scope.launch {
             delay(timeoutMs)
-            if (settled.compareAndSet(false, true)) {
-                onOutcome(DescriptorOutcome.TimedOut)
+            synchronized(stateLock) {
+                if (!closed && settled.compareAndSet(false, true)) {
+                    onOutcome(DescriptorOutcome.TimedOut)
+                }
             }
         }
         scope.launch {
@@ -107,7 +120,21 @@ class TimedDescriptorOpen<T : Closeable>(
                 return@launch
             }
             watchdog.cancel()
-            onOutcome(if (found == null) DescriptorOutcome.Unavailable else DescriptorOutcome.Opened(found))
+            synchronized(stateLock) {
+                if (closed) {
+                    found?.close()
+                    return@launch
+                }
+                onOutcome(if (found == null) DescriptorOutcome.Unavailable else DescriptorOutcome.Opened(found))
+            }
         }
+    }
+
+    /** Stops accepting opens, cancels the watchdog, and closes any descriptor a later answer brings. */
+    fun close() {
+        synchronized(stateLock) {
+            closed = true
+        }
+        scope.cancel()
     }
 }

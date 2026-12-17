@@ -2,7 +2,10 @@
 // Usage: node analyze-episode.ts <from-utc> <to-utc> [local-date, default today]
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { resolvePaths, } from './paths.ts';
+import {
+  FALLBACK_UID,
+  resolvePaths,
+} from './paths.ts';
 import { columnStats, } from './sample-stats.ts';
 
 /**
@@ -51,7 +54,7 @@ const [from = '', to = '', day = new Date().toLocaleDateString('sv',),] = proces
  */
 const { sampleDir, } = resolvePaths({
   env: process.env,
-  uid: process.getuid?.() ?? 0,
+  uid: process.getuid?.() ?? FALLBACK_UID,
 },);
 
 /**

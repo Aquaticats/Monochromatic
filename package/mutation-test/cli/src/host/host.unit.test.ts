@@ -458,7 +458,9 @@ await describe({
             expect(summary,).toContain('Untested: 2',);
             expect(summary,).not.toContain('Survived: src/no-tests.ts',);
             expect(report.mutants
-              .map(isActionableMutation,),).toEqual([
+              .map(function actionable(record,): boolean {
+                return isActionableMutation(record,);
+              },),).toEqual([
                 true,
                 true,
                 true,

@@ -170,6 +170,7 @@ export function apply(
           .toReversed()) {
           dispose();
         }
+        state.clearToolRestriction();
       };
     },);
 }

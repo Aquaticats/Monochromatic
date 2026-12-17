@@ -927,8 +927,8 @@ D18).
 the reference label's width,
 the room a label leaves for the folder name,
 and whether an own-row one row still holds the reference name.
-Every segment reserves the check mark's room whether or not it is selected,
-so the name's place and width never follow the mode in effect (D135).
+Each segment centers the check mark and label together when selected and the label alone otherwise.
+The space reserved when measuring the label keeps its width and cut fixed across mode changes (D135).
 In the 2×2 and one-per-row arrangements the name may use the cell's whole label width,
 and only a wider name gets the middle ellipsis (D135).
 Where the mode control has a row of its own it spans the deck's content width,

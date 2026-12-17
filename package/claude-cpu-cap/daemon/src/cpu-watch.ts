@@ -20,6 +20,7 @@ import {
 } from './hook-run-ending.ts';
 import { discoverSensors, } from './hwmon.ts';
 import {
+  FALLBACK_UID,
   resolveLimits,
   resolvePaths,
   resolveSessionLimits,
@@ -36,11 +37,6 @@ import type {
   PassInputs,
   WatchState,
 } from './types.ts';
-
-/**
- Fallback user id when the platform has no `getuid`; the cgroup path then points at the common first user.
- */
-const FALLBACK_UID = 1_000;
 
 /**
  Whether an error is the abort that ends the tick source.

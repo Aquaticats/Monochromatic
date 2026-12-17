@@ -1,4 +1,7 @@
-import { caughtValueStack, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  caughtValueStack,
+  caughtValueText,
+} from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import type {
@@ -51,6 +54,40 @@ function isEnforcedTypeScriptSource(fileName: string,): boolean {
     && (!DECLARATION_SOURCE_SUFFIXES.some(function declaration(suffix,): boolean {
       return fileName.endsWith(suffix,);
     },));
+}
+
+/**
+ Formats the warning emitted when semantic evidence is unavailable for a source.
+
+ @param fileName - Linted source path.
+
+ @param error - Thrown bridge failure.
+
+ @returns One warning line naming the source and failure.
+
+ @example
+ ```ts
+ semanticEvidenceWarning({
+   fileName: '/repo/package/example/task.ts',
+   error: new SemanticBridgeError({ reason: 'project-not-found', message: 'No project.' }),
+ });
+ ```
+ */
+export function semanticEvidenceWarning({
+  fileName,
+  error,
+}: {
+  readonly fileName: string;
+  readonly error: unknown;
+},): string {
+  if ((error instanceof SemanticBridgeError) && (error.reason === 'project-not-found')) {
+    return `semantic evidence unavailable for ${fileName}: ${error.reason}: ${error.name}: ${caughtValueText(error,)}`;
+  }
+  return `semantic evidence unavailable for ${fileName}: ${
+    error instanceof SemanticBridgeError
+      ? `${error.reason}: ${caughtValueStack(error,)}`
+      : caughtValueStack(error,)
+  }`;
 }
 
 /**
@@ -108,11 +145,10 @@ export function createReadonlyRuleVisitor({
       }
       catch (error) {
         rl.warn(
-          `semantic evidence unavailable for ${context.filename}: ${
-            error instanceof SemanticBridgeError
-              ? `${error.reason}: ${caughtValueStack(error,)}`
-              : caughtValueStack(error,)
-          }`,
+          semanticEvidenceWarning({
+            fileName: context.filename,
+            error,
+          },),
         );
       }
     },

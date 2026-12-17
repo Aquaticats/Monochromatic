@@ -259,8 +259,7 @@ export function createSyncStore(config: SyncStoreConfig = {},): SyncStore {
       lru.clear();
       for (const backend of backends) {
         if (('clear' in backend) && ((typeof backend.clear) === 'function')) {
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- runtime check confirms clear is a function
-          (backend.clear as () => unknown)();
+          backend.clear();
         }
       }
     },

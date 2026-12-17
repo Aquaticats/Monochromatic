@@ -357,7 +357,7 @@ pub(crate) fn app_identity() -> Identity {
     return Identity {
         desktop_entry: music_player::identity::APP_ID.to_string(),
         app_name: "Music Player".to_string(),
-        app_icon: "multimedia-player".to_string(),
+        app_icon: env!("CARGO_PKG_NAME").to_string(),
     };
 }
 
