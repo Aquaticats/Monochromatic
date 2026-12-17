@@ -62,6 +62,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeIntent,
     list_merge_intents,
     parse_merge_intent,
+    remember_conflict_check,
     remove_merge_intent,
     write_merge_intent,
 };
@@ -326,25 +327,31 @@ pub(crate) fn park_a_conflict(
         }
         let _removed = remove_merge_intent(old_record.as_path());
     }
-    if let Err(error) = write_merge_intent(common_dir, &record) {
-        debug(
-            "parkAConflict",
-            format!("the parked merge could not be recorded: {error}").as_str(),
-        );
-        let _dropped = session.run(&[
-            "update-ref",
-            "--no-deref",
-            "-d",
-            side_ref.as_str(),
-        ]);
-        remove_record(common_dir, side_ref.as_str());
-        return Err(refused(
-            2,
-            format!(
-                "monochromatic-git-policy-cli: git merge {reference}: the parked merge is kept on {side_ref}, and the record that would land it later could not be written ({error}); the branch, the index and every file were not changed.\n"
-            ),
-        ));
-    }
+    let record_path = match write_merge_intent(common_dir, &record) {
+        Ok(found) => found,
+        Err(error) => {
+            debug(
+                "parkAConflict",
+                format!("the parked merge could not be recorded: {error}").as_str(),
+            );
+            let _dropped = session.run(&[
+                "update-ref",
+                "--no-deref",
+                "-d",
+                side_ref.as_str(),
+            ]);
+            remove_record(common_dir, side_ref.as_str());
+            return Err(refused(
+                2,
+                format!(
+                    "monochromatic-git-policy-cli: git merge {reference}: the parked merge is kept on {side_ref}, and the record that would land it later could not be written ({error}); the branch, the index and every file were not changed.\n"
+                ),
+            ));
+        }
+    };
+    // The typed branch and the target as they stand now are the pair the conflict was found on:
+    //  a later command whose two oids are still these gets the same answer without asking `merge-tree` again.
+    remember_conflict_check(record_path.as_path(), target, head);
     let now_ms: u128 = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| return elapsed.as_millis())

@@ -1230,10 +1230,21 @@ fn a_parked_merge_names_an_existing_worktree_and_lands_after_its_resolution() {
         told.contains("the parked merge saved on refs/cli-git/kept/") && told.contains("landed"),
         "the next command lands the parked merge and says so: {told}"
     );
+    let parents: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["rev-list", "--parents", "-n", "1", "HEAD"],
+    );
+    let ids: Vec<&str> = parents.split_whitespace().collect();
+    assert_eq!(ids.len(), 3, "main names a merge commit: {parents}");
     assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-list", "--count", "--merges", "HEAD"]),
-        "1\n",
-        "the merge landed in main"
+        ids[1], main_before,
+        "the merge's first parent is main as it stood"
+    );
+    assert_eq!(
+        ids[2],
+        git_text(&fixture, linked.as_path(), &["rev-parse", "HEAD"]).trim(),
+        "the merge's second parent is the resolved feature branch"
     );
     assert_eq!(
         std::fs::read_to_string(repo.join("f.txt")).expect("file"),

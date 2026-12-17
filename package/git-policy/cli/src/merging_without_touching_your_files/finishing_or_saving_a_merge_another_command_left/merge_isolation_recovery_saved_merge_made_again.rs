@@ -227,7 +227,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         Ok(found) => found,
         Err(_unread) => return no_ending(Ok(None)),
     };
-    if could_fast_forward {
+    if could_fast_forward && !parked {
         return no_ending(Ok(None));
     }
     // What: the saved merge's own commit, read for its message and its signature.
