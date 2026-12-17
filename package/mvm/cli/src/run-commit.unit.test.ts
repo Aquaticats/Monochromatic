@@ -813,7 +813,7 @@ await describe({
                 },),
               },
               sandbox,
-              scenario: { execDelayMs: 1_200, },
+              scenario: { execDelayMs: 8_000, },
             },);
             /**
              Fixture whose commit is pushed.
