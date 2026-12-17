@@ -267,7 +267,9 @@ function measure(label: string): void {
       join(artifact, 'results.json'),
       JSON.stringify(results, null, 2)
     );
-    console.log(JSON.stringify(results.at(-1)));
+    console.log(
+      JSON.stringify(results.at(-1)),
+    );
   }
 }
 function replaceOne({

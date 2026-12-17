@@ -108,10 +108,12 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const artifact = realpathSync(mkdtempSync(join(
+const artifact = realpathSync(
+  mkdtempSync(join(
   privateRoot,
   'ide-bundle-check-'
-)));
+)),
+);
 console.log('BUNDLE_CHECK_ARTIFACT=' + artifact);
 console.log('BUNDLE_CHECK_FILE=' + executable);
 console.log('BUNDLE_CHECK_RUNTIME=' + runtime);
@@ -1761,7 +1763,9 @@ for (const name of names) {
     join(artifact, 'results.json'),
     JSON.stringify(results, null, 2)
   );
-  console.log(JSON.stringify(results.at(-1)));
+  console.log(
+    JSON.stringify(results.at(-1)),
+  );
 }
 const failed = results.filter(result => !result.passed)
   .map(result => result.name);

@@ -49,10 +49,12 @@ if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 // Language servers report resolved paths, so the fixture root is resolved up front.
-const base = realpathSync(mkdtempSync(join(
+const base = realpathSync(
+  mkdtempSync(join(
   privateRoot,
   'ide-language-inspect-'
-)));
+)),
+);
 const results = join(
   base,
   'results'

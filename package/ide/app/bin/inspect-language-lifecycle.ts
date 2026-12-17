@@ -63,10 +63,12 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const base = realpathSync(mkdtempSync(join(
+const base = realpathSync(
+  mkdtempSync(join(
   privateRoot,
   'ide-language-lifecycle-'
-)));
+)),
+);
 const results = join(
   base,
   'results'

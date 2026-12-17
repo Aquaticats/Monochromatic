@@ -619,10 +619,12 @@ async function session(variant: Variant): Promise<Variant> {
         ); } catch (error) { if ((Error.isError(error,)) && ('code' in error)
           && (error.code === 'EAGAIN')) return; throw error; }
         if (count === 0) return;
-        drained.push(Buffer.from(buffer.subarray(
+        drained.push(
+          Buffer.from(buffer.subarray(
           0,
           count
-        )));
+        )),
+        );
       }
     };
     const draining = setInterval(
@@ -761,7 +763,9 @@ for (const variant of variants) {
     join(artifact, 'results.json'),
     JSON.stringify(results, null, 2)
   );
-  console.log(JSON.stringify(results.at(-1)));
+  console.log(
+    JSON.stringify(results.at(-1)),
+  );
 }
 const [current, synchronous] = results;
 if ((current === undefined) || (synchronous === undefined)) throw new Error('The check measures two builds; a build is missing from the results');

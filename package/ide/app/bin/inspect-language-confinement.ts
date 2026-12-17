@@ -72,10 +72,12 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const base = realpathSync(mkdtempSync(join(
+const base = realpathSync(
+  mkdtempSync(join(
   privateRoot,
   'ide-language-confinement-'
-)));
+)),
+);
 const results = join(
   base,
   'results'
@@ -1165,10 +1167,12 @@ for (const [location, directory] of [
   ['tmp', '/tmp'],
   ['run', userRuntimeDirectory]
 ] as [string, string][]) {
-  const parent = realpathSync(mkdtempSync(join(
+  const parent = realpathSync(
+    mkdtempSync(join(
     directory,
     'ide-language-confinement-'
-  )));
+  )),
+  );
   replacedParents.push(parent);
   const resolvedCache = join(
     parent,
@@ -1474,10 +1478,12 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
 {
   // Helix's spelling: with PWD naming a symbolic link below /tmp, Helix roots servers at that spelling,
   // which exists inside only because the project is bound there too.
-  const aliasParent = realpathSync(mkdtempSync(join(
+  const aliasParent = realpathSync(
+    mkdtempSync(join(
     '/tmp',
     'ide-language-alias-'
-  )));
+  )),
+  );
   replacedParents.push(aliasParent);
   const alias = join(
     aliasParent,

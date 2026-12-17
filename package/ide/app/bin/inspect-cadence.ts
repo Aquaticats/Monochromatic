@@ -385,10 +385,12 @@ if (run === undefined) throw new Error('The compositor session ended without a r
 const names = readdirSync(framesDirectory)
   .filter(name => name.endsWith('.bmp'))
   .sort();
-const hashes = names.map(name => frameHash(readFileSync(join(
+const hashes = names.map(name => frameHash(
+  readFileSync(join(
   framesDirectory,
   name
-))));
+)),
+));
 const window = inputWindow({
   offsetMs: run.offsetMs,
   inputMs: run.inputMs

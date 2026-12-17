@@ -34,10 +34,12 @@ const executable = realpathSync(resolve(process.env
 const runtime = realpathSync(resolve(process.env
   .usage_runtime
   || 'target/release/runtime'));
-const artifact = realpathSync(mkdtempSync(join(
+const artifact = realpathSync(
+  mkdtempSync(join(
   privateRoot,
   'ide-bundle-guard-'
-)));
+)),
+);
 console.log('BUNDLE_GUARD_ARTIFACT=' + artifact);
 
 // Change one byte in the middle of an embedded file's only occurrence in the copy.
