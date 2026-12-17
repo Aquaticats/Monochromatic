@@ -374,7 +374,7 @@ await describe({
               words: ['sh', '-c', 'echo "it\'s here"',],
             },);
             expect(script,).toContain(`git -C '${RUN_COMMIT_REPOSITORY_DIR}' fetch --quiet --depth=1 origin '${commit}'`,);
-            expect(script,).toContain(`git -C '${RUN_COMMIT_REPOSITORY_DIR}' clean --force --directory --quiet`,);
+            expect(script,).toContain(`git -C '${RUN_COMMIT_REPOSITORY_DIR}' clean --force -d --quiet`,);
             expect(script,).not.toContain(' clean --force -x',);
             expect(script,).toContain(`cd '${RUN_COMMIT_REPOSITORY_DIR}'`,);
             expect(script,).toContain(`'sh' '-c' 'echo "it'\\''s here"'`,);
