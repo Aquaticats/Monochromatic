@@ -9,7 +9,9 @@ import { parseArgs, } from 'node:util';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { CliUsageError, } from './errors.ts';
+import { assertHomeBelongsToCaller, } from './opensnitch-caller-home.ts';
 import { resolveOpenSnitchRulesDirectory, } from './opensnitch-daemon-config.ts';
+import { checkOpenSnitchRules, } from './opensnitch-rule-check.ts';
 import { toolchainRuleSpecs, } from './opensnitch-toolchain-rule-patterns.ts';
 import {
   applyToolchainRules,
@@ -21,6 +23,8 @@ import {
   resolveToolchainRuleRoots,
 } from './opensnitch-toolchain-rules.ts';
 
+export { assertHomeBelongsToCaller, } from './opensnitch-caller-home.ts';
+
 /**
  Module logger for the `opensnitch-rules` subcommand.
  */
@@ -31,7 +35,9 @@ const l = tagged({ tag: 'opensnitch-rules-command', },);
  */
 const USAGE = 'Usage: wg-quicker opensnitch-rules <apply|status|remove|remove-superseded> '
   + '[--rules-directory <dir>] [--repository-root <dir>]... [--data-home <dir>] [--cargo-home <dir>] '
-  + '[--rustup-home <dir>] [--backup-directory <dir>] [--dry-run]';
+  + '[--rustup-home <dir>] [--backup-directory <dir>] [--dry-run]\n'
+  + '       wg-quicker opensnitch-rules answer [--rules-directory <dir>] <program>... '
+  + '[--command-line <command>]...';
 
 /**
  Options the subcommand accepts.
@@ -47,6 +53,10 @@ const OPENSNITCH_RULES_OPTIONS = {
   'rustup-home': { type: 'string', },
   'backup-directory': { type: 'string', },
   'dry-run': { type: 'boolean', },
+  'command-line': {
+    type: 'string',
+    multiple: true,
+  },
 } as const;
 
 /**
@@ -61,7 +71,7 @@ type OpenSnitchRulesParseConfig = {
 /**
  Actions the subcommand accepts.
  */
-type RulesAction = 'apply' | 'status' | 'remove' | 'remove-superseded';
+type RulesAction = 'apply' | 'status' | 'remove' | 'remove-superseded' | 'answer';
 
 /**
  Validated command line.
@@ -108,6 +118,18 @@ export type OpenSnitchRulesArgs = {
    Whether to list without changing anything.
    */
   readonly dryRun: boolean;
+
+  /**
+   Program names or paths to answer,
+   empty for actions other than `answer`.
+   */
+  readonly programs: readonly string[];
+
+  /**
+   Command lines to answer,
+   empty for actions other than `answer`.
+   */
+  readonly commandLines: readonly string[];
 };
 
 /**
@@ -199,15 +221,34 @@ export function parseOpenSnitchRulesArgs({ argv, }: { readonly argv: readonly st
     values,
   } = readOpenSnitchRulesTokens({ argv, },);
   /**
-   Positional action and any surplus words.
+   Positional action and any further words.
    */
   const [action, ...extra] = positionals;
   if ((action !== 'apply') && (action !== 'status')
     && (action !== 'remove')
-    && (action !== 'remove-superseded'))
+    && (action !== 'remove-superseded')
+    && (action !== 'answer'))
     throw new CliUsageError(USAGE,);
-  if (extra.length > 0)
-    throw new CliUsageError(USAGE,);
+  /**
+   Command lines given with `--command-line`.
+   */
+  const commandLines = values['command-line'] ?? [];
+  if (action === 'answer') {
+    if ((extra.length === 0) && (commandLines.length === 0))
+      throw new CliUsageError(USAGE,);
+    if (((values['repository-root'] ?? []).length > 0) || (values['data-home'] !== undefined)
+      || (values['cargo-home'] !== undefined)
+      || (values['rustup-home'] !== undefined)
+      || (values['backup-directory'] !== undefined)
+      || (values['dry-run'] === true))
+      throw new CliUsageError(USAGE,);
+  }
+  else {
+    if (extra.length > 0)
+      throw new CliUsageError(USAGE,);
+    if (commandLines.length > 0)
+      throw new CliUsageError(USAGE,);
+  }
   return {
     action,
     repositoryRoots: (values['repository-root'] ?? []).map(function checkRoot(value,): string {
@@ -217,6 +258,8 @@ export function parseOpenSnitchRulesArgs({ argv, }: { readonly argv: readonly st
       },);
     },),
     dryRun: values['dry-run'] === true,
+    programs: action === 'answer' ? extra : [],
+    commandLines: action === 'answer' ? commandLines : [],
     ...(values['rules-directory'] === undefined
       ? {}
       : { rulesDirectory: requireAbsolute({
@@ -248,58 +291,6 @@ export function parseOpenSnitchRulesArgs({ argv, }: { readonly argv: readonly st
         value: values['backup-directory'],
       },), }),
   };
-}
-
-/**
- Refuses to derive the covered directories from a home that is not the sudo caller's.
-
- A direct `sudo wg-quicker opensnitch-rules ...` carries no caller context,
- so `HOME` is root's and the rules would silently cover `/root/.local/share/...` instead of the user's directories.
- Running `wg-quicker opensnitch-rules ...` as the user avoids that,
- because the self-elevation carries the caller's home across `sudo`.
-
- @param home - Home directory the defaults come from.
-
- @param homeOwnerUid - Owner of that directory.
-
- @param effectiveUid - Effective UID of this process.
-
- @param sudoUid - `SUDO_UID` when sudo started this process.
-
- @param explicitHomes - Whether the data, Cargo and rustup homes were all given on the command line.
-
- @throws {@link CliUsageError} when root runs on behalf of a sudo caller whose home this is not.
-
- @example
- ```ts
- assertHomeBelongsToCaller({ home: '/root', homeOwnerUid: 0, effectiveUid: 0, sudoUid: '1000', explicitHomes: false });
- ```
- */
-export function assertHomeBelongsToCaller(
-  {
-    home,
-    homeOwnerUid,
-    effectiveUid,
-    sudoUid,
-    explicitHomes,
-  }: {
-    readonly home: string;
-    readonly homeOwnerUid: number;
-    readonly effectiveUid: number;
-    readonly sudoUid?: string;
-    readonly explicitHomes: boolean;
-  },
-): void {
-  if ((effectiveUid !== 0) || explicitHomes
-    || (sudoUid === undefined))
-    return;
-  if (Number(sudoUid,) === homeOwnerUid)
-    return;
-  throw new CliUsageError(
-    `HOME is ${home}, owned by uid ${String(homeOwnerUid,)}, but sudo was started by uid ${sudoUid}. `
-      + 'Run `wg-quicker opensnitch-rules ...` as that user so it carries the caller home across sudo, '
-      + 'or pass --data-home, --cargo-home and --rustup-home.',
-  );
 }
 
 /**
@@ -421,6 +412,22 @@ export async function runOpenSnitchRulesCommand({ argv, }: { readonly argv: read
    Directory the daemon watches.
    */
   const rulesDirectory = args.rulesDirectory ?? await resolveOpenSnitchRulesDirectory();
+  if (args.action === 'answer') {
+    /**
+     Result of checking every target.
+     */
+    const result = await checkOpenSnitchRules({
+      rulesDirectory,
+      programs: args.programs,
+      commandLines: args.commandLines,
+      home: process.env
+        .HOME
+        ?? homedir(),
+    },);
+    if (!result.allAllowed)
+      process.exitCode = 1;
+    return;
+  }
   /**
    Checkout roots from the command line,
    or the checkout containing this bundle.

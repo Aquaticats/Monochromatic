@@ -425,6 +425,72 @@ See
 [OpenSnitch auto-reject troubleshooting](../../../doc/troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)
 for the source trace and the verification.
 
+## Checking what OpenSnitch would answer for a program
+
+Rule `GPW` of `AGENTS.md` asks that every gate which waits for a person be opened before work runs unattended,
+and an OpenSnitch prompt nobody answers becomes an `ECONNABORTED` and a saved `reject` rule.
+`wg-quicker opensnitch-rules answer` answers that question without changing a rule,
+without raising privileges and without asking for a password,
+and without running any program it is asked about:
+
+```console
+wg-quicker opensnitch-rules answer /usr/bin/scp /usr/bin/rsync
+wg-quicker opensnitch-rules answer --command-line '/usr/bin/torbrowser-launcher'
+sudo wg-quicker opensnitch-rules answer /usr/bin/scp
+```
+
+Positional arguments are program names or paths.
+A name without a slash is looked up in `PATH`,
+a path is taken as given,
+and either is resolved to its real file with `realpath`.
+A file that starts with `#!` runs under its interpreter,
+so its process path is the interpreter's real path and its command line starts with the interpreter and the script path,
+as Linux replaces them before the interpreter starts.
+A script whose interpreter is `env`,
+or is itself a script,
+is answered `not known`,
+because its final process cannot be known without running it.
+`--command-line` takes a whole command line,
+split on whitespace as the daemon splits `/proc/<pid>/cmdline`,
+and may be repeated.
+
+Each target prints one tab-separated line:
+verdict,
+process path,
+rule name or `-`,
+and the operator that decided or the reason it could not.
+A home directory in what it prints is shown as `~`.
+The command exits 0 only when every target is `allow`;
+`deny`,
+`reject`,
+`ask`,
+`not known` and an unresolvable word all exit non-zero.
+
+The walk follows OpenSnitch 1.8.0 `daemon/rule/loader.go` and `daemon/rule/operator.go`:
+rule files load in file-name order into a map keyed by each rule's JSON `name`,
+only enabled rules take part,
+`sortRules` orders those names bytewise,
+and `FindFirstMatch` returns at once on a matching `reject`,
+`deny` or `precedence` rule,
+remembering the last matching rule otherwise.
+`simple`,
+`regexp` and `list` operators on `process.path` and `process.command`,
+and the `true` operand,
+are evaluated;
+any other operand or operator type answers `not known` when the walk reaches it,
+never `allow`.
+A rule file that cannot be read (the daemon's rules are mode `0600` and root-owned,
+so a user run reports `not known` and names the file)
+also makes every answer `not known`.
+A rule file the daemon would fail to parse,
+or whose operator it would fail to compile in the forms modelled here,
+is skipped as the daemon skips it;
+a regular expression or operator kind this command cannot model answers `not known`.
+The rules are a model written from the daemon's source,
+not the daemon itself;
+read [the auto-reject record](../../../doc/troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)
+for the source lines and their limits.
+
 ## Generate AllowedIPs from files
 
 A peer may replace literal `AllowedIPs` with `AllowedIPsFromFiles`:
