@@ -1,6 +1,11 @@
 //! Controls for the isolated merge's intent record.
 
 use super::*;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_conflict::{
+    conflict_check_marker,
+    conflict_check_matches,
+    remember_conflict_check,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts as carry_parts;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;

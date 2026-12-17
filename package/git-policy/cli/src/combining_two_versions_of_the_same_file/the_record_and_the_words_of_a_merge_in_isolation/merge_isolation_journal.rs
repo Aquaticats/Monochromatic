@@ -47,6 +47,12 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     decode,
     encode,
 };
+/// The conflict paths and last-conflict marker of a parked merge's record.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_conflict::{
+    conflict_check_marker,
+    decode_conflict_paths,
+    encode_conflict_paths,
+};
 /// The fail-closed recovery failure.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
@@ -155,50 +161,6 @@ pub struct MergeIntent {
 }
 
 /// What:
-///  The sibling of a conflict record that says the branch and the target already tried.
-/// Why:
-///   A later command of a branch and a target that have not moved gets the same conflict answer,
-///  so it asks `merge-tree` nothing and changes nothing until one of them moves.
-pub(crate) fn conflict_check_marker(record: &Path) -> PathBuf {
-    return record.with_extension("conflict-check");
-}
-
-/// What:
-///  Remember the typed branch tip and the target head that gave a conflict.
-/// Why:
-///   A command whose branch and target are still those two need not work the conflict out again.
-pub(crate) fn remember_conflict_check(
-    record: &Path,
-    typed_oid: &str,
-    target_oid: &str,
-) {
-    let _written = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced(
-        conflict_check_marker(record).as_path(),
-        format!("{typed_oid}\n{target_oid}\n").as_bytes(),
-    );
-}
-
-/// What:
-///  Whether the branch and the target are the two the record's last check already found in conflict.
-/// Why:
-///   It is the one test that keeps the working out off every command whose inputs did not move.
-pub(crate) fn conflict_check_matches(
-    record: &Path,
-    typed_oid: &str,
-    target_oid: &str,
-) -> bool {
-    let marker: PathBuf = conflict_check_marker(record);
-    let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
-        marker.as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
-    ) else {
-        return false;
-    };
-    return bytes.as_slice() == format!("{typed_oid}\n{target_oid}\n").as_bytes();
-}
-
-
-/// What:
 ///  The directory that holds a worktree's intent records.
 /// Why:
 ///   Every reader and writer names it the same way.
@@ -272,11 +234,10 @@ pub fn encode_merge_intent(intent: &MergeIntent) -> String {
         writer.string("typedRef", typed.as_str());
     }
     if let Some(paths) = &intent.conflict_paths {
-        let mut hexes: Vec<String> = Vec::with_capacity(paths.len());
-        for path in paths {
-            hexes.push(path_bytes::hex_of_bytes(path.as_slice()));
-        }
-        writer.string("conflictPathsHex", hexes.join(",").as_str());
+        writer.string(
+            "conflictPathsHex",
+            encode_conflict_paths(paths.as_slice()).as_str(),
+        );
     }
     return format!("{}\n", writer.finish());
 }
@@ -371,16 +332,7 @@ pub fn parse_merge_intent(bytes: &[u8]) -> Option<MergeIntent> {
             _ => None,
         },
         // A record of a version before 4 holds none, and a merge it names is not parked for a conflict.
-        conflict_paths: match string_field(&map, "conflictPathsHex") {
-            Some(text) if !text.is_empty() => {
-                let mut paths: Vec<Vec<u8>> = Vec::new();
-                for hex in text.split(',') {
-                    paths.push(path_bytes::bytes_of_hex(hex)?);
-                }
-                Some(paths)
-            }
-            _ => None,
-        },
+        conflict_paths: decode_conflict_paths(&map)?,
     });
 }
 

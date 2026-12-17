@@ -3,7 +3,8 @@
 //!  its conflicted merge commit kept on a side ref,
 //!  the record that keeps the conflicts and the typed branch,
 //!  and the line the person reads,
-//!  ending with status 1 while the branch, the index and every file stay as they were.
+//!  ending with status 1 while the branch,
+//!  the index and every file stay as they were.
 //! Why:
 //!  The owner chose on 2026-12-16 to park such a merge and land it later
 //!  (`doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md`,
@@ -62,10 +63,10 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeIntent,
     list_merge_intents,
     parse_merge_intent,
-    remember_conflict_check,
     remove_merge_intent,
     write_merge_intent,
 };
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_conflict::remember_conflict_check;
 /// Real Git.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 /// The values an isolated merge passes between its steps.
@@ -164,7 +165,9 @@ fn command_that_makes_a_worktree(typed_ref: &str) -> String {
 ///  and how to resolve it and have it land.
 /// Why:
 ///  The command changed nothing in the checkout and ended with status 1,
-///  so the line must say why, where the merge is, and what makes it land.
+///  so the line must say why,
+///  where the merge is,
+///  and what makes it land.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,7 +198,8 @@ fn park_line(
 /// What:
 ///  Park a conflicted merge on a side ref and leave the main checkout untouched.
 /// Why:
-///  Nothing of the merge may enter the branch, the index or a file,
+///  Nothing of the merge may enter the branch,
+///  the index or a file,
 ///  and its commit and record let the next command land it once the typed branch merges cleanly.
 ///  A record already parked for the same branch and target is replaced,
 ///  so one branch has one parked merge and the newer one stands.
@@ -215,10 +219,10 @@ pub(crate) fn park_a_conflict(
     conflict_paths: &[Vec<u8>],
 ) -> Result<String, Bail> {
     let (head, target, reference): (&str, &str, &str) = ends;
-    let paths: Vec<String> = conflict_paths
-        .iter()
-        .map(|path| return path_message_text(path.as_slice()))
-        .collect();
+    let mut paths: Vec<String> = Vec::with_capacity(conflict_paths.len());
+    for path in conflict_paths {
+        paths.push(path_message_text(path.as_slice()));
+    }
     let Some(typed_ref) = the_ref_the_person_typed(session, reference) else {
         return Err(refused(
             2,
@@ -302,7 +306,11 @@ pub(crate) fn park_a_conflict(
         typed_ref: Some(typed_ref.clone()),
         conflict_paths: Some(conflict_paths.to_vec()),
     };
-    for old_record in list_merge_intents(common_dir).map_err(|error| return Bail::from(error.0))? {
+    let old_records = match list_merge_intents(common_dir) {
+        Ok(found) => found,
+        Err(error) => return Err(Bail::from(error.0)),
+    };
+    for old_record in old_records {
         let bytes: Vec<u8> = match read_plain_file(old_record.as_path(), SMALL_FILE_LIMIT) {
             Ok(found) => found,
             Err(_missing) => continue,
@@ -352,10 +360,12 @@ pub(crate) fn park_a_conflict(
     // The typed branch and the target as they stand now are the pair the conflict was found on:
     //  a later command whose two oids are still these gets the same answer without asking `merge-tree` again.
     remember_conflict_check(record_path.as_path(), target, head);
-    let now_ms: u128 = std::time::SystemTime::now()
+    let now_ms: u128 = match std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| return elapsed.as_millis())
-        .unwrap_or(0);
+    {
+        Ok(elapsed) => elapsed.as_millis(),
+        Err(_) => 0,
+    };
     record_a_kept_reference(
         common_dir,
         side_ref.as_str(),

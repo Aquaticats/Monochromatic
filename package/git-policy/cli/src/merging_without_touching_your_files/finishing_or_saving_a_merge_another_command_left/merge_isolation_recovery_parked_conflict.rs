@@ -9,7 +9,8 @@
 //!  "A real conflict in the main checkout"):
 //!  the next git command in the worktree lands it once the branch merges cleanly,
 //!  and the way a merge held behind another merge lands later is reused.
-//!  A branch that is gone or already contained has nothing to land, so its record is dropped and a line says why;
+//!  A branch that is gone or already contained has nothing to land,
+//!  so its record is dropped and a line says why;
 //!  a branch and a target that have not moved since the last conflict answer ask `merge-tree` nothing.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,8 +31,8 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
     symbolic_ref_awaiting,
 };
 /// The record of the parked merge.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
-    MergeIntent,
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_conflict::{
     conflict_check_matches,
     remember_conflict_check,
 };
@@ -56,7 +57,8 @@ use std::path::Path;
 ///  Drop a parked merge with a line that says why it cannot land.
 /// Why:
 ///  A dropped record with no line looks like a merge that vanished,
-///  and the line says the branch, its files and its index did not change.
+///  and the line says the branch,
+///  its files and its index did not change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

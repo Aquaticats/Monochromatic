@@ -301,7 +301,8 @@ run the real Git unchanged.
   A merge that conflicts over that work,
   in the main checkout as over any checkout,
   is parked on a side ref when no resolution settles every one of it,
-  and the command exits 1 with nothing in the branch, the index or a file changed;
+  and the command exits 1 with nothing in the branch,
+  the index or a file changed;
   a linked worktree keeps Git's way,
   where a conflict stops and leaves its markers in the worktree (see "A merge in conflict is parked").
   Shapes the wrapper cannot make exact (`--squash`,
@@ -6152,7 +6153,8 @@ Now the merge runs and the person's work is carried across it:
   and anything else is kept and named rather than put back on a guess.
 
 A merge over a checkout whose own paths are clean runs exactly as it did.
-The endings that change nothing in the branch, the index or a file are:
+The endings that change nothing in the branch,
+the index or a file are:
 - The merge conflicts textually in the main checkout,
   and the word-level second merge pass cannot resolve every conflicted file.
   The merge is parked on a side ref and the command exits 1,
@@ -6219,14 +6221,17 @@ the message file goes either way.
 
 #### A merge in conflict is parked
 
-In the main checkout a merge that no resolver settles changes neither the branch, nor the index, nor a file:
+In the main checkout a merge that no resolver settles changes neither the branch,
+nor the index,
+nor a file:
 it is kept on a side ref,
 ends with status `1`,
-and says, word for word:
+and says,
+word for word:
 
-```
+```text
 monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
-```
+```text
 
 `<where>` is the worktree of the typed branch at `<path>` when one has it checked out,
 or `a worktree of <typed>: run` followed by the command in backticks,
@@ -6240,23 +6245,23 @@ one record and its side ref remain, the newer ones.
 A parked merge whose branch is gone or that the target already contains is dropped,
 and the command says, word for word,
 
-```
+```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
+```text
 
 or
 
-```
+```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
+```text
 
 The next git command in the worktree lands the parked merge once the typed branch merges cleanly into the target,
 with the message the merge would have carried,
 and says, word for word,
 
-```
+```text
 monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
-```
+```text
 
 A branch and a target that have not moved since the last conflict answer ask nothing again.
 The kept reference record says why it was kept: `it conflicts`.
@@ -6266,24 +6271,24 @@ One command lists what is parked and takes one back:
 The listing starts with `No merge is parked.`, `1 parked merge.` or `<N> parked merges.`,
 gives each as
 
-```
+```text
 <side_ref> keeps the merge of <typed> into <target>
   conflicts: <paths>
   merge commit <commit>
-```
+```text
 
 and ends with
 
-```
+```text
 Take one back with `git monochromatic-git-policy-cli parked-merges --take-back <side reference or typed branch>`.
-```
+```text
 
 Taking one back removes its record and side ref, leaves the branch, files and index as they were,
 and prints
 
-```
+```text
 monochromatic-git-policy-cli: took back the parked merge of <typed> into <target>; it will not land later. <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```
+```text
 
 A selector matching no parked merge or more than one fails with status `2` and changes nothing.
 

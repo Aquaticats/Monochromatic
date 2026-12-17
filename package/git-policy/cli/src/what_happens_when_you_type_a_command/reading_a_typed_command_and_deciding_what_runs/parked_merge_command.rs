@@ -6,7 +6,8 @@
 //! Why:
 //!  A parked merge lives on a side reference until the typed branch merges cleanly,
 //!  so a person needs one place to see what is parked and one way to withdraw a merge they no longer want.
-//!  Taking one back removes its record and its side reference and leaves the branch, the index and every file as they were.
+//!  Taking one back removes its record and its side reference and leaves the branch,
+//!  the index and every file as they were.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -94,7 +95,9 @@ fn heading(count: usize) -> String {
 /// What:
 ///  The lines one parked merge prints in the listing.
 /// Why:
-///  The branch, the target, the files in conflict and the side reference are what a person needs
+///  The branch,
+///  the target,
+///  the files in conflict and the side reference are what a person needs
 ///  to know what is parked and which merge to take back.
 ///
 /// In TS you'd write (pseudocode):
@@ -141,7 +144,8 @@ fn closing() -> String {
 }
 
 /// What:
-///  Whether a selector names this parked merge by side reference, full typed ref or short typed branch.
+///  Whether a selector names this parked merge by side reference,
+///  full typed ref or short typed branch.
 /// Why:
 ///  A person may copy the side reference from the listing or type the branch they merged.
 ///
