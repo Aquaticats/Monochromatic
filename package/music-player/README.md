@@ -830,7 +830,8 @@ A release holds one file per platform and a `SHA256SUMS` file:
   Each runs on the Alpine release it was built on or newer (musl libc),
   on x86_64 or aarch64,
   and its `INSTALL.txt` and the release notes name that release
-  (3.25 for 0.1.16 and 0.1.17, and 3.24 for 0.1.15 and earlier);
+  (3.25 for 0.1.16 and 0.1.17,
+   and 3.24 for 0.1.15 and earlier);
   the Linux archives above do not run on Alpine.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,

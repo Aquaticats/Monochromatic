@@ -77,6 +77,18 @@ pub trait DatasetDestroyDevice {
         &self,
         name: &str,
     ) -> Result<Option<NvList>, DeviceError>;
+
+    /// Write the local property saying this clone's destruction is owed.
+    ///
+    /// # Throws
+    /// What the device's property write answered.
+    fn mark_destruction_owed(
+        &self,
+        _name: &str,
+        _nonce: &str,
+    ) -> Result<(), DeviceError> {
+        return Ok(());
+    }
 }
 
 /// The open device is the production answer.
@@ -88,6 +100,16 @@ impl DatasetDestroyDevice for ZfsDevice {
         name: &str,
     ) -> Result<Option<NvList>, DeviceError> {
         return ZfsDevice::destroy(self, name, false);
+    }
+
+    fn mark_destruction_owed(
+        &self,
+        name: &str,
+        nonce: &str,
+    ) -> Result<(), DeviceError> {
+        let properties = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_slot_and_owed_properties::owed_destruction_property(nonce);
+        let _reply = self.set_prop(name, &properties)?;
+        return Ok(());
     }
 }
 

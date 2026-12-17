@@ -46,7 +46,9 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -56,7 +58,14 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    binding_name,
+    home_folder,
+    plans_folder,
+};
 use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
 use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::{
@@ -755,5 +764,316 @@ fn the_cancel_word_reverses_a_removal_a_kill_left() {
         "the clone stands at its slot again"
     );
     println!("GRAMMAR cancel-killed-removal=reversed status=0");
+    println!("GRAMMAR done");
+}
+
+/// The path the stand-in's own private copy of the clone stands at,
+/// outside the worktree folder the removal removes at once.
+const STEAM_HOLDER_COPY: &str = "/root/grammar-steam-holder-copy";
+/// The ceiling the stand-in's own end gets.
+const HOLDER_END_CEILING: Duration = Duration::from_secs(10);
+
+/// What:
+///  A process shaped like Steam's container:
+///  a user namespace and a mount namespace of its own,
+///  made while the clone is mounted,
+///  whose copy of the clone is locked and does not follow the host's unmount.
+/// Why:
+///  This is the holder a removal without force leaves the clone unmounted
+///  for,
+///  and it never touches a running Steam or runs outside the guest.
+struct ASteamStandIn {
+    /// The child running the stand-in,
+    /// ended on drop.
+    child: Option<std::process::Child>,
+}
+
+impl ASteamStandIn {
+    /// Start the stand-in while the clone stands at its slot.
+    fn started_while_mounted(slot: &Path) -> ASteamStandIn {
+        std::fs::create_dir_all(STEAM_HOLDER_COPY).expect("the stand-in's copy folder is made");
+        let mut command = Command::new("unshare");
+        command.args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+            "sh",
+            "-c",
+            "mount --bind \"$1\" \"$2\" && exec sleep 600",
+            "sh",
+            shown(slot),
+            STEAM_HOLDER_COPY,
+        ]);
+        let child: std::process::Child = spawn_owned(&mut command).expect("the stand-in starts");
+        let pid: u32 = child.id();
+        let mountinfo: PathBuf = PathBuf::from(format!("/proc/{pid}/mountinfo"));
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        loop {
+            let text: String = std::fs::read_to_string(mountinfo.as_path()).unwrap_or_default();
+            if text.contains(STEAM_HOLDER_COPY) {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the stand-in's mount namespace never held its own copy of the clone"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        return ASteamStandIn {
+            child: Some(child),
+        };
+    }
+
+    /// End the stand-in and wait for it,
+    /// so its copy is gone and its pid cannot be reused.
+    fn ended(mut self) {
+        self.end();
+    }
+
+    /// Kill and reap the stand-in within its ceiling.
+    fn end(&mut self) {
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited = wait_within(child, HOLDER_END_CEILING);
+    }
+}
+
+impl Drop for ASteamStandIn {
+    fn drop(&mut self) {
+        self.end();
+    }
+}
+
+/// What:
+///  The account's `.cache` as a dataset of the guest's pool and the root-owned pin that records it.
+/// Why:
+///  The removal makes its staging folder under that cache and checks it against the pin
+///  before it asks the handler for an unmount.
+fn make_the_cache_and_pin(
+    sbin: &str,
+    pool: &str,
+) {
+    let cache_dataset: String = format!("{pool}/cache");
+    let _destroyed: (bool, String, String) = zfs(
+        sbin,
+        "zfs",
+        &["destroy", "-r", "-f", cache_dataset.as_str()],
+        None,
+    );
+    let cache_path: &str = "/root/.cache";
+    let mountpoint: String = format!("mountpoint={cache_path}");
+    zfs_ok(
+        sbin,
+        &[
+            "create",
+            "-p",
+            "-o",
+            mountpoint.as_str(),
+            cache_dataset.as_str(),
+        ],
+    );
+    let facts: std::fs::Metadata =
+        std::fs::metadata(cache_path).expect("the cache's metadata reads");
+    let pin: String = format!(
+        "{{\"version\":\"v1\",\"kind\":\"user-cache-pin\",\"source\":\"{cache_dataset}\",\"root-inode\":\"{}\",\"device\":\"{}\"}}\n",
+        std::os::unix::fs::MetadataExt::ino(&facts),
+        std::os::unix::fs::MetadataExt::dev(&facts)
+    );
+    let directory: PathBuf = PathBuf::from("/var/lib/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(directory.as_path()).expect("the pin's folder is made");
+    let file: PathBuf = directory.join("user-cache-pin");
+    std::fs::write(file.as_path(), pin).expect("the pin is written");
+    std::fs::set_permissions(
+        file.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o644),
+    )
+    .expect("the pin holds its mode");
+}
+
+/// Whether a clone or snapshot still answers the pool by this name.
+fn pool_answers(
+    fixture: &TheFixture,
+    name: &str,
+) -> bool {
+    let asked: (bool, String, String) = zfs(
+        fixture.sbin.as_str(),
+        "zfs",
+        &["list", "-H", "-o", "name", name],
+        None,
+    );
+    return asked.0 && asked.1.trim() == name;
+}
+
+/// What:
+///  The unforced removal of a clone a stand-in only holds a mount copy of:
+///  the folder and Git entry go at once,
+///  the clone stays unmounted and its destruction is owed,
+///  the boot sweep leaves it unmounted,
+///  the cancel command says it cannot be cancelled,
+///  and the commit service's waiter destroys it when the stand-in ends.
+/// Why:
+///  Only a real pool,
+///  a real namespace holder and the built wrapper show the whole path from the removal to the pool's dataset going,
+///  and the guest is
+///  where that may run.
+#[test]
+fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() {
+    if !in_the_guest() {
+        return;
+    }
+    make_the_cache_and_pin(
+        required(SBIN_VARIABLE).as_str(),
+        required(POOL_VARIABLE).as_str(),
+    );
+    let fixture: TheFixture = TheFixture::build(
+        PathBuf::from(required(CHECKOUT_VARIABLE)),
+        required(POOL_VARIABLE),
+        required(SBIN_VARIABLE),
+    );
+    let slot: &Path = fixture.place.slot.as_path();
+    std::fs::remove_dir_all(slot.join(".claude"))
+        .expect("the clone's untracked copy of the checkout's slots goes");
+    std::fs::remove_dir_all(slot.join("git-administered-copy"))
+        .expect("the clone's copy of the checkout's administration goes");
+    command_ok("git", &["-C", shown(slot), "reset", "--hard", "--quiet"]);
+    let guid: DatasetGuid = fixture.guid();
+    let snapshot: String = format!("{}@{OWN_SNAPSHOT}", fixture.clone);
+    assert!(pool_answers(&fixture, snapshot.as_str()));
+    let stand_in: ASteamStandIn = ASteamStandIn::started_while_mounted(slot);
+    let before: String = the_request(&fixture);
+    let (output, answered): (Output, bool) = std::thread::scope(|scope| {
+        let sweeping: std::thread::ScopedJoinHandle<bool> = scope.spawn(|| {
+            for _look in 0..60 {
+                if the_request_changed(&fixture, before.as_str()) {
+                    let ran: Run = sweep();
+                    assert_eq!(
+                        ran.status,
+                        Some(0),
+                        "the handler's sweep answered the unmount request: {}",
+                        ran.said
+                    );
+                    return true;
+                }
+                std::thread::sleep(Duration::from_millis(500));
+            }
+            return false;
+        });
+        let answer: Output = said(
+            fixture.checkout.as_path(),
+            &["worktree", "remove", shown(fixture.place.slot.as_path())],
+        );
+        let answered: bool = sweeping.join().expect("the sweeping thread ends");
+        return (answer, answered);
+    });
+    let text: String = text_of(&output);
+    assert!(
+        answered,
+        "the wrapper wrote an unmount request the handler answered: {text}"
+    );
+    assert_eq!(
+        code_of(&output),
+        0,
+        "the removal succeeds without force: {text}"
+    );
+    assert!(
+        text.contains("freed later"),
+        "one line says the space is freed later: {text}"
+    );
+    assert!(
+        text.contains("waits for"),
+        "the line says what it waits for: {text}"
+    );
+    assert!(
+        text.contains("mnt:["),
+        "the line names the holder's namespace: {text}"
+    );
+    assert!(
+        !fixture.place.registration.exists(),
+        "Git's registration went at once"
+    );
+    assert!(
+        !fixture.place.slot.exists(),
+        "the worktree folder went at once"
+    );
+    assert!(
+        !home_folder(fixture.place.common.as_path())
+            .join(binding_name(SLOT).as_str())
+            .exists(),
+        "the binding record went while the plan stays"
+    );
+    assert!(
+        pool_answers(&fixture, fixture.clone.as_str()),
+        "the clone remains in the pool"
+    );
+    assert!(
+        pool_answers(&fixture, snapshot.as_str()),
+        "no snapshot of the clone was destroyed"
+    );
+    let plan = read_an_existing_plan(fixture.place.common.as_path(), guid)
+        .expect("the plan reads")
+        .expect("the owed plan stands");
+    assert_eq!(plan.head, HeadWord::Owed, "the plan's head says owed");
+    assert!(
+        plans_folder(fixture.place.common.as_path())
+            .join(guid.file_name())
+            .exists(),
+        "the plan file stands under the clone's GUID"
+    );
+    let owed: Run = sweep();
+    let line: &str = super::zfs_sweep_guest::line_about(owed.said.as_str(), fixture.clone.as_str())
+        .unwrap_or_else(|| panic!("the sweep named the owed clone: {}", owed.said));
+    assert!(
+        line.contains("owed"),
+        "the boot sweep leaves the owed clone unmounted: {line}"
+    );
+    let cancel: Output = said(
+        fixture.checkout.as_path(),
+        &[
+            "monochromatic-git-policy-cli",
+            "cancel-worktree-removal",
+            SLOT,
+        ],
+    );
+    let cancelled: String = text_of(&cancel);
+    assert_ne!(
+        code_of(&cancel),
+        0,
+        "an owed removal cannot be cancelled: {cancelled}"
+    );
+    assert!(cancelled.contains("cannot be cancelled"), "{cancelled}");
+    println!("GRAMMAR owed-removal=owed status=0");
+    let _finished: Vec<String> =
+        git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(
+            fixture.place.common.as_path(),
+        );
+    assert!(
+        pool_answers(&fixture, fixture.clone.as_str()),
+        "the clone waits while the holder runs"
+    );
+    stand_in.ended();
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    loop {
+        if !pool_answers(&fixture, fixture.clone.as_str())
+            && read_an_existing_plan(fixture.place.common.as_path(), guid)
+                .expect("the plan folder reads")
+                .is_none()
+        {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the waiter destroyed the clone and removed the plan once the holder ended"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert!(
+        !pool_answers(&fixture, snapshot.as_str()),
+        "the clone's own snapshot went with it"
+    );
+    println!("GRAMMAR owed-destroyed=gone status=0");
     println!("GRAMMAR done");
 }

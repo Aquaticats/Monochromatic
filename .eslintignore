@@ -1,0 +1,5 @@
+# Read by Oxlint while it walks the folders, before any setting of its own is applied.
+# The uses/ folders of the Rust packages hold links to one another, whose paths multiply into billions,
+# so a run without a path, such as `oxlint --print-config`, never ended here.
+# Why the settings cannot do this: doc/troubleshooting/oxlint-rules-walks-uses-symlinks-before-listing-rules.md
+**/uses

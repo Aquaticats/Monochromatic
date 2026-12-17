@@ -2579,7 +2579,7 @@ await describe({
       },
     },),
     it({
-      name: 'makes the worktree and starts the run without an install of its own, because the wrapper\'s add copies node_modules and relinks it (issue 6339)',
+      name: 'makes the worktree and starts the run without an install of its own or a question about which node to run, because the wrapper\'s add copies node_modules and the launcher already runs on its node (issue 6339)',
       fn: async () => {
         await using folder = await makeFolder();
         /**
@@ -2640,6 +2640,13 @@ await describe({
           folder.path,
           'unit-started',
         );
+        /**
+         The words the unit manager was asked with, one per line, which is where this control reads the node the driver runs on.
+         */
+        const unitWords = join(
+          folder.path,
+          'unit-words',
+        );
         await mkdir(
           checkout,
           { recursive: true, },
@@ -2665,12 +2672,13 @@ await describe({
         },);
         /**
          The mise the launcher itself uses, which records every question beside the folder it was asked in and answers the
-         session's `PATH`, the node the unit runs, and an install of dependencies with a success it never earned.
+         session's `PATH`. Every other question, the node question this start no longer asks among them, ends with a refusal, so a
+         start that still asks it fails here rather than waiting out a bound.
          */
         await writeProgram({
           folder: launcherBin,
           name: 'mise',
-          body: `printf '%s\\t%s\\n' "$PWD" "$*" >> '${miseLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 0\n`,
+          body: `printf '%s\\t%s\\n' "$PWD" "$*" >> '${miseLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it. It answers slowly enough that
@@ -2683,13 +2691,13 @@ await describe({
           body: `sleep 0.2\nprintf '%s\\n' 'not-found'\nexit 0\n`,
         },);
         /**
-         The unit manager, which leaves the marker, writes what a driver writes for a run that finished its work, and ends with
-         a success.
+         The unit manager, which records the words it was asked with, leaves the marker, writes what a driver writes for a run
+         that finished its work, and ends with a success.
          */
         await writeProgram({
           folder: launcherBin,
           name: 'systemd-run',
-          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nfor word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
+          body: `case "$*" in\n  *-manager-check*)\n    exit 0 ;;\nesac\nprintf '%s\\n' "$@" > '${unitWords}'\nfor word in "$@"; do\n  case "$word" in\n    --run-folder=*)\n      runFolder="\${word#--run-folder=}"\n      ;;\n  esac\ndone\nprintf '%s\\n' 'the unit started' > '${unitMarker}'\nprintf '%s\\n' '{"endReason":"idle"}' > "$runFolder/summary.json"\nprintf '%s\\n' 'the run finished its work' > "$runFolder/stderr.log"\nexit 0\n`,
         },);
         /**
          The git the session would find, which answers the policy namespace help as the wrapper does.
@@ -2735,13 +2743,19 @@ await describe({
         expect(asked.some(function installsDependencies(question,) {
           return question.includes('pnpm install',);
         },),).toBe(false,);
-        // The two questions the launcher still asks mise are there, so the check above is not an empty log passing for no install.
+        // The one question the launcher still asks mise is there, so the check above is not an empty log passing for no install;
+        // and the node it runs the driver on is the node running the launcher, which no question asks mise for.
         expect(asked.some(function asksTheSessionPath(question,) {
           return question.endsWith('exec -- printenv PATH',);
         },),).toBe(true,);
         expect(asked.some(function asksForTheNode(question,) {
           return question.includes('command -v node',);
-        },),).toBe(true,);
+        },),).toBe(false,);
+        /**
+         The words the unit manager was asked with, one per line.
+         */
+        const unit = (await readFile(unitWords, 'utf8',)).split('\n',);
+        expect(unit,).toContain(process.execPath,);
         // Where the worktree's node_modules comes from is said once, so a reader of a launch log keeps the answer the old status
         // line gave.
         expect(ended.stdout,).toContain('dependencies:',);

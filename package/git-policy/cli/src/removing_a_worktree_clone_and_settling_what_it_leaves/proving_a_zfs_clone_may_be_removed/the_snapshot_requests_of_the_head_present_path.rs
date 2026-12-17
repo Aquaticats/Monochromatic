@@ -72,21 +72,24 @@ pub(super) fn send_the_remaining(
     requests: &mut Vec<BatchOutcome>,
     residual: &mut usize,
     _forced: &mut ForcedActs,
+    names_are_settled: bool,
 ) -> Result<(), RemovalStop> {
-    let live: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject> =
-        the_live_snapshots(input, plan)?;
-    settle_the_recorded_names(plan, live.as_slice(), WhatBecameOfTheClone::Standing)?;
-    let added = the_new_own_snapshots(plan, live.as_slice())?;
-    if !added.is_empty() {
-        amend_the_plan(plan, added.as_slice(), WhatBecameOfTheClone::Standing)?;
-        plan.facts.run = input.clock.run()?;
+    if !names_are_settled {
+        let live: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject> =
+            the_live_snapshots(input, plan)?;
+        settle_the_recorded_names(plan, live.as_slice(), WhatBecameOfTheClone::Standing)?;
+        let added = the_new_own_snapshots(plan, live.as_slice())?;
+        if !added.is_empty() {
+            amend_the_plan(plan, added.as_slice(), WhatBecameOfTheClone::Standing)?;
+            plan.facts.run = input.clock.run()?;
+        }
+        publish_the_plan(
+            folder,
+            plan,
+            input.entry.slot,
+            WhatBecameOfTheClone::Standing,
+        )?;
     }
-    publish_the_plan(
-        folder,
-        plan,
-        input.entry.slot,
-        WhatBecameOfTheClone::Standing,
-    )?;
     let remaining: Vec<String> = the_names_not_destroyed(plan);
     if remaining.is_empty() {
         return Ok(());

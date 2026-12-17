@@ -95,6 +95,10 @@ pub struct CloneFactsRequest {
     /// The task that asked for the report,
     /// which is the representative task of the caller's own namespace's mounts.
     pub caller_task: u32,
+    /// The GUID of the destruction plan whose destruction is owed,
+    /// when no binding names this clone,
+    /// so doctor still lists what is owed after the removal removed the binding.
+    pub(crate) owed_plan_guid: Option<DatasetGuid>,
 }
 
 /// What:

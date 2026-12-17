@@ -575,7 +575,13 @@ fn build_report(
         actions.push(String::from("notify"));
     }
     if !acted {
-        actions = vec![String::from("matched, no change")];
+        // A rule without `when` looks at every line,
+        // so "matched" would be wrong for one whose `replace` is not in this line.
+        actions = vec![String::from(if rule.rewrite.is_some() {
+            "none, its \"replace\" is not in this line"
+        } else {
+            "none, there is nothing to change in this line"
+        })];
     }
     return RuleReport {
         name: rule.name.clone(),

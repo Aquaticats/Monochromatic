@@ -1414,6 +1414,61 @@ await describe({
         },),
       ],
     },),
+    //region The slow suites wired into the heavy Linux job
+    describe({
+      name: 'the bash-poke terminal suite and the real-tsc integration suite',
+      children: [
+        it({
+          name: 'runs each task in the heavy Linux job only when the plan selects its check, and installs tmux for the bash-poke suite before it starts',
+          fn: async () => {
+            /**
+             The heavy Linux job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             The two checks whose own steps run one package task each.
+             */
+            const expected = [
+              ['bash-poke-tui', '//package/pi-plugin/bash-poke:test:tui',],
+              ['tsc-filter', '//package/monorepo-task/core-exec:test:tsc-filter',],
+            ] as const;
+            for (const [id, task,] of expected) {
+              /**
+               The check's own step.
+               */
+              const step = steps.find(function isCheck(candidate: WorkflowStep,): boolean {
+                return (candidate.fields.get('id',) ?? '') === id;
+              },);
+              expect(step,).toBeDefined();
+              expect(step?.fields.get('if',) ?? '',).toContain(`needs.quick.outputs.check-${id}-runs == 'true'`,);
+              expect(step?.fields.get('continue-on-error',),).toBe('true',);
+              expect(step?.fields.get('run',),).toBe(`task-run ${task}`,);
+            }
+            /**
+             The tmux install step, which runs on the runner image that has no tmux.
+             */
+            const tmuxAt = steps.findIndex(function isTmux(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Install tmux for the bash-poke terminal suite';
+            },);
+            expect(tmuxAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             Where the bash-poke suite step stands.
+             */
+            const suiteAt = steps.findIndex(function isSuite(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'bash-poke-tui';
+            },);
+            expect(suiteAt,).toBeGreaterThan(tmuxAt,);
+            /**
+             The tmux install step's own lines.
+             */
+            const tmux = steps[tmuxAt];
+            expect(tmux?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-bash-poke-tui-runs == \'true\'',);
+            expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install -y --no-install-recommends tmux',);
+          },
+        },),
+      ],
+    },),
+    //endregion The slow suites wired into the heavy Linux job
     //region The setup only the heavy jobs need
     describe({
       name: 'the setup that only the heavy jobs need',

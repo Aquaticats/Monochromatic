@@ -141,6 +141,57 @@ pub(crate) fn settle_the_registration(
     });
 }
 
+/// What:
+///  The Git settle of a removal whose clone is owed and still stands.
+/// Why:
+///  The folder and Git's entry must go at once while the clone stays unmounted,
+///  so the absence proof the ordinary settle makes is not asked;
+///  the registration's own identity and the lock's sentence are still checked by the live settle.
+///
+/// # Throws
+/// A settle refusal or a binding that cannot be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const settled = settleTheRegistrationOfAnOwedClone(input, plan);
+/// ```
+pub(crate) fn settle_the_registration_of_an_owed_clone(
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
+) -> Result<SettleAnswer, RemovalStop> {
+    let record =
+        read_the_recorded_facts(input.entry.common_dir, input.entry.slot).map_err(|refusal| {
+            return RemovalStop::TheSettleRefused {
+                step: String::from("the binding's lock facts"),
+                said: format!("{refusal:?}"),
+            };
+        })?;
+    let Some(_registration) = record.registration.clone() else {
+        return Ok(SettleAnswer {
+            wrote_the_lost_lock: false,
+            released_the_lock: false,
+            removed_the_registration: false,
+            removed_the_underlay: false,
+            lines: Vec::new(),
+        });
+    };
+    let proof: CloneDestructionProof = CloneDestructionProof::an_owed_clone(
+        input.entry.slot,
+        plan.facts.clone_dataset.as_str(),
+        plan.facts.clone_guid,
+    );
+    return input.settle.settle_the_registration(&SettleRequest {
+        common_dir: input.entry.common_dir,
+        slot: input.entry.slot,
+        slot_path: plan.facts.target.as_path(),
+        registration_id: plan.facts.registration_id.as_slice(),
+        admin: plan.facts.admin.as_str(),
+        slot_identity: record.slot_identity,
+        proof: &proof,
+        the_submodules_folder: TheSubmodulesFolder::Kept,
+    });
+}
+
 /// One plan write through the folder that publishes it whole.
 /// Controls stay out of the release executable.
 #[cfg(test)]
