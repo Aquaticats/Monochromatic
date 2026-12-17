@@ -283,12 +283,16 @@ fn clicking_a_wheel_scrolled_row_keeps_the_view_and_targets_the_same_row_again()
         },
     );
     advance(64);
-    assert_eq!(track_scroll(&app), before, "list focus must not reveal the old song");
+    assert_eq!(
+        track_scroll(&app),
+        before,
+        "list focus must not reveal the old song"
+    );
     assert_eq!(app.get_ring_track(), i32::try_from(index).unwrap());
     host.clear();
     press_at(&app, x, y);
     release_at(&app, x, y);
-    assert!(host.sent_texts().contains(&"toggle".to_owned()), "{:?}", host.sent_texts());
+    assert_eq!(host.sent_texts(), ["toggle"]);
     assert_eq!(track_scroll(&app), before);
 }
 
