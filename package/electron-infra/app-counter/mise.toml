@@ -26,6 +26,7 @@ run = "tsc --project tsconfig.build.json"
 
 [tasks."build:js:main"]
 description = "Bundle Electron main process to self-contained ESM"
+depends = ["//:ensure:pnpm-dependencies"]
 run = "rolldown --configLoader native --config rolldown.main.config.ts"
 
 [tasks."build:ts:tools"]

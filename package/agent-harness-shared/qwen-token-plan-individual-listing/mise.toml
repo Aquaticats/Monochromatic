@@ -1,5 +1,6 @@
 [tasks.build]
 description = "Write the generated Pi facts from the installed Pi, then bundle the package"
+depends = ["//:ensure:pnpm-dependencies"]
 run = ["mise run build:generate", "mise run build:js"]
 
 [tasks."build:generate"]
@@ -12,6 +13,7 @@ run = "node src/generate-pi-owned-facts.ts --check"
 
 [tasks."build:js"]
 description = "Bundle the package once the generated facts file is there"
+depends = ["//:ensure:pnpm-dependencies"]
 run = ["mise run check:generated", "mise run build:js:node"]
 
 [tasks."build:js:node"]

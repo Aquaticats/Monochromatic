@@ -543,20 +543,25 @@ const runChromapm = (verbArgs) => {
 """
 
 [task_templates.build]
+depends = ["//:ensure:pnpm-dependencies"]
 shell = "node --input-type=module-typescript -e"
 run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."build:js"]
+depends = ["//:ensure:pnpm-dependencies"]
 shell = "node --input-type=module-typescript -e"
 run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
 
 [task_templates."build:js:browser"]
+depends = ["//:ensure:pnpm-dependencies"]
 run = "rolldown --configLoader native --config rolldown.browser.config.ts"
 
 [task_templates."build:js:client"]
+depends = ["//:ensure:pnpm-dependencies"]
 run = "rolldown --configLoader native --config rolldown.client.config.ts"
 
 [task_templates."build:js:node"]
+depends = ["//:ensure:pnpm-dependencies"]
 run = "rolldown --configLoader native --config rolldown.node.config.ts"
 
 [task_templates."watch:build"]
@@ -741,6 +746,22 @@ run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout}}\n{{vars.fo
 # never use depends or post depends, use run only because it's the easiest to understand.
 
 #region Utility Tasks
+
+[tasks."ensure:pnpm-dependencies"]
+hide = true
+description = "Install workspace dependencies when this checkout has no node_modules (fresh clone build)"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.refuse_forwarded_words_without_usage}}
+const { existsSync } = await import('node:fs')
+const { execFileSync } = await import('node:child_process')
+const { join } = await import('node:path')
+const root = process.env.MISE_MONOREPO_ROOT ?? process.cwd()
+const installed = existsSync(join(root, 'node_modules', '.modules.yaml'))
+  && existsSync(join(root, 'node_modules', '.pnpm-workspace-state-v1.json'))
+if (!installed) { execFileSync('pnpm', ['install'], { cwd: root, stdio: 'inherit' }) }
+{{vars.forwarded_arguments_marker}}
+"""
 
 [tasks.try]
 description = "Run a task, tolerating failures"
@@ -971,6 +992,7 @@ execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec'
 
 [tasks.build]
 description = "Build all packages, fanout to every package's 'build' task"
+depends = ["//:ensure:pnpm-dependencies"]
 shell = "node --input-type=module-typescript -e"
 run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}"
 
