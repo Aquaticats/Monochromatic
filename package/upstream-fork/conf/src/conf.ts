@@ -25,6 +25,7 @@ import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 
 import {
   createCrud,
@@ -35,7 +36,6 @@ import {
   type EventApi,
 } from './conf-events.ts';
 import {
-  createPlainObject,
   getStoreValue,
   hasStoreValue,
   isStoreContentEqual,
@@ -265,10 +265,11 @@ export function createConf<T extends Record<string, unknown> = Record<string, un
    schema defaults overwritten by `defaults`,
    exactly as upstream `conf` merges them.
    */
-  const defaultValues: Record<string, unknown> = {
-    ...validator.schemaDefaults,
-    ...prepared.defaults,
-  };
+  const defaultValues = Object.assign(
+    nullRecord(),
+    validator.schemaDefaults,
+    prepared.defaults ?? {},
+  );
 
   /**
    Drops the memoized store so the next read hits the file.
@@ -353,7 +354,7 @@ export function createConf<T extends Record<string, unknown> = Record<string, un
       /**
        Caller value copy carrying the preserved bookkeeping.
        */
-      const merged = createPlainObject();
+      const merged = nullRecord();
       Object.assign(
         merged,
         value,
@@ -412,7 +413,7 @@ export function createConf<T extends Record<string, unknown> = Record<string, un
      File contents with defaults filled in for missing keys.
      */
     const storeWithDefaults = Object.assign(
-      createPlainObject(),
+      nullRecord(),
       prepared.defaults ?? {},
       fileStore,
     );
@@ -547,7 +548,7 @@ export function createConf<T extends Record<string, unknown> = Record<string, un
   if (prepared.watch === true) {
     storeFile.ensureDirectory();
     if (!storeFile.fileExists())
-      writeStore(createPlainObject(),);
+      writeStore(nullRecord(),);
     state.watcher = createConfigWatcher({
       path: configPath,
       onChange: function onConfigFileChanged(): void {

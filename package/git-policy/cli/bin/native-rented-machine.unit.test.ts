@@ -72,6 +72,7 @@ import {
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
   RENTED_KERNEL_SOURCE_SITE,
+  RENTED_MACHINE_ACCOUNT,
   RENTED_MACHINE_PACKAGES,
   RENTED_MISE_PREFIX,
   RENTED_MISE_RELEASE,
@@ -1245,6 +1246,27 @@ await describe({
             expect(script,).toContain(`if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then`,);
             expect(script,).toContain(`--directory ${RENTED_ACCOUNT_HOME}/.cargo/bin`,);
             expect(script,).toContain('if test "$missing_packages" != \'\'; then',);
+          },
+        },),
+        it({
+          name: 'hands the whole home of the account over after the last program root started there',
+          fn: async () => {
+            /**
+             The preparation's lines, in the order the machine runs them.
+             */
+            const lines = prepareScriptOf({ pins: FIXTURE_PINS, },).split('\n',);
+            /**
+             Where the home is handed over. The line names the home itself, so a folder a program makes by merely
+             starting is the account's too.
+             */
+            const handsOver = lines.indexOf(
+              `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}`,
+            );
+            expect(handsOver,).toBeGreaterThan(-1,);
+            for (const started of ['mise --version', 'rustup default',])
+              expect(lines.findLastIndex((line,) => line.trim().startsWith(started,)),).toBeLessThan(handsOver,);
+            for (const started of ['mise --version', 'rustup default',])
+              expect(lines.findLastIndex((line,) => line.trim().startsWith(started,)),).toBeGreaterThan(-1,);
           },
         },),
       ],

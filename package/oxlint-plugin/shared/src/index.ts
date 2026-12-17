@@ -23,6 +23,11 @@ export {
 export { tokenEnd, } from './token-end.ts';
 
 export {
+  NO_STATIC_MEMBER_NAME,
+  staticMemberName,
+} from './static-member-name.ts';
+
+export {
   type ParsedMutationContractBlock,
   parseMutationContractBlocks,
 } from './mutation-contract.ts';

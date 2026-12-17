@@ -3503,13 +3503,25 @@ a job whose `runs-on` text contains `windows` is PowerShell and every other job 
 
 Only two `run:` forms are read:
 a block literal (`run: |`) and a plain one-line command.
+An anchor written after a key or a list item leaves the content below it unchanged,
+and an alias stands for what its anchor holds:
+anchored and aliased `run:` and `shell:` values are read as the form they stand for,
+and a finding inside an anchored block is reported once,
+where the text stands,
+not again at each alias.
+GitHub Actions reads anchors and aliases in workflow and action files
+(GitHub's "Reusing workflow configurations",
+section "YAML anchors and aliases")
+and refuses an alias with no earlier anchor;
+its reference lists no merge key,
+so a merge key stays refused.
 A folded,
 quoted,
-anchored,
-aliased,
 tagged or flow `run:`,
 a `shell:` that is an expression or an unlisted interpreter,
 a step that is not a block mapping,
+an alias with no earlier anchor,
+a merge key,
 a second document,
 and tab indentation are each a `core/processing-failure` at the offending byte,
 because a skipped step would hide a long script from the rules.

@@ -179,6 +179,23 @@ pub(crate) fn capture_shell(
     value_offset: usize,
 ) -> Result<Shell, WalkError> {
     let at: usize = line.text_start() + value_offset;
+    return shell_from_text(value, at);
+}
+
+/// What:
+///  Read a `shell:` value kept as text at its host offset.
+/// Why:
+///  An alias resolves to an earlier anchored scalar whose text and offset stand elsewhere;
+///  the quoted and unquoted rules are the same as on the key's own line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shellFromText(value: string, at: number): Shell;
+/// ```
+pub(crate) fn shell_from_text(
+    value: &str,
+    at: usize,
+) -> Result<Shell, WalkError> {
     let visible: &str = without_comment(value);
     let first: u8 = visible.as_bytes().first().copied().unwrap_or(b' ');
     if first == b'"' || first == b'\'' {

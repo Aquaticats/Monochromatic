@@ -180,8 +180,6 @@ fn odd_keys_are_refused_inside_structure() {
     for text in [
         "jobs:\n  \"a\":\n    steps:\n      - run: x\n",
         "jobs:\n  a:\n    steps:\n      - \"run\": x\n",
-        "jobs:\n  a:\n    steps:\n      - <<: *base\n",
-        "jobs:\n  a:\n    steps:\n      - &s run: x\n",
         "runs:\n  steps:\n    - *alias : x\n",
     ] {
         let error: WalkError = refused(text);
@@ -191,6 +189,8 @@ fn odd_keys_are_refused_inside_structure() {
             error.message
         );
     }
+    let merge: WalkError = refused("jobs:\n  a:\n    <<: *base\n    steps:\n      - run: x\n");
+    assert!(merge.message.contains("merge key"), "{}", merge.message);
 }
 
 /// A flow mapping in a build matrix,
@@ -217,7 +217,6 @@ fn inline_structure_and_scalar_steps_are_refused() {
         "jobs:\n  a:\n    defaults: {run: {shell: bash}}\n",
         "runs: {using: composite}\n",
         "jobs:\n  a:\n    steps:\n      - run\n",
-        "jobs:\n  a:\n    steps:\n      - &anchor\n        run: x\n",
         "jobs:\n  a:\n    steps:\n      - {run: x}\n",
         "jobs:\n  a:\n    steps:\n      - [x]\n",
     ] {
@@ -269,6 +268,7 @@ fn resumes_at(text: &str) -> usize {
         found: Workflow::default(),
         runs_on: None,
         content_seen: false,
+        anchors: crate::workflow_anchors::Anchors::new(),
     };
     let entry = parse_entry(&walker.lines[0]);
     let Content::Key {
@@ -331,6 +331,7 @@ fn a_nested_scalar_stops_at_its_own_sibling() {
         found: Workflow::default(),
         runs_on: None,
         content_seen: false,
+        anchors: crate::workflow_anchors::Anchors::new(),
     };
     let entry = parse_entry(&walker.lines[1]);
     let Content::Key {
@@ -384,4 +385,81 @@ fn a_refused_structural_value_is_reported_at_its_own_byte() {
     let text: &str = "name: ci\njobs:\n  a: *job\n";
     let error: WalkError = refused(text);
     assert_eq!(error.offset, text.find("*job").expect("the value"));
+}
+
+/// An anchor after a key leaves the block under it unchanged,
+///  and an anchor after a list item starts its item as usual.
+#[test]
+fn anchors_after_keys_and_list_items_leave_the_content_in_place() {
+    let keyed: Workflow = read("jobs:\n  a:\n    steps: &s\n      - run: one\n      - run: two\n");
+    assert_eq!(keyed.steps.len(), 2);
+    let item: Workflow =
+        read("jobs:\n  a:\n    steps:\n      - &step\n        run: one\n      - run: two\n");
+    assert_eq!(item.steps.len(), 2);
+    assert_eq!(
+        script(
+            "jobs:\n  a:\n    steps:\n      - &step\n        run: one\n      - run: two\n",
+            &item,
+            0
+        ),
+        "one"
+    );
+}
+
+/// An alias stands for what its anchor holds,
+///  in a step list, a job, a shell, a run value and a runner.
+#[test]
+fn aliases_stand_for_their_anchors() {
+    let text: &str = "jobs:\n  a: &base\n    runs-on: &runner windows-latest\n    defaults:\n      run:\n        shell: &sh pwsh\n    steps: &steps\n      - run: &cmd echo one\n        shell: *sh\n      - run: *cmd\n        shell: *sh\n  b: *base\n  c:\n    runs-on: *runner\n    steps: *steps\n";
+    let workflow: Workflow = read(text);
+    assert_eq!(workflow.jobs.len(), 3);
+    assert!(workflow.jobs[1].runs_on.contains("windows"));
+    assert!(workflow.jobs[2].runs_on.contains("windows"));
+    assert_eq!(workflow.steps.len(), 6);
+    assert_eq!(script(text, &workflow, 0), "echo one");
+    assert_eq!(script(text, &workflow, 1), "echo one");
+    assert_eq!(workflow.steps[0].job, Some(0));
+    assert_eq!(workflow.steps[2].job, Some(1));
+    assert_eq!(workflow.steps[4].job, Some(2));
+}
+
+/// An anchored list item can be aliased as a step.
+#[test]
+fn an_anchored_step_can_be_aliased() {
+    let text: &str = "jobs:\n  a:\n    steps:\n      - &step\n        run: one\n      - *step\n";
+    let workflow: Workflow = read(text);
+    assert_eq!(workflow.steps.len(), 2);
+    assert_eq!(script(text, &workflow, 0), "one");
+    assert_eq!(script(text, &workflow, 1), "one");
+}
+
+/// An alias with no earlier anchor is refused in words,
+///  and a merge key stays refused in words.
+#[test]
+fn missing_anchors_and_merge_keys_are_refused_in_words() {
+    for text in [
+        "jobs:\n  a:\n    steps: *missing\n",
+        "jobs:\n  a:\n    steps:\n      - *missing\n",
+        "jobs:\n  a:\n    steps:\n      - run: *missing\n",
+        "jobs:\n  a:\n    steps:\n      - run: x\n        shell: *missing\n",
+        "jobs:\n  a:\n    runs-on: *missing\n    steps:\n      - run: x\n",
+    ] {
+        let error: WalkError = refused(text);
+        assert!(
+            error.message.contains("alias") && error.message.contains("anchor"),
+            "{text:?}: {}",
+            error.message
+        );
+    }
+    let merge: WalkError = refused("jobs:\n  a:\n    steps:\n      - <<: *base\n");
+    assert!(merge.message.contains("merge key"), "{}", merge.message);
+}
+
+/// The music player workflow as it stands on `main` is read with its anchored steps.
+#[test]
+fn the_music_player_workflow_is_read() {
+    let text: &str = include_str!("../fixtures/music-player-release.yml");
+    let workflow: Workflow = read(text);
+    assert!(workflow.steps.len() > 2);
+    assert!(workflow.steps.iter().any(|step| return step.body.is_some()));
 }

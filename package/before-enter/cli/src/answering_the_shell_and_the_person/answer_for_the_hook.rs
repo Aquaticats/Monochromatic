@@ -10,7 +10,42 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function answerText(word: AnswerWord, messages: string[], line: string): string;
+//! function printAnswer(text: string): void;
 //! ```
+
+/// Import the kinds of failure.
+/// What:
+/// `ErrorKind` names why reading or writing failed,
+/// the same on every system.
+/// Without it there is only the number of the system itself,
+/// which differs between them.
+/// Why:
+/// A reader that stops early is told apart from an answer that could not be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No import: TS puts the name into the error itself.
+/// if (error.code === 'EPIPE') return;
+/// ```
+use std::io::ErrorKind;
+
+/// Import the methods for writing.
+/// What:
+/// `Write` is a trait,
+/// which is close to a TS interface:
+/// files,
+/// terminals and standard output all offer its methods.
+/// Rust lets you call the methods of a trait only where the trait is imported.
+/// Why:
+/// What was printed has to be out before the program ends,
+/// and `flush` comes from this trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// process.stdout.write(text);
+/// ```
+use std::io::Write;
 
 /// What:
 /// What the shell should do with the line behind the messages.
@@ -101,4 +136,32 @@ pub fn typed_line_message(
     // return `before-enter: you typed: ${typed.slice(floor)}`;
     // ```
     return Some(format!("before-enter: you typed: {}", &typed[floor..]));
+}
+
+/// What:
+/// Writes the answer to standard output.
+/// Why:
+/// `before-enter explain | head` stops reading when it has enough,
+/// which is no failure.
+/// A full disk is one.
+pub fn print_answer(text: &str) -> Result<(), String> {
+    let mut output = std::io::stdout();
+    // What:
+    // `write_all` hands over the text and `flush` sends off what is still waiting.
+    // Why:
+    // Only then is it known whether everything could be written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeSync(1, text);
+    // ```
+    let written = output
+        .write_all(text.as_bytes())
+        .and_then(|()| return output.flush());
+    return match written {
+        Err(error) if error.kind() != ErrorKind::BrokenPipe => {
+            Err(format!("cannot write the answer: {error}"))
+        }
+        _ => Ok(()),
+    };
 }
