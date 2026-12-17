@@ -36,6 +36,10 @@ import {
 } from '../dist/final/node/tunnel-policy-claim.mjs';
 import { policyResourcesTakenByOthers, } from '../dist/final/node/tunnel-policy-claims.mjs';
 import { up, } from '../dist/final/node/tunnel.mjs';
+import {
+  FLOCK_STAND_IN_SOURCE,
+  standInProgram,
+} from './fixture.stand-in-programs.ts';
 
 /**
  Interface name this file's fixture uses.
@@ -186,6 +190,7 @@ async function upOverStandIns(): Promise<{
   await writeFile(callsFile, '');
   await Promise.all(
     ([
+      ['flock', standInProgram({ source: FLOCK_STAND_IN_SOURCE, },),],
       ['ip', STAND_IN_IP,],
       ['wg', STAND_IN_WG,],
       ['nft', STAND_IN_NFT,],
@@ -210,7 +215,7 @@ async function upOverStandIns(): Promise<{
     WG_TEST_CALLS: process.env.WG_TEST_CALLS,
     WG_TEST_LINK_STATE: process.env.WG_TEST_LINK_STATE,
   };
-  process.env.PATH = `${bin}:${previous.PATH ?? ''}`;
+  process.env.PATH = bin;
   process.env.WG_QUICKER_RUNTIME_DIRECTORY = join(scratch, 'run',);
   // Both OpenSnitch paths point into the scratch directory, so no firewall configuration of the machine is read or written.
   process.env[OPENSNITCH_CONFIG_ENVIRONMENT] = join(scratch, 'no-system-fw.json',);
