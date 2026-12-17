@@ -18,7 +18,7 @@ import {
   tomlTable
 } from './inspect-language-confinement.observation-helpers.ts';
 import { outside } from './inspect-language-confinement.environment.ts';
-import { type Plan } from './inspect-language-confinement.plan-and-run.ts';
+import type { Plan } from './inspect-language-confinement.plan-and-run.ts';
 /**
  region the scripted server: sandbox audit through the real start path, then the fail-closed cases.
  */

@@ -8,7 +8,7 @@ import {
   stat
 } from 'node:fs/promises';
 import { inotifyWatchInodes } from './inotify-fdinfo.ts';
-import { type PlanStep } from './server-watch-steps.ts';
+import type { PlanStep } from './server-watch-steps.ts';
 import {
   base,
   sampleSeconds

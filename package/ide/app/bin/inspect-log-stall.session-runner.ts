@@ -37,7 +37,7 @@ import {
   VALUE_50,
   VALUE_12
 } from './inspect-log-stall.setup.ts';
-import { type Variant } from './inspect-log-stall.build-and-variants.ts';
+import type { Variant } from './inspect-log-stall.build-and-variants.ts';
 import {
   control,
   finishSession,

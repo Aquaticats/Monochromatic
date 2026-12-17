@@ -34,7 +34,7 @@ import {
   record,
   allowedMount
 } from './inspect-language-confinement.summary-and-verdicts.ts';
-import { type CaseRun } from './inspect-language-confinement.rust-case.ts';
+import type { CaseRun } from './inspect-language-confinement.rust-case.ts';
 /**
  region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.
  
