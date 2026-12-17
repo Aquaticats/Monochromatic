@@ -651,8 +651,8 @@ async function save() {
         application: binary,
         project
       };
-      if (host.exitCode === null) {
-        await endSession({
+      await (host.exitCode === null
+        ? endSession({
           ask: async function askValue() { return (await control({
             socketPath,
             line: 'quit'
@@ -660,10 +660,8 @@ async function save() {
           exited,
           kill: function killSignal(signal) { host.kill(signal); },
           leftovers
-        });
-      } else {
-        await sweepSessionLeftovers(leftovers);
-      }
+        })
+        : sweepSessionLeftovers(leftovers));
       await log.close();
       (await copyFile(
         livePath,
