@@ -73,8 +73,32 @@ pub(super) fn sweep_containers(
     worktree_folders: &[PathBuf],
     sweep: Sweep,
 ) -> Result<bool, String> {
-    let _ = worktree_folders;
-    return sweep_worktree_folder(directory, shown, Path::new(""), &[], sweep);
+    for relative in worktree_folders {
+        let names: Vec<OsString> = path_failure(
+            plain_components(relative),
+            relative,
+            "is not a plain path inside the snapshot",
+        )?;
+        let folder_path: PathBuf = shown.join(relative);
+        let folder: File = if names.is_empty() {
+            path_failure(directory.try_clone(), &folder_path, "cannot be held")?
+        } else {
+            match open_directory_beneath(directory, names.as_slice()) {
+                Ok(found) => found,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => {
+                    return Err(format!(
+                        "{} cannot be listed ({error})",
+                        folder_path.display()
+                    ));
+                }
+            }
+        };
+        if sweep_worktree_folder(&folder, &folder_path, relative, names.as_slice(), sweep)? {
+            return Ok(true);
+        }
+    }
+    return Ok(false);
 }
 
 /// What:
@@ -118,6 +142,9 @@ fn sweep_worktree_folder(
                 child_path.as_path(),
                 "cannot be removed",
             )?;
+            continue;
+        }
+        if names.is_empty() {
             continue;
         }
         // The listing already carries whether the entry is a directory, so only a listing that does not say costs a
