@@ -30,6 +30,7 @@ const SHA_DIGITS = '0123456789abcdef';
 const TOML_EDIT_PACKAGE_PREFIXES: readonly string[] = [
   'package/toml-edit/core/',
   'package/toml-edit/core.fuzz/',
+  'package/toml-edit/core.conformance/',
   'package/test-fixture/toml-edit/',
 ];
 /**

@@ -23,12 +23,12 @@ mise run //package/toml-edit/core:test:mutation
 The task always passes `--full-suite` because tests are organized across API and cross-path files,
 not one test file per source file.
 It runs the package's `*.unit.test.ts` tests against each mutant;
-the fuzz sidecar and conformance runner are separate campaigns.
+the fuzz and conformance sidecars are separate campaigns.
 The CLI writes `mutation-report.json` at the repository root by default and reports survivors without failing the task.
 Use `--report` to choose another report path.
-The default source scan includes the `src/conformance/` adapters,
-but the package unit suite does not run the upstream conformance runner;
-inspect those survivors separately rather than treating them as runtime-library coverage.
+The default source scan covers only the runtime files under `src/`;
+the conformance adapters live in the sidecar,
+and the package unit suite does not run the upstream conformance runner.
 
 Preview mutant and test selection without starting containers,
 or limit the run to a package-relative source file:
@@ -37,6 +37,13 @@ or limit the run to a package-relative source file:
 mise run //package/toml-edit/core:test:mutation -- --dry-run src/toml-has.ts
 mise run //package/toml-edit/core:test:mutation -- src/toml-has.ts
 ```
+
+## Sidecars
+
+- [`core.fuzz`](../core.fuzz/README.md):
+  fast-check properties, corpus loader, coverage driver and gate
+- [`core.conformance`](../core.conformance/README.md):
+  upstream `toml-test` decoder and encoder adapters plus encoder boundary tests
 
 ## API shape
 
