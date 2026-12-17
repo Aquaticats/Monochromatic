@@ -167,6 +167,7 @@ pub fn parse_rule(
     let mut rule: RuleAst = RuleAst {
         index,
         place: node.place.clone(),
+        end: node.end.clone(),
         name: None,
         when: None,
         on: On::Command,

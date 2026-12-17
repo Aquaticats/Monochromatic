@@ -1,5 +1,5 @@
 //! What:
-//! Reads the rule folder and turns the files into the positioned rule syntax tree.
+//! Finds the rule files and reads them into one list of strings and one of rules.
 //! Why:
 //! Files are read in the byte order of their names,
 //! and a broken file is off while every other file still works.
@@ -88,207 +88,129 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// What:
-/// A file,
-/// a line and a column.
+/// Import the functions and errors that read JSONC into types.
+/// `monochromatic-jsonc-edit` is the JSONC library of this repository.
+/// `parse_jsonc_as` reads a whole text,
+/// `jsonc_value_as` reads a part that was kept,
+/// `JsoncValue` is such a part,
+/// and `JsoncReadError` says whether the text is no JSONC or only holds something unexpected.
 /// Why:
-/// A file that cannot be read has no line to point at,
-/// so its mistake points at the first.
+/// This package says what a rule file holds and never takes one apart by itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Place } from './json_values_with_their_places.ts';
+/// declare function parseJsoncAs<T>(source: string): T;
+/// declare function jsoncValueAs<T>(value: JsoncValue): T;
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
+use monochromatic_jsonc_edit::{
+    JsoncReadError,
+    JsoncValue,
+    jsonc_value_as,
+    parse_jsonc_as,
+};
 
 /// What:
-/// Something wrong in a rule file,
-/// and where.
+/// Import the promise of a type that it can be read.
+/// `#[derive(Deserialize)]` above a type writes the reading code while the program is built.
+/// Why:
+/// The name of a wrong rule is read by a small type of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as v from 'valibot';
+/// ```
+use serde::Deserialize;
+
+/// What:
+/// A rule or string and the file it is in.
+/// Why:
+/// Every mistake says which of them it is in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Part } from './mistakes_and_the_part_they_are_in.ts';
+/// ```
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Part;
+
+/// What:
+/// Something wrong in a rule file.
 /// Why:
 /// The mistakes of all files go into one list,
 /// in the order of the files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from './json_values_with_their_places.ts';
+/// import { Mistake } from './mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
-/// A function that makes a mistake out of a place and a text.
+/// A function that makes a mistake out of a part and a text.
 /// Why:
-/// Sections and groups have keys of their own,
-/// which can be mistyped like any other.
+/// The messages of `serde` become mistakes here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mistakeAt } from './json_values_with_their_places.ts';
+/// import { mistakeIn } from './mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::mistake_at;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::mistake_in;
 
 /// What:
 /// A rule file's path and a number made from its text.
 /// Why:
 /// A file that cannot be read still gets an entry,
-/// so the file numbers in every `Place` stay right.
+/// so the file numbers in every `Part` stay right.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SourceMeta } from './json_values_with_their_places.ts';
+/// import { SourceMeta } from './mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::SourceMeta;
 
 /// What:
-/// One JSON value and where it was written.
+/// A function that makes a number from a text.
 /// Why:
-/// The sections `strings` and `rules` are passed on as JSON until their entries are read.
+/// An edit gives another number,
+/// and then the mistakes of the file are told again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JsonNode } from './json_values_with_their_places.ts';
+/// import { contentHash } from './mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::JsonNode;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::content_hash;
 
 /// What:
-/// What kind of JSON value something is,
-/// with the value.
+/// What a rule file may hold,
+/// and what is kept of it.
 /// Why:
-/// `strings` must be an object and `rules` an array,
-/// and anything else is reported.
+/// The texts of the files are read into these types.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NodeKind } from './json_values_with_their_places.ts';
+/// import { Group, GroupKeys, GroupMember, RuleFile, RuleInFile, StringInFile, whatDoesNotGoTogether, WrittenRule } from './rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::NodeKind;
+use crate::reading_rule_files::rules_as_written::{
+    Group,
+    GroupKeys,
+    GroupMember,
+    RuleFile,
+    RuleInFile,
+    StringInFile,
+    WrittenRule,
+    what_does_not_go_together,
+};
 
 /// What:
-/// One key of a JSON object,
-/// its value,
-/// and where the key was written.
+/// Everything that was read from all rule files.
 /// Why:
-/// The key of a group says whether its rules run in sequence or in parallel.
+/// Names are looked up across all files later,
+/// while the order of reading still decides which of two equal names counts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { EntryNode } from './json_values_with_their_places.ts';
+/// type ParsedFiles = { metas: SourceMeta[]; mistakes: Mistake[]; strings: StringInFile[]; rules: RuleInFile[]; root: Group };
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::EntryNode;
-
-/// What:
-/// One rule file after its JSON was read.
-/// Why:
-/// A file comes back as its outer object or as the reason there is none.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LoadedSource } from './json_values_with_their_places.ts';
-/// ```
-use crate::reading_rule_files::json_values_with_their_places::LoadedSource;
-
-/// What:
-/// A function that reads the JSON of one rule file.
-/// Why:
-/// Reads the JSON,
-/// so this file only has to know folders and sections.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { loadSource } from './json_values_with_their_places.ts';
-/// ```
-use crate::reading_rule_files::json_values_with_their_places::load_source;
-
-/// What:
-/// A string as a rule may write it:
-/// plain,
-/// by name,
-/// or joined from pieces.
-/// Why:
-/// A string that cannot be read is kept as empty text that is off,
-/// so its name stays taken.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FormAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::FormAst;
-
-/// What:
-/// A rule as it was written.
-/// Why:
-/// The rules of all files go into one list,
-/// and groups refer to a rule by its position there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RuleAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::RuleAst;
-
-/// What:
-/// One named string as it was written.
-/// Why:
-/// Each key of `strings` becomes one of these,
-/// in one list for all files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StringDefAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::StringDefAst;
-
-/// What:
-/// One entry of a group as it was written:
-/// a rule or another group.
-/// Why:
-/// Rules and groups stand in one list,
-/// so they run in the order they were written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GroupMemberAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::GroupMemberAst;
-
-/// What:
-/// A `sequence` or `parallel` as it was written.
-/// Why:
-/// All files together are one outer sequence,
-/// and each written group is another one inside it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GroupAst } from './rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::GroupAst;
-
-/// What:
-/// A function that reads a string in any of its forms.
-/// Why:
-/// The text of a named string may itself be joined from other strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseForm } from './reading_texts_rewrites_and_variables.ts';
-/// ```
-use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_form;
-
-/// What:
-/// A function that reads one rule.
-/// Why:
-/// An entry of `rules` that is not a group is a rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseRule } from './reading_one_rule.ts';
-/// ```
-use crate::reading_rule_files::reading_one_rule::parse_rule;
-
-/// What:
-/// Everything the syntax parser read from all rule files.
-/// Why:
-/// Names are resolved across all files later,
-/// while read order still decides duplicates.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ParsedFiles {
     /// The files that were found,
     /// in the order their rules apply.
@@ -297,12 +219,12 @@ pub struct ParsedFiles {
     /// file by file.
     pub mistakes: Vec<Mistake>,
     /// The named strings of all files.
-    pub strings: Vec<StringDefAst>,
+    pub strings: Vec<StringInFile>,
     /// The rules of all files,
     /// also those inside groups.
-    pub rules: Vec<RuleAst>,
+    pub rules: Vec<RuleInFile>,
     /// One sequence that holds the rules and groups of all files.
-    pub root: GroupAst,
+    pub root: Group,
 }
 
 /// What:
@@ -425,269 +347,289 @@ pub fn list_rule_files(directory: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// What:
-/// Reads and parses every rule file in the folder.
+/// Reads every rule file in the folder.
 /// Why:
-/// A file that cannot be read or is not valid `.jsonc` becomes a mistake and its rules are off as a whole.
+/// A file that cannot be used becomes a mistake,
+/// and all other files still count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function loadDirectory(directory: string): ParsedFiles
+/// ```
 pub fn load_directory(directory: &Path) -> Result<ParsedFiles, String> {
-    let files: Vec<PathBuf> = list_rule_files(directory)?;
-    let mut sources: Vec<LoadedSource> = Vec::with_capacity(files.len());
+    // What:
+    // `default()` makes one in which every list is empty,
+    // and `mut` says that it will change.
+    // Why:
+    // Every file adds to the same lists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed: ParsedFiles = { metas: [], mistakes: [], strings: [], rules: [], root: { parallel: false, members: [] } };
+    // ```
+    let mut parsed: ParsedFiles = ParsedFiles::default();
     // What:
     // `into_iter` hands over each path instead of lending it,
     // and `enumerate` counts along.
     // Why:
-    // This number is what every place in the file refers to.
+    // This number is what every part of the file refers to.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const [fileIndex, path] of files.entries()) {
+    // for (const [file, path] of listRuleFiles(directory).entries()) {
     // ```
-    for (file_index, path) in files.into_iter().enumerate() {
+    for (file, path) in list_rule_files(directory)?.into_iter().enumerate() {
+        let whole_file: Part = Part {
+            file,
+            label: String::new(),
+        };
         match fs::read_to_string(&path) {
-            Ok(source) => sources.push(load_source(file_index, path, source)),
+            Ok(source) => {
+                parsed.metas.push(SourceMeta {
+                    path,
+                    hash: content_hash(source.as_bytes()),
+                });
+                read_file(&whole_file, &source, &mut parsed);
+            }
             Err(error) => {
-                // The file keeps its number and says why it is empty,
-                // and the others are read as usual.
-                sources.push(LoadedSource {
-                    meta: SourceMeta {
-                        path,
-                        hash: 0,
-                    },
-                    root: None,
-                    mistakes: vec![Mistake {
-                        place: Place {
-                            file: file_index,
-                            line: 1,
-                            column: 1,
-                        },
-                        message: format!("cannot read rule file: {error}"),
-                    }],
+                parsed.metas.push(SourceMeta {
+                    path,
+                    hash: 0,
                 });
+                let message: String = format!("cannot read rule file: {error}");
+                parsed.mistakes.push(mistake_in(&whole_file, message));
             }
         }
     }
-    return Ok(parse_loaded(sources));
+    return Ok(parsed);
 }
 
 /// What:
-/// Parses loaded source files into the AST,
-/// collecting file-level mistakes.
+/// Reads the text of one file and adds what is in it to the lists.
 /// Why:
-/// The file index in every place matches the order of `metas`.
-pub fn parse_loaded(sources: Vec<LoadedSource>) -> ParsedFiles {
-    let mut metas: Vec<SourceMeta> = Vec::with_capacity(sources.len());
-    let mut mistakes: Vec<Mistake> = Vec::new();
-    let mut strings: Vec<StringDefAst> = Vec::new();
-    let mut rules: Vec<RuleAst> = Vec::new();
-    let mut root_members: Vec<GroupMemberAst> = Vec::new();
-    // This stands in for the place of the outer sequence when there is no file at all.
-    let mut root_place: Place = Place {
-        file: 0,
-        line: 1,
-        column: 1,
-    };
-    for (file_index, source) in sources.into_iter().enumerate() {
-        metas.push(source.meta);
-        // `extend` adds all entries of one list to another.
-        mistakes.extend(source.mistakes);
-        // A file that cannot be used adds nothing but its mistake.
-        let Some(root) = source.root else {
-            continue;
-        };
-        root_place = Place {
-            file: file_index,
-            line: root.place.line,
-            column: root.place.column,
-        };
-        let NodeKind::Record(entries) = &root.kind else {
-            continue;
-        };
-        for entry in entries {
-            // The sections can stand in any order,
-            // because names are looked up only after all files are read.
-            match entry.key.as_str() {
-                "strings" => parse_strings(&entry.value, &mut strings, &mut mistakes),
-                "rules" => parse_rules(&entry.value, &mut rules, &mut root_members, &mut mistakes),
-                other => mistakes.push(mistake_at(
-                    &entry.key_place,
-                    format!("unknown key \"{other}\" in rule file"),
-                )),
-            }
-        }
-    }
-    return ParsedFiles {
-        metas,
-        mistakes,
-        strings,
-        rules,
-        root: GroupAst {
-            // Files apply one after the other,
-            // each to the line that the one before it left.
-            parallel: false,
-            members: root_members,
-            place: root_place,
-        },
-    };
-}
-
-/// What:
-/// Reads one `strings` section into global order.
-/// Why:
-/// A bad definition still reserves its name so a later definition cannot silently replace it.
-fn parse_strings(
-    node: &JsonNode,
-    strings: &mut Vec<StringDefAst>,
-    mistakes: &mut Vec<Mistake>,
+/// Each string and each rule is read by itself,
+/// so a wrong one turns off nothing but itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFile(wholeFile: Part, source: string, parsed: ParsedFiles): void
+/// ```
+fn read_file(
+    whole_file: &Part,
+    source: &str,
+    parsed: &mut ParsedFiles,
 ) {
-    let NodeKind::Record(entries) = &node.kind else {
-        mistakes.push(mistake_at(
-            &node.place,
-            String::from("\"strings\" needs an object"),
-        ));
-        return;
-    };
-    for entry in entries {
-        match parse_form(&entry.value) {
-            // Strings of the same name all go into the list;
-            // which of them keeps it is settled once all files are read.
-            Ok(form) => strings.push(StringDefAst {
-                name: entry.key.clone(),
-                name_place: entry.key_place.clone(),
-                form,
-                place: entry.value.place.clone(),
-                disabled: false,
-            }),
-            Err(mistake) => {
-                // The name stays known,
-                // so a rule that uses it goes off without a second and misleading mistake about a missing name.
-                mistakes.push(mistake.clone());
-                strings.push(StringDefAst {
-                    name: entry.key.clone(),
-                    name_place: entry.key_place.clone(),
-                    form: FormAst::Literal {
-                        text: String::new(),
-                        place: mistake.place.clone(),
-                    },
-                    place: entry.value.place.clone(),
-                    disabled: true,
-                });
-            }
+    // What:
+    // `match` takes the file out of a success and deals with each kind of failure.
+    // Why:
+    // Nothing in a file with broken syntax has a name yet,
+    // so its line is the only way to find the mistake.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { written = parseJsoncAs<RuleFile>(source); } catch (error) { parsed.mistakes.push(/* ... */); return; }
+    // ```
+    let written: RuleFile = match parse_jsonc_as(source) {
+        Ok(read) => read,
+        Err(JsoncReadError::Syntax {
+            position,
+            message,
+        }) => {
+            let text: String = format!("not valid .jsonc on line {}: {message}", position.line);
+            parsed.mistakes.push(mistake_in(whole_file, text));
+            return;
         }
-    }
-}
-
-/// What:
-/// Reads one `rules` section into the flat rule list and root group members.
-/// Why:
-/// The root sequence keeps top-level rules and groups in source order.
-fn parse_rules(
-    node: &JsonNode,
-    rules: &mut Vec<RuleAst>,
-    members: &mut Vec<GroupMemberAst>,
-    mistakes: &mut Vec<Mistake>,
-) {
-    let NodeKind::Array(elements) = &node.kind else {
-        mistakes.push(mistake_at(
-            &node.place,
-            String::from("\"rules\" needs an array"),
-        ));
-        return;
+        Err(JsoncReadError::Shape {
+            error,
+        }) => {
+            parsed
+                .mistakes
+                .push(mistake_in(whole_file, error.to_string()));
+            return;
+        }
     };
-    for element in elements {
+    for (name, value) in written.strings.pairs {
+        let part: Part = Part {
+            file: whole_file.file,
+            label: format!("string \"{name}\""),
+        };
+        let text = match jsonc_value_as(&value) {
+            Ok(read) => Some(read),
+            Err(error) => {
+                parsed.mistakes.push(mistake_in(&part, error.to_string()));
+                None
+            }
+        };
+        parsed.strings.push(StringInFile {
+            part,
+            name,
+            text,
+        });
+    }
+    for value in written.rules {
         // A group with a wrong key is left out,
         // and a rule never is,
         // because other rules can name it.
-        if let Some(member) = parse_member(element, rules, mistakes) {
-            members.push(member);
+        if let Some(member) = read_member(whole_file, &value, parsed) {
+            parsed.root.members.push(member);
         }
     }
 }
 
 /// What:
-/// Parses one rule or group member.
+/// The keys by which a group is told from a rule.
+/// `#[derive(Deserialize)]` without further words ignores all other keys.
 /// Why:
-/// An object with `sequence` or `parallel` is a group;
-/// every other object is a rule.
-fn parse_member(
-    node: &JsonNode,
-    rules: &mut Vec<RuleAst>,
-    mistakes: &mut Vec<Mistake>,
-) -> Option<GroupMemberAst> {
-    if let NodeKind::Record(entries) = &node.kind {
-        // Only these keys make an entry a group.
-        // Everything else is read as a rule,
-        // so a mistyped key is reported there.
-        let has_group_key: bool = entries
-            .iter()
-            .any(|entry| return entry.key == "sequence" || entry.key == "parallel");
-        if has_group_key {
-            return parse_group(node, entries, rules, mistakes);
+/// A mistyped key is then reported by the type that the rest of the object fits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KeysThatTell = { name?: unknown; sequence?: unknown; parallel?: unknown };
+/// ```
+#[derive(Debug, Deserialize)]
+struct KeysThatTell {
+    /// The name of a rule.
+    name: Option<JsoncValue>,
+    /// What a group runs one after the other.
+    sequence: Option<JsoncValue>,
+    /// What a group runs from the same line.
+    parallel: Option<JsoncValue>,
+}
+
+/// What:
+/// Reads one entry of `rules` or of a group.
+/// Why:
+/// An object with `sequence` or `parallel` is a group,
+/// and everything else is read as a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readMember(wholeFile: Part, value: JsoncValue, parsed: ParsedFiles): GroupMember | undefined
+/// ```
+fn read_member(
+    whole_file: &Part,
+    value: &JsoncValue,
+    parsed: &mut ParsedFiles,
+) -> Option<GroupMember> {
+    // What:
+    // `ok()` turns a failure into `None`.
+    // Why:
+    // An entry that is no object has none of these keys,
+    // and it is reported when it is read as a rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keys = safeParse(KeysThatTell, value);
+    // ```
+    let keys: Option<KeysThatTell> = jsonc_value_as(value).ok();
+    if let Some(told) = &keys
+        && (told.sequence.is_some() || told.parallel.is_some())
+    {
+        return read_group(whole_file, value, parsed).map(GroupMember::Group);
+    }
+    // What:
+    // `and_then` goes on only when there is a value,
+    // and the `ok()` in it drops a name that is no text.
+    // Why:
+    // The name is wanted even when something else in the rule is wrong,
+    // so it is read before the rule is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = typeof keys?.name === 'string' ? keys.name : undefined;
+    // ```
+    let name: Option<String> = keys
+        .and_then(|told| return told.name)
+        .and_then(|written| return jsonc_value_as(&written).ok());
+    let part: Part = Part {
+        file: whole_file.file,
+        label: match &name {
+            Some(text) => format!("rule \"{text}\""),
+            None => String::from("a rule without a name"),
+        },
+    };
+    let problems: Vec<String>;
+    let written: Option<WrittenRule>;
+    match jsonc_value_as::<WrittenRule>(value) {
+        Ok(rule) => {
+            problems = what_does_not_go_together(&rule);
+            // A rule that is only half right could do something nobody asked for.
+            written = if problems.is_empty() { Some(rule) } else { None };
         }
+        Err(error) => {
+            problems = vec![error.to_string()];
+            written = None;
+        }
+    }
+    for problem in problems {
+        parsed.mistakes.push(mistake_in(&part, problem));
     }
     // The next free position in the list of all rules.
-    let index: usize = rules.len();
-    let rule: RuleAst = parse_rule(node, index);
-    mistakes.extend(rule.mistakes.clone());
-    rules.push(rule);
-    return Some(GroupMemberAst::Rule(index));
+    let position: usize = parsed.rules.len();
+    parsed.rules.push(RuleInFile {
+        part,
+        name,
+        written,
+    });
+    return Some(GroupMember::Rule(position));
 }
 
 /// What:
-/// Parses a `sequence` or `parallel` group.
+/// Reads a group with everything in it.
 /// Why:
-/// Groups nest freely;
-/// an unknown key or two group kinds makes the group unusable.
-fn parse_group(
-    node: &JsonNode,
-    entries: &[EntryNode],
-    rules: &mut Vec<RuleAst>,
-    mistakes: &mut Vec<Mistake>,
-) -> Option<GroupMemberAst> {
-    let mut parallel: Option<bool> = None;
-    let mut group_value: Option<&JsonNode> = None;
-    for entry in entries {
-        match entry.key.as_str() {
-            "sequence" | "parallel" => {
-                // The entries of a group run in one way or the other.
-                if group_value.is_some() {
-                    mistakes.push(mistake_at(
-                        &entry.key_place,
-                        String::from("group holds both \"sequence\" and \"parallel\""),
-                    ));
-                    return None;
-                }
-                parallel = Some(entry.key == "parallel");
-                group_value = Some(&entry.value);
-            }
-            other => {
-                mistakes.push(mistake_at(
-                    &entry.key_place,
-                    format!("unknown key \"{other}\" in group"),
-                ));
-                return None;
-            }
-        }
-    }
-    // The caller only comes here after seeing one of the keys,
-    // so there is a value.
-    let value_node = group_value?;
-    let NodeKind::Array(elements) = &value_node.kind else {
-        mistakes.push(mistake_at(
-            &value_node.place,
-            String::from("a group needs an array of rules and groups"),
-        ));
-        return None;
+/// Groups can hold groups,
+/// so this function and the one for an entry call each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readGroup(wholeFile: Part, value: JsoncValue, parsed: ParsedFiles): Group | undefined
+/// ```
+fn read_group(
+    whole_file: &Part,
+    value: &JsoncValue,
+    parsed: &mut ParsedFiles,
+) -> Option<Group> {
+    let part: Part = Part {
+        file: whole_file.file,
+        label: String::from("a group"),
     };
-    let mut members: Vec<GroupMemberAst> = Vec::with_capacity(elements.len());
-    for element in elements {
-        // A group can hold further groups,
-        // to any depth.
-        if let Some(member) = parse_member(element, rules, mistakes) {
+    let keys: GroupKeys = match jsonc_value_as(value) {
+        Ok(read) => read,
+        Err(error) => {
+            parsed.mistakes.push(mistake_in(&part, error.to_string()));
+            return None;
+        }
+    };
+    let parallel: bool = keys.parallel.is_some();
+    // What:
+    // `match` on a pair looks at both at once,
+    // and `_` stands for every case not named before.
+    // Why:
+    // The entries of a group run in one way or the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (keys.sequence && keys.parallel) { /* ... */ return undefined; }
+    // const entries = keys.sequence ?? keys.parallel;
+    // ```
+    let entries: Vec<JsoncValue> = match (keys.sequence, keys.parallel) {
+        (Some(list), None) | (None, Some(list)) => list,
+        _ => {
+            parsed.mistakes.push(mistake_in(
+                &part,
+                String::from("needs either \"sequence\" or \"parallel\""),
+            ));
+            return None;
+        }
+    };
+    let mut members: Vec<GroupMember> = Vec::with_capacity(entries.len());
+    for entry in entries {
+        if let Some(member) = read_member(whole_file, &entry, parsed) {
             members.push(member);
         }
     }
-    return Some(GroupMemberAst::Group(GroupAst {
-        parallel: parallel.unwrap_or(false),
+    return Some(Group {
+        parallel,
         members,
-        place: node.place.clone(),
-    }));
+    });
 }
