@@ -389,7 +389,7 @@ get every dependency (crates,
 libraries,
 tools) picked first.
 Before the user confirms shared understanding,
-have a cross-vendor reviewer re-review the design;
+have a cross-vendor reviewer review the design;
 fold the findings in.
 ```
 
@@ -478,7 +478,7 @@ the second example.
 QRX:
 Anything the user must see or answer goes in the question tool,
 batched,
-each item re-explained in plain words:
+each item explained in plain words:
 transcript prose may go unread,
 and earlier messages may not be recalled.
 ```
