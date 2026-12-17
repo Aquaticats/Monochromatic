@@ -67,7 +67,7 @@ export async function snapshot(root: string): Promise<Record<string, SnapshotEnt
       /**
        The stat value.
        */
-      const stat = (await lstat(
+      const metadata = (await lstat(
         path,
         { bigint: true }
       ));
@@ -75,15 +75,15 @@ export async function snapshot(root: string): Promise<Record<string, SnapshotEnt
        The entry value.
        */
       const entry: SnapshotEntry = {
-        mode: Number(stat.mode),
-        size: Number(stat.size),
-        mtime: String(stat.mtimeNs),
-        ctime: String(stat.ctimeNs),
-        nlink: Number(stat.nlink),
-        ino: String(stat.ino)
+        mode: Number(metadata.mode),
+        size: Number(metadata.size),
+        mtime: String(metadata.mtimeNs),
+        ctime: String(metadata.ctimeNs),
+        nlink: Number(metadata.nlink),
+        ino: String(metadata.ino)
       };
-      if (stat.isSymbolicLink()) entry.target = (await readlink(path));
-      else if (stat.isFile()) entry.sha256 = createHash('sha256')
+      if (metadata.isSymbolicLink()) entry.target = (await readlink(path));
+      else if (metadata.isFile()) entry.sha256 = createHash('sha256')
         .update((await readFile(path)))
         .digest('hex');
       entries[path.slice(root.length)] = entry;

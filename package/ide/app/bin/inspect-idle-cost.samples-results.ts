@@ -388,18 +388,18 @@ async function save(): Promise<void> {
             /**
              The seconds value.
              */
-            const seconds = row[0] ?? '';
+            const printedSeconds = row[0] ?? '';
             /**
              The calls value.
              */
-            const calls = row[VALUE_3] ?? '';
+            const printedCalls = row[VALUE_3] ?? '';
             /**
              The name value.
              */
             const name = row.at(-1) ?? '';
-            if ((row.length >= VALUE_5) && isPrintedDecimal(seconds)
-              && isPrintedWholeNumber(calls)) counted[name] = round({
-                value: Number(calls) / elapsed,
+            if ((row.length >= VALUE_5) && isPrintedDecimal(printedSeconds)
+              && isPrintedWholeNumber(printedCalls)) counted[name] = round({
+                value: Number(printedCalls) / elapsed,
                 digits: 1
               });
           }
