@@ -22,7 +22,6 @@ import {
 } from './image-context-copy.ts';
 import {
   contextExcludePatterns,
-  globPatternToRegExp,
   isExcludedPath,
   RUNTIME_IMAGE_CONTAINER_IGNOREFILE,
 } from './image-context-excludes.ts';
@@ -63,18 +62,12 @@ export async function stageRuntimeImageContext({
   /**
    Ignore patterns read from the file once for the whole walk.
    */
-  const patternNames = await contextExcludePatterns(
+  const excludePatterns = await contextExcludePatterns(
     join(
       repoRoot,
       RUNTIME_IMAGE_CONTAINER_IGNOREFILE,
     ),
   );
-  /**
-   Ignore patterns compiled once for the whole walk.
-   */
-  const excludePatterns = patternNames.map(function compilePattern(pattern: string,): RegExp {
-    return globPatternToRegExp(pattern,);
-  },);
   /**
    Repository source files present when staging began.
    */
@@ -100,10 +93,16 @@ export async function stageRuntimeImageContext({
    */
   const leafSet = new Set(tree.leaves,);
   for (const sourcePath of sourceFiles) {
-    if (isExcludedPath(sourcePath, excludePatterns,))
+    if (isExcludedPath({
+      relativePath: sourcePath,
+      patterns: excludePatterns,
+    },))
       continue;
     if (!leafSet.has(sourcePath,))
-      throw vanishedSourceError(sourcePath, new Error('source path was not seen by the context walk',),);
+      throw vanishedSourceError({
+        relativePath: sourcePath,
+        cause: new Error('source path was not seen by the context walk',),
+      },);
   }
   await copyLeaves({
     repoRoot,

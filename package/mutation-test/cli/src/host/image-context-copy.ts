@@ -37,6 +37,11 @@ const COPY_BATCH_SIZE = 4_000;
 const DIRECTORY_METADATA_BATCH_SIZE = 64;
 
 /**
+ Milliseconds in one second, converting filesystem timestamps for `utimes`.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  Lists which paths of a copy batch no longer exist at their source.
 
  @param repoRoot - Repository root
@@ -84,7 +89,13 @@ async function missingSourcePaths({
 /**
  Copies one batch of leaves with block-sharing copies and tolerates only vanished non-source files.
 
- @param options - Repository root, context directory, batch, and source snapshot
+ @param repoRoot - Repository root
+
+ @param contextDirectory - Context directory receiving copied paths
+
+ @param paths - Repository-relative leaf paths still to copy
+
+ @param sourceFiles - Repository source snapshot
 
  @throws Error when a source file vanished or `cp` fails for another reason
 
@@ -104,61 +115,125 @@ async function copyLeafBatch({
   readonly paths: readonly string[];
   readonly sourceFiles: ReadonlySet<string>;
 },): Promise<void> {
-  /**
-   Paths still to copy after vanished non-source files are dropped.
-   */
-  let remaining = paths;
-  while (remaining.length > 0) {
-    try {
-      await spawn(
-        'cp',
-        [
-          '--reflink=auto',
-          '--archive',
-          '--parents',
-          '-t',
-          contextDirectory,
-          '--',
-          ...remaining,
-        ],
-        { cwd: repoRoot, },
-      );
-      return;
-    }
-    catch (error) {
-      /**
-       Paths whose source vanished during the copy attempt.
-       */
-      const missing = await missingSourcePaths({
-        repoRoot,
-        paths: remaining,
-      },);
-      if (missing.length === 0)
-        throw error;
-      /**
-       Missing path that belongs to the repository's source snapshot.
-       */
-      const vanishedSource = missing.find(function isSource(path: string,): boolean {
-        return sourceFiles.has(path,);
-      },);
-      if (vanishedSource !== undefined)
-        throw vanishedSourceError(vanishedSource, error,);
-      /**
-       Missing paths, which are temporary files outside the source snapshot.
-       */
-      const missingSet = new Set(missing,);
-      l.warn(`staging skipped ${String(missing.length,)} temporary file(s) that vanished during copy`,);
-      remaining = remaining.filter(function keepsExisting(path: string,): boolean {
-        return !missingSet.has(path,);
-      },);
-    }
+  if (paths.length === 0)
+    return;
+  try {
+    await spawn(
+      'cp',
+      [
+        '--reflink=auto',
+        '--archive',
+        '--parents',
+        '-t',
+        contextDirectory,
+        '--',
+        ...paths,
+      ],
+      { cwd: repoRoot, },
+    );
   }
+  catch (error) {
+    /**
+     Paths whose source vanished during the copy attempt.
+     */
+    const missing = await missingSourcePaths({
+      repoRoot,
+      paths,
+    },);
+    if (missing.length === 0)
+      throw error;
+    /**
+     Missing path that belongs to the repository's source snapshot.
+     */
+    const vanishedSource = missing.find(function isSource(path: string,): boolean {
+      return sourceFiles.has(path,);
+    },);
+    if (vanishedSource !== undefined)
+      throw vanishedSourceError({
+        relativePath: vanishedSource,
+        cause: error,
+      },);
+    /**
+     Missing temporary paths, which are dropped from the retry.
+     */
+    const missingSet = new Set(missing,);
+    l.warn(`staging skipped ${String(missing.length,)} temporary file(s) that vanished during copy`,);
+    /**
+     Paths that still existed when the missing list was built.
+     */
+    const remaining = paths.filter(function keepsExisting(path: string,): boolean {
+      return !missingSet.has(path,);
+    },);
+    await copyLeafBatch({
+      repoRoot,
+      contextDirectory,
+      paths: remaining,
+      sourceFiles,
+    },);
+  }
+}
+
+/**
+ Copies contiguous leaf batches starting at an offset.
+
+ @param repoRoot - Repository root
+
+ @param contextDirectory - Context directory receiving copied paths
+
+ @param paths - All collected leaf paths
+
+ @param sourceFiles - Repository source snapshot
+
+ @param offset - First path index of the batch to copy
+
+ @example
+ ```ts
+ await copyLeavesFrom({ repoRoot, contextDirectory, paths, sourceFiles, offset: 0 });
+ ```
+ */
+async function copyLeavesFrom({
+  repoRoot,
+  contextDirectory,
+  paths,
+  sourceFiles,
+  offset,
+}: {
+  readonly repoRoot: string;
+  readonly contextDirectory: string;
+  readonly paths: readonly string[];
+  readonly sourceFiles: ReadonlySet<string>;
+  readonly offset: number;
+},): Promise<void> {
+  if (offset >= paths.length)
+    return;
+  await copyLeafBatch({
+    repoRoot,
+    contextDirectory,
+    paths: paths.slice(
+      offset,
+      offset + COPY_BATCH_SIZE,
+    ),
+    sourceFiles,
+  },);
+  await copyLeavesFrom({
+    repoRoot,
+    contextDirectory,
+    paths,
+    sourceFiles,
+    offset: offset + COPY_BATCH_SIZE,
+  },);
 }
 
 /**
  Copies collected leaves into the context directory in bounded `cp` batches.
 
- @param options - Repository root, context directory, collected leaves, and source snapshot
+ @param repoRoot - Repository root
+
+ @param contextDirectory - Context directory receiving copied paths
+
+ @param paths - Collected repository-relative leaf paths
+
+ @param sourceFiles - Repository source snapshot
 
  @throws Error when a source file vanished or a copy fails
 
@@ -178,23 +253,13 @@ export async function copyLeaves({
   readonly paths: readonly string[];
   readonly sourceFiles: ReadonlySet<string>;
 },): Promise<void> {
-  let offset = 0;
-  while (offset < paths.length) {
-    /**
-     Paths in this copy batch.
-     */
-    const batch = paths.slice(
-      offset,
-      offset + COPY_BATCH_SIZE,
-    );
-    await copyLeafBatch({
-      repoRoot,
-      contextDirectory,
-      paths: batch,
-      sourceFiles,
-    },);
-    offset += COPY_BATCH_SIZE;
-  }
+  await copyLeavesFrom({
+    repoRoot,
+    contextDirectory,
+    paths,
+    sourceFiles,
+    offset: 0,
+  },);
 }
 
 //endregion Copy leaves
@@ -202,51 +267,61 @@ export async function copyLeaves({
 //region Directory metadata
 
 /**
- Creates every collected directory before any metadata is applied.
+ Creates contiguous directory creation batches starting at an offset.
 
- Creating a child changes its parent's modification time, so all directories
- must exist before any parent gets its source timestamp back.
+ @param contextDirectory - Context directory receiving directories
 
- @param options - Context directory and collected directories
+ @param directories - Collected repository-relative directory paths
+
+ @param offset - First directory index of the batch to create
 
  @example
  ```ts
- await createContextDirectories({ contextDirectory, directories });
+ await createDirectoriesFrom({ contextDirectory, directories, offset: 0 });
  ```
  */
-async function createContextDirectories({
+async function createDirectoriesFrom({
   contextDirectory,
   directories,
+  offset,
 }: {
   readonly contextDirectory: string;
   readonly directories: readonly string[];
+  readonly offset: number;
 },): Promise<void> {
-  let offset = 0;
-  while (offset < directories.length) {
-    /**
-     Directory paths in this creation batch.
-     */
-    const batch = directories.slice(
-      offset,
-      offset + DIRECTORY_METADATA_BATCH_SIZE,
+  if (offset >= directories.length)
+    return;
+  /**
+   Directory paths in this creation batch.
+   */
+  const batch = directories.slice(
+    offset,
+    offset + DIRECTORY_METADATA_BATCH_SIZE,
+  );
+  await Promise.all(batch.map(async function makeDirectory(relativePath: string,): Promise<void> {
+    await mkdir(
+      join(
+        contextDirectory,
+        relativePath,
+      ),
+      { recursive: true, },
     );
-    await Promise.all(batch.map(async function makeDirectory(relativePath: string,): Promise<void> {
-      await mkdir(
-        join(
-          contextDirectory,
-          relativePath,
-        ),
-        { recursive: true, },
-      );
-    },),);
-    offset += DIRECTORY_METADATA_BATCH_SIZE;
-  }
+  },),);
+  await createDirectoriesFrom({
+    contextDirectory,
+    directories,
+    offset: offset + DIRECTORY_METADATA_BATCH_SIZE,
+  },);
 }
 
 /**
  Copies one collected directory's mode and timestamps from the source.
 
- @param options - Repository root, context directory, and repository-relative directory path
+ @param repoRoot - Repository root
+
+ @param contextDirectory - Context directory holding the directory
+
+ @param relativePath - Repository-relative directory path
 
  @example
  ```ts
@@ -279,8 +354,15 @@ async function preserveDirectory({
         relativePath,
       ),
     );
-    await chmod(destination, stats.mode,);
-    await utimes(destination, stats.atimeMs / 1_000, stats.mtimeMs / 1_000,);
+    await chmod(
+      destination,
+      stats.mode,
+    );
+    await utimes(
+      destination,
+      stats.atimeMs / MILLISECONDS_PER_SECOND,
+      stats.mtimeMs / MILLISECONDS_PER_SECOND,
+    );
   }
   catch (error) {
     if (!isMissingPathError(error,))
@@ -289,9 +371,64 @@ async function preserveDirectory({
 }
 
 /**
+ Applies contiguous directory metadata batches starting at an offset.
+
+ @param repoRoot - Repository root
+
+ @param contextDirectory - Context directory holding the directories
+
+ @param directories - Collected repository-relative directory paths
+
+ @param offset - First directory index of the batch to preserve
+
+ @example
+ ```ts
+ await preserveDirectoriesFrom({ repoRoot, contextDirectory, directories, offset: 0 });
+ ```
+ */
+async function preserveDirectoriesFrom({
+  repoRoot,
+  contextDirectory,
+  directories,
+  offset,
+}: {
+  readonly repoRoot: string;
+  readonly contextDirectory: string;
+  readonly directories: readonly string[];
+  readonly offset: number;
+},): Promise<void> {
+  if (offset >= directories.length)
+    return;
+  /**
+   Directory paths in this metadata batch.
+   */
+  const batch = directories.slice(
+    offset,
+    offset + DIRECTORY_METADATA_BATCH_SIZE,
+  );
+  await Promise.all(batch.map(async function setDirectoryMetadata(relativePath: string,): Promise<void> {
+    await preserveDirectory({
+      repoRoot,
+      contextDirectory,
+      relativePath,
+    },);
+  },),);
+  await preserveDirectoriesFrom({
+    repoRoot,
+    contextDirectory,
+    directories,
+    offset: offset + DIRECTORY_METADATA_BATCH_SIZE,
+  },);
+}
+
+/**
  Applies source metadata to every collected directory and to the context root.
 
- @param options - Repository root, context directory, and collected directories
+ @param repoRoot - Repository root
+
+ @param contextDirectory - Context directory receiving the metadata
+
+ @param directories - Collected repository-relative directory paths
 
  @example
  ```ts
@@ -307,34 +444,30 @@ export async function preserveDirectoryMetadata({
   readonly contextDirectory: string;
   readonly directories: readonly string[];
 },): Promise<void> {
-  await createContextDirectories({
+  await createDirectoriesFrom({
     contextDirectory,
     directories,
+    offset: 0,
   },);
-  let offset = 0;
-  while (offset < directories.length) {
-    /**
-     Directory paths in this metadata batch.
-     */
-    const batch = directories.slice(
-      offset,
-      offset + DIRECTORY_METADATA_BATCH_SIZE,
-    );
-    await Promise.all(batch.map(async function setDirectoryMetadata(relativePath: string,): Promise<void> {
-      await preserveDirectory({
-        repoRoot,
-        contextDirectory,
-        relativePath,
-      },);
-    },),);
-    offset += DIRECTORY_METADATA_BATCH_SIZE;
-  }
+  await preserveDirectoriesFrom({
+    repoRoot,
+    contextDirectory,
+    directories,
+    offset: 0,
+  },);
   /**
-   Source root metadata, copied to the context root by the archive rsync used to copy.
+   Source root metadata, applied to the context root after its contents.
    */
   const rootStats = await lstat(repoRoot,);
-  await chmod(contextDirectory, rootStats.mode,);
-  await utimes(contextDirectory, rootStats.atimeMs / 1_000, rootStats.mtimeMs / 1_000,);
+  await chmod(
+    contextDirectory,
+    rootStats.mode,
+  );
+  await utimes(
+    contextDirectory,
+    rootStats.atimeMs / MILLISECONDS_PER_SECOND,
+    rootStats.mtimeMs / MILLISECONDS_PER_SECOND,
+  );
 }
 
 //endregion Directory metadata

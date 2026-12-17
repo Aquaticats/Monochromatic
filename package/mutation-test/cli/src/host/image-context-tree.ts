@@ -19,7 +19,7 @@ import { matchesAnyPattern, } from './image-context-excludes.ts';
 
  @param error - Caught value
 
- @returns Its `code` when it carries a string one, otherwise nothing
+ @returns Its `code` when it carries a string one, otherwise an empty string
 
  @example
  ```ts
@@ -27,9 +27,15 @@ import { matchesAnyPattern, } from './image-context-excludes.ts';
  ```
  */
 export function errorCodeOf(error: unknown,): string {
-  if ((typeof error !== 'object') || (error === null) || (!('code' in error)))
+  if ((typeof error) !== 'object')
     return '';
-  return typeof error.code === 'string' ? error.code : '';
+  if (error === null)
+    return '';
+  if (!('code' in error))
+    return '';
+  if ((typeof error.code) === 'string')
+    return error.code;
+  return '';
 }
 
 /**
@@ -59,10 +65,16 @@ export function isMissingPathError(error: unknown,): boolean {
 
  @example
  ```ts
- throw vanishedSourceError('src/a.ts', error);
+ throw vanishedSourceError({ relativePath: 'src/a.ts', cause: error });
  ```
  */
-export function vanishedSourceError(relativePath: string, cause: unknown,): Error {
+export function vanishedSourceError({
+  relativePath,
+  cause,
+}: {
+  readonly relativePath: string;
+  readonly cause: unknown;
+},): Error {
   return new Error(
     `source file ${relativePath} vanished while staging the image build context`,
     { cause, },
@@ -157,17 +169,20 @@ export type ContextTree = {
 
  @param relativeDirectory - Directory whose read failed
 
- @returns A source path under the directory, or nothing when none was there
+ @returns A source path under the directory, or an empty string when none was there
 
  @example
  ```ts
- const vanished = firstSourceUnder(sourceFiles, 'package/a');
+ const vanished = firstSourceUnder({ sourceFiles, relativeDirectory: 'package/a' });
  ```
  */
-export function firstSourceUnder(
-  sourceFiles: ReadonlySet<string>,
-  relativeDirectory: string,
-): string {
+export function firstSourceUnder({
+  sourceFiles,
+  relativeDirectory,
+}: {
+  readonly sourceFiles: ReadonlySet<string>;
+  readonly relativeDirectory: string;
+},): string {
   /**
    Prefix that names paths under the directory.
    */
@@ -177,6 +192,131 @@ export function firstSourceUnder(
       return path;
   }
   return '';
+}
+
+/**
+ Reads one directory, treating a vanished directory as empty when no source file was under it.
+
+ @param repoRoot - Repository root
+
+ @param relativeDirectory - Directory to read
+
+ @param sourceFiles - Repository source paths from the snapshot
+
+ @returns Entries of the directory, or an empty list when a non-source directory vanished
+
+ @throws Error when a repository source file vanished with its directory
+
+ @example
+ ```ts
+ const entries = await readContextDirectory({ repoRoot, relativeDirectory: '', sourceFiles });
+ ```
+ */
+async function readContextDirectory({
+  repoRoot,
+  relativeDirectory,
+  sourceFiles,
+}: {
+  readonly repoRoot: string;
+  readonly relativeDirectory: string;
+  readonly sourceFiles: ReadonlySet<string>;
+},): Promise<Dirent[]> {
+  try {
+    return await readdir(
+      join(
+        repoRoot,
+        relativeDirectory,
+      ),
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    if (!isMissingPathError(error,))
+      throw error;
+    /**
+     Source file under the directory that vanished before its listing.
+     */
+    const vanished = firstSourceUnder({
+      sourceFiles,
+      relativeDirectory,
+    },);
+    if (vanished !== '')
+      throw vanishedSourceError({
+        relativePath: vanished,
+        cause: error,
+      },);
+    return [];
+  }
+}
+
+/**
+ Walks one entry list in order, recursing into each directory.
+
+ @param options - Repository root, entry list, current index, exclusions, source snapshot and collection output
+
+ @example
+ ```ts
+ await collectEntry({ repoRoot, entries, index: 0, excludePatterns, sourceFiles, tree });
+ ```
+ */
+async function collectEntry(options: {
+  readonly repoRoot: string;
+  readonly entries: readonly Dirent[];
+  readonly index: number;
+  readonly relativeDirectory: string;
+  readonly excludePatterns: readonly string[];
+  readonly sourceFiles: ReadonlySet<string>;
+  readonly tree: ContextTree;
+},): Promise<void> {
+  /**
+   Entry at the current index.
+   */
+  const entry = options.entries[options.index];
+  if (entry === undefined)
+    return;
+  if (!matchesAnyPattern({
+    name: entry.name,
+    patterns: options.excludePatterns,
+  },)) {
+    /**
+     Path of this entry relative to the repository root.
+     */
+    const relativePath = options.relativeDirectory === ''
+      ? entry.name
+      : `${options.relativeDirectory}/${entry.name}`;
+    if (entry.isDirectory()) {
+      /**
+       Collected directory list.
+       */
+      const { directories, } = options.tree;
+      directories.push(relativePath,);
+      /**
+       Entries of the child directory.
+       */
+      const childEntries = await readContextDirectory({
+        repoRoot: options.repoRoot,
+        relativeDirectory: relativePath,
+        sourceFiles: options.sourceFiles,
+      },);
+      await collectEntry({
+        ...options,
+        entries: childEntries,
+        index: 0,
+        relativeDirectory: relativePath,
+      },);
+    }
+    else if (entry.isFile() || entry.isSymbolicLink()) {
+      /**
+       Collected leaf list.
+       */
+      const { leaves, } = options.tree;
+      leaves.push(relativePath,);
+    }
+  }
+  await collectEntry({
+    ...options,
+    index: options.index + 1,
+  },);
 }
 
 /**
@@ -194,58 +334,23 @@ export function firstSourceUnder(
 export async function collectContextTree(options: {
   readonly repoRoot: string;
   readonly relativeDirectory: string;
-  readonly excludePatterns: readonly RegExp[];
+  readonly excludePatterns: readonly string[];
   readonly sourceFiles: ReadonlySet<string>;
   readonly tree: ContextTree;
 },): Promise<void> {
   /**
-   Directory entries at the current level.
+   Entries of the directory being walked.
    */
-  let entries: Dirent[];
-  try {
-    entries = await readdir(
-      join(
-        options.repoRoot,
-        options.relativeDirectory,
-      ),
-      { withFileTypes: true, },
-    );
-  }
-  catch (error) {
-    if (isMissingPathError(error,)) {
-      /**
-       Source file under the directory that vanished before its listing.
-       */
-      const vanished = firstSourceUnder(
-        options.sourceFiles,
-        options.relativeDirectory,
-      );
-      if (vanished !== '')
-        throw vanishedSourceError(vanished, error,);
-      return;
-    }
-    throw error;
-  }
-  for (const entry of entries) {
-    if (matchesAnyPattern(entry.name, options.excludePatterns,))
-      continue;
-    /**
-     Path of this entry relative to the repository root.
-     */
-    const relativePath = options.relativeDirectory === ''
-      ? entry.name
-      : `${options.relativeDirectory}/${entry.name}`;
-    if (entry.isDirectory()) {
-      options.tree.directories.push(relativePath,);
-      await collectContextTree({
-        ...options,
-        relativeDirectory: relativePath,
-      },);
-    }
-    else if (entry.isFile() || entry.isSymbolicLink()) {
-      options.tree.leaves.push(relativePath,);
-    }
-  }
+  const entries = await readContextDirectory({
+    repoRoot: options.repoRoot,
+    relativeDirectory: options.relativeDirectory,
+    sourceFiles: options.sourceFiles,
+  },);
+  await collectEntry({
+    ...options,
+    entries,
+    index: 0,
+  },);
 }
 
 //endregion Context tree
