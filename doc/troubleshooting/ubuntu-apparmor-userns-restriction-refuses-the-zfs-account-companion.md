@@ -1,5 +1,22 @@
 # Ubuntu 24.04's AppArmor user-namespace restriction refuses the ZFS account companion at `setgroups`
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/account_companion/companion_child.rs` is now `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_child.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1c60bbf1`.
+`package/git-policy/cli/src/native/account_companion/companion_lines.rs` is now `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_lines.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1c60bbf1`.
+`package/git-policy/cli/src/native/account_companion/companion_parent.rs` is now `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_parent.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1c60bbf1`.
+`package/git-policy/cli/src/native/account_companion/companion_steps.rs` is now `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_steps.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1c60bbf1`.
+`package/git-policy/cli/src/native/account_companion/companion_steps_tests.rs` is now `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_steps_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1c60bbf1`.
+
 Ubuntu 24.04's default AppArmor restriction on unprivileged user namespaces makes the account companion's
 `/proc/self/setgroups` open answer `EACCES`,
 and the companion has no skip for that step,

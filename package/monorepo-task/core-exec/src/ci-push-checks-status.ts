@@ -64,6 +64,7 @@ async function runStatusStep(): Promise<void> {
     say(`${check.verdict
       .padEnd(10,)} ${check.id}: ${check.detail}`,);
   }
+  if (report.replacedRun !== '') say(report.replacedRun,);
   for (const job of report.failedJobs) {
     sayOnStandardError(`::error::${job}`,);
   }

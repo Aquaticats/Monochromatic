@@ -231,8 +231,11 @@ async function record({
       }
       if ((first === 'run') && (second === 'list'))
         return merged.list;
-      if (first === 'api')
-        return manifestAnswer({ call, versions: merged.versions });
+      if (first === 'api') {
+        if (second?.includes('/contents/') === true)
+          return manifestAnswer({ call, versions: merged.versions });
+        return merged.releaseView;
+      }
       return merged.releaseView;
     },
     sleep: async function sleep(milliseconds) {
@@ -264,7 +267,7 @@ await describe({
               `api repos/{owner}/{repo}/contents/${options.manifestPath}?ref=${publishSha}`,
               'run view 902',
               '--silent --show-error --max-time',
-              `release view ${expandTemplate({ template: options.tagTemplate, crateName: options.crateName, version: options.version })}`,
+              `api repos/{owner}/{repo}/releases/tags/${expandTemplate({ template: options.tagTemplate, crateName: options.crateName, version: options.version })}`,
             ]);
             expect(result.printed).toContain(`${releaseWorkflow} run ${options.releaseRunId}`);
             expect(result.printed).toContain(`${releaseWorkflow} run ${options.releaseRunId}: completed with success`);
@@ -324,8 +327,8 @@ await describe({
           name: 'reads the manifest of the repository it was told about at the commit of each run it considers',
           fn: async () => {
             const result = await record({ awaitOptions: { ...options, repo: 'o/r' } });
-            const reads = result.calls.filter(function isApi(call) {
-              return call.args[0] === 'api';
+            const reads = result.calls.filter(function isManifestRead(call) {
+              return (call.args[0] === 'api') && (call.args[1]?.includes('/contents/') === true);
             });
             expect(reads.map(function endpointOf(call) {
               return call.args[1];
@@ -448,8 +451,11 @@ await describe({
                   lists += 1;
                   return lists < 3 ? answer('[]') : happy.list;
                 }
-                if (call.args[0] === 'api')
-                  return manifestAnswer({ call, versions: happyVersions });
+                if (call.args[0] === 'api') {
+                  if (call.args[1]?.includes('/contents/') === true)
+                    return manifestAnswer({ call, versions: happyVersions });
+                  return happy.releaseView;
+                }
                 return happy.releaseView;
               },
               sleep: async function sleep(milliseconds) {
@@ -496,7 +502,7 @@ await describe({
             // `gh api` has no repository option, so its endpoint carries the repository instead.
             expect(ghCalls.every(function hasRepo(call) {
               return call.args[0] === 'api'
-                ? call.args[1]?.startsWith('repos/o/r/contents/') === true
+                ? call.args[1]?.startsWith('repos/o/r/') === true
                 : call.args.includes('--repo=o/r');
             })).toBe(true);
           },
@@ -512,8 +518,9 @@ await describe({
             };
             const result = await record({ awaitOptions: libraryOptions });
             expect(result.status).toBe(0);
-            expect(result.calls.some(function isRelease(call) {
-              return (call.program === 'gh') && (call.args[0] === 'release');
+            expect(result.calls.some(function isReleaseLookup(call) {
+              return (call.program === 'gh') && (call.args[0] === 'api')
+                && (call.args[1]?.includes('/releases/tags/') === true);
             })).toBe(false);
             expect(result.printed).toContain('release monochromatic-file-enforcer-v0.6.1: none, a library crate has no GitHub release');
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.6.1');

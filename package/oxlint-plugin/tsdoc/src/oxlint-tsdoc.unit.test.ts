@@ -150,6 +150,18 @@ await describe({
             expect(diagnostics,).toEqual([],);
           },
         },),
+        it({
+          name: 'every valid fixture file produces no tsdoc diagnostics',
+          fn: async () => {
+            const diagnostics = await lint('valid',);
+            expect(diagnostics.map(function describeDiagnostic(diagnostic,) {
+              return {
+                file: diagnostic.filename,
+                code: diagnostic.code,
+              };
+            },),).toEqual([],);
+          },
+        },),
       ],
     },),
 
@@ -483,12 +495,7 @@ await describe({
           name: 'does not report on functions with @example or exempt tags',
           fn: async () => {
             const diagnostics = await lint('valid/require-example-valid.ts',);
-            const requireExampleDiags = diagnostics.filter(
-              function isRequireExample(d,): boolean {
-                return d.code === 'tsdoc(require-example)';
-              },
-            );
-            expect(requireExampleDiags,).toEqual([],);
+            expect(diagnostics,).toEqual([],);
           },
         },),
       ],

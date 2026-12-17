@@ -128,3 +128,14 @@ export {
   runCommitScriptOf,
 } from './commit-checkout.ts';
 export { beamRunCommit, } from './run-commit.ts';
+export {
+  acquireRunCommitLock,
+  RunCommitMachineBusyError,
+  type RunCommitMachineLock,
+} from './run-commit-lock.ts';
+export {
+  DEFAULT_RUN_COMMIT_PREFIX,
+  normaliseRunCommitPrefix,
+  worktreeMachineNameOf,
+} from './run-commit-machine-name.ts';
+export { createMayStandSentence, } from './create.ts';

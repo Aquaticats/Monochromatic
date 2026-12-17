@@ -1,5 +1,9 @@
 # Dependency drift after un-swept bumps: unbash 6.0.0, yuku-analyzer 0.19.0, and the pi-ai 2026-10-15 catalog
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/model-retirement/src/retirement-table.characterization.unit.test.ts` left the tree on 2026-12-06 in `18b77c22bf`.
+`package/pi-plugin/model-retirement/src/retirement-table.fixture.json` left the tree on 2026-12-06 in `18b77c22bf`.
+
 `package/deps-update/cli` runs `pnpm update --recursive --no-save`
 and exits without a type sweep,
 so a dependency bump can land while consumers still compile against the previous dependency API.

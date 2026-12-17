@@ -71,8 +71,8 @@ export const restrictionRules: DummyRuleMap = {
   // Classes are banned except when the direct superclass or the class's own
   // name ends with a configured suffix (default: Error, Element). Long-lived
   // stateful objects use a factory returning a frozen object instead.
-  // Initial severity 'warn' to surface existing footprint without blocking
-  // CI; see doc/migration/no-class.md. Flips to 'error' after migration.
+  // Severity 'warn' changes presentation only: shared denyWarnings still fails
+  // lint on it; see doc/migration/no-class.md. Flips to 'error' after migration.
   'no-restricted-syntax/no-class': 'warn',
 
   // Use using/await using for cleanup instead of try...finally.
@@ -86,8 +86,9 @@ export const restrictionRules: DummyRuleMap = {
 
   // Prefer Error.isError() over realm-fragile instanceof checks, string tag
   // checks, constructor comparisons, and deprecated Node util.types.isNativeError().
-  // Initial severity is warn because the workspace has existing violations;
-  // the rule autofixes ordinary cases for migration.
+  // Severity is warn because the workspace has existing violations; shared
+  // denyWarnings still fails lint on these warnings, and the rule autofixes
+  // ordinary cases for migration.
   'no-restricted-syntax/prefer-error-is-error': 'warn',
 
   // Use union types with `as const` instead of enum declarations.
@@ -197,9 +198,9 @@ export const restrictionRules: DummyRuleMap = {
   // Symbols stand in for nullish unions, so the description is the only identity
   // at a crash site. A structural classifier (word count, casing, namespace
   // shape, repetition, and a few grammar hooks) gates it; no Shannon entropy, no
-  // global compression, no vocabulary lists. Initial severity 'warn' until the
-  // remaining repo descriptions are remediated; see
-  // package/oxlint-plugin/no-restricted-syntax/README.md.
+  // global compression, no vocabulary lists. Severity 'warn' until the
+  // remaining repo descriptions are remediated; shared denyWarnings fails lint
+  // on these warnings too; see package/oxlint-plugin/no-restricted-syntax/README.md.
   'no-restricted-syntax/no-low-information-symbol-description': 'warn',
 
   //region no-disable -- prevent inline oxlint-disable for rules with no legitimate exceptions

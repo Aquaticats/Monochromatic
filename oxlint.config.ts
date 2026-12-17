@@ -8,9 +8,9 @@
  plugin TypeScript source, so a lint run reads live plugin code and never a
  `dist` bundle (rule ST3, `doc/decision/workspace-ts-source-imports.md`).
  
- Uses spread instead of `extends` because `extends` only merges rules:
- top-level fields like `categories`, `env`, `ignorePatterns`, `overrides`,
- and `plugins` are not inherited.
+ Uses spread instead of `extends` because `extends` does not inherit every top-level
+ field (measured on oxlint 1.98.0: `categories`, `options`, `plugins`, and `overrides`
+ are inherited, while `env` and `ignorePatterns` are not).
  */
 
 import {

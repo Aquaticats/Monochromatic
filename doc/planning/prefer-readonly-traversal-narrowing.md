@@ -194,6 +194,10 @@ Definition of done:
   and readonly tuple references
   (`checker.isTupleType` resolves references,
    the Type method does not).
+  The progress entry above describes a classifier and fixture that no longer exist:
+  `package/test-fixture/oxlint-no-restricted-syntax/src/valid/plain-data-classifier.ts`
+  was deleted on 2026-12-16 because no test named it,
+  and the plain-data catalog it accompanied was removed earlier.
 - 2026-07-15 `132bd4fe8`:
   `traversalHookOnly` marker on Object/Reflect enumeration targets;
   `join` and `toSorted` element-coercion guards widened to plain data

@@ -173,7 +173,8 @@ fn is_emoji_modifier(character: char) -> bool {
 ///       A name is cut between clusters,
 /// never inside one:
 /// a letter with its accent,
-/// an emoji sequence (a joiner sequence, a flag or a skin tone) or a Hangul syllable written as separate jamo
+/// an emoji sequence (a joiner sequence,
+///      a flag or a skin tone) or a Hangul syllable written as separate jamo
 /// must stay in one piece on screen.
 ///
 /// In TS you'd write (pseudocode):

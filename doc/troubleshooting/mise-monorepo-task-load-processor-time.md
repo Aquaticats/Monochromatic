@@ -1,5 +1,8 @@
 # Mise 2026.12.8 and 2026.12.10 make monorepo task runs quadratic by expanding every config root per project
 
+Note 2026-12-16T23:25:58-05:00:
+`package/rolldown-plugin/import-attributes/mise.toml` left the tree on 2026-12-16 in `b6fbdb1583`.
+
 Status note (unapproved and non-final),
 2026-12-16T21:43:37-05:00:
 A Pi writer session investigated this on the user's request.

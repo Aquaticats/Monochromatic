@@ -1,5 +1,27 @@
 # mpm-shadow 0.2.7-alpha.2 launcher exits 127 in every other tree after a newer release of a repository tool is installed
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/mpm-shadow/cli` are now under `package/chromapm/cli`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/cargo_installs.rs` is now `package/chromapm/cli/src/toolchain/cargo_installs.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/cargo_installs/the_older_lock_sentence.rs` is now `package/chromapm/cli/src/toolchain/cargo_installs/the_older_lock_sentence.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/launcher.rs` is now `package/chromapm/cli/src/toolchain/launcher.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs` is now `package/chromapm/cli/src/toolchain/launcher/starting_it.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/launcher_current_link.rs` is now `package/chromapm/cli/src/toolchain/launcher_current_link.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/launcher_source.rs` is now `package/chromapm/cli/src/toolchain/launcher_source.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/layout.rs` is now `package/chromapm/cli/src/toolchain/layout.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/update/the_update_itself.rs` is now `package/chromapm/cli/src/toolchain/update/the_update_itself.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/tests/launcher.rs` is now `package/chromapm/cli/tests/launcher.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Recorded 2026-11-07T13:05:00-05:00.
 
 Note 2026-12-15T18:59:01-05:00:

@@ -1,5 +1,10 @@
 # `patch-invalid` hides the finding that caused it
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/git-policy/cli/src/native` are now under `package/git-policy/cli/src`,
+moved 2026-12-08 in `0438c730a8`.
+`package/git-policy/cli/src/native/policy/diagnostics.rs` left the tree on 2026-12-07 in `935115c299`.
+
 Note 2026-11-09T16:47:44-05:00:
 `package/git-policy/cli/src/policy-engine/commit-transaction-patch.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 

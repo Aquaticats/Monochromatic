@@ -1,5 +1,13 @@
 # The global mpm-shadow command disappears after a repository upgrade
 
+Note 2026-12-16T23:25:58-05:00:
+`package/monorepo-task/core-exec/src/mpm-shadow-lock-install.ts` is now `package/monorepo-task/core-exec/src/chromapm-lock-install.ts`,
+moved 2026-12-14 in `f6f0e0ef8b`.
+`package/mpm-shadow/cli/src/toolchain/install_archive.rs` is now `package/chromapm/cli/src/toolchain/install_archive.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/launcher_source.rs` is now `package/chromapm/cli/src/toolchain/launcher_source.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 On this workstation the global command failed with status 127 immediately after a lock check upgraded

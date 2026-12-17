@@ -51,6 +51,10 @@ The two halves talk over the session bus under `org.monochromatic.KeyHelper`.
    Its `BROWSERS` block is generated from `src/browsers.ts` by the package build;
    change the table and rebuild,
    never edit the block by hand.
+   The KWin script is excluded from Oxlint by a narrow documented pattern in
+   `package/config/oxlint/src/config-base.ts`:
+   it runs in Plasma's JavaScript runtime with KWin globals and has no TypeScript project,
+   while the daemon sources in `src/` are linted.
 
 ## Requirements
 

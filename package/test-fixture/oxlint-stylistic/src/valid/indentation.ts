@@ -44,25 +44,26 @@ function choose(mode: Mode,): number {
 }
 
 function suffixes(flag: boolean,): number {
+  try {
+    void flag;
+  }
+  catch (caught: unknown) {
+    void caught;
+  }
+  finally {
+    void flag;
+  }
+  let more = true;
+  do {
+    more = false;
+  }
+  while (more);
   if (flag) {
     return 1;
   }
   else {
     return 2;
   }
-  try {
-    suffixes(false,);
-  }
-  catch (caught: unknown) {
-    void caught;
-  }
-  finally {
-    suffixes(true,);
-  }
-  do {
-    suffixes(true,);
-  }
-  while (flag);
 }
 
 const product = 1

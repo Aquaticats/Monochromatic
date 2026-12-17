@@ -867,7 +867,58 @@ await describe({
       },
     },),
     it({
-      name: 'removes the machine when the create is ended by SIGTERM midway',
+      name: 'leaves a standing machine alone when a same-name create is refused',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one machine already under the requested name.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev-taken': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev-taken',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What this refused create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            'dev-taken',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('name already exists',);
+        expect(result.stderr,).toContain('mvm --backend beam list',);
+        expect(result.stderr,).toContain('mvm --backend beam destroy dev-taken',);
+        /**
+         World after the refused create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev-taken'],).toBeDefined();
+        /**
+         Every recorded call.
+         */
+        const calls = await beamCalls({ state, },);
+        expect(calls.some(function removed(call,) {
+          /**
+           The words after `vm`.
+           */
+          const after = call.slice(call.indexOf('vm',),);
+          return after[1] === 'rm';
+        },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'leaves the machine standing and names the commands when a create is ended by SIGTERM midway',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -896,11 +947,13 @@ await describe({
          */
         const ending = await ended;
         expect((ending.status === 0) && (ending.signal === null),).toBe(false,);
+        expect(ending.stderr,).toContain('mvm --backend beam list',);
+        expect(ending.stderr,).toContain('mvm --backend beam destroy dev-sigterm',);
         /**
          World after the interrupted create.
          */
         const world = await readBeamWorld({ state, },);
-        expect(world.machines['mvm-dev-sigterm'],).toBeUndefined();
+        expect(world.machines['mvm-dev-sigterm'],).toBeDefined();
         /**
          Calls recorded after the interruption.
          */
@@ -911,7 +964,7 @@ await describe({
            */
           const after = call.slice(call.indexOf('vm',),);
           return (after[1] === 'rm') && (after[2] === 'mvm-dev-sigterm');
-        },),).toBe(true,);
+        },),).toBe(false,);
       },
     },),
     it({

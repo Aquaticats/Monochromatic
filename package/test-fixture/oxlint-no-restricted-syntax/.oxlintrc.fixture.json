@@ -17,15 +17,12 @@
   "jsPlugins": [
     "../../oxlint-plugin/no-restricted-syntax/dist/final/node/index.mjs"
   ],
-  // The readonly-* fixtures, and the valid/ files prefer-readonly-parameter-type
-  // owns, are linted by their own plugin's config and are not this config's samples.
+  // The readonly-* fixtures are linted by their own plugin's config and are not
+  // this config's samples.
   "ignorePatterns": [
     "**/dist",
     "**/node_modules",
-    "**/readonly-*",
-    "**/valid/plain-data-classifier.ts",
-    "**/valid/semantic-effects-helper.ts",
-    "**/valid/typescript-sync-adapter.ts"
+    "**/readonly-*"
   ],
   "rules": {
     "no-restricted-syntax/no-arrow-function": "error",
