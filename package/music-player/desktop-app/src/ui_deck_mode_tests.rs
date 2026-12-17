@@ -465,7 +465,8 @@ fn on_shared_line(deck: &DeckGeometryWindow) -> bool {
     return prev.1 < control.1 + control.3 && control.1 < prev.1 + prev.3;
 }
 
-/// A song needs only the minute places in its duration, even as the playhead passes a power of ten.
+/// A song needs only the minute places in its duration,
+/// even as the playhead passes a power of ten.
 /// Check the painted digits inside the seek row because the reserved boxes already lined up in issue 6942.
 #[test]
 fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
