@@ -1,17 +1,23 @@
 /**
- Holds every package task that reads its own built copy to a task that builds it first.
+ Holds every guarded package task that reads its own built copy to a task that builds it first.
 
  A task reads a package's built copy when it runs a file whose import graph reaches the package's `dist/` or `bundle/`
  output, when its own body names such a file, or when it is a type check or linter for a package whose TypeScript files
  import that output. Every active package task file under `package/` is read directly, and the root task templates are
  read for the declarations an `extends` inherits, so no `mise` binary is needed to ask about the task graph.
 
+ The guarded packages are the 23 packages that carried a per-package copy of this guard, which this test replaced on
+ 2026-12-17. Building first in every other package waits for the task-tool move: the owner's answer of 2026-11-10 is
+ "Hold until Pants (Recommended)" (`doc/handover/questions-for-the-owner.md`, "Build guard on unit tests that read
+ built output (issue 1658)"), so the test counts the other packages' reading tasks without failing on them.
+
  The type check is the one task that builds nothing, by the owner's answer of 2026-11-29: a caller that needs the fresh
  build runs the package's `buildAndLint:types` task, which runs a build first. A package with no build task, or with no
  file and no task that reads its own build output, is left out for a reason read from its own files.
 
- Three controls keep the scan honest: it must find the model reader package, it must leave the source-reading package
- alone, and every package it leaves out must carry a reason read from its files.
+ Four controls keep the scan honest: it must find the model reader package, it must leave the source-reading package
+ alone, every package it leaves out must carry a reason read from its files, and every package named in the guard list
+ must still be an active package.
 
  @module
  */
@@ -140,6 +146,39 @@ const SOURCE_READING_PACKAGE = 'package/typeface/aquaticat';
  Package whose test task the scan must find.
  */
 const RENAMED_TEST_TASK_PACKAGE = 'package/test-harness/core-matrix';
+
+/**
+ Packages whose per-package copy of this guard this test replaced, and which therefore stay checked.
+
+ Building first in every other package waits for the task-tool move: the owner's answer of 2026-11-10 is
+ "Hold until Pants (Recommended)" (`doc/handover/questions-for-the-owner.md`, "Build guard on unit tests that read
+ built output (issue 1658)").
+ */
+const GUARDED_PACKAGES = [
+  'package/agent-harness-shared/model-selection',
+  'package/backup-path/cli',
+  'package/config/lfs-r2-worker',
+  'package/config/pnpr',
+  'package/css/cli',
+  'package/electron-infra/core',
+  'package/git-executable/core',
+  'package/kv-store/core',
+  'package/llm/image-diff',
+  'package/mcp/mvm',
+  'package/mcp/stdio',
+  'package/mutation-test/cli',
+  'package/mvm/cli',
+  'package/or-throw/core',
+  'package/oxlint-plugin/shared',
+  'package/oxlint-plugin/test-support',
+  'package/pi-shared/model-review',
+  'package/pi-shared/subagent-driver',
+  'package/repository-move/cli',
+  'package/terminal-exec/cli',
+  'package/test-harness/core-matrix',
+  'package/upstream-fork/conf',
+  'package/vmsync/cli',
+] as const;
 
 /**
  Sentinel returned when a line opens no task table.
@@ -1955,6 +1994,9 @@ const rootText = await readFile(ROOT_TASK_FILE, 'utf8',);
 const templates = new Map<string, ParsedTask>();
 for (const task of parseTaskFile(rootText,).templates) templates.set(task.name, task,);
 const packages = await scanPackages();
+const guardedPackageSet = new Set<string>(GUARDED_PACKAGES,);
+const packagePathSet = new Set(packages.map((entry,) => entry.path,),);
+const missingGuardedPackages = GUARDED_PACKAGES.filter((path,) => !packagePathSet.has(path,),);
 const offenders: Offender[] = [];
 const skipped: SkippedPackage[] = [];
 const readerPackagePaths = new Set<string>();
@@ -2068,7 +2110,9 @@ for (const packageFacts of packages) {
   }
 }
 
-const offenderLines = offenders.map((offender,) => offender.line,);
+const guardedOffenders = offenders.filter((offender,) => guardedPackageSet.has(offender.packagePath,),);
+const otherOffenderCount = offenders.length - guardedOffenders.length;
+const offenderLines = guardedOffenders.map((offender,) => offender.line,);
 const sourceReadingReason = skipped.find((entry,) => entry.packagePath === SOURCE_READING_PACKAGE,);
 const hasBuildWithoutReader = skipped.filter((entry,) => entry.reason.startsWith('no source file',),).length;
 
@@ -2082,6 +2126,13 @@ await describe({
         expect(readerPackagePaths.has(MODEL_READER_PACKAGE,),).toBe(true,);
         expect(readerPackagePaths.has(RENAMED_TEST_TASK_PACKAGE,),).toBe(true,);
         expect(hasBuildWithoutReader,).toBeGreaterThan(0,);
+      },
+    },),
+    it({
+      name: 'names only packages that still exist in the guard list, so a removed package cannot leave the check',
+      fn: async () => {
+        expect(GUARDED_PACKAGES.length,).toBeGreaterThan(0,);
+        expect(missingGuardedPackages,).toEqual([],);
       },
     },),
     it({
@@ -2099,7 +2150,15 @@ await describe({
       },
     },),
     it({
-      name: 'every task that reads built output builds it first, and names the package, task and what to write when it does not',
+      name: 'reports how many tasks outside the guard list read built files without building first, under the owner hold',
+      fn: async () => {
+        console.log(
+          `${String(otherOffenderCount,)} task entries outside the 23 guarded packages read built files without building first; building first in every package holds until Pants ("Hold until Pants (Recommended)", doc/handover/questions-for-the-owner.md, 2026-11-10).`,
+        );
+      },
+    },),
+    it({
+      name: 'every guarded task that reads built output builds it first, and names the package, task and what to write when it does not',
       fn: async () => {
         if (offenderLines.length > 0) throw new Error(offenderLines.join('\n',),);
         expect(offenderLines,).toEqual([],);

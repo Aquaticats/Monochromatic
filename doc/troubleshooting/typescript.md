@@ -1309,7 +1309,7 @@ and the paragraphs in section `The ordering is declared where a package needs it
 their `lint:oxlint`,
 `format:oxlint` and `test:unit` declarations are unchanged,
 and the package guard tests then read the combined task's steps as well as the type check's `depends`;
-since 2026-12-17 the single guard named under "What does not work" reads them for every package.
+since 2026-12-17 the single guard named under "What does not work" reads them for the 23 packages whose copies it replaced.
 A `lint:types` run on its own in a tree holding no built copy therefore fails where it used to build first,
 and `buildAndLint:types` is what a caller uses.
 
@@ -1371,7 +1371,8 @@ Until 2026-12-17 each carried that guard at `src/the-tasks-that-read-the-built-c
 which asked `mise tasks info --json` for the declarations and failed wherever `mise` was missing;
 since 2026-12-17 the single guard at
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
-reads every package's `mise.toml` and the root templates without starting `mise`.
+reads every package's `mise.toml` and the root templates without starting `mise`,
+and holds the 23 packages whose copies it replaced to the declarations.
 `lint:types` exited 0 in all eight from a tree with no built copy of the package and from a tree whose copy was older
 than its sources,
 as the two remedies above ask.
@@ -1438,19 +1439,24 @@ with the copy the main checkout left (`2026-10-20` to `2026-11-05`,
 older than each package's last source commit) every one failed with `TS2305`,
 and after the change both states exit 0.
 
-Since 2026-12-17 one test holds this ordering for every active package:
+Since 2026-12-17 one test holds this ordering for the 23 packages that carried a copy of the guard:
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`.
-It reads every package's `mise.toml` and the root task templates without starting `mise`,
+It reads every active package's `mise.toml` and the root task templates without starting `mise`,
 derives each package's built-copy readers from source imports,
 path strings and task bodies,
-and fails each task that reads that output without building it first,
+and fails each task in those 23 packages that reads that output without building it first,
 naming the package,
 task and declaration to write.
 It replaced the 23 copies of `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`,
 which asked mise and failed wherever mise was missing.
-The first run named 427 offending task entries across 113 packages;
-each was mended with a one-line `depends` declaration or sequential `lint` run,
-and the `task.ts` mirrors carry the same dependencies.
+Building first in every other package waits for the task-tool move:
+the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)"
+(`doc/handover/questions-for-the-owner.md`, "Build guard on unit tests that read built output (issue 1658)"),
+so the test reports how many tasks outside the guarded packages read built files without building first
+in one line without failing.
+The guarded packages keep only the two declarations main lacked for this test to be green:
+`format:oxlint` in `package/pi-shared/subagent-driver` and `test:unit` in `package/test-harness/core-matrix`;
+the other package task files stand as on main.
 A package with no build task,
 or with no file or task that reads its own build output,
 is left out for a reason read from its files.
@@ -1529,12 +1535,14 @@ mise run //package/logger/core:test:unit
 
 Neither `test:unit` nor `lint:types` declared `build` as a dependency when that was observed,
 so the ordering stayed the caller's.
-Every package whose unit tests import its built output now declares the build its reader tasks need:
-`package/logger/core` does since 2026-12-17,
-as do `package/pi-shared/subagent-driver` (issue 6409) and `package/mvm/cli`
-(issue 6707),
+A package that needs the ordering declares it:
+`package/logger/core` does not,
+while `package/pi-shared/subagent-driver` (issue 6409) and `package/mvm/cli`
+(issue 6707) do,
 held by the single guard at
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
+for the 23 packages that had a guard copy,
+while building first in every other package holds until the task-tool move
 (see "The ordering is declared where a package needs it").
 
 ## `using` downlevel helpers: 2381 bytes inlined per emitted file, and a `null` `Symbol.asyncDispose` guard that diverges from the spec

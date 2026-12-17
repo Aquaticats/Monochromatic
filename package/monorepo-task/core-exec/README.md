@@ -188,14 +188,19 @@ so a test file added to one list and not the other fails the guard.
 `src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` reads every active package's
 `mise.toml` and the root task templates without starting `mise`.
 It scans each package's source imports and path strings for reads of its own built output,
-and fails each task that reads that output without building it first,
+and fails each task in the 23 packages of its `GUARDED_PACKAGES` list that reads that output without building it first,
 naming the package,
 task and declaration to write.
+It replaced the 23 per-package copies of
+`src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` on 2026-12-17,
+and fails when a package named in that list is no longer an active package.
+The list carries the reason the other packages are not checked:
+the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)"
+(`doc/handover/questions-for-the-owner.md`, "Build guard on unit tests that read built output (issue 1658)"),
+so one output line reports how many tasks outside the list read built files without building first.
 A package with no build task,
 or no source file or task that reads its own built output,
 is left out for a reason read from its files.
-The test replaced the 23 per-package copies of
-`src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` on 2026-12-17.
 
 `src/package-declared-imports.unit.test.ts` checks that every tracked source import
 names a module its owning package manifest declares.
