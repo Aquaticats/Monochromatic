@@ -49,6 +49,17 @@ use std::ffi::OsString;
 /// ```
 use std::fs;
 /// What:
+/// `use std::os::unix::ffi::OsStringExt;` imports the trait that builds an `OsString` from the raw bytes of an environment entry.
+/// Why:
+/// The value of `XDG_RUNTIME_DIR` in a process's environment is not promised to be UTF-8,
+/// and this read compares it as the path the manager was started with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node reads bytes and decodes them as UTF-8; this crate keeps the operating system's bytes
+/// ```
+use std::os::unix::ffi::OsStringExt;
+/// What:
 /// `use std::os::unix::fs::FileTypeExt;` imports the trait that adds `is_socket` to a file's type,
 /// which the plain type leaves out on purpose.
 /// Why:
@@ -62,6 +73,17 @@ use std::fs;
 /// import { statSync } from 'node:fs';   // statSync(...).isSocket()
 /// ```
 use std::os::unix::fs::FileTypeExt;
+/// What:
+/// `use std::os::unix::fs::MetadataExt;` imports the trait that adds the owner's user number to file metadata.
+/// Why:
+/// Only a process of this same user is a user manager this process could ask,
+/// so a process table entry of another user is not a manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statSync } from 'node:fs';   // statSync(path).uid
+/// ```
+use std::os::unix::fs::MetadataExt;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types (their sibling is `&Path`,
 /// which is the same borrowed type under another name).
@@ -249,28 +271,47 @@ fn why_no_manager_can_be_reached(settings: &RouteSettings) -> Option<String> {
             sockets.push(path);
         }
     }
-    // Whether one of those places is there, which is all it takes to keep asking.
+    // Whether a socket or the manager's directory is there, which is the first sign that a manager could be behind it.
     let mut one_is_there: bool = false;
+    // Whether one of those socket files is bound to a socket the kernel still holds.
+    let mut a_socket_is_bound: bool = false;
     // Every place that was read, in the words the refusal names them with.
     let mut read: Vec<String> = Vec::new();
     for path in &sockets {
         read.push(path.display().to_string());
         if is_a_socket(path) {
             one_is_there = true;
+            if a_socket_is_bound_in_the_kernel_table(path, &settings.proc_root) {
+                a_socket_is_bound = true;
+            }
         }
     }
     if let Some(path) = &manager_files {
         read.push(path.display().to_string());
-        if is_a_directory(path) {
+        if a_directory_is_there(path) {
             one_is_there = true;
         }
     }
-    if one_is_there {
+    if !one_is_there {
+        // `Some(...)`: nothing an ask could be carried over is there, and every place that was read is named.
+        return Some(format!(
+            "nothing an ask could be carried over is there: {}",
+            read.join(", ")
+        ));
+    }
+    // The runtime directory the ask names, where it names one.
+    let runtime_path: Option<PathBuf> = match &runtime_directory {
+        Some(value) => Some(PathBuf::from(value)),
+        None => None,
+    };
+    if a_socket_is_bound
+        || a_user_manager_process_is_alive(&settings.proc_root, runtime_path.as_deref())
+    {
         return None;
     }
-    // `Some(...)`: nothing an ask could be carried over is there, and every place that was read is named.
+    // `Some(...)`: what was there is left behind by a manager that is gone, and the refusal names it.
     return Some(format!(
-        "nothing an ask could be carried over is there: {}",
+        "a user manager's socket or files are there and no user manager process is alive ({})",
         read.join(", ")
     ));
 }
@@ -288,13 +329,271 @@ fn why_no_manager_can_be_reached(settings: &RouteSettings) -> Option<String> {
 /// function isASocket(path: string): boolean
 /// ```
 fn is_a_socket(path: &Path) -> bool {
-    return fs::metadata(path).is_ok_and(|found| {
-        return found.file_type().is_socket();
-    });
+    match fs::metadata(path) {
+        Ok(found) => return found.file_type().is_socket(),
+        Err(_) => return false,
+    }
 }
 
 /// What:
-/// `fn is_a_directory(path: &Path) -> bool` says whether a path is a directory of the file system.
+/// `fn a_socket_is_bound_in_the_kernel_table(path, proc_root) -> bool` says whether a socket file at `path` is still bound to a
+/// socket the kernel holds.
+/// Why:
+/// A socket file outlives the manager that bound it,
+/// so the file's presence alone cannot tell a dead manager from a moment of reexec (issue 6629's reopened residue).
+/// A connection attempt cannot tell them apart either:
+/// both answer `Connection refused`.
+/// The kernel's own table of unix sockets does:
+/// a bound socket has a line whose path column is `path` while it is bound,
+/// and a socket file with nothing behind it has no line at all.
+/// Measured 2026-12-17 in a container whose manager reexecuted five times:
+/// every refused ask that found the manager's socket file present found its path in `/proc/net/unix` too,
+/// while a container whose manager was killed and left its socket file behind
+/// had no line for `/run/user/0/systemd/private` or any other path under its runtime directory.
+/// A table that cannot be read answers true,
+/// so an unreadable table keeps the asking again rather than refusing a reexec.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aSocketIsBoundInTheKernelTable(path: string, procRoot: string): boolean
+/// ```
+fn a_socket_is_bound_in_the_kernel_table(
+    path: &Path,
+    proc_root: &Path,
+) -> bool {
+    let Ok(table) = fs::read(proc_root.join("net").join("unix")) else {
+        // The table cannot be read here, so what is there may be a manager and the answering keeps the asking again.
+        return true;
+    };
+    let wanted: Vec<u8> = path.to_string_lossy().as_bytes().to_vec();
+    let mut from: usize = 0;
+    let mut at: usize = 0;
+    while at <= table.len() {
+        if at == table.len() || table[at] == b'\n' {
+            if a_line_of_the_unix_table_is_bound_at(&table[from..at], &wanted) {
+                return true;
+            }
+            from = at.saturating_add(1);
+        }
+        at += 1;
+    }
+    return false;
+}
+
+/// What:
+/// `fn a_line_of_the_unix_table_is_bound_at(line, wanted) -> bool` says whether one line of `/proc/net/unix` holds `wanted` in its
+/// path column.
+/// Why:
+/// The table is the kernel's own answer to whether the socket file has a socket behind it,
+/// and a line with fewer columns than a named socket holds no path to match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aLineOfTheUnixTableIsBoundAt(line: Uint8Array, wanted: Uint8Array): boolean
+/// ```
+fn a_line_of_the_unix_table_is_bound_at(
+    line: &[u8],
+    wanted: &[u8],
+) -> bool {
+    let mut columns: usize = 0;
+    let mut path_column: Option<&[u8]> = None;
+    for column in line.split(u8::is_ascii_whitespace) {
+        if column.is_empty() {
+            continue;
+        }
+        path_column = Some(column);
+        columns += 1;
+    }
+    if columns < 8 {
+        return false;
+    }
+    let Some(path) = path_column else {
+        return false;
+    };
+    return path == wanted;
+}
+
+/// What:
+/// `fn a_user_manager_process_is_alive(proc_root, runtime_directory) -> bool` says whether the process table has a live
+/// `systemd --user` process of this user,
+/// and for the named runtime directory when one is named.
+/// Why:
+/// A manager leaving its socket file or its `systemd` directory behind has no process,
+/// while a manager in a reexec still has its process through the whole window (measured 2026-12-17 in a container whose manager
+/// reexecuted five times:
+/// its process stayed in `/proc` in every sample,
+/// including every refused ask).
+/// A process table that cannot be read counts as alive so a reexec is never refused,
+/// and a manager whose environment cannot be read counts as alive for the same reason.
+/// When a runtime directory is named,
+/// the manager's own `XDG_RUNTIME_DIR` names which directory it serves,
+/// so a live manager of another runtime directory does not hide a dead one here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aUserManagerProcessIsAlive(procRoot: string, runtimeDirectory?: string): boolean
+/// ```
+fn a_user_manager_process_is_alive(
+    proc_root: &Path,
+    runtime_directory: Option<&Path>,
+) -> bool {
+    let Ok(entries) = fs::read_dir(proc_root) else {
+        return true;
+    };
+    let wanted: u32 = rustix::process::geteuid().as_raw();
+    let wanted_runtime: Option<PathBuf> = match runtime_directory {
+        Some(path) => Some(canonical_or_itself(path)),
+        None => None,
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        if text.parse::<i32>().is_err() {
+            continue;
+        }
+        let process: PathBuf = entry.path();
+        let Ok(metadata) = fs::metadata(&process) else {
+            continue;
+        };
+        if metadata.uid() != wanted {
+            continue;
+        }
+        let comm: String = match fs::read_to_string(process.join("comm")) {
+            Ok(found) => found,
+            Err(_) => continue,
+        };
+        if comm.trim() != "systemd" {
+            continue;
+        }
+        let status: String = match fs::read_to_string(process.join("status")) {
+            Ok(found) => found,
+            Err(_) => continue,
+        };
+        let state: Option<&str> = crate::lean_proc_scan::status_field(&status, "State");
+        match state {
+            Some(value) if value.starts_with('Z') || value.starts_with('X') => continue,
+            _ => {}
+        }
+        let cmdline: Vec<u8> = match fs::read(process.join("cmdline")) {
+            Ok(found) => found,
+            Err(_) => continue,
+        };
+        if !a_user_manager_command_line(&cmdline) {
+            continue;
+        }
+        let Some(wanted_runtime) = &wanted_runtime else {
+            return true;
+        };
+        let environ: Vec<u8> = match fs::read(process.join("environ")) {
+            Ok(found) => found,
+            Err(_) => return true,
+        };
+        let Some(named) = runtime_directory_from_environ(&environ) else {
+            return true;
+        };
+        let named_path: PathBuf = PathBuf::from(OsString::from_vec(named));
+        if canonical_or_itself(&named_path) == *wanted_runtime {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// `fn canonical_or_itself(path) -> PathBuf` is the path with symbolic links resolved,
+/// or the path as written where it cannot be resolved.
+/// Why:
+/// `$XDG_RUNTIME_DIR` reaches the manager and this process through different spellings,
+/// and two spellings of one directory are one runtime directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function canonicalOrItself(path: string): string
+/// ```
+fn canonical_or_itself(path: &Path) -> PathBuf {
+    match fs::canonicalize(path) {
+        Ok(found) => return found,
+        Err(_) => return path.to_path_buf(),
+    }
+}
+
+/// What:
+/// `fn runtime_directory_from_environ(environ) -> Option<Vec<u8>>` is the `XDG_RUNTIME_DIR` value of a `/proc/<pid>/environ`,
+/// or nothing where the environment names none.
+/// Why:
+/// The environment is a run of NUL-terminated `NAME=value` entries,
+/// and the bytes of the value are kept as they are so a path that is not text is read the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runtimeDirectoryFromEnviron(environ: Uint8Array): Uint8Array | undefined
+/// ```
+fn runtime_directory_from_environ(environ: &[u8]) -> Option<Vec<u8>> {
+    let mut from: usize = 0;
+    let mut at: usize = 0;
+    while at <= environ.len() {
+        if at == environ.len() || environ[at] == 0 {
+            let entry: &[u8] = &environ[from..at];
+            if let Some(value) = entry.strip_prefix(b"XDG_RUNTIME_DIR=") {
+                return Some(value.to_vec());
+            }
+            from = at.saturating_add(1);
+        }
+        at += 1;
+    }
+    return None;
+}
+
+/// What:
+/// `fn is_a_nul_byte(byte) -> bool` says whether a byte is the zero byte that separates the arguments of a
+/// `/proc/<pid>/cmdline`.
+/// Why:
+/// A named function replaces the closure that would capture nothing and say nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isANulByte(byte: number): boolean
+/// ```
+fn is_a_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// What:
+/// `fn a_user_manager_command_line(cmdline) -> bool` says whether a `/proc/<pid>/cmdline` holds a `systemd` program asked for the
+/// user manager (`--user`).
+/// Why:
+/// The system manager is also called `systemd` and is no user manager this process may ask,
+/// so the program's own name and the `--user` argument together are what identifies the one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aUserManagerCommandLine(cmdline: Uint8Array): boolean
+/// ```
+fn a_user_manager_command_line(cmdline: &[u8]) -> bool {
+    let mut arguments = cmdline.split(is_a_nul_byte);
+    let Some(first) = arguments.next() else {
+        return false;
+    };
+    let program = String::from_utf8_lossy(first);
+    let base: Option<&str> = match Path::new(program.as_ref()).file_name() {
+        Some(name) => name.to_str(),
+        None => None,
+    };
+    if base != Some("systemd") {
+        return false;
+    }
+    for argument in arguments {
+        if argument == b"--user" {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// `fn a_directory_is_there(path: &Path) -> bool` says whether a path is a directory of the file system.
 /// Why:
 /// The manager's own directory is what says a manager keeps its files there,
 /// and a file at that name is not one.
@@ -303,10 +602,11 @@ fn is_a_socket(path: &Path) -> bool {
 /// ```ts
 /// function isADirectory(path: string): boolean
 /// ```
-fn is_a_directory(path: &Path) -> bool {
-    return fs::metadata(path).is_ok_and(|found| {
-        return found.is_dir();
-    });
+fn a_directory_is_there(path: &Path) -> bool {
+    match fs::metadata(path) {
+        Ok(found) => return found.is_dir(),
+        Err(_) => return false,
+    }
 }
 
 /// What:
