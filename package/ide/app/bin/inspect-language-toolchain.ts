@@ -182,6 +182,7 @@ for (const item of cases) {
    The stderr value.
    */
   const stderr = (run.stderr ?? '').replaceAll(
+    // oxlint-disable-next-line eslint/no-control-regex -- ANSI colour escape sequences need the ESC control code.
     /\u001B\[[0-9;]*m/ug,
     ''
   );
