@@ -204,6 +204,7 @@ async function repositoryRootAbove({
       /**
        File information of the workspace marker.
        */
+      /* oxlint-disable-next-line eslint/no-await-in-loop -- the walk tries one ancestor at a time: the next folder is this one's parent, known only after this attempt. */
       const marker = await lstat(join(
         state.directory,
         WORKSPACE_FILE,
@@ -251,48 +252,56 @@ async function workspaceCycleManifests(): Promise<CycleManifestLookup> {
   /**
    Package folders to read manifests from.
    */
-  const packageDirectories: string[] = [];
-  try {
-    /**
-     Category folders under `package/`.
-     */
-    const categories = await readdir(
-      join(
-        root,
-        'package',
-      ),
-      { withFileTypes: true, },
-    );
-    for (const category of categories) {
-      if (!category.isDirectory())
-        continue;
+  const packageDirectories = await (async function packageFolders(): Promise<readonly string[]> {
+    try {
       /**
-       Package folders under one category folder.
+       Category folders under `package/`.
        */
-      const names = await readdir(
+      const categories = await readdir(
         join(
           root,
           'package',
-          category.name,
         ),
         { withFileTypes: true, },
       );
-      for (const entry of names) {
-        if (entry.isDirectory())
-          packageDirectories.push(join(
-            root,
-            'package',
-            category.name,
-            entry.name,
-          ),);
-      }
+      /**
+       Package folders under each category, in category order.
+       */
+      const perCategory = await Promise.all(categories.filter(function isCategory(category,) {
+        return category.isDirectory();
+      },)
+        .map(async function foldersIn(category,): Promise<readonly string[]> {
+          /**
+           Package folders under one category folder.
+           */
+          const names = await readdir(
+            join(
+              root,
+              'package',
+              category.name,
+            ),
+            { withFileTypes: true, },
+          );
+          return names.filter(function isFolder(entry,) {
+            return entry.isDirectory();
+          },)
+            .map(function folderOf(entry,) {
+              return join(
+                root,
+                'package',
+                category.name,
+                entry.name,
+              );
+            },);
+        },),);
+      return perCategory.flat();
     }
-  }
-  catch (error) {
-    process.stderr
-      .write(`task-pnpm: could not list ${root}/package: ${caughtValueText(error,)}\n`,);
-    return manifests;
-  }
+    catch (error) {
+      process.stderr
+        .write(`task-pnpm: could not list ${root}/package: ${caughtValueText(error,)}\n`,);
+      return [];
+    }
+  })();
   /**
    Manifest reads of every package folder, in parallel.
    */

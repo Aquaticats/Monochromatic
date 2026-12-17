@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import spawn, { type SubprocessError, } from 'nano-spawn';
+import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   chmodSync,
   mkdirSync,
@@ -180,17 +180,18 @@ async function runWrapper({
   readonly mode: string;
 }): Promise<WrapperRun> {
   using fixture = makeFixture({ mode, },);
-  return await spawn(process.execPath, [ENTRY,], {
-    cwd: fixture.path,
-    env: { PATH: `${fixture.path}:/usr/bin:/bin`, [STUB_MODE_VARIABLE]: mode, },
-  },).then(
-    function finished(result,) {
-      return { exitCode: 0, stdout: result.stdout, stderr: result.stderr, };
-    },
-    function failed(error: SubprocessError,) {
-      return { exitCode: error.exitCode ?? (-1), stdout: error.stdout, stderr: error.stderr, };
-    },
-  );
+  try {
+    const result = await spawn(process.execPath, [ENTRY,], {
+      cwd: fixture.path,
+      env: { PATH: `${fixture.path}:/usr/bin:/bin`, [STUB_MODE_VARIABLE]: mode, },
+    },);
+    return { exitCode: 0, stdout: result.stdout, stderr: result.stderr, };
+  }
+  catch (error) {
+    if (!(error instanceof SubprocessError))
+      throw error;
+    return { exitCode: error.exitCode ?? (-1), stdout: error.stdout, stderr: error.stderr, };
+  }
 }
 
 await describe({

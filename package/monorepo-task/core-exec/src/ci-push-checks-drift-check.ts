@@ -15,6 +15,7 @@
 
 import {
   checkNamed,
+  type DriftCommand,
   runDriftCheck,
 } from './ci-push-checks-drift-check-logic.ts';
 import {
@@ -25,6 +26,38 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+
+/**
+ Runs one drift check's command, sharing its own output with the step.
+
+ @param command - the program, its arguments and the checkout
+
+ @param cwd - the checkout
+
+ @returns the program's own status
+
+ @example
+ ```ts
+ const status = await runCommand({ file: 'git', args: ['status'], }, process.cwd());
+ ```
+ */
+async function runCommand({
+  command,
+  cwd,
+}: {
+  readonly command: DriftCommand;
+  readonly cwd: string;
+},): Promise<number> {
+  /**
+   What the command left; its own output is the step's.
+   */
+  const outcome = await runProgram({
+    file: command.file,
+    args: command.args,
+    cwd,
+  },);
+  return outcome.status;
+}
 
 /**
  Runs this step's drift check.
@@ -42,21 +75,20 @@ async function runDriftStep(): Promise<void> {
    */
   const check = checkNamed({ name: requiredEnvironment('DRIFT_CHECK',), },);
   /**
+   The checkout the check runs in.
+   */
+  const cwd = process.cwd();
+  /**
    The status the check ended with.
    */
   const status = await runDriftCheck({
     check,
-    cwd: process.cwd(),
-    run: async function runCommand(command, cwd,) {
-      /**
-       What the command left; its own output is the step's.
-       */
-      const outcome = await runProgram({
-        file: command.file,
-        args: command.args,
+    cwd,
+    run: async function runOne(command: DriftCommand,): Promise<number> {
+      return await runCommand({
+        command,
         cwd,
       },);
-      return outcome.status;
     },
   },);
   if (status !== 0) {

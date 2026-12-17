@@ -16,7 +16,10 @@ import {
   FILE_NOT_THERE,
   type FileText,
 } from './daily-update-file-absence.ts';
-import type { DailyUpdateEffects, } from './daily-update-run.ts';
+import type {
+  CommandOutcome,
+  DailyUpdateEffects,
+} from './daily-update-run.ts';
 
 /**
  Length of the two status letters and the space before the path in a `git status --porcelain=v1 -z` entry.
@@ -315,13 +318,13 @@ export function logLine(line: string,): void {
 export function realEffects(repository: string,): DailyUpdateEffects {
   return {
     repository,
-    runCommand: function runInRepository(command,) {
+    runCommand: function runInRepository(command,): Promise<CommandOutcome> {
       return runCommandBounded({
         repository,
         command,
       },);
     },
-    dirtyPaths: async function dirtyPaths() {
+    dirtyPaths: async function dirtyPaths(): Promise<readonly string[]> {
       return splitNul(await git({
         repository,
         args: [
@@ -336,7 +339,7 @@ export function realEffects(repository: string,): DailyUpdateEffects {
         },
         );
     },
-    trackedPaths: async function trackedPaths() {
+    trackedPaths: async function trackedPaths(): Promise<readonly string[]> {
       return splitNul(await git({
         repository,
         args: [
@@ -351,7 +354,7 @@ export function realEffects(repository: string,): DailyUpdateEffects {
     commit: async function commit({
       message,
       paths,
-    },) {
+    },): Promise<void> {
       await git({
         repository,
         args: [
@@ -363,7 +366,7 @@ export function realEffects(repository: string,): DailyUpdateEffects {
         ],
       },);
     },
-    headCommit: async function headCommit() {
+    headCommit: async function headCommit(): Promise<string> {
       return (await git({
         repository,
         args: [

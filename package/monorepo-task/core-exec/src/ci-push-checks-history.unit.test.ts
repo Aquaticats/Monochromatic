@@ -40,8 +40,10 @@ import {
   runsAnswerOf,
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
-import type { ProgramRunner, } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import {
+  CHECK_CATALOGUE,
+  type ProgramRunner,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The program under test, the workflow it runs in, and the file a run appends to
 

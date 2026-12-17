@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import spawn, { type SubprocessError, } from 'nano-spawn';
+import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   chmodSync,
   existsSync,
@@ -208,18 +208,21 @@ async function runEntry(
   /**
    Result of the entry; a non-zero exit rejects.
    */
-  const done = await spawn(process.execPath, [ENTRY, ...args,], {
-    cwd: directory,
-    // The fake podman is a node script, so `node` has to be found; without podman the directory is empty.
-    env: { PATH: withPodman ? `${join(directory, 'bin',)}:${dirname(process.execPath,)}` : join(directory, 'bin',), ...environment, },
-  },).then(
-    function ok(result,) {
+  const done = await (async function spawnEntry(): Promise<{ readonly exitCode: number; readonly output: string }> {
+    try {
+      const result = await spawn(process.execPath, [ENTRY, ...args,], {
+        cwd: directory,
+        // The fake podman is a node script, so `node` has to be found; without podman the directory is empty.
+        env: { PATH: withPodman ? `${join(directory, 'bin',)}:${dirname(process.execPath,)}` : join(directory, 'bin',), ...environment, },
+      },);
       return { exitCode: 0, output: result.output, };
-    },
-    function failed(error: SubprocessError,) {
+    }
+    catch (error) {
+      if (!(error instanceof SubprocessError))
+        throw error;
       return { exitCode: error.exitCode ?? (-1), output: error.output, };
-    },
-  );
+    }
+  })();
   /**
    Arguments the fake podman recorded; none when podman was absent.
    */

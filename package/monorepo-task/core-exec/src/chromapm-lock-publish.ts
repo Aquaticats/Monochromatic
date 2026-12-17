@@ -20,6 +20,7 @@ import { join, } from 'node:path';
 
 import {
   isNotFound,
+  pathExists,
   VERSION_TIMEOUT_MS,
   versionOf,
 } from './chromapm-lock-fetch.ts';
@@ -234,17 +235,7 @@ export async function publishStaged(
   /**
    Whether anything is at the version's name.
    */
-  const hadCopy = await lstat(final,)
-    .then(
-    function exists() {
-      return true;
-    },
-    function isMissing(error: unknown,) {
-      if (isNotFound(error,))
-        return false;
-      throw error;
-    },
-    );
+  const hadCopy = await pathExists(final,);
   await rm(
     aside,
     {

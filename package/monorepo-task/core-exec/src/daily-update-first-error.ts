@@ -255,7 +255,7 @@ export function firstErrorScan(): FirstErrorScan {
     complete: false,
   };
   return {
-    pushLine: function pushLine(line,) {
+    pushLine: function pushLine(line: string,): void {
       if (state.complete)
         return;
       /**
@@ -284,7 +284,7 @@ export function firstErrorScan(): FirstErrorScan {
       }
       excerpt.push(text,);
     },
-    error: function firstError() {
+    error: function firstError(): FirstError | typeof NO_ERROR_IN_OUTPUT {
       /**
        The error's start, which is the sentinel while no line started one.
        */

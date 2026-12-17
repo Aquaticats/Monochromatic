@@ -41,6 +41,10 @@ import {
 } from './forbidden-strings-scan-raw-records.ts';
 import type { ScanStateFiles, } from './forbidden-strings-scan-state-files.ts';
 import { wholeTreeMarkerPresent, } from './forbidden-strings-scan-changed-files.ts';
+import {
+  countPairs,
+  type PairCounts,
+} from './forbidden-strings-scan-links-pair-counts.ts';
 
 /**
  What the step that writes the pair list needs: the state files and the checkout.
@@ -233,45 +237,6 @@ async function listChangedEntries({ files, }: { readonly files: ScanStateFiles; 
   }
   return 0;
 }
-
-/**
- Counts one pair list's links and gitlinks.
-
- @param modes - The mode of each pair, in order
-
- @returns How many pairs are links and how many are gitlinks
-
- @example
- ```ts
- const counts = countPairs({ modes: ['120000', '160000',], }); // { links: 1, gitlinks: 1 }
- ```
- */
-function countPairs({ modes, }: { readonly modes: readonly string[]; },): PairCounts {
-  return {
-    links: modes.filter(function isLink(mode: string,) {
-      return mode === LINK_MODE;
-    },)
-      .length,
-    gitlinks: modes.filter(function isGitlink(mode: string,) {
-      return mode === GITLINK_MODE;
-    },)
-      .length,
-  };
-}
-
-/**
- How many of one list's pairs are links and how many are gitlinks.
- */
-export type PairCounts = {
-  /**
-   How many pairs are tracked links.
-   */
-  readonly links: number;
-  /**
-   How many pairs are submodule gitlinks.
-   */
-  readonly gitlinks: number;
-};
 
 /**
  Writes the pair list, replacing any list a previous attempt of the same run left.
