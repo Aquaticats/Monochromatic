@@ -459,13 +459,13 @@ fn deleting_main_is_not_refused() {
     git(&fixture, pruned.repo.as_path(), &["branch", "-D", "main"]);
     git(
         &fixture,
-        pruned.repo.as_path(),
-        &["config", "push.default", "current"],
+        pruned.bare.as_path(),
+        &["config", "receive.denyDeleteCurrent", "ignore"],
     );
     assert_passed(&run_wrapped(
         &fixture,
         pruned.repo.as_path(),
-        &["push", "--prune", "origin"],
+        &["push", "--prune", "origin", "refs/heads/*:refs/heads/*"],
     ));
     let pruned_main: std::process::Output = git(
         &fixture,
