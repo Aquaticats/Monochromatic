@@ -1020,14 +1020,23 @@ recorded 2026-12-16T23:35:48-05:00:
 "History doesn't belong in the skill itself.
 Add an AGENTS.md rule to say history doesn't belong in read hotspots."
 
-A skill,
-`AGENTS.md` or a brief is read whole by every agent that loads it.
+The first wording listed the places known that day (`AGENTS.md`,
+skills,
+briefs,
+READMEs).
+The owner:
+""read hotspots" shouldn't be limited to just what you think are today and written in."
+So the rule names the property and no list:
+what is read often is a hotspot,
+also when it is a kind of file,
+a message or an output that does not exist yet.
+
 A sentence about who decided something and when,
 or how often something went wrong,
-costs every one of them attention and changes nothing in what they do.
+costs every reader attention and changes nothing in what they do.
 The same sentence is worth keeping for whoever asks why a rule exists,
-so it goes where that question is answered:
-`doc/decision/`,
+so it goes where that question is answered,
+such as `doc/decision/`,
 `doc/troubleshooting/`,
 or this page for rules of `AGENTS.md`.
 The first case was `.agents/skills/dum-dum-non-ts/SKILL.md`,
