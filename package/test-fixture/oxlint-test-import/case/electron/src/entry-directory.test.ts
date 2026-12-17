@@ -5,16 +5,19 @@
  * counts as eventual. Exact-file matching would reject every sibling the
  * bundler emits next to that entry.
  *
- * Expected diagnostics: one, for the source import only.
+ * Every import below carries the verdict the test derives its expectations from.
  *
  * @module
  */
 
 // Sibling of the declared `main` entry: allowed by directory granularity.
+// expect: allowed
 import { strip, } from '../dist/app/strip.js';
 // The declared entry itself: allowed.
+// expect: allowed
 import { boot, } from '../dist/app/main.mjs';
 // Source: rejected, since `exports` serves only `./ts/*` here.
+// expect: test-import(require-eventual-artifact)
 import { helper, } from './helper.ts';
 
 /**
