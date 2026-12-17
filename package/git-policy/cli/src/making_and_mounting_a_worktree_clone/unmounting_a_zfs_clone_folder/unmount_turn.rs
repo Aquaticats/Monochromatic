@@ -2,80 +2,46 @@
 //!  One removal's unmount turn:
 //!  the read-only preflight every removal makes over every holder namespace,
 //!  the checks,
-//!  the staging folder and its record,
-//!  the bind and its propagation change,
-//!  the move,
-//!  the placement proof,
-//!  the busy answer with its checked reattach,
-//!  and the hand-over of the pair's two unmounts to `unmount_pair.rs`.
+//!  the read of the slot's topmost mount,
+//!  the unmount at the slot through the descriptor on the folder it hangs in,
+//!  and the read after it.
 //! Why:
-//!  The order is the design's and every step fails closed
-//!  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-//!  "What a writer can settle without asking":
-//!  write the record,
-//!  bind,
-//!  make private,
-//!  move,
-//!  verify,
-//!  unmount the clone,
-//!  unbind,
-//!  then the wrapper's `rmdir`).
-//!  A refusal before the bind makes no mount call;
-//!  a refusal after it keeps the mount and names the step,
-//!  and the only move back is the checked reattach of the busy answer.
-//!  The read comes first of all,
-//!  because the design puts a read-only preflight over every holder namespace
-//!  before the first structural act,
-//!  the first signal and the first unmount,
-//!  and this turn's unmount was the first change a two-force removal made
-//!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
-//!  "The preflight").
-//!  The owner answered on 2026-12-07 that root reads every holder namespace at every removal
-//!  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
-//!  "The owner's answer of 2026-12-07:
-//!  root scans at every removal"),
-//!  so an ordinary removal makes the same read and files the same scan,
-//!  and a holder root can see stops it before the first mount call
-//!  because an ordinary removal ends no holder.
-//!  The turn keeps the order of a removal in one place;
-//!  the answers it builds,
-//!  the facts it is given and the pair's calls sit in the three files beside it,
-//!  and the read itself is `unmount_turn_preflight.rs`'s.
+//!  The clone is unmounted where it stands, at its slot,
+//!  so the mount's parent may be shared and the unmount reaches the copies other mount namespaces hold
+//!  (`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`,
+//!  and the real-pool trial it rests on).
+//!  An unmount that resolves a path inside the account's tree is refused by the design,
+//!  so the slot is named by its validated component under a descriptor on `.claude/worktrees`,
+//!  the same call the shutdown pass makes
+//!  (`shutdown_unmount_sources.rs`,
+//!  `LiveSlotUnmounts`).
+//!  A refusal before the unmount makes no mount call;
+//!  a busy unmount leaves the clone at its slot and is answered as the checked reattach,
+//!  so the self-cancelling removal path reads the same outcome it read when the clone was moved back.
+//!  The mount table is read before and after the call,
+//!  so a slot that did not show the clone before or still does after refuses rather than being reported unmounted.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const outcome = unmountTheClone(request);
 //! ```
 
-use super::reattach::ReattachResult;
-use super::staging_folder_name::staging_folder_name;
 use super::unmount_checks::{
     CheckedSlot,
     SlotRefusal,
     verify_the_slot,
 };
-use super::unmount_pair::{
-    log_rolled_back,
-    reattach,
-    topmost_at,
-    unbind_if_empty,
-    unmount_the_pair,
-};
 use super::unmount_turn_answers::{
+    ReattachCause,
+    UnmountOutcome,
     call_refused,
-    refused,
 };
 use super::unmount_turn_preflight::{
     ThePreflightBeforeTheBind,
     TheSlotTheBindIsAbout,
 };
-use super::user_cache_pin::check_live_pin;
+use super::unmount_turn_request::UnmountRequest;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::ReattachCause;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_request::UnmountRequest;
-use std::ffi::OsStr;
 
 /// What:
 ///  The refusal one turn is answered with before its first mount call,
@@ -134,15 +100,23 @@ fn slot_refused(refusal: SlotRefusal) -> UnmountOutcome {
     };
 }
 
-/// The staging folder's component as a name.
-fn component_name(guid: DatasetGuid) -> String {
-    return staging_folder_name(guid);
+/// The topmost row the table prints for the slot,
+/// which the kernel counts as the last row at that path.
+fn topmost_at_slot(
+    table: &[MountFacts],
+    slot: &std::path::Path,
+) -> Option<MountFacts> {
+    return table
+        .iter()
+        .filter(|row| return row.mount_point == slot)
+        .next_back()
+        .cloned();
 }
 
 /// What:
 ///  Run one removal's unmount.
 /// Why:
-///  Every check precedes the bind,
+///  Every check precedes the unmount,
 ///  and every later failure names its step and keeps the mount.
 ///
 /// In TS you'd write (pseudocode):
@@ -154,8 +128,8 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
     //       turn's own refusal where the count this removal carried cannot go past what the read saw.
     // Why:  the first change a two-force removal made was this turn's unmount, so a holder in another mount namespace
     //       was learned of after the clone had left its slot and a plan stood that no cancellation restores; the read
-    //       and its refusals therefore stand before the staging record and the bind, and an ordinary removal makes the
-    //       same read because root sees holders the wrapper cannot and an ordinary removal ends none of them.
+    //       and its refusals therefore stand before the unmount, and an ordinary removal makes the same read because
+    //       root sees holders the wrapper cannot and an ordinary removal ends none of them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -175,133 +149,116 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
         Ok(checked) => checked,
         Err(refusal) => return slot_refused(refusal),
     };
-    let name: String = component_name(request.expected.guid);
-    let staging: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(
-        request.cache,
-        OsStr::new(name.as_str()),
-    ) {
-        Ok(staging) => staging,
-        Err(error) => {
-            return refused(
-                "staging-folder",
-                format!(
-                    "the staging folder {name} could not be opened without crossing a mount: {error}. Nothing was bound or moved, and the wrapper creates that folder before a removal asks the handler to bind it"
-                ),
-            );
-        }
-    };
-    if let Err(outcome) =
-        super::unmount_record::check_the_folders_shape(request, &staging, name.as_str())
-    {
-        return outcome;
-    }
-    if let Err(pin) = check_live_pin(request.cache, request.pin) {
-        return refused("user-cache-pin", pin.message());
-    }
-    if let Err(outcome) = super::unmount_record::record_the_bind(request, &staging, name.as_str()) {
-        return outcome;
-    }
-    let bind: std::fs::File =
-        match request
-            .calls
-            .bind_the_folder(&staging, request.cache, OsStr::new(name.as_str()))
-        {
-            Ok(bind) => bind,
-            Err(refusal) => return call_refused("bind", refusal, None),
-        };
-    if let Err(refusal) = request.calls.make_private(&bind) {
-        return UnmountOutcome::Retained {
-            step: String::from("make-private"),
-            errno: refusal.errno,
-            said: refusal.message("the bind was made and could not be made private"),
-            mount: None,
-        };
-    }
-    if let Err(refusal) = request.calls.move_clone(&checked.target, &bind) {
-        return UnmountOutcome::Retained {
-            step: String::from("move-mount"),
-            errno: refusal.errno,
-            said: refusal.message("the bind stands and the clone is still at its slot"),
-            mount: Some(checked.facts),
-        };
-    }
-    // The slot's descriptor is on the clone's mount, so it would hold the clone busy. Every read the route still needs is
-    // by name under the cache descriptor, which crosses to the bind's dentry rather than pinning the clone.
+    // The slot's own descriptor is on the clone's mount, so it would hold the clone busy and the call would refuse
+    // `EBUSY` for the handler's own handle. The parent descriptor names the slot without pinning the clone.
     drop(checked.target);
-    let bind_id: u64 = match request.calls.mount_id(&bind) {
-        Ok(bind_id) => bind_id,
+    let parent: std::fs::File = match request.walk.open_the_parent(request.checkout) {
+        Ok(parent) => parent,
+        Err(refusal) => return call_refused("open-parent", refusal, None),
+    };
+    let before: Vec<MountFacts> = match request.calls.mount_table() {
+        Ok(table) => table,
         Err(refusal) => {
             return UnmountOutcome::Retained {
-                step: String::from("mount-id"),
+                step: String::from("mount-table"),
                 errno: refusal.errno,
-                said: refusal.message("the bind's own mount could not be read"),
+                said: refusal.message("the slot's topmost mount could not be read before the unmount"),
+                mount: Some(checked.facts.clone()),
+            };
+        }
+    };
+    let topmost: Option<MountFacts> = topmost_at_slot(before.as_slice(), request.expected.canonical_slot.as_path());
+    match topmost {
+        Some(row)
+            if row.mount_id == request.expected.mount_id
+                && row.source == request.expected.source => {}
+        Some(row) => {
+            return UnmountOutcome::Retained {
+                step: String::from("pre-call-check"),
+                errno: 0,
+                said: format!(
+                    "the topmost mount at the slot is {} with source `{}`, and the clone is mount {} with source `{}`. The handler called no unmount.",
+                    row.mount_id, row.source, request.expected.mount_id, request.expected.source
+                ),
+                mount: Some(row),
+            };
+        }
+        None => {
+            return UnmountOutcome::Retained {
+                step: String::from("pre-call-check"),
+                errno: 0,
+                said: format!(
+                    "the mount table lists no mount at `{}`, and the clone is mount {} with source `{}`. The handler called no unmount.",
+                    request.expected.canonical_slot.display(),
+                    request.expected.mount_id,
+                    request.expected.source
+                ),
+                mount: None,
+            };
+        }
+    }
+    match request.calls.unmount_at_slot(&parent, request.slot) {
+        Ok(()) => {}
+        Err(refusal) if refusal.errno == libc::EBUSY => {
+            return UnmountOutcome::Reattached {
+                mount_id: request.expected.mount_id,
+                slot: request.expected.canonical_slot.clone(),
+                bind_gone: true,
+                device: request.expected.device,
+                inode: request.expected.inode,
+                cause: ReattachCause::Busy,
+            };
+        }
+        Err(refusal) => {
+            return UnmountOutcome::Retained {
+                step: String::from("unmount"),
+                errno: refusal.errno,
+                said: refusal.message("the clone's unmount at its slot refused"),
+                mount: None,
+            };
+        }
+    }
+    let after: Vec<MountFacts> = match request.calls.mount_table() {
+        Ok(table) => table,
+        Err(refusal) => {
+            return UnmountOutcome::Retained {
+                step: String::from("mount-table"),
+                errno: refusal.errno,
+                said: refusal.message("the mount table could not be read after the unmount"),
                 mount: None,
             };
         }
     };
-    // The bind's descriptor would hold the bind busy, so it is released before the unmount; the staging folder's
-    // descriptor, taken before the bind, is the one the two calls act through.
-    drop(bind);
-    let topmost: (std::fs::File, u64, MountFacts) =
-        match topmost_at(request.calls, request.cache, name.as_str()) {
-            Ok(topmost) => topmost,
-            Err(refusal) => {
-                return UnmountOutcome::Retained {
-                    step: String::from(refusal.call.word()),
-                    errno: refusal.errno,
-                    said: refusal.message("the move's placement could not be read"),
-                    mount: None,
-                };
-            }
-        };
-    if topmost.1 != request.expected.mount_id || topmost.2.source != request.expected.source {
+    if let Some(row) = after
+        .iter()
+        .find(|row| return row.mount_id == request.expected.mount_id)
+    {
         return UnmountOutcome::Retained {
-            step: String::from("post-move-check"),
+            step: String::from("post-unmount"),
             errno: 0,
             said: format!(
-                "the topmost mount at the staging folder is {} with source `{}`, and the clone is mount {} with source `{}`. The handler unbinds nothing and removes nothing.",
-                topmost.1, topmost.2.source, request.expected.mount_id, request.expected.source
+                "the clone's unmount returned, and mount {} with source `{}` is still in the table. The handler reports the row.",
+                row.mount_id, row.source
             ),
-            mount: Some(topmost.2),
+            mount: Some(row.clone()),
         };
     }
-    if topmost.2.parent_id != bind_id {
-        let staged: &std::fs::File = &topmost.0;
-        let moved_back: ReattachResult = reattach(request, staged);
-        return match moved_back {
-            ReattachResult::Reattached {
-                mount_id,
-                slot,
-            } => {
-                let bind_gone: bool = unbind_if_empty(
-                    request.calls,
-                    request.cache,
-                    name.as_str(),
-                    &staging,
-                    bind_id,
-                );
-                log_rolled_back(request, mount_id);
-                UnmountOutcome::Reattached {
-                    mount_id,
-                    slot,
-                    bind_gone,
-                    device: request.expected.device,
-                    inode: request.expected.inode,
-                    cause: ReattachCause::MisplacedRolledBack,
-                }
-            }
-            ReattachResult::Refused {
-                step,
-                said,
-            } => UnmountOutcome::Retained {
-                step,
-                errno: 0,
-                said,
-                mount: Some(topmost.2),
-            },
+    if let Some(row) = topmost_at_slot(after.as_slice(), request.expected.canonical_slot.as_path()) {
+        return UnmountOutcome::Retained {
+            step: String::from("post-unmount"),
+            errno: 0,
+            said: format!(
+                "the clone's unmount returned, and the topmost mount at the slot is {} with source `{}`. The handler reports the row.",
+                row.mount_id, row.source
+            ),
+            mount: Some(row),
         };
     }
-    return unmount_the_pair(request, &staging, bind_id, name.as_str(), topmost.0);
+    return UnmountOutcome::Unmounted {
+        mount_id: request.expected.mount_id,
+        slot: request.expected.canonical_slot.clone(),
+        bind_gone: true,
+    };
 }
 
 /// Controls stay out of the release executable.

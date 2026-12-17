@@ -3,7 +3,7 @@
 //!  behind one seam:
 //!  open the checkout's path,
 //!  read the mount a descriptor is on,
-//!  set that mount private through the descriptor,
+//!  set that mount shared through the descriptor,
 //!  and read this process's own mount table.
 //! Why:
 //!  Every one of them is a call no control on a person's machine may make answer:
@@ -19,7 +19,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! interface PropagationCalls {
-//!   open(path): Descriptor; mountOf(descriptor): DescriptorMount; makePrivate(descriptor): void; readTable(): MountFacts[];
+//!   open(path): Descriptor; mountOf(descriptor): DescriptorMount; makeShared(descriptor): void; readTable(): MountFacts[];
 //! }
 //! ```
 
@@ -48,6 +48,11 @@ use std::path::Path;
 /// The empty path the set takes,
 /// which `AT_EMPTY_PATH` tells the kernel to read as the descriptor itself.
 const NO_PATH: [libc::c_char; 1] = [0];
+
+/// The propagation flag the step sets on the checkout's own mount:
+/// `MS_SHARED`, so a mount made under the checkout reaches the namespaces that follow it,
+/// and an unmount here reaches their copies.
+pub(crate) const THE_PROPAGATION_FLAG: u64 = libc::MS_SHARED;
 
 /// What:
 ///  Why one call of the step could not be made.
@@ -135,7 +140,7 @@ impl CallFailure {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface PropagationCalls { open(path); mountOf(descriptor); makePrivate(descriptor); readTable(); }
+/// interface PropagationCalls { open(path); mountOf(descriptor); makeShared(descriptor); readTable(); }
 /// ```
 pub trait PropagationCalls {
     /// Open the checkout's path with the flags the set needs,
@@ -151,9 +156,9 @@ pub trait PropagationCalls {
         descriptor: &std::fs::File,
     ) -> Result<DescriptorMount, CallFailure>;
 
-    /// Set the descriptor's mount private,
+    /// Set the descriptor's mount shared,
     /// and nothing beneath it.
-    fn make_private(
+    fn make_shared(
         &self,
         descriptor: &std::fs::File,
     ) -> Result<(), CallFailure>;
@@ -213,14 +218,14 @@ impl PropagationCalls for TheKernelsCalls {
         return read_the_mount(descriptor).map_err(CallFailure::Read);
     }
 
-    fn make_private(
+    fn make_shared(
         &self,
         descriptor: &std::fs::File,
     ) -> Result<(), CallFailure> {
         let attributes: libc::mount_attr = libc::mount_attr {
             attr_set: 0,
             attr_clr: 0,
-            propagation: libc::MS_PRIVATE,
+            propagation: THE_PROPAGATION_FLAG,
             userns_fd: 0,
         };
         // SAFETY: the descriptor is the caller's and open, the path is the empty string `AT_EMPTY_PATH` makes the call
