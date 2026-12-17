@@ -1781,6 +1781,7 @@ const LEGACY_NAME_CARRIERS = new Set([
   'package/cargo-shadow/cli/src/lean_command.rs',
   'package/ide/app/src/language/toolchain.rs',
   '.config/mise/conf.d/20-env.toml',
+  'doc/runbook/chromapm-cache-folder-names-between-the-steps.md',
 ]);
 
 const OLD_NAMES = /toolchain-(?:bin|launchers)|\.cache\/toolchain-daily-update/u;
