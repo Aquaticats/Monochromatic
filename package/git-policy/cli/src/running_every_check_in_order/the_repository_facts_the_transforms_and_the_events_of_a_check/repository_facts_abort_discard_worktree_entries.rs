@@ -72,3 +72,57 @@ pub(super) fn worktree_top(facts: &mut GitFacts) -> Option<PathBuf> {
     let location = facts.location().ok()?;
     return worktree_root(&location.identity).map(Path::to_path_buf);
 }
+
+/// What:
+///  The asked paths that can themselves stand as an entry a write would replace,
+///  leaving out a directory the tree only needs as a directory.
+///  `&[Vec<u8>]` borrows the asked paths and the paths the tree writes.
+/// Why:
+///  A pathspec naming a directory makes `git ls-files --others --ignored` walk every folder below it,
+///  including an ignored build folder no tree names;
+///  such a directory cannot itself be a file standing in the way,
+///  because every tree path inside it is asked in its own right and its own file is what loses.
+///  A path that is absent holds nothing, a symlink or file is kept, and a directory the tree writes as a file is
+///  kept so its existing answer still names what it replaces.
+///  A worktree Git did not name keeps every asked path, so a reading that cannot tell refuses nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pathsAWriteCouldReplace(facts, asked, treePaths); // ['a.txt', 'one/two'] without 'one' or 'one/two/three'
+/// ```
+pub(super) fn paths_a_write_could_replace(
+    facts: &mut GitFacts,
+    asked: &[Vec<u8>],
+    tree_paths: &[Vec<u8>],
+) -> Vec<Vec<u8>> {
+    let Some(root) = worktree_top(facts) else {
+        return asked.to_vec();
+    };
+    let mut kept: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    for path in asked {
+        let Some(native) = path_from_git_bytes(path.as_slice()) else {
+            kept.push(path.clone());
+            continue;
+        };
+        if native.is_absolute() {
+            kept.push(path.clone());
+            continue;
+        }
+        match std::fs::symlink_metadata(root.join(native)) {
+            // Nothing stands at the path, so no ignored or untracked file can be written over or deleted there.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            // A path this account cannot judge is kept, so Git answers for it instead of the guard skipping it.
+            Err(_) => kept.push(path.clone()),
+            // A directory the tree needs as a directory cannot itself be a file in the way; its own tree paths ask for
+            //  the files below it, and its own path is not one the tree writes as a file.
+            Ok(metadata) if metadata.file_type().is_dir() => {
+                if tree_paths.iter().any(|known| return known == path) {
+                    kept.push(path.clone());
+                }
+            }
+            // A file, link or other entry is exactly what an ignored or untracked answer can name.
+            Ok(_) => kept.push(path.clone()),
+        }
+    }
+    return kept;
+}

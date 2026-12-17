@@ -171,15 +171,17 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         &mut self,
         revision: Option<&OsStr>,
         form: TreeWordForm,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
-        return self.inner.ignored_files_the_tree_tracks(revision, form);
+        return self.inner.ignored_files_the_tree_tracks(revision, form, written_paths);
     }
 
     fn untracked_files_the_tree_tracks(
         &mut self,
         revision: &OsStr,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
-        return self.inner.untracked_files_the_tree_tracks(revision);
+        return self.inner.untracked_files_the_tree_tracks(revision, written_paths);
     }
 
     fn untracked_files_the_tree_writes(

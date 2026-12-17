@@ -542,7 +542,7 @@ fn merge_abort_opens_no_folder_below_an_ignored_tree_no_tree_names() {
         std::fs::write(folder.join("built.txt"), b"built\n").expect("an ignored file");
     }
     let trace: PathBuf = fixture.root.join("abort-trace.txt");
-    let mut inner: Command = wrapped_commit(&fixture, work.as_path(), &["merge", "--abort"]);
+    let inner: Command = wrapped_commit(&fixture, work.as_path(), &["merge", "--abort"]);
     let mut outer: Command = Command::new(strace_program().expect("strace is installed"));
     outer
         .arg("--follow-forks")

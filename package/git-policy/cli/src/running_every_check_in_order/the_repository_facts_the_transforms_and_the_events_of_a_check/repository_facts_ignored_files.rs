@@ -51,18 +51,31 @@ pub(crate) fn ignored_files_the_tree_tracks(
     facts: &mut GitFacts,
     revision: Option<&OsStr>,
     form: TreeWordForm,
+    written_paths: Option<&[Vec<u8>]>,
 ) -> Result<Vec<String>, String> {
     // The revision the command names, or `HEAD` when it names none; a word Git writes no path for reads no tree.
     let named: &OsStr = revision.unwrap_or(OsStr::new("HEAD"));
-    let Some(tracked): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, form)? else {
+    let Some(mut tracked): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, form)? else {
         return Ok(Vec::<String>::new());
     };
+    if let Some(only) = written_paths {
+        // A set lets each tree path be compared with the paths the write can touch in one lookup.
+        let wanted: std::collections::BTreeSet<&[u8]> = only.iter().map(Vec::as_slice).collect();
+        tracked.retain(|path| return wanted.contains(path.as_slice()));
+    }
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
     }
     // A tree creates the directories its paths need, so a file the worktree holds where one of them must go
     //  is lost too: every directory on the way to a tracked path is asked about as well.
     let asked: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    // A directory no tree names is left out, so a pathspec never makes Git walk an ignored build folder.
+    let asked: Vec<Vec<u8>> =
+        super::repository_facts_abort_discard_worktree_entries::paths_a_write_could_replace(
+            facts,
+            asked.as_slice(),
+            tracked.as_slice(),
+        );
     // Git answers for these paths alone, so no query walks the worktree's ignored files.
     let mut shared: Vec<String> = Vec::<String>::new();
     for query in ignored_paths_queries(facts.global_prefix.as_slice(), asked.as_slice()) {

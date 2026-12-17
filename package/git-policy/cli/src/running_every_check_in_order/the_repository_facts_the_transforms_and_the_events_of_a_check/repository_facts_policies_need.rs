@@ -211,19 +211,21 @@ impl RepositoryFacts for GitFacts {
         &mut self,
         revision: Option<&OsStr>,
         form: crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
         // The query and its reading live beside this provider, as the `git add` fact's do.
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_ignored_files::ignored_files_the_tree_tracks(
-            self, revision, form,
+            self, revision, form, written_paths,
         );
     }
 
     fn untracked_files_the_tree_tracks(
         &mut self,
         revision: &OsStr,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_untracked_files::untracked_files_the_tree_tracks(
-            self, revision,
+            self, revision, written_paths,
         );
     }
 

@@ -79,15 +79,17 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         &mut self,
         revision: Option<&OsStr>,
         form: TreeWordForm,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
-        return (**self).ignored_files_the_tree_tracks(revision, form);
+        return (**self).ignored_files_the_tree_tracks(revision, form, written_paths);
     }
 
     fn untracked_files_the_tree_tracks(
         &mut self,
         revision: &OsStr,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String> {
-        return (**self).untracked_files_the_tree_tracks(revision);
+        return (**self).untracked_files_the_tree_tracks(revision, written_paths);
     }
 
     fn untracked_files_the_tree_writes(

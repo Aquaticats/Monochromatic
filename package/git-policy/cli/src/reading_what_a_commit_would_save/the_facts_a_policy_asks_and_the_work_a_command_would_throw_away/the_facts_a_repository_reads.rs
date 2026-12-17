@@ -112,6 +112,7 @@ pub trait RepositoryFacts {
         &mut self,
         revision: Option<&OsStr>,
         form: TreeWordForm,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String>;
     /// The worktree's untracked files whose paths the given revision's tree also tracks,
     /// asked before an abort restores that tree.
@@ -120,6 +121,7 @@ pub trait RepositoryFacts {
     fn untracked_files_the_tree_tracks(
         &mut self,
         revision: &OsStr,
+        written_paths: Option<&[Vec<u8>]>,
     ) -> Result<Vec<String>, String>;
     /// The worktree's untracked files at the paths a revision's tree writes,
     ///  asked before a forced form replaces them.
@@ -379,6 +381,12 @@ pub enum AbortDiscard {
         ///  Nothing tells the conflict text Git wrote there from a resolution the person wrote over it,
         ///  so each of them is kept as the person's and named as one the wrapper cannot judge.
         conflicted: Vec<Vec<u8>>,
+        /// The paths a merge abort can write back from its restored tree,
+        ///  or nothing for an operation whose whole restored tree is asked about:
+        ///  the paths the worktree and index differ in and the paths the merge changed.
+        ///  The ignored- and untracked-file questions ask only these,
+        ///  so an ignored folder no tree names is never opened.
+        written_paths: Option<Vec<Vec<u8>>>,
     },
 }
 
