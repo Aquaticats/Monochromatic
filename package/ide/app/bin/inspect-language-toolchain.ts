@@ -300,7 +300,7 @@ write({
   text: 'local value = 1\nprint(value)\n'
 });
 
-interface PlanStep {
+type PlanStep = {
   label: string;
   do: string;
   [field: string]: unknown;
@@ -326,7 +326,7 @@ function bashHover(at: number): PlanStep { return {
   until: 'hover',
   seconds: 60
 } }
-interface LookupCase {
+type LookupCase = {
   name: string;
   root: string;
   path: string;
@@ -438,7 +438,7 @@ const cases: LookupCase[] = [
 ];
 
 // Every path with type, size, mode, times, link count, inode, content hash, and link target.
-interface SnapshotEntry {
+type SnapshotEntry = {
   mode: number;
   size: number;
   mtime: string;
@@ -480,7 +480,7 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   walk(root);
   return entries;
 }
-interface TreeDifference {
+type TreeDifference = {
   added: string[];
   removed: string[];
   changed: string[]
@@ -553,7 +553,7 @@ function environment(path: string): NodeJS.ProcessEnv { return {
 )
 } }
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface LookupEvent {
+type LookupEvent = {
   step?: unknown;
   result?: {
     ready?: boolean;

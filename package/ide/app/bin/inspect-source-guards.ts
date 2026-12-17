@@ -84,7 +84,7 @@ console.log(`SOURCE_GUARD_ARTIFACT=${  artifact}`);
 /**
  One text replacement that a guard makes in a file of the disposable copy.
  */
-interface Edit {
+type Edit = {
   file: string;
   before: string;
   after: string;
@@ -94,7 +94,7 @@ interface Edit {
 /**
  A guard: the edits that remove it and the native, library, or integration test that must then fail.
  */
-interface Guard extends Edit {
+type Guard = {
   name: string;
   also?: Edit[];
   native?: boolean;
@@ -103,12 +103,12 @@ interface Guard extends Edit {
   test: string;
   // Every message the test may fail with once the guard is removed; one list entry per assertion that can fire first.
   failure: string | readonly string[];
-}
+} & Edit
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
-interface RunResult {
+type RunResult = {
   name: string;
   phase: string;
   test: string;

@@ -566,7 +566,7 @@ function sweep({
 const unavailable = 'highlighting unavailable; retaining readable source';
 function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable) }
 // `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
-interface SessionResult {
+type SessionResult = {
   output: string;
   frame: string;
   settledAfter: number;

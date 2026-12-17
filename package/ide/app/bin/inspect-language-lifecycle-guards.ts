@@ -158,7 +158,7 @@ const settled = 'language::attach::report::tests::an_end_waits_for_lines_that_ar
 /**
  One test run recorded in `results.json` and echoed as one JSON line.
  */
-interface RunResult {
+type RunResult = {
   name: string;
   test: string;
   expect: 'pass' | string[];
@@ -169,7 +169,7 @@ interface RunResult {
 /**
  A guard: the edit that removes it and the test that must then fail with every one of the listed texts.
  */
-interface Guard {
+type Guard = {
   name: string;
   test: string;
   file: string;

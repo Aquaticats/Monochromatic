@@ -31,7 +31,7 @@ const SECTION_RULE = '='.repeat(SECTION_RULE_LENGTH);
 /**
  One printed crate license section as the check reads its fields.
  */
-export interface CrateLicenseSection {
+export type CrateLicenseSection = {
   /** The whole matched text, from the header line through the rule line and the blank line after it. */
   readonly whole: string;
   /** The license name between `Rust crates under ` and the last ` (` that starts a valid id. */
@@ -47,7 +47,7 @@ export interface CrateLicenseSection {
 /**
  One parsed section's header and the cursor after its header line.
  */
-interface HeaderRead {
+type HeaderRead = {
   readonly name: string;
   readonly id: string;
   readonly count: string;

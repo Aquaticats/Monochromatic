@@ -213,7 +213,7 @@ export async function quietReply(ask: () => Promise<string>): Promise<string | u
  *
  @property runtimeDirectory - where the compositor keeps its private bus directory; defaults to XDG_RUNTIME_DIR
  */
-export interface SessionLeftovers {
+export type SessionLeftovers = {
   readonly compositorProcess: number | undefined;
   readonly application: string;
   readonly project?: string;

@@ -205,7 +205,7 @@ write({
 
 // region observation helpers
 // Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
-interface ProcessInfo {
+type ProcessInfo = {
   pid: number;
   parent: number;
   start: string | undefined;
@@ -313,7 +313,7 @@ const environment: NodeJS.ProcessEnv = {
 };
 delete environment.CARGO_TARGET_DIR;
 delete environment.CARGO_BUILD_BUILD_DIR;
-interface LifecycleCase {
+type LifecycleCase = {
   name: string;
   server: string;
   project: string;
@@ -384,7 +384,7 @@ function record({
 
 // region part 1: open, one request, close, and the worker's own shutdown.
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface LifecycleEvent {
+type LifecycleEvent = {
   step?: unknown;
   result?: { matched?: boolean };
   reply?: { outcome: { text?: string } };

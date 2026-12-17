@@ -62,7 +62,7 @@ const options = [
   '--json'
 ];
 // What the browser reports for one case: whether Window.find found the query, and what it selected.
-interface FindRow {
+type FindRow = {
   name: string;
   text: string;
   query: string;
@@ -71,7 +71,7 @@ interface FindRow {
   startUtf16: number;
   endUtf16: number
 }
-interface FindOutput {
+type FindOutput = {
   userAgent: string;
   results: FindRow[]
 }

@@ -225,7 +225,7 @@ export function formatCadence(cadence: Cadence): readonly string[] {
 /**
  The facts of one cadence run that the report lines carry beside the frame counts.
  */
-export interface CadenceReportRun {
+export type CadenceReportRun = {
   readonly scenario: string;
   readonly profile: string;
   readonly size: string;

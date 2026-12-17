@@ -211,13 +211,13 @@ write({
 });
 
 // One plan per language. `fixed` removes the type error and shifts every later position by one line.
-interface PlanStep {
+type PlanStep = {
   label: string;
   do: string;
   file?: string;
   [field: string]: unknown;
 }
-interface LanguagePlan {
+type LanguagePlan = {
   project: string;
   steps: PlanStep[];
 }
@@ -386,7 +386,7 @@ function plan({
     ],
   };
 }
-interface LanguageCase {
+type LanguageCase = {
   name: string;
   plan: LanguagePlan;
   definition: string;
@@ -483,7 +483,7 @@ const env: NodeJS.ProcessEnv = {
 delete env.CARGO_TARGET_DIR;
 delete env.CARGO_BUILD_BUILD_DIR;
 // Every path with type, size, mode, times, link count, inode, content hash, and link target.
-interface SnapshotEntry {
+type SnapshotEntry = {
   mode: number;
   size: number;
   mtime: string;
@@ -526,28 +526,28 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   return entries;
 }
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface LanguageTarget {
+type LanguageTarget = {
   path?: string;
   outsideProject?: boolean;
   range?: unknown;
   sameDocument?: boolean
 }
-interface LanguageReply { outcome: {
+type LanguageReply = { outcome: {
   targets?: LanguageTarget[];
   text?: string
 } }
-interface DiagnosticItem {
+type DiagnosticItem = {
   source?: string;
   code?: unknown
 }
-interface StepResult {
+type StepResult = {
   ready?: boolean;
   matched?: boolean;
   enough?: boolean;
   within?: boolean;
   delivered?: boolean
 }
-interface LanguageEvent {
+type LanguageEvent = {
   step?: unknown;
   result?: StepResult;
   reply?: LanguageReply;

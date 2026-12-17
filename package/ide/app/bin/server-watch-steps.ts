@@ -8,14 +8,14 @@
 /**
  One plan step, identified by its label.
  */
-export interface PlanStep {
+export type PlanStep = {
   readonly label: string;
 }
 
 /**
  One record of the inspection binary's event stream, with the fields read here.
  */
-export interface ServerEvent {
+export type ServerEvent = {
   readonly step?: number;
   readonly ms: number;
   readonly result?: {

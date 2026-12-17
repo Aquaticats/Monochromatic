@@ -344,7 +344,7 @@ function countDirectories(root: string): number {
 }
 
 // Every process below `root` (by parent links in /proc/<pid>/stat), with its inotify watch count.
-interface WatchRow {
+type WatchRow = {
   pid: number;
   comm: string;
   instances: number;
@@ -446,7 +446,7 @@ const tsChange = {
   original: 'export const local: number = 1;\n',
   changed: 'export const other: number = 1;\n'
 };
-interface WatchCase {
+type WatchCase = {
   name: string;
   project: string;
   file: string;
@@ -605,10 +605,10 @@ const summary: {
   cases: [],
 };
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface PlanStepWithAction extends PlanStep {
+type PlanStepWithAction = {
   do: string;
   [field: string]: unknown
-}
+} & PlanStep
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) writeFileSync(

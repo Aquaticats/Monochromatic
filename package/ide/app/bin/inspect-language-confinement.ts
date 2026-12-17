@@ -296,7 +296,7 @@ function makeTypeScript(root: string): void {
 
 // region observation helpers
 // Every path with type, size, mode, times, link count, inode, content hash, and link target.
-interface SnapshotEntry {
+type SnapshotEntry = {
   mode: number;
   size: number;
   mtime: string;
@@ -338,7 +338,7 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   walk(root);
   return entries;
 }
-interface TreeDiff {
+type TreeDiff = {
   added: string[];
   removed: string[];
   changed: string[]
@@ -420,13 +420,13 @@ function scratchOf(state: string): string {
   );
 }
 // One probe report written by the escape probe script, and the attempts it records.
-interface ProbeResult {
+type ProbeResult = {
   label: string;
   ok?: boolean;
   code?: string;
   stderr?: unknown
 }
-interface ProbeDocument {
+type ProbeDocument = {
   who: string;
   results: ProbeResult[];
   writableMounts?: string[];
@@ -518,19 +518,19 @@ const port = address.port;
 // endregion
 
 // One step of a plan for ide-language-inspect, and the plan itself.
-interface PlanStep {
+type PlanStep = {
   label: string;
   do: string;
   [field: string]: unknown
 }
-interface Plan {
+type Plan = {
   project: string;
   unconfined?: boolean;
   extra_languages: string;
   steps: PlanStep[]
 }
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface ConfinementEvent {
+type ConfinementEvent = {
   step?: unknown;
   result?: {
     matched?: boolean;
@@ -539,7 +539,7 @@ interface ConfinementEvent {
   reply?: { outcome: { text?: string } };
   status?: unknown;
 }
-interface Outcome {
+type Outcome = {
   status: number | null;
   events: ConfinementEvent[];
   result: (label: string) => {
@@ -729,7 +729,7 @@ function probeVariables({
 // `where.parent` places the project (default: the scratch base); `where.cache` is the application's
 // XDG_CACHE_HOME for the run, which decides where private state lives.
 // The finished run of one case: the project, its tree before and after, what the inspection printed, and the marker.
-interface CaseRun {
+type CaseRun = {
   project: string;
   before: Record<string, SnapshotEntry>;
   after: Record<string, SnapshotEntry>;
@@ -1237,7 +1237,7 @@ function scriptedLanguagesWith(targets: string[]): string { return [
   '',
 ].join('\n') }
 // What the scripted server reports about itself, one JSON object per line of its report file.
-interface ScriptedAudit {
+type ScriptedAudit = {
   namespaces: Record<string, string>;
   writes?: {
     path: string;
@@ -1248,7 +1248,7 @@ interface ScriptedAudit {
   environment: string[];
   cwd?: string;
 }
-interface ScriptedLine {
+type ScriptedLine = {
   audit?: ScriptedAudit;
   received?: string;
   params?: { rootPath?: string; rootUri?: string }

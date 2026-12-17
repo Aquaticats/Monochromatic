@@ -171,7 +171,7 @@ replaceOne({
 });
 
 // What the ignored native measurement prints on one line.
-interface WatchScopeMeasurement {
+type WatchScopeMeasurement = {
   stale_ms: number[];
   kernel_watches: number;
   fresh_at_reveal: number;

@@ -208,7 +208,7 @@ const native = readFileSync(
   'utf8'
 );
 // One build of the IDE and what the session measured about it; the session fills the measured fields in.
-interface Variant {
+type Variant = {
   name: string;
   binary: string;
   windowShown?: boolean;

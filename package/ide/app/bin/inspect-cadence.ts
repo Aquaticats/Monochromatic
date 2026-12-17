@@ -256,7 +256,7 @@ const exited = new Promise(done => host.on(
   done
 ));
 // What the compositor reported and when, collected while the input runs and read by the report.
-interface CadenceRun {
+type CadenceRun = {
   record: string;
   command: string;
   commandReply: string;

@@ -347,7 +347,7 @@ const exited = once(
   'exit'
 );
 // The numbers the control collects; each is set once its measurement has run, and the verdict reads them at the end.
-interface WatchLimitResults {
+type WatchLimitResults = {
   folders: number;
   limit: number;
   seconds: number;

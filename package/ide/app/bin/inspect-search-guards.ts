@@ -84,7 +84,7 @@ console.log(`SEARCH_GUARD_ARTIFACT=${  artifact}`);
 /**
  The fields every search guard has.
  */
-interface GuardBase {
+type GuardBase = {
   name: string;
   native?: boolean;
   integration?: string;
@@ -94,7 +94,7 @@ interface GuardBase {
 /**
  A guard that removes one anchored piece of source.
  */
-interface ReplaceGuard extends GuardBase {
+type ReplaceGuard = {
   file: string;
   before: string;
   after: string;
@@ -102,25 +102,25 @@ interface ReplaceGuard extends GuardBase {
   alter?: undefined;
   control?: undefined;
   failure: string;
-}
+} & GuardBase
 
 /**
  A guard whose removal is a function of the file text, for source that no single anchor describes.
  */
-interface AlterGuard extends GuardBase {
+type AlterGuard = {
   file: string;
   alter: (text: string) => string;
   control?: undefined;
   failure: string;
-}
+} & GuardBase
 
 /**
  A lifecycle control: the unmodified test runs and nothing is removed.
  */
-interface ControlGuard extends GuardBase {
+type ControlGuard = {
   control: true;
   failure?: undefined;
-}
+} & GuardBase
 
 /**
  A search guard: a replacement, a computed alteration, or a control.
@@ -130,7 +130,7 @@ type Guard = ReplaceGuard | AlterGuard | ControlGuard;
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
-interface RunResult {
+type RunResult = {
   name: string;
   phase: string;
   status: number | null;

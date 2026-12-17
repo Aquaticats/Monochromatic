@@ -6,7 +6,7 @@
 // Tested in home-write-control.test.ts.
 
 /** The paths a directory snapshot found added, removed, and changed between two readings. */
-export interface DirectoryDifference {
+export type DirectoryDifference = {
   readonly added: readonly string[];
   readonly removed: readonly string[];
   readonly changed: readonly string[];

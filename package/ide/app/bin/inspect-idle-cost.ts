@@ -200,7 +200,7 @@ function build(label: string): string {
   return binary;
 }
 // One build of the IDE with the sweep interval it was compiled with.
-interface Variant {
+type Variant = {
   sweep: number;
   binary: string
 }
@@ -334,7 +334,7 @@ function inotifyWatches(pid: string): number { return readdirSync('/proc/' + pid
   0
 ) }
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
-interface ProcessIo {
+type ProcessIo = {
   syscr: number;
   rchar: number
 }
@@ -619,7 +619,7 @@ async function session<Value>({
 // One sample of the idle IDE over the interval. `rejected` names why the interval cannot be used:
 // the IDE logs every safety reread, so a silence longer than one sweep plus a second means the IDE or
 // the whole host stood still for part of the interval, and its counts would understate the cost.
-interface IdleSample {
+type IdleSample = {
   inotify_watches: number;
   cpu_ms_per_s: number;
   read_calls_per_s: number;
@@ -732,14 +732,14 @@ function sample(sweep: number) { return async (pid: string, logPath: string): Pr
 
 const ATTEMPTS = 4;
 // One measured row of the results file: a sample, or the system call counts of the strace run.
-interface IdleRow extends Partial<IdleSample> {
+type IdleRow = {
   sweep_s: number;
   folders: number;
   run: number | string;
   attempt?: number;
   forced_close?: boolean;
   calls_per_s?: Record<string, number>;
-}
+} & Partial<IdleSample>
 const results: IdleRow[] = [];
 function save() { return writeFileSync(
   join(artifact, 'results.json'),

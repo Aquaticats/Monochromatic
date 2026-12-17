@@ -134,7 +134,7 @@ const tests = [
   'lifecycle::shutdown::dropping_the_worker_leaves_no_child_process',
   'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'
 ];
-interface ReapResult {
+type ReapResult = {
   label: string;
   test: string;
   runs: number;

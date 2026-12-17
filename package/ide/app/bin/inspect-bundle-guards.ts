@@ -51,7 +51,7 @@ function flipInside(sourceFile: string) { return (copy: string): void => {
 } }
 // `checks` are the checks run on the damaged copy; `fails` maps each check expected to fail to a phrase of its message.
 // Checks named in `checks` but not in `fails` must still pass, which shows a failure is specific to its damage.
-interface GuardCase {
+type GuardCase = {
   name: string;
   damage: (copy: string) => void;
   checks: string[];
@@ -163,7 +163,7 @@ if (only && (selected.length !== only.size)) throw new Error('Unknown guard name
   + process.env
     .usage_only);
 
-interface CheckRecord {
+type CheckRecord = {
   name: string;
   passed: boolean;
   detail?: unknown

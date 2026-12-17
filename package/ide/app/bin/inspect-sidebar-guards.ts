@@ -90,7 +90,7 @@ const stored = 'root.sidebar-requested-width = clamp(width, root.sidebar-minimum
 /**
  A guard: the edit that removes it and the test that must then fail.
  */
-interface Guard {
+type Guard = {
   name: string;
   file: string;
   before: string;
@@ -102,7 +102,7 @@ interface Guard {
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
-interface RunResult {
+type RunResult = {
   name: string;
   phase: string;
   test: string;
