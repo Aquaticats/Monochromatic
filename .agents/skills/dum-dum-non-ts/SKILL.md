@@ -225,20 +225,9 @@ Do not restate the concept itself:
 the reader met it above,
 in this same file.
 
-**An import is never a later occurrence.
-** Every import,
-in every file that has it,
-gets a What and a Why of its own:
-what the imported thing is,
-and what this file needs it for.
-Import one name per line,
-so each name has its own reason,
-and that reason passes the swap test
-("A sentence that fits any line").
-The owner,
-2026-12-16:
-"no,
-you're supposed to justify each import on each use."
+**An import has no later occurrence**:
+every one gets the whole block,
+in the form of the section "Imports".
 
 The scope is **per file**,
 not per package,
@@ -345,6 +334,69 @@ Comments **never** describe the next line in the target language's own jargon ("
 Translate to TS-thinking:
 "an owning reference to a heap-allocated `T` — when this variable goes out of scope,
 the `T` is freed automatically".
+
+### Imports
+
+Every import,
+in every file that has it,
+gets the whole block,
+with one name per line.
+The owner,
+2026-12-16:
+"you're supposed to justify each import on each use."
+This is the form,
+after the owner's own example:
+
+```rust
+//! A program that takes options and the library that reads them
+/// Import the command line parser.
+/// What:
+///     `clap` is by far the most used command line library for Rust.
+///     Its aim is that a program gets polished behavior without writing it:
+///     help,
+///     errors and suggestions for a mistyped word all come from one description of the options.
+///     `Command` is that description for a program or for one of its subcommands.
+/// Why:
+///     Three shell hooks and a person call this program,
+///     and a mistyped option needs an answer that says what to type.
+///     The description is built with plain function calls;
+///     the other way `clap` offers,
+///     `#[derive(Parser)]`,
+///     writes code from a type,
+///     which is hard to follow without knowing Rust.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { object, or } from '@optique/core/constructs';
+/// import { command } from '@optique/core/primitives';
+/// import { run } from '@optique/run';
+/// ```
+use clap::Command;
+```
+
+- **Title**:
+  what comes in,
+  in plain words.
+  An import from the same project starts at What,
+  where one sentence already says it.
+- **What**:
+  what the library is,
+  where it stands among others of its kind and what it aims at,
+  then what the imported name is in it.
+  Look a claim up before you write it:
+  "most used" came from the download counts,
+  the aim from the library's own documentation.
+- **Why**:
+  what this file needs it for,
+  and why in this form when the library offers another.
+- **TypeScript**:
+  what a TypeScript program would reach for to do the same job:
+  a library that exists,
+  a Node module,
+  or "Built in,
+  so there is nothing to import" with the line that uses it.
+  `import { HashMap } from 'std/collections'` is a Rust path with slashes and exists nowhere.
+  For an import from the same project it is the path of the file.
 
 ## Worked example — C++ "hello world"
 
@@ -492,18 +544,11 @@ pub struct Unit {
 }
 ```
 
-Good — true of this line only:
+Good — true of this line only
+(for the import see "Imports"):
 
 ```rust
-//! Comments that would be wrong above any other line
-/// What:
-///     A set in which each value is there once,
-///     like a TS `Set`.
-/// Why:
-///     Remembers which circles were found,
-///     so the same one is not reported again from another of its names.
-use std::collections::HashSet;
-
+//! A field whose comment would be wrong above any other
 /// One text that a rule looks at.
 pub struct Unit {
     /// Where this text starts in the whole line,
