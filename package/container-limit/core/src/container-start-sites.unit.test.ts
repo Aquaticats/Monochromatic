@@ -381,6 +381,33 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/vm-builder/cli/src/image-signing.ts',
     'package/vm-builder/cli/src/output-ownership.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
+  // Files that name the tool without starting a container: the container-limit chained-call reader names `podman` only in
+  // its doc examples, the subagent driver's build config names its handler entry, its name and summary modules name or
+  // describe the run's `podman` link, its cleanup runs only `podman ps` and `podman rm`, and its handler passes a run's
+  // `podman` command to the account's manager without adding or removing limits; the matrix cell command runner takes the
+  // program and arguments from its caller, which builds them from `containerLimitArguments` in `container.ts`.
+  ...[
+    // The chained-call reader names the program only in its doc examples.
+    'package/container-limit/core/src/argument-text-of-chained-calls.ts',
+    // The build config names the entry the run's `podman` link points at, in a comment and an input path.
+    'package/pi-shared/subagent-driver/rolldown.node.config.ts',
+    // This module names the program in prose while naming a run's container.
+    'package/pi-shared/subagent-driver/src/a-container-name-of-a-run.ts',
+    // This module removes a run's containers with `podman ps` and `podman rm`; it starts none.
+    'package/pi-shared/subagent-driver/src/containers-of-a-run-that-ended.ts',
+    // This is the wrapper that hands a run's `podman` command to the account's manager; it passes the run's own words on.
+    'package/pi-shared/subagent-driver/src/hand-a-podman-command-to-the-manager.ts',
+    // This module links the run's `podman` name and names the handler entry; it runs no command.
+    'package/pi-shared/subagent-driver/src/podman-for-a-run.ts',
+    // This launcher names the run's `podman` in a comment while putting it on the run's `PATH`.
+    'package/pi-shared/subagent-driver/src/start-pi-run-in-a-worktree.ts',
+    // This module's request type names the `podman` its `PATH` hold, in a comment only.
+    'package/pi-shared/subagent-driver/src/unit-request-of-a-start.ts',
+    // This module imports the `podman` folder name and names the run's `podman` in a comment only.
+    'package/pi-shared/subagent-driver/src/write-summary.ts',
+    // The generic cell command runner takes the program and arguments from its caller, which bounds them.
+    'package/test-harness/core-matrix/src/running-one-cell-command.ts',
+  ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The Rust sources that name the tool. `cargo-shadow`'s real Podman is the one place a Rust program runs it: it runs
   // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its
   // callers build, and starts nothing. The reader's own tests write a stand-in program named `podman` in a scratch folder
