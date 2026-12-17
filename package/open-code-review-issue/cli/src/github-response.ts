@@ -4,6 +4,8 @@
  @module
  */
 
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
+
 /**
  Lowest valid HTTP status code.
  */
@@ -164,7 +166,7 @@ function parseHeaders(lines: readonly string[],): Readonly<Record<string, string
   /**
    Mutable header record scoped to this parse boundary.
    */
-  const headers: Record<string, string> = {};
+  const headers = nullRecord<string, string>();
   lines.forEach(function parseHeader(line,): void {
     /**
      First separator between field name and value.

@@ -22,6 +22,7 @@
   "dependencies": {
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
+    "@monochromatic-dev/null-record-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "yaml": "catalog:"

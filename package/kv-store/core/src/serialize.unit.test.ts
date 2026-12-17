@@ -168,6 +168,43 @@ await describe({
     },),
 
     it({
+      name: 'keeps an own __proto__ property when decycling a cyclic value',
+      fn: async () => {
+        /**
+         Cyclic value parsed from JSON so `__proto__` is an own property.
+         */
+        const cyclic = JSON.parse(
+          '{"__proto__":"stored","data":"test"}',
+        ) as Record<string, unknown>;
+        cyclic.self = cyclic;
+        /**
+         Lossy serialization of the cyclic value.
+         */
+        const serialized = serializeValue({
+          value: cyclic,
+          serializer: JSON.stringify,
+          lossyForCircular: true,
+        },);
+        /**
+         Revived lossy value carrying the own `__proto__` property.
+         */
+        const revived = JSON.parse(serialized,) as Record<string, unknown>;
+
+        expect(Object.hasOwn(revived, '__proto__',),).toBe(true,);
+        expect(Reflect.get(
+          revived,
+          '__proto__',
+        ),).toBe('stored',);
+        expect(revived.data,).toBe('test',);
+        expect(revived.self,).toBe(DISCARDED_CYCLE_MARKER,);
+        expect(Reflect.get(
+          {},
+          'stored',
+        ),).toBeUndefined();
+      },
+    },),
+
+    it({
       name: 'detects a Map that contains itself as a value',
       fn: async () => {
         /** Map whose entry points back at the map. */
