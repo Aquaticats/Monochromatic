@@ -40,8 +40,8 @@ use super::{
 };
 use crate::arguments::arguments_from_bytes;
 use crate::control_tables::{
-    CONTROL_TOKENS,
-    WRAPPER_SPELLINGS,
+    control_tokens,
+    wrapper_spellings,
 };
 use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::POLICY_REGISTRY;
 use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
@@ -73,36 +73,48 @@ fn text(values: &[&str]) -> Vec<OsString> {
 /// The index of a token in the generator table,
 ///  as the byte that selects it.
 fn byte_of(token: &[u8]) -> u8 {
-    for (index, candidate) in CONTROL_TOKENS.iter().enumerate() {
-        if *candidate == token {
+    for (index, candidate) in control_tokens().iter().enumerate() {
+        if candidate.as_slice() == token {
             return u8::try_from(index).expect("the table fits in a byte");
         }
     }
     panic!("{token:?} is not in the generator table");
 }
 
+/// Whether a token is one of the wrapper spellings the generator draws from.
+fn is_wrapper_spelling(token: &[u8]) -> bool {
+    return wrapper_spellings()
+        .iter()
+        .any(|spelling| return spelling.as_slice() == token);
+}
+
 /// The restated spellings are exactly what the subject recognizes,
 ///  and the generator can produce each.
 #[test]
 fn restated_spellings_match_the_subject() {
-    assert_eq!(WRAPPER_SPELLINGS.len(), CONTROL_SPELLINGS.len() + 1);
+    assert_eq!(wrapper_spellings().len(), CONTROL_SPELLINGS.len() + 1);
     for spelling in CONTROL_SPELLINGS {
         assert!(
-            WRAPPER_SPELLINGS.contains(&spelling.flag.as_bytes()),
+            is_wrapper_spelling(spelling.flag.as_bytes()),
             "{}",
             spelling.flag
         );
     }
-    for spelling in WRAPPER_SPELLINGS {
-        assert!(CONTROL_TOKENS.contains(spelling), "{spelling:?}");
+    for spelling in wrapper_spellings() {
+        assert!(
+            control_tokens()
+                .iter()
+                .any(|token| return token.as_slice() == spelling.as_slice()),
+            "{spelling:?}"
+        );
         assert_eq!(
             control_meaning(spelling).is_some(),
-            *spelling != b"--no-enforce-only".as_slice(),
+            spelling.as_slice() != b"--no-enforce-only".as_slice(),
             "{spelling:?}"
         );
     }
     assert!(
-        CONTROL_TOKENS.len() <= 256,
+        control_tokens().len() <= 256,
         "one byte must reach every token"
     );
     assert_eq!(control_arguments(&[]), Vec::<OsString>::new());
@@ -149,7 +161,7 @@ fn generated_arguments_reach_every_reading_and_effect() {
     let mut commit_hatch: usize = 0;
     let mut kept_spelling: usize = 0;
     let mut escaped: Vec<usize> = vec![0; POLICY_REGISTRY.len()];
-    let count: u8 = u8::try_from(CONTROL_TOKENS.len()).expect("the table fits in a byte");
+    let count: u8 = u8::try_from(control_tokens().len()).expect("the table fits in a byte");
     for first in 0..count {
         for second in 0..count {
             for third in 0..count {
@@ -178,7 +190,7 @@ fn generated_arguments_reach_every_reading_and_effect() {
                 }
                 // A spelling that survives removal: a value, a path or a command word's argument.
                 for token in &stripped.arguments {
-                    if WRAPPER_SPELLINGS.contains(&token.as_encoded_bytes()) {
+                    if is_wrapper_spelling(token.as_encoded_bytes()) {
                         kept_spelling += 1;
                         break;
                     }
@@ -294,7 +306,7 @@ fn separated_arguments_keep_everything_after_the_separator() {
     );
     let mut with_spelling_after: usize = 0;
     let mut with_removal_before: usize = 0;
-    let count: u8 = u8::try_from(CONTROL_TOKENS.len()).expect("the table fits in a byte");
+    let count: u8 = u8::try_from(control_tokens().len()).expect("the table fits in a byte");
     for command in 0..10_u8 {
         for before in 0..14_u8 {
             for after in 0..count {
@@ -313,7 +325,7 @@ fn separated_arguments_keep_everything_after_the_separator() {
                         with_removal_before += 1;
                     }
                     for token in &arguments[separator..] {
-                        if WRAPPER_SPELLINGS.contains(&token.as_encoded_bytes()) {
+                        if is_wrapper_spelling(token.as_encoded_bytes()) {
                             with_spelling_after += 1;
                             break;
                         }
@@ -339,7 +351,7 @@ fn generated_arguments_reach_every_frontier_ending() {
     let mut forwarded: usize = 0;
     let mut rejected: usize = 0;
     let mut refused: usize = 0;
-    let count: u8 = u8::try_from(CONTROL_TOKENS.len()).expect("the table fits in a byte");
+    let count: u8 = u8::try_from(control_tokens().len()).expect("the table fits in a byte");
     // The five answers a mode held before the abort forms and the settings every worktree shares arrived.
     let first_answer_bits: u16 =
         LINKED_WORKTREE | INDEX_DIFFERS | SEQUENCER_WAITS | REMOTE_GUESS | WORKTREE_DIRTY;
