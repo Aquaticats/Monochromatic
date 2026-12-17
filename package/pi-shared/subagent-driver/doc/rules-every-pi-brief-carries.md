@@ -113,6 +113,18 @@ Each rule is the project's own requirement.
   a stand-in child that outlived its test,
   and a test that signalled its own test binary
   (`.agents/skills/pi-as-subagent/SKILL.md`).
+- Write no test that only compares the wording of a page,
+  a sample,
+  a manifest or a workflow file.
+  It repeats the text,
+  finds no fault of a program,
+  and fails at the next good edit;
+  such tests are taken out when a branch lands.
+  Show the mend of a page by its lines before and after,
+  and that each path it names exists.
+  A test that runs the program,
+  or lets a linter read a whole folder of samples,
+  is welcome.
 - A probe that mounts anything,
   FUSE above all,
   runs in a private mount namespace (`unshare --user --map-root-user --mount --propagation private`),
