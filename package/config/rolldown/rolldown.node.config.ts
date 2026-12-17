@@ -8,7 +8,7 @@ import {
 
 /**
  Node build for `config-rolldown`.
- 
+
  Builds the three source entry points a consumer imports into the published
  `dist/final/node` bundles with declarations, while the workspace `exports` keep
  resolving those same subpaths to TypeScript source so every package in this
