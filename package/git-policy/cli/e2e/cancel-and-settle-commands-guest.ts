@@ -300,9 +300,9 @@ function armScript({ name, }: { readonly name: string; },): string {
     `: > /root/${ARM_LOG}`,
     'status=0',
     ...runs,
-    'test "$status" = 0',
     `cp /root/${ARM_LOG} /mnt/shared/${ARM_LOG} || true`,
     `tail --lines=120 /root/${ARM_LOG}`,
+    'test "$status" = 0',
     `if grep --quiet '^${SKIP_WORD}' /root/${ARM_LOG}; then echo 'an arm returned without running'; exit 1; fi`,
     ...EXPECTED_MARKERS.map(function markerLine(marker) {
       return `grep --quiet --fixed-strings ${shellQuote(marker,)} /root/${ARM_LOG}`;

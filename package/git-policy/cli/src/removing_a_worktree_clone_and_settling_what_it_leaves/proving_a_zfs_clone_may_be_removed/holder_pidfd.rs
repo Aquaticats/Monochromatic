@@ -27,6 +27,7 @@ use std::path::PathBuf;
 /// ```ts
 /// const ended = aHolderProcessEnded(1234);
 /// ```
+#[cfg(test)]
 pub(crate) fn a_holder_process_ended(pid: u32) -> bool {
     return match open_pidfd(pid) {
         OpenPidfd::Opened(fd) => {
@@ -71,6 +72,7 @@ fn open_pidfd(pid: u32) -> OpenPidfd {
 
 /// Whether one pidfd is readable now, which a pidfd is exactly when its
 /// process has ended.
+#[cfg(test)]
 fn readable_now(fd: RawFd) -> bool {
     let mut poll_fd: libc::pollfd = libc::pollfd {
         fd,
@@ -146,6 +148,7 @@ impl Drop for HolderPidfds {
 
 impl HolderPidfds {
     /// Whether every pinned process has already ended.
+    #[cfg(test)]
     pub fn all_have_ended(&self) -> bool {
         return self.fds.iter().all(|fd| return readable_now(*fd));
     }
