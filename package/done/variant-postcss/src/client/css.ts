@@ -11,7 +11,7 @@
 // Browser bundles import the expand module directly: the package index also
 // re-exports the node-only buildCss pipeline, whose module-fs-path imports
 // would drag node builtins into the client bundle.
-import { expandCssMixins, } from '@monochromatic-dev/css-cli/ts/expand';
+import { expandCssMixins, } from '@monochromatic-dev/css-cli/ts/expand.ts';
 // tsdown inlines the CSS file content as a string at bundle time
 import mixinSource from './mixins.css' with { type: 'text', };
 

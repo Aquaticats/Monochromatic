@@ -55,38 +55,6 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 }
 
 /**
- Reads the `./ts/*` export target of one manifest.
-
- @param manifestText - text of a package.json manifest
-
- @returns the target string, or undefined when the manifest declares no `./ts/*` export
-
- @example
- ```ts
- tsWildcardTarget('{"exports":{"./ts/*":"./src/*"}}'); // './src/*'
- ```
- */
-function tsWildcardTarget(manifestText: string,): string | undefined {
-  /**
-   Decoded JSON of the manifest.
-   */
-  const manifest: unknown = JSON.parse(manifestText,);
-  if (!isRecord(manifest,))
-    return undefined;
-  /**
-   Export map field of the manifest.
-   */
-  const exportField = manifest['exports'];
-  if (!isRecord(exportField,))
-    return undefined;
-  /**
-   Target the wildcard key maps to.
-   */
-  const target = exportField[sourceWildcardKey];
-  return (typeof target) === 'string' ? target : undefined;
-}
-
-/**
  Manifests whose `./ts/*` target differs from the repository standard.
 
  @returns one `path: target` entry per differing manifest
@@ -112,12 +80,26 @@ async function nonstandardWildcardTargets(): Promise<readonly string[]> {
      */
     const manifestText = await readFile(`${repositoryRoot}/${manifestPath}`, 'utf8',);
     /**
+     Decoded JSON of the manifest.
+     */
+    const manifest: unknown = JSON.parse(manifestText,);
+    if (!isRecord(manifest,))
+      continue;
+    /**
+     Export map field of the manifest.
+     */
+    const exportField = manifest.exports;
+    if (!isRecord(exportField,))
+      continue;
+    /**
      Target the manifest names for `./ts/*`.
      */
-    const target = tsWildcardTarget(manifestText,);
-    if ((target !== undefined) && (target !== standardSourceWildcardTarget)) {
-      violations.push(`${relative(repositoryRoot, `${repositoryRoot}/${manifestPath}`,)}: ${target}`,);
-    }
+    const target = exportField[sourceWildcardKey];
+    if ((typeof target) !== 'string')
+      continue;
+    if (target === standardSourceWildcardTarget)
+      continue;
+    violations.push(`${relative(repositoryRoot, `${repositoryRoot}/${manifestPath}`,)}: ${target}`,);
   }
   return violations.toSorted();
 }
@@ -125,11 +107,16 @@ async function nonstandardWildcardTargets(): Promise<readonly string[]> {
 await describe({
   name: '',
   children: [
-    it({
-      name: 'maps every ./ts/* export target to ./src/*',
-      fn: async () => {
-        expect(await nonstandardWildcardTargets(),).toEqual([],);
-      },
+    describe({
+      name: 'ts export map',
+      children: [
+        it({
+          name: 'maps every ./ts/* export target to ./src/*',
+          fn: async () => {
+            expect(await nonstandardWildcardTargets(),).toEqual([],);
+          },
+        },),
+      ],
     },),
   ],
 },);
