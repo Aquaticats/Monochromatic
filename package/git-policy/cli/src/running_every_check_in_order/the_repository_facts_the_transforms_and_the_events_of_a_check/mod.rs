@@ -32,9 +32,13 @@
 //! - `repository_facts_staged_selection.rs`:
 //!   what one `git add` selects,
 //!   counted from real Git's own listings.
+//! - `repository_facts_the_marks_the_index_hides_worktree_file.rs`:
+//!   whether the worktree holds other bytes,
+//!   a different link target or another executable bit than the entry an index mark hides,
+//!   and the path and failure helpers the listing's readers share.
 //! - `repository_facts_the_marks_the_index_hides.rs`:
 //!   the tracked entries an index mark hides a change behind,
-//!   compared by their bytes with the object the index holds.
+//!   compared by their bytes and executable bit with what the index holds.
 //! - `repository_facts_submodules_with_changes.rs`:
 //!   the submodules whose own worktree holds tracked changes,
 //!   asked in each submodule's own repository,
@@ -97,8 +101,12 @@ pub mod repository_facts_untracked_files;
 ///  read beside the provider so its interface file stays within its line bound.
 pub mod repository_facts_entries_in_the_way;
 
+/// Whether the worktree holds other bytes,
+///  a different link target or another executable bit than the entry an index mark hides.
+pub mod repository_facts_the_marks_the_index_hides_worktree_file;
+
 /// The tracked entries an index mark hides a change behind,
-///  compared by their bytes with the object the index holds.
+///  compared by their bytes and executable bit with what the index holds.
 pub mod repository_facts_the_marks_the_index_hides;
 
 /// The submodules whose own worktree holds tracked changes,
