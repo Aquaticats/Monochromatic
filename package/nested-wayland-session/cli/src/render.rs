@@ -241,7 +241,8 @@ pub fn redraw(state: &mut Compositor) -> Result<()> {
 /// What:
 ///      `pub fn pending_frame_callback_count(state: &Compositor) -> usize`.
 ///  `usize` is the unsigned count type (siblings `u32` and `u64`);
-///  it is the type a `Vec` length has, so no cast is needed.
+///  it is the type a `Vec` length has,
+///  so no cast is needed.
 /// Why:
 ///       A pacing tick that finds no pending callback tells the script's caller
 ///       that a client commit arrived after the tick,
