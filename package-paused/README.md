@@ -52,7 +52,8 @@ Verify with a reverse-dependency search before moving one in.
 ## How to verify a change without un-pausing
 
 A paused package is not linked into the workspace,
-and it is not a mise config root,
+and mise's package search leaves it out
+(`task.monorepo_exclude_dirs` names it),
 so `mise run //package-paused/<category>/<name>:test:unit` answers
 `no task found`,
 its test files fall outside the root `test:unit` fan-out,

@@ -1,9 +1,11 @@
 /**
  Holds the repaired Markdown documents to CommonMark fence structure.
 
- A longer opening fence is closed only by a fence delimiter of at least its own length, so a shorter labelled line
- inside it is code content. The sections named here must stay headings outside any code block; the malformed fences
- of `doc/limitation/glm.md` had swallowed two of them.
+ A longer opening fence is closed only by a fence delimiter of at least its own length, so a shorter line inside it
+ is code content. The linter rule `markdown/non-closing-fence-delimiter` reports a labelled delimiter that cannot
+ close an open fence; this control also catches a heading hidden by a shorter unlabelled delimiter or an unclosed
+ fence, which that rule does not report. The sections named here must stay headings outside any code block; the
+ malformed fences of `doc/limitation/glm.md` had swallowed two of them.
 
  @module
  */
@@ -93,6 +95,8 @@ await describe({
           fn: async function check(): Promise<void> {
             const probe = hiddenHeadings('````text\n```text\n## Hidden\n```text\n````\n', ['## Hidden',],);
             expect(probe,).toStrictEqual(['## Hidden',],);
+            const unlabelledProbe = hiddenHeadings('````text\nbody\n```\n## Hidden\n````\n', ['## Hidden',],);
+            expect(unlabelledProbe,).toStrictEqual(['## Hidden',],);
             const failures: string[] = [];
             for (const { document, headings, } of expectedHeadings) {
               const markdown = await readFile(join(repositoryRoot, document,), 'utf8',);

@@ -1,7 +1,8 @@
 /**
  Holds the package lifecycle documents and manifest metadata to the workspace configuration.
 
- The workspace includes only `package` category globs in pnpm and in mise's `config_roots`, so the deprecation and pause guides,
+ pnpm includes only active package category globs, and mise leaves out `package-deprecated` and
+ `package-paused` through `task.monorepo_exclude_dirs`, so the deprecation and pause guides,
  the paused-package inventory, and every paused or deprecated manifest must agree with that exclusion.
 
  @module
@@ -71,10 +72,10 @@ function workspaceGlobs(yaml: string,): readonly string[] {
 }
 
 /**
- Quoted entries of `mise.toml`'s `[monorepo] config_roots` array.
+ Quoted entries of `mise.toml`'s `task.monorepo_exclude_dirs` array.
  */
-function miseConfigRoots(toml: string,): readonly string[] {
-  const array = /\[monorepo\][\s\S]*?\nconfig_roots\s*=\s*\[([\s\S]*?)\]/u.exec(toml,)?.[1] ?? '';
+function miseExcludeDirs(toml: string,): readonly string[] {
+  const array = /\ntask\.monorepo_exclude_dirs\s*=\s*\[([\s\S]*?)\]/u.exec(toml,)?.[1] ?? '';
   return [...array.matchAll(/"([^"]+)"/gu,)].map(function value(match,): string {
     return match[1] as string;
   },);
@@ -137,7 +138,10 @@ await describe({
             expect(globs.filter(function inactive(glob,): boolean {
               return glob.includes('package-deprecated',) || glob.includes('package-paused',);
             },),).toStrictEqual([],);
-            expect(miseConfigRoots(toml,),).toStrictEqual(['package/*/*',],);
+            expect(toml,).not.toMatch(/^\s*config_roots\s*=/mu,);
+            const excluded = miseExcludeDirs(toml,);
+            expect(excluded,).toContain('package-paused',);
+            expect(excluded,).toContain('package-deprecated',);
           },
         },),
         it({
@@ -150,7 +154,8 @@ await describe({
             expect(wiringFences,).toStrictEqual([],);
             expect(guide,).not.toContain('//package-deprecated/',);
             expect(guide,).toMatch(/package-deprecated[\s\S]{0,240}(excluded|not a)/iu,);
-            expect(guide,).toContain('config_roots',);
+            expect(guide,).toContain('task.monorepo_exclude_dirs',);
+            expect(guide,).not.toMatch(/^\s*config_roots = \[/mu,);
           },
         },),
       ],
