@@ -78,7 +78,7 @@ rather than spreading duplicated bookkeeping across the logger and every sink.
 The default `logger` is `createLogger` applied to the default sink set and stays zero-config;
 `createLogger` is exported so callers can build a logger over an explicit sink list.
 
-## Write and flush failures do not disable a sink; only verify failure does (2026-06-14, amended 2026-12-16T23:12:30-05:00)
+## Write and flush failures do not disable a sink; only verify does (2026-06-14, amended 2026-12-16T23:12:30-05:00)
 
 A sink is dropped from the available set only when its `verify` reports the backend
 unavailable (resolves `false` or rejects),

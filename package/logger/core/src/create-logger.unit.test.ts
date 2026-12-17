@@ -767,8 +767,8 @@ await describe({
         await initPromise;
 
         logger.info('before',);
-        await expect(logger.flush(),)
-          .resolves
+        const firstFlush = await logger.flush();
+        expect(firstFlush,)
           .toBeUndefined();
 
         // The rejecting hook did not retire its sink; later records reach it.
