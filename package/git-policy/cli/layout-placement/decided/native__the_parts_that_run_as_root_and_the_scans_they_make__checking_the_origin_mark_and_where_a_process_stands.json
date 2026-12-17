@@ -1,0 +1,8 @@
+{
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/checking_the_origin_mark_and_where_a_process_stands/this_accounts_holder_in_another_mount_namespace.rs": {
+    "crate": "cli",
+    "file": "this_accounts_holder_in_another_mount_namespace",
+    "folder": "checking_the_origin_mark_and_where_a_process_stands",
+    "why": "Whether a process of this account holds a mount of one exact ZFS source in a mount namespace other than this command's, read from each task's own `/proc/<pid>/task/<tid>/mountinfo`."
+  }
+}

@@ -203,7 +203,7 @@ async function startCommand({
 
 /**
  The lines the command itself reported, from one start's standard error: `mise` prints its own lines there too, each of them opening
- with a bracket, and the command's own lines never do.
+ with a bracket or with its own name, as a warning about a setting does, and the command's own lines never do.
 
  @param started - what one start printed
 
@@ -220,7 +220,7 @@ function reportLinesOf(started: Started,): readonly string[] {
       return line.trim();
     },)
     .filter(function isTheCommandsOwn(line,) {
-      return (line.length > 0) && (!line.startsWith('[',));
+      return (line.length > 0) && (!line.startsWith('[',)) && (!line.startsWith('mise ',));
     },);
 }
 

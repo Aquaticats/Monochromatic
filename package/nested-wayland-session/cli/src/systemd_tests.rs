@@ -17,6 +17,80 @@ fn isolation(
     };
 }
 
+
+/// A disposable directory for one test's stand-in programs, removed at the end.
+struct Scratch {
+    /// Directory holding the stand-in `systemd-run` script.
+    directory: std::path::PathBuf,
+}
+
+impl Scratch {
+    /// Creates an empty directory named for the test and the process.
+    fn new(name: &str) -> Scratch {
+        let directory = crate::test_scratch::scratch_root()
+            .join(format!("systemd-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("creating the scratch directory");
+        return Scratch { directory };
+    }
+}
+
+impl Drop for Scratch {
+    /// Removes the directory when the test ends, passed or failed.
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
+}
+
+/// Writes an executable shell script named `systemd-run` and returns its path.
+///
+/// What:
+///      The script stands in for `systemd-run`; its `case` answers by argument.
+/// Why:
+///      A test can show which probe argument decides availability without asking
+///  this machine's user manager anything.
+fn stand_in_systemd_run(
+    directory: &std::path::Path,
+    body: &str,
+) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let path = directory.join("systemd-run");
+    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("writing the stand-in");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
+        .expect("making the stand-in executable");
+    return path;
+}
+
+/// A client whose `--version` succeeds but whose scope call fails is unavailable.
+///
+/// The stand-in is hand-written for this test: `--version` exits 0, every other
+/// call exits 1. The real client on systemd 262 behaved that way on 2026-12-16
+/// with no reachable user manager; no claim about the real client rests on the
+/// stand-in.
+#[test]
+fn an_unreachable_manager_is_unavailable_when_version_succeeds_but_the_scope_fails() {
+    let scratch = Scratch::new("unreachable-manager");
+    let stand_in = stand_in_systemd_run(
+        &scratch.directory,
+        "case \" $* \" in\n  *\" --version \"*) exit 0 ;;\n  *) exit 1 ;;\nesac",
+    );
+    assert!(!probe_systemd_run(stand_in.to_str().expect("the stand-in path is UTF-8")));
+}
+
+/// A client whose scope call succeeds is available.
+///
+/// The stand-in is hand-written for this test: only a call carrying `--scope`
+/// exits 0, so the probe must run a real scope to pass.
+#[test]
+fn a_reachable_manager_is_available_when_the_scope_succeeds() {
+    let scratch = Scratch::new("reachable-manager");
+    let stand_in = stand_in_systemd_run(
+        &scratch.directory,
+        "case \" $* \" in\n  *\" --scope \"*) exit 0 ;;\n  *) exit 1 ;;\nesac",
+    );
+    assert!(probe_systemd_run(stand_in.to_str().expect("the stand-in path is UTF-8")));
+}
+
 /// The CPU cap and share the caller names reach the scope as properties.
 #[test]
 fn given_cpu_cap_and_weight_become_scope_properties() {

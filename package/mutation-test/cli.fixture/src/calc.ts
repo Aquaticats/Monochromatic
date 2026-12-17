@@ -1,7 +1,8 @@
 /**
  Half-tested arithmetic helpers for mutation-test integration runs.
  
- `clampedSum` is fully tested, so its mutants must be killed;
+ `clampedSum` is fully tested, so its active mutants must be killed;
+ its `>` to `>=` swap is equivalent at a tie and is suppressed;
  `describeSign` is tested on negative and positive inputs, which kills its
  `===` to `!==` swap and most conditionals, while its `<` to `<=` swap,
  forced-false zero-branch conditional, and emptied `'zero'` string survive.
@@ -35,6 +36,7 @@ export function clampedSum(options: {
    Unclamped sum of both operands.
    */
   const sum = options.a + options.b;
+  // mutation-test-disable-next-line equality:>= -- at a sum equal to the maximum both branches return that maximum
   return sum > options.max ? options.max : sum;
 }
 

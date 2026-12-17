@@ -90,6 +90,11 @@ fn holes_resolve_against_the_parameter_in_their_own_slot() {
             source: "struct Maker; impl Maker { fn build<T: Copy, const N: usize>(&self, value: T) -> [T; N] { return [value; N]; } } fn main() { let values: [u8; 3] = Maker.build::<u8, _>(1_u8); }",
             messages: &[CONSTANT],
         },
+        Case {
+            name: "enum variant constant hole uses the enum's constant parameter",
+            source: "enum Choice<const N: usize> { Value } fn main() { let value: Choice<3> = Choice::Value::<_>; }",
+            messages: &[CONSTANT],
+        },
     ];
     for case in cases {
         assert_case(&mut fixture, case);
