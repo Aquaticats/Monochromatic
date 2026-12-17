@@ -14,8 +14,6 @@
 use crate::view::View;
 /// Imports `Planned` from `crate::view_types`.
 use crate::view_types::Planned;
-/// Imports `overlay_list_digest` from `crate::view_cache`.
-use crate::view_cache::overlay_list_digest;
 /// Imports cache records and helpers.
 use crate::watch_cache::{
     CachedEffect,
@@ -93,7 +91,7 @@ impl View {
             }
         }
         for (rel, expected) in overlay_lists {
-            if &overlay_list_digest(&self.overlay, rel) != expected {
+            if &self.overlay_list_digest(rel) != expected {
                 return false;
             }
         }
@@ -221,11 +219,13 @@ impl View {
                 planned,
             } => {
                 self.overlay.insert(path.clone(), planned.clone());
+                self.overlay_children_dirty = true;
             }
             CachedEffect::Remove {
                 path,
             } => {
                 self.overlay.insert(path.clone(), Planned::Removed);
+                self.overlay_children_dirty = true;
             }
             CachedEffect::SetMode {
                 path,
@@ -233,6 +233,7 @@ impl View {
             } => {
                 if let Some(state) = planned {
                     self.overlay.insert(path.clone(), state.clone());
+                    self.overlay_children_dirty = true;
                 }
             }
             CachedEffect::RemoveDirectory {

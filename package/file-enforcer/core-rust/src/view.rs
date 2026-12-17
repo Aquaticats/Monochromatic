@@ -120,6 +120,11 @@ pub struct View {
     /// Real directory dependencies of this round,
     /// checked before publishing.
     pub(crate) checked_dirs: BTreeMap<String, (DependencyStamp, String)>,
+    /// Overlay contribution per directory child,
+    /// rebuilt only when the overlay changes.
+    pub(crate) overlay_children: BTreeMap<String, BTreeMap<String, Option<EntryKind>>>,
+    /// Whether `overlay_children` must be rebuilt before the next listing digest.
+    pub(crate) overlay_children_dirty: bool,
 }
 
 /// What:
@@ -163,6 +168,8 @@ impl View {
             probes: BTreeMap::new(),
             checked_files: BTreeMap::new(),
             checked_dirs: BTreeMap::new(),
+            overlay_children: BTreeMap::new(),
+            overlay_children_dirty: true,
         };
     }
 
@@ -254,11 +261,13 @@ impl View {
                         digest: sha256_hex(content),
                     },
                 );
+                self.overlay_children_dirty = true;
             }
             Change::Remove {
                 path,
             } => {
                 self.overlay.insert(path.clone(), Planned::Removed);
+                self.overlay_children_dirty = true;
             }
             Change::SetMode {
                 path,
@@ -273,6 +282,7 @@ impl View {
                             mode: Some(*mode),
                         },
                     );
+                    self.overlay_children_dirty = true;
                 }
             }
             Change::RemoveDirectory {

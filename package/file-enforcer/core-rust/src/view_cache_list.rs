@@ -24,8 +24,6 @@ use crate::real_fs_stamp::list_real_stamped;
 use crate::view::View;
 /// Imports `Planned` from `crate::view_types`.
 use crate::view_types::Planned;
-/// Imports `overlay_list_digest` from `crate::view_cache`.
-use crate::view_cache::overlay_list_digest;
 /// Imports cache records and helpers.
 use crate::watch_cache::{
     CachedDir,
@@ -130,11 +128,13 @@ impl View {
                 merged.insert(name.to_string(), EntryKind::File);
             }
         }
-        if let Some(record) = &mut self.rule_record {
-            record.overlay_lists.insert(
-                rel.to_string(),
-                overlay_list_digest(&self.overlay, rel),
-            );
+        if self.rule_record.is_some() {
+            let overlay_digest = self.overlay_list_digest(rel);
+            if let Some(record) = &mut self.rule_record {
+                record
+                    .overlay_lists
+                    .insert(rel.to_string(), overlay_digest);
+            }
         }
         return Ok(merged.into_iter().collect());
     }
