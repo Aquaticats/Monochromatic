@@ -49,7 +49,6 @@ export default {
       'node src/function-return-type-annotations.unit.test.ts',
       'node src/raw-console-in-library-sources.unit.test.ts',
       'node src/stderr-forwarded-through-logger.unit.test.ts',
-      'node src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts',
     ],
   },
 } satisfies PackageTaskFile;

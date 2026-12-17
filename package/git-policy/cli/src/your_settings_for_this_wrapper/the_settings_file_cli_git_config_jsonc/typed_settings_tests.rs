@@ -100,6 +100,7 @@ fn unlisted_policies_run_only_when_built_in() {
             PolicyId::DependentVersionBump,
             PolicyId::CatalogSpecifiers,
             PolicyId::ForbiddenStrings,
+            PolicyId::ForcedPush,
         ]
     );
 }
@@ -128,9 +129,9 @@ fn setting_lookup_returns_each_policy_row() {
     config.settings[last].severity = Severity::Warn;
     config.settings[last].explicit = true;
     assert_eq!(
-        config.setting(PolicyId::ForbiddenStrings),
+        config.setting(PolicyId::ForcedPush),
         PolicySetting {
-            id: PolicyId::ForbiddenStrings,
+            id: PolicyId::ForcedPush,
             severity: Severity::Warn,
             explicit: true,
         }

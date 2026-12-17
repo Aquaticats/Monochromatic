@@ -6,131 +6,36 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T01:58:21-05:00)
+## Current player work (2026-12-17T02:21:08-05:00)
 
-The owner asked "update handover now and update it as you go."
-Codex owns the work and checks here.
-The owner chose "Include it in 0.1.16 after its checks pass" for the wheel fix and "1,
-and /troubleshooting-doc slint."
-for duration-sized desktop clocks using Inter's tabular digits.
+The owner requested "update handover now and update it as you go."
+Codex verified that [0.1.16](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16) is published
+and the desktop launcher is running the downloaded Linux executable.
+The release checks and the new single-run procedure are in the [runbook](../runbook/release-the-music-player.md).
+See the package design decisions D106 and D136 for the wheel and alignment checks.
 
-### Reproduce and fix the selection jump
+### Verify production use
 
-The owner reported "Select a song,
-scroll down,
-select another song,
-there is a chance the scrollbar just scrolls back up and selects the original song or the song just after the original song."
-The owner clarified "Right pane desktop wide screen,
-playing."
-and "wheel."
-Codex reproduced the setup with silent audio in a 1280 by 644 window at scale 3.
-The initial selection of row 14 from row 1 after 12 wheel notches worked at offset 720.
-Codex reproduced the jump with playback started from the deck and keyboard focus outside the list.
-The wheel took the right pane to offset 720.
-Clicking row 12 selected it while a focus reveal returned the view to offset 0.
-The same click then selected row 2.
-The control with focus already in the list kept its offset.
-The new window test failed with a scroll offset of 0 instead of 720.
-Codex changed pointer focus and the hidden keyboard target.
-The fixed player selected song 12 at offset 720 and the repeated click paused it at that offset.
-The keyboard controls and the regression passed in the 173 selected window tests.
-The review also found that returning to the player window after scrolling could reveal the old keyboard target.
-The window test reproduced the jump before the activation guard and passed after it.
-The desktop candidate passed 197 selected tests and lint.
-The full Linux suite then passed 1745 tests and skipped the opt-in refresh cost measurement.
-Repeat the interaction on the published binary.
+[Issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942) is open with `blockedBy:production-use`.
+The owner said "Nice,
+the animation works."
+on the local build.
+There is no user confirmation on the public build yet.
+Keep the issue open until a user exercises the affected layout through the normal channel.
+Check the heading,
+clocks and selector at the same scale and the label positions after switching modes.
+The previous closure cited only a truncation commit on `main`.
 
-### Check the clock width and visual review process
-
-The owner asked whether flexbox would prevent the misalignment,
-how to prevent the review mistake and how to improve the fixed clock slots.
-"Inter has tabular number mode."
-Codex measured Inter's proportional digits and tabular advances in the bundled font.
-The font maps U+E071 through U+E07A to the tabular digits with 1328 units per advance.
-Keep normal accessible clock text.
-Slint 1.19.1 rejected both property names.
-The desktop test caught the fixed-width defect at `10:00` and passed on the updated clocks.
-The title insets were 97 and 97 physical pixels.
-Clocks measured 97 and 96 and the selector measured 93 on each side.
-See [Slint tabular clocks](../troubleshooting/slint-tabular-clock-digits.md).
-The owner approved the tighter screenshot rule,
-which landed in `80d62de22fb` and passed the generated-file and rendered checks.
-
-### Publish Music Player 0.1.16
-
-The owner chose "Publish 0.1.16 after the checks pass".
-Run 49981931999 passed before the wheel and clock changes.
-The deck,
-animation and icon changes passed local checks.
-Codex cancelled superseded runs 49986226529,
-49987235659 and 49987990987.
-After the daily update changed the Rust nightly,
-Codex merged `main` including the Android engine worker split into `chore/music-player-release-0-1-16`.
-Run 49988918125 at `6f3f1429888` was superseded when the daily update committed the player Cargo locks.
-Codex cancelled that run.
-Run 49989451286 at `00516501a5f` includes both focus paths,
-the Inter clocks and the toolchain and Cargo updates.
-The rehearsal passed all 18 required jobs.
-Codex verified the 12 files and checksums and merged the checked candidate into `main` as `7d1fafd2d8b`.
-The next checks are production run 49994781807,
-the public downloads,
-provenance and the installed Linux launcher.
-Issue 6942 was closed again citing truncation on `main`.
-Codex reopened it and marked it `blockedBy:production-use`.
-Keep it open until a user has used the published correction.
-
-### Verify Android recovery and cache writes
-
-Codex reproduced HTTP 429 for the Kotlin Compose plugin in run 49981048907.
-A new Gradle process,
-a dependency refresh and an empty Gradle home all failed there.
-Another runner got HTTP 200.
-The fresh-runner handoff passed in fixture run 49981820746.
-The signed Android job passed without invoking the fallback in run 49981931999.
-See [Gradle resolution](../troubleshooting/gradle-compose-plugin-rate-limit.md).
-Verify the first Gradle download cache saved by `main`.
-
-### Share setup in future releases
+### Check the next scheduled release
 
 The owner chose "Combine detection and notices" and "Share by OS and CPU."
-The follow-up branch `ci/music-player-share-platform-setup` keeps that change separate from 0.1.16.
-Codex grouped selected targets into five desktop jobs and kept Android recovery conditional.
-The plan passed checks of all 511 nonempty platform subsets.
-The checksum verification passed the original files and rejected an altered file with the same name.
-The owner requested "Update the runbook."
-The runbook now calls for a single production run.
-Finish the workflow checks and merge without starting a release.
-The owner also requested "Avoid wasting compute,
-even if free for us for now."
-and "Don't just limit it to compute."
-The broader rules in `0fc00ece152` passed validation and generated-file checks.
+Codex verified all 511 nonempty platform subsets and both outcomes of the release hash check locally.
+The [grouped workflow](../decision/music-player-releases.md) is on `main` after 0.1.16.
+Check the first hosted use of the grouped actions and the Gradle restore in the next authorized run.
+The [first cache write](../decision/ci-caching.md#gradle-downloads-for-the-player) passed.
+There is no reason to start a separate build for these observations.
 
 ## State
-
-Music player 0.1.15 is published (`music-player-v0.1.15`,
-the second attempt of run 47446746918,
-2026-12-04T18:58:01-05:00,
-from the merge `284b1354a0`):
-a pre-release with all twelve files and `SHA256SUMS`,
-with the notice pill floating above the deck,
-its inverse colours and focus ring,
-the centred desktop pill text,
-the pill's pause while in use with the Android accessibility timeout,
-the review fixes,
-and the daily updates of 2026-12-04.
-The owner,
-asked whether to publish 0.1.15 with everything merged since 0.1.14,
-answered "Publish now.
-And this is standing authorization for this session."
-(received 2026-12-04T17:17:02-05:00).
-Its dry runs,
-the check of a download as a user would make it,
-and the failure its first attempt met are in `doc/runbook/release-the-music-player.md`.
-Its Claude Sonnet release gate,
-a same-vendor second pass,
-found nothing that fails the workflow or ships a regression;
-its findings are folded into that runbook (`74a1e328d9`)
-and into `doc/decision/music-player-releases.md` (the APK size).
 
 The README on `main` shows every state `package/music-player/readme-gallery/doc/states.md` lists,
 54 desktop and 46 Android captures,

@@ -42,19 +42,3 @@ export function isFamily(family: PlatformFamily,): (platform: Platform,) => bool
     return platform.family === family;
   };
 }
-
-/**
- Whether the platform's own Windows test job runs for it.
-
- @param platform - A platform record
-
- @returns true for the three Windows platforms
-
- @example
- ```ts
- const tests = testsOnWindows(platform,);
- ```
- */
-export function testsOnWindows(platform: Platform,): boolean {
-  return (platform.family === 'desktop') && (platform.windowsTest !== undefined);
-}

@@ -160,6 +160,13 @@ run the real Git unchanged.
   `git add sub/..`),
    and says how many paths it selected.
   A `git add` that names its paths starts no process for this.
+  `forced-push`,
+  where listed,
+  refuses a push that asks Git to force `main` on a remote,
+   while a forced push to another branch,
+  a deletion,
+  a tag or a dry run passes.
+  The rule does not look at deletions.
 - Commits landed by a service.
   A `git commit` is prepared in a private index,
    the content policies check the exact bytes,
@@ -7663,6 +7670,7 @@ The keys `plugins` and `trust` are refused.
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
     "name-description": "error",
+    "forced-push": "error",
     "worktree-place": ["error", { "place": ".claude/worktrees" }],
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
@@ -7821,6 +7829,58 @@ and a configuration that does not name a policy behaves exactly as it did before
   Issue 6313;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
    "The shape of the worktree rule (issue 6313)".
+- `forced-push`:
+   default `error`,
+   no options.
+  Refuses at `pre-forward` a push that asks Git to force `main` on a remote,
+   in the repository that lists the policy,
+   and `--no-enforce-forced-push` skips the check for one command.
+  The rule does not look at deletions.
+  The finding code is `forces-main`,
+   and its one sentence names `refs/heads/main`,
+   says nothing was pushed,
+   and names the ways forward:
+   push without force,
+   push to another branch,
+   and pass the opt-out.
+  What counts as forcing:
+   any option that enables force (`-f`,
+   `--force`,
+   their prefixes and clusters),
+   `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
+   a refspec with a leading `+` and a non-empty source,
+   `--mirror` or a true `remote.<name>.mirror` for the remote the push sends to,
+   and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
+   For a bare push that names no remote,
+   that remote is resolved from `branch.<name>.pushRemote`,
+   `remote.pushDefault`,
+   `branch.<name>.remote` and finally `origin`.
+  `--force-if-includes` alone is not a force spelling,
+   and `--no-force` after a force option cancels it.
+  A push already up to date still counts when the command asks to force `main`.
+  A push with no force spelling returns before any Git start,
+   and a bare push reads the configuration in process rather than starting Git;
+   a count of Git starts shows the same process count with the policy on as with it off.
+  The push's destination refs come from the manual-push dry-run probe
+   (`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send`),
+   so a bare push under every `push.default` value,
+   `remote.<name>.push`,
+   `branch.main.merge` and a branch whose upstream is `main` are judged by the refs Git itself resolves,
+   and a prefixed or aliased push is judged by the command Git will run.
+  Where the wrapper cannot tell (the probe fails for a reason other than Git's own refusal,
+   the repository location or configuration cannot be read),
+   rule `BKU` lets the push run unchanged and prints one notice naming the reason;
+   when Git itself refuses the dry run,
+   the wrapper adds nothing and the real push prints Git's refusal.
+  Only `refs/heads/main` is protected:
+   `maintenance`,
+   `fix/main` and `refs/tags/main` pass,
+   a plain push of `main` passes,
+   a forced push of another branch while `main` is checked out passes,
+   and `--tags` passes with or without force.
+  The policy does not reach `/usr/bin/git` or the commit service's own push;
+   it is off unless a repository lists it (issue 7009,
+   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,
@@ -10611,8 +10671,14 @@ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix s
   one line each,
   and counts none of them as passed
   (`notRunControlLinesOf` in `bin/native-rented-gate-summary.ts`);
-  on Beam the guest kernel has no btrfs support,
-  so the preparation makes its btrfs fixture root a plain directory and the btrfs controls are among those named.
+  a machine whose kernel has no btrfs support gets btrfs from modules the preparation builds for that running release
+  from kernel.org's source with that release's configuration,
+  checked against kernel.org's `sha256sums.asc`,
+  kept under `/opt/btrfs-modules/<release>` and loaded with `insmod`,
+  so `native:rented:test` really runs the btrfs controls there;
+  when Beam changes its kernel the next preparation builds the new release's folder,
+  and a release with no source or digest stops the preparation nonzero with a sentence naming the release and the source,
+  never leaving a plain directory that would turn the btrfs controls into failed tests.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
