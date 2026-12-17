@@ -97,5 +97,9 @@ fn a_glob_entry_matches_only_its_directory_level() {
     let facts: PackageContentFacts = manifest(Some(vec!["locale/*.json"]), false);
     assert!(shipped("package/module/pkg/locale/en.json", &facts));
     assert!(!shipped("package/module/pkg/locale/nested/en.json", &facts));
-    assert!(path_is_shipped(DIRECTORY, b"package/other/pkg/locale/en.json", &facts) == false);
+    assert!(!path_is_shipped(
+        DIRECTORY,
+        b"package/other/pkg/locale/en.json",
+        &facts
+    ));
 }

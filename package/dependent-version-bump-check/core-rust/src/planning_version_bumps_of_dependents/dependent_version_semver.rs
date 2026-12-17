@@ -156,8 +156,8 @@ fn parse_semver(text: &str) -> Option<ParsedVersion> {
         return None;
     }
     let mut prerelease: Vec<String> = Vec::new();
-    if let Some(text) = prerelease_text {
-        for identifier in text.split('.') {
+    if let Some(identifiers) = prerelease_text {
+        for identifier in identifiers.split('.') {
             if !is_prerelease_identifier(identifier) {
                 return None;
             }

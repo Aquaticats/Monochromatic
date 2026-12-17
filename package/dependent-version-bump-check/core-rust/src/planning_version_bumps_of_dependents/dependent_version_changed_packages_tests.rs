@@ -104,10 +104,11 @@ fn raises_a_second_branch_above_the_version_main_already_holds() {
     let mut memory: MemoryWorkspace = workspace(package("@s/pkg", "0.1.1", "0.1.1", "\"src\""));
     let plan: WorkspaceBumpPlan = planned(&mut memory, &["package/module/pkg/src/index.ts"]);
     assert_eq!(plan.bumps[0].planned.bump.to, "0.1.2");
-    let lowered: MemoryWorkspace = workspace(package("@s/pkg", "0.1.0", "0.1.1", "\"src\""));
-    let mut lowered: MemoryWorkspace = lowered;
-    let plan: WorkspaceBumpPlan = planned(&mut lowered, &["package/module/pkg/src/index.ts"]);
-    assert_eq!(plan.bumps[0].planned.bump.to, "0.1.2");
+    let mut lowered: MemoryWorkspace =
+        workspace(package("@s/pkg", "0.1.0", "0.1.1", "\"src\""));
+    let plan_of_lowered: WorkspaceBumpPlan =
+        planned(&mut lowered, &["package/module/pkg/src/index.ts"]);
+    assert_eq!(plan_of_lowered.bumps[0].planned.bump.to, "0.1.2");
 }
 
 #[test]
@@ -128,8 +129,9 @@ fn ignores_test_only_changes_when_only_built_output_is_named() {
     assert!(plan.bumps.is_empty());
     let mut source: MemoryWorkspace =
         workspace(package("@s/pkg", "0.1.0", "0.1.0", "\"dist/final\""));
-    let plan: WorkspaceBumpPlan = planned(&mut source, &["package/module/pkg/src/index.ts"]);
-    assert_eq!(plan.bumps[0].planned.bump.to, "0.1.1");
+    let plan_of_source: WorkspaceBumpPlan =
+        planned(&mut source, &["package/module/pkg/src/index.ts"]);
+    assert_eq!(plan_of_source.bumps[0].planned.bump.to, "0.1.1");
 }
 
 #[test]
@@ -162,8 +164,9 @@ fn ignores_a_package_outside_the_registry_and_a_new_package() {
         ),
         changed("package/module/pkg/src/index.ts", "new\n", None),
     ]);
-    let plan: WorkspaceBumpPlan = planned(&mut new_package, &["package/module/pkg/src/index.ts"]);
-    assert!(plan.bumps.is_empty());
+    let plan_of_new_package: WorkspaceBumpPlan =
+        planned(&mut new_package, &["package/module/pkg/src/index.ts"]);
+    assert!(plan_of_new_package.bumps.is_empty());
 }
 
 #[test]

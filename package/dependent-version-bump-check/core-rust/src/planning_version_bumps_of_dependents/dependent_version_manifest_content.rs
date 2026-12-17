@@ -208,8 +208,8 @@ pub fn read_package_content_facts(
             string_leaves(found, &mut leaves);
         }
     }
-    let builds_output: bool = leaves.iter().any(|path: &String| {
-        return is_built_output_entry(path.as_str());
+    let builds_output: bool = leaves.iter().any(|leaf: &String| {
+        return is_built_output_entry(leaf.as_str());
     });
     return Ok(PackageContentFacts {
         name,

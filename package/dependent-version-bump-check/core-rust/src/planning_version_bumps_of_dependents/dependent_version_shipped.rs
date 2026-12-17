@@ -109,7 +109,10 @@ fn is_always_included_root_file(relative: &[u8]) -> bool {
 /// ```
 fn is_build_configuration(relative: &[u8]) -> bool {
     if relative.contains(&b'/') {
-        return BUILD_CONFIGURATION_NAMES.contains(&relative);
+        return false;
+    }
+    if BUILD_CONFIGURATION_NAMES.contains(&relative) {
+        return true;
     }
     let name: String = String::from_utf8_lossy(relative).into_owned();
     return name.starts_with("rolldown.") && name.ends_with(".config.ts");
@@ -196,9 +199,10 @@ fn entry_matches(
     entry: &str,
     relative: &[u8],
 ) -> bool {
-    let trimmed: &str = entry.strip_prefix("./").unwrap_or(entry);
-    let directory_marker: bool = trimmed.ends_with('/');
-    let trimmed: &str = trimmed.trim_end_matches('/');
+    let trimmed: &str = entry
+        .strip_prefix("./")
+        .unwrap_or(entry)
+        .trim_end_matches('/');
     if trimmed.is_empty() {
         return false;
     }
@@ -215,7 +219,6 @@ fn entry_matches(
     if relative.starts_with(prefix.as_slice()) {
         return true;
     }
-    let _ = directory_marker;
     return false;
 }
 

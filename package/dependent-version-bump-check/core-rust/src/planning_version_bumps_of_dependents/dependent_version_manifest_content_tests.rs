@@ -47,7 +47,7 @@ fn keeps_absent_and_empty_files_apart() {
     let absent: PackageContentFacts = read_package_content_facts(PATH, r#"{"name":"pkg"}"#)
         .unwrap_or_else(|error| panic!("{error:?}"));
     assert_eq!(absent.files, None);
-    assert_eq!(absent.builds_output, false);
+    assert!(!absent.builds_output);
     let empty: PackageContentFacts =
         read_package_content_facts(PATH, r#"{"name":"pkg","files":[]}"#)
             .unwrap_or_else(|error| panic!("{error:?}"));
