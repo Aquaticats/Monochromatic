@@ -17,6 +17,12 @@
     "file": "dependent_version_fixture_output",
     "why": "It is test-only and renders the planner's results as the incumbent's texts, which are the check's own findings, so it stands with the check."
   },
+  "native/running_every_check_in_order/checking_version_bumps_in_a_commit/policy_changed_package_version.rs": {
+    "crate": "cli",
+    "folder": "checking_version_bumps_in_a_commit",
+    "file": "policy_changed_package_version",
+    "why": "It is the mono/changed-package-version-bump check, which plans the version rise of a registry package whose content changed on main, so it stands with the other version-bump check of a commit."
+  },
   "native/running_every_check_in_order/checking_version_bumps_in_a_commit/policy_dependent_version_outcomes.rs": {
     "crate": "cli",
     "folder": "checking_version_bumps_in_a_commit",
