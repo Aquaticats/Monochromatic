@@ -38,10 +38,8 @@ import {
   prefixReadonlyClassification,
   type ReadonlyClassification,
 } from './readonly-classification-model.ts';
-import {
-  writableIndexOwners,
-  writablePropertyOwners,
-} from './readonly-writable-declaration.ts';
+import { classifyIndexMember, } from './readonly-index-classification.ts';
+import { writablePropertyOwners, } from './readonly-writable-declaration.ts';
 
 //region Readonly flag bits
 // The hidden mapped-property readonly bits TypeScript 7 exposes, audited from
@@ -343,6 +341,7 @@ export function classifyReadonlyType({
      */
     const collectionClassification = classifyReadonlyCollection({
       checker,
+      project,
       type: current,
       owner: currentOwner,
       classify,
@@ -449,26 +448,12 @@ export function classifyReadonlyType({
      */
     const indexResults = checker.getIndexInfosOfType(current,)
       .map(function classifyIndex(indexInfo,): ReadonlyClassification {
-        /**
-         Access segment for index key type rendered by semantic checker.
-         */
-        const segment = {
-          kind: 'index' as const,
-          keyType: checker.typeToString(indexInfo.keyType,),
-        };
-        if (!indexInfo.isReadonly) {
-          return mutableReadonlyClassification({
-            kind: 'index',
-            segments: [segment,],
-            declarationOwners: writableIndexOwners({
-              indexInfo,
-              project,
-            },),
-          },);
-        }
-        return prefixReadonlyClassification({
-          classification: classify(indexInfo.valueType,),
-          segment,
+        return classifyIndexMember({
+          checker,
+          project,
+          indexInfo,
+          classify,
+          reportMutableIndex: true,
         },);
       },);
     return finish(combineClassifications([

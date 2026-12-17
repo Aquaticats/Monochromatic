@@ -8,6 +8,7 @@ import {
   parameterCarriesSlot,
   provenanceOfParameter,
 } from './effect-slot-projection.ts';
+import { retentionProvenance, } from './effect-retention-provenance.ts';
 import {
   addEffectSlot,
   type MutableEffectSummary,
@@ -58,6 +59,13 @@ export function propagateElementApplications({
     const observerSummary = summaries.get(application.callbackKey,);
     if (observerSummary === undefined)
       continue;
+    /**
+     Retention fact naming the collection call whose result keeps receiver state.
+     */
+    const observerReturnRetention = retentionProvenance({
+      target: `the result of ${application.memberName}`,
+      location: application.callSiteLocation,
+    },);
     for (const parameterIndex of application.observerParameterIndexes) {
       /* Positions here name observer parameters, not observer slots. An observer that
        * destructures its element records writes against property slots, so its slot sets
@@ -100,11 +108,11 @@ export function propagateElementApplications({
        * dimension sees it: the observer performs no write and resolves everything it
        * touches. Only its returned set names it.
        *
-       * Recorded as opacity on the receiver, which is what the caller's own escape analysis
-       * would have to answer otherwise, and it cannot: the result is built by the member
-       * rather than bound from a tracked call at this point. Marking it here fails closed
-       * for `map` in exactly the shapes that carry state, and leaves alone the shape that
-       * does not, which is the fresh-object projection issue #414 reports.
+       * The slot stays in `opaque` because preference withholding and propagation read that
+       * set, but its provenance is a retention fact naming the member and call site rather
+       * than an unresolved call. A pure identity observer therefore withholds silently,
+       * while an observer that also performs an unresolved operation keeps that call's fact
+       * and still reports it. The fresh-object projection issue #414 reports remains clean.
        *
        * The distinction between a proven-empty returned set and an unresolved one is
        * carried by the opacity dimension rather than by a second representation of
@@ -128,17 +136,29 @@ export function propagateElementApplications({
           value: application.receiverSlot,
         },);
       /**
+       Observer opacity provenance copied from the observer summary.
+       */
+      const propagatedFacts = (observerOpaque || observerReturned)
+        ? provenanceOfParameter({
+          ownership: observerSummary.slots,
+          provenanceBySlot: observerSummary.opaqueProvenanceBySlot,
+          parameterIndex,
+        },)
+        : undefined;
+      /**
+       Provenance facts to record against the receiver slot, including observer retention.
+       */
+      const receiverFacts = new Set(propagatedFacts,);
+      if (observerReturned)
+        receiverFacts.add(observerReturnRetention,);
+      /**
        Whether observer uncertainty provenance changed caller summary.
        */
-      const provenanceChanged = (observerOpaque || observerReturned)
+      const provenanceChanged = (receiverFacts.size > 0)
         && addUncertaintyProvenance({
           target: summary.opaqueProvenanceBySlot,
           affectedSlot: application.receiverSlot,
-          provenanceFacts: provenanceOfParameter({
-            ownership: observerSummary.slots,
-            provenanceBySlot: observerSummary.opaqueProvenanceBySlot,
-            parameterIndex,
-          },),
+          provenanceFacts: receiverFacts,
         },);
       changed = mutationChanged
         || opaqueChanged

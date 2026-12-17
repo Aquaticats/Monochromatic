@@ -20,24 +20,6 @@ export const MAX_CALLABLE_ARITY = 65_535;
 export const MAX_CACHE_STRING_LENGTH = 65_535;
 
 /**
- Tests whether unknown value is property-bearing record.
- 
- @param value - Parsed JSON value.
- 
- @returns whether direct string properties can be inspected.
- 
- @example
- ```ts
- if (isRecord(parsed,)) readFields(parsed,);
- ```
- */
-export function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object')
-    && (value !== null)
-    && (!Array.isArray(value,));
-}
-
-/**
  Tests bounded nonnegative integer.
  
  @param value - Parsed JSON value.

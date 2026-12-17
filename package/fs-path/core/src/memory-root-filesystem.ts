@@ -17,6 +17,7 @@
 import {
   dirname,
   resolve,
+  splitSegments,
 } from '#posix-path';
 import {
   ABSENT,
@@ -241,25 +242,6 @@ function entryKind({
 const MAX_LINK_HOPS = 40;
 
 /**
- Non-empty segments of a normalized absolute path.
-
- @param path - normalized absolute path
-
- @returns names from the root downward
-
- @example
- ```ts
- pathSegments('/repo/.git/HEAD'); // ['repo', '.git', 'HEAD']
- ```
- */
-function pathSegments(path: string,): readonly string[] {
-  return path.split('/',)
-    .filter(function nonEmpty(segment,): boolean {
-      return segment !== '';
-    },);
-}
-
-/**
  Joins one more name onto a normalized directory path.
 
  @param dir - normalized directory path
@@ -310,7 +292,7 @@ function resolveEntryPath({
   readonly path: string;
   readonly hops: number;
 },): string {
-  return pathSegments(path,)
+  return splitSegments(path,)
     .reduce(
     function step(
       current: string,
@@ -370,7 +352,7 @@ function resolveParentPath({
   /**
    Final name; empty only for the root.
    */
-  const leaf = pathSegments(path,)
+  const leaf = splitSegments(path,)
     .at(-1,);
   if (leaf === undefined)
     return path;

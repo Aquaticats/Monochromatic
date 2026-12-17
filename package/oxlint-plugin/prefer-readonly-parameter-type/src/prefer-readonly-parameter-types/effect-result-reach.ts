@@ -36,13 +36,12 @@ import type { Node, } from 'typescript/ast';
 import {
   isArrayLiteralExpression,
   isObjectLiteralExpression,
-  isPropertyAssignment,
-  isSpreadAssignment,
   isSpreadElement,
 } from 'typescript/ast/is';
 import type { Project, } from 'typescript/sync';
 
 import { possibleValueNodes, } from './effect-possible-values.ts';
+import { propertyValueNodes, } from './object-literal-property-values.ts';
 
 /**
  Collects every expression one value can have come from, through sources and aggregates.
@@ -135,11 +134,7 @@ function aggregateMembers({ node, }: { readonly node: Node; },): readonly Node[]
   if (!isObjectLiteralExpression(node,))
     return [];
   return node.properties
-    .flatMap(function propertyValue(property,): readonly Node[] {
-      if (isPropertyAssignment(property,))
-        return [property.initializer,];
-      if (isSpreadAssignment(property,))
-        return [property.expression,];
-      return [];
+    .flatMap(function aggregateValue(property,): readonly Node[] {
+      return propertyValueNodes({ property, },);
     },);
 }

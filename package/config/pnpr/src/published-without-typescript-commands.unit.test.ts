@@ -117,6 +117,53 @@ function unscopedCommandName(packageName: string,): string {
 }
 
 /**
+ Applies the `publishConfig` field overrides pnpm hoists into a packed manifest.
+
+ @param manifest - Workspace package manifest.
+
+ @returns Manifest shaped as pnpm packs it for the entry-point fields this scan checks.
+
+ @example
+ ```ts
+ packedManifestOf({ bin: { cli: 'src/cli.ts' }, publishConfig: { bin: { cli: 'dist/cli.mjs' } } });
+ ```
+ */
+function packedManifestOf(manifest: Readonly<Record<string, unknown>>,): Readonly<Record<string, unknown>> {
+  const { publishConfig, } = manifest;
+  if (!isJsonRecord(publishConfig,))
+    return manifest;
+  /**
+   Entry-point fields pnpm hoists from `publishConfig` onto the packed manifest root.
+   */
+  const hoistedFields = [
+    'bin',
+    'main',
+    'module',
+    'exports',
+  ] as const;
+  /**
+   Manifest fields after hoisting.
+   */
+  const packed: Record<string, unknown> = { ...manifest, };
+  for (const field of hoistedFields) {
+    if (Object.hasOwn(publishConfig, field,))
+      packed[field] = publishConfig[field];
+  }
+  /**
+   Publish settings pnpm leaves in `publishConfig`.
+   */
+  const remainingPublishConfig = Object.fromEntries(Object.entries(publishConfig,)
+    .filter(function isNotHoisted([key,],) {
+      return !(hoistedFields as readonly string[]).includes(key,);
+    },),);
+  if (Object.keys(remainingPublishConfig,).length > 0)
+    packed.publishConfig = remainingPublishConfig;
+  else
+    delete packed.publishConfig;
+  return packed;
+}
+
+/**
  Lists the TypeScript-source commands a manifest declares, keyed by command word.
 
  @param manifest - Workspace package manifest.
@@ -294,7 +341,7 @@ await describe({
             continue;
           }
           try {
-            prepareManifestForPnpr(entry.manifest,);
+            prepareManifestForPnpr(packedManifestOf(entry.manifest,),);
           }
           catch (error) {
             refused.push(`${name}: ${caughtValueText(error,)}`,);

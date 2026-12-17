@@ -14,6 +14,7 @@ import {
 import {
   promisify,
 } from 'node:util';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
 
@@ -209,9 +210,15 @@ function startFailureOf(error: unknown,): string {
   if (((typeof error) === 'object') && (error !== null)) {
     if (('killed' in error) && (error.killed === true))
       return `file-enforcer did not finish within ${String(LOCAL_GENERATED_FILES_TIMEOUT_MS,)} ms`;
-    if (('code' in error) && (error.code === 'ETIMEDOUT'))
+    if (hasErrorCode({
+      error,
+      code: 'ETIMEDOUT',
+    },))
       return `file-enforcer did not finish within ${String(LOCAL_GENERATED_FILES_TIMEOUT_MS,)} ms`;
-    if (('code' in error) && (error.code === 'ENOENT'))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return 'file-enforcer was not found on PATH';
     if (('message' in error) && ((typeof error.message) === 'string'))
       return error.message;

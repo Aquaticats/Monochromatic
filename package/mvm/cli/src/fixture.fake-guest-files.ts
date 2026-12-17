@@ -40,7 +40,10 @@ import {
   join,
 } from 'node:path';
 
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+import {
+  errorCodeIn,
+  isRecord,
+} from '@monochromatic-dev/type-guard-core/ts';
 
 //region Shapes
 
@@ -162,22 +165,6 @@ const ABSENT_PATH_ERROR_CODES: ReadonlySet<string> = new Set([
   'ENOTDIR',
 ],);
 
-/**
- Checks whether an error says the probed path holds no entry.
-
- @param error - Caught value from the probe
-
- @returns Whether the path is absent rather than uninspectable
- */
-function isAbsentPathError(error: unknown,): boolean {
-  if (!(Error.isError(error,)))
-    return false;
-  if (!('code' in error))
-    return false;
-  if ((typeof error.code) !== 'string')
-    return false;
-  return ABSENT_PATH_ERROR_CODES.has(error.code,);
-}
 
 /**
  Checks whether a path exists.
@@ -197,7 +184,10 @@ async function exists(path: string,): Promise<boolean> {
     return true;
   }
   catch (error) {
-    if (isAbsentPathError(error,))
+    if (errorCodeIn({
+      error,
+      codes: ABSENT_PATH_ERROR_CODES,
+    },))
       return false;
     throw error;
   }

@@ -21,6 +21,9 @@ Path operations:
    `sep`:
    POSIX path operations.
    `join` and `resolve` take one array of segments.
+- `splitSegments`:
+   splits a path into its non-empty segments without resolving dot segments;
+   callers decide whether to resolve first.
 - `trimLeadingSlash`,
    `trimTrailingSlash`:
    strip one leading or trailing `/` unless the path is `/`.
@@ -234,8 +237,10 @@ Headless WebKit refuses OPFS writes in the container and reports that file skipp
 - `src/node.ts`:
    Node-only entry.
 - `src/posix-path.node.ts`,
-   `src/posix-path.neutral.ts`:
-   the `#posix-path` backends.
+   `src/posix-path.neutral.ts`,
+   `src/default-working-directory.ts`:
+   the `#posix-path` backends and the neutral working-directory fallback both neutral
+   modules share.
 - `src/root-filesystem-contract.ts`,
    `src/root-filesystem.node.ts`,
    `src/root-filesystem.neutral.ts`,

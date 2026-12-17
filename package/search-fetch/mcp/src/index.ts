@@ -14,6 +14,7 @@ import {
   readFile,
   realpath,
 } from 'node:fs/promises';
+import { resolve, } from 'node:path';
 import {
   createSearchFetchClient,
   loadLinkupConfig,
@@ -55,7 +56,7 @@ const l = tagged({
 //region Package manifest: version read from this package's manifest
 
 /**
- Reads this package's version from `package.json` beside the built entry.
+ Reads this package's version from `package.json` beside the source entry or the built entry.
 
  @returns version string from the package manifest
 
@@ -68,12 +69,29 @@ const l = tagged({
  */
 async function readPackageVersion(): Promise<string> {
   /**
-   Manifest location relative to the built entry under `dist/final/node`.
+   Manifest location beside the source entry.
    */
-  const manifestUrl = new URL(
+  const manifestFromSource = new URL(
+    '../package.json',
+    import.meta.url,
+  );
+  /**
+   Manifest location beside the built entry under `dist/final/node`.
+   */
+  const manifestFromBuilt = new URL(
     '../../../package.json',
     import.meta.url,
   );
+  /**
+   Whether the running module is the built entry under `dist/final/node`.
+   */
+  const runningFromBuiltEntry = import.meta
+    .url
+    .includes('/dist/final/node/');
+  /**
+   Manifest location for the entry that is running this module.
+   */
+  const manifestUrl = runningFromBuiltEntry ? manifestFromBuilt : manifestFromSource;
   /**
    Manifest text read from the package root.
    */
@@ -222,7 +240,18 @@ async function isDirectlyExecuted(): Promise<boolean> {
   // Deliberate catch-and-return: a launch path that cannot be resolved means an import,
   // not a bin launch, so resolution failure must never start the server by accident.
   try {
-    return (await realpath(launchedPath,)) === modulePath;
+    /**
+     Real path the process was launched through.
+     */
+    const launched = await realpath(launchedPath,);
+    /**
+     Built launcher a shim an older install wrote names, which imports this source beside the build.
+     */
+    const launcherPath = resolve(
+      import.meta.dirname,
+      '../dist/final/node/index.mjs',
+    );
+    return (launched === modulePath) || (launched === await realpath(launcherPath,));
   }
   catch (error: unknown) {
     l.debug(`could not resolve launch path ${launchedPath}: ${String(error,)}`,);

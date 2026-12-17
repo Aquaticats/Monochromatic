@@ -420,6 +420,46 @@ await describe({
       },
     },),
     it({
+      name: 'treats observer-returned receiver state as retention rather than unknown effect',
+      fn: async () => {
+        const diagnostics = await lintReadonly('readonly-observer-return-invalid.ts',);
+        const messages = diagnostics.map(function diagnosticMessage(diagnostic,): string {
+          return preferenceClaim(diagnostic.message,);
+        },);
+        /* Every retaining shape holds the readonly preference back and stays out of
+         * the unresolved-effect rule. Before retention provenance separated from
+         * opacity, each produced an unnamed-call finding with empty provenance. */
+        [
+          'identityRows',
+          'mappedRows',
+          'wrappedRows',
+          'sortedRows',
+          'flattenedRows',
+          'nestedRows',
+          'helperRows',
+        ].forEach(function retainingShapeStaysSilent(parameterName,): void {
+          expect(messages.filter(function namesRetainingShape(message,): boolean {
+            return message.includes(`"${parameterName}"`,);
+          },),).toEqual([],);
+        },);
+        /* A callback with an unresolved operation still reports that named call. */
+        expect(messages.filter(function namesOpaqueObserver(message,): boolean {
+          return message.includes('"opaqueRows"')
+            && message.includes('JSON.stringify',);
+        },).length,).toBe(1,);
+        /* `flat` reports as a collection call, with the collection guidance. */
+        const flatDiagnostics = messages.filter(function namesFlatCall(message,): boolean {
+          return message.includes('flatEntries.flat',);
+        },);
+        expect(flatDiagnostics.length,).toBe(1,);
+        expect(flatDiagnostics.every(function usesCollectionMessage(message,): boolean {
+          return message.startsWith(
+            'The function input named "flatEntries" is exposed through these unresolved collection calls: flatEntries.flat [',
+          );
+        },),).toBe(true,);
+      },
+    },),
+    it({
       name: 'keeps state reachable through a member result out of every discharge',
       fn: async () => {
         const diagnostics = await lintReadonly('readonly-member-channel-invalid.ts',);

@@ -88,8 +88,8 @@ import {
 import { transitiveCallableOrigins, } from './effect-callable-capture-closure.ts';
 import { unresolvedResultCanCarryState, } from './effect-callable-slot-trust.ts';
 import { packagedActualCallables, } from './effect-possible-values.ts';
+import { writtenDirectlyInBody, } from './effect-enclosing-callable.ts';
 import { expressionCanCarryMutableState, } from './effect-primitive-origin.ts';
-import { returnBelongsToCallable, } from './effect-return-effects.ts';
 import { transparentValueRoot, } from './effect-result-substitution.ts';
 import {
   collectAstNodes,
@@ -140,20 +140,62 @@ export function recordUnresolvedCaptureOpacity({
   readonly actuals: readonly Node[];
   readonly provenance: string;
 },): void {
-  actuals.forEach(function inspectActual(actual,): void {
-    exposedCaptureOrigins({
+  actuals.forEach(function recordActual(actual,): void {
+    recordCaptureOpacity({
       project,
       bindingOriginBySymbolId,
+      summary,
       actual,
-    },)
-      .forEach(function markCaptured(origin,): void {
-        addOpaqueEffect({
-          summary,
-          affectedSlot: origin,
-          provenance,
-        },);
-      },);
+      provenance,
+    },);
   },);
+}
+
+/**
+ Records opacity for every capture one actual exposes.
+ 
+ @param project - TypeScript project resolving callables and binding symbols.
+ 
+ @param bindingOriginBySymbolId - Parameter and alias origins of the callable being summarised.
+ 
+ @param summary - Caller summary receiving opacity.
+ 
+ @param actual - Actual expression whose captures are charged.
+ 
+ @param provenance - Cause naming why this actual's captures are exposed.
+ 
+ @mutates summary - Adds an opaque slot per exposed capture.
+ 
+ @example
+ ```ts
+ recordCaptureOpacity({ project, bindingOriginBySymbolId, summary, actual, provenance });
+ ```
+ */
+export function recordCaptureOpacity({
+  project,
+  bindingOriginBySymbolId,
+  summary,
+  actual,
+  provenance,
+}: {
+  readonly project: Project;
+  readonly bindingOriginBySymbolId: ReadonlyMap<number, SlotOrigins>;
+  readonly summary: MutableEffectSummary;
+  readonly actual: Node;
+  readonly provenance: string;
+},): void {
+  exposedCaptureOrigins({
+    project,
+    bindingOriginBySymbolId,
+    actual,
+  },)
+    .forEach(function recordOrigin(origin,): void {
+      addOpaqueEffect({
+        summary,
+        affectedSlot: origin,
+        provenance,
+      },);
+    },);
 }
 
 //endregion Capture opacity
@@ -478,7 +520,7 @@ function completionExpressions({ body, }: { readonly body: Node; },): readonly N
     .flatMap(function ownCompletion(node,): readonly Node[] {
       if (!(isReturnStatement(node,) || isYieldExpression(node,)))
         return [];
-      if (!returnBelongsToCallable({
+      if (!writtenDirectlyInBody({
         node,
         body,
       },))

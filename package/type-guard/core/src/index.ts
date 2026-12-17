@@ -7,13 +7,16 @@
  this package owns only the guards the library does not hold, so the shapes
  this repository narrows on stay one spelling each instead of one per module.
 
- The folder's files do not depend on each other: `is-record.ts`,
- `is-unknown-array.ts` and `is-errno-exception.ts` each import only from
- `@sindresorhus/is`, and this module re-exports all three.
+ `is-record.ts` and `is-unknown-array.ts` import only from `@sindresorhus/is`;
+ `has-error-code.ts` and `error-code-in.ts` build on `is-errno-exception.ts`,
+ so the requirement that a value be a real error has one body. This module
+ re-exports all five.
 
  @module
  */
 
+export { errorCodeIn, } from './error-code-in.ts';
+export { hasErrorCode, } from './has-error-code.ts';
 export { isErrnoException, } from './is-errno-exception.ts';
 export { isRecord, } from './is-record.ts';
 export { isUnknownArray, } from './is-unknown-array.ts';

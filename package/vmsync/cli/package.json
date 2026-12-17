@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "vmsync": "dist/final/node/cli.mjs"
+    "vmsync": "src/cli.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "vmsync": "dist/final/node/cli.published.mjs"
+    }
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

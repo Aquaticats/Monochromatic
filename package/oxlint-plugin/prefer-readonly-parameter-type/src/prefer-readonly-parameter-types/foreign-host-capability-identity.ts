@@ -9,6 +9,8 @@ import type {
   Type,
 } from 'typescript/sync';
 
+import { isOwnershipMarkerDeclaration, } from './ownership-marker-declaration.ts';
+
 /**
  Detects exact project-owned foreign host capability marker.
  
@@ -52,21 +54,10 @@ export function isForeignHostCapabilityType({
     const alias = current.getAliasSymbol();
     if ((alias !== undefined)
       && (alias.name === 'ForeignHostCapability')
-      && alias.declarations
-        .some(function markerDeclaration(handle,): boolean {
-        /**
-         Resolved marker declaration for exact source identity.
-         */
-          const declaration = handle.resolve(project,);
-          return (declaration !== undefined)
-            && declaration.getSourceFile()
-              .fileName
-              .replaceAll(
-              '\\',
-              '/',
-              )
-              .endsWith('/ownership-marker/foreign-borrowed/src/index.ts',);
-        },))
+      && isOwnershipMarkerDeclaration({
+        project,
+        declarations: alias.declarations,
+      },))
       return true;
     if (current.isUnionType() || current.isIntersectionType()) {
       current.getTypes()

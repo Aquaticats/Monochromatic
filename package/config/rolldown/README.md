@@ -34,8 +34,7 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 ## Source in this repository, built files on the registry
 
 Workspace imports of `./.ts`,
-`./.node.ts` and `./.client.ts` resolve to the TypeScript sources
-in `src/`,
+`./.node.ts` and `./.client.ts` resolve to the TypeScript sources in `src/`,
 so a package here builds with this package's source and needs no build of it first.
 The published tarball carries the same three subpaths from `publishConfig.exports`,
 pointing at the built `dist/final/node` bundles and their `.d.mts` declarations
@@ -63,6 +62,23 @@ and this package as a devDependency.
   a shebang already present is a user error and is left untouched.
   A `bin` entry pointing at output a build does not emit is ignored here,
   typo detection is not this plugin's job.
+- A Node build into `dist/final/node` writes a command chunk whose manifest `bin` names
+  TypeScript source as a launcher that imports that source
+  (`the-command-runs-the-source-beside-it.ts`).
+  A launcher carries a marker comment,
+  starts the source after setting the process's script argument,
+  and re-exports the source's names when the chunk exported any,
+  so a shim an older install wrote still reaches the source beside the build.
+  When `publishConfig.bin` names a built target for that command,
+  the build also emits the bundled program at that path,
+  so a packed archive runs a built copy while a checkout keeps its launcher.
+- A Node build into `dist/final/node` whose manifest `bin` names the built file adds a start-time
+  guard to the command chunk (`the-command-names-a-stale-built-copy.ts`).
+  The guard hashes the package source modules the build bundled,
+  compares their digest at start,
+  and writes a warning on standard error naming the built file and its rebuild task when the source
+  changed since the build.
+  It is silent when the package was installed without its source.
 - A family library build (`familyLibraryNodeConfig`) refuses to run
   under a bundler other than the version its checkout installs
   (`checkout-bundler.ts`):

@@ -7,6 +7,7 @@ import {
   readdir,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import spawn from 'nano-spawn';
 
@@ -15,43 +16,22 @@ import { matchesAnyPattern, } from './image-context-excludes.ts';
 //region Errors
 
 /**
- Reads the errno code of a caught value.
-
- @param error - Caught value
-
- @returns Its `code` when it carries a string one, otherwise an empty string
-
- @example
- ```ts
- expect(errorCodeOf({ code: 'ENOENT' })).toBe('ENOENT');
- ```
- */
-export function errorCodeOf(error: unknown,): string {
-  if ((typeof error) !== 'object')
-    return '';
-  if (error === null)
-    return '';
-  if (!('code' in error))
-    return '';
-  if ((typeof error.code) === 'string')
-    return error.code;
-  return '';
-}
-
-/**
  Reports whether a caught value is a missing-path error.
 
  @param error - Caught value
 
- @returns True for `ENOENT`
+ @returns True for a real error carrying `ENOENT`
 
  @example
  ```ts
- expect(isMissingPathError({ code: 'ENOENT' })).toBe(true);
+ expect(isMissingPathError(Object.assign(new Error('missing'), { code: 'ENOENT' }))).toBe(true);
  ```
  */
 export function isMissingPathError(error: unknown,): boolean {
-  return errorCodeOf(error,) === 'ENOENT';
+  return hasErrorCode({
+    error,
+    code: 'ENOENT',
+  },);
 }
 
 /**

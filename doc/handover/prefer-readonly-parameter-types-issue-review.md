@@ -242,7 +242,10 @@ and `semantic-overlay-filesystem.ts` delegates every unknown path to the live fi
   The prior baseline is obsolete after schema-8 cache repair,
   foreign observer propagation,
   and diagnostic changes.
-  Take a fresh baseline only after retention is separated from opacity.
+  Observer-return retention is now separated from opacity;
+  a scoped matched sample is recorded under
+  [the rollout fingerprint](#establish-the-rollout-fingerprint-and-enable-extracted-rules),
+  while the full-workspace inventory remains pending.
 - [#424](https://github.com/Aquaticat/Monochromatic/issues/424),
   closed:
   diagnostics pointed at consumers and rendered multiline binding patterns.
@@ -259,8 +262,12 @@ and `semantic-overlay-filesystem.ts` delegates every unknown path to the live fi
   and integrity reporting.
   Commits `3ef6fed29`,
   `b2078262d`,
-  and `f850dd98f` land every listed item except observer-return retention versus opacity and remaining named-boundary
-  guidance such as `flat`.
+  `f850dd98f`,
+  `87aa8bdb92d`,
+  `ac70c407503`,
+  `831cd5e5290`,
+  and `829de13b8f6` land every listed item,
+  including observer-return retention versus opacity and `flat` collection guidance.
   `doc/planning/prefer-readonly-issue-427.md` remains the rationale,
   while issue #453 is the current remainder checklist.
 - [#430](https://github.com/Aquaticat/Monochromatic/issues/430),
@@ -374,36 +381,54 @@ Verified controls:
 - cold and restored warnings both name `typescript-tuple-serialization-failed`;
 - corrupted keys must belong to the envelope source and cannot duplicate a persisted summary.
 
-### Separate retention from unresolved effects
+### Completed: separate retention from unresolved effects
 
-`propagateElementApplications` currently uses the opacity set for two different facts:
+Commits `87aa8bdb92d`,
+`ac70c407503`,
+`831cd5e5290`,
+and `829de13b8f6` separate retention from unresolved effects:
 
-- an observer performed or reached an unresolved operation;
-- an observer returned receiver state through the collection result.
+- `ElementApplication` persists the collection member and call-site location in cache schema 11;
+- `propagateElementApplications` records retention provenance naming the member and call site when an observer returns
+  receiver state;
+- the receiver slot stays in the opacity set for preference withholding and propagation,
+  while its retention provenance is excluded from reportable unresolved calls;
+- `flat` joins `COLLECTION_MEMBER_NAMES` for collection diagnostic guidance only,
+  with no channel or result-relation authority and no discharge.
 
-Keep returned receiver state as a preference-withholding fact,
-but stop routing it to `no-opaque-parameter-effects` when no unresolved call exists.
-Extend the relation with exact collection member and call-site identity,
-then carry a retention-specific provenance fact through:
+Verified controls:
 
-- direct summary construction;
-- fixed-point propagation;
-- process-layer cloning;
-- JSON serialization;
-- cache validation;
-- persistent restoration;
-- public summary projection.
-
-Completion criteria:
-
-- Identity `map`,
+- cold,
+  warm,
+  fixed-worker,
+  and default-worker runs emit identical diagnostics and exact restored provenance;
+- identity `map`,
   wrapped `map`,
   `map` plus `toSorted`,
-  and `flatMap` retain preference withholding without an opacity diagnostic.
-- A callback containing a genuine unresolved call remains opaque and names that call.
-- Nested owned callers preserve the retention fact.
-- A persistent round trip preserves the verdict and exact provenance.
-- The diagnostic never falls back to “a call whose name this rule could not determine” for known collection retention.
+  `flatMap`,
+  nested owned callers,
+  and `flat` controls pin the diagnostic behavior;
+- corrupt persisted member or call-site strings force a cache miss and rebuild;
+- a full-workspace chunked inventory over 207 configured package targets and root TypeScript files
+  (176 packages with plugin findings) measured before and after:
+  `prefer-readonly-parameter-types` `786` to `786`,
+  `no-opaque-parameter-effects` `8181` to `8014`,
+  `no-invalid-parameter-effect-contracts` `64` to `66`,
+  and `no-readonly-parameter-mutations` `42` to `42`;
+  `167` unnamed-call opacity findings were removed,
+  `18` named findings changed their boundary subject or `flat` collection wording,
+  and `2` inert `ForeignBorrowed` marker findings surfaced;
+  `44` fewer files carried any plugin finding;
+  two chunks exceeded the first `900`-second bound under recorded host load and were rerun for the same targets;
+- analysis step counts matched before and after on representative sources:
+  `3`,
+  `6`,
+  `3`,
+  and `7` steps,
+  with the default ceiling still `20000` steps.
+
+`flat` diagnostics now route to collection guidance;
+`flat` still has no verified channel or result relation and stays unresolved.
 
 ### Completed: add position-aware foreign observer edges
 
@@ -538,7 +563,8 @@ Verified controls:
 - Direct and binding-mediated callable-return controls continue to name the callable.
 - Every offered exact projection is resolvable and type-checks at the user-owned annotation boundary.
 
-Collection-specific guidance for `flat` remains deferred under #427 and #453.
+Collection-specific guidance for `flat` now routes its diagnostic to collection wording under #427;
+`flat` still has no verified channel or result relation and grants no discharge.
 
 ### Establish the rollout fingerprint and enable extracted rules
 
@@ -573,6 +599,16 @@ A static plain-data type or fresh outer wrapper is not isolation proof.
 
 Completion criteria are those in [#423](https://github.com/Aquaticat/Monochromatic/issues/423),
 plus exact cold and warm fingerprint equality from the repaired cache.
+
+Current blockers recorded for #423:
+
+- a stable full-workspace cold and warm fingerprint remains pending;
+  the chunked inventory above was not a single cold and warm fingerprint,
+  and one mutation diagnostic at `package/monorepo-task/core-exec/src/depends-bounded-wait.ts`
+  embeds a TypeScript synthetic symbol suffix that differed between the two process sets;
+- no site-specific acceptance manifest exists;
+- `readonlyEffectSelfHostingOverride` still disables only `prefer-readonly-parameter-types`;
+- the three extracted entries in `package/config/oxlint/src/rule/restriction.ts` remain `off`.
 
 ### Design a run-frozen semantic filesystem
 
