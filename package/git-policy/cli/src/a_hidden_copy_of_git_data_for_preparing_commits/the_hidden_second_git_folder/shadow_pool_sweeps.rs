@@ -188,8 +188,11 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
                     Ok(found) => Some(
                         found
                             .flatten()
-                            .map(|entry| {
-                                return pool_key(common_dir, &worktrees.join(entry.file_name()));
+                            .map(|listed_entry| {
+                                return pool_key(
+                                    common_dir,
+                                    &worktrees.join(listed_entry.file_name()),
+                                );
                             })
                             .collect(),
                     ),
