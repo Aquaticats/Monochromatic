@@ -681,7 +681,11 @@ type WindowsJob = {
 /**
  Repository-relative paths of every workflow file, in sorted order.
  */
-const workflowPaths = (await Array.fromAsync(glob('.github/workflows/*.yml', { cwd: REPOSITORY_ROOT, },),)).toSorted();
+const workflowPaths = (await Promise.all([
+  Array.fromAsync(glob('.github/workflows/*.yml', { cwd: REPOSITORY_ROOT, },),),
+  Array.fromAsync(glob('.github/workflows/*.yaml', { cwd: REPOSITORY_ROOT, },),),
+])).flat()
+  .toSorted();
 
 /**
  Every workflow file of the repository.
