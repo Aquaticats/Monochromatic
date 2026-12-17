@@ -333,7 +333,7 @@ export async function withExclusiveLock<Result>(
   /**
    The failed to start value.
    */
-  const failedToStart = async function valueCallback(): Promise<never> {
+  async function failedToStart(): Promise<never> {
     /**
      The anonymous value.
      */
@@ -342,11 +342,11 @@ export async function withExclusiveLock<Result>(
       'error'
     );
     throw error;
-  };
+  }
   /**
    The reports held value.
    */
-  const reportsHeld = async function valueCallback(): Promise<void> {
+  async function reportsHeld(): Promise<void> {
     for await (const chunk of holder.stdout) {
       if (String(chunk)
         .includes('held')) {
@@ -354,7 +354,7 @@ export async function withExclusiveLock<Result>(
       }
     }
     throw new Error(`flock ended before it held ${lockFile}`);
-  };
+  }
   /**
    The waiting value.
    */

@@ -714,7 +714,7 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**
    The walk value.
    */
-  const walk = async function directoryCallback(directory: string): Promise< void > {
+  async function walk(directory: string): Promise< void > {
     for (const name of (await readdir(directory))
       .toSorted()) {
       /**
@@ -749,7 +749,7 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
       entries[path.slice(root.length + 1)] = entry;
       if (stat.isDirectory()) await walk(path);
     }
-  };
+  }
   await walk(root);
   return entries;
 }

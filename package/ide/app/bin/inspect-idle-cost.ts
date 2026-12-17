@@ -770,7 +770,7 @@ async function expandAll({
   /**
    The key value.
    */
-  const key = async function nameCallback(name: string): Promise<void> {
+  async function key(name: string): Promise<void> {
     /**
      The response value.
      */
@@ -782,11 +782,11 @@ async function expandAll({
        } was refused: ${
        response}`);
     await wait(VALUE_8);
-  };
+  }
   /**
    The watching value.
    */
-  const watching = async function valueCallback() {
+  async function watching() {
     return withoutColourSequences((await readFile(
       logPath,
       'utf8'
@@ -794,7 +794,7 @@ async function expandAll({
       .split('\n')
       .filter(function filterLine(line) { return line.includes('watching directory'); })
       .length;
-  };
+  }
   for (let attempt = 0; (attempt < VALUE_6) && ((await watching()) < (count
     + 1)); attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.

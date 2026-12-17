@@ -502,7 +502,7 @@ async function countDirectories(root: string): Promise<number> {
   /**
    The walk value.
    */
-  const walk = async function directoryCallback(directory: string): Promise< void > {
+  async function walk(directory: string): Promise< void > {
     for (const entry of (await readdir(
       directory,
       { withFileTypes: true }
@@ -515,7 +515,7 @@ async function countDirectories(root: string): Promise<number> {
         ));
       }
     }
-  };
+  }
   await walk(root);
   return count;
 }
@@ -793,7 +793,7 @@ async function classify(root: string): Promise< Map<number, string> > {
   /**
    The walk value.
    */
-  const walk = async function directoryCallback({
+  async function walk({
     directory,
     kind
   }: {
@@ -826,7 +826,7 @@ async function classify(root: string): Promise< Map<number, string> > {
         kind: childKind
       });
     }
-  };
+  }
   kinds.set(
     (await stat(root))
       .ino,

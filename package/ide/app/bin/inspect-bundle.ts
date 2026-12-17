@@ -1178,10 +1178,10 @@ async function session({
   /**
    The output value.
    */
-  const output = function valueCallback() {
+  function output() {
     return withoutColourSequences(Buffer.concat(chunks)
       .toString());
-  };
+  }
   /**
    The exited value.
    */
@@ -1192,7 +1192,7 @@ async function session({
   /**
    The control value.
    */
-  const control = function lineCallback(line: string): Promise<string> {
+  function control(line: string): Promise<string> {
     return new Promise(function resolveReplyCallback(
       resolveReply,
       reject
@@ -1226,7 +1226,7 @@ async function session({
       );
       connection.write(`${line  }\n`);
     });
-  };
+  }
   /**
    The log value.
    */

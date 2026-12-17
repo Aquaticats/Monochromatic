@@ -488,7 +488,7 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**
    The walk value.
    */
-  const walk = async function directoryCallback(directory: string): Promise< void > {
+  async function walk(directory: string): Promise< void > {
     for (const name of (await readdir(directory))
       .toSorted()) {
       /**
@@ -523,7 +523,7 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
       entries[path.slice(root.length)] = entry;
       if (stat.isDirectory()) await walk(path);
     }
-  };
+  }
   await walk(root);
   return entries;
 }
@@ -986,20 +986,20 @@ async function run({
   /**
    The index of value.
    */
-  const indexOf = function labelCallback(label: string): number {
+  function indexOf(label: string): number {
     return plan.steps
       .findIndex(function findIndexStep(step) { return step.label === label; });
-  };
+  }
 /**
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
    */
-  const positionOf = function eventCallback(event: ConfinementEvent | undefined): number {
+  function positionOf(event: ConfinementEvent | undefined): number {
     return (event === undefined ? -1 : events.indexOf(event)); 
-  };
+  }
   /**
    The replies value.
    */
-  const replies = function labelCallback(label: string): NonNullable<ConfinementEvent['reply']>[] {
+  function replies(label: string): NonNullable<ConfinementEvent['reply']>[] {
     /**
      The index value.
      */
@@ -1017,7 +1017,7 @@ async function run({
       end
     )
       .flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply] : []); });
-  };
+  }
   return {
     status: result.status,
     events,
@@ -1399,7 +1399,7 @@ async function checkRust({
   /**
    The verdict value.
    */
-  const verdict = function whoCallback({
+  function verdict({
     who,
     target
   }: {
@@ -1408,7 +1408,7 @@ async function checkRust({
   }): (string | undefined)[] { return probeLines.filter(function filterLine(line) {
     return (line[0] === who) && (line[1] === target); 
   })
-    .map(function mapLine(line) { return line[2]; }); };
+    .map(function mapLine(line) { return line[2]; }); }
   /**
    The documents value.
    */

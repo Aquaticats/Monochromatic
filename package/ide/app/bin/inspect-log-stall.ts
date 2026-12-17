@@ -853,7 +853,7 @@ async function session(variant: Variant): Promise<Variant> {
     /**
      The drain once value.
      */
-        const drainOnce = async function valueCallback(): Promise<void> {
+        async function drainOnce(): Promise<void> {
       /**
        The buffer value.
        */
@@ -877,7 +877,7 @@ async function session(variant: Variant): Promise<Variant> {
               )),
             );
           }
-        };
+        }
     /**
      The draining value.
      */
