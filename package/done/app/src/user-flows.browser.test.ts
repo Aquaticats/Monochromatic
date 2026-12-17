@@ -114,6 +114,11 @@ const TIMER_CHANGE_TIMEOUT_MS = 10_000;
  */
 const CREATE_FAILURE_MESSAGE = 'Task title is required';
 
+/**
+ Search term typed into the search bar and expected in the results address.
+ */
+const SEARCH_QUERY = 'alfalfa';
+
 //endregion Constants
 
 //region Server fixture
@@ -166,7 +171,7 @@ function unusedPort(): Promise<number> {
           reject(new Error('port probe did not report a TCP address',),);
           return;
         }
-        const port = address.port;
+        const { port, } = address;
         probe.close(
           function probeClosed(closeError,) {
             if (closeError !== undefined)
@@ -255,7 +260,7 @@ async function startServer(): Promise<RunningServer> {
 async function waitForServer(server: RunningServer,): Promise<void> {
   const deadline = Date.now()
     + SERVER_READY_TIMEOUT_MS;
-  let lastFailure = '';
+  const lastFailure = { text: '', };
   while (Date.now() < deadline) {
     if ((server.child.exitCode !== null) || (server.child.signalCode !== null)) {
       throw new Error(
@@ -263,21 +268,23 @@ async function waitForServer(server: RunningServer,): Promise<void> {
       );
     }
     try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- One readiness probe finishes before the same server is checked again.
       const response = await fetch(
         server.baseUrl,
         { signal: AbortSignal.timeout(SERVER_PROBE_TIMEOUT_MS,), },
       );
       if (response.status === HTTP_OK)
         return;
-      lastFailure = `status ${String(response.status,)}`;
+      lastFailure.text = `status ${String(response.status,)}`;
     }
     catch (probeError: unknown) {
-      lastFailure = String(probeError,);
+      lastFailure.text = String(probeError,);
     }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- The pause between two probes of the same server is sequential.
     await delay(SERVER_PROBE_INTERVAL_MS,);
   }
   throw new Error(
-    `Done server did not answer ${server.baseUrl} in time (${lastFailure}): ${server.output()}`,
+    `Done server did not answer ${server.baseUrl} in time (${lastFailure.text}): ${server.output()}`,
   );
 }
 
@@ -327,12 +334,12 @@ type ServerFixtures = {
 const test = base.extend<ServerFixtures>({
   doneServer: async function doneServerFixture({}, use,) {
     const server = await startServer();
-    try {
-      await use(server,);
-    }
-    finally {
-      await stopServer(server,);
-    }
+    await using cleanup = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        await stopServer(server,);
+      },
+    };
+    await use(server,);
   },
 },);
 
@@ -414,6 +421,25 @@ function firstCardChipText(page: Page,): Promise<string> {
     },);
 }
 
+/**
+ Fails a create request with the server's error shape so the client shows its toast.
+
+ @param route - intercepted Playwright request route
+ */
+async function failCreateRequest(route: Route,): Promise<void> {
+  if (route.request()
+    .method()
+    === 'POST') {
+    await route.fulfill({
+      status: HTTP_INTERNAL_SERVER_ERROR,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: CREATE_FAILURE_MESSAGE, },),
+    },);
+    return;
+  }
+  await route.continue();
+}
+
 //endregion Page helpers
 
 //region Cases
@@ -492,8 +518,11 @@ test.describe('Done task and timer user flows', () => {
         .getByRole('link', { name: 'Search', },),
     );
     const searchInput = page.getByLabel('Search titles and tags',);
-    await searchInput.fill('alfalfa',);
-    await page.waitForURL(/\/search\?q=alfalfa$/u,);
+    await searchInput.fill(SEARCH_QUERY,);
+    await page.waitForURL(function reachedSearchResults(url,) {
+      return (url.pathname === '/search')
+        && (url.searchParams.get('q',) === SEARCH_QUERY);
+    },);
     await expect(page.locator('task-card',)
       .first()
       .getByRole('button', { name: title, exact: true, },),).toBeVisible();
@@ -596,22 +625,9 @@ test.describe('Done task and timer user flows', () => {
     await expect(page.getByLabel('Task title',),).toHaveValue(title,);
 
     await page.goto(`${doneServer.baseUrl}/`,);
-    const failCreate = async function failCreate(route: Route,): Promise<void> {
-      if (route.request()
-        .method()
-        === 'POST') {
-        await route.fulfill({
-          status: HTTP_INTERNAL_SERVER_ERROR,
-          contentType: 'application/json',
-          body: JSON.stringify({ error: CREATE_FAILURE_MESSAGE, },),
-        },);
-        return;
-      }
-      await route.continue();
-    };
     await page.route(
       '**/api/tasks',
-      failCreate,
+      failCreateRequest,
     );
     await page.getByRole('button', { name: 'Add task', },)
       .click();
@@ -625,7 +641,7 @@ test.describe('Done task and timer user flows', () => {
     );
     await page.unroute(
       '**/api/tasks',
-      failCreate,
+      failCreateRequest,
     );
   },);
 });
