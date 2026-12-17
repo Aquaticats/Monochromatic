@@ -1,9 +1,10 @@
 /**
- Hands a package without a `task.ts` over to `mise run`.
+ Hands a task that no `task.ts` names over to `mise run`.
 
- A package whose tasks exist only in `mise.toml` cannot be run from `task.ts`; when `mise` is on the caller's `PATH`
+ Many a `task.ts` names only the tasks GitHub runs, and some packages have none; their other tasks exist only in
+ `mise.toml`. When `mise` is on the caller's `PATH`
  the same words go to `mise run`, so an agent needs one command. Where `mise` is absent, as on GitHub's runners, the
- caller gets the task CLI's ordinary missing-task-file refusal.
+ caller gets the task CLI's ordinary refusal of a missing task or task file.
 
  @module
  */
@@ -18,10 +19,11 @@ import {
   join,
 } from 'node:path';
 
+import { loadPackageTasks, } from './load.ts';
 import { packageDirectory, } from './task-locations.ts';
 
 /**
- What the CLI runs when a package has no `task.ts` and `mise` is reachable.
+ What the CLI runs when no `task.ts` names the task and `mise` is reachable.
  */
 export type MiseHandover = {
   /**
@@ -36,6 +38,10 @@ export type MiseHandover = {
    The package path, with `package/`, for the one line that says where the task was handed over.
    */
   readonly packagePath: string;
+  /**
+   What the package lacks, as the words after its path in that line.
+   */
+  readonly reason: string;
 };
 
 /**
@@ -211,7 +217,7 @@ async function packageFolderOf({
 }
 
 /**
- Decides whether a request names a package without `task.ts` that `mise` can run, and what to run.
+ Decides whether a request names a task of a package that only `mise` can run, and what to run.
 
  @param root - Repository root
 
@@ -271,13 +277,28 @@ export async function miseHandoverOf({
   },);
   if (directory === NO_PACKAGE_FOLDER)
     return NO_MISE_HANDOVER;
-  if (await stat(
-    join(
-      directory,
-      'task.ts',
-    ),
+  /**
+   The task name without its package.
+   */
+  const ownName = taskName.slice(separator + 1,);
+  /**
+   Where the package's own task definitions stand, if it has any.
+   */
+  const taskFile = join(
+    directory,
+    'task.ts',
+  );
+  /**
+   Whether the package has task definitions of its own.
+   */
+  const hasTaskFile = (await stat(
+    taskFile,
     { throwIfNoEntry: false, },
-  ) !== undefined)
+  )) !== undefined;
+  if (hasTaskFile && Object.hasOwn(
+    await loadPackageTasks(taskFile,),
+    ownName,
+  ))
     return NO_MISE_HANDOVER;
   /**
    The name of the `PATH` variable as the environment spells it.
@@ -305,5 +326,6 @@ export async function miseHandoverOf({
       ...argv,
     ],
     packagePath,
+    reason: hasTaskFile ? `has no task ${ownName} in its task.ts` : 'has no task.ts',
   };
 }

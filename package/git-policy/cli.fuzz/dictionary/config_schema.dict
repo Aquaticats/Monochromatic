@@ -29,6 +29,8 @@
 "\"mono/forbidden-root-context\""
 "\"mono/dependent-version-bump\""
 "\"mono/catalog-specifiers\""
+"\"worktree-place\""
+"\"place\""
 "\"security/forbidden-strings\""
 "\"lfs-image-url\""
 "true"

@@ -7,7 +7,7 @@
  ```
  */
 
-import { stageElectronApp, } from '@monochromatic-dev/electron-infra-core/ts/stage';
+import { stageElectronApp, } from '@monochromatic-dev/electron-infra-core/ts/stage.ts';
 
 /**
  Stages this package's no-Vite Electron app output.

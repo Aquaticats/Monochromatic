@@ -9,6 +9,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  dirname,
   join,
   resolve,
 } from 'node:path';
@@ -479,7 +480,14 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ h
       fn: async () => {
         let caught: unknown;
         try {
-          await recordedExecutions({ tasks: {}, target: 'constructor', consumer: 'built', rootTarget, },);
+          // Where mise is on PATH, a name task.ts lacks goes to mise, so this case keeps only Node's own folder on it.
+          await recordedExecutions({
+            tasks: {},
+            target: 'constructor',
+            consumer: 'built',
+            rootTarget,
+            environment: { PATH: dirname(process.execPath,), },
+          },);
         }
         catch (error) {
           caught = error;

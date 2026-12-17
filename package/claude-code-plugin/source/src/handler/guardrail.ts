@@ -4,9 +4,11 @@ import type {
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import {
   BUN_TEST_BAN_REASON,
+  editAddsHereDocument,
   findLiteralRmPathsInCommand,
   hasNotUnderstoodShellSyntax,
   HERE_DOCUMENT_BAN_REASON,
+  hereDocumentInScriptRefusal,
   holdsHereDocument,
   invokesBunTest,
   invokesMutatingGitThroughRealGitPath,
@@ -18,6 +20,7 @@ import {
   PROCESS_NAME_WAIT_BAN_REASON,
   REAL_GIT_MUTATION_BAN_REASON,
   waitsOnProcessName,
+  writeAddsHereDocument,
 } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts';
 
 import {
@@ -164,9 +167,30 @@ async function fileChangeDenyOutput(change: FileChangeRequest,): Promise<Guardra
       path: change.path,
       edits: change.edits,
     },);
-  return (findings.length === 0)
-    ? {}
-    : literalRmPathDenyOutput(findings,);
+  if (findings.length > 0)
+    return literalRmPathDenyOutput(findings,);
+
+  /**
+   Whether the call would give a shell script its first here-document.
+   */
+  const addsHereDocument = (change.kind === 'write')
+    ? await writeAddsHereDocument({
+      path: change.path,
+      content: change.content,
+    },)
+    : await editAddsHereDocument({
+      path: change.path,
+      edits: change.edits,
+    },);
+  return addsHereDocument
+    ? {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: hereDocumentInScriptRefusal({ path: change.path, },),
+      },
+    }
+    : {};
 }
 
 /**

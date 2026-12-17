@@ -14,7 +14,11 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  delimiter,
+  dirname,
+  join,
+} from 'node:path';
 import { promisify, } from 'node:util';
 
 import {
@@ -330,7 +334,7 @@ await describe({
       },
     },),
     it({
-      name: 'does not hand over a package that has task.ts but no such task',
+      name: 'hands over a task that the task.ts of its package does not name',
       fn: async () => {
         const fixture = await makeFixture({
           name: 'has-task-file',
@@ -341,25 +345,58 @@ await describe({
           taskName: '//package/fixture/missing:build',
           environment: {
             STAND_IN_MISE_RECORD: fixture.callsFile,
+            STAND_IN_MISE_EXIT: '7',
           },
+        },);
+        expect(result.status,).toBe(7,);
+        const recorded = recordedLines(await readFile(
+          fixture.callsFile,
+          'utf8',
+        ),);
+        expect(recorded,).toEqual([
+          'run',
+          '//package/fixture/missing:build',
+        ],);
+        expect(result.stderr,).toContain('package/fixture/missing has no task build in its task.ts',);
+      },
+    },),
+    it({
+      name: 'runs a task that task.ts names itself and starts no mise',
+      fn: async () => {
+        const fixture = await makeFixture({
+          name: 'names-the-task',
+          taskSource: "export default { build: { run: { shell: 'node --input-type=module-typescript -e', run: 'process.exitCode = 0' } } };\n",
+        },);
+        const result = await runCli({
+          fixture,
+          taskName: '//package/fixture/missing:build',
+          environment: {
+            PATH: [
+              fixture.bin,
+              dirname(process.execPath,),
+            ].join(delimiter,),
+            STAND_IN_MISE_RECORD: fixture.callsFile,
+            STAND_IN_MISE_EXIT: '7',
+          },
+        },);
+        expect(result.stderr,).not.toContain('mise run',);
+        expect(result.status,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'refuses a task that task.ts does not name when no mise is on PATH',
+      fn: async () => {
+        const fixture = await makeFixture({
+          name: 'has-task-file-no-mise',
+          taskSource: 'export default {};\n',
+          withMise: false,
+        },);
+        const result = await runCli({
+          fixture,
+          taskName: '//package/fixture/missing:build',
         },);
         expect(result.status,).toBe(1,);
         expect(result.stderr,).toContain('task-cli: no task build in package/fixture/missing',);
-        /**
-         What the stand-in mise recorded, which is nothing when it never ran.
-         */
-        let recorded = '';
-        try {
-          recorded = await readFile(
-            fixture.callsFile,
-            'utf8',
-          );
-        }
-        catch (error) {
-          if (!Error.isError(error,))
-            throw error;
-        }
-        expect(recorded,).toBe('',);
       },
     },),
   ],

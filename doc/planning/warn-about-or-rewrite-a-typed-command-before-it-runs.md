@@ -415,6 +415,11 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   each with the name of its rule.
 - A rewritten line replaces the typed one before it runs,
   and history keeps the rewritten one.
+  The typed line is printed above it,
+  so both can be seen,
+  whether the rewritten line runs at once or is held.
+  The owner (2026-12-16T22:47:26-05:00):
+  "the best result is both the original line and the rewritten line are displayed."
 - A rule with `notify` also starts `notify-send`,
   as the sibling tools do,
   and does not wait for it.
@@ -422,7 +427,8 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   the printed warning is all there is.
 - If any rule that acted holds,
   or two parallel rules changed the same text,
-  the line stays.
+  the line stays,
+  with every rewrite already in it.
   Enter on the unchanged line,
   at that same prompt,
   runs it without checking again.

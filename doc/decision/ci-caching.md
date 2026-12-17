@@ -9,6 +9,39 @@ Every mention of that workflow in this document is a record of what was decided 
 today the `cli-git-native` cache belongs to the version job of `npm-release.yml` alone,
 and the push to `main` that runs it is the only run that saves.
 
+## Gradle downloads for the player
+
+The owner asked "And why aren't Gradle deps cached?"
+On 2026-12-16T22:32:51-05:00 Codex verified that `save_gradle_cache=false`
+had survived the withdrawal of the Depot plan.
+The Android job tried to restore a cache that no run could save.
+The workflow uses the existing `main` save rule for `music-player-gradle-v2`.
+The pruning workflow recognizes both versions.
+The new key cannot restore the old full Gradle cache.
+
+Codex tested the Gradle boundary with two disposable source trees and separate Gradle homes.
+An empty Gradle home built both release APKs with the Gradle build cache disabled.
+The dependency files and metadata under `modules-2` and the wrapper distribution compressed to 474,832,618 bytes.
+A second checkout restored just these downloads and built offline with a changed manifest label.
+Both builds ran all 53 tasks,
+including the notices checks and assembly.
+`aapt2 dump badging` read the changed label in both APKs.
+This control exercised Gradle packaging without the native engine or production signing.
+The release workflow tests those separately.
+
+The glob library in the pinned cache action selected the files and metadata trees,
+the wrapper distribution and its completion marker.
+It omitted lock files,
+`gc.properties`,
+transforms,
+project outputs and signing material.
+Changing the Android Gradle plugin version,
+Gradle version,
+wrapper jar,
+app build script,
+settings or Gradle properties independently changed the key.
+Changing only the manifest left the key unchanged.
+
 ## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
 
 The owner,

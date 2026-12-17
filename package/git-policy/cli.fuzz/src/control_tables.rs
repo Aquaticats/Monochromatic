@@ -2,40 +2,32 @@
 //!  The token tables the control generators draw from.
 //! Why:
 //!  Keeping the spellings apart from the logic lets each list be reviewed on its own.
-//!      Control spellings are restated here instead of imported,
-//!  so a spelling dropped from the subject's table shows up as a control that is no longer removed.
+//!  The fixed spellings are restated here instead of imported,
+//!  so a spelling dropped from the subject's table shows up as a control that is no longer removed,
+//!  and each policy's generic `--no-enforce-<policy name>` escape is derived from the shipped registry,
+//!  so a new policy carries its escape hatch into the generator without editing this table.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // export const CONTROL_TOKENS = ['commit', '--cli-git-keep-going', '--', ...];
+//! // export const controlTokens = () => [...fixedTokens, ...POLICY_REGISTRY.map(p => `--no-enforce-${p.name}`)];
 //! ```
 
+use git_policy_cli::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::POLICY_REGISTRY;
+
 /// What:
-///  Every wrapper control and hatch as the installed wrapper spells it.
+///  The wrapper controls and hatches that are not one shipped policy's generic escape.
 ///       `&[&[u8]]` is a borrowed list of byte strings baked into the program.
-///       `#[cfg(test)]` compiles the list only for the generator controls.
 /// Why:
-///   The generator controls compare this list with what the subject recognizes;
-///  the fuzz targets need only the generator table.
+///   These fixed spellings are restated so a spelling dropped from the subject shows up;
+///  each shipped policy's `--no-enforce-<name>` is derived from the policy registry instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WRAPPER_SPELLINGS = ['--cli-git-keep-going', '--no-enforce-require-root', ...];
+/// const FIXED_WRAPPER_SPELLINGS = ['--cli-git-keep-going', '--no-enforce-worktree', ...];
 /// ```
 #[cfg(test)]
-pub(crate) const WRAPPER_SPELLINGS: &[&[u8]] = &[
+pub(crate) const FIXED_WRAPPER_SPELLINGS: &[&[u8]] = &[
     b"--cli-git-keep-going",
-    b"--no-enforce-require-root",
-    b"--no-enforce-linked-worktree-only",
-    b"--no-enforce-branch-worktree-only",
-    b"--no-enforce-name-description",
-    b"--no-enforce-add-explicit",
-    b"--no-enforce-final-newline",
-    b"--no-enforce-markdown/autofix",
-    b"--no-enforce-mono/forbidden-root-context",
-    b"--no-enforce-mono/dependent-version-bump",
-    b"--no-enforce-mono/catalog-specifiers",
-    b"--no-enforce-security/forbidden-strings",
     b"--no-enforce-worktree",
     b"--no-enforce-worktree-branch",
     b"--no-enforce-bulk-add",
@@ -44,24 +36,55 @@ pub(crate) const WRAPPER_SPELLINGS: &[&[u8]] = &[
 ];
 
 /// What:
-///  Commands,
+///  Every wrapper control and hatch the generator draws from:
+///  the fixed spellings and each shipped policy's generic escape.
+/// Why:
+///  The generator controls compare this list with what the subject recognizes,
+///  and the generator table draws from the same list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wrapperSpellings = () => [...FIXED_WRAPPER_SPELLINGS, ...POLICY_REGISTRY.map(p => `--no-enforce-${p.name}`)];
+/// ```
+#[cfg(test)]
+pub(crate) fn wrapper_spellings() -> &'static [Vec<u8>] {
+    static SPELLINGS: std::sync::OnceLock<Vec<Vec<u8>>> = std::sync::OnceLock::new();
+    return SPELLINGS.get_or_init(|| {
+        let mut spellings: Vec<Vec<u8>> = FIXED_WRAPPER_SPELLINGS
+            .iter()
+            .map(|spelling| return spelling.to_vec())
+            .collect();
+        for descriptor in POLICY_REGISTRY {
+            spellings.push(format!("--no-enforce-{}", descriptor.name).into_bytes());
+        }
+        return spellings;
+    });
+}
+
+/// What:
+///  The static part of the generator token table:
+///  commands,
 ///  Git options,
 ///  separators,
-///  values and every wrapper spelling,
-///  plus near-misses of the spellings and bytes that are not UTF-8,
+///  values,
+///  the fixed wrapper spellings,
+///  near-misses of the spellings and bytes that are not UTF-8,
 ///  the forms that end the operation a conflict stopped,
-///  and the writes of the settings every worktree shares.
+///  and the writes of the settings every worktree shares,
+///  before each shipped policy's generic escape is appended.
 /// Why:
 ///   One byte of fuzz input selects one token,
 ///  so short inputs already place a control before a command,
 ///  after a value option,
-///  or behind a separator.
+///  or behind a separator;
+///  the fixed tokens stay reviewed here,
+///  and `control_tokens` adds one escape per registry policy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CONTROL_TOKENS = [...commands, ...options, ...WRAPPER_SPELLINGS, ...nearMisses];
+/// const BASE_CONTROL_TOKENS = ['commit', 'add', ...];
 /// ```
-pub(crate) const CONTROL_TOKENS: &[&[u8]] = &[
+const BASE_CONTROL_TOKENS: &[&[u8]] = &[
     // Commands with a ported option table, without one, and words that are not commands.
     b"commit",
     b"add",
@@ -91,17 +114,6 @@ pub(crate) const CONTROL_TOKENS: &[&[u8]] = &[
     b"--git-dir=x",
     // The wrapper's controls and hatches.
     b"--cli-git-keep-going",
-    b"--no-enforce-require-root",
-    b"--no-enforce-linked-worktree-only",
-    b"--no-enforce-branch-worktree-only",
-    b"--no-enforce-name-description",
-    b"--no-enforce-add-explicit",
-    b"--no-enforce-final-newline",
-    b"--no-enforce-markdown/autofix",
-    b"--no-enforce-mono/forbidden-root-context",
-    b"--no-enforce-mono/dependent-version-bump",
-    b"--no-enforce-mono/catalog-specifiers",
-    b"--no-enforce-security/forbidden-strings",
     b"--no-enforce-worktree",
     b"--no-enforce-worktree-branch",
     b"--no-enforce-bulk-add",
@@ -175,6 +187,31 @@ pub(crate) const CONTROL_TOKENS: &[&[u8]] = &[
     b"\xff\xfe",
     b"-\xff",
 ];
+
+/// What:
+///  Every token the control generator draws from:
+///  the fixed table and each shipped policy's generic escape.
+/// Why:
+///  A policy added to the registry carries its escape hatch into the generator,
+///  and every policy's escape remains reachable in one byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const controlTokens = () => [...BASE_CONTROL_TOKENS, ...POLICY_REGISTRY.map(p => `--no-enforce-${p.name}`)];
+/// ```
+pub(crate) fn control_tokens() -> &'static [Vec<u8>] {
+    static TOKENS: std::sync::OnceLock<Vec<Vec<u8>>> = std::sync::OnceLock::new();
+    return TOKENS.get_or_init(|| {
+        let mut tokens: Vec<Vec<u8>> = BASE_CONTROL_TOKENS
+            .iter()
+            .map(|token| return token.to_vec())
+            .collect();
+        for descriptor in POLICY_REGISTRY {
+            tokens.push(format!("--no-enforce-{}", descriptor.name).into_bytes());
+        }
+        return tokens;
+    });
+}
 
 /// What:
 ///  The commands whose options the subject reads with Git's own table.

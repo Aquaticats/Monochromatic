@@ -143,11 +143,43 @@ await describe({
     },),
 
     it({
-      name: 'throws PipeStepOverflowError naming an eleventh step forced past the types',
+      name: 'throws PipeStepGapError, logged as invalid pipe arguments, when forced a gapped object',
       fn: async () => {
+        const {
+          logger,
+          messages,
+        } = makeCapturingLogger();
         let caught: unknown;
         try {
-          await pipedAsync({ value: 1, fn1: doubleAsync, fn11: doubleAsync, } as never,);
+          await pipedAsync({ value: 1, fn1: increment, fn3: toLabel, l: logger, } as never,);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect((caught as Error).name,).toBe('PipeStepGapError',);
+        expect((caught as Error).message,).toBe(
+          'Pipeline step gap before fn2; provide contiguous function keys from fn1.',
+        );
+        // A validation failure logs under its own label, not step failed.
+        expect(messages.some(function isInvalidArgs(message,) {
+          return message.includes('invalid pipe arguments',);
+        },),).toBe(true,);
+        expect(messages.some(function isStepFailed(message,) {
+          return message.includes('step failed',);
+        },),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'throws PipeStepOverflowError naming an eleventh step forced past the types',
+      fn: async () => {
+        const {
+          logger,
+          messages,
+        } = makeCapturingLogger();
+        let caught: unknown;
+        try {
+          await pipedAsync({ value: 1, fn1: doubleAsync, fn11: doubleAsync, l: logger, } as never,);
         }
         catch (error) {
           caught = error;
@@ -156,6 +188,12 @@ await describe({
         expect((caught as Error).message,).toBe(
           'Pipeline supports fn1 through fn9; fn11 was provided.',
         );
+        expect(messages.some(function isInvalidArgs(message,) {
+          return message.includes('invalid pipe arguments',);
+        },),).toBe(true,);
+        expect(messages.some(function isStepFailed(message,) {
+          return message.includes('step failed',);
+        },),).toBe(false,);
       },
     },),
   ],

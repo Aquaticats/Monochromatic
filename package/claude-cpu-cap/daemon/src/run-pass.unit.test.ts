@@ -235,6 +235,38 @@ await describe({
       },
     },),
     it({
+      name: 'positive control: a memory pressure limit of 0 raises ALERT on the third pass, and CLEAR after recovery',
+      fn: async function memoryAlertsAndClears() {
+        /**
+         Inputs whose memory pressure limit is 0, so any memory pressure is bad.
+         */
+        await using fixture = await makeInputs({ env: { CPU_WATCH_LIMIT_MEMORY_SOME: '0', }, cpuPressure: 0, },);
+        const { inputs, l, root, } = fixture;
+        await writeFile(
+          join(root, 'proc', 'pressure', 'memory',),
+          'some avg10=2.50 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n',
+        );
+        /**
+         State after three passes.
+         */
+        const alerting = await runPasses({ inputs, passes: 3, start: FRESH, },);
+        expect(l.messages.warn,).toHaveLength(1,);
+        expect(l.messages.warn[0],).toContain('ALERT memory-pressure-some-avg10=2.5 (limit 0)',);
+        expect(l.messages.warn[0],).toContain(`to tone down write 26 to ${inputs.paths.capFile}`,);
+        expect(alerting.streaks['memory-pressure-some-avg10'].alerting,).toBe(true,);
+        // A limit above the pressure is the negative control: the same pressure no longer counts as bad.
+        await writeFile(
+          join(root, 'proc', 'pressure', 'memory',),
+          'some avg10=0.00 avg60=0 avg300=0 total=0\n',
+        );
+        const quietLimits = { ...inputs, limits: resolveLimits({},), };
+        await runPasses({ inputs: quietLimits, passes: 5, start: alerting, },);
+        expect(l.messages.info.some(function isMemoryClear(line,): boolean {
+          return line.includes('CLEAR memory-pressure-some-avg10',);
+        },),).toBe(true,);
+      },
+    },),
+    it({
       name: 'a thermal throttle alert needs Tctl at the target and a clock far below the boost-off clock',
       fn: async function throttleAlert() {
         /**
