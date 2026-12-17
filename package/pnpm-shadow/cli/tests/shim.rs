@@ -465,7 +465,7 @@ fn a_directory_outside_any_workspace_is_silent_and_pnpm_runs() {
     let world = make_world();
     let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
 
-    let output = run_shadow(&world, &path, &["help"], 0);
+    let output = run_shadow(&world, &path, &["list"], 0);
 
     assert!(output.stderr.is_empty());
     assert_eq!(output.status.code(), Some(0));

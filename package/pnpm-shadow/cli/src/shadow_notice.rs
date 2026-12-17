@@ -1,6 +1,6 @@
 //! What:
 //! The one place the shadow says what it is:
-//! a line after `pnpm --version` and a section after `pnpm --help`.
+//! a line on standard error after `pnpm --version` and a section on standard error after `pnpm --help`.
 //! Why:
 //! A shadow that prints only pnpm's text cannot be told apart from pnpm,
 //! so a person asking for the version or the help
@@ -95,7 +95,7 @@ pub fn top_level_request(arguments: &[OsString]) -> TopLevelRequest {
 }
 
 /// What:
-/// `pub fn version_line(real_pnpm: &Path) -> String` is the line printed after pnpm's version.
+/// `pub fn version_line(real_pnpm: &Path) -> String` is the line printed on standard error after pnpm's version.
 /// Why:
 /// It names the wrapper,
 /// its version and the real pnpm it ran,
@@ -115,7 +115,7 @@ pub fn version_line(real_pnpm: &Path) -> String {
 }
 
 /// What:
-/// `pub fn help_section(real_pnpm: &Path) -> String` is the section printed after pnpm's help.
+/// `pub fn help_section(real_pnpm: &Path) -> String` is the section printed on standard error after pnpm's help.
 /// Why:
 /// It says what the wrapper does in two sentences,
 /// after a blank line so it reads as separate from pnpm's text.
@@ -135,7 +135,7 @@ the same arguments. Every other command goes straight to pnpm. It never blocks p
 
 /// What:
 /// `pub fn notice_text(request: TopLevelRequest, real_pnpm: &Path) -> Option<String>` is the text to print on standard
-/// output after a successful pnpm run,
+/// error after a successful pnpm run,
 /// or `None` when nothing is to be added.
 /// Why:
 /// One function decides,
