@@ -232,7 +232,16 @@ export function buildDispatchedRunListArguments({
 }
 
 /**
- Arguments of `gh release view` that list a release's assets as JSON.
+ Placeholder pair that `gh api` replaces with the owner and name of the repository of its working directory.
+ */
+const workingDirectoryRepository = '{owner}/{repo}';
+
+/**
+ Arguments of `gh api` that read one release's assets as JSON.
+
+ `gh release view` is not used: it reports a quota or server failure of its published-release lookup as
+ `release not found` when its draft lookup also finds no draft, so a spent GitHub quota reads as an absent release
+ (`doc/troubleshooting/github-release-transfer-quota.md`). `gh api` answers the REST route's own HTTP status.
 
  @param tag - release tag
 
@@ -240,14 +249,14 @@ export function buildDispatchedRunListArguments({
 
  @returns the arguments after `gh`
 
- @throws CrateReleaseError when the tag is empty, holds NUL, or starts with a hyphen that `gh` would read as an option
+ @throws CrateReleaseError when the tag is empty, holds NUL, or starts with a hyphen
 
  @example
  ```ts
- buildReleaseViewArguments({ tag: 'c-v1.0.0' });
+ buildReleaseAssetsArguments({ tag: 'c-v1.0.0' });
  ```
  */
-export function buildReleaseViewArguments({
+export function buildReleaseAssetsArguments({
   tag,
   repo,
 }: {
@@ -260,11 +269,15 @@ export function buildReleaseViewArguments({
       `A release tag must be non-empty, free of NUL and not start with a hyphen, got ${JSON.stringify(tag)}.`,
     );
   return [
-    'release',
-    'view',
-    tag,
-    '--json=assets',
-    ...repoArguments(repo),
+    'api',
+    `repos/${
+      repo === undefined
+        ? workingDirectoryRepository
+        : parseRepository({
+          option: 'the repository',
+          value: repo
+        })
+    }/releases/tags/${encodeURIComponent(tag)}`,
   ];
 }
 
@@ -346,11 +359,6 @@ export function buildCratesIoArguments({
     }),
   ];
 }
-
-/**
- Placeholder pair that `gh api` replaces with the owner and name of the repository of its working directory.
- */
-const workingDirectoryRepository = '{owner}/{repo}';
 
 /**
  Media type that makes the contents endpoint of the GitHub API answer with the file's bytes instead of JSON.

@@ -886,6 +886,13 @@ and `could not check crates.io for <version>: <reason>`,
 never as an unpublished version;
 only the API's own error answer reads as `not found`,
 with its detail in the failure list.
+The GitHub release is read with `gh api` at `repos/<owner>/<repo>/releases/tags/<tag>`
+rather than `gh release view`,
+because `gh release view` reports a spent GitHub quota or server failure as `release not found`
+when its draft lookup also finds no draft,
+while `gh api` prints the REST answer's own HTTP status
+(`doc/troubleshooting/github-release-transfer-quota.md`).
+A 404 prints as `gh: Not Found (HTTP 404)` and a quota refusal as its HTTP 403 line.
 When no run appears it prints the bound that was waited,
 for example `within 15 minutes`,
 and the last answer it got.
