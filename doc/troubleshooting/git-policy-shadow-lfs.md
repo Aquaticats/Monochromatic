@@ -1,5 +1,10 @@
 # cli-git 0.1.6: an LFS clean filter fails on an unrelated asset when `.git/lfs` cannot create its temporary directory
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/shadow/shadow_links.rs` is now `package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `690e266d37`.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,

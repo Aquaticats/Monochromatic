@@ -1,5 +1,8 @@
 # Rolldown 1.2.13 rejects frozen import-attributes tests with a missing fixture directory
 
+Note 2026-12-16T23:25:58-05:00:
+`package/rolldown-plugin/import-attributes/src/import-attributes.unit.test.ts` left the tree on 2026-12-16 in `b6fbdb1583`.
+
 ## Symptom
 
 On application source `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`,

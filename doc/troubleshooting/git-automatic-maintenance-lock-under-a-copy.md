@@ -1,5 +1,8 @@
 # Git's automatic maintenance holds and removes `objects/maintenance.lock` in a live repository, so a copy of it can fail on a file that goes
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/testing/fixture_repository_copy.rs` left the tree on 2026-12-08 in `0438c730a8`.
+
 ## Status
 
 Diagnosed and worked around by the round for issue 6685,

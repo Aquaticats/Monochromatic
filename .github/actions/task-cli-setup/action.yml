@@ -177,7 +177,8 @@ runs:
       run: |
         set -euo pipefail
         read -r -a native_flags <<< "$NATIVE_FLAGS"
-        pnpm install --frozen-lockfile "${native_flags[@]}"
+        # The bash of macOS (3.2) takes an empty array for an unbound variable under `set -u`, so it is named only when it holds something.
+        pnpm install --frozen-lockfile ${native_flags[@]+"${native_flags[@]}"}
 
     - name: Install the filtered part of the workspace
       if: inputs.install-dependencies != 'true' && inputs.install-filter != ''

@@ -305,6 +305,16 @@ function manifestStubKey(sha: string): string {
 }
 
 /**
+ Key under which the stubbed `gh` answers the release assets read of one tag.
+
+ @param tag - release tag
+ @returns the stub key
+ */
+function releaseStubKey(tag: string): string {
+  return `gh.api-repos_{owner}_{repo}_releases_tags_${tag}`;
+}
+
+/**
  Default branch the stubbed origin names in the dispatch executable tests.
  */
 const stubbedDefaultBranch = 'trunk';
@@ -802,7 +812,7 @@ await describe({
             });
             await fixture.script({ key: 'curl', stdout: '{"version":{"created_at":"2026-11-01T10:30:00+00:00"}}' });
             await fixture.script({
-              key: 'gh.release-view',
+              key: releaseStubKey('forbidden-strings-v0.6.1'),
               stdout: JSON.stringify({
                 assets: [
                   { name: 'forbidden-strings-0.6.1-x86_64-unknown-linux-gnu.tar.gz' },
@@ -836,7 +846,7 @@ await describe({
             expect(summaries.slice(2 + manifestReads.length)).toEqual([
               'run view 902',
               '--silent --show-error --max-time',
-              'release view forbidden-strings-v0.6.1',
+              'api repos/{owner}/{repo}/releases/tags/forbidden-strings-v0.6.1',
             ]);
           },
         }),
@@ -1103,7 +1113,7 @@ await describe({
             });
             await fixture.script({ key: 'curl', stdout: '{"version":{"created_at":"2026-10-29T12:00:00+00:00"}}' });
             await fixture.script({
-              key: 'gh.release-view',
+              key: releaseStubKey('demo-cli-v0.4.10'),
               stdout: JSON.stringify({
                 assets: [
                   { name: 'demo-cli-0.4.10-x86_64-unknown-linux-gnu.tar.gz' },
@@ -1118,8 +1128,8 @@ await describe({
             const calls = await fixture.calls();
             expect(calls.map(function argsOf(call) {
               return call.args.slice(0, 2).join(' ');
-            })).toEqual(['run list', 'run view', '--silent --show-error', 'release view']);
-            expect(calls[3]?.args[2]).toBe('demo-cli-v0.4.10');
+            })).toEqual(['run list', 'run view', '--silent --show-error', 'api repos/{owner}/{repo}/releases/tags/demo-cli-v0.4.10']);
+            expect(calls[3]?.args[1]).toBe('repos/{owner}/{repo}/releases/tags/demo-cli-v0.4.10');
           },
         }),
         it({

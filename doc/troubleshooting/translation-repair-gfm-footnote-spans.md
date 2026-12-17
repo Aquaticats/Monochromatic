@@ -1,5 +1,13 @@
 # Raw translation-repair scans disagree with GFM footnote 2.1.0 syntax
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/corpus-source/src/archive-footnote-relabel.ts` is now `package-paused/translation-repair/corpus-source/src/archive-footnote-relabel.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/page-pass/src/apply-footnote-relabel.ts` is now `package-paused/translation-repair/page-pass/src/apply-footnote-relabel.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/shared-contract/src/active-footnote-markers.ts` is now `package-paused/translation-repair/shared-contract/src/active-footnote-markers.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 The archive relabeler at `895843508` changed marker-shaped strings in metadata,

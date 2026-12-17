@@ -374,7 +374,7 @@ async function exerciseFlushHooks(): Promise<void> {
   await mixed.logger
     .flush();
   mixed.logger
-    .info('after two retirements',);
+    .info('after two rejected hooks',);
   await mixed.logger
     .flush();
   /**

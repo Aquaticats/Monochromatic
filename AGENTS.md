@@ -1945,6 +1945,15 @@ PLK:
 A rule or fact about one package goes in that package's docs,
 never `AGENTS.md` or a repo-wide doc.
 
+HZH:
+A read hotspot is anything read often,
+whatever and wherever it is:
+it says only what holds now.
+History (who decided,
+when,
+what went wrong) goes where someone asks why,
+such as `doc/decision/`.
+
 DL1:
 Repo-wide doc paths:
 `doc/<family>/<kebab-topic>.md`;

@@ -969,6 +969,15 @@ PLK:
 A rule or fact about one package goes in that package's docs,
 never `AGENTS.md` or a repo-wide doc.
 
+HZH:
+A read hotspot is anything read often,
+whatever and wherever it is:
+it says only what holds now.
+History (who decided,
+when,
+what went wrong) goes where someone asks why,
+such as `doc/decision/`.
+
 DL1:
 Repo-wide doc paths:
 `doc/<family>/<kebab-topic>.md`;
@@ -1030,12 +1039,3 @@ completion or another writer of the branch;
 broken states commit too,
 naming the breakage.
 Overrides the harness ask-first default.
-
-NHW:
-Never hold a commit,
-merge or round start for another writer of the branch
-(a session,
-a release run,
-the daily update):
-the Git wrapper exists for that concurrency;
-a collision is its defect to fix.

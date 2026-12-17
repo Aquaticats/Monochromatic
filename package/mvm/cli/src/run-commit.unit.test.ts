@@ -24,6 +24,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   anonymousRemoteUrlOf,
@@ -74,7 +78,7 @@ function gitIn({
   readonly args: readonly string[];
 },): string {
   return execFileSync(
-    'git',
+    standingGitProgram,
     [
       '-C',
       work,
@@ -83,11 +87,10 @@ function gitIn({
     {
       encoding: 'utf8',
       env: {
-        ...process.env,
+        ...fixtureGitEnvironment(),
         GIT_CONFIG_GLOBAL: '/dev/null',
         GIT_CONFIG_NOSYSTEM: '1',
         HOME: sandbox.home,
-        PATH: '/usr/bin:/bin',
       },
     },
   ).trim();
@@ -146,30 +149,28 @@ async function gitFixture({
    */
   const remoteUrl = 'https://example.invalid/owner/repo.git';
   execFileSync(
-    'git',
+    standingGitProgram,
     ['init', '--bare', '--quiet', bare,],
     {
       encoding: 'utf8',
       env: {
-        ...process.env,
+        ...fixtureGitEnvironment(),
         GIT_CONFIG_GLOBAL: '/dev/null',
         GIT_CONFIG_NOSYSTEM: '1',
         HOME: sandbox.home,
-        PATH: '/usr/bin:/bin',
       },
     },
   );
   execFileSync(
-    'git',
+    standingGitProgram,
     ['init', '--quiet', work,],
     {
       encoding: 'utf8',
       env: {
-        ...process.env,
+        ...fixtureGitEnvironment(),
         GIT_CONFIG_GLOBAL: '/dev/null',
         GIT_CONFIG_NOSYSTEM: '1',
         HOME: sandbox.home,
-        PATH: '/usr/bin:/bin',
       },
     },
   );

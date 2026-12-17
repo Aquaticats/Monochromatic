@@ -1,5 +1,15 @@
 # Charm Hyper Anthropic Messages on 2026-09-01 can end forced tool work at `max_tokens`
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider/src/anthropic-completion.ts` is now `package-paused/translation-repair/provider/src/anthropic-completion.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/anthropic-request.ts` is now `package-paused/translation-repair/provider/src/anthropic-request.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/chat-json-outcome.ts` is now `package-paused/translation-repair/provider/src/chat-json-outcome.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/shared-contract/src/hyper-catalog.ts` is now `package-paused/translation-repair/shared-contract/src/hyper-catalog.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 Charm Hyper accepts Anthropic-compatible `POST /v1/messages` requests with required `max_tokens`.

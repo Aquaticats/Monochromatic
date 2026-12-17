@@ -1,4 +1,5 @@
 {
-  "extends": "@monochromatic-dev/config-typescript/dom",
-  "include": [],
+  // CSS-only fixture package with no TypeScript inputs; an empty files list keeps
+  // tsc from searching parent projects or failing with TS18003.
+  "files": [],
 }
