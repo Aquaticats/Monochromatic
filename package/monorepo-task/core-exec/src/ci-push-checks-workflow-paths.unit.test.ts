@@ -10,6 +10,9 @@
 
  Every list is carried exactly as the file spelled it, duplicates included: `env-local-json.yml` listed `pnpm-lock.yaml`
  and `pnpm-workspace.yaml` twice, which changes no answer and is not this control's to tidy.
+ The one misspelled folder whose package lives at the singular path, `ownership-markers` in
+ `readonly-semantic-bridge.yml`, is carried at the existing `ownership-marker` path so this control pins the change
+ that actually selects the semantic-bridge checks (issue 3615).
 
  A workflow that watched every push is named with that fact, and its carried list is empty on purpose, so the three that
  filtered nothing can never pass unnoticed.
@@ -167,7 +170,7 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
     watchesEveryPush: false,
     pushPaths: [
       'package/config/oxlint/**',
-      'package/ownership-markers/foreign-borrowed/**',
+      'package/ownership-marker/foreign-borrowed/**',
       'package/oxlint-plugin/no-restricted-syntax/**',
       'package/oxlint-plugin/prefer-readonly-parameter-type/**',
       'package/oxlint-plugin/shared/**',
@@ -177,7 +180,7 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
     ],
     requestPaths: [
       'package/config/oxlint/**',
-      'package/ownership-markers/foreign-borrowed/**',
+      'package/ownership-marker/foreign-borrowed/**',
       'package/oxlint-plugin/no-restricted-syntax/**',
       'package/oxlint-plugin/prefer-readonly-parameter-type/**',
       'package/oxlint-plugin/shared/**',

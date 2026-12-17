@@ -551,10 +551,10 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       tier: 'heavy',
       platform,
       job: `semantic-bridge-${platform}`,
-      marker: `${MARKER_MASTHEAD}-semantic-bridge-v1`,
+      marker: `${MARKER_MASTHEAD}-semantic-bridge-v2`,
       reads: [
         'package/config/oxlint/',
-        'package/ownership-markers/foreign-borrowed/',
+        'package/ownership-marker/foreign-borrowed/',
         'package/oxlint-plugin/no-restricted-syntax/',
         'package/oxlint-plugin/prefer-readonly-parameter-type/',
         'package/oxlint-plugin/shared/',
