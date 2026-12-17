@@ -25,6 +25,7 @@ import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
 import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
+import { runCommitInAMachine, } from './run-commit-command.ts';
 import { runOneShotInAMachine, } from './run-command.ts';
 import { machineFolder, } from './vm-folder.ts';
 
@@ -378,6 +379,12 @@ async function dispatch(): Promise<void> {
       !== 0)
       process.exitCode = result.exitCode;
   }
+  else if (args.cmd
+    === 'runCommit')
+    await runCommitInAMachine({
+      args,
+      backend,
+    },);
   else if (args.cmd
     === 'push') {
     /**
