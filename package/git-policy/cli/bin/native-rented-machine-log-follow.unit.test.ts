@@ -258,6 +258,60 @@ await describe({
           timeout: 30_000,
         },),
         it({
+          name: 'names each control a run reported as not run after the run\'s own last line',
+          fn: async () => {
+            /**
+             The lines the machine wrote: a passing test line, two controls that did nothing, and the status line.
+             */
+            const pages = [
+              '        PASS [   0.004s] (1/2) suite a_test\n',
+              '    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n',
+              '    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)\n',
+              '        PASS [   0.005s] (2/2) suite b_test\n',
+              '     Summary [   0.005s] 2 tests run: 2 passed\n',
+              'DONE=0\n',
+            ];
+            /**
+             Everything the follower printed, in the pieces it printed them in.
+             */
+            const printed: string[] = [];
+            /**
+             The status the wait answered.
+             */
+            const status = await followGuestLog({
+              chosen: FIXTURE_MACHINE,
+              log: FIXTURE_LOG,
+              finishTimeoutMilliseconds: ENDING_BOUND_MS,
+              write(text: string,): void {
+                printed.push(text,);
+              },
+              backend: FIXTURE_BACKEND,
+              summarizeNotRunControls: true,
+              async readPage({ fromLine, }: { readonly fromLine: number; },): Promise<string> {
+                return pages.slice(fromLine - 1,)
+                  .slice(0, 1,)
+                  .join('',);
+              },
+            },);
+            /**
+             What the follower prints: every line of the run, then the summary at its end.
+             */
+            const expectedOutput = [
+              '        PASS [   0.004s] (1/2) suite a_test\n',
+              '    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n',
+              '    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)\n',
+              '        PASS [   0.005s] (2/2) suite b_test\n',
+              '     Summary [   0.005s] 2 tests run: 2 passed\n',
+              'not run: ZFS CONTROL NOT RUN: a_module::tests::a_control\n',
+              'not run: BTRFS CONTROL NOT RUN: b_module::tests::b_control\n',
+              'not run: 2 controls this run\'s log names as not run, none of them counted as passed\n',
+            ].join('',);
+            expect(status,).toBe(0,);
+            expect(printed.join('',),).toBe(expectedOutput,);
+          },
+          timeout: 30_000,
+        },),
+        it({
           name: 'answers the status the action ended with',
           fn: async () => {
             /**

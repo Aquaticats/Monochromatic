@@ -22,7 +22,7 @@ fn hex(value: u32) -> Srgb8 {
 }
 
 /// What:
-/// the fixed values `ui/theme.slint` held before D108,
+/// the fixed values from before D108 with the D118 dark deck amendment,
 /// per role,
 /// as `(name, dark, light)`.
 /// Why:
@@ -30,7 +30,8 @@ fn hex(value: u32) -> Srgb8 {
 fn old_fixed_values() -> Vec<(&'static str, u32, u32)> {
     return vec![
         ("canvas", 0x000000, 0xFFFFFF),
-        ("deck", 0x0A0A0D, 0xF4F3FA),
+        // D118 raises only the dark deck relative to the original captures.
+        ("deck", 0x151518, 0xF4F3FA),
         ("current-row", 0x121318, 0xF4F3FA),
         ("on-surface", 0xE4E5F0, 0x30323B),
         ("on-surface-variant", 0xC5C6D0, 0x5C5E6A),
@@ -881,7 +882,7 @@ fn a_vivid_root_does_not_tint_the_neutral_surfaces_beyond_the_baseline() {
 /// Smallest chroma,
 /// measured in OKLCH from the final 8-bit colors,
 /// that every gray role keeps under a weakly chromatic root.
-/// The lowest value measured over roots stepping one degree of hue in both schemes is 0.00455 (the dark deck);
+/// The original dark deck measured 0.00455 over roots stepping one degree of hue in both schemes,
 /// the floor sits just under it,
 /// so a gray role that lost its tint (the old shrinking rule gave 0.001 to 0.003) fails.
 const GRAY_CHROMA_FLOOR: f64 = 0.004;
@@ -946,27 +947,16 @@ fn spec_of(role: Role) -> RoleSpec {
 }
 
 #[test]
-fn the_dark_deck_is_a_table_gray_that_reproduces_the_old_literal_at_the_baseline() {
+fn the_dark_deck_lifts_the_original_gray_by_five_lightness_points() {
     let baseline: ThemePalette = derive_roles(None);
-    assert_eq!(
-        baseline.dark.deck,
-        hex(0x0A0A0D),
-        "the baseline deck must stay the captured literal"
-    );
-    assert!(
-        matches!(DARK_SPEC.deck, Role::Neutral(_)),
-        "the dark deck is a gray, so it takes the tint (D118)"
-    );
-    let old: Oklch = srgb_to_oklch(hex(0x0A0A0D));
+    assert_eq!(baseline.dark.deck, hex(0x151518));
+    assert_eq!(baseline.light.deck, hex(0xF4F3FA));
+    assert!(matches!(DARK_SPEC.deck, Role::Neutral(_)));
+    let original: Oklch = srgb_to_oklch(hex(0x0A0A0D));
     let deck: RoleSpec = spec_of(DARK_SPEC.deck);
-    println!(
-        "dark deck: old literal L {:.5} C {:.5}, table L {} C {}",
-        old.lightness, old.chroma, deck.lightness, deck.chroma
-    );
-    assert!(
-        (deck.lightness - old.lightness).abs() < 0.0001,
-        "the table lightness must be the old literal's"
-    );
+    // The table records four decimal places. D118 changes only lightness.
+    assert!((deck.lightness - original.lightness - 0.05).abs() < 0.0001);
+    assert!((deck.chroma - original.chroma).abs() < 0.0001);
 }
 
 #[test]

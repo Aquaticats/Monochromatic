@@ -233,6 +233,18 @@ use crate::preparing_rules::preparing_every_rule::compile;
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
+/// One line that a person can choose to run,
+/// with the rules behind it.
+/// Why:
+/// Each line the rules lead to is one the person can choose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Offer } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Offer;
+
+/// What:
 /// What one rule did,
 /// for `explain`.
 /// Why:
@@ -255,6 +267,19 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleRepor
 /// import { evaluate } from '../applying_rules_to_a_line/applying_every_rule.ts';
 /// ```
 use crate::applying_rules_to_a_line::applying_every_rule::evaluate;
+
+/// What:
+/// What the shell should do:
+/// run,
+/// edit or drop.
+/// Why:
+/// Each way out of a check tells the hook one of three things.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerWord } from './answer_for_the_hook.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::answer_for_the_hook::AnswerWord;
 
 /// What:
 /// A function that builds what the hook reads.
@@ -302,6 +327,55 @@ use crate::answering_the_shell_and_the_person::desktop_notification::send_notifi
 /// import { newMistakes } from './mistakes_already_shown.ts';
 /// ```
 use crate::answering_the_shell_and_the_person::mistakes_already_shown::new_mistakes;
+
+/// What:
+/// Everything the question shows:
+/// the messages and the lines to choose from.
+/// Why:
+/// The answer is a place among its lines,
+/// so it is needed again after asking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Question } from './laying_out_the_question.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::laying_out_the_question::Question;
+
+/// What:
+/// Makes the question from the changed lines and the typed one.
+/// Why:
+/// The lines the rules lead to become choices with numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { questionAbout } from './laying_out_the_question.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::laying_out_the_question::question_about;
+
+/// What:
+/// What the person wants:
+/// run a line,
+/// edit it or drop it.
+/// Why:
+/// Running,
+/// editing and dropping are told apart for the hook.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Decision } from './asking_on_the_terminal.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::asking_on_the_terminal::Decision;
+
+/// What:
+/// Asks on the terminal and waits for the answer.
+/// Why:
+/// A held line runs only when the person says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ask } from './asking_on_the_terminal.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::asking_on_the_terminal::ask;
 
 /// What:
 /// A function that gives the hook of a shell.
@@ -423,6 +497,27 @@ struct TypedLine {
         long_help = None
     )]
     earlier_lines: usize,
+    /// Whether the person can be asked.
+    /// A hook runs while the shell reads a line,
+    /// so the terminal is there and waits for keys.
+    /// Any other program that calls this has no such moment.
+    #[arg(
+        long,
+        help = "Ask on the terminal when a rule holds the line",
+        long_help = None
+    )]
+    ask: bool,
+    /// How many rows of the typed text are below the cursor.
+    /// The question is drawn behind them,
+    /// and only the shell knows where its cursor is.
+    #[arg(
+        long,
+        value_name = "count",
+        default_value_t = 0,
+        help = "Rows of the typed text below the cursor, which the question must not cover",
+        long_help = None
+    )]
+    rows_below: usize,
 }
 
 /// What:
@@ -520,7 +615,7 @@ fn check(typed: &TypedLine) -> Result<String, String> {
     // ```
     let line: String = read_typed_line()?;
     if is_switched_off() {
-        return Ok(answer_text(false, &[], &line));
+        return Ok(answer_text(AnswerWord::Run, &[], &line));
     }
     let program: CompiledProgram = read_rules()?;
     // What:
@@ -538,14 +633,63 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         .collect();
     let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
     let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
-    messages.extend(typed_line_message(&line, &result.line, floor.unwrap_or(0)));
+    let new_from: usize = floor.unwrap_or(0);
+    if !result.hold {
+        messages.extend(typed_line_message(&line, &result.line, new_from));
+    }
     for warning in result.warnings {
         messages.extend(warning.text);
         if let Some((title, body)) = warning.notify {
             send_notification(&title, &body);
         }
     }
-    return Ok(answer_text(result.hold, &messages, &result.line));
+    if !result.hold {
+        return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
+    }
+    if typed.ask {
+        match ask_about(&line, &result.offers, &messages, new_from, typed.rows_below) {
+            Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
+            Err(problem) => messages.push(format!("before-enter: {problem}")),
+        }
+    }
+    // Nobody has agreed to a change,
+    // so the line runs the way it was typed.
+    return Ok(answer_text(AnswerWord::Run, &messages, &line));
+}
+
+/// What:
+/// Asks which line to run and gives the answer for the hook.
+/// Why:
+/// The earlier lines of an unfinished command are with the shell already,
+/// so the question leaves them out and the answer has them again.
+fn ask_about(
+    line: &str,
+    offers: &[Offer],
+    messages: &[String],
+    floor: usize,
+    rows_below: usize,
+) -> Result<(AnswerWord, String), String> {
+    // What:
+    // `split_at` gives the text before and after a byte.
+    // Why:
+    // Only what is behind that place was typed just now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [earlier, typed] = [line.slice(0, floor), line.slice(floor)];
+    // ```
+    let (earlier, typed): (&str, &str) = line.split_at(floor);
+    let changed: Vec<(String, Vec<String>)> = offers
+        .iter()
+        .map(|offer| return (offer.line[floor..].to_string(), offer.rules.clone()))
+        .collect();
+    let question: Question = question_about(messages.to_vec(), changed, typed);
+    let (word, text): (AnswerWord, &str) = match ask(&question, rows_below)? {
+        Decision::Run(place) => (AnswerWord::Run, &question.choices[place].line),
+        Decision::Edit(place) => (AnswerWord::Edit, &question.choices[place].line),
+        Decision::Drop => (AnswerWord::Drop, ""),
+    };
+    return Ok((word, format!("{earlier}{text}")));
 }
 
 /// What:
@@ -567,6 +711,15 @@ fn explain(shell: Shell) -> Result<String, String> {
     let result: EvalResult = evaluate(&program, &line, shell, None);
     let reports: String = result.reports.iter().map(report_text).collect();
     let hold: &str = if result.hold { "yes" } else { "no" };
+    // One line is the usual case and stands on its own.
+    if result.offers.len() > 1 {
+        let lines: String = result
+            .offers
+            .iter()
+            .map(|offer| return format!("choice: {}\n", offer.line))
+            .collect();
+        return Ok(format!("{reports}{lines}hold: {hold}\n"));
+    }
     return Ok(format!(
         "{reports}final line: {}\nhold: {hold}\n",
         result.line

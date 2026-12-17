@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T02:21:08-05:00)
+## Current player work (2026-12-17T02:31:38-05:00)
 
 The owner requested "update handover now and update it as you go."
 Codex verified that [0.1.16](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16) is published
@@ -14,17 +14,15 @@ and the desktop launcher is running the downloaded Linux executable.
 The release checks and the new single-run procedure are in the [runbook](../runbook/release-the-music-player.md).
 See the package design decisions D106 and D136 for the wheel and alignment checks.
 
-### Verify production use
+### Check the Android heading and dark deck (2026-12-17T02:40:55-05:00)
 
-[Issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942) is open with `blockedBy:production-use`.
-The owner said "Nice,
-the animation works."
-on the local build.
-There is no user confirmation on the public build yet.
-Keep the issue open until a user exercises the affected layout through the normal channel.
-Check the heading,
-clocks and selector at the same scale and the label positions after switching modes.
-The previous closure cited only a truncation commit on `main`.
+Codex confirmed [issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942) is closed as requested.
+The owner asked "The dir/title in the deck looks uncentered and too huge on my phone?"
+Codex [measured a separate problem at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
+Check the drawn text when addressing it. The phone still runs 0.1.16.
+The owner chose "Leave light mode as it is. Only the dark deck gets more separation."
+Verify the new dark deck on both platforms and keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018)
+on hold for the owner's decision.
 
 ### Check the next scheduled release
 
@@ -34,6 +32,16 @@ The [grouped workflow](../decision/music-player-releases.md) is on `main` after 
 Check the first hosted use of the grouped actions and the Gradle restore in the next authorized run.
 The [first cache write](../decision/ci-caching.md#gradle-downloads-for-the-player) passed.
 There is no reason to start a separate build for these observations.
+
+### Remove the remaining local worktrees
+
+Codex removed the temporary remote branches and verified that the release and workflow changes are on `origin/main`.
+The diagnostic workflow is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
+The Git policy service refused to remove `.claude/worktrees/music-player-release-0-1-16`
+and `.claude/worktrees/music-player-gradle-plugin-resolution`.
+Its scan reported mounts held by Podman pause processes and the Git policy service itself.
+Leave those shared processes alone.
+Retry ordinary worktree removal after the mounts are released.
 
 ## State
 

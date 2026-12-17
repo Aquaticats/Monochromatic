@@ -236,6 +236,11 @@ export function notRunLines(output: string): readonly string[] {
     })
     .map(function trimmed(line) {
       return line.trim();
+    })
+    // A run's own end summary names the controls that did not run in `not run: BTRFS CONTROL NOT RUN: ...` lines; those
+    // repeat a control the run already printed and carry no reason of its own, so only the control's own lines count.
+    .filter(function isNotASummaryLine(line) {
+      return !line.startsWith('not run: ');
     });
 }
 

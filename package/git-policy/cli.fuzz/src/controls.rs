@@ -68,6 +68,8 @@ use git_policy_cli::reading_what_a_commit_would_save::the_facts_a_policy_asks_an
 ///  which the question about the work no status names is asked with,
 ///  re-exported by the module that publishes that question so a provider outside the crate can name it.
 use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+/// How one form resolves the revision word it carries.
+use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// What one abort form would discard besides the operation's own state.
 use git_policy_cli::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::{AbortDiscard, DiscardBaseline};
 use git_policy_cli::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
@@ -558,6 +560,7 @@ impl RepositoryFacts for FixedFacts {
     fn ignored_files_the_tree_tracks(
         &mut self,
         _revision: Option<&OsStr>,
+        _form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
         return Ok(self.ignored_and_tracked.clone());
     }
@@ -595,6 +598,7 @@ impl RepositoryFacts for FixedFacts {
     fn untracked_files_the_tree_writes(
         &mut self,
         _revision: Option<&OsStr>,
+        _form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
         return Ok(Vec::<String>::new());
     }

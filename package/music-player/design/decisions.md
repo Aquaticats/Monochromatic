@@ -2943,7 +2943,8 @@ Tab and the list keys still reveal the keyboard target.
 The release review identified a second path when returning to the window after scrolling.
 Codex reproduced the same offset change in a window activation test.
 Window activation restores the focus zone without asking the track list to reveal a row.
-This record cites no user acceptance of the published fix.
+The owner reported that the published desktop build appeared to work.
+The wheel replay on that build was checked by Codex.
 
 ### D107. True-peak analysis progress is a system notification, never an in-app banner (2026-10-11)
 
@@ -3444,6 +3445,15 @@ This narrows D108's near-gray rule and D41's stable neutrals.
   the surfaces and the text variants are grays and take the tint,
   in both schemes and on both platforms,
   from the same derivation and the shared fixture.
+
+#### Raise the dark playback deck (2026-12-17T02:40:55-05:00)
+
+The owner requested "5% addition in oklch lightness" and confirmed
+"Leave light mode as it is. Only the dark deck gets more separation."
+On Android and desktop add 0.05 to the dark deck's OKLCH lightness, from 0.1463 to 0.1963.
+Keep the existing chroma and hue rules, black canvas and selected track color.
+Keep the light deck at 0.9669.
+[Issue 7018](https://github.com/Aquaticats/Monochromatic/issues/7018) tracks a future light mode review.
 
 ### D119. Context menus sit on the pure canvas color (2026-10-12)
 
@@ -4706,7 +4716,10 @@ The Compose test found the folder at 20 dp while the clock and mode button began
 Padding now stays on the separator side and the focus ring stays outside the target.
 All 1,556 Android unit tests passed,
 including the unmerged text bounds of both heading parts.
-This record cites the requested correction and no acceptance of the new build.
+The owner tried the published desktop build of 0.1.16 and reported "Nice.
+I'm trying it and I think everything works."
+Codex [closed issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942#issuecomment-7798660176)
+at 2026-12-17T02:31:38-05:00.
 
 #### Size the desktop clocks by track duration (2026-12-17T00:46:06-05:00)
 
