@@ -392,12 +392,16 @@ async function main(): Promise<void> {
         regressions
           .map(function describe(regression,) {
             /**
+             Uncovered lines of this regression; empty when absent from this run.
+             */
+            const { uncovered, } = regression;
+            /**
              Uncovered line list appended only when the run measured some,
              so a file absent from this run reports no misleading numbers.
              */
-            const uncoveredLines = (regression.uncovered.length > 0)
-              ? `\n    uncovered lines now: ${regression.uncovered.join(', ',)}`
-              : '';
+            const uncoveredLines = (uncovered.length === 0)
+              ? ''
+              : `\n    uncovered lines now: ${uncovered.join(', ',)}`;
             return `  ${regression.file}: ${String(regression.baseline,)} -> ${String(regression.current,)} covered lines${uncoveredLines}`;
           },)
           .join('\n',)

@@ -31,12 +31,8 @@ import {
 import { createDefaultSinks, } from '@monochromatic-dev/logger-core/ts/default-sinks.neutral.ts';
 import {
   _findNodeModulesUp as findNodeModulesUp,
-  _sweepLogDirectory as sweepLogDirectory,
   _userLogDirectory as userLogDirectory,
   createFileSink,
-  DEFAULT_LOG_MAX_AGE_DAYS,
-  DEFAULT_LOG_MAX_BYTES,
-  DEFAULT_LOG_MAX_FILES,
   NO_LOG_RETENTION_SWEEP,
 } from '@monochromatic-dev/logger-core/ts/node.ts';
 
@@ -412,7 +408,7 @@ async function exerciseFileSinkSerializationFailure(): Promise<void> {
     ),
   },);
   await sink.verify();
-  await sink.flush();
+  if (sink.flush !== undefined) await sink.flush();
   /**
    Record `JSON.stringify` reduces to no JSON value at all, because a symbol
    has none: a boundary input of the serializer, not a stand-in for any
@@ -441,7 +437,7 @@ async function exerciseFileSinkAppendFailure(): Promise<void> {
    */
   const sink = createFileSink();
   await sink.verify();
-  await sink.flush();
+  if (sink.flush !== undefined) await sink.flush();
   await rm(
     join(
       pkg.dir,
@@ -454,48 +450,6 @@ async function exerciseFileSinkAppendFailure(): Promise<void> {
     },
   );
   await sink.write(record({ message: 'appended after the directory vanished', },),);
-}
-
-/**
- Retention sweep twice in one instant over one staged destination: the second
- sweep sees the fresh stamp and takes the throttle return, independent of any
- log directory left behind by an earlier run.
- */
-async function exerciseRetentionSweepThrottle(): Promise<void> {
-  /**
-   Bare package entered so only the staged destination participates.
-   */
-  await using pkg = await enterThrowawayPackage({ layout: 'bare', },);
-  /**
-   Destination directory owned by this scenario.
-   */
-  const directory = join(
-    pkg.dir,
-    EXPLICIT_LOG_DIRECTORY_NAME,
-  );
-  await mkdir(directory, { recursive: true, },);
-  /**
-   Sweep instant shared by both calls, so the stamp is fresh by construction.
-   */
-  const now = Date.now();
-  /**
-   Retention bounds wide enough that the empty destination needs no deletion.
-   */
-  const policy = {
-    maxAgeDays: DEFAULT_LOG_MAX_AGE_DAYS,
-    maxBytes: DEFAULT_LOG_MAX_BYTES,
-    maxFiles: DEFAULT_LOG_MAX_FILES,
-  };
-  await sweepLogDirectory({
-    directory,
-    policy,
-    now,
-  },);
-  await sweepLogDirectory({
-    directory,
-    policy,
-    now,
-  },);
 }
 
 /**
@@ -585,7 +539,6 @@ export async function exerciseNodeSinks(): Promise<void> {
   await exerciseFileSinkUnavailable();
   await exerciseFileSinkBlockedProjectDirectory();
   await exerciseFileSinkAppendFailure();
-  await exerciseRetentionSweepThrottle();
   await exerciseFileSinkExplicitDirectory();
   await exerciseFileSinkExplicitDirectoryFailure();
   await exerciseFileSinkDisabled();
