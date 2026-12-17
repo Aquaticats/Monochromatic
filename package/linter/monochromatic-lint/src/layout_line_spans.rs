@@ -120,10 +120,7 @@ fn read_line_spans(file: &Path) -> Option<Vec<Span>> {
     };
     let mut spans: Vec<Span> = Vec::<Span>::new();
     let mut start: usize = 0;
-    for (index, part) in bytes
-        .split_inclusive(is_newline)
-        .enumerate()
-    {
+    for (index, part) in bytes.split_inclusive(is_newline).enumerate() {
         // A bound that cut this line left its true length unknown, so this line and the rest get no span.
         if cut && part.last() != Some(&b'\n') {
             break;

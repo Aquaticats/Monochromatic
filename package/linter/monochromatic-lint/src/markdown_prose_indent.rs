@@ -100,7 +100,10 @@ pub(crate) fn indentation_edits(
     // Inspect just the candidates. A paragraph with no horizontal margin needs no inline scan.
     let written: &str = &source[next..end];
     if !written.starts_with([' ', '\t'])
-        && !written.as_bytes().windows(2).any(pair_is_line_break_then_margin)
+        && !written
+            .as_bytes()
+            .windows(2)
+            .any(pair_is_line_break_then_margin)
     {
         return Vec::new();
     }

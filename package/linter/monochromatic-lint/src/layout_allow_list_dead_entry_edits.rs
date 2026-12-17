@@ -302,7 +302,10 @@ pub(crate) fn kept_run(
     // Why: the reader has to find these characters in the line, and half of them print as nothing.
     let mut spelled: Vec<String> = Vec::<String>::new();
     for letter in run.chars() {
-        spelled.push(format!("`{}`", spelled_unreadable(letter.to_string().as_str())));
+        spelled.push(format!(
+            "`{}`",
+            spelled_unreadable(letter.to_string().as_str())
+        ));
     }
     if let [one] = spelled.as_slice() {
         return Some(format!("{one} {place}"));

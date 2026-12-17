@@ -278,7 +278,8 @@ fn unseen_characters_in_span(
     // Why: each of them is a character the rename takes out, and each one outside it is left for the line's own edit.
     let mut inside: usize = 0;
     for (index, letter) in text.chars().enumerate() {
-        if prints_as_nothing(letter) && place_stands_in(column + index, column, text, span.clone()) {
+        if prints_as_nothing(letter) && place_stands_in(column + index, column, text, span.clone())
+        {
             inside += 1;
         }
     }

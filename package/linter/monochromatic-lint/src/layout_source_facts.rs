@@ -150,7 +150,10 @@ fn token_kind(token: &SyntaxToken) -> TokenKind {
 // Why: ast::String::unescape takes one FnMut callback that updates two accumulators, and the rule's README names this attribute as the only suppression it accepts.
 #[cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
-    expect(avoidable_closure, reason = "ast::String::unescape takes a stateful FnMut callback and has no non-closure form")
+    expect(
+        avoidable_closure,
+        reason = "ast::String::unescape takes a stateful FnMut callback and has no non-closure form"
+    )
 )]
 fn string_literal_value(literal: &ast::String) -> Option<String> {
     let contents: &str = literal.text_without_quotes();

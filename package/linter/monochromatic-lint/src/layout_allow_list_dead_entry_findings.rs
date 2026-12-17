@@ -129,16 +129,13 @@ pub fn dead_entry_findings(
         }
         // What: the text this line's edit leaves, by the removal of each such character first and by a space in its place second.
         // Why: the sentence names the edit a person would make first, and a mark where a separator belongs reads only once a space stands there.
-        let edit: Option<Reading> = match what_the_line_would_read_as(
-            entry.text.as_str(),
-            false,
-            &package,
-            list,
-            index,
-        ) {
-            Some(reading) => Some(reading),
-            None => what_the_line_would_read_as(entry.text.as_str(), true, &package, list, index),
-        };
+        let edit: Option<Reading> =
+            match what_the_line_would_read_as(entry.text.as_str(), false, &package, list, index) {
+                Some(reading) => Some(reading),
+                None => {
+                    what_the_line_would_read_as(entry.text.as_str(), true, &package, list, index)
+                }
+            };
         let Some(reading) = edit else {
             continue;
         };
@@ -247,7 +244,7 @@ pub fn dead_entry_findings(
                                 take_out_what_a_reader_cannot_see(unseen),
                                 take_out_what_a_reader_cannot_see(unseen),
                             )
-                        },
+                        }
                         DeadEdit::FileName => (
                             "a file name is read exactly as the line writes it, and no module of this folder is called the name it holds, so the entry tolerates nothing any more.",
                             "",

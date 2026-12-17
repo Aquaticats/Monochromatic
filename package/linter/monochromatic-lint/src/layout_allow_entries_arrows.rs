@@ -149,8 +149,7 @@ pub(crate) fn spaced_file_use_folder(
     // Why: the text the line writes is the folder its reader meant whenever the tree holds it, and each name the gap left beside it answers one reading of that text.
     if let Some(before_file) = before_arrow.strip_suffix(file)
         && let Some(written) = before_file.strip_suffix(char::is_whitespace)
-        && let Some((offset, found)) =
-            first_reading_a_folder_holds(written, longest_name, package)
+        && let Some((offset, found)) = first_reading_a_folder_holds(written, longest_name, package)
     {
         return Some(SpacedFolder {
             name: String::from(found),
