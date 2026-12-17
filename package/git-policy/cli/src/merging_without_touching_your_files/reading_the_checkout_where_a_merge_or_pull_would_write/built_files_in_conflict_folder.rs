@@ -17,11 +17,7 @@
 
 /// The questions an isolated merge asks Git,
 /// awaited so a slow disk never holds a runtime worker.
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::{
-    ContextRunner,
-    GitReply,
-    GitRunner,
-};
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 /// The names the program's scratch places are made under.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The private per-user scratch directory and the creators of private folders.
@@ -336,50 +332,18 @@ pub(crate) async fn materialize_build_folder(
         Err(refusal) => return Err(format!("the build folder could not be made: {refusal}")),
     }
     say_timing(materialize_started, "folder-created");
-    let read_started = Instant::now();
-    let read: GitReply = match runner
-        .run(&["read-tree", tree], None, Some(folder.index.as_path()))
-        .await
+    match crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder_checkout::checkout_tree(
+        runner,
+        tree,
+        folder.root.as_path(),
+        folder.index.as_path(),
+        folder.state.as_path(),
+    )
+    .await
     {
-        Ok(found) => found,
-        Err(error) => return Err(format!("git read-tree failed: {error}")),
-    };
-    if read.code != Some(0) {
-        return Err(format!(
-            "git read-tree failed: {}",
-            String::from_utf8_lossy(read.stderr.as_slice()).trim()
-        ));
+        Ok(()) => {}
+        Err(reason) => return Err(reason),
     }
-    say_timing(read_started, "read-tree");
-    let checkout_started = Instant::now();
-    let prefix: String = match folder.root.to_str() {
-        Some(text) => format!("{text}/"),
-        None => return Err(String::from("the build folder's path is not UTF-8 text")),
-    };
-    let checked: GitReply = match runner
-        .run(
-            &[
-                "checkout-index",
-                "--all",
-                "--force",
-                "--prefix",
-                prefix.as_str(),
-            ],
-            None,
-            Some(folder.index.as_path()),
-        )
-        .await
-    {
-        Ok(found) => found,
-        Err(error) => return Err(format!("git checkout-index failed: {error}")),
-    };
-    if checked.code != Some(0) {
-        return Err(format!(
-            "git checkout-index failed: {}",
-            String::from_utf8_lossy(checked.stderr.as_slice()).trim()
-        ));
-    }
-    say_timing(checkout_started, "checkout-index");
     let copy_started = Instant::now();
     let source: PathBuf = main_root.to_path_buf();
     let destination: PathBuf = folder.root.clone();
