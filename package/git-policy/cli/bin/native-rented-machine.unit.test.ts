@@ -58,6 +58,7 @@ import {
   RENTED_ACCOUNT_HOME,
   RENTED_BTRFS_IMAGE,
   RENTED_BTRFS_IMAGE_SIZE,
+  RENTED_BTRFS_MODULES_ROOT,
   RENTED_BTRFS_ROOT,
   RENTED_GIT_LFS_RELEASE,
   RENTED_GIT_LFS_PREFIX,
@@ -70,6 +71,7 @@ import {
   RENTED_GIT_RELEASE,
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
+  RENTED_KERNEL_SOURCE_SITE,
   RENTED_MACHINE_PACKAGES,
   RENTED_MISE_PREFIX,
   RENTED_OPENSSH_PREFIX,
@@ -1170,6 +1172,67 @@ await describe({
             expect(script,).toContain(RENTED_MACHINE_PACKAGES.includes('btrfs-progs',),);
             expect(script,).toContain('sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0',);
             expect(script,).toContain('ln --force --symbolic /bin/bash /bin/sh',);
+          },
+        },),
+        it({
+          name: 'builds btrfs for a running kernel without it from kernel.org source for that release and checks its digest',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain('KERNEL_RELEASE=$(uname -r)',);
+            expect(script,).toContain(`BTRFS_MODULE_DIR=${RENTED_BTRFS_MODULES_ROOT}/$KERNEL_RELEASE`,);
+            expect(script,).toContain(`${RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/linux-$KERNEL_RELEASE.tar.xz`,);
+            expect(script,).toContain(`${RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/sha256sums.asc`,);
+            expect(script,).toContain(String.raw`printf '%s  %s\n' "$KERNEL_SHA256" /root/linux-btrfs.tar.xz | sha256sum --check --strict -`,);
+            expect(script,).toContain('scripts/config --module BTRFS_FS',);
+            expect(script,).toContain('scripts/config --enable BTRFS_FS_POSIX_ACL',);
+            expect(script,).toContain('make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=fs/btrfs modules',);
+            expect(script,).toContain('make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=crypto modules',);
+            expect(script,).toContain('CONFIG_MODVERSIONS=y',);
+            expect(script,).toContain('CONFIG_MODULE_SIG_FORCE=y',);
+            expect(script,).toContain('insmod $BTRFS_MODULE_DIR/btrfs.ko',);
+            expect(script,).toContain('blkcg_punt_bio_submit',);
+            // No release is written as a fixed number: the kernel answers `uname -r`.
+            expect(script,).not.toContain('6.18.64',);
+            expect(script,).not.toContain('linux-6.',);
+            expect(script,).not.toContain('plain directory',);
+          },
+        },),
+        it({
+          name: 'loads the btrfs module a kernel ships before it looks for source to build one from',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            /**
+             Where the kernel's own module is loaded.
+             */
+            const loadsItsOwn = script.indexOf('modprobe btrfs',);
+            expect(script,).toContain('test -d /lib/modules/$(uname -r)/kernel/fs/btrfs',);
+            expect(loadsItsOwn,).toBeGreaterThan(-1,);
+            expect(loadsItsOwn,).toBeLessThan(script.indexOf('building btrfs modules for kernel',),);
+          },
+        },),
+        it({
+          name: 'names the kernel build packages the btrfs module build needs',
+          fn: async () => {
+            for (const packageName of ['bc', 'bison', 'flex', 'kmod', 'libelf-dev', 'python3',])
+              expect(RENTED_MACHINE_PACKAGES,).toContain(packageName,);
+          },
+        },),
+        it({
+          name: 'stops nonzero and names the release and source when a kernel has no btrfs source it can build from',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain('kernel.org has no source tarball linux-$KERNEL_RELEASE.tar.xz',);
+            expect(script,).toContain('still answers no btrfs after loading the modules in $BTRFS_MODULE_DIR',);
+            expect(script,).toContain('the btrfs tests did not run; run them on a machine whose kernel has btrfs',);
           },
         },),
         it({

@@ -21,7 +21,10 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { mkdir, } from 'node:fs/promises';
+import {
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
   argv,
@@ -93,6 +96,12 @@ const COPYING_STEP = 'it is copying the ignored files into the new worktree';
  a control whose stop failed leaves no process of its own behind for long.
  */
 const SILENT_MILLISECONDS = 15_000;
+
+/**
+ The file the `silent` scenario writes only if it reaches its own end instead of being ended by the launcher's bound, which a control
+ asserts is absent. Written inside the worktree folder it would have made, which a killed add never makes.
+ */
+const SILENT_ADD_ENDED_ON_ITS_OWN_MARKER = 'silent-add-ended-on-its-own.txt';
 
 /**
  The bytes one block of the `copying` scenario's write holds, which is the block size `dd` writes a file in.
@@ -236,8 +245,20 @@ async function play(): Promise<void> {
    */
   const beganAt = Date.now();
   if (named === 'silent') {
-    // An add that prints nothing and ends on nothing of its own: only the launcher's bound can end it.
+    // An add that prints nothing and ends on its own only if the launcher's bound fails to end it first: the marker this writes at
+    // its own end is therefore absent whenever the bound did its work.
     await wait(SILENT_MILLISECONDS,);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        folder,
+        SILENT_ADD_ENDED_ON_ITS_OWN_MARKER,
+      ),
+      'the silent add reached its own end\n',
+    );
     return;
   }
   if (named === 'timer-only') {

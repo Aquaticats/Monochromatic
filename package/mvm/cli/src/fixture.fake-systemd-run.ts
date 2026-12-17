@@ -35,9 +35,11 @@ export const SYSTEMD_RUN_OUTCOMES_FILE = 'systemd-run-outcomes.json';
 
  - `accepted`: the start succeeds, even when the marker already exists.
  - `refused`: systemd's "already loaded" answer, and the marker is left as it is.
+ - `held`: the start records itself and stays running past the caller's deadline,
+   which then stops it, so a test owns the start that is cut off.
  - `exclusive`: the default; the start succeeds unless the marker already exists.
  */
-export type SystemdRunOutcome = 'accepted' | 'exclusive' | 'refused';
+export type SystemdRunOutcome = 'accepted' | 'exclusive' | 'held' | 'refused';
 
 /**
  Milliseconds the stand-in waits before it claims the unit name, so that two
@@ -75,6 +77,15 @@ export const STARTS_TO_MEET_ENV = 'MVM_FAKE_SYSTEMD_RUN_STARTS_TO_MEET';
  case whose second process never came.
  */
 const STARTS_TO_MEET_WAIT_MS = 15_000;
+
+/**
+ Milliseconds a start scripted `held` stays running before it would answer.
+
+ Longer than the three-second deadline the held-start case gives mvm, so mvm's own
+ deadline stops the start first, and short enough that an orphaned stand-in ends
+ within a test timeout.
+ */
+const HELD_START_MS = 15_000;
 
 /**
  JavaScript body of the stand-in, for `writeExecutable` in the CLI harness.
@@ -136,6 +147,15 @@ export function systemdRunBody(): string {
     'catch (error) {',
     '  if (error.code !== \'ENOENT\') { throw error; }',
     '}',
+    `const callsFile = join(directory, ${
+      JSON.stringify(SYSTEMD_RUN_CALLS_FILE,)
+    });`,
+    // A held start records itself and blocks past every case's deadline; mvm's own deadline stops it.
+    'if (outcome === \'held\') {',
+    String.raw`  appendFileSync(callsFile, JSON.stringify({ accepted: false, args }) + '\n');`,
+    `  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(HELD_START_MS,)});`,
+    '  process.exit(1);',
+    '}',
     // A blocking wait, not a busy loop: the stand-in adds no host load while it waits.
     'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, claimDelayMs);',
     'let accepted = false;',
@@ -152,9 +172,7 @@ export function systemdRunBody(): string {
     '    if (error.code !== \'EEXIST\') { throw error; }',
     '  }',
     '}',
-    `appendFileSync(join(directory, ${
-      JSON.stringify(SYSTEMD_RUN_CALLS_FILE,)
-    }), JSON.stringify({ accepted, args }) + '\\n');`,
+    String.raw`appendFileSync(callsFile, JSON.stringify({ accepted, args }) + '\n');`,
     'if (accepted) {',
     String.raw`  process.stdout.write('Running as unit: ' + unit + '.service\n');`,
     '}',

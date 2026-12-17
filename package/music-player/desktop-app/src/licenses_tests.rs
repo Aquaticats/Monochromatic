@@ -166,7 +166,9 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         std::process::id()
     ));
     let package: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let repository: PathBuf = package.join("../../..");
+    // Test containers mount the player without the repository root.
+    // Use the same license texts shipped in the crate to populate the fixture.
+    let licenses = package.join("LICENSES");
     let fixture_repository = root.join("repo");
     let fixture_desktop = fixture_repository.join("package/music-player/desktop-app");
     for (from, to) in [
@@ -199,15 +201,15 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
             fixture_desktop.join("notices/winpthreads.txt"),
         ),
         (
-            repository.join("LICENSE"),
+            licenses.join("LGPL-3.0-or-later.txt"),
             fixture_repository.join("LICENSE"),
         ),
         (
-            repository.join("LICENSES/GPL-3.0-or-later.txt"),
+            licenses.join("GPL-3.0-or-later.txt"),
             fixture_repository.join("LICENSES/GPL-3.0-or-later.txt"),
         ),
         (
-            repository.join("LICENSES/Apache-2.0.txt"),
+            licenses.join("Apache-2.0.txt"),
             fixture_repository.join("LICENSES/Apache-2.0.txt"),
         ),
     ] {

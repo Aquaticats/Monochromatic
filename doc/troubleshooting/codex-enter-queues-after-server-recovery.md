@@ -23,20 +23,22 @@ Keep the terminal open for that work.
 Use the shared server when you need work to continue after disconnecting.
 
 The owner kept automatic updates and asked “make my shell warn whenever I start codex w/o --no-daemon”.
-Codex installed the warning in the interactive section of `~/.bashrc`
-and in `~/.config/fish/conf.d/codex-daemon-warning.fish`.
-OdyTTY's Bash integration reads `~/.bashrc`.
-Open a fresh shell to load the change.
+The warning is a rule of `before-enter` (`package/before-enter/cli/README.md`)
+in `~/.config/monochromatic-dev/before-enter/codex.jsonc`,
+which bash,
+zsh and fish ask when Enter is pressed.
+It took the place of hand-written `codex` functions in `~/.bashrc` and `~/.config/fish/conf.d/`
+on 2026-12-17.
 
-> ⚠ Codex started without --no-daemon.
-> A shared server restart can leave follow-ups queued.
+```text
+before-enter: rule "codex-shared-server": Codex started without --no-daemon. A shared server restart can leave follow-ups queued.
+```
 
-The functions check for a standalone `--no-daemon` before `--`.
-They write the warning to standard error and forward the original arguments to `command codex`.
-They do not add a flag or pause for confirmation.
-The reminder also appears for informational invocations without the flag.
-Noninteractive shells,
-an explicit executable path and `command codex` bypass the reminder.
+The rule looks for a standalone `--no-daemon` before a bare `--`.
+It prints the warning and lets the line run as it was typed,
+also for informational calls such as `codex --version`.
+Scripts,
+an explicit path and `command codex` pass by it.
 
 ## Recover unsent text
 

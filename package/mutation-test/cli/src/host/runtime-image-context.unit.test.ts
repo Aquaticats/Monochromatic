@@ -1,10 +1,10 @@
 /**
  Checks what the runtime image's `COPY . /baked` takes from the repository root.
 
- The build folder is the repository root, so the only thing between a local file and an image layer is
- `runtime/containerignore`. `.gitignore` keeps local configuration, secrets and machine-specific files out of git and
- the ignorefile has to keep the same files out of the layer; `probe` in the repository's own words is a
- `podman build` whose image listing shows which paths arrived.
+ The build context is staged from the checkout with `runtime/containerignore` as its rsync exclude list, so the
+ ignorefile is the only thing between a local file and an image layer. `.gitignore` keeps local configuration, secrets
+ and machine-specific files out of git and the ignorefile has to keep the same files out of the layer; `probe` in the
+ repository's own words is a `podman build` whose image listing shows which paths arrived.
 
  The patterns are asserted rather than matched, because both files use gitignore syntax and this package's unit tests
  carry no matcher. A pattern that stops matching a real file has to be caught by running a build, which

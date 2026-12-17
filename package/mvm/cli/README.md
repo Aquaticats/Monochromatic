@@ -278,6 +278,12 @@ the remote URL is stripped of credentials,
 query and fragment.
 Before any machine is made the command refuses a worktree with uncommitted or untracked changes and a commit the remote does not hold,
 naming the push command to run.
+A commit counts as pushed when any branch or tag the remote lists names it or reaches it through its history,
+so a commit that another push moved past on the same branch is still taken.
+The check first asks the remote for the tips of its branches and tags,
+fetches those tips into the checkout's object store with no branch,
+remote-tracking or tag name written when the commit is none of them,
+and reads reachability from them.
 The guest resets tracked files to that exact commit and deletes untracked files,
 but keeps ignored files,
 so ignored dependency and build folders survive between calls to one machine.
@@ -1356,6 +1362,7 @@ how to read what the unit reported
 `systemctl --user status mvm-libvirt-session.service`),
 and how to start the daemon by hand to see why.
 When a unit of that name failed earlier and still holds the name,
+or when the deadline cuts off the last start after earlier starts found the name loaded,
 the error also names `systemctl --user reset-failed mvm-libvirt-session.service`,
 which unloads it so the next start can use the name.
 mvm starts the daemon in the unit whenever it can,

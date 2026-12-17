@@ -1,0 +1,227 @@
+//! What:
+//! Works out the finished text of every string a rule uses.
+//! Why:
+//! Strings can use each other across files,
+//! and a pattern can only be compiled from finished text.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function joinString(form: FormAst, strings: NamedStrings, mistakes: Mistake[]): string | undefined;
+//! ```
+
+/// Import the lookup table.
+/// What:
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
+/// Why:
+/// Strings use each other by name,
+/// and the list of them only knows positions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
+/// ```
+use std::collections::HashMap;
+
+/// What:
+/// Something wrong in a rule file,
+/// and where.
+/// Why:
+/// A name that is taken or that nothing has is added to the mistakes of all files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
+use crate::reading_rule_files::json_values_with_their_places::Mistake;
+
+/// What:
+/// A function that makes a mistake out of a place and a text.
+/// Why:
+/// Such a name is reported where it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
+use crate::reading_rule_files::json_values_with_their_places::mistake_at;
+
+/// What:
+/// A string as a rule may write it:
+/// plain,
+/// by name,
+/// or joined from pieces.
+/// Why:
+/// Joining a string means walking through this and collecting the text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::FormAst;
+
+/// What:
+/// One named string as it was written.
+/// Why:
+/// The named strings of all files arrive as a list of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringDefAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::StringDefAst;
+
+/// What:
+/// A function that adds a mistake to a list unless it is there already.
+/// Why:
+/// A string that several rules use is joined for each of them,
+/// and what is wrong in it should be reported once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushUnique } from './listing_mistakes_once.ts';
+/// ```
+use crate::preparing_rules::listing_mistakes_once::push_unique;
+
+/// What:
+/// Every named string of all files,
+/// with a table to find one by its name.
+/// Why:
+/// The list and the table only make sense together,
+/// so they are passed on as one thing.
+pub(crate) struct NamedStrings {
+    /// The strings as they were written.
+    pub(crate) list: Vec<StringDefAst>,
+    /// Where each name is in the list.
+    pub(crate) positions: HashMap<String, usize>,
+}
+
+/// What:
+/// Gives each name to the first string that has it and reports the others.
+/// Why:
+/// Strings that share a name would make every use of it unclear.
+pub(crate) fn register_strings(
+    strings: Vec<StringDefAst>,
+    mistakes: &mut Vec<Mistake>,
+) -> NamedStrings {
+    let mut named: NamedStrings = NamedStrings {
+        list: Vec::new(),
+        positions: HashMap::new(),
+    };
+    for definition in strings {
+        if named.positions.contains_key(&definition.name) {
+            push_unique(
+                mistakes,
+                mistake_at(
+                    &definition.name_place,
+                    format!("string name \"{}\" is already taken", definition.name),
+                ),
+            );
+            continue;
+        }
+        // What:
+        // `clone` copies the name,
+        // and `push` then moves the whole string into the list.
+        // Why:
+        // The table and the list each own their text,
+        // because neither may depend on the other staying as it is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // named.positions.set(definition.name, named.list.length);
+        // named.list.push(definition);
+        // ```
+        named
+            .positions
+            .insert(definition.name.clone(), named.list.len());
+        named.list.push(definition);
+    }
+    return named;
+}
+
+/// What:
+/// Gives the finished text of a string,
+/// or `None` when a part of it cannot be had.
+/// Why:
+/// Strings in a circle were turned off before this is called,
+/// so following names always comes to an end.
+pub(crate) fn join_string(
+    form: &FormAst,
+    strings: &NamedStrings,
+    mistakes: &mut Vec<Mistake>,
+) -> Option<String> {
+    // What:
+    // `match` picks the case for the way the string is written,
+    // and `..` stands for fields that are not needed.
+    // Why:
+    // Each way has its own path to the text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ('text' in form) return form.text;
+    // if ('string' in form) return joinNamed(form);
+    // return joinPieces(form.concat);
+    // ```
+    match form {
+        FormAst::Literal {
+            text,
+            ..
+        } => return Some(text.clone()),
+        FormAst::Name {
+            name,
+            place,
+        } => {
+            // What:
+            // `let Some(...) = ... else` takes the position out when there is one,
+            // and runs the block when there is none.
+            // Why:
+            // Nothing can stand in for a text that nobody wrote.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const position = strings.positions.get(name);
+            // if (position === undefined) { pushUnique(mistakes, /* ... */); return undefined; }
+            // ```
+            let Some(position) = strings.positions.get(name) else {
+                push_unique(
+                    mistakes,
+                    mistake_at(place, format!("string \"{name}\" is not defined")),
+                );
+                return None;
+            };
+            let definition: &StringDefAst = &strings.list[*position];
+            // What is wrong with that string was reported when it was turned off.
+            if definition.disabled {
+                return None;
+            }
+            return join_string(&definition.form, strings, mistakes);
+        }
+        FormAst::Concat {
+            pieces,
+            ..
+        } => {
+            let mut joined: Option<String> = Some(String::new());
+            for piece in pieces {
+                let text: Option<String> = join_string(piece, strings, mistakes);
+                // What:
+                // `zip` gives a pair when both are there and `None` otherwise,
+                // and `map` works on the pair.
+                // Why:
+                // One missing piece spoils the text,
+                // but the pieces behind it are still looked at,
+                // so all their mistakes are reported at once.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // joined = joined === undefined || text === undefined ? undefined : joined + text;
+                // ```
+                joined = joined
+                    .zip(text)
+                    .map(|(before, piece_text)| return before + &piece_text);
+            }
+            return joined;
+        }
+    }
+}

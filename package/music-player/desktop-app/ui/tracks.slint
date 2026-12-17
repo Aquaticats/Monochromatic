@@ -234,14 +234,20 @@ export component TrackListPane inherits Rectangle {
         }
     }
 
+    // A pointer already chose a visible row. Only keyboard focus should reveal the remembered row.
+    property <bool> pointer-focus: false;
+
     // The list's keyboard stop. Up, Down, the page keys, Home, End, Enter and the row chords reach the Rust side through
     // the window's key scope; this element only holds focus and reports the zone.
     list-stop := PlayerStop {
         label: "track-list";
         zone: 2;
         activates: false;
-        gained => {
-            root.focused();
+        gained(reason) => {
+            // Refocusing the window must not undo wheel scrolling before the next click.
+            if (!root.pointer-focus && reason != FocusReason.window-activation) {
+                root.focused();
+            }
         }
     }
 
@@ -340,10 +346,12 @@ export component TrackListPane inherits Rectangle {
                         }
 
                         clicked => {
-                            Focus.ring-visible = false;
-                            list-stop.focus();
                             if (!self.suppress) {
+                                Focus.ring-visible = false;
                                 root.play(entry.index);
+                                root.pointer-focus = true;
+                                list-stop.focus();
+                                root.pointer-focus = false;
                             }
                         }
                     }

@@ -187,7 +187,7 @@ function includeActiveSource({
  
  @param analysisRoot - Optional external implementation root included despite library classification.
  
- @param analysisBudgetMilliseconds - Optional disposable fail-closed budget used by tests.
+ @param analysisBudgetSteps - Optional disposable fail-closed step budget used by tests.
  
  @returns exact declaration summary lookup.
  
@@ -201,22 +201,22 @@ export function buildEffectSummaryIndex({
   activeSourceFile,
   cacheRootOverride,
   analysisRoot,
-  analysisBudgetMilliseconds,
+  analysisBudgetSteps,
 }: {
   readonly project: Project;
   readonly activeSourceFile: SourceFile;
   readonly cacheRootOverride?: string;
   readonly analysisRoot?: string;
-  readonly analysisBudgetMilliseconds?: number;
+  readonly analysisBudgetSteps?: number;
 }): EffectSummaryIndex {
   /**
    Cumulative fail-closed budget for project identity and reached analysis.
    */
-  const analysisBudget = createEffectAnalysisBudget(analysisBudgetMilliseconds,);
+  const analysisBudget = createEffectAnalysisBudget(analysisBudgetSteps,);
   /**
    Process cache identity including optional external analysis scope.
    */
-  const cacheProjectKey = `${project.configFileName}\0${analysisRoot ?? ''}\0${String(analysisBudgetMilliseconds,)}`;
+  const cacheProjectKey = `${project.configFileName}\0${analysisRoot ?? ''}\0${String(analysisBudgetSteps,)}`;
   /**
    Inclusion scopes already derived for this project, by cache partition.
    */
@@ -314,18 +314,11 @@ export function buildEffectSummaryIndex({
   /**
    Exact project surfaces and per-source content identities.
    */
-  const fingerprintStartedAt = analysisBudget.start();
-  /**
-   Exact project surfaces and per-source content identities.
-   */
   const projectFingerprint = effectProjectFingerprint({
     project,
     activeSourceFile,
   },);
-  analysisBudget.record({
-    startedAt: fingerprintStartedAt,
-    phase: 'project fingerprint',
-  },);
+  analysisBudget.record('project fingerprint',);
   /**
    Persistent and process direct-summary identity including scope policy.
    */
