@@ -6,7 +6,9 @@
 //! Why:
 //!  The reading keeps a worktree it cannot compare with an index,
 //!  and issue 7002 met a worktree whose add was cut off before its index was written:
-//!  its folder held nothing but `.git`, its branch stood in main, and a plain removal was refused.
+//!  its folder held nothing but `.git`,
+//!  its branch stood in main,
+//!  and a plain removal was refused.
 //!  The controls show both the case that may go and the cases that must still be kept.
 //!
 //! In TS you'd write (pseudocode):
@@ -117,7 +119,8 @@ fn hidden_edits_of(made: &ARegisteredWorktreeWithoutAnIndex) -> Result<Vec<Strin
 ///  its folder holds nothing but its own `.git` file,
 ///  so no marked entry can hide an edit there.
 /// Why:
-///  This is issue 7002's state: the folder and its registration stood,
+///  This is issue 7002's state:
+///  the folder and its registration stood,
 ///  and a plain `git worktree remove` was refused until the person forced it.
 #[test]
 fn a_cut_off_add_whose_folder_holds_only_its_git_file_has_no_hidden_edits() {

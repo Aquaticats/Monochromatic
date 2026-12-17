@@ -105,6 +105,14 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 // import type { Taken } from './worktree_removal_keeps_git_work';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_keeps_git_work::Taken;
+// What:     `use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::UnfinishedCopy;` imports the answer an ordinary add's unfinished copy gives.
+// Why:      The branch is read only to tell a copy that is still running from one that was cut off.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { UnfinishedCopy } from './worktree_copy_source_still_being_filled';
+// ```
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::UnfinishedCopy;
 // What:     `use std::os::unix::fs::MetadataExt;` imports the reading of a file's times from its own metadata.
 // Why:      The index file's modification time is what tells the walk whether an entry's stat data can be believed.
 //
@@ -340,34 +348,30 @@ fn hidden_edits_of_an_index_that_is_absent(
 ) -> Result<Vec<String>, String> {
     // The folder's own entries decide whether it is the underlay an interrupted add leaves, so the listing is sorted
     //  once and every answer below reads that one list.
-    let listing: std::fs::ReadDir = std::fs::read_dir(worktree).map_err(|error| {
-        return format!(
-            "the folder {} cannot be listed to see what stands in it ({error}), so no marked entry can be compared with its file",
-            worktree.display()
-        );
-    })?;
+    let listing: std::fs::ReadDir = match std::fs::read_dir(worktree) {
+        Ok(found) => found,
+        Err(error) => return Err(folder_listing_failure(worktree, &error)),
+    };
     let mut names: Vec<std::ffi::OsString> = Vec::new();
     for listed in listing {
-        let entry: std::fs::DirEntry = listed.map_err(|error| {
-            return format!(
-                "the folder {} cannot be listed to see what stands in it ({error}), so no marked entry can be compared with its file",
-                worktree.display()
-            );
-        })?;
+        let entry: std::fs::DirEntry = match listed {
+            Ok(found) => found,
+            Err(error) => return Err(folder_listing_failure(worktree, &error)),
+        };
         names.push(entry.file_name());
     }
     names.sort();
-    let only_the_git_file: bool =
-        names.len() == 1 && names[0].as_os_str() == std::ffi::OsStr::new(".git");
-    if only_the_git_file {
+    if names.len() == 1 && names[0].as_os_str() == std::ffi::OsStr::new(".git") {
         let git_entry: std::path::PathBuf = worktree.join(".git");
-        let metadata: std::fs::Metadata = std::fs::symlink_metadata(git_entry.as_path())
-            .map_err(|error| {
-                return format!(
+        let metadata: std::fs::Metadata = match std::fs::symlink_metadata(git_entry.as_path()) {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(format!(
                     "the .git of {} cannot be examined ({error}), so no marked entry can be compared with its file",
                     worktree.display()
-                );
-            })?;
+                ));
+            }
+        };
         if metadata.is_file() {
             if let Some(holder) = add_still_at_work(worktree, common_dir)? {
                 return Err(format!(
@@ -385,20 +389,41 @@ fn hidden_edits_of_an_index_that_is_absent(
             git_entry.display()
         ));
     }
-    let named: String = match names
-        .iter()
-        .find(|name| return name.as_os_str() != std::ffi::OsStr::new(".git"))
-    {
-        Some(name) => format!(
-            ", and the folder holds {}",
-            worktree.join(name.as_os_str()).display()
-        ),
-        None => String::new(),
-    };
+    let mut named: String = String::new();
+    for name in &names {
+        if name.as_os_str() != std::ffi::OsStr::new(".git") {
+            named = format!(
+                ", and the folder holds {}",
+                worktree.join(name.as_os_str()).display()
+            );
+            break;
+        }
+    }
     return Err(format!(
         "the index of {} cannot be read as one plain file (nothing exists at that name), so no marked entry can be compared with its file{named}",
         worktree.display()
     ));
+}
+
+/// What:
+///  Why one folder could not be listed in the missing-index reading,
+///  naming the folder and the system's answer.
+/// Why:
+///  A listing that fails leaves nothing proven about the folder's files,
+///  so the same sentence is built in one place for both the folder's own read and an entry's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderListingFailure(worktree: Path, error: Error): string;
+/// ```
+fn folder_listing_failure(
+    worktree: &Path,
+    error: &std::io::Error,
+) -> String {
+    return format!(
+        "the folder {} cannot be listed to see what stands in it ({error}), so no marked entry can be compared with its file",
+        worktree.display()
+    );
 }
 
 /// What:
@@ -445,29 +470,25 @@ fn add_still_at_work(
             }
         }
     }
-    let source_root: std::path::PathBuf = match std::fs::canonicalize(worktree) {
-        Ok(resolved) => resolved,
-        Err(_) => worktree.to_path_buf(),
-    };
-    let unfinished =
-        crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::source_is_still_being_filled(
-            common_dir,
-            source_root.as_path(),
-        )
-        .map_err(|error| {
-            return format!(
+    let source_root: std::path::PathBuf =
+        std::fs::canonicalize(worktree).unwrap_or(worktree.to_path_buf());
+    let unfinished = match crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::source_is_still_being_filled(
+        common_dir,
+        source_root.as_path(),
+    ) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
                 "whether an ordinary add of {} is still at work cannot be decided ({}), so nothing is removed",
                 worktree.display(),
                 error.0
-            );
-        })?;
-    if matches!(
-        unfinished,
-        Some(
-            crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::UnfinishedCopy::Running
-        )
-    ) {
-        return Ok(Some(String::from("the ordinary add's copy is still running")));
+            ));
+        }
+    };
+    if unfinished == Some(UnfinishedCopy::Running) {
+        return Ok(Some(String::from(
+            "the ordinary add's copy is still running",
+        )));
     }
     return Ok(None);
 }

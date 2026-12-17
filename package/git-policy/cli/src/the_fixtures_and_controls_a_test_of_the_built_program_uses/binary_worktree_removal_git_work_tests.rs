@@ -904,9 +904,12 @@ fn a_locked_worktree_needs_both_forces() {
 /// What:
 ///  A registered worktree whose add was cut off before its index was written,
 ///  and whose folder holds nothing but its own `.git` file,
-///  is removed by an unforced typed `git worktree remove`, and its branch stays.
+///  is removed by an unforced typed `git worktree remove`,
+///  and its branch stays.
 /// Why:
-///  This is issue 7002: the index was never written, the folder held only `.git`,
+///  This is issue 7002:
+///  the index was never written,
+///  the folder held only `.git`,
 ///  and the wrapper refused the plain removal until somebody used force.
 #[test]
 fn a_cut_off_adds_worktree_holding_only_its_git_file_is_removed_and_its_branch_stays() {
@@ -1010,7 +1013,8 @@ fn a_file_beside_a_cut_off_adds_git_file_keeps_the_worktree_and_is_named() {
 /// Why:
 ///  The wrapper tells an add that is still at work from one that was cut off by the claim's owner:
 ///  the live claim keeps the worktree and its folder,
-///  and the released claim proves the add was cut off, so the folder may go.
+///  and the released claim proves the add was cut off,
+///  so the folder may go.
 #[test]
 fn a_live_zfs_slot_claim_keeps_a_cut_off_adds_worktree_untouched() {
     let fixture: Fixture = fixture("binary-removal-of-live-zfs-slot-claim");
