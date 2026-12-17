@@ -42,8 +42,10 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
-/// The tree reading the three questions share.
-use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The tree resolution the three questions share.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_word_resolution::paths_the_word_writes;
+/// How one form resolves the revision word it carries.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// The answer the location query gives,
 ///  which holds the worktree's identity beside its prefix.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
@@ -83,11 +85,12 @@ use std::ffi::{
 pub(crate) fn untracked_files_the_tree_writes(
     facts: &mut GitFacts,
     revision: Option<&OsStr>,
+    form: TreeWordForm,
 ) -> Result<Vec<String>, String> {
-    // The revision the form names, or `HEAD`'s when it names none: `match` unpacks the two answers.
-    let tracked: Vec<Vec<u8>> = match revision {
-        Some(name) => tree_the_form_writes(facts, name)?,
-        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
+    // The revision the form names, or `HEAD` when it names none; a word Git writes no path for reads no tree.
+    let named: &OsStr = revision.unwrap_or(OsStr::new("HEAD"));
+    let Some(tracked): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, form)? else {
+        return Ok(Vec::<String>::new());
     };
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());

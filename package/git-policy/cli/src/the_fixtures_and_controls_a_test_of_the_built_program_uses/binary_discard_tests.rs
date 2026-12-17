@@ -2073,30 +2073,60 @@ fn stash_entries(
 ///  `git checkout -f work...other` and `git switch -f --detach work...other` write the merge base's tree,
 ///  which tracks `.env`, while `git ls-tree work...other` refuses the range;
 ///  the person's ignored file stands where the merge base writes its own.
-fn repository_whose_merge_base_tracks_an_ignored_file(
-    fixture: &Fixture
-) -> (PathBuf, PathBuf) {
+fn repository_whose_merge_base_tracks_an_ignored_file(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::write(repo.join(".gitignore"), b".env\n").expect("ignore file");
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked file");
     std::fs::write(repo.join(".env"), b"the merge base value\n").expect("the ignored file");
-    git(&fixture, repo.as_path(), &["add", "--", ".gitignore", "tracked.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", ".gitignore", "tracked.txt"],
+    );
     git(&fixture, repo.as_path(), &["add", "--force", "--", ".env"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
     git(&fixture, repo.as_path(), &["branch", "work"]);
     git(&fixture, repo.as_path(), &["checkout", "--quiet", "work"]);
     git(&fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
     std::fs::write(repo.join("work.txt"), b"work\n").expect("the work tip's file");
     git(&fixture, repo.as_path(), &["add", "--", "work.txt"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=work"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=work"],
+    );
     git(&fixture, repo.as_path(), &["checkout", "--quiet", "main"]);
-    git(&fixture, repo.as_path(), &["checkout", "--quiet", "-b", "other"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--quiet", "-b", "other"],
+    );
     git(&fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
     std::fs::write(repo.join("other.txt"), b"other\n").expect("the other tip's file");
     git(&fixture, repo.as_path(), &["add", "--", "other.txt"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=other"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=other"],
+    );
     let linked: PathBuf = fixture.root.join("linked");
-    git(&fixture, repo.as_path(), &["worktree", "add", "--quiet", "-b", "side", "../linked", "work"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "side",
+            "../linked",
+            "work",
+        ],
+    );
     return (repo, linked);
 }
 
@@ -2115,7 +2145,11 @@ fn a_forced_checkout_of_a_name_both_a_branch_and_a_tag_keeps_the_ignored_file_th
     let (repo, linked): (PathBuf, PathBuf) = repository_that_tracks_an_ignored_file(&fixture);
     git(&fixture, repo.as_path(), &["tag", "tracks", "main"]);
     let person: &[u8] = b"SECRET=the person value\n";
-    let replaced: Observed = run_direct(&fixture, linked.as_path(), &["checkout", "--force", "tracks"]);
+    let replaced: Observed = run_direct(
+        &fixture,
+        linked.as_path(),
+        &["checkout", "--force", "tracks"],
+    );
     assert_eq!(replaced.code, Some(0), "{}", stderr_of(&replaced));
     assert_eq!(
         std::fs::read(linked.join(".env")).expect("ignored file"),
@@ -2139,12 +2173,19 @@ fn a_forced_checkout_of_a_name_both_a_branch_and_a_tag_keeps_the_ignored_file_th
             person,
             "{arguments:?} replaced the ignored file"
         );
-        assert!(stderr_of(&observed).contains(".env"), "{arguments:?}: {}", stderr_of(&observed));
+        assert!(
+            stderr_of(&observed).contains(".env"),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
     }
     let reset: Observed = run_wrapped(&fixture, linked.as_path(), &["reset", "--hard", "tracks"]);
     assert_eq!(reset.code, Some(0), "{}", stderr_of(&reset));
     assert!(!rejected_by_policy(&reset), "{}", stderr_of(&reset));
-    assert_eq!(std::fs::read(linked.join(".env")).expect("ignored file"), person);
+    assert_eq!(
+        std::fs::read(linked.join(".env")).expect("ignored file"),
+        person
+    );
     remove(&fixture);
 }
 
@@ -2158,10 +2199,15 @@ fn a_forced_checkout_of_a_name_both_a_branch_and_a_tag_keeps_the_ignored_file_th
 #[test]
 fn a_forced_form_of_a_symmetric_range_reads_the_merge_base_tree() {
     let fixture: Fixture = fixture("discard-range-tree");
-    let (_repo, linked): (PathBuf, PathBuf) = repository_whose_merge_base_tracks_an_ignored_file(&fixture);
+    let (_repo, linked): (PathBuf, PathBuf) =
+        repository_whose_merge_base_tracks_an_ignored_file(&fixture);
     let person: &[u8] = b"SECRET=the person value\n";
     std::fs::write(linked.join(".env"), person).expect("the person's ignored file");
-    let replaced: Observed = run_direct(&fixture, linked.as_path(), &["checkout", "--force", "work...other"]);
+    let replaced: Observed = run_direct(
+        &fixture,
+        linked.as_path(),
+        &["checkout", "--force", "work...other"],
+    );
     assert_eq!(replaced.code, Some(0), "{}", stderr_of(&replaced));
     assert_eq!(
         std::fs::read(linked.join(".env")).expect("ignored file"),
@@ -2185,11 +2231,19 @@ fn a_forced_form_of_a_symmetric_range_reads_the_merge_base_tree() {
             person,
             "{arguments:?} replaced the ignored file"
         );
-        assert!(stderr_of(&observed).contains(".env"), "{arguments:?}: {}", stderr_of(&observed));
+        assert!(
+            stderr_of(&observed).contains(".env"),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
     }
     git(&fixture, linked.as_path(), &["checkout", "--force", "side"]);
     std::fs::remove_file(linked.join(".env")).expect("drop the ignored file");
-    let clean: Observed = run_wrapped(&fixture, linked.as_path(), &["checkout", "--force", "work...other"]);
+    let clean: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout", "--force", "work...other"],
+    );
     assert_eq!(clean.code, Some(0), "{}", stderr_of(&clean));
     assert!(!rejected_by_policy(&clean), "{}", stderr_of(&clean));
     remove(&fixture);
@@ -2222,13 +2276,20 @@ fn a_whole_tree_form_given_a_tree_object_is_left_to_gits_refusal() {
                 "{arguments:?} was refused by the guard where Git writes nothing: {}",
                 stderr_of(&observed)
             );
-            assert_ne!(observed.code, Some(0), "{arguments:?} ran where Git refuses it");
+            assert_ne!(
+                observed.code,
+                Some(0),
+                "{arguments:?} ran where Git refuses it"
+            );
             let said: String = stderr_of(&observed);
             assert!(
                 said.contains("non-commit") || said.contains("not a commit"),
                 "{arguments:?}: Git's own refusal did not reach the person: {said}"
             );
-            assert_eq!(std::fs::read(linked.join(".env")).expect("ignored file"), person);
+            assert_eq!(
+                std::fs::read(linked.join(".env")).expect("ignored file"),
+                person
+            );
         }
     }
     remove(&fixture);
@@ -2243,11 +2304,17 @@ fn a_whole_tree_form_given_a_tree_object_is_left_to_gits_refusal() {
 #[test]
 fn a_forced_checkout_of_a_remote_tracking_branch_runs_when_nothing_is_in_the_way() {
     let fixture: Fixture = fixture("discard-remote-tracking-clean");
-    let found: RemoteTrackingBranch = repository_with_a_branch_only_a_remote_tracking_ref_holds(&fixture);
+    let found: RemoteTrackingBranch =
+        repository_with_a_branch_only_a_remote_tracking_ref_holds(&fixture);
     let observed: Observed = run_wrapped(
         &fixture,
         found.linked.as_path(),
-        &["checkout", "--no-enforce-worktree-branch", "--force", "topic"],
+        &[
+            "checkout",
+            "--no-enforce-worktree-branch",
+            "--force",
+            "topic",
+        ],
     );
     assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
     assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));

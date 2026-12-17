@@ -15,8 +15,10 @@
 //! // ignoredFilesTheTreeTracks(facts, 'HEAD') => ['debug.log']
 //! ```
 
-/// The tree reading this fact shares with the untracked files' and the entries' questions.
-use super::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The tree resolution this fact shares with the untracked files' and the entries' questions.
+use super::repository_facts_the_tree_word_resolution::paths_the_word_writes;
+/// How the form resolves the word it carries.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// The reading of one `git check-ignore` answer over the asked paths.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::{
     ignored_paths_from_answer,
@@ -48,12 +50,12 @@ use std::ffi::OsStr;
 pub(crate) fn ignored_files_the_tree_tracks(
     facts: &mut GitFacts,
     revision: Option<&OsStr>,
+    form: TreeWordForm,
 ) -> Result<Vec<String>, String> {
-    // The revision the command names, when Git can resolve it; every form that names no tree writes `HEAD`'s.
-    // `match` unpacks the two answers; `Ok`/`Err` are the success/failure variants.
-    let tracked: Vec<Vec<u8>> = match revision {
-        Some(name) => tree_the_form_writes(facts, name)?,
-        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
+    // The revision the command names, or `HEAD` when it names none; a word Git writes no path for reads no tree.
+    let named: &OsStr = revision.unwrap_or(OsStr::new("HEAD"));
+    let Some(tracked): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, form)? else {
+        return Ok(Vec::<String>::new());
     };
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
