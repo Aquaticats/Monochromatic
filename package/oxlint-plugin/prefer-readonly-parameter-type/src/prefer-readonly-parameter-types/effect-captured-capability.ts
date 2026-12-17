@@ -31,7 +31,7 @@
  @module
  */
 
-import { addUncertaintyProvenance, } from './effect-uncertainty-provenance.ts';
+import { markOpaqueWithProvenance, } from './effect-uncertainty-provenance.ts';
 import {
   addEffectSlot,
   type CallEdge,
@@ -108,14 +108,9 @@ export function propagateCapturedCapability({
       const provenanceFacts = calleeSummary.opaqueProvenanceBySlot
         .get(calleeSlot,)
         ?? NO_PROVENANCE_FACTS;
-      captured.forEach(function markCaptured(origin,): void {
-        if (addEffectSlot({
-          target: summary.opaque,
-          value: origin,
-        },))
-          growth.any = true;
-        if (addUncertaintyProvenance({
-          target: summary.opaqueProvenanceBySlot,
+      captured.forEach(function recordCaptured(origin,): void {
+        if (markOpaqueWithProvenance({
+          summary,
           affectedSlot: origin,
           provenanceFacts,
         },))
@@ -251,14 +246,9 @@ export function markCapturedCapabilityUnresolved({
   ],);
   edge.capturedOriginsByFormal
     .forEach(function markFormal(captured,): void {
-      captured.forEach(function markCaptured(origin,): void {
-        if (addEffectSlot({
-          target: summary.opaque,
-          value: origin,
-        },))
-          growth.any = true;
-        if (addUncertaintyProvenance({
-          target: summary.opaqueProvenanceBySlot,
+      captured.forEach(function recordCaptured(origin,): void {
+        if (markOpaqueWithProvenance({
+          summary,
           affectedSlot: origin,
           provenanceFacts,
         },))

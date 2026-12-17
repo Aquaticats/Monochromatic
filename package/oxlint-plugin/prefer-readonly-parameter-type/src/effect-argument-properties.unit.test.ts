@@ -152,6 +152,8 @@ await describe({
         const restIndexSpread = writtenIndexes('restIndexSpreadBroadcast',);
         /** Both rows packaged into a local before the call. */
         const localLiteral = writtenIndexes('localLiteralProvenance',);
+        /** One row packaged into a local by shorthand before the call. */
+        const localShorthand = writtenIndexes('localShorthandProvenance',);
         /** Row held by a class expression's static member. */
         const classMember = writtenIndexes('classMemberPackaging',);
         /** Receiver of an assignment whose declaration is a setter. */
@@ -245,6 +247,9 @@ await describe({
           0,
           1,
         ],);
+        /* A shorthand property carries the parameter it names, exactly as a spelled-out
+         * property does; omitting it drops the write through the local package. */
+        expect(localShorthand,).toEqual([0,],);
         /* A class expression is neither a callable the walk routes to a body scan nor a literal
          * it descends, so a row held by a static member was reachable by the callee and invisible
          * to the walk. It read no written parameter while the callee writes through `holder.row`,

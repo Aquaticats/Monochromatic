@@ -7,6 +7,8 @@
 import type { Node, } from 'typescript/ast';
 import type { Project, } from 'typescript/sync';
 
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
+
 /**
  Prefix the checker gives a well-known symbol member's escaped name.
  
@@ -92,7 +94,9 @@ export function iterationOpensUserCode({
        */
       const declaration = handle.resolve(project,);
       return (declaration !== undefined)
-        && (!project.program
-          .isSourceFileDefaultLibrary(declaration.getSourceFile(),));
+        && (!isDefaultLibraryDeclaration({
+          project,
+          declaration,
+        },));
     },);
 }

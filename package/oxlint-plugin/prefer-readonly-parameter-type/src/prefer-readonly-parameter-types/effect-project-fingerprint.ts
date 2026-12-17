@@ -5,26 +5,19 @@
  */
 
 import { createHash, } from 'node:crypto';
-import {
-  existsSync,
-  readFileSync,
-} from 'node:fs';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { readFileSync, } from 'node:fs';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { Project, } from 'typescript/sync';
 import type { SourceFile, } from 'typescript/ast';
 
-import { ancestorDirectories, } from './ancestor-directories.ts';
 import { isDeclarationFileName, } from './declaration-file-name.ts';
 import {
   updateHashPlainValue,
   updateHashString,
 } from './effect-hash-value.ts';
 import { contentDigest, } from './effect-summary-cache-identity.ts';
+import { nearestPnpmLockfile, } from './pnpm-lockfile-discovery.ts';
 import { configuredProjectConfigFileName, } from './semantic-file-name.ts';
 import { isAmbientProgramFile, } from './shared-analysis-ambient.ts';
 import {
@@ -106,38 +99,7 @@ function containsAugmentationToken(sourceText: string,): boolean {
 //endregion Augmentation reach
 
 //region Lockfile discovery
-// The sentinel for a project no pnpm lockfile governs, and the search for the
-// nearest one above a configured project.
-
-/**
- Sentinel when no governing pnpm lockfile exists.
- */
-const LOCKFILE_NOT_FOUND: unique symbol = Symbol('governing pnpm lockfile not found',);
-
-/**
- Finds nearest pnpm lockfile governing configured project.
- 
- @param configFileName - TypeScript configuration path.
- 
- @returns lockfile path or domain-specific absent sentinel.
- */
-function nearestLockfile(
-  configFileName: string,
-): string | typeof LOCKFILE_NOT_FOUND {
-  for (const directory of ancestorDirectories(dirname(configFileName,),)) {
-    /**
-     Candidate pnpm lockfile at current ancestor.
-     */
-    const candidate = join(
-      directory,
-      'pnpm-lock.yaml',
-    );
-    // oxlint-disable-next-line no-restricted-syntax/no-sync -- Synchronous semantic visitor resolves cache identity before analysis.
-    if (existsSync(candidate,))
-      return candidate;
-  }
-  return LOCKFILE_NOT_FOUND;
-}
+// The governing lockfile lookup is owned by the shared discovery module.
 
 //endregion Lockfile discovery
 
@@ -376,7 +338,7 @@ export function effectProjectFingerprint({
   /**
    Governing lockfile whose package identities affect resolution.
    */
-  const lockfile = nearestLockfile(configuredProjectConfigFileName({ project, },),);
+  const lockfile = nearestPnpmLockfile(configuredProjectConfigFileName({ project, },),);
   /**
    Lockfile content identity, or absence marker when no lockfile governs.
    */
