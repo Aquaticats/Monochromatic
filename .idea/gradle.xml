@@ -9,7 +9,7 @@
       <GradleProjectSettings>
         <option
           name='externalProjectPath'
-          value='$PROJECT_DIR$/packages/linter/kotlin'
+          value='$PROJECT_DIR$/package/linter/kotlin'
         />
         <option
           name='resolveExternalAnnotations'
