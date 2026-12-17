@@ -149,7 +149,7 @@ pub(crate) fn withdraw(
                 deadline = deadline.min(answer_deadline + config.extra_wait);
             }
             Heard::Message(_) => {}
-            Heard::Silent | Heard::Closed => return Err(why.not_known(blocker)),
+            Heard::Silent | Heard::Closed | Heard::Broken => return Err(why.not_known(blocker)),
         }
     }
     return Err(why.not_known(blocker));

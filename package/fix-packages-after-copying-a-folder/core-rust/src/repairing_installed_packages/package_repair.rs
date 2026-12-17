@@ -302,7 +302,7 @@ pub(crate) async fn repair_copied_folder_awaiting(
     let links_request: RepairRequest<'_> = owned.lent();
     let cargo_request: RepairRequest<'_> = owned.lent();
     let (links, cargo): (LinksHandedOver, Vec<Finding>) = tokio::join!(
-        hand_the_links_over(&links_request, &steps, the_program),
+        hand_the_links_over(&links_request, &steps, the_program, notices),
         repair_cargo_one(cargo_request, &steps, the_program)
     );
     // The report's order has always been pnpm's findings, then Cargo's, then the toolchain's.

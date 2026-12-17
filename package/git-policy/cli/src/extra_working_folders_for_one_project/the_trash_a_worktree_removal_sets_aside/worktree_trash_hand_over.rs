@@ -430,7 +430,7 @@ fn wake_for_trash(
                     // The wait says what it is for, and the line is the add's own: the trash is handed over once, so there is no
                     //  second report of it.
                     match wake(&config, trash.common_dir.as_path(), None, &[], notices) {
-                        Ok(()) => Ok(()),
+                        Ok(_woken) => Ok(()),
                         Err(failure) => Err(render(&failure)),
                     }
                 }

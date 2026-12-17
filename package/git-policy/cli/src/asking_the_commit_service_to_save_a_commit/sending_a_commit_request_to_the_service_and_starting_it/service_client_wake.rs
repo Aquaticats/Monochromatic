@@ -24,10 +24,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protoco
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::{
     Heard,
     Reached,
+    bytes_not_taken,
     listen,
     reach,
     read_message,
 };
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire_write_within::{
     Wrote,
     write_within,
@@ -61,21 +63,28 @@ const RUNNING: &str = "active";
 /// What:
 ///  Tells the service that work items were written for a repository,
 /// starting it through the operating system when it is not running,
-/// and returns once the service has taken the message or the silence bound has passed since it was written.
+/// and answers whether the service read the one line that says so.
 /// Why:
 ///   The wrapper never starts the service or runs the work itself;
 /// the message is the only thing the service needs to look at the repository's work directory.
-/// The connection closes when the service has read the line,
-/// which is the usual confirmation that it will act,
+/// The answer is what a command may hand work over on,
+///  and it is never the write alone:
+/// a wake line of a few hundred bytes fits one connection's buffers,
+/// so the write goes in whole even where the service reads nothing.
+/// The close is the one thing a service does after it has read a work line,
+/// which is the usual
+///  confirmation that it will act,
 /// and the wait for that close ends at the silence bound whatever the service sends:
 ///  a service that keeps answering resets the silence of every single read,
 /// so a loop that only reads waits for it without end,
 /// and the command that woke it waits behind it (owner,
 /// 2026-11-03:
 /// "nothing should ever wait forever or indefinitely").
-/// What is lost by reaching the bound is only the confirmation:
-/// the line was written,
-/// and the record it names is already durable.
+/// What is lost by reaching the bound is the confirmation,
+///  and no command may say the service holds the record on that:
+/// the record
+///  it names is already durable,
+///  and what waits is when the service looks at it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,7 +99,7 @@ pub fn wake(
         crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
     )],
     notices: &mut dyn Write,
-) -> Result<(), ClientFailure> {
+) -> Result<Woken, ClientFailure> {
     return send_one(
         config,
         &ClientMessage::Work {
@@ -207,7 +216,7 @@ fn send_to_a_running_service(
             version,
             ..
         }) if version == PROTOCOL_VERSION => {}
-        Heard::Message(_) | Heard::Closed | Heard::Silent => return Ok(()),
+        Heard::Message(_) | Heard::Closed | Heard::Broken | Heard::Silent => return Ok(()),
     }
     // The one line the message carries is written under the bounds of any other, so a service that stopped reading costs the
     //  confirmation and never the command.
@@ -247,7 +256,7 @@ fn send_one(
     config: &ClientConfig,
     message: &ClientMessage,
     notices: &mut dyn Write,
-) -> Result<(), ClientFailure> {
+) -> Result<Woken, ClientFailure> {
     let mut line: String = encode_client(message);
     line.push('\n');
     let mut announced: bool = false;
@@ -266,17 +275,59 @@ fn send_one(
         crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_SILENCE,
         crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_CEILING,
     );
-    if written == Wrote::Ended {
-        // What: This line reached no service, and it is one the command wrote itself: no commit was built for it.
-        // Why:  A refusal that names no commit keeps the one text every refusal of this kind had (`service_messages.rs`).
-        return Err(ClientFailure::Unavailable {
-            built: None,
-            cause: None,
-        });
+    match written {
+        Wrote::All => {}
+        Wrote::Ended => {
+            // What: This line reached no service, and it is one the command wrote itself: no commit was built for it.
+            // Why:  A refusal that names no commit keeps the one text every refusal of this kind had (`service_messages.rs`).
+            return Err(ClientFailure::Unavailable {
+                built: None,
+                cause: None,
+            });
+        }
+        // No byte of the line went in, so the service has not read the line and nothing of this wake reached it.
+        Wrote::NothingTaken => return Ok(Woken::NothingTaken),
+        // Part of the line went in, and the service takes a line only when the whole of it and its newline arrived, so
+        //  this wake reached it as nothing.
+        Wrote::TooSlow => return Ok(Woken::PartTaken),
     }
     // The service closes the connection after it has read the line, and that close is the confirmation.
-    wait_for_the_close(config, &mut reader);
-    return Ok(());
+    let closed_by: Instant = Instant::now() + config.heartbeat_silence;
+    loop {
+        let left: Duration = closed_by.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            // What: The close did not come, so whether the service read the line is asked of the connection itself.
+            // Why:  A service that read a work line takes its bytes out of the connection and closes it; one that stopped
+            //       reading leaves them queued, and the two look the same from this end until the kernel is asked
+            //       (`bytes_not_taken`).
+            let queued: Option<libc::c_int> = bytes_not_taken(reader.get_ref());
+            debug(TAG, format!("the service did not close the connection within {:?} of the line being written; the connection holds {queued:?} bytes of it", config.heartbeat_silence).as_str());
+            return Ok(if queued == Some(0) {
+                Woken::Taken
+            } else {
+                Woken::Buffered
+            });
+        }
+        // No read waits past the bound, whatever the service sends.
+        let _timeout = reader.get_ref().set_read_timeout(Some(left));
+        // A work line is answered only by a refusal, so a line the service sends is one it will not act on.
+        // A read that times out and a connection the service closed are two different answers, so this is the read that
+        //  tells them apart (`listen`).
+        match listen(&mut reader) {
+            Heard::Closed => return Ok(Woken::Taken),
+            Heard::Silent => {}
+            Heard::Broken => return Ok(Woken::Broken),
+            Heard::Message(ServiceMessage::Failed {
+                code,
+                ..
+            }) => {
+                return Ok(Woken::Refused {
+                    code,
+                });
+            }
+            Heard::Message(_) => {}
+        }
+    }
 }
 
 /// What:

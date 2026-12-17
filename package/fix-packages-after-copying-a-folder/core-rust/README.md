@@ -32,7 +32,9 @@ holding the three repairs and the words they print:
 
 ## What a caller hands it
 
-Nothing here opens a Git repository or prints a line of its own.
+Nothing here opens a Git repository or builds a report of its own;
+the one notice it writes to the caller's stream is the line that says the add relinks a worktree itself,
+said before those tools run.
 A caller hands the repair a request
 (`src/repairing_installed_packages/package_repair_request.rs`),
 which carries the paths of the repair,

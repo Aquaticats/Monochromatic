@@ -181,7 +181,7 @@ pub(crate) fn handed_over(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Told = { kind: 'taken'; millis: number; record: WrittenRecord } | { kind: 'stays'; reason: string; queued?: WrittenRecord };
+/// type Told = { kind: 'taken'; millis: number; record: WrittenRecord } | { kind: 'stays'; reason: string; queued?: TakingBackTheRecord };
 /// ```
 enum Told {
     /// The record reached the service,
@@ -196,7 +196,7 @@ enum Told {
     /// and the record still queued is taken back after this run has finished.
     Stays {
         reason: String,
-        queued: Option<WrittenRecord>,
+        queued: Option<Box<dyn TakingBackTheRecord>>,
     },
 }
 
@@ -337,8 +337,7 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
                     queued,
                 } => WhatTheCommitServiceAnswered::NotHeld {
                     reason,
-                    queued: queued
-                        .map(|record| return Box::new(record) as Box<dyn TakingBackTheRecord>),
+                    queued,
                 },
             };
         });

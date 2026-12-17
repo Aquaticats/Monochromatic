@@ -260,7 +260,7 @@ pub fn wake_the_service(
     };
     let mut silent: std::io::Sink = std::io::sink();
     return match wake(&config, git_dir, None, &[], &mut silent) {
-        Ok(()) => Ok(()),
+        Ok(_woken) => Ok(()),
         Err(failure) => Err(render(&failure)),
     };
 }

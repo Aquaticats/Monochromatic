@@ -323,8 +323,14 @@ run the real Git unchanged.
    and the toolchain install for toolchain launchers that still name another checkout's lock
    (`chromapm install --frozen-lockfile`) run there after the add returns.
   Where no commit service can be reached,
+   or a service answers the wake without claiming the record,
    the add runs those two tools itself,
    because a worktree whose copied links were never relinked holds the source's links for your next command there.
+  Before it starts them,
+  one line on standard error says the add is relinking the worktree itself,
+  and the add returns only when they finish.
+  A service that answers the wake must claim the record within the hand-over's wait to have taken it;
+  a record the add claims instead is settled as `done` when its own run finishes.
   A repair never fails the add:
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
@@ -4914,7 +4920,10 @@ In `failed` it gave up.
 The notice for a failed record has the same ID.
 When no service can answer,
 for instance in a container without a user service manager,
-the add relinks the worktree itself.
+or a service reads the wake and does not claim the record,
+the add relinks the worktree itself,
+prints one line saying so while it runs,
+and settles the record it claimed as `done` when the relink finishes.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
 Its journal says when the record has reached the retry limit.

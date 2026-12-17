@@ -67,6 +67,18 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 /// Import the client that wakes a service,
 /// and the configuration a wake is given.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+/// Import what a wake came to:
+/// whether the service read the one line that names the record.
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken;
+/// Import the claim this command takes on the record before it relinks the worktree itself.
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_claim::HeldRelinkClaim;
+/// Import the check whether a service holds a worktree's address now.
+use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::accepts;
+/// Import what finds a record a party already claimed.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::find_claim;
+/// Import the record a command takes back after its own run,
+/// as the shape a hand-over that did not give the work to the service carries.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TakingBackTheRecord;
 /// Import the address a wake is sent to.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 /// Import the bound a hand-over waits for a greeting.
@@ -199,17 +211,43 @@ pub fn hand_over_with(
             } = route;
             let reached: Result<(), String> = match host.as_ref() {
                 Some(setup) => match (reach.starter)(setup) {
-                    Ok(()) => wake_the_service(address, Some(setup), common_dir, reach.start_wait),
+                    Ok(()) => {
+                        wake_the_service(address.clone(), Some(setup), common_dir, reach.start_wait)
+                    }
                     Err(failure) => Err(render(&failure)),
                 },
-                None => wake_the_service(address, None, common_dir, reach.start_wait),
+                None => wake_the_service(address.clone(), None, common_dir, reach.start_wait),
             };
             match reached {
+                // A service read the line; the record is the service's only once that service claimed it,
+                //  because a service that read the line and ended without claiming it took nothing.
                 Ok(()) => {
-                    return Ok(WrittenRecord {
-                        work_dir,
-                        id,
-                    });
+                    if the_service_claimed(work_dir.as_path(), id.as_str(), reach.start_wait) {
+                        if let Some(claim) =
+                            claim_of_a_service_that_ended(work_dir.as_path(), id.as_str(), &address)
+                        {
+                            return Err(NotTaken {
+                                reason: format!(
+                                    "the commit service claimed the record {id} and ended before relinking the worktree"
+                                ),
+                                queued: Some(Box::new(claim.kept_fresh())),
+                            });
+                        }
+                        if !pending_record(work_dir.as_path(), id.as_str()).exists() {
+                            return Ok(WrittenRecord {
+                                work_dir,
+                                id,
+                            });
+                        }
+                        format!(
+                            "the commit service claimed the record {id} and ended before relinking the worktree"
+                        )
+                    } else {
+                        format!(
+                            "the commit service read the wake and did not claim the record {id} within {:?}",
+                            reach.start_wait
+                        )
+                    }
                 }
                 Err(reason) => reason,
             }
@@ -223,16 +261,98 @@ pub fn hand_over_with(
         )
         .as_str(),
     );
-    // The record stays queued until the add's own run has finished: a record taken back first would leave nothing for a
+    // What: The record stays queued until the add's own run has finished: a record taken back first would leave nothing for a
     //  service to recover the repair from after a kill, and a record left queued only names a path the proof above
     //  confines to the worktree the record was written for.
-    return Err(NotTaken {
-        reason,
-        queued: Some(WrittenRecord {
-            work_dir,
-            id,
+    // Why:  Whoever relinks the worktree takes the record first, so the service and this command cannot both run the tools;
+    //  a record another party claimed meanwhile is that party's work and this command starts nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claim = HeldRelinkClaim.take(workDir, id);
+    // return claim ? { kind: 'not-taken', reason, queued: claim.keptFresh() } : pending(workDir, id) ? { kind: 'not-taken', reason, queued: WrittenRecord(workDir, id) } : { kind: 'taken', record: WrittenRecord(workDir, id) };
+    // ```
+    return match HeldRelinkClaim::take(work_dir.as_path(), id.as_str()) {
+        Some(claim) => Err(NotTaken {
+            reason,
+            queued: Some(Box::new(claim.kept_fresh())),
         }),
-    });
+        None => {
+            if pending_record(work_dir.as_path(), id.as_str()).exists() {
+                Err(NotTaken {
+                    reason,
+                    queued: Some(Box::new(WrittenRecord {
+                        work_dir,
+                        id,
+                    })),
+                })
+            } else {
+                Ok(WrittenRecord {
+                    work_dir,
+                    id,
+                })
+            }
+        }
+    };
+}
+
+/// What:
+///  Whether the service claimed the record `id` within `wait`,
+///  waiting only for this one record's claim under its own name.
+/// Why:
+///   A service that read the wake line is not yet proven to have taken the record:
+///  one that ended right after reading it leaves the record pending,
+///  and the add must then do the work itself rather than promise a relink nothing runs.
+///  The service claims the record from `pending` as the work of its slow lane,
+///  so the record's leaving `pending` (claimed, done or failed) is the proof that it took it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimed = (workDir, id, wait) => { const until = now() + wait; while (pending(workDir, id).exists()) { if (now() >= until) return false; sleep(25ms); } return true; };
+/// ```
+fn the_service_claimed(
+    work_dir: &Path,
+    id: &str,
+    wait: std::time::Duration,
+) -> bool {
+    let until: std::time::Instant = std::time::Instant::now() + wait;
+    loop {
+        if !pending_record(work_dir, id).exists() {
+            return true;
+        }
+        if std::time::Instant::now() >= until {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+}
+
+/// What:
+///  Take back the claim of a service that claimed the record and ended before relinking,
+///  or answer nothing when a service still holds the address or the claim is gone.
+/// Why:
+///   A service that claimed the record and then ended left the record in `claimed` until its lease runs out;
+///  the add waits for a live service to hold the work, and one that no longer answers at its address did not keep it.
+///  The claim is moved back to `pending` and taken by the queue's own rename, so a service that starts meanwhile
+///  and claims it first keeps the work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimOfAServiceThatEnded = (workDir, id, address) => { if (accepts(address)) return undefined; const path = findClaim(workDir, id); if (!path) return undefined; if (!rename(path, pending(workDir, id))) return undefined; return HeldRelinkClaim.take(workDir, id); };
+/// ```
+fn claim_of_a_service_that_ended(
+    work_dir: &Path,
+    id: &str,
+    address: &Bind,
+) -> Option<HeldRelinkClaim> {
+    if accepts(address) {
+        return None;
+    }
+    let claimed: PathBuf = find_claim(work_dir, id)?;
+    if std::fs::rename(claimed.as_path(), pending_record(work_dir, id).as_path()).is_err() {
+        return None;
+    }
+    return HeldRelinkClaim::take(work_dir, id);
 }
 
 /// The answer of a hand-over whose record was never written.
@@ -275,7 +395,13 @@ fn wake_the_service(
         ..managed_client_config(address, host)
     };
     let mut silent: std::io::Sink = std::io::sink();
-    return wake(&config, common_dir, None, &[], &mut silent).map_err(render_failure);
+    let woken: Woken = wake(&config, common_dir, None, &[], &mut silent).map_err(render_failure)?;
+    // The record stays queued, so this answer is what the add relinks the worktree on.
+    return if woken.holds_the_work() {
+        Ok(())
+    } else {
+        Err(woken.why_nothing_took_it())
+    };
 }
 
 /// What:
@@ -290,15 +416,27 @@ fn wake_the_service(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type NotTaken = { reason: string; queued?: WrittenRecord };
+/// type NotTaken = { reason: string; queued?: TakingBackTheRecord };
 /// ```
-#[derive(Debug)]
 pub struct NotTaken {
     /// Why no service took the record.
     pub reason: String,
-    /// The record still queued when one was written,
-    /// taken back by the add after its own run.
-    pub queued: Option<WrittenRecord>,
+    /// What this command takes or settles after its own run,
+    /// when a record was written.
+    pub queued: Option<Box<dyn TakingBackTheRecord>>,
+}
+
+impl std::fmt::Debug for NotTaken {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        return formatter
+            .debug_struct("NotTaken")
+            .field("reason", &self.reason)
+            .field("queued", &self.queued.is_some())
+            .finish();
+    }
 }
 
 /// What:

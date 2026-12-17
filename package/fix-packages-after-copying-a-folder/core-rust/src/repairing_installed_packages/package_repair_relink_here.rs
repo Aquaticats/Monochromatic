@@ -114,6 +114,11 @@ use crate::repairing_installed_packages::package_repair_toolchain::install::Tool
 use crate::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
 use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
 /// What:
+///  `Write` is the call that hands one line to the person's standard error.
+/// Why:
+///  The add says in one line what it is doing before it relinks a worktree itself.
+use std::io::Write;
+/// What:
 ///  `Arc` is a value two threads share and the last of them frees,
 ///  whose siblings are `Rc`,
 ///  which no thread may share,
@@ -285,12 +290,13 @@ async fn relink_here(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function handTheLinksOver(request, steps, theProgram): Promise<LinksHandedOver>
+/// async function handTheLinksOver(request, steps, theProgram, notices): Promise<LinksHandedOver>
 /// ```
 pub(super) async fn hand_the_links_over(
     request: &RepairRequest<'_>,
     steps: &StepTimesMeasured,
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
+    notices: &mut dyn Write,
 ) -> LinksHandedOver {
     let mut findings: LinksHandedOver = LinksHandedOver {
         pnpm: Vec::new(),
@@ -352,6 +358,19 @@ pub(super) async fn hand_the_links_over(
                     request.destination.display()
                 )
                 .as_str(),
+            );
+            // What: One line before the tools run, so a person whose add waits for a minute knows what it does.
+            // Why:  The relink of a worktree's copied links can take a minute, and a wait nobody can see is
+            //       indistinguishable from a hang.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // notices.write(`monochromatic-git-policy-cli: no commit service took the relink of ${request.destination}, so this command relinks it here.\n`);
+            // ```
+            let _announced = writeln!(
+                notices,
+                "monochromatic-git-policy-cli: no commit service took the relink of {}, so this command relinks it here.",
+                request.destination.display()
             );
             let here: LinksHandedOver =
                 relink_here(request, tools.as_slice(), steps, the_program).await;

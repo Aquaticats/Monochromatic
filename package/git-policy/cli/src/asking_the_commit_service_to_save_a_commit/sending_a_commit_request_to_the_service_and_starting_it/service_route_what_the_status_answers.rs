@@ -98,7 +98,10 @@ fn asking(address: &Bind) -> Answered {
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Heard::Silent => {
             Answered::SaidNothing
         }
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Heard::Closed => Answered::Nothing,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Heard::Closed
+        | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::Heard::Broken => {
+            Answered::Nothing
+        }
     };
 }
 

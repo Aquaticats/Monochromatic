@@ -2759,3 +2759,241 @@ fn real_cargo_leaves_a_stale_lockfile_as_checked_out() {
     );
     remove(&fixture);
 }
+
+/// The words of the line an add prints for work it handed over and did not do itself.
+const HANDED_OVER_WORDS: &str = "because the commit service runs it after this command returns";
+
+/// The words of the line an add prints for a relink it made at the new location itself.
+const RELINKED_HERE_WORDS: &str = "work at its new location";
+
+/// What a stand-in commit service does after it greets a connection.
+enum StandInBehavior {
+    /// It greets and reads nothing of the wake.
+    ReadsNothing,
+    /// It reads the wake line, claims the record, closes the connection and stops answering.
+    ReadsAndEnds,
+}
+
+/// A stand-in service that greets every connection at `address`,
+/// in a thread of its own so the control can run the add while it holds the connection.
+struct StandIn {
+    /// Raised to end the accept loop.
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// The accept loop.
+    thread: std::thread::JoinHandle<()>,
+}
+
+impl StandIn {
+    /// Stop the stand-in and wait, bounded, for its thread.
+    fn finish(self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        let until: std::time::Instant = std::time::Instant::now() + Duration::from_secs(5);
+        while !self.thread.is_finished() && std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(
+            self.thread.is_finished(),
+            "the stand-in service did not end within its bound"
+        );
+    }
+}
+
+/// What:
+///  A stand-in service at the wrapper's own address for `repo` under `runtime`.
+/// Why:
+///   A control must make the wrapper meet a service that greets and then reads nothing,
+///  or reads the line and ends without relinking,
+///  without needing a loaded host to make a real service do either.
+fn stand_in_at(
+    runtime: &Path,
+    repo: &Path,
+    behavior: StandInBehavior,
+) -> StandIn {
+    use std::io::{
+        BufRead,
+        Write,
+    };
+    use std::os::linux::net::SocketAddrExt;
+    use std::os::unix::net::{
+        SocketAddr,
+        UnixListener,
+    };
+    let instance: String = git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(repo.join(".git").as_path());
+    let address: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of(runtime, instance.as_str());
+    let listener: UnixListener = match &address {
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(path) => {
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).expect("the socket's folder");
+            }
+            UnixListener::bind(path).expect("the stand-in binds the wrapper's address")
+        }
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Abstract(name) => {
+            let socket: SocketAddr = SocketAddr::from_abstract_name(name.as_bytes()).expect("a name");
+            UnixListener::bind_addr(&socket).expect("the stand-in binds the wrapper's address")
+        }
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Inherited => panic!("the wrapper's address has a name"),
+    };
+    listener
+        .set_nonblocking(true)
+        .expect("a non-blocking listener");
+    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stop);
+    let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
+        use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+            PROTOCOL_VERSION,
+            RELEASE,
+            ServiceMessage,
+        };
+        let mut greeting: String = encode_service(&ServiceMessage::Welcome {
+            version: PROTOCOL_VERSION,
+            release: Some(String::from(RELEASE)),
+        });
+        greeting.push('\n');
+        let mut listener: Option<UnixListener> = Some(listener);
+        while !flag.load(std::sync::atomic::Ordering::SeqCst) {
+            let Ok((mut stream, _)) = listener.as_ref().expect("the stand-in's listener").accept()
+            else {
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
+            };
+            stream.set_nonblocking(false).expect("blocking");
+            stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
+            let _sent = Write::write_all(&mut stream, greeting.as_bytes());
+            match behavior {
+                StandInBehavior::ReadsNothing => {
+                    // Held open and never read, which is what a service inside a stopped read leaves the client to find.
+                    let until: std::time::Instant =
+                        std::time::Instant::now() + Duration::from_secs(30);
+                    while !flag.load(std::sync::atomic::Ordering::SeqCst)
+                        && std::time::Instant::now() < until
+                    {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                }
+                StandInBehavior::ReadsAndEnds => {
+                    let mut raw: String = String::new();
+                    let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
+                    let line: String = raw.trim_end().to_string();
+                    if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(line.as_str())
+                        && let Some(git_dir) =
+                            parsed.get("gitDir").and_then(serde_json::Value::as_str)
+                    {
+                        let work: PathBuf = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(Path::new(git_dir));
+                        let _claimed = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
+                            work.as_path(),
+                            &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+                            &[git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink],
+                        );
+                    }
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                    drop(listener.take());
+                    break;
+                }
+            }
+        }
+    });
+    return StandIn {
+        stop,
+        thread,
+    };
+}
+
+/// What:
+///  Add a worktree through the built wrapper with a stand-in service at its address that greets and reads nothing,
+///  and ask what the add did with the relink it had to hand over.
+fn add_while_the_service_does(
+    name: &str,
+    behavior: StandInBehavior,
+) -> (Observed, Vec<String>, Fixture) {
+    let fixture: Fixture = fixture(name);
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = fake_pnpm(&fixture, 0);
+    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
+    let stand_in: StandIn = stand_in_at(runtime.as_path(), repo.as_path(), behavior);
+    let mut command: Command = wrapped(&fixture);
+    command
+        .env("XDG_RUNTIME_DIR", runtime.as_path())
+        .current_dir(repo.as_path())
+        .args(["worktree", "add", "-b", "one", "../one"]);
+    let created: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    stand_in.finish();
+    return (created, recorded(record.as_path()), fixture);
+}
+
+/// What:
+///  A wake the service never read leaves the relink to the add,
+///  which relinks the worktree itself and says so.
+/// Why:
+///   The record is durable, so nothing is lost either way;
+///  what the person was promised is that the links work at the new location before their next command there,
+///  and a wake the service did not read is no promise of that.
+#[test]
+fn a_wake_the_service_never_read_answers_with_the_add_relinking_the_worktree_itself() {
+    let (created, ran, fixture) =
+        add_while_the_service_does("wake-not-read-relink", StandInBehavior::ReadsNothing);
+    let printed: String = stderr_of(&created);
+    assert_eq!(created.code, Some(0), "{printed}");
+    assert!(
+        !printed.contains(HANDED_OVER_WORDS),
+        "the add may not say the commit service relinks a worktree no service was told about:\n{printed}"
+    );
+    assert!(
+        printed.contains("so this command relinks it here"),
+        "the add says in one line what it is doing:\n{printed}"
+    );
+    assert_eq!(
+        ran.len(),
+        1,
+        "the add relinked the worktree itself, so pnpm ran once here: {ran:?}\n{printed}"
+    );
+    assert!(
+        ran[0].ends_with(format!("| {}", fixture.root.join("one").display()).as_str()),
+        "and it ran in the new worktree: {ran:?}"
+    );
+    assert!(
+        printed.contains(RELINKED_HERE_WORDS),
+        "the add says the relink was made at its new location:\n{printed}"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A service that reads the wake line and ends without relinking took nothing,
+///  so the add relinks the worktree itself.
+/// Why:
+///   The same fault for the person as a wake nothing read:
+///  the add returned with links naming the source and a record no service will run.
+#[test]
+fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add_relinking_the_worktree_itself()
+ {
+    let (created, ran, fixture) =
+        add_while_the_service_does("wake-read-then-ended", StandInBehavior::ReadsAndEnds);
+    let printed: String = stderr_of(&created);
+    assert_eq!(created.code, Some(0), "{printed}");
+    assert!(
+        !printed.contains(HANDED_OVER_WORDS),
+        "the add may not promise a relink the service did not take:\n{printed}"
+    );
+    assert!(
+        printed.contains("so this command relinks it here"),
+        "the add says in one line what it is doing:\n{printed}"
+    );
+    assert_eq!(
+        ran.len(),
+        1,
+        "the add relinked the worktree itself, so pnpm ran once here: {ran:?}\n{printed}"
+    );
+    assert!(
+        ran[0].ends_with(format!("| {}", fixture.root.join("one").display()).as_str()),
+        "and it ran in the new worktree: {ran:?}"
+    );
+    assert!(
+        printed.contains(RELINKED_HERE_WORDS),
+        "the add says the relink was made at its new location:\n{printed}"
+    );
+    remove_settled(&fixture);
+}

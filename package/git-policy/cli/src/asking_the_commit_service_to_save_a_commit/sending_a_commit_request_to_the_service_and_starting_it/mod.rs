@@ -41,6 +41,9 @@
 //!   the plain failure a person reads for each code the service answers with.
 //! - `service_client_waiting_words.rs`:
 //!   the words a waiting command is told about its own wait.
+//! - `service_client_what_became_of_a_wake.rs`:
+//!   what a wake came to:
+//!   whether the commit service read the one line that told it work waits for it.
 //! - `service_client_wake.rs`:
 //!   the client's one-way message that work items were written for a repository.
 //! - `service_client_what_a_request_came_to.rs`:
@@ -170,6 +173,10 @@ pub mod service_client_send_and_wait;
 
 /// The wrapper's side of a commit through the commit service.
 pub mod service_client;
+
+/// What a wake came to:
+/// whether the commit service read the one line that told it work waits for it.
+pub mod service_client_what_became_of_a_wake;
 
 /// The client's one-way message that work items were written for a repository.
 pub mod service_client_wake;

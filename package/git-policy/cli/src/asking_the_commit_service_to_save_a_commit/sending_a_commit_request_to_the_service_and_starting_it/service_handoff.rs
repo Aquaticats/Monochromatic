@@ -159,6 +159,7 @@ pub fn hand_over_with_key(
         &[],
         notices,
     )
+    .map(|_woken| ())
     .map_err(not_handed_over);
 }
 

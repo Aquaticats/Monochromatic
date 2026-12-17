@@ -12,7 +12,10 @@ use super::{
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
+    claim_next_of,
+    find_claim,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
     Enqueued,
     enqueue,
@@ -25,6 +28,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    CLAIMED,
     DONE,
     PENDING,
     state_directory,
@@ -437,7 +441,78 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
     let queued: Vec<String> = pending_names(
         state_directory(work_directory(common.as_path()).as_path(), PENDING).as_path(),
     );
-    assert_eq!(queued.len(), 1, "the service drains the record: {queued:?}");
+    assert_eq!(
+        queued,
+        Vec::<String>::new(),
+        "the record the service claims leaves pending: {queued:?}"
+    );
+    let claimed: Vec<String> = pending_names(
+        state_directory(work_directory(common.as_path()).as_path(), CLAIMED).as_path(),
+    );
+    assert_eq!(
+        claimed.len(),
+        1,
+        "the service drains the record: {claimed:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A service that reads the wake line and never claims the record leaves the relink to the add,
+///  which claims the record itself before running the tools.
+/// Why:
+///   The same fault for the person as a wake nothing read:
+///  the add returned with links naming the source and a record no service will run.
+#[test]
+fn a_service_that_reads_the_wake_and_never_claims_leaves_the_relink_to_the_add() {
+    let root: PathBuf = fixture("relink-service-never-claims");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    let address: String = format!("relink-never-claims-{}", std::process::id());
+    let service: FixtureService = serve_this_release_without_claiming(address.as_str());
+    let route: Route = Route {
+        address: Bind::Abstract(address),
+        host: None,
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let written: RelinkEntry = entry(destination.as_path());
+    let not_taken: NotTaken = hand_over_with(
+        git_context().real_git.as_path(),
+        common.as_path(),
+        destination.as_path(),
+        &written,
+        &reach(&router, &nothing_to_set_up),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
+    )
+    .expect_err("a service that did not claim the record took nothing");
+    let _heard: Vec<String> = service.finish();
+    assert!(
+        not_taken.reason.contains("did not claim"),
+        "the reason says the service claimed nothing: {}",
+        not_taken.reason
+    );
+    let work: PathBuf = work_directory(common.as_path());
+    assert_eq!(
+        pending_names(state_directory(work.as_path(), PENDING).as_path()),
+        Vec::<String>::new(),
+        "the add claims the record before it relinks"
+    );
+    assert_eq!(
+        pending_names(state_directory(work.as_path(), CLAIMED).as_path()).len(),
+        1,
+        "the record is the add's claim"
+    );
+    not_taken
+        .queued
+        .expect("the claim the add holds")
+        .take_back();
+    assert_eq!(
+        pending_names(state_directory(work.as_path(), CLAIMED).as_path()),
+        Vec::<String>::new(),
+        "the claim is settled when the add's run ends"
+    );
     remove(root.as_path());
 }
 
@@ -519,8 +594,12 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
     let queued: Vec<String> = pending_names(pending.as_path());
     assert_eq!(
         queued,
-        vec![held.id.clone()],
-        "the queue holds this add's own record: {queued:?}"
+        Vec::<String>::new(),
+        "the queue's pending folder holds nothing of the record the service claimed: {queued:?}"
+    );
+    assert!(
+        find_claim(held.work_dir.as_path(), held.id.as_str()).is_some(),
+        "the queue holds this add's own record in claimed"
     );
     let finding: Finding = handed_over(RelinkTool::Pnpm, 2_100, destination.as_path(), &held);
     let Outcome::Queued {
@@ -568,17 +647,25 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
         host: Some(unreachable_host()),
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
-    // The claim a service makes: the record leaves `pending` before the add takes it back.
+    // The claim a service makes: the record leaves `pending` while this hand-over is still waking nobody.
     let claimed_from: PathBuf = pending.clone();
     let claiming_pending =
         move |_host: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost| {
-            for name in pending_names(claimed_from.as_path()) {
-                std::fs::remove_file(claimed_from.join(name)).expect("the record leaves pending");
-            }
+            let work: PathBuf = claimed_from
+                .parent()
+                .expect("the work directory")
+                .to_path_buf();
+            let _service_claim: Claimed = claim_next_of(
+                work.as_path(),
+                &ClaimTime::read(),
+                &[WorkKind::Relink],
+            )
+            .expect("the queue is readable")
+            .expect("the service claims the record");
             return Ok(());
         };
     let written: RelinkEntry = entry(destination.as_path());
-    let not_taken: NotTaken = hand_over_with(
+    let held: WrittenRecord = hand_over_with(
         git_context().real_git.as_path(),
         common.as_path(),
         destination.as_path(),
@@ -586,30 +673,31 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
         &reach(&router, &claiming_pending),
         &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
-    .expect_err("no service answered this add");
-    assert!(
-        !not_taken.reason.is_empty(),
-        "the add is told why no service took the record"
-    );
+    .expect("the record belongs to the service that claimed it");
+    assert!(!held.id.is_empty());
     assert_eq!(
         pending_names(pending.as_path()),
         Vec::<String>::new(),
         "nothing is left queued"
     );
-    not_taken
-        .queued
-        .expect("the record the add wrote")
-        .take_back();
+    let claimed: Vec<String> = pending_names(
+        state_directory(work_directory(common.as_path()).as_path(), CLAIMED).as_path(),
+    );
+    assert_eq!(
+        claimed.len(),
+        1,
+        "the record the service claimed is still the service's"
+    );
     remove(root.as_path());
 }
 
 /// What:
-///  A record that cannot be taken back stays queued,
-///  so a service may relink the worktree again,
-///  and the add's own run is reported as the work that was done.
+///  A record this command claimed is settled by the command when its run ends,
+///  and a claim that cannot be settled stays claimed,
+///  where its lease requeues it and a service runs it again.
 /// Why:
-///   The add relinks the worktree itself whatever the record says,
-/// so a directory that refuses the unlink costs a second install and never the repair.
+///   A claim left behind is work repeated and never work lost,
+/// so a directory that refuses the settle costs a second install and never the repair.
 #[test]
 fn a_record_that_cannot_be_taken_back_stays_queued() {
     let root: PathBuf = fixture("relink-record-stays");
@@ -617,7 +705,8 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
     let destination: PathBuf = root.join("topic");
     std::fs::create_dir_all(&common).expect("the common directory");
     std::fs::create_dir_all(&destination).expect("the worktree");
-    let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
+    let claimed: PathBuf = state_directory(work_directory(common.as_path()).as_path(), CLAIMED);
+    std::fs::create_dir_all(claimed.as_path()).expect("the claimed directory");
     let written: RelinkEntry = entry(destination.as_path());
     let not_taken: NotTaken = hand_over_with(
         git_context().real_git.as_path(),
@@ -628,19 +717,19 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
         &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect_err("a session with no service is reported");
-    // A directory that refuses the unlink, as one whose permissions somebody changed does.
-    std::fs::set_permissions(pending.as_path(), std::fs::Permissions::from_mode(0o500))
+    // A directory that refuses the settle, as one whose permissions somebody changed does.
+    std::fs::set_permissions(claimed.as_path(), std::fs::Permissions::from_mode(0o500))
         .expect("a directory that refuses writes");
     not_taken
         .queued
-        .expect("the record the add wrote")
+        .expect("the claim the add holds")
         .take_back();
-    std::fs::set_permissions(pending.as_path(), std::fs::Permissions::from_mode(0o700))
+    std::fs::set_permissions(claimed.as_path(), std::fs::Permissions::from_mode(0o700))
         .expect("the fixture is removable again");
     assert_eq!(
-        pending_names(pending.as_path()).len(),
+        pending_names(claimed.as_path()).len(),
         1,
-        "the record stays, so the service may relink this worktree again"
+        "the claim stays, so its lease requeues the record and a service relinks the worktree"
     );
     remove(root.as_path());
 }
@@ -692,13 +781,27 @@ impl FixtureService {
     }
 }
 
+fn serve_this_release(name: &str) -> FixtureService {
+    return serve_this_release_claiming(name, true);
+}
+
+/// A service of this release that reads lines and claims no record it is told about.
+fn serve_this_release_without_claiming(name: &str) -> FixtureService {
+    return serve_this_release_claiming(name, false);
+}
+
 /// What:
 ///  Serve `name` as a service of this release on an abstract socket,
-///  which greets and then reads one line per connection.
+///  which greets and then reads one line per connection,
+///  claiming the relink record the line names when `claims` is true.
 /// Why:
 ///   The wake speaks the service's own protocol,
-/// and a control must hear the line the wrapper sent without a real unit and a real service.
-fn serve_this_release(name: &str) -> FixtureService {
+/// and a control must hear the line the wrapper sent without a real unit and a real service;
+///  a service that takes the record claims it from `pending`, and one that only reads the line leaves it there.
+fn serve_this_release_claiming(
+    name: &str,
+    claims: bool,
+) -> FixtureService {
     use std::io::BufRead;
     use std::os::linux::net::SocketAddrExt;
     let socket =
@@ -729,6 +832,14 @@ fn serve_this_release(name: &str) -> FixtureService {
             let _read = std::io::BufReader::new(&stream).read_line(&mut raw);
             let line: String = raw.trim_end().to_string();
             if !line.is_empty() {
+                if claims
+                    && let Ok(parsed) = serde_json::from_str::<serde_json::Value>(line.as_str())
+                    && let Some(git_dir) = parsed.get("gitDir").and_then(serde_json::Value::as_str)
+                {
+                    let work: PathBuf = work_directory(Path::new(git_dir));
+                    let _claimed =
+                        claim_next_of(work.as_path(), &ClaimTime::read(), &[WorkKind::Relink]);
+                }
                 heard.push(line);
             }
         }
@@ -741,15 +852,14 @@ fn serve_this_release(name: &str) -> FixtureService {
 }
 
 /// What:
-///  A hand-over that finds no service leaves its record queued.
+///  A hand-over that finds no service takes its own record,
+///  so the service cannot claim the work the add is about to do.
 /// Why:
 ///   The add relinks the worktree itself when no service answered,
-/// but that run is not durable until it ends:
-/// a record taken back before the add's own run leaves nothing for a service to recover the repair from
-/// after a kill,
-/// and the new worktree keeps copied links that name the source.
-/// The record is taken back after the add's own run finished,
-/// which is the only moment it owes nothing.
+/// and a record left in `pending` is a record a live service claims within its own look,
+/// so two installers would run in one `node_modules`.
+/// The claim is the queue's own rename,
+/// and the add settles it when its run ends.
 #[test]
 fn a_hand_over_with_no_service_leaves_its_record_queued() {
     let root: PathBuf = fixture("relink-no-service-record-stays");
@@ -767,21 +877,28 @@ fn a_hand_over_with_no_service_leaves_its_record_queued() {
         &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     );
     let not_taken: NotTaken = told.expect_err("a session with no service is reported");
-    let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
-    assert_eq!(
-        pending_names(pending.as_path()).len(),
-        1,
-        "the record the add relinks for is gone before the add's own run"
-    );
-    // The add's own run is what makes the record superfluous; only then is it taken back.
-    not_taken
-        .queued
-        .expect("the queued record the add takes back after its own run")
-        .take_back();
+    let work: PathBuf = work_directory(common.as_path());
+    let pending: PathBuf = state_directory(work.as_path(), PENDING);
     assert_eq!(
         pending_names(pending.as_path()),
         Vec::<String>::new(),
-        "the record stays after the add's own run finished"
+        "nothing waits in pending for a service to claim"
+    );
+    let claimed: PathBuf = state_directory(work.as_path(), CLAIMED);
+    assert_eq!(
+        pending_names(claimed.as_path()).len(),
+        1,
+        "this command holds the record"
+    );
+    // The add's own run is what makes the claim superfluous; only then is it settled.
+    not_taken
+        .queued
+        .expect("the claim the add settles after its own run")
+        .take_back();
+    assert_eq!(
+        pending_names(claimed.as_path()),
+        Vec::<String>::new(),
+        "the claim is given back when the run ends"
     );
     remove(root.as_path());
 }
