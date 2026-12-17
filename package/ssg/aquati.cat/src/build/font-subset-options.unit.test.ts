@@ -106,8 +106,9 @@ function readTables(sfnt: Buffer,): Map<string, Buffer> {
  
  @returns set of retained name IDs
  */
-function readNameIds(nameTable: Buffer | undefined,): Set<number> {
+function readNameIds(tables: ReadonlyMap<string, Buffer>,): Set<number> {
   const ids = new Set<number>();
+  const nameTable = tables.get('name',);
   if (nameTable === undefined)
     return ids;
   const recordCount = nameTable.readUInt16BE(2,);
@@ -161,7 +162,7 @@ function danglingStatNameIdsInSfnt(sfnt: Buffer,): readonly number[] {
   const statTable = tables.get('STAT',);
   if (statTable === undefined)
     return [];
-  const kept = readNameIds(tables.get('name',),);
+  const kept = readNameIds(tables,);
   const all = new Set(readStatNameIds(statTable,),);
   return [
     ...all,
@@ -169,7 +170,7 @@ function danglingStatNameIdsInSfnt(sfnt: Buffer,): readonly number[] {
     .filter(function notKept(id,) {
       return !kept.has(id,);
     },)
-    .sort(function numeric(a, b,) {
+    .toSorted(function numeric(a, b,) {
       return a - b;
     },);
 }
@@ -205,7 +206,7 @@ const PUBLIC_FONT_FILES = (await readdir(PUBLIC_FONTS_DIR,))
   .filter(function isWoff2(name,) {
     return name.endsWith('.woff2',);
   },)
-  .sort();
+  .toSorted();
 
 await describe({
   name: '',
