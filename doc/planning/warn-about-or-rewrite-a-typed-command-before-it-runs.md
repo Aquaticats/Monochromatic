@@ -162,6 +162,21 @@ One of seven runs in bash ended with an empty screen,
 for a reason that was not found.
 It did not come back in forty runs of the real program.
 
+### Not answered yet
+
+Both were asked on 2026-12-17 and the question closed without an answer.
+Until there is one,
+the way named first is how it is done.
+
+- How often a reviewer checks the program:
+  after larger changes and before `0.1.0`,
+  or at every alpha,
+  or only before `0.1.0`.
+- What happens to the line when parallel rules clash and not all of them have `"hold": true`:
+  a warning and a question about the line as it was typed,
+  or a warning while the line runs.
+  The owner's words are "else we warn".
+
 ## Rule files
 
 Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
