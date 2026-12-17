@@ -140,7 +140,9 @@ function badgeStartsWith(prefix: string,): (badge: string,) => boolean {
 function someBadgeStartsWith(prefix: string,): (state: UiState,) => boolean {
   return function hasBadgeWithPrefix(state: UiState,): boolean {
     return state.badges
-      .some(badgeStartsWith(prefix,),);
+      .some(function badgeHasPrefix(badge: string,): boolean {
+        return badgeStartsWith(prefix,)(badge,);
+      },);
   };
 }
 
@@ -309,7 +311,9 @@ export async function checkBadges(
       },);
       expect({
         condition: !narrowed.badges
-          .some(badgeStartsWith('search=',),),
+          .some(function badgeIsSearch(badge: string,): boolean {
+            return badgeStartsWith('search=',)(badge,);
+          },),
         message: 'the plain Ctrl badge for Search is still shown with Shift held',
       },);
       await session.shot('badges-ctrl-shift',);

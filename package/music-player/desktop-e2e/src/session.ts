@@ -390,26 +390,38 @@ export async function startSession(
         'music-player',
       ],
     },);
-    for (const pid of stdout.trim()
+    /**
+     Cgroup reads for every process named music-player, in pgrep order.
+     */
+    const readings = await Promise.all(stdout.trim()
       .split('\n',)
       .filter(function isPid(entry,): boolean {
         return entry !== '';
-      },))
-      try {
-        if (cgroupBelongsToUnit({
-          cgroup: await readFile(
-            `/proc/${pid}/cgroup`,
-            'utf8',
-          ),
-          unit,
-        },)) {
-          found.appPid = pid;
-          return pid;
+      },)
+      .map(async function readCgroup(pid: string,) {
+        try {
+          return {
+            pid,
+            cgroup: await readFile(
+              `/proc/${pid}/cgroup`,
+              'utf8',
+            ),
+          };
         }
+        catch (error: unknown) {
+          rl.debug(`process ${pid} ended before its cgroup was read: ${String(error,)}`,);
+          return undefined;
+        }
+      },),);
+    for (const reading of readings) {
+      if ((reading !== undefined) && cgroupBelongsToUnit({
+        cgroup: reading.cgroup,
+        unit,
+      },)) {
+        found.appPid = reading.pid;
+        return reading.pid;
       }
-      catch (error: unknown) {
-        rl.debug(`process ${pid} ended before its cgroup was read: ${String(error,)}`,);
-      }
+    }
     return '';
   }
 

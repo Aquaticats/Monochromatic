@@ -371,7 +371,9 @@ await describe({
         /**
          The three forms `systemd-run` reads as a grammar of its own, one per app argument.
          */
-        const forms = ['${NAME}', '$NAME', '$$',];
+        /** Dollar sign used to build the three expansion-grammar forms without a template string. */
+        const DOLLAR = String.fromCodePoint(0x24,);
+        const forms = [`${DOLLAR}{NAME}`, `${DOLLAR}NAME`, `${DOLLAR}${DOLLAR}`,];
         const args = systemdRunArguments({
           display: VISIBLE,
           unit: 'music-player-e2e-1-wide',
