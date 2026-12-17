@@ -523,7 +523,7 @@ await describe({
       name: 'the published outputs',
       children: [
         it({
-          name: 'gives every matrix job one leg per selected platform, carrying the runner and target its build reads',
+          name: 'gives every matrix job one leg per selected runner, carrying the runner and target its build reads',
           fn: async function matricesOfSubset() {
             const run = await runPlan({
               platforms: 'linux-arm64,android',
@@ -533,28 +533,26 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(matrixOf(run, 'desktop_matrix',),).toEqual([
               {
-                os: 'linux',
-                arch: 'arm64',
-                target: 'aarch64-unknown-linux-gnu',
                 runner: 'ubuntu-24.04-arm',
+                primary: JSON.stringify({
+                  os: 'linux',
+                  arch: 'arm64',
+                  target: 'aarch64-unknown-linux-gnu',
+                  runner: 'ubuntu-24.04-arm',
+                },),
               },
             ],);
-            expect(matrixOf(run, 'musl_matrix',),).toEqual([{ runner: 'ubuntu-24.04', },],);
-            expect(matrixOf(run, 'alpine_matrix',),).toEqual([{ runner: 'ubuntu-24.04', },],);
-            expect(matrixOf(run, 'windows_matrix',),).toEqual([{ runner: 'ubuntu-24.04', },],);
           },
         },),
         it({
           name: 'never publishes an empty matrix, because GitHub refuses one before a job\'s condition can skip it',
           fn: async function neverEmpty() {
             const run = await runPlan({ platforms: 'android', dryRun: true, ref: BRANCH_REF, },);
-            for (const output of ['desktop_matrix', 'musl_matrix', 'alpine_matrix', 'windows_matrix',]) {
-              expect(matrixOf(run, output,).length,).toBeGreaterThan(0,);
-            }
+            expect(matrixOf(run, 'desktop_matrix',),).toEqual([{ runner: 'ubuntu-24.04', },],);
           },
         },),
         it({
-          name: 'gives the Windows test job one leg per selected Windows platform, with the toolchain it proves',
+          name: 'selects GNU alone with its Windows toolchain and tests',
           fn: async function windowsLegs() {
             const run = await runPlan({
               platforms: 'windows-x64-gnu',
@@ -562,8 +560,13 @@ await describe({
               ref: BRANCH_REF,
             },);
             expect(run.status,).toBe(0,);
-            expect(matrixOf(run, 'windows_matrix',),).toEqual([
+            const legs = matrixOf(run, 'desktop_matrix',);
+            expect(legs.length,).toBe(1,);
+            expect(legs[0]?.primary,).toBeUndefined();
+            expect(JSON.parse(legs[0]?.gnu ?? 'null',),).toEqual(
               {
+                os: 'windows',
+                arch: 'x64-gnu',
                 name: 'gnu-x64-ucrt64',
                 runner: 'windows-2025',
                 target: 'x86_64-pc-windows-gnu',
@@ -573,7 +576,7 @@ await describe({
                 'nextest-target': 'x86_64-pc-windows-msvc',
                 'nextest-sha256': 'bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15',
               },
-            ],);
+            );
           },
         },),
         it({
@@ -581,33 +584,36 @@ await describe({
           fn: async function switchesOfAndroidOnly() {
             const run = await runPlan({ platforms: 'android', dryRun: true, ref: BRANCH_REF, },);
             expect(run.status,).toBe(0,);
-            expect(run.outputs.notices,).toBe('false',);
             expect(run.outputs.build_desktop,).toBe('false',);
-            expect(run.outputs.build_desktop_musl,).toBe('false',);
             expect(run.outputs.build_android,).toBe('true',);
-            expect(run.outputs.test_alpine,).toBe('false',);
-            expect(run.outputs.test_windows,).toBe('false',);
           },
         },),
         it({
-          name: 'switches on the desktop notices and both Alpine jobs for one Alpine platform',
+          name: 'runs Alpine alone on the requested CPU',
           fn: async function switchesOfMusl() {
             const run = await runPlan({ platforms: 'linux-musl-arm64', dryRun: true, ref: BRANCH_REF, },);
-            expect(run.outputs.notices,).toBe('true',);
-            expect(run.outputs.build_desktop,).toBe('false',);
-            expect(run.outputs.build_desktop_musl,).toBe('true',);
-            expect(run.outputs.test_alpine,).toBe('true',);
+            expect(run.outputs.build_desktop,).toBe('true',);
+            const legs = matrixOf(run, 'desktop_matrix',);
+            expect(legs.length,).toBe(1,);
+            expect(legs[0]?.primary,).toBeUndefined();
+            expect(legs[0]?.alpine,).toContain('aarch64-alpine-linux-musl',);
             expect(run.outputs.build_android,).toBe('false',);
-            expect(run.outputs.test_windows,).toBe('false',);
           },
         },),
         it({
-          name: 'switches on the Windows test job only for a Windows platform',
-          fn: async function windowsSwitch() {
-            const run = await runPlan({ platforms: 'macos-arm64', dryRun: true, ref: BRANCH_REF, },);
-            expect(run.outputs.test_windows,).toBe('false',);
-            const windowsRun = await runPlan({ platforms: 'windows-x64', dryRun: true, ref: BRANCH_REF, },);
-            expect(windowsRun.outputs.test_windows,).toBe('true',);
+          name: 'runs one leg per host with both toolchains where selected',
+          fn: async function groupsPlatforms() {
+            const run = await runPlan({ platforms: 'all', dryRun: true, ref: BRANCH_REF, },);
+            const legs = matrixOf(run, 'desktop_matrix',);
+            expect(legs.map(function describeHost(leg,) {
+              return [leg.runner, Object.keys(leg,).toSorted(),];
+            },).toSorted(),).toEqual([
+              ['macos-15', ['primary', 'runner',],],
+              ['ubuntu-24.04', ['alpine', 'primary', 'runner',],],
+              ['ubuntu-24.04-arm', ['alpine', 'primary', 'runner',],],
+              ['windows-11-arm', ['primary', 'runner',],],
+              ['windows-2025', ['gnu', 'primary', 'runner',],],
+            ],);
           },
         },),
         it({

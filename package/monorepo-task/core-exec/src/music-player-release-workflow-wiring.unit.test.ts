@@ -198,7 +198,6 @@ const PLAN = await publishedPlan();
  The jobs whose runners one platform switch decides, with the name of that switch.
  */
 const SWITCHED_JOBS: readonly (readonly [string, string])[] = [
-  ['notices', 'notices',],
   ['build-android', 'build_android',],
 ];
 
@@ -207,9 +206,6 @@ const SWITCHED_JOBS: readonly (readonly [string, string])[] = [
  */
 const MATRIX_JOBS: readonly (readonly [string, string, string])[] = [
   ['build-desktop', 'desktop_matrix', 'build_desktop',],
-  ['build-desktop-musl', 'musl_matrix', 'build_desktop_musl',],
-  ['test-alpine', 'alpine_matrix', 'test_alpine',],
-  ['test-windows', 'windows_matrix', 'test_windows',],
 ];
 
 //endregion The workflow and the plan it reads
@@ -297,7 +293,7 @@ await describe({
         it({
           name: 'holds no platform list of its own any more, so the program is the one source of a runner label',
           fn: async function noInlineLegs() {
-            for (const job of ['build-desktop', 'build-desktop-musl', 'test-alpine', 'test-windows',]) {
+            for (const job of ['build-desktop',]) {
               expect(flattened(job,),).not.toContain('include: -',);
               expect(flattened(job,),).not.toContain('ubuntu-24.04-arm arch',);
             }
@@ -314,6 +310,21 @@ await describe({
           },
         },),
       ],
+    },),
+
+    it({
+      name: 'shares a checkout for notices and each desktop runner, with no detached test jobs',
+      fn: async function sharedCheckout() {
+        expect(flattened('detect',),).toContain('uses: ./.github/actions/music-player-notices',);
+        const desktop = flattened('build-desktop',);
+        expect(desktop.split('uses: actions/checkout@',).length,).toBe(2,);
+        for (const slot of ['primary', 'gnu', 'alpine',]) {
+          expect(desktop,).toContain(`if: \${{ matrix.${slot} != '' }}`,);
+        }
+        expect(jobsOf(LINES,).map(function jobName(job,) {
+          return job.id;
+        },),).toEqual(['detect', 'build-desktop', 'build-android', 'android-fresh-runner', 'checksums', 'release',],);
+      },
     },),
 
     //endregion The matrix jobs
@@ -345,7 +356,7 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, notices, build-desktop, build-desktop-musl, build-android, android-fresh-runner, test-alpine, test-windows]',);
+            expect(checksums,).toContain('needs: [detect, build-desktop, build-android, android-fresh-runner]',);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
           },
@@ -385,14 +396,14 @@ await describe({
           },
         },),
         it({
-          name: 'requires both platform test jobs to pass before publishing even with complete assets',
+          name: 'requires the combined desktop jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, checksums, test-alpine, test-windows]',);
+            expect(release,).toContain('needs: [detect, checksums, build-desktop]',);
             expect(release,).toContain('!cancelled() && !failure()',);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +
-                "(needs.test-alpine.result == 'success' && needs.test-windows.result == 'success')",
+                "needs.build-desktop.result == 'success'",
             );
           },
         },),
