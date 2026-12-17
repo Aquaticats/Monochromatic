@@ -73,10 +73,10 @@ type GuardCase = {
 const cases: GuardCase[] = [
   {
     name: 'executable-bit-cleared',
-    damage: copy => chmodSync(
+    damage: copy =>{  chmodSync(
       copy,
       0o644
-    ),
+    ); },
     checks: [
       'inventory',
       'license-texts'

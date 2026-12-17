@@ -400,7 +400,7 @@ const results: WatchLimitResults = {
   limit,
   seconds
 };
-function save() { return writeFileSync(
+function save() {  writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
 ) }

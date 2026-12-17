@@ -792,7 +792,7 @@ type IdleRow = {
   calls_per_s?: Record<string, number>;
 } & Partial<IdleSample>
 const results: IdleRow[] = [];
-function save() { return writeFileSync(
+function save() {  writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify({
     profile,

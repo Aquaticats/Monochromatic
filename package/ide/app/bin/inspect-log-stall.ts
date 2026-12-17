@@ -509,10 +509,10 @@ async function session(variant: Variant): Promise<Variant> {
     (
       code,
       signal
-    ) => done({
+    ) =>{  done({
       code,
       signal
-    })
+    }); }
   ));
   // [milliseconds into the measurement, picture hash] for each photograph, and the times the picture changed.
   const probes: [

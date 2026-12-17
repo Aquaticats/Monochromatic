@@ -211,7 +211,7 @@ function control(line: string): Promise<string> { return new Promise((
   );
   connection.on(
     'close',
-    () => reject(new Error(`closed without a reply to ${  line}`))
+    () =>{  reject(new Error(`closed without a reply to ${  line}`)); }
   );
   connection.on(
     'data',

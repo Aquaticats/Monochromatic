@@ -102,23 +102,23 @@ function connectProbe(
   };
   socket.setTimeout(
     1_500,
-    () => finish({
+    () =>{  finish({
       ok: false,
       code: 'TIMEOUT'
-    })
+    }); }
   );
   socket.once(
     'connect',
-    () => finish({ ok: true })
+    () =>{  finish({ ok: true }); }
   );
   socket.once(
     'error',
-    (error) => finish({
+    (error) =>{  finish({
       ok: false,
       code: error.code ?? null,
       message: String(error.message)
         .slice(0, 200)
-    })
+    }); }
   );
 }) }
 

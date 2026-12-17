@@ -136,7 +136,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
     );
     connection.on(
       'close',
-      () => reject(new Error(`the compositor closed the control connection without replying to ${  line}`))
+      () =>{  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
     );
     connection.on(
       'data',

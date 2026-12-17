@@ -756,7 +756,7 @@ async function session({
     // A compositor that is going away may close the connection without a reply; that must not hang the check.
     connection.on(
       'close',
-      () => reject(new Error(`the compositor closed the control connection without replying to ${  line}`))
+      () =>{  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
     );
     connection.on(
       'data',
