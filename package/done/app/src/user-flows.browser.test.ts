@@ -325,7 +325,7 @@ type ServerFixtures = {
 };
 
 const test = base.extend<ServerFixtures>({
-  doneServer: async function doneServerFixture(_fixtures, use,) {
+  doneServer: async function doneServerFixture({}, use,) {
     const server = await startServer();
     try {
       await use(server,);
