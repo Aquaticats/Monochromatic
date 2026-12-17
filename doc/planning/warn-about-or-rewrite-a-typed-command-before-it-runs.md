@@ -192,6 +192,15 @@ and the program's tests hold copies of them.
 ```
 
 The third was about how `pacman -Syu` shows its packages.
+In the owner's terminal the table does not fit,
+so pacman replaces it with a list of names and new versions,
+and the old versions and sizes are gone.
+The owner (2026-12-16T21:01:40-05:00):
+"It simply drops all the info,
+which is much much worse than wrapping."
+`COLUMNS=0` tells pacman there is no limit,
+so it prints the table and the terminal wraps it.
+It also turns pacman's progress bars off.
 The owner chose,
 from runs against a copy of the package database,
 "COLUMNS=0 .
