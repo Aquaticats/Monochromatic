@@ -198,7 +198,7 @@ systemd-run works
 from the namespace when this process has the mapped user's id and capabilities before `setpriv` drops them.
 `bwrap` was rejected because it failed to start `systemd-run --user --scope` from its user namespace,
 and a private `CARGO_HOME`
-with symlinked `registry/src` was rejected for the fingerprint change above.
+with symlinked `registry/src` was rejected for the changed fingerprints that "Cargo's shared home and the unsafe private-home links" describes.
 
 Upstream filing decision:
 nothing to file.
