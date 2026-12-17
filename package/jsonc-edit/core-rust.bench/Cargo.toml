@@ -1,0 +1,34 @@
+# Bench sidecar for monochromatic-jsonc-edit: the crate of this checkout against the released one,
+# in alternating rounds on the same documents. See README.md.
+[package]
+name = "jsonc-edit-bench"
+version = "0.0.0"
+edition = "2024"
+license = "LGPL-3.0-or-later"
+publish = false
+description = "Times the JSONC crate of this checkout against its last release, in alternating rounds on the same documents."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[dependencies]
+# The crate of this checkout.
+monochromatic-jsonc-edit = { path = "../core-rust", features = ["serde"] }
+
+# The released crate, which every round is compared with. Raise it after a release.
+released = { package = "monochromatic-jsonc-edit", version = "=0.1.3" }
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+[workspace]
+
+# As the programs that use the crate are built.
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
