@@ -17,6 +17,15 @@ use super::tests::{
     assert_rejections,
     rejection,
 };
+/// The policy registry whose option-bearing rows the configuration reader validates.
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::POLICY_REGISTRY;
+
+/// The fuzz configuration generator this control holds to the wrapper's policy option keys.
+const THE_FUZZ_CONFIGURATION_GENERATOR: &str = "package/git-policy/cli.fuzz/src/configuration.rs";
+
+/// The option list the fuzz configuration generator reads from the wrapper's own sources.
+const THE_FUZZ_CONFIGURATION_GENERATOR_OPTIONS: &str =
+    include_str!("../../source_guard/fuzz_generator_policy_options.txt");
 
 /// Concurrency sections reject wrong shapes,
 ///  unknown nested keys and out-of-range numbers.
@@ -360,4 +369,154 @@ fn invalid_keep_orphaned_records_values_are_rejected_by_key() {
             "Configuration key keepOrphanedOwedIndexRecords must not be null; remove it to use the default or give it true or false.",
         ),
     ]);
+}
+
+/// Read the `<policy name> <option key>` pairs the fuzz configuration generator lists.
+fn fuzz_generator_option_pairs() -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = Vec::<(String, String)>::new();
+    for line in THE_FUZZ_CONFIGURATION_GENERATOR_OPTIONS.lines() {
+        let trimmed: &str = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let words: Vec<&str> = trimmed.split_whitespace().collect();
+        assert_eq!(
+            words.len(),
+            2,
+            "a line of the fuzz generator's option list at package/git-policy/cli/src/source_guard/fuzz_generator_policy_options.txt must name one policy and one option key: {line}"
+        );
+        pairs.push((String::from(words[0]), String::from(words[1])));
+    }
+    return pairs;
+}
+
+/// Read the option keys the wrapper's configuration reader accepts for one policy.
+fn accepted_option_keys_of(
+    descriptor: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyDescriptor
+) -> Vec<String> {
+    let unknown: &str = "__unknown_option_of_the_fuzz_generator_guard__";
+    let source: String = format!(
+        r#"{{ "policies": {{ "{}": ["error", {{ "{unknown}": 1 }}] }} }}"#,
+        descriptor.name
+    );
+    let message: String = rejection(source.as_str());
+    let prefix: String = format!(
+        "Unknown configuration key: policies.{}[1].{unknown}. Accepted options: ",
+        descriptor.name
+    );
+    let rest: &str = message.strip_prefix(prefix.as_str()).unwrap_or_else(|| {
+        panic!(
+            "{THE_FUZZ_CONFIGURATION_GENERATOR}: the wrapper's unknown-option refusal for {} did not list its accepted options: {message}",
+            descriptor.name
+        )
+    });
+    let list: &str = rest.strip_suffix('.').unwrap_or_else(|| {
+        panic!(
+            "{THE_FUZZ_CONFIGURATION_GENERATOR}: the wrapper's unknown-option refusal for {} did not end after its option list: {message}",
+            descriptor.name
+        )
+    });
+    return list
+        .split(", ")
+        .filter(|key| return !key.is_empty())
+        .map(String::from)
+        .collect();
+}
+
+/// Find every option pair one list names that the other omits, and say which list names the generator.
+fn fuzz_generator_option_findings(
+    accepted: &[(String, String)],
+    generator: &[(String, String)],
+) -> Vec<String> {
+    let mut findings: Vec<String> = Vec::<String>::new();
+    for pair in accepted {
+        if !generator.contains(pair) {
+            findings.push(format!(
+                "{THE_FUZZ_CONFIGURATION_GENERATOR} does not know policy option {} {} (add it to package/git-policy/cli/src/source_guard/fuzz_generator_policy_options.txt)",
+                pair.0, pair.1
+            ));
+        }
+    }
+    for pair in generator {
+        if !accepted.contains(pair) {
+            findings.push(format!(
+                "{THE_FUZZ_CONFIGURATION_GENERATOR} lists policy option {} {}, which the wrapper's configuration reader does not accept (remove it from package/git-policy/cli/src/source_guard/fuzz_generator_policy_options.txt)",
+                pair.0, pair.1
+            ));
+        }
+    }
+    return findings;
+}
+
+/// What:
+///  The fuzz configuration generator knows every option key of every option-bearing policy the wrapper reads,
+///  and no other.
+/// Why:
+///  The wrapper keeps its typed policy options crate-private,
+///  so the generator cannot import them without a public name the published-surface check refuses;
+///  this control fails naming the generator when a policy or its options change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(fuzzGeneratorOptionFindings(accepted, generator)).toEqual([]);
+/// ```
+#[test]
+fn the_fuzz_configuration_generator_knows_every_policy_option() {
+    let generator: Vec<(String, String)> = fuzz_generator_option_pairs();
+    let mut accepted: Vec<(String, String)> = Vec::<(String, String)>::new();
+    for descriptor in POLICY_REGISTRY {
+        if !descriptor.accepts_options {
+            continue;
+        }
+        for key in accepted_option_keys_of(descriptor) {
+            accepted.push((String::from(descriptor.name), key));
+        }
+    }
+    assert!(
+        !accepted.is_empty(),
+        "the wrapper's option-bearing policies yielded no accepted option keys, so this control read nothing"
+    );
+    let findings: Vec<String> =
+        fuzz_generator_option_findings(accepted.as_slice(), generator.as_slice());
+    assert!(
+        findings.is_empty(),
+        "the fuzz configuration generator and the wrapper's policy options disagree:\n{}",
+        findings.join("\n")
+    );
+}
+
+/// A made-up policy option the generator does not know is a finding that names the generator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(fuzzGeneratorOptionFindings([['made-up-policy', 'place']], generator)).toContain('configuration.rs');
+/// ```
+#[test]
+fn a_planted_policy_the_generator_lacks_is_named() {
+    let mut accepted: Vec<(String, String)> = Vec::<(String, String)>::new();
+    for descriptor in POLICY_REGISTRY {
+        if !descriptor.accepts_options {
+            continue;
+        }
+        for key in accepted_option_keys_of(descriptor) {
+            accepted.push((String::from(descriptor.name), key));
+        }
+    }
+    accepted.push((
+        String::from("made-up-policy"),
+        String::from("made-up-option"),
+    ));
+    let findings: Vec<String> = fuzz_generator_option_findings(
+        accepted.as_slice(),
+        fuzz_generator_option_pairs().as_slice(),
+    );
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(
+        findings[0].contains(THE_FUZZ_CONFIGURATION_GENERATOR),
+        "{findings:?}"
+    );
+    assert!(
+        findings[0].contains("made-up-policy made-up-option"),
+        "{findings:?}"
+    );
 }
