@@ -278,24 +278,6 @@ type ExaClientRuntime = {
 };
 
 /**
- Exa POST JSON options.
- */
-type ExaPostJsonOptions = {
-  /**
-   Endpoint path beginning with slash.
-   */
-  readonly endpoint: string;
-  /**
-   JSON request body.
-   */
-  readonly body: unknown;
-  /**
-   Abort signal from Pi tool execution.
-   */
-  readonly signal?: AbortSignal;
-};
-
-/**
  DeepSeek request body for `/v1/tools/search`.
  */
 type DeepseekSearchRequestBody = {
@@ -381,24 +363,6 @@ type DeepseekClientRuntime = {
   readonly credentialHint?: string;
 };
 
-/**
- DeepSeek POST JSON options.
- */
-type DeepseekPostJsonOptions = {
-  /**
-   Endpoint path beginning with slash.
-   */
-  readonly endpoint: string;
-  /**
-   JSON request body.
-   */
-  readonly body: unknown;
-  /**
-   Abort signal from tool execution.
-   */
-  readonly signal?: AbortSignal;
-};
-
 export type {
   LinkupWebFetchInput,
   LinkupWebSearchInput,
@@ -408,13 +372,11 @@ export type {
   DeepseekClientOptions,
   DeepseekClientRuntime,
   DeepseekFetchRequestBody,
-  DeepseekPostJsonOptions,
   DeepseekSearchRequestBody,
   ExaClient,
   ExaClientOptions,
   ExaClientRuntime,
   ExaContentsRequestBody,
-  ExaPostJsonOptions,
   ExaSearchRequestBody,
   ProviderFallback,
   ProviderResponse,

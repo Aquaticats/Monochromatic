@@ -493,6 +493,10 @@ export function actionScriptOf({
     // fixture prints one `ZFS CONTROL NOT RUN` line and passes, and a run that stated nothing would fail it with the
     // filesystem it found. No action here opens `/dev/zfs`; the ZFS guest recipe's arms are where a real dataset answers.
     `export CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1`,
+    // nextest hides a passing test's captured output by default, so a control that printed `CONTROL NOT RUN` and
+    // passed would leave no line in this log for the call to summarize. The test actions ask for that output at the
+    // end of the run, and the follower prints the distinct controls and their count after the run's own last line.
+    ...(((action === 'test') || (action === 'test-binary')) ? [`export NEXTEST_SUCCESS_OUTPUT=final`,] : []),
     // A control that walks a path deeper than a chain may keep opens one descriptor per component, and a stock
     // image's soft limit of 1024 is below what such a chain takes: measured on 2026-11-30 as EMFILE in
     // `a_path_deeper_than_a_chain_may_keep_is_walked_one_descriptor_at_a_time`. The machine's own hard limit is

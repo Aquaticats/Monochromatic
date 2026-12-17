@@ -611,10 +611,8 @@ fn only_the_forms_that_write_a_tree_ask_which_tree() {
     for (command, region, expected) in cases {
         let answer: Option<TargetTree> = target_tree(command, os_arguments(region).as_slice());
         assert_eq!(
-            answer,
-            expected.map(|revision| return TargetTree {
-                revision: revision.map(OsString::from)
-            }),
+            answer.map(|tree| return tree.revision),
+            expected.map(|revision| return revision.map(OsString::from)),
             "{command:?} {region:?}"
         );
     }

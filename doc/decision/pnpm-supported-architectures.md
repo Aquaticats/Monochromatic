@@ -43,6 +43,11 @@ Keep `supportedArchitectures` in `pnpm-workspace.yaml` listing the platforms we 
 This forces pnpm to write every matching optional-dependency variant into the lockfile,
 making it portable from any developer machine to CI without regeneration.
 
+pnpm combines every listed system with every listed processor,
+so the list alone would also record macOS on x64.
+The `'*darwin-x64*:optional': '-'` override in `pnpm-workspace.yaml` removes those packages,
+because this repository does not support Intel Macs ([No Intel Macs](no-intel-mac.md)).
+
 ## Tradeoff
 
 The pnpm virtual store (`node_modules/.pnpm`) contains native binaries for platforms other than the current host.
@@ -87,8 +92,7 @@ host-specific and CI would break whenever a native-dependency package is added o
 
 - Disk usage of `node_modules/.pnpm` is ~1.2 GB instead of ~200 MB.
 - `pnpm install` takes slightly longer because more tarballs are fetched.
-- Lockfile remains portable across macOS and Linux,
-   x64 and arm64,
+- Lockfile remains portable across macOS on arm64 and Linux on x64 and arm64,
    glibc
   and musl,
    without manual intervention.

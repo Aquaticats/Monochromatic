@@ -171,7 +171,8 @@ export class SessionDaemonStartError extends Error {
   readonly unit: string;
 
   /**
-   Whether the unit name was still loaded at the last attempt, which means a unit
+   Whether the unit name was still loaded at the last attempt or, when the
+   deadline cut the last start off, at the attempts before it, which means a unit
    of that name was running or shutting down and mvm retried the start until its
    deadline.
    */
@@ -182,8 +183,8 @@ export class SessionDaemonStartError extends Error {
 
    @param startCommandLine - Rendered start command, named in the message
 
-   @param unitStillLoaded - Whether the last start was refused because the unit
-   name is loaded
+   @param unitStillLoaded - Whether the last start, or the attempts before one the
+   deadline cut off, was refused because the unit name is loaded
 
    @param virsh - Command mvm runs `virsh` with, used for the start advice
    */

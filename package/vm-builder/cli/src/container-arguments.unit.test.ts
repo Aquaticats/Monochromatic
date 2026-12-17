@@ -126,6 +126,9 @@ await describe({
             expect(args,).toContain(`--memory=${IMAGE_BUILD_LIMITS.memory}`,);
             expect(args.some((argument,) => argument.startsWith('--cpu-quota=',),),).toBe(true,);
             expect(args.at(-1,),).toBe('/repo',);
+            expect(args.indexOf('--file',),).toBeLessThan(args.indexOf('--ignorefile',),);
+            expect(args[args.indexOf('--ignorefile',) + 1],).toBe('/p/.containerignore',);
+            expect(args.indexOf('--ignorefile',),).toBeLessThan(args.length - 1,);
           },
         },),
         it({

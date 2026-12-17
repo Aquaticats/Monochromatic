@@ -116,7 +116,7 @@ fn given_cpu_cap_and_weight_become_scope_properties() {
 }
 
 /// Highest `IOWeight` a per-command cgroup may carry.
-/// The owner's rule in `CLAUDE.md` (RXS) says never above 10.
+/// The owner's rule in `CLAUDE.md` (RXI) says never above 10.
 /// The test states it itself,
 /// so a change to the implementation's own constant cannot move it.
 const OWNER_MAXIMUM_IO_WEIGHT: u32 = 10;

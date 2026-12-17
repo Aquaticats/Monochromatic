@@ -11,7 +11,7 @@ import type {
   FetchOptions,
   SearchOptions,
 } from './client.ts';
-import { postExaJson, } from './exa-http.ts';
+import { postJson, } from './json-http-transport.ts';
 import type {
   ExaClient,
   ExaClientOptions,
@@ -61,6 +61,29 @@ const EXA_SEARCH_NUM_RESULTS = 10 as const;
  Separator indicating a host-like blocklist entry.
  */
 const HOST_LABEL_SEPARATOR = '.' as const;
+
+/**
+ Exa provider display name used in diagnostics.
+ */
+const EXA_PROVIDER = 'Exa' as const;
+
+/**
+ Environment variable named in a missing Exa key diagnostic.
+ */
+const EXA_API_KEY_ENVIRONMENT_NAME = 'EXA_API_KEY' as const;
+
+/**
+ Header used by Exa API keys.
+ */
+const EXA_API_KEY_HEADER = 'x-api-key' as const;
+
+/**
+ Exa authentication header pair carrying the raw credential.
+ */
+const EXA_AUTH = {
+  headerName: EXA_API_KEY_HEADER,
+  valuePrefix: '',
+} as const;
 
 //endregion Constants
 
@@ -181,10 +204,13 @@ function searchExa(
   };
 
   innerL.debug(`calling Exa search for query: ${input.query}`,);
-  return postExaJson({
+  return postJson({
     runtime,
+    provider: EXA_PROVIDER,
     endpoint: EXA_SEARCH_ENDPOINT,
     body,
+    auth: EXA_AUTH,
+    apiKeyEnvironmentName: EXA_API_KEY_ENVIRONMENT_NAME,
     ...(options.signal === undefined ? {} : { signal: options.signal, }),
   },);
 }
@@ -233,10 +259,13 @@ function fetchExa(
   };
 
   innerL.debug(`calling Exa contents for URL: ${input.url}`,);
-  return postExaJson({
+  return postJson({
     runtime,
+    provider: EXA_PROVIDER,
     endpoint: EXA_CONTENTS_ENDPOINT,
     body,
+    auth: EXA_AUTH,
+    apiKeyEnvironmentName: EXA_API_KEY_ENVIRONMENT_NAME,
     ...(options.signal === undefined ? {} : { signal: options.signal, }),
   },);
 }

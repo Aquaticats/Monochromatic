@@ -54,7 +54,9 @@ export struct RoleSet {
 export global Theme {
     // 0 follows the system, 1 forces light, 2 forces dark. Previews, screenshots and tests set it.
     in property <int> scheme-override: 0;
-    out property <bool> dark: root.scheme-override == 2 || (root.scheme-override == 0 && Palette.color-scheme == ColorScheme.dark);
+    in-out property <bool> invert-theme: false;
+    private property <bool> preferred-dark: root.scheme-override == 2 || (root.scheme-override == 0 && Palette.color-scheme == ColorScheme.dark);
+    out property <bool> dark: root.preferred-dark != root.invert-theme;
 
     // Replaces the system accent as the theme root when its alpha is above 0; transparent follows the system.
     // Previews, screenshots and tests set it (the Rust side derives the roles from it).
@@ -67,7 +69,7 @@ export global Theme {
     // Roles of each scheme, derived by `src/theme_roles.rs`. The defaults are the baseline roles.
     in property <RoleSet> dark-roles: {
         canvas: #000000,
-        deck: #0A0A0D,
+        deck: #151518,
         current-row: #121318,
         surface-high: #1E1F25,
         on-surface: #E4E5F0,

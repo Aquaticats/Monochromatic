@@ -152,13 +152,19 @@ fn elements(
 }
 
 /// What:
-/// `only` gives the single element with a qualified id.
-fn only(
+/// `playback_element` finds the playback instance of a switch element.
+fn playback_element(
     app: &AppWindow,
     id: &str,
 ) -> ElementHandle {
     let mut found = elements(app, id);
-    assert_eq!(found.len(), 1, "exactly one {id}, found {}", found.len());
+    // The shared switch internals occur in Playback and Appearance, in that order.
+    let count = if id.starts_with("SettingSwitch::") || id.starts_with("SettingsSwitchRow::") {
+        2
+    } else {
+        1
+    };
+    assert_eq!(found.len(), count, "expected {count} instances of {id}");
     return found.remove(0);
 }
 
@@ -212,7 +218,7 @@ fn track_row(
 /// `switch_touch` is the touch area of the switch row,
 /// which carries its accessibility.
 fn switch_touch(app: &AppWindow) -> ElementHandle {
-    return only(app, "SettingsPage::switch-touch");
+    return playback_element(app, "SettingsSwitchRow::switch-touch");
 }
 
 /// What:
@@ -359,7 +365,7 @@ fn the_switch_row_is_a_named_off_switch_with_its_line_by_default() {
 #[test]
 fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
     let app = open_settings_at(443.0);
-    let (x, y, width, height) = box_of(&only(&app, "SettingsPage::switch-row"));
+    let (x, y, width, height) = box_of(&playback_element(&app, "SettingsPage::switch-row"));
     // The header, the Templates heading, two rows with the gap between them, then the Playback heading.
     let expected_top = HEADER_HEIGHT + HEADING_HEIGHT + 2.0 * ROW_HEIGHT + ROW_GAP + HEADING_HEIGHT;
     assert_eq!(
@@ -373,7 +379,7 @@ fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
     );
     assert_eq!(height, ROW_HEIGHT, "the 72 px row");
     let (icon_x, icon_y, icon_width, icon_height) =
-        box_of(&only(&app, "SettingsPage::switch-icon"));
+        box_of(&playback_element(&app, "SettingsSwitchRow::switch-icon"));
     assert_eq!(
         (icon_width, icon_height),
         (ICON_DIAMETER, ICON_DIAMETER),
@@ -386,13 +392,13 @@ fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
         "centered in the row"
     );
     let (title_x, _title_y, _title_width, _title_height) =
-        box_of(&only(&app, "SettingsPage::switch-title"));
+        box_of(&playback_element(&app, "SettingsSwitchRow::switch-title"));
     assert_eq!(
         title_x, TITLE_X_FROM_EDGE,
         "the title starts at 84 px like the template rows"
     );
     let (track_x, track_y, track_width, track_height) =
-        box_of(&only(&app, "AutoPlaySwitch::track"));
+        box_of(&playback_element(&app, "SettingSwitch::track"));
     assert_eq!(
         (track_width, track_height),
         (52.0, 32.0),
@@ -474,9 +480,7 @@ fn the_arrow_keys_reach_the_switch_row_and_space_and_enter_toggle_it() {
         Route::Settings,
         "Enter on the switch opens no editor"
     );
-    // Down moves through the four Text size steppers and the Reset text sizes row to the Licenses row, the last stop:
-    // Space there opens its page and toggles nothing.
-    for _ in 0..6 {
+    for _ in ["Invert theme", "Text size", "Licenses"] {
         tap(&app, "Down");
     }
     tap(&app, " ");
@@ -515,10 +519,8 @@ fn space_on_the_switch_row_sends_no_engine_command() {
     open_settings(&app);
     settle();
     host.clear();
-    // End reaches the Licenses row, the last stop; six Ups pass the Reset text sizes row and the four Text size steppers
-    // and reach the switch row above them.
     tap(&app, "End");
-    for _ in 0..6 {
+    for _ in ["Text size", "Invert theme", "Auto-play on select"] {
         tap(&app, "Up");
     }
     tap(&app, " ");
@@ -640,15 +642,15 @@ fn a_narrow_list_pane_puts_the_switch_under_the_text_and_a_wide_one_after_it() {
         (1200.0, false),
     ] {
         let app = open_settings_at(width);
-        let row = box_of(&only(&app, "SettingsPage::switch-row"));
+        let row = box_of(&playback_element(&app, "SettingsPage::switch-row"));
         assert!(
             row.3 >= ROW_HEIGHT,
             "never shorter than 72 px at {width}, found {}",
             row.3
         );
-        let track = box_of(&only(&app, "AutoPlaySwitch::track"));
-        let title = box_of(&only(&app, "SettingsPage::switch-title"));
-        let line = box_of(&only(&app, "SettingsPage::switch-line"));
+        let track = box_of(&playback_element(&app, "SettingSwitch::track"));
+        let title = box_of(&playback_element(&app, "SettingsSwitchRow::switch-title"));
+        let line = box_of(&playback_element(&app, "SettingsSwitchRow::switch-line"));
         assert!(
             track.1 >= row.1 && track.1 + track.3 <= row.1 + row.3,
             "the switch is inside the row at {width}: {track:?}"
@@ -731,9 +733,9 @@ fn the_switch_shows_its_state_by_thumb_position_track_fill_and_mark() {
     let (primary, on_primary) = roles_of(&rendered);
     let theme = rendered.app.global::<crate::Theme>();
     let (canvas, outline) = (color_of(theme.get_canvas()), color_of(theme.get_outline()));
-    let track = box_of(&only(&rendered.app, "AutoPlaySwitch::track"));
+    let track = box_of(&playback_element(&rendered.app, "SettingSwitch::track"));
     let middle_y = (track.1 + track.3 / 2.0).round() as usize;
-    let off_thumb = box_of(&only(&rendered.app, "AutoPlaySwitch::thumb"));
+    let off_thumb = box_of(&playback_element(&rendered.app, "SettingSwitch::thumb"));
     let off_frame = rendered.frame();
     assert_eq!(
         off_thumb.0 - track.0,
@@ -757,7 +759,7 @@ fn the_switch_shows_its_state_by_thumb_position_track_fill_and_mark() {
 
     click_center(&rendered.app, &switch_touch(&rendered.app));
     rendered.wait(300);
-    let on_thumb = box_of(&only(&rendered.app, "AutoPlaySwitch::thumb"));
+    let on_thumb = box_of(&playback_element(&rendered.app, "SettingSwitch::thumb"));
     let on_frame = rendered.frame();
     assert_eq!(
         on_thumb.0 - track.0,
@@ -787,7 +789,7 @@ fn in_the_dark_scheme_the_off_track_is_pure_black_with_an_outline_border() {
     rendered.wait(300);
     let theme = rendered.app.global::<crate::Theme>();
     let outline = color_of(theme.get_outline());
-    let track = box_of(&only(&rendered.app, "AutoPlaySwitch::track"));
+    let track = box_of(&playback_element(&rendered.app, "SettingSwitch::track"));
     let middle_y = (track.1 + track.3 / 2.0).round() as usize;
     let frame = rendered.frame();
     assert_eq!(
@@ -816,3 +818,59 @@ fn the_keyboard_ring_hugs_the_switch_row_with_the_group_corners() {
 }
 
 //endregion
+
+/// The switch resolves the opposite scheme, including when the system changes while Settings is open.
+#[test]
+fn invert_theme_follows_the_opposite_scheme_and_leaves_playback_alone() {
+    let app = open_settings_at(900.0);
+    let theme = app.global::<crate::Theme>();
+    theme.set_scheme_override(1);
+    assert!(!theme.get_dark());
+    let invert = elements(&app, "SettingsSwitchRow::switch-touch")
+        .into_iter()
+        .find(|element| return element.accessible_label().as_deref() == Some("Invert theme"))
+        .expect("Appearance has an Invert theme switch");
+    let playback = switch_touch(&app).accessible_checked();
+    assert_eq!(invert.accessible_checked(), Some(false));
+    invert.invoke_accessible_default_action();
+    settle();
+    assert!(theme.get_dark());
+    assert_eq!(invert.accessible_checked(), Some(true));
+    theme.set_scheme_override(2);
+    assert!(!theme.get_dark());
+    invert.invoke_accessible_default_action();
+    settle();
+    assert!(theme.get_dark());
+    assert_eq!(switch_touch(&app).accessible_checked(), playback);
+    assert!(saved_values().is_empty());
+}
+
+/// Check the pixels in the real rows so a palette declaration alone cannot satisfy the test.
+#[test]
+fn settings_icons_keep_the_pixel_category_colors_in_both_schemes() {
+    let rendered = settings_window(443);
+    let templates = elements(&rendered.app, "SettingsPage::row-icon");
+    let switches = elements(&rendered.app, "SettingsSwitchRow::switch-icon");
+    let text_size = elements(&rendered.app, "SettingsPage::size-icon");
+    let about = elements(&rendered.app, "SettingsPage::licenses-icon");
+    let template_pair = ([0x67, 0xD4, 0xFF], [0x00, 0x4D, 0x68]);
+    let appearance_pair = ([0xFF, 0xB6, 0x83], [0x75, 0x34, 0x03]);
+    let categories = [
+        (&templates[0], template_pair),
+        (&templates[1], template_pair),
+        (&switches[0], ([0xFF, 0xAE, 0xE4], [0x8D, 0x00, 0x53])),
+        (&switches[1], appearance_pair),
+        (&text_size[0], appearance_pair),
+        (&about[0], ([0xA1, 0xC9, 0xFF], [0x04, 0x40, 0x9F])),
+    ];
+    for scheme in [1, 2] {
+        rendered.app.global::<crate::Theme>().set_scheme_override(scheme);
+        rendered.wait(300);
+        let frame = rendered.frame();
+        for (icon, (circle, glyph)) in categories {
+            let area = box_of(icon);
+            assert!(count_pixels(&frame, area, circle) > 0, "missing {circle:?} at {area:?}");
+            assert!(count_pixels(&frame, area, glyph) > 0, "missing {glyph:?} at {area:?}");
+        }
+    }
+}

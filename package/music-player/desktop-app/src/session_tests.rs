@@ -15,6 +15,7 @@ fn current_json_round_trip_preserves_fields() {
         track_rows_template: Some("$mi(title)$".to_string()),
         playing_template: None,
         auto_play_on_select: true,
+        invert_theme: true,
         text_sizes: TextSizes::default()
             .with(TextElement::TrackTitle, 18)
             .with(TextElement::PaneTitle, 26),
@@ -667,4 +668,19 @@ fn the_real_entry_points_read_and_write_the_sizes_of_the_config_home() {
         (Session::load().position_secs - 6.0).abs() < f64::EPSILON,
         "saving the sizes keeps the other fields"
     );
+}
+
+#[test]
+fn theme_inversion_defaults_to_following_the_system_and_survives_other_saves() {
+    assert!(!Session::from_json("{}").expect("old session").invert_theme);
+    let file = scratch_file("invert_theme");
+    let stored = Session {
+        invert_theme: true,
+        ..Session::default()
+    };
+    stored.save_at(&file).expect("save inversion");
+    Session::save_auto_play_on_select_at(&file, false).expect("save playback");
+    let restored = Session::load_at(&file);
+    assert!(restored.invert_theme);
+    assert!(!restored.auto_play_on_select);
 }

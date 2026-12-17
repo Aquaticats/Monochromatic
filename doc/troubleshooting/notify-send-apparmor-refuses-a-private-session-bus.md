@@ -115,7 +115,7 @@ the denial is shown by the `strace` `EACCES` and the profile text above.
 
 - Moving the private bus socket to `/run/user/1000/bus` would collide with the live desktop session bus.
 - Putting the socket under `/tmp/dbus-*` would match the profile,
-  but repository rules `ATH` and `XTD` forbid `/tmp`
+  but repository rule `ATH` forbids `/tmp`
   for scratch,
   fixtures and caches,
   and the socket would be outside the agent scratch tree.

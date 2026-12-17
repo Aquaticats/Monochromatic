@@ -16,6 +16,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { existsSync, } from 'node:fs';
 import {
   readFile,
   writeFile,
@@ -436,27 +437,46 @@ await describe({
           name: 'prints the podman version, then builds with the labels and the tag',
           fn: async function builds() {
             await using fixture = await createStepFixture();
+            await writeFile(join(fixture.checkout, 'playwright.Dockerfile',), 'FROM scratch\n',);
             const run = await runStepProgram({ fixture, program: 'playwright-image-build.ts', },);
             expect(run.status,).toBe(0,);
             expect(run.stdout,).toBe('podman version 9.9.9-fake\nSTEP 1/1: FROM fake\n',);
-            expect(await recordsOf({ fixture, name: 'podman-calls.jsonl', },),).toEqual([
-              ['--version',],
-              [
-                'build',
-                // The step cannot import the shared helper (it runs before any dependency is installed), so its
-                // literal bound must equal what the helper builds for a 4 vCPU, 16 GB hosted runner.
-                ...imageBuildLimitArguments({ memory: '12g', cpus: 4, },),
-                '--file',
-                'playwright.Dockerfile',
-                '--label',
-                'org.opencontainers.image.source=https://github.com/Example/Repository',
-                '--label',
-                'org.opencontainers.image.description=Browsers and system libraries for the Playwright tests of the Monochromatic monorepo (playwright.Dockerfile)',
-                '--tag',
-                `${IMAGE}:${TAG}`,
-                '.',
-              ],
+            /**
+             Calls the stand-in podman recorded.
+             */
+            const recorded = await recordsOf({ fixture, name: 'podman-calls.jsonl', },);
+            expect(recorded[0],).toEqual(['--version',],);
+            /**
+             Arguments of the image build call.
+             */
+            const buildCall = recorded[1] as readonly string[];
+            /**
+             Folder staged as the build context.
+             */
+            const contextDirectory = buildCall.at(-1,) ?? '';
+            /**
+             Dockerfile path inside that staged context.
+             */
+            const dockerfilePath = buildCall.at(-8,);
+            expect(buildCall,).toEqual([
+              'build',
+              // The step cannot import the shared helper (it runs before any dependency is installed), so its
+              // literal bound must equal what the helper builds for a 4 vCPU, 16 GB hosted runner.
+              ...imageBuildLimitArguments({ memory: '12g', cpus: 4, },),
+              '--file',
+              dockerfilePath,
+              '--label',
+              'org.opencontainers.image.source=https://github.com/Example/Repository',
+              '--label',
+              'org.opencontainers.image.description=Browsers and system libraries for the Playwright tests of the Monochromatic monorepo (playwright.Dockerfile)',
+              '--tag',
+              `${IMAGE}:${TAG}`,
+              contextDirectory,
             ],);
+            expect(dockerfilePath,).toBe(join(contextDirectory, 'playwright.Dockerfile',),);
+            expect(contextDirectory,).not.toBe(fixture.checkout,);
+            expect(contextDirectory,).toContain(join(fixture.checkout, 'node_modules', '.monochromatic', 'playwright-image', 'playwright-image-',),);
+            expect(existsSync(contextDirectory,),).toBe(false,);
             expectNoSecret(run,);
           },
         },),
@@ -464,6 +484,7 @@ await describe({
           name: 'ends with the status of a failing build',
           fn: async function buildFails() {
             await using fixture = await createStepFixture();
+            await writeFile(join(fixture.checkout, 'playwright.Dockerfile',), 'FROM scratch\n',);
             const run = await runStepProgram({
               fixture,
               program: 'playwright-image-build.ts',

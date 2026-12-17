@@ -29,10 +29,6 @@
 //! class TheRepairServedByThisProgram { async carryTheRelinkRecord(...) {...} recordANotice(...) {...} handTheCargoFillingOver(...) {...} }
 //! ```
 
-/// Import the refusal a job of the blocking pool answers with.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
-/// Import the runner that does a blocking job on the pool or in this thread.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the relink request,
 /// its tools,
 /// the record a service is given,
@@ -40,7 +36,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::{
     NotTaken,
     WrittenRecord,
-    hand_over_in_a_job,
+    hand_over_to_the_service_awaiting,
 };
 /// Import the tool a relink asks for,
 /// the value the library asks the program through,
@@ -181,7 +177,7 @@ pub(crate) fn handed_over(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Told = { kind: 'taken'; millis: number; record: WrittenRecord } | { kind: 'stays'; reason: string; queued?: WrittenRecord };
+/// type Told = { kind: 'taken'; millis: number; record: WrittenRecord } | { kind: 'stays'; reason: string; queued?: TakingBackTheRecord };
 /// ```
 enum Told {
     /// The record reached the service,
@@ -196,7 +192,7 @@ enum Told {
     /// and the record still queued is taken back after this run has finished.
     Stays {
         reason: String,
-        queued: Option<WrittenRecord>,
+        queued: Option<Box<dyn TakingBackTheRecord>>,
     },
 }
 
@@ -224,36 +220,32 @@ async fn hand_over_the_record(
     // The common Git directory, which this repair asks its caller's value for here, once a tool is needed: a record is
     //  written beside it. It is the same value the Cargo lane asks, so a repair that reads it in both places pays one Git.
     let common_dir: Result<PathBuf, String> = request.common_directory.named().await;
-    let told: Result<Result<WrittenRecord, NotTaken>, BlockingJobError> = match common_dir {
+    let told: Result<WrittenRecord, NotTaken> = match common_dir {
         Ok(common) => {
-            let state: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::TheHandOver = (
-                request.git_program.to_path_buf(),
-                common,
-                request.destination.to_path_buf(),
-                entry.clone(),
-                request.environment.start_directory.clone(),
-            );
-            run_a_job_or_in_turn(state, hand_over_in_a_job).await
+            hand_over_to_the_service_awaiting(
+                request.git_program,
+                common.as_path(),
+                request.destination,
+                entry,
+                &request.environment.start_directory,
+            )
+            .await
         }
-        Err(reason) => Ok(Err(NotTaken {
+        Err(reason) => Err(NotTaken {
             reason,
             queued: None,
-        })),
+        }),
     };
     steps.note("relinkHandOver", began.elapsed());
     let millis: u128 = began.elapsed().as_millis();
     return match told {
-        Ok(Ok(record)) => Told::Taken {
+        Ok(record) => Told::Taken {
             millis,
             record,
         },
-        Ok(Err(not_taken)) => Told::Stays {
+        Err(not_taken) => Told::Stays {
             reason: not_taken.reason,
             queued: not_taken.queued,
-        },
-        Err(refusal) => Told::Stays {
-            reason: format!("{refusal}"),
-            queued: None,
         },
     };
 }
@@ -337,8 +329,7 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
                     queued,
                 } => WhatTheCommitServiceAnswered::NotHeld {
                     reason,
-                    queued: queued
-                        .map(|record| return Box::new(record) as Box<dyn TakingBackTheRecord>),
+                    queued,
                 },
             };
         });
@@ -413,8 +404,9 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
 impl TakingBackTheRecord for WrittenRecord {
     /// Take the record back,
     /// which is the queue's own removal of the pending file.
-    fn take_back(&self) {
-        return WrittenRecord::take_back(self);
+    fn take_back(self: Box<Self>) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        WrittenRecord::take_back(self.as_ref());
+        return Box::pin(async {});
     }
 }
 

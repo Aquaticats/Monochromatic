@@ -84,7 +84,6 @@ runs:
           Linux-X64) platform=linux-x64 ;;
           Linux-ARM64) platform=linux-arm64 ;;
           macOS-ARM64) platform=darwin-arm64 ;;
-          macOS-X64) platform=darwin-x64 ;;
           *) echo "task-cli-setup: unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
         esac
         install_dir="$RUNNER_TEMP/node-$version"
@@ -151,7 +150,6 @@ runs:
           'Linux-X64': '--os=linux --cpu=x64 --libc=glibc',
           'Linux-ARM64': '--os=linux --cpu=arm64 --libc=glibc',
           'macOS-ARM64': '--os=darwin --cpu=arm64',
-          'macOS-X64': '--os=darwin --cpu=x64',
           'Windows-X64': '--os=win32 --cpu=x64',
           'Windows-ARM64': '--os=win32 --cpu=arm64',
         };

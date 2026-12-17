@@ -78,6 +78,13 @@ the build's temporary files use shared memory (8 GiB on the tested Beam machine)
 which is safe for the small build-context scaffolding
 but would exhaust memory if a build wrote large temporary files there.
 
+## A child mount below the build context
+
+A separate failure mounts the same build-context overlay with a different cause:
+when the build context itself has another mount below it,
+buildah's overlay cannot clone the child mount and fails with `EINVAL`.
+See [podman-build-context-overlay-fails-below-a-mount.md](podman-build-context-overlay-fails-below-a-mount.md).
+
 ## What does not work
 
 - `mount -t overlay ... -o ...,userxattr` with upper and work directories on the overlay root:

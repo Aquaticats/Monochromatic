@@ -17,7 +17,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -322,7 +321,7 @@ internal suspend fun loadLicenses(readNotices: suspend () -> String): LicensesLo
  * @param onBack leaves the page for Settings.
  */
 @Composable
-fun licensesPage(readNotices: suspend () -> String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun licensesPage(readNotices: suspend () -> String, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
     /** Clock reading when the page entered the composition, which the first frame is measured from. */
     val opened: Long = remember { SystemClock.elapsedRealtime() }
     /** Latest reader, so a new lambda on recomposition does not restart the load. */
@@ -346,11 +345,21 @@ fun licensesPage(readNotices: suspend () -> String, onBack: () -> Unit, modifier
     /** The load state of this composition, read once so the branches below see one value. */
     val shown: LicensesLoad = load
     Column(
-        modifier = modifier.fillMaxSize().background(canvasColor(dark = isSystemInDarkTheme()))
+        modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme()))
             .semantics { paneTitle = LICENSES_TITLE },
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
-        settingsHeader(title = LICENSES_TITLE, backDescription = LICENSES_BACK_DESCRIPTION, onBack = onBack)
+        if (onBack == null) {
+            destinationHeader(
+                title = LICENSES_TITLE,
+                backDescription = LICENSES_BACK_DESCRIPTION,
+                onBack = null,
+                height = SETTINGS_HEADER_HEIGHT,
+                startInset = 0.dp,
+            )
+        } else {
+            settingsHeader(title = LICENSES_TITLE, backDescription = LICENSES_BACK_DESCRIPTION, onBack = onBack)
+        }
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
         ) {

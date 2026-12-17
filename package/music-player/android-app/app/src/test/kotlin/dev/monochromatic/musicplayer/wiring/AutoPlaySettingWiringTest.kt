@@ -142,8 +142,29 @@ class AutoPlaySettingWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** The switch row of the Settings page: the only toggleable node. */
-    private fun switchRow(): SemanticsNodeInteraction = composeTestRule.onNode(isToggleable())
+    /** Opening and operating Appearance updates the active player without changing playback preferences. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun invertThemeChangesTheWindowInPlaceAndSavesTheSetting() {
+        showHost()
+        openSettings()
+        val original = scheme.surface
+        val invert = composeTestRule.onNode(isToggleable() and hasText("Invert theme"))
+        composeTestRule.onNodeWithText("Appearance").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        invert.assertIsOff().performClick()
+        invert.assertIsOn()
+        composeTestRule.waitForIdle()
+        assertTrue(SessionStore.loadInvertTheme(context))
+        assertTrue(scheme.surface != original)
+        switchRow().assertIsOff()
+        invert.performClick()
+        invert.assertIsOff()
+        composeTestRule.waitForIdle()
+        assertFalse(SessionStore.loadInvertTheme(context))
+        assertEquals(original, scheme.surface)
+    }
+
+    /** The playback switch stays independent of the appearance switch. */
+    private fun switchRow(): SemanticsNodeInteraction = composeTestRule.onNode(isToggleable() and hasText(ROW_TITLE))
 
     /** Switches the composition to keyboard input, where the ring shows. */
     private fun useKeyboard() {

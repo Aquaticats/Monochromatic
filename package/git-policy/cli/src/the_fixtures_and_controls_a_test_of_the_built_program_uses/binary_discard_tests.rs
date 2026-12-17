@@ -45,6 +45,7 @@ use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_comma
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use git_policy_cli::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::Output;
 
@@ -1344,24 +1345,16 @@ fn a_forced_form_of_a_name_a_remote_tracking_ref_holds_keeps_the_ignored_file_it
             "topic",
         ],
     );
-    // A question Git cannot answer stops the command with this crate's own engine-failure report,
-    //  the answer every unreadable repository fact gets, and never a clean worktree (`README.md`,
-    //  "A status Git cannot read stops the command instead of reading as clean").
-    assert_eq!(
-        observed.code,
-        Some(ENGINE_FAILURE_EXIT_CODE),
-        "{}",
+    // The guard reads the tree the branch guess writes, finds the ignored file its tree tracks, and
+    //  refuses naming that file, never reading `HEAD`'s tree in its place.
+    assert!(
+        rejected_by_policy(&observed),
+        "{} was not refused by the policy: {}",
+        observed.code.unwrap_or_default(),
         stderr_of(&observed)
     );
     let said: String = stderr_of(&observed);
-    for named in [
-        "\"type\":\"engine-failure\"",
-        "\"code\":\"content-unavailable\"",
-        "`topic`",
-        "git ls-tree",
-        "`origin/topic`",
-        "--no-enforce-worktree",
-    ] {
+    for named in ["local.env", "--no-enforce-worktree"] {
         assert!(said.contains(named), "{named} missing from {said}");
     }
     assert_eq!(
@@ -2072,6 +2065,265 @@ fn stash_entries(
 ) -> String {
     let output: std::process::Output = git(fixture, repo, &["stash", "list"]);
     return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+}
+
+/// What:
+///  A repository whose base commit tracks `.env`, while both tips of `work` and `other` remove it,
+///  and a linked worktree on `work` where `.env` is an ignored file of the person's.
+/// Why:
+///  `git checkout -f work...other` and `git switch -f --detach work...other` write the merge base's tree,
+///  which tracks `.env`, while `git ls-tree work...other` refuses the range;
+///  the person's ignored file stands where the merge base writes its own.
+fn repository_whose_merge_base_tracks_an_ignored_file(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join(".gitignore"), b".env\n").expect("ignore file");
+    std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked file");
+    std::fs::write(repo.join(".env"), b"the merge base value\n").expect("the ignored file");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", ".gitignore", "tracked.txt"],
+    );
+    git(fixture, repo.as_path(), &["add", "--force", "--", ".env"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(fixture, repo.as_path(), &["branch", "work"]);
+    git(fixture, repo.as_path(), &["checkout", "--quiet", "work"]);
+    git(fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
+    std::fs::write(repo.join("work.txt"), b"work\n").expect("the work tip's file");
+    git(fixture, repo.as_path(), &["add", "--", "work.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=work"],
+    );
+    git(fixture, repo.as_path(), &["checkout", "--quiet", "main"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["checkout", "--quiet", "-b", "other"],
+    );
+    git(fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
+    std::fs::write(repo.join("other.txt"), b"other\n").expect("the other tip's file");
+    git(fixture, repo.as_path(), &["add", "--", "other.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=other"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "side",
+            "../linked",
+            "work",
+        ],
+    );
+    return (repo, linked);
+}
+
+/// What:
+///  A forced `checkout` or `switch` of a name that is both a branch and a tag keeps the ignored file
+///  the branch's tree tracks, while a reset of that name reads the tag's tree.
+/// Why:
+///  `git checkout -f tracks` and `git switch -f tracks` write the branch's tree while `git ls-tree tracks`
+///  takes the tag's;
+///  a guard that listed the literal word asks about the tag's paths and lets the person's ignored file be
+///  replaced with no copy.
+///  `git reset --hard tracks` writes the tag's tree, the same tree the listing names, so it stays allowed.
+#[test]
+fn a_forced_checkout_of_a_name_both_a_branch_and_a_tag_keeps_the_ignored_file_the_branch_tracks() {
+    let fixture: Fixture = fixture("discard-branch-and-tag");
+    let (repo, linked): (PathBuf, PathBuf) = repository_that_tracks_an_ignored_file(&fixture);
+    git(&fixture, repo.as_path(), &["tag", "tracks", "main"]);
+    let person: &[u8] = b"SECRET=the person value\n";
+    let replaced: Observed = run_direct(
+        &fixture,
+        linked.as_path(),
+        &["checkout", "--force", "tracks"],
+    );
+    assert_eq!(replaced.code, Some(0), "{}", stderr_of(&replaced));
+    assert_eq!(
+        std::fs::read(linked.join(".env")).expect("ignored file"),
+        b"the tracked version\n",
+        "real Git kept the ignored file, so this control proves nothing"
+    );
+    git(&fixture, linked.as_path(), &["checkout", "--force", "side"]);
+    keep_ignored_work(linked.as_path());
+    for arguments in [
+        vec!["checkout", "--force", "tracks"],
+        vec!["switch", "--force", "tracks"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?} replaced the ignored file: {}",
+            stderr_of(&observed)
+        );
+        assert_eq!(
+            std::fs::read(linked.join(".env")).expect("ignored file"),
+            person,
+            "{arguments:?} replaced the ignored file"
+        );
+        assert!(
+            stderr_of(&observed).contains(".env"),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+    }
+    let reset: Observed = run_wrapped(&fixture, linked.as_path(), &["reset", "--hard", "tracks"]);
+    assert_eq!(reset.code, Some(0), "{}", stderr_of(&reset));
+    assert!(!rejected_by_policy(&reset), "{}", stderr_of(&reset));
+    assert_eq!(
+        std::fs::read(linked.join(".env")).expect("ignored file"),
+        person
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A forced `checkout` or `switch` of a symmetric range keeps the ignored file the merge base's tree tracks,
+///  and runs where no entry stands at a path that tree writes.
+/// Why:
+///  `git checkout -f work...other` and `git switch -f --detach work...other` write the merge base's tree
+///  while `git ls-tree work...other` refuses the range;
+///  a guard that refuses the listing refuses even a clean worktree, and reads no path a person's file stands at.
+#[test]
+fn a_forced_form_of_a_symmetric_range_reads_the_merge_base_tree() {
+    let fixture: Fixture = fixture("discard-range-tree");
+    let (_repo, linked): (PathBuf, PathBuf) =
+        repository_whose_merge_base_tracks_an_ignored_file(&fixture);
+    let person: &[u8] = b"SECRET=the person value\n";
+    std::fs::write(linked.join(".env"), person).expect("the person's ignored file");
+    let replaced: Observed = run_direct(
+        &fixture,
+        linked.as_path(),
+        &["checkout", "--force", "work...other"],
+    );
+    assert_eq!(replaced.code, Some(0), "{}", stderr_of(&replaced));
+    assert_eq!(
+        std::fs::read(linked.join(".env")).expect("ignored file"),
+        b"the merge base value\n",
+        "real Git kept the ignored file, so this control proves nothing"
+    );
+    for arguments in [
+        vec!["checkout", "--force", "work...other"],
+        vec!["switch", "--force", "--detach", "work...other"],
+    ] {
+        git(&fixture, linked.as_path(), &["checkout", "--force", "side"]);
+        std::fs::write(linked.join(".env"), person).expect("the person's ignored file");
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?} did not refuse the ignored file: {}",
+            stderr_of(&observed)
+        );
+        assert_eq!(
+            std::fs::read(linked.join(".env")).expect("ignored file"),
+            person,
+            "{arguments:?} replaced the ignored file"
+        );
+        assert!(
+            stderr_of(&observed).contains(".env"),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+    }
+    git(&fixture, linked.as_path(), &["checkout", "--force", "side"]);
+    std::fs::remove_file(linked.join(".env")).expect("drop the ignored file");
+    let clean: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout", "--force", "work...other"],
+    );
+    assert_eq!(clean.code, Some(0), "{}", stderr_of(&clean));
+    assert!(!rejected_by_policy(&clean), "{}", stderr_of(&clean));
+    remove(&fixture);
+}
+
+/// What:
+///  A word that names a tree in front of a whole-tree form is left for Git's own refusal,
+///  which writes nothing, so the person's ignored file is not the guard's to keep.
+/// Why:
+///  `git checkout -f tracks^{tree}`, `git switch -f --detach tracks:` and `git reset --hard tracks^{tree}`
+///  name a tree object, not a commit, and Git refuses each before writing;
+///  a guard that listed the tree refused a command Git would not have run.
+#[test]
+fn a_whole_tree_form_given_a_tree_object_is_left_to_gits_refusal() {
+    let fixture: Fixture = fixture("discard-tree-not-commit");
+    let (_repo, linked): (PathBuf, PathBuf) = repository_that_tracks_an_ignored_file(&fixture);
+    let person: &[u8] = b"SECRET=the person value\n";
+    keep_ignored_work(linked.as_path());
+    for word in ["tracks^{tree}", "tracks:"] {
+        for before in [
+            vec!["checkout", "--force"],
+            vec!["switch", "--force", "--detach"],
+            vec!["reset", "--hard"],
+        ] {
+            let mut arguments: Vec<&str> = before.clone();
+            arguments.push(word);
+            let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+            assert!(
+                !rejected_by_policy(&observed),
+                "{arguments:?} was refused by the guard where Git writes nothing: {}",
+                stderr_of(&observed)
+            );
+            assert_ne!(
+                observed.code,
+                Some(0),
+                "{arguments:?} ran where Git refuses it"
+            );
+            let said: String = stderr_of(&observed);
+            assert!(
+                said.contains("non-commit") || said.contains("not a commit"),
+                "{arguments:?}: Git's own refusal did not reach the person: {said}"
+            );
+            assert_eq!(
+                std::fs::read(linked.join(".env")).expect("ignored file"),
+                person
+            );
+        }
+    }
+    remove(&fixture);
+}
+
+/// What:
+///  A forced `checkout` of a branch only a remote-tracking ref holds runs where nothing stands in its way.
+/// Why:
+///  Git's branch guess writes that branch's tree, and a guard that refuses every word `git ls-tree` does not
+///  list refuses a command Git runs with nothing to lose;
+///  the tree the guess writes still holds the ignored file, so a person's file there is refused by entries.
+#[test]
+fn a_forced_checkout_of_a_remote_tracking_branch_runs_when_nothing_is_in_the_way() {
+    let fixture: Fixture = fixture("discard-remote-tracking-clean");
+    let found: RemoteTrackingBranch =
+        repository_with_a_branch_only_a_remote_tracking_ref_holds(&fixture);
+    let observed: Observed = run_wrapped(
+        &fixture,
+        found.linked.as_path(),
+        &[
+            "checkout",
+            "--no-enforce-worktree-branch",
+            "--force",
+            "topic",
+        ],
+    );
+    assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+    assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
+    assert_eq!(
+        std::fs::read(found.linked.join("local.env")).expect("the branch's ignored file"),
+        b"SECRET=from-the-topic-tree\n"
+    );
+    remove(&fixture);
 }
 
 /// `stash drop` and `stash clear` from a clean linked worktree discard a stash the whole repository shares,
@@ -4195,6 +4447,178 @@ fn a_linked_worktree_with_an_edit_the_index_mark_hides(
     file.set_times(std::fs::FileTimes::new().set_modified(saved))
         .expect("the time put back");
     return (repo, linked);
+}
+
+/// What:
+///  A linked worktree whose `f.txt` is recorded executable in the index,
+///  whose only change is that the person removed the executable bit,
+///  and whose index entry carries the mark.
+///  The repository and linked worktree come back.
+/// Why:
+///  `git status` does not compare the mode of a marked entry,
+///  and a forced checkout restores the index's mode without saying anything.
+fn a_linked_worktree_with_an_executable_bit_the_index_mark_hides(
+    fixture: &Fixture,
+    mark: &str,
+) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    git(
+        fixture,
+        repo.as_path(),
+        &["config", "core.filemode", "true"],
+    );
+    std::fs::write(repo.join("f.txt"), b"base\n").expect("tracked file");
+    std::fs::set_permissions(
+        repo.join("f.txt"),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("tracked file's mode");
+    git(fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    std::fs::write(repo.join("topic.txt"), b"two\n").expect("the topic's file");
+    git(fixture, repo.as_path(), &["add", "--", "topic.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=topic"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let linked: PathBuf = fixture.root.join("linked");
+    git(
+        fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "side", "../linked"],
+    );
+    git(
+        fixture,
+        linked.as_path(),
+        &["update-index", mark, "--", "f.txt"],
+    );
+    let path: PathBuf = linked.join("f.txt");
+    std::fs::set_permissions(
+        path.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o644),
+    )
+    .expect("the person's mode");
+    return (repo, linked);
+}
+
+/// What:
+///  A change of the executable bit alone behind either index mark is kept,
+///  and a forced checkout or restore is refused with the path named;
+///  the opt-out runs the form and loses the bit as Git does.
+/// Why:
+///  Without the mode comparison the guard reads a clean worktree and a forced form
+///  sets the bit back to the index's mode with no copy kept anywhere.
+#[test]
+fn a_changed_executable_bit_the_index_mark_hides_is_kept() {
+    let fixture: Fixture = fixture("discard-mode-behind-a-mark");
+    let (repo, linked): (PathBuf, PathBuf) =
+        a_linked_worktree_with_an_executable_bit_the_index_mark_hides(
+            &fixture,
+            "--assume-unchanged",
+        );
+    let path: PathBuf = linked.join("f.txt");
+    let mode_of = || -> u32 {
+        return std::fs::metadata(path.as_path())
+            .expect("the tracked file")
+            .permissions()
+            .mode()
+            & 0o7777;
+    };
+    assert_eq!(
+        porcelain(&fixture, linked.as_path()),
+        String::new(),
+        "the mark hides the mode change from every status"
+    );
+    assert_eq!(mode_of(), 0o644, "the person removed the executable bit");
+    for arguments in [
+        vec!["checkout", "--", "f.txt"],
+        vec!["restore", "--", "f.txt"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert_eq!(
+            mode_of(),
+            0o644,
+            "{arguments:?} set the executable bit back: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            stderr_of(&observed).contains("f.txt"),
+            "{arguments:?} names the path: {}",
+            stderr_of(&observed)
+        );
+    }
+    // A skip-worktree entry is written only by the spellings that name it.
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--no-assume-unchanged", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--skip-worktree", "--", "f.txt"],
+    );
+    for arguments in [
+        vec!["checkout", "--ignore-skip-worktree-bits", "--", "f.txt"],
+        vec!["restore", "--ignore-skip-worktree-bits", "--", "f.txt"],
+    ] {
+        let observed: Observed = run_wrapped(&fixture, linked.as_path(), arguments.as_slice());
+        assert_eq!(
+            mode_of(),
+            0o644,
+            "{arguments:?} set the executable bit back: {}",
+            stderr_of(&observed)
+        );
+        assert!(
+            rejected_by_policy(&observed),
+            "{arguments:?}: {}",
+            stderr_of(&observed)
+        );
+    }
+    // The opt-out runs the form as Git runs it: the bit goes back to the index's mode.
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--no-skip-worktree", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &["update-index", "--assume-unchanged", "--", "f.txt"],
+    );
+    let opted_out: Observed = run_wrapped(
+        &fixture,
+        linked.as_path(),
+        &["checkout", WORKTREE_ENFORCEMENT_ESCAPE_HATCH, "--", "f.txt"],
+    );
+    assert!(!rejected_by_policy(&opted_out), "{}", stderr_of(&opted_out));
+    assert_eq!(opted_out.code, Some(0), "{}", stderr_of(&opted_out));
+    assert_eq!(
+        mode_of(),
+        0o755,
+        "the opt-out did not run the form as Git runs it"
+    );
+    assert!(
+        repo.join("f.txt").is_file(),
+        "the main worktree is untouched"
+    );
+    remove(&fixture);
 }
 
 /// What:

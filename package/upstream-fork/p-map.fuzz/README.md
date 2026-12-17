@@ -92,7 +92,9 @@ and gates the covered-function count per runtime source file against the frozen 
 mirroring `package/jsonc-edit/core-ts.fuzz`'s gate.
 It measures the runtime package's `src/`,
 not this sidecar:
-its `SOURCE_MARKER` targets `package/upstream-fork/p-map/src`.
+the shared `@monochromatic-dev/fuzz-coverage-gate` is given
+`package/upstream-fork/p-map` as its subject package,
+so its source marker targets `package/upstream-fork/p-map/src`.
 The test-only `test-support.ts` is excluded from the gate
 (unreachable from the public API,
 covered by its own unit test and the mutation run).

@@ -423,17 +423,33 @@ fn no_checkout_starts_nothing() {
     remove(&scene.root);
 }
 
-/// A repair that works is one success finding and one printed line;
-/// `--quiet` prints nothing.
+/// A repair that works prints one line before the tools run and one after them,
+/// each naming the worktree;
+/// `--quiet` prints neither.
 #[test]
-fn a_working_repair_reports_one_line_unless_quiet() {
+fn a_working_repair_prints_a_line_before_the_tools_and_one_after_unless_quiet() {
     let scene: Scene = scene("repair-works");
     fake_pnpm(&scene, 0);
+    let destination: String = scene
+        .destination
+        .to_str()
+        .expect("the fixture worktree is UTF-8")
+        .to_owned();
     let (findings, printed) = repair(&scene, RepairSwitch::default());
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].tool, Tool::Pnpm);
     assert!(matches!(findings[0].outcome, Outcome::Repaired { .. }));
-    assert_eq!(printed.lines().count(), 1, "{printed}");
+    let lines: Vec<&str> = printed.lines().collect();
+    assert_eq!(lines.len(), 2, "{printed}");
+    assert!(
+        lines[0].contains("so this command relinks it here")
+            && lines[0].contains(destination.as_str()),
+        "the line before the tools names the worktree the add relinks: {printed}"
+    );
+    assert!(
+        lines[1].contains("work at its new location") && lines[1].contains(destination.as_str()),
+        "the line after the tools names the worktree that works at its new location: {printed}"
+    );
     let (_, quiet_printed) = repair(
         &scene,
         RepairSwitch {
@@ -441,7 +457,10 @@ fn a_working_repair_reports_one_line_unless_quiet() {
             no_checkout: false,
         },
     );
-    assert_eq!(quiet_printed, "");
+    assert_eq!(
+        quiet_printed, "",
+        "--quiet says nothing when the add relinks the worktree itself: {quiet_printed}"
+    );
     remove(&scene.root);
 }
 

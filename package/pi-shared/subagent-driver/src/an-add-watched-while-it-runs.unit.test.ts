@@ -16,6 +16,7 @@
  */
 
 import {
+  access,
   chmod,
   mkdir,
   mkdtemp,
@@ -32,6 +33,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   GitCommandFailedError,
+  errorCodeOf,
   makeWorktree,
   quietWindowsOf,
   type GitRunner,
@@ -58,10 +60,56 @@ const CONTROL_WINDOWS: QuietWindows = quietWindowsOf({ environment: { CLI_GIT_CH
 const CONTROL_TIMEOUT_MILLISECONDS = 60_000;
 
 /**
- The longest the stand-in's silent add lasts on its own, in milliseconds, which the launcher's own bound ends it well inside: a
- control asserts the bound ended it before the add could have ended itself.
+ The file the stand-in's silent add writes only if it reaches its own end instead of being ended by the launcher's bound, which a
+ control asserts is absent: its absence is the order the bound is for, with no millisecond read by this test.
  */
-const STAND_IN_SILENT_LIFETIME_MILLISECONDS = 10_000;
+const SILENT_ADD_ENDED_ON_ITS_OWN_MARKER = 'silent-add-ended-on-its-own.txt';
+
+/**
+ The opening of the text the stand-in prints of the window it ended the add under, whose figure a control reads to show the bound
+ held.
+ */
+const QUIET_ENDING_OPENING = 'showed no sign of work for ';
+
+/**
+ The closing of that text, after the whole number of seconds.
+ */
+const QUIET_ENDING_CLOSING = ' seconds';
+
+/**
+ The answer of a line that names no whole number of seconds.
+ */
+const NO_QUIET_SECONDS: unique symbol = Symbol('the launcher line names no whole number of seconds',);
+
+/**
+ Reads the whole number of seconds the quiet-ending line reports, without a pattern over text a host wrote.
+
+ @param line - the line the launcher printed of the add's ending
+
+ @returns the seconds the line names, or [[NO_QUIET_SECONDS]] when the line names none
+ */
+function quietSecondsIn({ line, }: { readonly line: string },): number | typeof NO_QUIET_SECONDS {
+  if (!line.includes(QUIET_ENDING_OPENING,)) {
+    return NO_QUIET_SECONDS;
+  }
+  const digitsStart = line.indexOf(QUIET_ENDING_OPENING,) + QUIET_ENDING_OPENING.length;
+  if (!line.includes(QUIET_ENDING_CLOSING, digitsStart,)) {
+    return NO_QUIET_SECONDS;
+  }
+  const closing = line.indexOf(QUIET_ENDING_CLOSING, digitsStart,);
+  const digits = line.slice(digitsStart, closing,);
+  if (digits.length === 0) {
+    return NO_QUIET_SECONDS;
+  }
+  // The digits of a count printed by the launcher are ASCII, so a walk over their code units cannot split a character.
+  for (const character of digits) {
+    if ((character < '0') || (character > '9')) {
+      return NO_QUIET_SECONDS;
+    }
+  }
+  const seconds = Number(digits,);
+  return Number.isFinite(seconds,) ? seconds : NO_QUIET_SECONDS;
+}
 
 /**
  The program the stand-in `git` hands a scenario to, which is this package's own stand-in.
@@ -177,6 +225,31 @@ async function makeFolder(): Promise<{
       );
     },
   };
+}
+
+/**
+ Says whether a path is there, so a marker a killed add never wrote is told from a read that failed for another reason.
+
+ @param path - the path to look for
+
+ @returns whether it is there
+
+ @example
+ ```ts
+ const there = await isThere('/runs/a-1/summary.json');
+ ```
+ */
+async function isThere(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error) {
+    if ((Error.isError(error,)) && (errorCodeOf(error,) === 'ENOENT')) {
+      return false;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -366,23 +439,25 @@ await describe({
           fn: async () => {
             await using folder = await makeFolder();
             /**
-             When the launcher was asked for the worktree.
-             */
-            const askedAt = Date.now();
-            /**
              What the launcher did with an add that says nothing at all.
              */
-            const { outcome, } = await anAdd({
+            const { outcome, worktree, } = await anAdd({
               folder: folder.path,
               scenario: 'silent',
             },);
+            // The add would have ended on its own only by writing this marker, so its absence says the launcher's bound ended the
+            // add before the add could end itself: an order of events, not a length the host can stretch.
+            const endedOnItsOwn = await isThere(join(worktree, SILENT_ADD_ENDED_ON_ITS_OWN_MARKER,));
+            expect(endedOnItsOwn,).toBe(false,);
             // The line says what happened, the window that held and where that window comes from.
             expect(outcome.failed,).toContain('showed no sign of work for',);
             expect(outcome.failed,).toContain('is the window the Git policy wrapper gives a bulk step',);
             expect(outcome.failed,).toContain('CLI_GIT_CHILD_WAIT_SECONDS',);
-            // It is ended at the window and not waited out: two attempts that ran the stand-in's own silent add to its end would
-            // take twice that lifetime, and would answer no failure at all, because such an add exits zero.
-            expect(Date.now() - askedAt,).toBeLessThan(STAND_IN_SILENT_LIFETIME_MILLISECONDS * 2,);
+            // The silence the line reports is at least the window the control gave its add, so the add was ended after that window
+            // and not before it.
+            const quietSeconds = quietSecondsIn({ line: outcome.failed ?? '', });
+            expect(quietSeconds,).not.toBe(NO_QUIET_SECONDS);
+            expect(Number(quietSeconds,),).toBeGreaterThanOrEqual(CONTROL_WINDOWS.bulkMilliseconds / 1_000,);
           },
         },),
         it({

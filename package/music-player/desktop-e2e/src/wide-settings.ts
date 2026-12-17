@@ -185,7 +185,7 @@ export async function checkSettings(
   },);
   await recorder.check({
     id: 'settings/licenses-row',
-    title: 'End and Enter on the Licenses row open the Licenses page, and Escape returns to Settings with the list focused',
+    title: 'Licenses opens in wide Settings, Escape closes Settings and reopening focuses the list',
     body: async function licensesRowOpensAndEscapeReturns(): Promise<string> {
       await session.tap('end',);
       await wait(END_SETTLE_MS,);
@@ -198,14 +198,26 @@ export async function checkSettings(
         until: routeIs('Licenses',),
         what: 'the Licenses page',
       },);
+      await press({
+        session,
+        act: tapKey('escape',),
+        until: isPlayerPage,
+        what: 'the player after closing wide Settings',
+      },);
       /**
-       The state after Escape on the Licenses page.
+       Reopen the list for the editor keyboard checks.
        */
       const returned = await press({
         session,
-        act: tapKey('escape',),
+        act: chordKeys({
+          mods: [
+            'ctrl',
+            'alt',
+          ],
+          key: 's',
+        },),
         until: settingsListHasTheKeyboard,
-        what: 'Settings with the list focused after Escape on the Licenses page',
+        what: 'Settings with the list focused',
       },);
       return `focus ${opened.focus} (${opened.zone}) on the page, then ${returned.focus} on ${returned.route}`;
     },

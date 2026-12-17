@@ -134,10 +134,16 @@ const STEP3_WRAPPER = `${STEP3_WRAPPER_DIR}/target/release/monochromatic-git-pol
 const STEP3_WRAPPER_PACKAGES: readonly string[] = [
   'package/git-policy/cli',
   'package/catalog-specifier/core-rust',
+  'package/dependent-version-bump-check/core-rust',
+  'package/disposable-test-folders/core-rust',
+  'package/fix-packages-after-copying-a-folder/core-rust',
   'package/forbidden-strings/cli',
   'package/forbidden-strings/core',
   'package/jsonc-edit/core-rust',
   'package/linter/monochromatic-lint',
+  'package/parallel-work-within-a-budget/core-rust',
+  'package/starting-and-watching-programs/core-rust',
+  'package/zfs/request-to-openzfs-kernel-device',
 ];
 /** The `PATH` the guest's OpenZFS 2.4.4 userspace needs. */
 const OPENZFS_PATH = `${OPENZFS_PREFIX}/sbin:${OPENZFS_PREFIX}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
@@ -178,8 +184,13 @@ const PREPARE_PACKAGES_TIMEOUT_MS = 1_900_000;
 const PREPARE_BUILD_TIMEOUT_MS = 2_500_000;
 /** Milliseconds the Rust toolchain and `cargo-nextest` install may take. */
 const PREPARE_TOOLCHAIN_TIMEOUT_MS = 1_600_000;
-/** Milliseconds the crate's release build inside the guest may take. */
-const CRATE_BUILD_TIMEOUT_MS = 1_500_000;
+/**
+ Milliseconds the crate's release build inside the guest may take.
+ Measured 2026-12-17 in a two-vCPU guest with the one compiling job and swap file this recipe gives it: the cold
+ release test build was still compiling after 24 minutes, and the same build on the tree it left finished in 13m 16s.
+ 45 minutes leaves room for that cold build on the smallest guest.
+ */
+const CRATE_BUILD_TIMEOUT_MS = 2_700_000;
 /** Milliseconds one live suite may take. */
 const SUITE_TIMEOUT_MS = 1_200_000;
 /** Milliseconds the version and teardown records may take. */
@@ -830,10 +841,12 @@ function step3Arms(options: Options): void {
     'export PATH=/root/.cargo/bin:$PATH',
     // The guest has a network, and the crate's own lockfile is what it builds, so the build is the one a person gets
     //  from this commit rather than a set of versions this recipe would pin.
-    // Two compiling jobs: the guest has four cores and a linking test binary of this crate needs more than a gigabyte,
-    //  and an out-of-memory kill here would look like a compile failure.
-    'cargo build --release --tests --locked --jobs 2 > /root/step3-wrapper-build.log 2>&1',
-    'tail --lines=3 /root/step3-wrapper-build.log',
+    // One compiling job and a swap file keep the test build inside the guest: the crate's test build reaches about
+    //  6.7 to 6.9 GiB in one rustc, and two jobs filled an 8 GiB guest to 7.45 GiB before a kill.
+    'if ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi',
+    'if cargo build --release --tests --locked --jobs 1 > /root/step3-wrapper-build.log 2>&1; then status=0; else status=$?; fi',
+    'tail --lines=40 /root/step3-wrapper-build.log',
+    'test "$status" = 0',
   ].join('\n');
   guest({ options, script: build, log: 'step3-wrapper-build.log', timeout: CRATE_BUILD_TIMEOUT_MS });
 
@@ -958,9 +971,12 @@ function step3GateSeven(options: Options): void {
     'git init --quiet --initial-branch=main',
     'mkdir --parents src',
     'printf "leaf\\n" > src/leaf.txt',
-    // The file is aged past the index's raciness window and the index refreshed, so the source is provably clean and the
+    // The clone rung declines a tree whose files average below its measured copy edge (about 8001 bytes a file on ZFS),
+    //  so the fixture carries one bulk file above it.
+    'head --bytes 32768 /dev/zero > src/bulk.bin',
+    // The files are aged past the index's raciness window and the index refreshed, so the source is provably clean and the
     //  clone rung is offered it; a file written in the same second as its own index entry is no proof either way.
-    `touch --date "2 minutes ago" src/leaf.txt`,
+    `touch --date "2 minutes ago" src/leaf.txt src/bulk.bin`,
     'git add --all',
     'git -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet --message=files',
     'git update-index --refresh',
@@ -1151,10 +1167,15 @@ const STEP4_WRAPPER_DIR = `${STEP4_WRAPPER_ROOT}/package/git-policy/cli`;
 const STEP4_WRAPPER_PACKAGES: readonly string[] = [
   'package/git-policy/cli',
   'package/catalog-specifier/core-rust',
+  'package/dependent-version-bump-check/core-rust',
+  'package/disposable-test-folders/core-rust',
+  'package/fix-packages-after-copying-a-folder/core-rust',
   'package/forbidden-strings/cli',
   'package/forbidden-strings/core',
   'package/jsonc-edit/core-rust',
   'package/linter/monochromatic-lint',
+  'package/parallel-work-within-a-budget/core-rust',
+  'package/starting-and-watching-programs/core-rust',
   // Step 5's handler, which the wrapper crate names by path from this merge on.
   'package/zfs/request-to-openzfs-kernel-device',
 ];

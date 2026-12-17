@@ -146,6 +146,8 @@ and the opt-out of each:
 - `worktree-place`:
   `--no-enforce-worktree-place`,
   written directly after `add` or `move`.
+- `forced-push`:
+  `--no-enforce-forced-push`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -314,7 +316,8 @@ The optional policies (`markdown/autofix`,
 `mono/dependent-version-bump`,
 `mono/catalog-specifiers`,
 `security/forbidden-strings`,
-`name-description` and `worktree-place`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+`name-description`,
+`worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -9175,11 +9178,28 @@ of which the two that rewrite link layouts in place are the service's work whene
   which runs it after the add returns,
   and runs it here when no service took the record,
   because a worktree whose copied links were never relinked resolves the source's packages without an error.
-  A hand-over no service took keeps its record queued until the add's own run has finished,
-  and takes it back then:
-  a record removed first would leave nothing to recover the repair from after a kill,
-  and a service that drains it meanwhile runs the same install,
-  which the proof below confines to the worktree the record names.
+  A hand-over no service took,
+  or whose service read the wake and did not claim the record within `HAND_OVER_GREETING_WAIT`,
+  is the add's own work:
+  the add claims the record first,
+  by the queue's own rename out of `pending`,
+  keeps that claim fresh while the tools run with the service's own renewal,
+  and settles it `done` after them,
+  so a service cannot claim the same record and run a second installer beside the add.
+  A record another party already claimed is that party's work and the add starts nothing.
+  A claim a killed add left is requeued by its lease,
+  and a service relinks the worktree then.
+  Before the tools run,
+  one line on standard error says the add is relinking the worktree itself unless `--quiet` is given,
+  because that wait can last a minute.
+  A wake line the service took no byte of,
+  one the service refused,
+  or one whose connection ended in a failed read is no take:
+  `wake` answers what became of the line (`Woken`),
+  and only a line the service read holds the work.
+  A service that reads the line must also claim the record to hold it;
+  a service that read the line and ended without claiming leaves the record pending,
+  and the add claims and relinks it here.
 - Cargo,
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
   so no walk reads `node_modules` or build output):
@@ -12575,7 +12595,7 @@ with the angle-bracket names standing for the values it puts there:
 
 ```text
 monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
-```text
+```
 
 `<where>` is the worktree of the typed branch at `<path>` when a worktree already has it checked out,
 and otherwise `a worktree of <typed>: run` followed by the command in backticks,
@@ -12583,7 +12603,8 @@ where `<command>` is `git worktree add <worktree path> <branch>` for a local bra
 or `git worktree add --detach <worktree path> <ref>` for any other ref,
 with each word quoted for a shell when it needs quoting.
 A linked worktree keeps Git's way:
-a conflict there stays open with Git's `MERGE_HEAD`, conflict stages and markers.
+a conflict there stays open with Git's `MERGE_HEAD`,
+conflict stages and markers.
 
 When the word-level second pass settles some conflicted files and leaves others in conflict,
 the parked merge commit keeps the settled files,
@@ -12597,17 +12618,19 @@ and the older record and side ref go.
 A parked merge whose typed branch is gone,
 or that the target already contains,
 has nothing to land:
-its record and side ref are dropped and the command prints, word for word,
+its record and side ref are dropped and the command prints,
+word for word,
 
 ```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
-or, when the target already contains the typed branch,
+or,
+when the target already contains the typed branch,
 
 ```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 A later git command in the main checkout asks whether the typed branch merges cleanly into the target now.
 A marker beside the record remembers the typed branch tip and the target head that last conflicted,
@@ -12616,21 +12639,24 @@ When one has moved and the branches merge cleanly,
 the command lands a merge commit on the target as it now stands,
 with the message the merge would have carried,
 drops the record and the side ref,
-and prints, word for word,
+and prints,
+word for word,
 
 ```text
 monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
-```text
+```
 
 When a later command tries the parked merge again and only built files are left in conflict,
 the configured task builds them again in the separate folder and the rebuilt tree lets the merge land.
 That command starts the build without the person asking for it at that moment;
-its line names the conflicted built files, the task and that the merge conflicts only on those built files.
+its line names the conflicted built files,
+the task and that the merge conflicts only on those built files.
 The kept reference record for a parked merge carries the reason `it conflicts`.
 
 One command lists parked merges and takes one back:
 `git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]`.
-Its listing starts with, word for word,
+Its listing starts with,
+word for word,
 `No merge is parked.`,
 `1 parked merge.` or `<N> parked merges.`,
 gives each parked merge as
@@ -12639,20 +12665,23 @@ gives each parked merge as
 <side_ref> keeps the merge of <typed> into <target>
   conflicts: <paths>
   merge commit <commit>
-```text
+```
 
-and ends, word for word,
+and ends,
+word for word,
 
 ```text
 Take one back with `git monochromatic-git-policy-cli parked-merges --take-back <side reference or typed branch>`.
-```text
+```
 
-Taking one back removes its record and its side ref and leaves the branch, its files and its index as they were;
-it prints, word for word,
+Taking one back removes its record and its side ref and leaves the branch,
+its files and its index as they were;
+it prints,
+word for word,
 
 ```text
 monochromatic-git-policy-cli: took back the parked merge of <typed> into <target>; it will not land later. <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 A selector that matches no parked merge,
 or more than one,
@@ -14892,7 +14921,10 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   already written (a snapshot's trash,
   a removed worktree's subvolume,
   a push record,
-  and the work after a landing).
+  the work after a landing),
+  and the longest the relink hand-over waits for a service that read its wake to claim the record:
+  a service that has not claimed it within this wait is treated as not having taken it,
+  so the add claims the record and relinks the worktree itself.
   The record is durable,
   a running service looks at it by itself every `LOOK_AGAIN_AFTER` (five seconds),
   and the next commit of the repository wakes the same service,
@@ -20448,6 +20480,63 @@ or `git worktree repair`.
 Existing worktrees outside the place are left alone,
 and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own,
 never changing its exit status and never moving anything.
+An executable that predates the policy refuses a configuration that lists it,
+as for any unknown policy ID.
+
+### The forced-push policy
+
+`forced-push` refuses,
+at `pre-forward`,
+a push through the wrapper that asks Git to force `main` on a remote
+(`src/running_every_check_in_order/the_built_in_policies/policy_forced_push.rs`,
+`forced_push_region.rs`).
+It is off unless a repository lists it,
+and it accepts no options.
+The rule does not look at deletions.
+The finding code is `forces-main`,
+and its message names `refs/heads/main` and `--no-enforce-forced-push`,
+and names the ways forward:
+push without force,
+push to another branch,
+or pass the opt-out.
+
+What counts as forcing is a force option (`-f`,
+`--force`,
+their prefixes and clusters),
+`--force-with-lease` with or without a value (also beside `--force-if-includes`),
+a refspec with a leading `+` and a non-empty source,
+`--mirror` or a configured mirror on the destination remote,
+and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
+A bare push that names no remote resolves it from `branch.<name>.pushRemote`,
+`remote.pushDefault`,
+`branch.<name>.remote` and finally `origin`,
+in process.
+`--force-if-includes` alone,
+`--no-force` after force,
+and a dry run are not refused.
+A push already up to date still counts when the command asks to force `main`.
+
+The destination refs come from the manual-push dry-run probe,
+so every `push.default` value,
+`remote.<name>.push`,
+`branch.main.merge`,
+a branch whose upstream is `main`,
+an alias and a linked worktree are judged by the refs Git itself resolves.
+A push with no force spelling returns before any Git start;
+a bare push reads configuration in process,
+so an unforced push starts no extra Git process.
+Only `refs/heads/main` is protected:
+another branch,
+a look-alike branch name,
+a tag,
+`--tags`,
+a forced push of another branch while `main` is checked out,
+and a plain push of `main` pass.
+Where the probe fails other than by Git's own refusal,
+or the location or configuration cannot be read,
+rule `BKU` lets the push run unchanged with one notice naming the reason;
+a refusal by Git's own dry run adds nothing and Git's real refusal reaches the caller.
+The policy does not reach `/usr/bin/git` or the commit service's own push.
 An executable that predates the policy refuses a configuration that lists it,
 as for any unknown policy ID.
 
@@ -28327,7 +28416,8 @@ for a forced `checkout`,
 a forced `switch` and a hard `reset` (`--hard`,
 `--merge`,
 `--keep`),
-the guard reads the paths of the tree that form writes (`git ls-tree -r -z --name-only --full-tree <revision>`,
+the guard resolves the form's revision word as that form's own Git command resolves it and reads the paths of
+its tree (`git ls-tree -r -z --name-only --full-tree <object id>`,
 `HEAD` when the form names no tree) and asks Git which of them the worktree holds as ignored files,
 then refuses,
 naming the paths,
@@ -28355,20 +28445,24 @@ and the query turns off a caller's `--literal-pathspecs`,
 which would otherwise make the magic a path.
 A form that names no tree writes `HEAD`'s content,
 so the guard reads `HEAD`'s tree for it.
-A word `git ls-tree` does not list is a `fact-unavailable` finding that names the word,
-Git's own line about it,
-and the opt-out,
-never `HEAD`'s tree:
-Git resolves some names that listing does not,
-by its own branch guess in `builtin/checkout.c`
-(`unique_tracking_name` in `checkout.c`),
-so a name only a remote-tracking ref holds writes that ref's tree while `git ls-tree <name>` refuses it
-(Git 2.56.1 printed `fatal: Not a valid object name topic` from `git ls-tree -r --name-only topic`,
-while `git checkout -f topic` printed `Switched to a new branch 'topic'` and wrote the file that tree holds).
+A revision word is resolved the way the form's own Git command resolves it before its tree is listed:
+`checkout` and `switch` ask `refs/heads/<name>` first so a name that is both a branch and a tag takes
+that branch's tree,
+map a symmetric range `A...B` to the merge base Git writes,
+and guess a local branch from a single remote-tracking ref unless `--no-guess` or `checkout.guess=false`
+turns that off;
+`reset` and `read-tree` resolve the word as `rev-parse` does,
+taking a tag of a name before a branch,
+and `reset` accepts no range.
+A whole-tree form that names a word Git resolves to a tree or blob rather than a commit is left to Git's own
+refusal (`Cannot switch branch to a non-commit`,
+`is a tree, not a commit`),
+which writes nothing;
+a word Git resolves to no object is left to Git's own refusal as well,
+so a form is refused only while its tree would write over an entry the worktree holds.
 A tree whose object cannot be read,
 and a read a signal ended,
-reach the same refusal,
-which names the ref Git would resolve (`origin/<name>`) as the word that reads.
+are a `fact-unavailable` finding that names the word and Git's own line about it.
 A revision spelled `-`,
 which only `switch` and `checkout` read as the previous branch,
 is read as `@{-1}` before the tree is listed,
