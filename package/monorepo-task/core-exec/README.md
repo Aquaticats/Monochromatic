@@ -1640,6 +1640,7 @@ which is declared in this package's dependencies from the catalog and keeps anch
 reads them.
 [GitHub's workflow reuse documentation][reuse] documents anchors and aliases;
 GitHub Actions does not support YAML merge keys (`<<`),
+as GitHub staff said in [the merge-key feature request][github-merge-keys];
 so a merge key in a permission declaration,
 an unresolved alias,
 malformed YAML,
@@ -1676,6 +1677,7 @@ so a workflow that declares no permissions anywhere is treated as inheriting a d
 which is the case this guard is written for.
 
 [reuse]: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
+[github-merge-keys]: https://github.com/orgs/community/discussions/185877
 
 ### The family this check stops counting
 
