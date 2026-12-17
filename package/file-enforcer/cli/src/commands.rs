@@ -274,13 +274,13 @@ fn absolute_path(path: &Path) -> Result<PathBuf, Diagnostic> {
 /// ```
 fn absolute_path_against(
     path: &Path,
-    current: std::io::Result<PathBuf>,
+    current_directory: std::io::Result<PathBuf>,
 ) -> Result<PathBuf, Diagnostic> {
     if path.is_absolute() {
         return Ok(path.to_path_buf());
     }
-    let current = match current {
-        Ok(current) => current,
+    let directory = match current_directory {
+        Ok(directory) => directory,
         Err(error) => {
             let message = format!(
                 "cannot make the relative path '{}' absolute because the current directory could not be read: {error}",
@@ -290,7 +290,7 @@ fn absolute_path_against(
                 .with_hint("pass an absolute path or run from a directory that exists"));
         }
     };
-    return Ok(current.join(path));
+    return Ok(directory.join(path));
 }
 
 /// What:
