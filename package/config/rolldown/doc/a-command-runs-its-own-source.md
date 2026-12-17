@@ -52,11 +52,27 @@ These packages name their TypeScript source in `bin`:
 - `package/wg/cli-allowedips`
 
 Every one is `"private": true`.
-Their only loadable entry was their built `bin`,
-so the generated pnpr config no longer lists them under the existing selection rule in
-[`private-npm-registry.md`](../../../../doc/decision/private-npm-registry.md);
-versions already published stay on pnpr.
-A package that wants to publish again later needs a built `bin` and the stale-copy warning below.
+Its manifest names TypeScript source in `bin` for a checkout,
+and names a built program in `publishConfig.bin` for a packed archive.
+pnpm hoists `bin` from `publishConfig` onto the packed manifest root:
+pnpm 12.29.0 lists `"bin"` in `PUBLISH_CONFIG_WHITELIST` in
+`pnpm/crates/exportable-manifest/src/create.rs`,
+and a packed tarball made with the repository's pnpm names the built file in its `bin`.
+The generated pnpr config therefore keeps all eleven packages,
+because the packed manifest offers a built file;
+see [`private-npm-registry.md`](../../../../doc/decision/private-npm-registry.md)
+and the selection change in `package/config/pnpr`.
+
+### A published archive gets the built file
+
+When `publishConfig.bin` names a built target,
+`theCommandRunsTheSourceBesideItPlugin` emits the bundled program at that path while the checkout
+entry chunk stays a launcher.
+The published copy carries neither the launcher marker nor the stale-copy guard,
+so a registry install runs the bundled program without source beside it.
+Each of the eleven archives was installed in an empty npm project outside the repository and its
+command started there;
+neither the launcher marker nor the stale-copy warning appeared in the output.
 
 Direct-launch guards in these entries accept both the source entry and the built launcher an older shim names,
 so a command started either way still runs its main function.
@@ -189,6 +205,7 @@ The launcher adds no measurable start cost.
 `package/config/rolldown/src/the-command-runs-the-source-beside-it.unit.test.ts` holds both plugins' behavior:
 a launcher imports and runs source,
 re-exports names,
+the published built copy is emitted at `publishConfig.bin` and runs without its source beside it,
 both config flavors install both plugins,
 the guard warns with the built file and rebuild task after a source change and is silent after rebuild,
 and the guard is silent when no source is installed.
@@ -198,8 +215,11 @@ reads every workspace manifest and requires every command to be one of:
 TypeScript source that exists,
 a committed Claude Code plugin bundle,
 or a built command under `dist/` carrying a launcher or stale-copy marker.
+For every command whose package the pnpr registry publishes,
+it also requires the packed manifest's `publishConfig.bin` (or unchanged built `bin`) to name an
+existing built file rather than TypeScript source or a launcher.
 It fails naming the command,
-manifest and both remedies when a new command has the old shape.
+manifest and remedy when a new command has the old shape.
 
 ## Known limit
 
