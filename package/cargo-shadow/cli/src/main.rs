@@ -56,9 +56,7 @@ fn main() {
         invoked_as = file_name.to_string_lossy().to_string();
     }
 
-    if invoked_as == SHADOWED_NAME
-        || env::var_os(cargo_shadow::private_build_home::REEXECUTED_AS_CARGO_VARIABLE).is_some()
-    {
+    if invoked_as == SHADOWED_NAME {
         // `all_arguments[1..].to_vec()` copies everything after argv[0] into a new owned list.
         let exit_code: i32 = run_shim(all_arguments[1..].to_vec());
         std::process::exit(exit_code);

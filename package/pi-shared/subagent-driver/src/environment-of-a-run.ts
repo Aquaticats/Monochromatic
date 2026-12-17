@@ -10,10 +10,6 @@
  */
 
 import { armingOfTheMainCheckoutGuard, } from './arming-the-main-checkout-guard-of-a-run.ts';
-import {
-  CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE,
-  cargoShadowPrivateCargoStateOfARun,
-} from './cargo-shadow-private-state-of-a-run.ts';
 import { endedCommandNoticeArguments, } from './ended-command-notice-in-pi.ts';
 import {
   ENDED_COMMAND_NOTICE_VARIABLE,
@@ -131,7 +127,6 @@ export async function environmentOfARun({
       ...variablesNamingTemporaryFolder({ folder: temporaryFolder, },),
       ...guardArming.environment,
       ...standIns.environment,
-      [CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE]: cargoShadowPrivateCargoStateOfARun({ runFolder, },),
       [ENDED_COMMAND_NOTICE_VARIABLE]: endedCommandsFileIn({ runFolder, },),
     },
     piArguments: [
