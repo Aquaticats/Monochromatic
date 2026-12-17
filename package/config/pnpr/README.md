@@ -71,7 +71,8 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 ## Which packages publish
 
 `generatePnprConfig` (selection in `selectPnprPublishedNames`,
-`src/generated-config-selection.ts`, entry analysis in `src/generated-config-entry-points.ts`)
+`src/generated-config-selection.ts`,
+entry analysis in `src/generated-config-entry-points.ts`)
 lists every workspace package that:
 
 - is outside `package/test-fixture/`,
@@ -82,7 +83,9 @@ lists every workspace package that:
   a target that is not TypeScript source is loadable,
   while a TypeScript source target counts only when stripping its types leaves no runtime code
   (a type-only module TypeScript can still consume from `node_modules`),
-  with `main`, `module`, or `bin` used when no such export remains,
+  with `main`,
+  `module`,
+  or `bin` used when no such export remains,
 - and is not in `PNPR_EXCLUDED_PACKAGES` (`src/generated-config-settings.ts`),
    the reviewed exclusion list with one reason per package.
 
