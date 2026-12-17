@@ -15,6 +15,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  AGENT_WORK_SLICE,
   CONTAINER_LABEL_OF_A_RUN,
   CONTAINER_SERVICE_SECONDS,
   type ContainerServiceRequest,
@@ -117,6 +118,7 @@ await describe({
              */
             const handOver = handOverOf(requestOf({ words: ['cp', 'a-container:/file', '/host/file',], },),);
             expect(handOver.command,).toBe('systemd-run',);
+            expect(handOver.words,).toContain(`--slice=${AGENT_WORK_SLICE}`,);
             expect(handOver.words,).toContain(`--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,);
             expect(handOver.words,).toContain(`--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,);
             expect(handOver.words,).toContain('--wait',);

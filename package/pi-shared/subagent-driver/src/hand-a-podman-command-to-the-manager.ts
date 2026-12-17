@@ -48,6 +48,7 @@ import {
   runNameOf,
   unitOfThisProcess,
 } from './a-container-name-of-a-run.ts';
+import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 
 /**
  The code the operating system gives a path that is not there.
@@ -264,6 +265,7 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
     command: 'systemd-run',
     words: [
       '--user',
+      `--slice=${AGENT_WORK_SLICE}`,
       '--quiet',
       '--collect',
       `--unit=${request.unitName}`,
