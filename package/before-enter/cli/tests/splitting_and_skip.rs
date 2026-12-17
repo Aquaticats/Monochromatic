@@ -273,3 +273,95 @@ fn an_unfinished_bash_or_zsh_command_changes_only_its_new_line() {
         assert_eq!(result.line, line, "shell {shell:?}");
     }
 }
+
+/// A quote or a bracket that is still open is the usual reason why a command goes on in the next line.
+#[test]
+fn a_line_that_is_not_finished_is_checked_like_any_other() {
+    let rules = r#"{"rules":[{"name":"seen","when":"^(git|echo|date)","warn":"seen"}]}"#;
+    let lines: [(Shell, &str); 9] = [
+        (Shell::Zsh, "git commit -m \"a"),
+        (Shell::Zsh, "git commit -m 'a"),
+        (Shell::Zsh, "echo $(date"),
+        (Shell::Zsh, "echo `date"),
+        (Shell::Zsh, "echo <(date"),
+        (Shell::Bash, "git commit -m \"a"),
+        (Shell::Bash, "echo $(date"),
+        (Shell::Bash, "echo `date"),
+        (Shell::Fish, "echo a\\"),
+    ];
+    for (shell, line) in lines {
+        let result = common::evaluate_inline(&[("r.jsonc", rules)], line, shell, None);
+        assert_eq!(result.line, line, "shell {shell:?}");
+        assert!(!result.warnings.is_empty(), "shell {shell:?} line {line:?}");
+    }
+}
+
+/// A variable in front of them would be another statement,
+/// an error,
+/// or stay in the shell for good.
+#[test]
+fn a_line_without_a_command_gets_no_variables() {
+    let rules = r#"{"rules":[{"name":"all","when":"","env":{"P":"1","Q":null}}]}"#;
+    for shell in [Shell::Bash, Shell::Zsh] {
+        for line in [
+            "FOO=1",
+            "((1))",
+            "[[ -n $x ]]",
+            "export FOO=1",
+            "unset FOO",
+            "declare -i n=1",
+        ] {
+            assert_eq!(
+                common::evaluate_inline(&[("r.jsonc", rules)], line, shell, None).line,
+                line,
+                "shell {shell:?}"
+            );
+        }
+    }
+}
+
+/// A person who writes a rule for `export` thinks of it as a command.
+#[test]
+fn export_and_unset_are_found_between_other_commands() {
+    let rules = r#"{"rules":[{"name":"words","when":"^(export|unset) SECRET","warn":"seen"}]}"#;
+    for shell in [Shell::Bash, Shell::Zsh] {
+        for line in ["cd /tmp && export SECRET=1", "true; unset SECRET; true"] {
+            let result = common::evaluate_inline(&[("r.jsonc", rules)], line, shell, None);
+            assert!(!result.warnings.is_empty(), "shell {shell:?} line {line:?}");
+        }
+    }
+}
+
+/// `sudo -e` edits files and `sudo -l` lists what is allowed,
+/// so a variable would be taken for a file or a command.
+#[test]
+fn sudo_gets_a_variable_only_where_it_starts_a_command() {
+    let rules = r#"{"rules":[{"name":"columns","when":"^sudo","env":{"COLUMNS":"0"}}]}"#;
+    let lines: [(&str, &str); 6] = [
+        ("sudo -e file", "sudo -e file"),
+        ("sudo --edit file", "sudo --edit file"),
+        ("sudo -nl pacman", "sudo -nl pacman"),
+        ("sudo -r role pacman", "sudo -r role COLUMNS=0 pacman"),
+        ("sudo --type t pacman", "sudo --type t COLUMNS=0 pacman"),
+        ("sudo -k pacman", "sudo -k COLUMNS=0 pacman"),
+    ];
+    for (line, expected) in lines {
+        assert_eq!(
+            common::evaluate_inline(&[("r.jsonc", rules)], line, Shell::Bash, None).line,
+            expected
+        );
+    }
+}
+
+/// The line end in front of the new line is text that a pattern can match,
+/// and a change that leaves it as it was is possible.
+#[test]
+fn a_rewrite_may_begin_at_the_line_end_before_the_new_line() {
+    let rules = r#"{"rules":[{"name":"lease","when":"^git","rewrite":{"replace":"(\\s)--force$","with":"${1}--force-with-lease"}}]}"#;
+    let line = "git push \\\n--force";
+    let floor = line.find('\n').map(|index| return index + 1);
+    assert_eq!(
+        common::evaluate_inline(&[("r.jsonc", rules)], line, Shell::Bash, floor).line,
+        "git push \\\n--force-with-lease"
+    );
+}

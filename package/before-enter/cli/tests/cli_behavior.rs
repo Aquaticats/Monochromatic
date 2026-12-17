@@ -383,3 +383,70 @@ fn missing_home_is_an_operation_failure() {
     assert!(common::stdout_text(&output).is_empty());
     assert!(common::stderr_text(&output).contains("HOME"));
 }
+
+/// Nothing of a pasted or recalled command has run yet,
+/// and only the shell knows which lines it has taken already.
+#[test]
+fn every_line_counts_unless_the_shell_has_taken_it() {
+    let rules =
+        r#"{"rules":[{"name":"npm","when":"^npm","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
+    for shell in ["--shell=bash", "--shell=zsh"] {
+        let pasted: Output = common::run_cli(
+            &["check", shell],
+            "npm a\nnpm b\nnpm c",
+            &[("r.jsonc", rules)],
+            &[],
+        );
+        assert!(
+            common::stdout_text(&pasted).ends_with("\npnpm a\npnpm b\npnpm c\n"),
+            "{}",
+            common::stdout_text(&pasted)
+        );
+        let continued: Output = common::run_cli(
+            &["check", shell, "--earlier-lines=1"],
+            "npm a\nnpm b\nnpm c",
+            &[("r.jsonc", rules)],
+            &[],
+        );
+        assert!(
+            common::stdout_text(&continued).ends_with("\nnpm a\npnpm b\npnpm c\n"),
+            "{}",
+            common::stdout_text(&continued)
+        );
+    }
+}
+
+/// A person asks `explain` because a rule seems dead,
+/// and the mistake in it is the answer every time.
+#[test]
+fn explain_lists_every_mistake_each_time_and_leaves_nothing_behind() {
+    let (home, _rules) = common::home_with_rules(&[("broken.jsonc", "{not json")]);
+    for _ in 0..2 {
+        let output: Output =
+            common::run_cli_in_home(&["explain", "--shell=bash"], "npm i", home.path(), &[]);
+        assert!(
+            common::stderr_text(&output).contains("broken.jsonc"),
+            "{}",
+            common::stderr_text(&output)
+        );
+    }
+    let first_check: Output =
+        common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
+    assert!(common::stdout_text(&first_check).contains("broken.jsonc"));
+}
+
+/// `before-enter explain | head` stops reading early,
+/// which is no failure.
+#[test]
+fn a_reader_that_leaves_early_is_no_failure() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_before-enter"))
+        .args(["init", "bash"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start the program");
+    drop(child.stdout.take());
+    let output: Output = child.wait_with_output().expect("wait for the program");
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(common::stderr_text(&output), "");
+}

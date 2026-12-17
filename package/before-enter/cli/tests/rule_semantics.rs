@@ -246,3 +246,36 @@ fn a_joined_pattern_that_does_not_compile_is_reported_with_its_text() {
     assert!(joined.contains("does not compile"), "{joined}");
     drop(home);
 }
+
+/// Each of them is right about its own command.
+#[test]
+fn parallel_rules_for_different_commands_are_no_clash() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"npm","when":"^npm","rewrite":{"replace":"^npm","with":"pnpm"}},{"name":"lease","when":"^git","rewrite":{"replace":"-f$","with":"--force-with-lease"}}]}]}"#;
+    let result = bash("npm install a && git push -f && npm install b", rules);
+    assert_eq!(
+        result.line,
+        "pnpm install a && git push --force-with-lease && pnpm install b"
+    );
+    assert!(!result.hold);
+}
+
+/// Variables with different names do not get into each other's way,
+/// and neither does a change of the command behind them.
+#[test]
+fn parallel_rules_can_write_several_variables_and_change_the_command() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"a","when":"^npm","env":{"A":"1"}},{"name":"b","when":"^npm","env":{"B":"2","A":"1"}},{"name":"c","when":"^npm","env":{"C":null}},{"name":"pnpm","when":"^npm","rewrite":{"replace":"^npm","with":"pnpm"}}]}]}"#;
+    let result = bash("npm install", rules);
+    assert_eq!(result.line, "A=1 B=2 env --unset=C pnpm install");
+    assert!(!result.hold);
+    assert!(result.warnings.is_empty());
+}
+
+/// Only the first and the last difference are known of what several rules did one after another,
+/// so everything between them counts as theirs.
+#[test]
+fn a_sequence_inside_a_parallel_group_still_clashes_over_the_same_text() {
+    let rules = r#"{"rules":[{"parallel":[{"sequence":[{"name":"one","when":"^echo","rewrite":{"replace":"a","with":"b"}},{"name":"two","when":"^echo","rewrite":{"replace":"c","with":"d"}}]},{"name":"three","when":"^echo","rewrite":{"replace":"c","with":"e"}}]}]}"#;
+    let result = bash("echo a c", rules);
+    assert_eq!(result.line, "echo a c");
+    assert!(result.hold);
+}
