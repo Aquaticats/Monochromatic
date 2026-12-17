@@ -1,4 +1,10 @@
 {
+  "native/running_every_check_in_order/the_built_in_policies/forced_push_probe_answer.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "forced_push_probe_answer",
+    "why": "It carries the dry-run refs and probe failure the forced-push check in this folder receives from the lifecycle."
+  },
   "native/running_every_check_in_order/the_built_in_policies/forced_push_region.rs": {
     "crate": "cli",
     "folder": "the_built_in_policies",

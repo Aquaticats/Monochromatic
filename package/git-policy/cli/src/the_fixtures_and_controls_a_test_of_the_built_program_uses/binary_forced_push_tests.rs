@@ -2,11 +2,13 @@
 //!  The forced-push policy through the built executable and real Git:
 //!  every force spelling that targets `main` is refused with a JSONL finding,
 //!  the opt-out lets it through,
-//!  another branch, a tag and a dry run pass,
+//!  another branch,
+//!  a tag and a dry run pass,
 //!  and a push without force starts no extra Git process.
 //! Why:
 //!  The owner decided on 2026-12-16 that only a forced push to `main` is blocked,
-//!  and the refusal, its opt-out and its cost are promises about the program a caller runs as `git`.
+//!  and the refusal,
+//!  its opt-out and its cost are promises about the program a caller runs as `git`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -162,7 +164,8 @@ fn assert_passed(observed: &Observed) {
     assert!(!stderr.contains("\"policyId\":\"forced-push\""), "{stderr}");
 }
 
-/// A command as owned words, for cases built from object names.
+/// A command as owned words,
+/// for cases built from object names.
 fn owned(values: &[&str]) -> Vec<String> {
     return values
         .iter()
@@ -187,7 +190,9 @@ fn with_opt_out(arguments: &[String]) -> Vec<String> {
     return changed;
 }
 
-/// Every force flag, lease spelling, plus refspec and deletion is refused,
+/// Every force flag,
+/// lease spelling,
+/// plus refspec and deletion is refused,
 /// and the opt-out lets each through.
 #[test]
 fn every_force_spelling_is_refused_and_its_opt_out_passes() {
@@ -242,7 +247,8 @@ fn every_force_spelling_is_refused_and_its_opt_out_passes() {
     remove(&fixture);
 }
 
-/// With no branch named, every `push.default` that sends `main` is refused;
+/// With no branch named,
+/// every `push.default` that sends `main` is refused;
 /// `nothing` fails in Git and the wrapper adds no finding.
 #[test]
 fn bare_pushes_under_every_push_default_are_judged() {
@@ -286,7 +292,8 @@ fn bare_pushes_under_every_push_default_are_judged() {
     remove(&fixture);
 }
 
-/// Configured forced refspecs, the configured merge ref and an upstream branch that names `main` are refused.
+/// Configured forced refspecs,
+/// the configured merge ref and an upstream branch that names `main` are refused.
 #[test]
 fn configured_push_targets_of_main_are_refused() {
     let fixture: Fixture = fixture("forced-push-config");
@@ -373,7 +380,9 @@ fn configured_push_targets_of_main_are_refused() {
     remove(&fixture);
 }
 
-/// `--mirror`, `--all`, `--branches` and deleting `main` are refused and the opt-out lets them through.
+/// `--mirror`,
+/// `--all`,
+/// `--branches` and deleting `main` are refused and the opt-out lets them through.
 #[test]
 fn mirror_all_branches_and_deletion_are_refused() {
     let fixture: Fixture = fixture("forced-push-wide");
@@ -437,7 +446,11 @@ fn mirror_all_branches_and_deletion_are_refused() {
     remove(&fixture);
 }
 
-/// Other branches, look-alike names, tags, a dry run, `--no-force` and an alias stay as they were.
+/// Other branches,
+/// look-alike names,
+/// tags,
+/// a dry run,
+/// `--no-force` and an alias stay as they were.
 #[test]
 fn other_refs_and_unforced_commands_still_pass() {
     let fixture: Fixture = fixture("forced-push-allowed");
@@ -627,7 +640,8 @@ fn run_counted(
 }
 
 /// An unforced push starts exactly the same Git processes with the policy on as with it off,
-/// and no dry-run probe; a forced push shows the probe in the log.
+/// and no dry-run probe;
+/// a forced push shows the probe in the log.
 #[test]
 fn an_unforced_push_starts_no_extra_git() {
     let fixture: Fixture = fixture("forced-push-count");

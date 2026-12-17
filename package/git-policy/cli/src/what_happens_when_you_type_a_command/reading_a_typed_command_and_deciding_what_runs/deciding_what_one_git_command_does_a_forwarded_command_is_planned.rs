@@ -57,6 +57,14 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::RULES_VARIABLE;
 /// The lifecycle of the wrapped command this plan runs.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does::run_wrapped_command;
+/// The dry-run probe of a push and what the forced-push policy needs from it.
+use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::probe_manual_push_and_destination;
+use crate::running_every_check_in_order::the_built_in_policies::forced_push_probe_answer::{
+    ProbedRefs,
+    PushProbeFailure,
+};
+use crate::running_every_check_in_order::the_built_in_policies::policy_forced_push::PushProbeResult;
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 /// The shape every ending of that lifecycle answers with.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::WrappedOutcome;
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
@@ -76,6 +84,41 @@ use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
 use std::path::PathBuf;
+
+/// What:
+///  Ask the manual-push probe what destination refs the typed push would touch.
+///  `&PushGit`, `&[OsString]` and `&[OsString]` borrow the probe's own arguments.
+/// Why:
+///  The forced-push policy folder never uses the push folder;
+///  the lifecycle passes this probe to the checks so the policy asks through a value it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function realPushProbe(git: PushGit, prefix: string[], region: string[]): PushProbeResult {
+///   try {
+///     const probed = probeManualPushAndDestination(git, prefix, region);
+///     return { kind: 'refs', refs: { targets: probed.targets, deletions: probed.deletions } };
+///   } catch (error) {
+///     return { kind: 'failure', failure: error.refusal ? { kind: 'git-refused' } : { kind: 'unreadable', message: error.message } };
+///   }
+/// }
+/// ```
+fn real_push_probe(
+    git: &PushGit,
+    global_prefix: &[OsString],
+    post_subcommand: &[OsString],
+) -> PushProbeResult {
+    return match probe_manual_push_and_destination(git, global_prefix, post_subcommand) {
+        Ok(probed) => PushProbeResult::Refs(ProbedRefs {
+            targets: probed.targets,
+            deletions: probed.deletions,
+        }),
+        Err(error) if error.refusal.is_some() => {
+            PushProbeResult::Failed(PushProbeFailure::GitRefused)
+        }
+        Err(error) => PushProbeResult::Failed(PushProbeFailure::Unreadable(error.message)),
+    };
+}
 
 /// What:
 ///  Remember the repository and worktree that a direct removal named before the audit read the folder.
@@ -214,6 +257,8 @@ pub(super) fn plan_with_real_git(
     );
     // The forbidden-strings rules variable is read from this invocation's environment.
     checks.scanner_settings.rules_variable = environment_value(environment, RULES_VARIABLE);
+    // The forced-push policy asks this probe for the destination refs instead of reading the push folder itself.
+    checks.push_probe = Some(real_push_probe);
     // What: Every repository fact this invocation asks is asked where the command Git will run acts.
     // Why: A bare `!git` whose caller's words carry `-C <another worktree>`, `--git-dir` or `--work-tree` runs that
     //  Git on that other worktree or repository (`git.c:401` to `git.c:402`), and the guard and the slot refusals

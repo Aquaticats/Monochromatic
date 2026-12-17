@@ -1,6 +1,7 @@
 //! What:
 //!  The sentences the forced-push policy reports:
-//!  the refusal naming the branch, the rule and every way forward,
+//!  the refusal naming the branch,
+//!  the rule and every way forward,
 //!  and the notice for a push whose forced targets the wrapper could not read.
 //! Why:
 //!  Rule `DGT` asks a refusal to name the affected input and every valid remedy;

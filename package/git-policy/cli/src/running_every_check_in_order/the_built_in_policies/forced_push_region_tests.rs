@@ -175,7 +175,8 @@ fn configured_push_refspecs_and_mirror_may_force() {
     }
 }
 
-/// A bare push with no repository named reads the remote from branch, push default and origin.
+/// A bare push with no repository named reads the remote from branch,
+/// push default and origin.
 #[test]
 fn configured_push_intent_resolves_the_default_remote() {
     for (entries, expected) in [
@@ -235,7 +236,8 @@ fn a_push_region_names_its_repository() {
 }
 
 /// Only the exact branch ref is protected:
-///  longer names, other namespaces and look-alike branch names pass.
+///  longer names,
+///  other namespaces and look-alike branch names pass.
 #[test]
 fn only_the_exact_main_ref_is_protected() {
     assert!(targets_the_protected_branch(&[String::from(PROTECTED_REF)]));

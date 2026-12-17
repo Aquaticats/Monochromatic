@@ -3,8 +3,10 @@
 //!  read from Git's own push table and the configuration a bare push reads.
 //! Why:
 //!  The forced-push policy needs only the pushes that carry a force spelling or a deletion;
-//!  every other push returns before any Git start, so an unforced push pays nothing.
-//!  The command words are read by `command_push`, never by a second tokenizer,
+//!  every other push returns before any Git start,
+//!  so an unforced push pays nothing.
+//!  The command words are read by `command_push`,
+//!  never by a second tokenizer,
 //!  and the configuration is inspected only for a bare push whose refspecs Git builds from settings.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,7 +34,9 @@ pub(crate) const PROTECTED_REF: &str = "refs/heads/main";
 /// What one push's arguments say about forcing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PushIntent {
-    /// The command is malformed, a dry run, or names no force or deletion.
+    /// The command is malformed,
+    /// a dry run,
+    /// or names no force or deletion.
     NotForce,
     /// A bare push with no force spelling of its own:
     ///  only the configuration can make it force a ref.
@@ -63,7 +67,8 @@ fn refspec_intent(spec: &[u8]) -> PushIntent {
     return PushIntent::NotForce;
 }
 
-/// The stronger of two intents, with forcing stronger than deleting.
+/// The stronger of two intents,
+/// with forcing stronger than deleting.
 fn stronger(
     first: PushIntent,
     second: PushIntent,
@@ -90,7 +95,8 @@ fn remote_name<'a>(
     return Some(name);
 }
 
-/// The remote a bare push names as its repository, when it names one.
+/// The remote a bare push names as its repository,
+/// when it names one.
 pub(crate) fn push_repository(region: &[OsString]) -> Option<String> {
     let shape = push_shape(region)?;
     return shape.repository?.into_string().ok();
@@ -137,7 +143,8 @@ fn default_remote(
 }
 
 /// What a bare push's configuration may make it do:
-///  a configured forced or deleting `remote.<name>.push`, or a true `remote.<name>.mirror`,
+///  a configured forced or deleting `remote.<name>.push`,
+///  or a true `remote.<name>.mirror`,
 ///  for the remote the push sends to.
 pub(crate) fn configured_push_intent(
     snapshot: &ConfigSnapshot,

@@ -2,29 +2,34 @@
 //!  The optional `forced-push` policy:
 //!  a push that asks Git to force or delete `main` on a remote is refused.
 //! Why:
-//!  The owner decided on 2026-12-16 that only a forced push to `main` is blocked, with a `--no-enforce-*` opt-out
+//!  The owner decided on 2026-12-16 that only a forced push to `main` is blocked,
+//!  with a `--no-enforce-*` opt-out
 //!  (`doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
 //!  A push with no force spelling returns before any Git start;
 //!  a force spelling asks the manual-push probe what refs Git would update,
-//!  so every spelling Git accepts (`-f`, `+main`, `--mirror`, a bare push under any `push.default`,
+//!  so every spelling Git accepts (`-f`,
+//!  `+main`,
+//!  `--mirror`,
+//!  a bare push under any `push.default`,
 //!  `remote.<name>.push` and an upstream branch) lands on the same ref names Git itself resolves.
-//!  Where the wrapper cannot tell, rule `BKU` lets the push run and prints one notice.
+//!  Where the wrapper cannot tell,
+//!  rule `BKU` lets the push run and prints one notice.
 //! Gotcha:
 //!  A push already up to date still counts as forcing when the command asks to force `main`:
-//!  the incident this policy answers had `main` up to date, so the spelling itself is refused.
+//!  the incident this policy answers had `main` up to date,
+//!  so the spelling itself is refused.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! checkForcedPush(facts, effectiveWord, region, environment, start, notices);
 //! ```
 
-use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::manual_push_probe_error::ManualPushProbeError;
-use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::{
-    ProbedPush,
-    probe_manual_push_and_destination,
-};
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::the_built_in_policies::forced_push_probe_answer::{
+    ProbedRefs,
+    PushProbeFailure,
+};
 use crate::running_every_check_in_order::the_built_in_policies::forced_push_region::{
     PushIntent,
     configured_push_intent,
@@ -61,18 +66,41 @@ use std::path::{
 /// The finding code of a push refused for forcing `main`.
 pub(crate) const FORCED_PUSH_CODE: &str = "forces-main";
 
-/// The probe the shipped check starts.
-fn real_probe(
-    git: &PushGit,
-    global_prefix: &[OsString],
-    post_subcommand: &[OsString],
-) -> Result<ProbedPush, ManualPushProbeError> {
-    return probe_manual_push_and_destination(git, global_prefix, post_subcommand);
+/// What:
+///  A dry-run probe of the typed push,
+///  supplied by the lifecycle that can read the push folder.
+///  `&[OsString]` borrows the global prefix and the arguments after the subcommand.
+/// Why:
+///  The policy folder never uses the push folder;
+///  passing the probe in keeps the two folders from using each other in a loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PushProbe = (git: PushGit, prefix: string[], region: string[]) => { kind: 'refs'; refs: ProbedRefs } | { kind: 'failure'; failure: PushProbeFailure };
+/// ```
+pub(crate) type PushProbe = fn(&PushGit, &[OsString], &[OsString]) -> PushProbeResult;
+
+/// What:
+///  What one probe call answered.
+/// Why:
+///  The refs and the failure are separate so the check matches one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PushProbeResult = { kind: 'refs'; refs: ProbedRefs } | { kind: 'failure'; failure: PushProbeFailure };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum PushProbeResult {
+    /// The dry run reported these destination refs.
+    Refs(ProbedRefs),
+    /// The dry run gave no refs.
+    Failed(PushProbeFailure),
 }
 
 /// Where the push runs,
 ///  from the location Git already answered:
-///  the worktree root, the common directory of a bare repository,
+///  the worktree root,
+///  the common directory of a bare repository,
 ///  or the directory the caller started in.
 fn push_directory(
     identity: &WorktreeIdentity,
@@ -124,11 +152,7 @@ pub(crate) fn check_forced_push_with_probe(
     environment: &[(OsString, OsString)],
     start_directory: Option<&Path>,
     notices: &mut Vec<String>,
-    probe: &mut dyn FnMut(
-        &PushGit,
-        &[OsString],
-        &[OsString],
-    ) -> Result<ProbedPush, ManualPushProbeError>,
+    probe: &mut dyn FnMut(&PushGit, &[OsString], &[OsString]) -> PushProbeResult,
 ) -> PolicyOutcome {
     if effective_word != b"push" {
         return clean();
@@ -172,20 +196,20 @@ pub(crate) fn check_forced_push_with_probe(
         environment: environment_with_overlay(environment, context.overlay.as_slice()),
         lfs: false,
     };
-    let probed: ProbedPush = match probe(&git, context.global_prefix.as_slice(), region) {
-        Ok(found) => found,
-        Err(error) if error.refusal.is_some() => {
+    let refs: ProbedRefs = match probe(&git, context.global_prefix.as_slice(), region) {
+        PushProbeResult::Refs(found) => found,
+        PushProbeResult::Failed(PushProbeFailure::GitRefused) => {
             // Git itself refuses this push in the dry run, so the real command will refuse it too.
             return clean();
         }
-        Err(error) => {
-            notices.push(unchecked_push_message(error.message.as_str()));
+        PushProbeResult::Failed(PushProbeFailure::Unreadable(reason)) => {
+            notices.push(unchecked_push_message(reason.as_str()));
             return clean();
         }
     };
     let blocked: bool = match intent {
-        PushIntent::Force => targets_the_protected_branch(probed.targets.as_slice()),
-        PushIntent::Delete => deletes_the_protected_branch(probed.deletions.as_slice()),
+        PushIntent::Force => targets_the_protected_branch(refs.targets.as_slice()),
+        PushIntent::Delete => deletes_the_protected_branch(refs.deletions.as_slice()),
         PushIntent::NotForce | PushIntent::BareNeedsConfigurationCheck => false,
     };
     if blocked {
@@ -202,7 +226,14 @@ pub(crate) fn check_forced_push(
     environment: &[(OsString, OsString)],
     start_directory: Option<&Path>,
     notices: &mut Vec<String>,
+    probe: Option<PushProbe>,
 ) -> PolicyOutcome {
+    let Some(probe) = probe else {
+        notices.push(unchecked_push_message(
+            "the manual-push probe was not passed to this command",
+        ));
+        return clean();
+    };
     return check_forced_push_with_probe(
         facts,
         effective_word,
@@ -210,7 +241,7 @@ pub(crate) fn check_forced_push(
         environment,
         start_directory,
         notices,
-        &mut real_probe,
+        &mut |git, prefix, arguments| return probe(git, prefix, arguments),
     );
 }
 

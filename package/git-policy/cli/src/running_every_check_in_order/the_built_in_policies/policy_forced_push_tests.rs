@@ -1,5 +1,6 @@
 //! What:
-//!  Controls for the forced-push check over scripted facts, probes and notices:
+//!  Controls for the forced-push check over scripted facts,
+//!  probes and notices:
 //!  only a push that forces `main` is refused,
 //!  a push with no force starts no probe,
 //!  and a probe that cannot tell runs the push with one notice.
@@ -14,16 +15,15 @@
 
 use super::{
     FORCED_PUSH_CODE,
+    PushProbeResult,
+    check_forced_push,
     check_forced_push_with_probe,
     push_directory,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::manual_push_probe_error::{
-    GitRefusal,
-    ManualPushProbeError,
-    probe_error,
+use crate::running_every_check_in_order::the_built_in_policies::forced_push_probe_answer::{
+    ProbedRefs,
+    PushProbeFailure,
 };
-use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::what_a_dry_run_push_would_send::ProbedPush;
-use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_contain::why_a_push_scope_is_unknown::ManualPushCause;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
@@ -48,22 +48,19 @@ fn clean() -> PolicyOutcome {
 }
 
 /// A probed push that targeted the given refs.
-fn probed(targets: &[&str]) -> ProbedPush {
-    return ProbedPush {
-        updates: Vec::new(),
+fn probed(targets: &[&str]) -> PushProbeResult {
+    return PushProbeResult::Refs(ProbedRefs {
         targets: targets
             .iter()
             .map(|target| return String::from(*target))
             .collect(),
         deletions: Vec::new(),
-        destination: None,
-    };
+    });
 }
 
 /// A probed push that would delete the given refs.
-fn deleting(deletions: &[&str]) -> ProbedPush {
-    return ProbedPush {
-        updates: Vec::new(),
+fn deleting(deletions: &[&str]) -> PushProbeResult {
+    return PushProbeResult::Refs(ProbedRefs {
         targets: deletions
             .iter()
             .map(|target| return String::from(*target))
@@ -72,8 +69,7 @@ fn deleting(deletions: &[&str]) -> ProbedPush {
             .iter()
             .map(|target| return String::from(*target))
             .collect(),
-        destination: None,
-    };
+    });
 }
 
 /// Run the check with a probe that records its calls and answers with `answer`.
@@ -81,7 +77,7 @@ fn run(
     effective_word: &[u8],
     values: &[&str],
     mut facts: ScriptedFacts,
-    answer: Result<ProbedPush, ManualPushProbeError>,
+    answer: PushProbeResult,
 ) -> (PolicyOutcome, Vec<String>, usize) {
     let mut notices: Vec<String> = Vec::new();
     let mut calls: usize = 0;
@@ -100,7 +96,9 @@ fn run(
     return (outcome, notices, calls);
 }
 
-/// A command that is not a push, or a push without force, asks nothing and starts no probe.
+/// A command that is not a push,
+/// or a push without force,
+/// asks nothing and starts no probe.
 #[test]
 fn only_a_force_spelling_starts_the_probe() {
     for (word, values) in [
@@ -112,12 +110,8 @@ fn only_a_force_spelling_starts_the_probe() {
     ] {
         let mut facts: ScriptedFacts = scripted_facts();
         facts.location = Err(String::from("must not be asked"));
-        let (outcome, notices, calls) = run(
-            word,
-            values.as_slice(),
-            facts,
-            Ok(probed(&["refs/heads/main"])),
-        );
+        let (outcome, notices, calls) =
+            run(word, values.as_slice(), facts, probed(&["refs/heads/main"]));
         assert_eq!(outcome, clean(), "{values:?}");
         assert!(notices.is_empty(), "{values:?}");
         assert_eq!(calls, 0, "{values:?}");
@@ -131,7 +125,7 @@ fn a_force_push_targeting_main_is_refused() {
         b"push",
         &["-f", "origin", "main"],
         scripted_facts(),
-        Ok(probed(&["refs/heads/main"])),
+        probed(&["refs/heads/main"]),
     );
     assert!(notices.is_empty(), "{notices:?}");
     assert_eq!(calls, 1);
@@ -161,7 +155,7 @@ fn a_force_push_to_another_ref_passes() {
             b"push",
             &["-f", "origin", "other"],
             scripted_facts(),
-            Ok(probed(targets.as_slice())),
+            probed(targets.as_slice()),
         );
         assert_eq!(outcome, clean(), "{targets:?}");
         assert!(notices.is_empty(), "{targets:?}");
@@ -177,7 +171,7 @@ fn a_deletion_of_main_is_refused_by_the_deleted_target() {
         b"push",
         &["--delete", "origin", "main"],
         scripted_facts(),
-        Ok(deleting(&["refs/heads/main"])),
+        deleting(&["refs/heads/main"]),
     );
     assert_eq!(calls, 1);
     assert!(notices.is_empty(), "{notices:?}");
@@ -190,7 +184,7 @@ fn a_deletion_of_main_is_refused_by_the_deleted_target() {
         b"push",
         &["--prune", "origin"],
         scripted_facts(),
-        Ok(probed(&["refs/heads/other"])),
+        probed(&["refs/heads/other"]),
     );
     assert_eq!(prune_outcome, clean());
     assert!(prune_notices.is_empty(), "{prune_notices:?}");
@@ -199,15 +193,12 @@ fn a_deletion_of_main_is_refused_by_the_deleted_target() {
 /// A probe failure Git itself explained lets Git refuse the real push silently.
 #[test]
 fn a_git_refusal_runs_the_push_unchanged_silently() {
-    let refusal: ManualPushProbeError = ManualPushProbeError {
-        message: String::from("Git could not determine push updates: no refspec"),
-        refusal: Some(GitRefusal {
-            code: 128,
-            stderr: String::from("fatal: no refspec"),
-        }),
-        cause: ManualPushCause::SelfExplained,
-    };
-    let (outcome, notices, calls) = run(b"push", &["-f"], scripted_facts(), Err(refusal));
+    let (outcome, notices, calls) = run(
+        b"push",
+        &["-f"],
+        scripted_facts(),
+        PushProbeResult::Failed(PushProbeFailure::GitRefused),
+    );
     assert_eq!(outcome, clean());
     assert!(notices.is_empty(), "{notices:?}");
     assert_eq!(calls, 1);
@@ -216,15 +207,13 @@ fn a_git_refusal_runs_the_push_unchanged_silently() {
 /// A probe the wrapper could not read lets the push run with one notice naming the reason.
 #[test]
 fn an_unreadable_probe_runs_the_push_with_a_notice() {
-    let failure: ManualPushProbeError = probe_error(
-        ManualPushCause::RemoteUnreachable,
-        String::from("remote did not answer"),
-    );
     let (outcome, notices, calls) = run(
         b"push",
         &["-f", "origin", "main"],
         scripted_facts(),
-        Err(failure),
+        PushProbeResult::Failed(PushProbeFailure::Unreadable(String::from(
+            "remote did not answer",
+        ))),
     );
     assert_eq!(outcome, clean());
     assert_eq!(notices.len(), 1, "{notices:?}");
@@ -236,6 +225,30 @@ fn an_unreadable_probe_runs_the_push_with_a_notice() {
         notices[0]
     );
     assert_eq!(calls, 1);
+}
+
+/// A command whose lifecycle passed no probe runs unchanged with one notice.
+#[test]
+fn a_missing_probe_runs_the_push_with_a_notice() {
+    let mut facts: ScriptedFacts = scripted_facts();
+    let mut notices: Vec<String> = Vec::new();
+    let outcome: PolicyOutcome = check_forced_push(
+        &mut facts,
+        b"push",
+        words(&["-f", "origin", "main"]).as_slice(),
+        &[],
+        None,
+        &mut notices,
+        None,
+    );
+    assert_eq!(outcome, clean());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(
+        notices[0].contains("manual-push probe was not passed"),
+        "{}",
+        notices[0]
+    );
+    assert!(notices[0].contains("runs unchanged"), "{}", notices[0]);
 }
 
 /// A bare repository probes from its common directory,
@@ -271,7 +284,7 @@ fn an_unreadable_location_runs_the_push_with_a_notice() {
         b"push",
         &["-f", "origin", "main"],
         facts,
-        Ok(probed(&["refs/heads/main"])),
+        probed(&["refs/heads/main"]),
     );
     assert_eq!(outcome, clean());
     assert_eq!(notices.len(), 1, "{notices:?}");
