@@ -18,12 +18,14 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.SHUFFLE_PREFIX
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.core.PlaybackMode
@@ -54,6 +56,9 @@ private const val LONG = "02 Through the Night 【春の光】 Galaxy Ensemble �
 /** Distinct text underneath the heading makes the layout observable across track changes. */
 private const val COUNT = "2 of 8"
 
+/** A folder drawn with the platform CJK fallback font. */
+private const val CJK = "花譜"
+
 /** The system text scale from the report and the scales on either side. */
 private val SCALES = listOf(1.3f, 1.5f, 2f)
 
@@ -75,6 +80,9 @@ class DeckHeadingWiringTest {
     /** The player's configuration follows Android's text setting. */
     private val scale = mutableStateOf(SCALES.first())
 
+    /** Selecting Shuffle changes the check slot but must preserve the common text baseline. */
+    private val mode = mutableStateOf(PlaybackMode.IN_ORDER)
+
     /** Reveal actions, recorded separately to distinguish folder and track clicks. */
     private val clicks = mutableListOf<String>()
 
@@ -94,8 +102,8 @@ class DeckHeadingWiringTest {
                             positionSec = 0.0,
                             durationSec = 80.0,
                             playing = false,
-                            mode = PlaybackMode.IN_ORDER,
-                            shuffleFolderLabel = "Stage",
+                            mode = mode.value,
+                            shuffleFolderLabel = CJK,
                         ),
                         actions = TransportDeckActions(
                             onSeek = {},
@@ -175,6 +183,7 @@ class DeckHeadingWiringTest {
             assertEquals("maximum lines at $fontScale", if (large) 2 else 1, long.lineCount)
             assertTrue(long.isLineEllipsized(long.lineCount - 1))
             val after = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
+            println("scale=$fontScale short=${short.size} long=${long.size} before=$before after=$after")
             assertEquals("subtitle moved at $fontScale", before, after, 1f)
         }
     }
@@ -198,6 +207,29 @@ class DeckHeadingWiringTest {
             compose.onNodeWithText(FOLDER).assertDoesNotExist()
             compose.onNodeWithText(SHORT).assertHeightIsAtLeast(TARGET).performClick()
             assertEquals(listOf("folder", "track", "track"), clicks)
+        }
+    }
+
+    /** Read the actual line baseline of the visible part, ignoring unplaced sizing probes. */
+    private fun baseline(text: String): Float {
+        val node = compose.onAllNodes(hasText(text), useUnmergedTree = true)
+            .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }
+        val results = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return node.boundsInRoot.top + results.single().firstBaseline
+    }
+
+    /** Fallback glyphs can have different metrics even for identical font sizes. */
+    @Test
+    fun cjkFolderSharesTheShuffleBaselineWithAndWithoutACheck() {
+        show()
+        for (fontScale in SCALES) {
+            scale.value = fontScale
+            for (selected in listOf(PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_PAGE)) {
+                mode.value = selected
+                compose.waitForIdle()
+                assertEquals("baseline at $fontScale in $selected", baseline(SHUFFLE_PREFIX), baseline(CJK), 1f)
+            }
         }
     }
 }
