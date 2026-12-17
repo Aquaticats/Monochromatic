@@ -4,7 +4,7 @@
 // installs is not even listed. The native tests render on the GPU through the harness in src/native/gpu_snapshot.rs,
 // so every container that runs them takes these arguments; no other task needs them. The podman bound caps no GPU
 // memory. Plan: doc/planning/ide-gpu-snapshot-harness.md.
-export const gpuArguments = [
+export const gpuArguments: readonly string[] = [
   '--device',
   '/dev/dri',
   '--env',

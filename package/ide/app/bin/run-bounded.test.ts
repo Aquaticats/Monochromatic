@@ -8,14 +8,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { boundedArguments, createRunBounded } from './run-bounded.ts';
-import type { ContainerBounds } from './container-bounds.ts';
+import type { BoundedContainerLimits } from './run-bounded.ts';
 import type { ExecFileSyncOptions } from 'node:child_process';
 
-const containerLimits: ContainerBounds = {
+const containerLimits: BoundedContainerLimits = {
   limitArguments: ['--cpus=2', '--memory=4g'],
   environmentArguments: ['CARGO_BUILD_JOBS=2', 'RUST_TEST_THREADS=2'],
-  imageBuildArguments: [],
-  summary: 'fixture bound',
 };
 const rootClippyConfig = '/fixture/clippy.toml';
 const workDirectory = '/fixture/package/ide/app';

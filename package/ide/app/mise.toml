@@ -798,12 +798,18 @@ runCargo(['fmt', '--check'])
 {{vars.forwarded_arguments_marker}}
 """
 
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
 [tasks.lint]
 # The avoidable_closure check is part of monochromatic-lint (the third command): the linter runs the Dylint library over
 # this package at error severity (monochromatic-lint.config.jsonc, block closure-check-ide). It needs the runtime and
 # notices artifacts that lint:clippy, which runs first, prepares; the host nightly with rustc-dev and cargo-dylint
 # are checked by the linter, which skips the package with a note when one is missing.
-run = ["mise run //package/ide/app:lint:clippy", "mise run //package/ide/app:lint:rustfmt", "mise run //:lint:monochromatic-lint -- package/ide/app", "mise run //package/ide/app:lint:slint"]
+run = ["mise run //package/ide/app:lint:clippy", "mise run //package/ide/app:lint:rustfmt", "mise run //:lint:monochromatic-lint -- package/ide/app", "mise run //package/ide/app:lint:slint", "mise run //package/ide/app:lint:oxlint", "mise run //package/ide/app:lint:types"]
 
 [tasks."format:rust"]
 description = "Format application-owned Rust sources"

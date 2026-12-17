@@ -5,7 +5,7 @@
 
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 
-export default {
+const tasks: PackageTaskFile = {
   "image": {
     description: "Rebuild the bounded native IDE toolchain image",
     run: { shell: "node --input-type=module-typescript -e", run: `const { containerBounds } = await import((await import('node:path')).resolve('bin/container-bounds.ts'))
@@ -1111,12 +1111,20 @@ const { runBounded, runCargo } = createRunBounded({ image, containerLimits, root
 runCargo(['fmt', '--check'])
 ` },
   },
+  "lint:oxlint": {
+    extends: "lint:oxlint",
+  },
+  "lint:types": {
+    extends: "lint:types",
+  },
   "lint": {
     run: [
       "task-run //package/ide/app:lint:clippy",
       "task-run //package/ide/app:lint:rustfmt",
       "task-run lint:monochromatic-lint -- package/ide/app",
       "task-run //package/ide/app:lint:slint",
+      "task-run //package/ide/app:lint:oxlint",
+      "task-run //package/ide/app:lint:types",
     ],
   },
   "format:rust": {
@@ -1563,4 +1571,6 @@ execFileSync('node', ['bin/inspect-cadence.ts'], { stdio: 'inherit' })
     description: "Run the debug IDE from the build:debug task against a local root supplied as an argument",
     run: "./target/debug/monochromatic-ide",
   },
-} satisfies PackageTaskFile;
+};
+
+export default tasks;

@@ -28,7 +28,7 @@ import { join } from 'node:path';
 /**
  * Names that {@link stagingPathFor} produces: `.<process id>.<8 hex digits>.new` after the final name.
  */
-export const stagingSuffix = /\.\d+\.[0-9a-f]{8}\.new$/;
+export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
 
 /**
  * Staging path beside `output`, unique to this call.

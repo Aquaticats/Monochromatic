@@ -1,0 +1,20 @@
+{
+  "extends": "@monochromatic-dev/config-typescript/dom",
+  "compilerOptions": {
+    // The scripts import the shared container-limit and task-shape modules, so the project root has to contain both
+    // packages.
+    "rootDir": "../..",
+  },
+  // The Rust crate has no TypeScript under src; the maintenance scripts in bin and design and the package task file
+  // are the package's TypeScript.
+  "include": [
+    "bin/**/*.ts",
+    "design/**/*.ts",
+    "task.ts",
+    "../../container-limit/core/src/index.ts",
+    "../../container-limit/core/src/disk-weight-options.ts",
+    "../../container-limit/core/src/disk-weight-support.ts",
+    "../../container-limit/core/src/disk-weight-files.ts",
+    "../../monorepo-task/cli/src/types.ts",
+  ],
+}

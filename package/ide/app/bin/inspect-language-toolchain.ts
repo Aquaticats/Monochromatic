@@ -82,7 +82,11 @@ const dataToml = ['[package]', 'name = "example"', 'version = "0.1.0"', ''].join
 const worktree = ({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void => {
   write({ root, relative: names.plan, text: planText });
   mkdirSync(join(root, '.cache/toolchain-bin'), { recursive: true });
-  for (const name of tools) symlinkSync(provisioned[name], join(root, '.cache/toolchain-bin', name));
+  for (const name of tools) {
+    const target = provisioned[name];
+    if (target === undefined) throw new Error('the provisioned toolchain has no ' + name);
+    symlinkSync(target, join(root, '.cache/toolchain-bin', name));
+  }
   const link = join(root, '.cache/toolchain-bin', names.program);
   if (program === undefined) symlinkSync(programGiven, link);
   else if (program !== null) {

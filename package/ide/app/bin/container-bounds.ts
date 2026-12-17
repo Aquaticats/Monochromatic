@@ -64,7 +64,7 @@ export const cpuPeriod = 100_000;
  `IOWeight`. The default weight is 100, so at this weight a started container gets a tenth of the disk time of a
  default sibling when both want it.
  */
-export const lowestDiskWeight = LOWEST_DISK_WEIGHT;
+export const lowestDiskWeight: number = LOWEST_DISK_WEIGHT;
 
 /**
  The variables a caller may set; an unset or empty one leaves the computed value.

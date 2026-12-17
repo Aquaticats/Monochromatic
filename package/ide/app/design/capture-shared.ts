@@ -19,7 +19,7 @@ import { endSession, sweepSessionLeftovers } from '../bin/nested-compositor.ts';
  What: the build the compositor package of this checkout produces.
  Why: a capture script is run from this checkout, and the tool on PATH is the one the inspection tasks require.
  */
-export const defaultCompositor = resolve(import.meta.dirname, '../../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session');
+export const defaultCompositor: string = resolve(import.meta.dirname, '../../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session');
 
 /**
  How many attempts the settled-frame loop may spend before it gives up.
@@ -111,7 +111,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
  @param deadline - the instant after which the session is declared unstarted
  @throws {Error} when the compositor has not answered `ok` by `deadline`, naming the last transport failure
  */
-export async function waitForCompositor(control: (line: string) => Promise<string>, deadline = Date.now() + READY_DEADLINE_MS): Promise<void> {
+export async function waitForCompositor(control: (line: string) => Promise<string>, deadline: number = Date.now() + READY_DEADLINE_MS): Promise<void> {
   let failure = 'the control socket has not answered yet';
   while (true) {
     try {
