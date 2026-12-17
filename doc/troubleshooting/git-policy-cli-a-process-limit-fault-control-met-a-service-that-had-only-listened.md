@@ -1,5 +1,34 @@
 # A git wrapper fault control met a commit service that had only listened, and the service ended with status 4
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_fault_limits_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_fixture_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_fixture_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_support_fixture_service_start.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_start.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_support_fixture_services_of_the_worktrees.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_services_of_the_worktrees.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_support_resource_limits.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_resource_limits.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/foundation/blocking_job.rs` is now `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/blocking_job.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-08 in `0836a9c7b9`.
+`package/git-policy/cli/src/native/service/service_runtime_build_report.rs` is now `package/git-policy/cli/src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_runtime_build_report.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/service_server_accept_connections_as_tasks.rs` is now `package/git-policy/cli/src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server_accept_connections_as_tasks.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/service_server_after_commit_work_start.rs` is now `package/git-policy/cli/src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server_after_commit_work_start.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+
 `fault_limits::a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_is_raised`
 in `package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs`
 failed once in a container gate of the repository-lint branch at `d75d5a2d91` (2026-11-07),

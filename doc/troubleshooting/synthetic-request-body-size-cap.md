@@ -1,5 +1,11 @@
 # Synthetic request body size cap
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider/src/request-size-refusal.ts` is now `package-paused/translation-repair/provider/src/request-size-refusal.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/slice-reading/src/image-reading-stage.ts` is now `package-paused/translation-repair/slice-reading/src/image-reading-stage.ts`,
+moved 2026-12-15 in `7626767621`.
+
 Fact base for a support report to [Synthetic],
 against `https://api.synthetic.new/openai/v1/chat/completions`.
 We are grateful for the service;

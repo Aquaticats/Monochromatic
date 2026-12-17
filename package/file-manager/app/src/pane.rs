@@ -127,21 +127,23 @@ const ROW_SPACING: i32 = 6;
 const PREVIEW_ICON_SIZE: i32 = 96;
 
 /// What:
-///  build a directory-listing pane from `snapshot`,
+///  fill directory pane `container` from `snapshot`,
 ///  calling `on_activate(entry, force_dup)`
 ///       when a row is single-clicked or Enter-activated (`force_dup` true when Ctrl was held),
-///  and `on_close` when the header close button is pressed.
+///  and `on_close` when the header close button is pressed,
+///  returning the list widget so the caller can focus it.
 /// Why:
 ///  single-click-activate makes selecting a row the spawn trigger;
 ///  Ctrl forces a duplicate pane
 ///      (doc/planning/file-manager.md).
 ///  Arrow keys only move selection,
 ///  so browsing never spawns.
-pub fn build_listing_pane<A, C>(
+pub(crate) fn fill_listing_pane<A, C>(
+    container: &GtkBox,
     snapshot: &DirectorySnapshot,
     on_activate: A,
     on_close: C,
-) -> GtkBox
+) -> ListView
 where
     A: Fn(&FileEntry, bool) + 'static,
     C: Fn() + 'static,
@@ -161,14 +163,12 @@ where
         .hexpand(true)
         .build();
     scrolled.add_css_class("fm-list");
-    let container = GtkBox::new(Orientation::Vertical, 0);
-    container.add_css_class("fm-pane");
     container.append(&build_pane_header(
         &snapshot.path.display().to_string(),
         on_close,
     ));
     container.append(&scrolled);
-    return container;
+    return list;
 }
 
 /// What:

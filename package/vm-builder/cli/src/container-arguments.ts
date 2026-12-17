@@ -114,7 +114,10 @@ export function bootcConverterArguments({
     'podman',
     'run',
     '--rm',
-    ...containerLimitArguments(BOOTC_CONVERTER_LIMITS,),
+    ...containerLimitArguments({
+      ...BOOTC_CONVERTER_LIMITS,
+      rootful: true,
+    },),
     '--privileged',
     '--security-opt',
     'label=type:unconfined_t',

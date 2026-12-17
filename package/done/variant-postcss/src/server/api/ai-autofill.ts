@@ -211,6 +211,24 @@ async function listAllLocations(): Promise<string[]> {
   },);
 }
 
+/**
+ Reader overrides for the metadata hints and completion call, injected by tests.
+ */
+type AutofillReaders = {
+  /**
+   Reads the existing tag list; defaults to {@link listAllTags}.
+   */
+  readonly readTags?: typeof listAllTags;
+  /**
+   Reads the existing location list; defaults to {@link listAllLocations}.
+   */
+  readonly readLocations?: typeof listAllLocations;
+  /**
+   Calls the chat completion endpoint; defaults to {@link chatCompletion}.
+   */
+  readonly complete?: typeof chatCompletion;
+};
+
 //endregion Existing metadata
 
 //region Handler
@@ -227,7 +245,43 @@ async function listAllLocations(): Promise<string[]> {
  const response = await handleAutofill(event.req);
  ```
  */
-export async function handleAutofill(req: Request,): Promise<Response> {
+export function handleAutofill(req: Request,): Promise<Response> {
+  return handleAutofillWithReaders({ req, },);
+}
+
+/**
+ POST /api/ai/autofill with injectable readers for concurrency verification.
+
+ @param req - Incoming request with JSON body containing `title`
+
+ @param readers - Overrides for the tag reader, location reader, and completion call
+
+ @returns JSON response with inferred tags, locations, priority, and complexity
+
+ @example
+ ```ts
+ const response = await handleAutofillWithReaders({ req, readers: { readTags, readLocations, complete } });
+ ```
+ */
+export async function handleAutofillWithReaders({
+  req,
+  readers = {},
+}: {
+  readonly req: Request;
+  readonly readers?: AutofillReaders;
+},): Promise<Response> {
+  /**
+   Reader for existing tags, overridden by tests.
+   */
+  const readTags = readers.readTags ?? listAllTags;
+  /**
+   Reader for existing locations, overridden by tests.
+   */
+  const readLocations = readers.readLocations ?? listAllLocations;
+  /**
+   Completion call, overridden by tests.
+   */
+  const complete = readers.complete ?? chatCompletion;
   try {
     /* oxlint-disable typescript/no-unsafe-type-assertion -- request body is expected to be a JSON object */
     /**
@@ -252,11 +306,10 @@ export async function handleAutofill(req: Request,): Promise<Response> {
     /**
      Pre-existing tags supplied as consistency hints to the AI prompt.
      */
-    const existingTags = await listAllTags();
-    /**
-     Pre-existing locations supplied as consistency hints to the AI prompt.
-     */
-    const existingLocations = await listAllLocations();
+    const [existingTags, existingLocations,] = await Promise.all([
+      readTags(),
+      readLocations(),
+    ]);
     /**
      Final chat-completion messages with the title and the existing-metadata hints.
      */
@@ -269,7 +322,7 @@ export async function handleAutofill(req: Request,): Promise<Response> {
     /**
      AI completion outcome; `ok: false` triggers the empty-payload degraded response.
      */
-    const result = await chatCompletion({
+    const result = await complete({
       messages,
       temperature: 0,
       jsonMode: true,

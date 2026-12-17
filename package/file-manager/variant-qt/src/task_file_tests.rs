@@ -1,7 +1,8 @@
 //! What:
 //!  guards on this package's mise task file for cross-platform Qt discovery.
 //! Why:
-//!  every task inherits the task file's environment, so a machine-specific
+//!  every task inherits the task file's environment,
+//!  so a machine-specific
 //!  QMAKE path or an unconditional Wayland platform would break other hosts
 //!  before the application or its tests run.
 //!
@@ -11,7 +12,8 @@
 //! ```
 
 /// What:
-///  the package task file embedded at compile time, the same file mise reads.
+///  the package task file embedded at compile time,
+///  the same file mise reads.
 /// Why:
 ///  the assertions compare the shipped task environment without running mise.
 ///
@@ -24,7 +26,8 @@ const TASK_FILE: &str = include_str!("../mise.toml");
 /// What:
 ///  the Fedora-only absolute qmake path the task file used to pin.
 /// Why:
-///  this literal must not return to `[env]`, where it overrides discovery on
+///  this literal must not return to `[env]`,
+///  where it overrides discovery on
 ///  hosts that install Qt elsewhere.
 ///
 /// In TS you'd write (pseudocode):
@@ -61,7 +64,8 @@ const WAYLAND_SESSION_READ: &str = "process.env.WAYLAND_DISPLAY";
 ///  asserts that `[env]` does not pin QMAKE to the Fedora installation.
 /// Why:
 ///  qt-build-utils treats a set QMAKE as authoritative and fails when that
-///  path is absent, so the task file must let its PATH search find Qt.
+///  path is absent,
+///  so the task file must let its PATH search find Qt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,5 +1,9 @@
 # chai 6.3.0 `config.truncateThreshold` cuts failing compare values at 40 chars; finite thresholds are non-monotonic
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/test-fixture/src/scan-findings.test-fixture.ts` is now `package-paused/translation-repair/test-fixture/src/scan-findings.test-fixture.ts`,
+moved 2026-12-15 in `7626767621`.
+
 Scope note (issue 610):
 this records the diagnosis behind
 [`Aquaticats/Monochromatic#610`](https://github.com/Aquaticats/Monochromatic/issues/610),

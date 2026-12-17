@@ -378,8 +378,9 @@ export function foldEvent(
 
 /**
  Folds a `flush` call: runs the hook of every available sink by script,
- retiring a sink whose hook rejects or throws, and decides whether the flush
- settled inside its deadline (no tracked `never` write and no `never` hook).
+ reporting a hook that rejects or throws without retiring its sink, and
+ decides whether the flush settled inside its deadline (no tracked `never`
+ write and no `never` hook).
 
  @param state - Model state to mutate.
 
@@ -429,10 +430,8 @@ function foldFlush(
       callIndex: model.flushCalls,
     },);
     model.flushCalls += 1;
-    if ((outcome === 'reject') || (outcome === 'throw')) {
+    if ((outcome === 'reject') || (outcome === 'throw'))
       state.breadcrumbs += 1;
-      model.available = false;
-    }
     if (outcome === 'never')
       hung.value = true;
   }

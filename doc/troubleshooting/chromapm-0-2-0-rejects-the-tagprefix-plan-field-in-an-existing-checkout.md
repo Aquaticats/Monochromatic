@@ -1,5 +1,9 @@
 # `mpm-shadow` 0.2.0 exits 2 on `tools.mpm-shadow.options.tagPrefix is not a known field` in an existing checkout
 
+Note 2026-12-16T23:25:58-05:00:
+`package/monorepo-task/core-exec/src/mpm-shadow.ts` is now `package/monorepo-task/core-exec/src/chromapm.ts`,
+moved 2026-12-14 in `f6f0e0ef8b`.
+
 Note 2026-12-15T18:59:01-05:00:
 this record keeps the toolchain names of its time.
 `toolchain.plan.jsonc` and `toolchain.lock.json` are now `chromapm.plan.jsonc`

@@ -11,6 +11,15 @@
 > `package/module/i18n-compose` is now `package/i18n-compose/core`;
 > `@monochromatic-dev/module-i18n-compose` is now `@monochromatic-dev/i18n-compose-core`.
 
+> Note 2026-12-16T23:47:00-05:00:
+> `package/webapp-content/` was eliminated as a package category and no package lives under it;
+> `package/webapp-content/ssg` never existed,
+> and the SSG package that was `package/webapp-content/ssg-test` is now `package/ssg/aquati.cat`
+> (`@monochromatic-dev/ssg-aquati.cat`,
+> moved 2026-06-19 in `4b0ff7909d8`);
+> `package/webapp-content/messages-demo` is now `package-paused/webapp-content/messages-demo`
+> (moved 2026-06-19 in `3da4489d3db`).
+
 Generated 2026-05-28 from a critical review of
 [`package/ssg/aquati.cat/TODO.generalize-ssg.md`](../../package/ssg/aquati.cat/TODO.generalize-ssg.md),
 the plan to extract `ssg-test` into a publishable,
@@ -213,6 +222,16 @@ cited by repo-relative path and line.
     (`package/ssg/aquati.cat/node_modules/.bin` in a PATH list),
     plus rationale comments in `pnpm-workspace.yaml:243,309,313`.
     The vague phrasing invites missing the functional one.
+
+    Note 2026-12-16T23:47:00-05:00:
+    the root `mise.toml` and `pnpm-workspace.yaml` line citations no longer hold.
+    `mise.toml:172,391` are now at `mise.toml:550` and `mise.toml:680` when this note was written.
+    `mise.toml:619` no longer holds a `PATH` entry:
+    the root environment moved to `.config/mise/conf.d/20-env.toml` on 2026-10-31 (`7bbe5719d50`),
+    and package bin folders such as `package/ssg/aquati.cat/node_modules/.bin` are written by file-enforcer's
+    `mise-bin-list` into `.config/mise/conf.d/10-bin.local.toml`.
+    `pnpm-workspace.yaml:243,309,313` are now at lines 323,
+    352 and 360 when this note was written.
 
 17. Brand identity is provably non-configurable in part.
     `src/templates/head.ts:151-163` hardcodes `#bf97e3` and `#4e318f` as `theme-color` meta tags.

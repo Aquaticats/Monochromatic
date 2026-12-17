@@ -78,12 +78,13 @@ rather than spreading duplicated bookkeeping across the logger and every sink.
 The default `logger` is `createLogger` applied to the default sink set and stays zero-config;
 `createLogger` is exported so callers can build a logger over an explicit sink list.
 
-## Write failures do not disable a sink; verify or flush failure does (2026-06-14)
+## Write and flush failures do not disable a sink; only verify does (2026-06-14, amended 2026-12-16T23:12:30-05:00)
 
 A sink is dropped from the available set only when its `verify` reports the backend
 unavailable (resolves `false` or rejects),
-or when its `flush` hook rejects.
-An individual `write` rejection is the sink's own concern and leaves the backend available.
+or throws.
+An individual `write` or `flush` hook failure is reported through the internal error
+reporter and leaves the backend available.
 
 Earlier the contract was "any write throw or rejection retires the sink for the rest of the run.
 " That was unreachable in practice (every shipped sink swallows its own write
@@ -91,8 +92,14 @@ errors) and a footgun if it were reachable:
 a momentary `ENOSPC`,
 an OPFS quota blip,
 or a briefly-locked file would silently kill a backend permanently.
-Verification and a rejecting flush hook own availability;
-transient write errors stay transient.
+A later documentation pass added a rejecting flush hook to that retirement rule,
+which put the same footgun one hook later:
+a transient flush rejection permanently retired a backend for the rest of the run
+(issue 2353).
+Verification is the one event that owns availability;
+transient write and flush errors stay transient,
+both are reported,
+and the next `flush()` retries the hook.
 
 ## localStorage sink: absent by omission, added with run-scoped keys (2026-07-22)
 

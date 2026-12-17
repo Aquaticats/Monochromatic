@@ -27,7 +27,8 @@ use satteri_ast::mdast::MdastNodeType;
 /// The rule identifier and its remedy.
 pub(crate) const ID: &str = "markdown/non-closing-fence-delimiter";
 
-/// What the finding tells the author, without guessing which fence was intended.
+/// What the finding tells the author,
+/// without guessing which fence was intended.
 const MESSAGE: &str = "A fence delimiter inside a code block carries an info string; a backtick or tilde line with a language label cannot close an open fence, so later prose stays code.";
 
 /// One authored line's relative byte offset and text without its line feed.
@@ -42,7 +43,8 @@ fn authored_lines(written: &str) -> Vec<(usize, &str)> {
     return lines;
 }
 
-/// A line's fence marker, run length and whether it carries an info string,
+/// A line's fence marker,
+///  run length and whether it carries an info string,
 ///  or nothing when the line has four or more leading spaces or no marker run of three.
 fn fence_parts(line: &str) -> Option<(char, usize, bool)> {
     let text: &str = line.strip_suffix('\r').unwrap_or(line);

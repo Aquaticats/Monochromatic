@@ -1,5 +1,17 @@
 # `mvm` libvirt backend fails on a host whose libvirt exists only in the virt-manager 5.1.0 Flatpak
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/cli/mvm` are now under `package/mvm/cli`,
+moved 2026-10-29 in `113633b259`.
+`package/cli/mvm/src/create.ts` is now `package/mvm/cli/src/create.ts`,
+moved 2026-10-29 in `113633b259`.
+`package/cli/mvm/src/domain-xml.ts` is now `package/mvm/cli/src/domain-xml.ts`,
+moved 2026-10-29 in `113633b259`.
+`package/cli/mvm/src/virsh-wait.ts` is now `package/mvm/cli/src/virsh-wait.ts`,
+moved 2026-10-29 in `113633b259`.
+`package/cli/mvm/src/virsh.ts` is now `package/mvm/cli/src/virsh.ts`,
+moved 2026-10-29 in `113633b259`.
+
 ## Status
 
 Diagnosed on 2026-10-05 and fixed in `mvm` the same day.

@@ -15,8 +15,8 @@ import {
   buildDispatchedRunListArguments,
   buildGraphqlInputArguments,
   buildManifestContentsArguments,
+  buildReleaseAssetsArguments,
   buildReleaseDispatchArguments,
-  buildReleaseViewArguments,
   buildRunListArguments,
   buildRunViewArguments,
   cratesIoUrl,
@@ -296,37 +296,46 @@ await describe({
       ],
     }),
     describe({
-      name: buildReleaseViewArguments.name,
+      name: buildReleaseAssetsArguments.name,
       children: [
         it({
-          name: 'views the tag and asks for the asset list as JSON',
+          name: 'reads the release by tag through the REST route, leaving the repository to gh when none is named',
           fn: async () => {
-            expect(buildReleaseViewArguments({ tag: 'monochromatic-git-policy-cli-v0.4.10' })).toEqual([
-              'release',
-              'view',
-              'monochromatic-git-policy-cli-v0.4.10',
-              '--json=assets',
+            expect(buildReleaseAssetsArguments({ tag: 'monochromatic-git-policy-cli-v0.4.10' })).toEqual([
+              'api',
+              'repos/{owner}/{repo}/releases/tags/monochromatic-git-policy-cli-v0.4.10',
             ]);
           },
         }),
         it({
-          name: 'adds the repository when one is named',
+          name: 'writes a named repository into the endpoint, because gh api has no repository option',
           fn: async () => {
-            expect(buildReleaseViewArguments({ tag: 't', repo: 'o/n' })).toContain('--repo=o/n');
+            const args = buildReleaseAssetsArguments({ tag: 't', repo: 'o/n' });
+            expect(args[1]).toBe('repos/o/n/releases/tags/t');
+            expect(args.some(function namesRepoOption(arg) {
+              return arg.startsWith('--repo');
+            })).toBe(false);
           },
         }),
         it({
-          name: 'passes a tag with shell syntax as one argument',
+          name: 'encodes a tag with shell syntax inside the endpoint so it cannot change the request',
           fn: async () => {
-            const args = buildReleaseViewArguments({ tag: `a b;'$(x)` });
-            expect(args[2]).toBe(`a b;'$(x)`);
+            const args = buildReleaseAssetsArguments({ tag: `a b;'$(x)` });
+            expect(args).toHaveLength(2);
+            expect(args[1]).toBe(`repos/{owner}/{repo}/releases/tags/a%20b%3B'%24(x)`);
+          },
+        }),
+        it({
+          name: 'refuses a repository that could leave the endpoint',
+          fn: async () => {
+            expect(thrownBy(() => buildReleaseAssetsArguments({ tag: 't', repo: '../x' }))).toBeInstanceOf(CrateReleaseError);
           },
         }),
         ...['', '-x', '--json', 'a\0b'].map(function rejectCase(tag) {
           return it({
             name: `rejects the tag ${JSON.stringify(tag)}`,
             fn: async () => {
-              expect(thrownBy(() => buildReleaseViewArguments({ tag }))).toBeInstanceOf(CrateReleaseError);
+              expect(thrownBy(() => buildReleaseAssetsArguments({ tag }))).toBeInstanceOf(CrateReleaseError);
             },
           });
         }),

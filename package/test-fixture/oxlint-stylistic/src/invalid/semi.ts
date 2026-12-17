@@ -45,5 +45,5 @@ export {
   readValue,
   value,
 }
-export * from './semi-target'
+export * from 'semi-target'
 export default value

@@ -26,6 +26,7 @@ import {
   describeDrift,
   describeFirstDifference,
   generatePnprConfig,
+  isJsonRecord,
   PNPR_CONFIG_PATH,
   PNPR_EXCLUDED_PACKAGES,
   pnprManifestHasEntryPoint,
@@ -48,6 +49,15 @@ const REPOSITORY_ROOT = resolve(import.meta.dirname, '../../../..',);
  Path of the generator command-line entry, run as a subprocess.
  */
 const GENERATOR_CLI = join(import.meta.dirname, 'generate-config.ts',);
+
+/**
+ Dependency fields pnpm refuses to resolve when a public package names a private workspace package.
+ */
+const PUBLIC_RUNTIME_DEPENDENCY_FIELDS = [
+  'dependencies',
+  'optionalDependencies',
+  'peerDependencies',
+] as const;
 
 /**
  Workspace package fixtures: directory and manifest.
@@ -272,6 +282,37 @@ await describe({
             const { workspacePackageCount, } = await renderPnprConfigForWorkspace({ rootDir: REPOSITORY_ROOT, },);
             const entries = await readWorkspaceEntries({ rootDir: REPOSITORY_ROOT, },);
             expect(workspacePackageCount,).toBe(entries.length,);
+          },
+        },),
+        it({
+          name: 'public packages declare no runtime dependency on a private workspace package',
+          fn: async () => {
+            const entries = await readWorkspaceEntries({ rootDir: REPOSITORY_ROOT, },);
+            const privatePackages = new Set(entries
+              .filter(function isPrivate(entry,) {
+                return entry.manifest.private === true;
+              },)
+              .map(function nameOf(entry,) {
+                return entry.name;
+              },),);
+            const offending: string[] = [];
+            let publicPackageCount = 0;
+            for (const entry of entries) {
+              if (entry.manifest.private === true)
+                continue;
+              publicPackageCount += 1;
+              for (const field of PUBLIC_RUNTIME_DEPENDENCY_FIELDS) {
+                const dependencies = entry.manifest[field];
+                if (!isJsonRecord(dependencies,))
+                  continue;
+                for (const dependency of Object.keys(dependencies,)) {
+                  if (privatePackages.has(dependency,))
+                    offending.push(`${entry.name} ${field} ${dependency}`,);
+                }
+              }
+            }
+            expect(publicPackageCount,).toBeGreaterThan(0,);
+            expect(offending,).toEqual([],);
           },
         },),
         it({
