@@ -5,11 +5,13 @@ unapproved,
 non-final;
 rewritten for the pilot's second stage on 2026-12-16,
 with the one-place comparison added on 2026-12-17
-and the cold-run split and `.gitignore` fix added on 2026-12-17 (America/Toronto).
+and the cold-run split, `.gitignore` fix and warm-daemon measurements on 2026-12-17
+(America/Toronto).
 Checked:
 the measurements below,
 the one-place four-task comparison,
 the split of the two first runs and the `.gitignore` cause,
+and the warm-daemon first runs and source-change runs,
 the 75,014 agent bash commands of 2026-12-15 and 2026-12-16,
 the merged package corpus,
 the nine model-pool sandbox tasks,
@@ -463,16 +465,109 @@ with `--no-pantsd`,
   and 0.635,
   0.862,
   0.547 and 0.447 warm.
-First runs still cost 1.5 to 5.7 times `task-run` (3.1 to 14.2 s more wall);
+With `--no-pantsd`, first runs still cost 1.5 to 5.7 times `task-run` (3.1 to 14.2 s more wall);
 the fix removed the tool's threefold slowdown,
   not Pants' startup,
   graph and cache work.
 
-At the lower reuse bound (4.1%) no task clears a break-even share.
+For that `--no-pantsd` comparison,
+at the lower reuse bound (4.1%) no task clears a break-even share.
 At the upper bound (61.4%) only `subagent-driver:lint:oxlint` clears the
 `--no-pantsd` share (0.382) and the warm shares of that task and `test:unit`
 (0.348 and 0.591) clear warm;
 `lint:oxlint` and `lint:types` stay below warm break-even.
+
+### Warm daemon: first runs, builds stored and a source change
+
+On 2026-12-17 five interleaved rounds ran each task in one `podman` container
+(4 CPUs, 12 GiB, 2,048 processes)
+on a bind mount of this computer's ZFS home pool,
+with `.gitignore` in the sandbox root inputs.
+Each measured task had a checkout of its own with a warm `pantsd`,
+and each miss used a fresh local store per round;
+`task-run` ran in the same round.
+- B: the first run of the task with the daemon running,
+  after another task (`package/logger/core:build.js.node`) ran once,
+  with nothing of the task or its builds stored.
+- C: the same with the task's build target (`:build`) already stored.
+- D: after one source file of the package was changed, in C's store and with the daemon running.
+- Hit: the same target again after C with no change.
+Each measured daemon run logged no scheduler initialization or binary probing.
+The daemon's first start in a fresh checkout was measured separately in five pairs
+against `--no-pantsd` for the same first command (`package/logger/core:build.js.node`):
+`pantsd` 5.13 s wall (4.92 to 6.14) and 6.82 CPU (6.67 to 7.99) against
+`--no-pantsd` 5.87 s wall (4.84 to 6.55) and 6.37 CPU (5.94 to 7.97).
+The daemon's own first start added 0.36 CPU s (median; range -0.10 to 1.61)
+and -0.40 s wall (range -1.46 to +0.94): the 5 to 6 s is Pants' engine and graph
+paid either way, and the daemon itself costs no measurable wall.
+
+Medians (minimum to maximum) of wall and CPU seconds:
+
+- `package/pi-shared/model-pool:lint:oxlint`:
+  `task-run` 2.71 (2.01 to 3.27) wall, 4.06 (3.45 to 4.46) CPU;
+  B 2.66 (2.54 to 2.99) wall, 5.63 (5.20 to 5.71) CPU;
+  C 2.18 (1.73 to 2.53) wall, 4.29 (3.74 to 4.79) CPU;
+  D 2.87 (2.48 to 3.40) wall, 5.06 (5.03 to 6.56) CPU;
+  hit 0.16 (0.15 to 0.18) wall, 0.50 (0.49 to 0.54) CPU.
+- `package/pi-shared/model-pool:lint:types`:
+  `task-run` 0.82 (0.77 to 1.46) wall, 1.72 (1.45 to 2.28) CPU;
+  B 2.89 (2.15 to 3.28) wall, 5.03 (4.96 to 5.34) CPU;
+  C 1.13 (0.82 to 1.48) wall, 2.15 (2.04 to 2.22) CPU;
+  D 2.48 (2.02 to 2.83) wall, 4.68 (4.53 to 5.21) CPU;
+  hit 0.20 (0.16 to 0.23) wall, 0.58 (0.55 to 0.65) CPU.
+- `package/pi-shared/model-pool:test:unit`:
+  `task-run` 2.79 (1.79 to 3.41) wall, 4.80 (3.88 to 4.86) CPU;
+  B 2.38 (2.15 to 3.11) wall, 4.89 (4.56 to 5.06) CPU;
+  C 1.02 (0.95 to 1.30) wall, 2.08 (1.78 to 2.27) CPU;
+  D 2.46 (2.11 to 2.58) wall, 4.49 (4.40 to 4.81) CPU;
+  hit 0.19 (0.14 to 0.22) wall, 0.58 (0.52 to 0.64) CPU.
+- `package/pi-shared/subagent-driver:lint:oxlint`:
+  `task-run` 16.77 (10.70 to 33.80) wall, 25.07 (22.08 to 31.28) CPU;
+  B 26.38 (24.44 to 32.94) wall, 42.08 (39.12 to 47.38) CPU;
+  C 26.30 (23.48 to 29.51) wall, 40.64 (40.20 to 41.64) CPU;
+  D 27.77 (24.85 to 57.72) wall, 46.18 (39.62 to 52.43) CPU;
+  hit 0.25 (0.18 to 0.32) wall, 0.53 (0.47 to 0.66) CPU.
+
+With `t`, `h` and a miss `m`, miss costs `m - t`, hit saves `t - h`,
+break-even is `p* = (m - t) / (m - h)` when `h < t < m`,
+and gain per start at share `p` is `t - ((1 - p) m + p h)`.
+With these wall medians (break-even wall; CPU in parentheses after the three misses):
+
+- `lint:oxlint`: hit saves 2.55 s; misses B -0.06, C -0.54, D +0.15 s;
+  break-even B none, C none, D 0.057 (CPU 0.307, 0.061, 0.221).
+  Gain per start at 22%: B +0.61, C +0.98, D +0.44 s;
+  at 47%: B +1.23, C +1.48, D +1.12 s;
+  at 4.1%: +0.16, +0.62, -0.04 s; at 3%: +0.13, +0.60, -0.07 s;
+  at 61.4%: +1.59, +1.77, +1.51 s.
+- `lint:types`: hit saves 0.62 s; misses B +2.07, C +0.31, D +1.66 s;
+  break-even B 0.769, C 0.332, D 0.728 (CPU 0.745, 0.275, 0.723).
+  Gain per start at 22%: B -1.48, C -0.10, D -1.16 s;
+  at 47%: B -0.80, C +0.13, D -0.59 s;
+  at 4.1%: -1.96, -0.27, -1.57 s; at 3%: -1.99, -0.28, -1.60 s;
+  at 61.4%: -0.42, +0.26, -0.26 s.
+- `test:unit`: hit saves 2.60 s; misses B -0.41, C -1.77, D -0.33 s;
+  break-even B none, C none, D none (CPU 0.021, none, none).
+  Gain per start at 22%: B +0.89, C +1.96, D +0.83 s;
+  at 47%: B +1.44, C +2.16, D +1.39 s;
+  at 4.1%: +0.50, +1.81, +0.42 s; at 3%: +0.48, +1.80, +0.40 s;
+  at 61.4%: +1.75, +2.28, +1.72 s.
+- `subagent-driver lint:oxlint`: hit saves 16.52 s; misses B +9.61, C +9.54, D +11.01 s;
+  break-even B 0.368, C 0.366, D 0.400 (CPU 0.409, 0.388, 0.463).
+  Gain per start at 22%: B -3.86, C -3.80, D -4.95 s;
+  at 47%: B +2.67, C +2.71, D +1.93 s;
+  at 4.1%: -8.54, -8.47, -9.88 s; at 3%: -8.83, -8.75, -10.18 s;
+  at 61.4%: +6.43, +6.46, +5.89 s.
+
+The decision's 22% share of starts repeated with nothing changed and 47% at most
+are per-session repeats; our own bounds were 4.1% and 61.4% for a result from another checkout,
+and the decision's other-checkout share was 3 to 4%.
+At 22% model-pool `lint:oxlint` and `test:unit` gain for every miss kind,
+while `lint:types` and `subagent-driver:lint:oxlint` lose.
+At 47% `lint:oxlint`, `test:unit` and `subagent-driver:lint:oxlint` gain for every miss kind,
+while `lint:types` gains only with builds stored (C +0.13 s) and loses for B and D.
+At 3 to 4% only B and C of `lint:oxlint` and `test:unit` gain
+(and D of `test:unit`); the others lose.
+At the 61.4% upper bound every miss gains except B and D of `lint:types`.
 
 ## Whole repository
 
@@ -670,23 +765,24 @@ and a 4 GiB cap each obscures the real 3.1 GiB resident cost.
    and all nine model-pool tasks passed.
    The generator must also declare the build dependencies and oxlint build that mtime checks
    and `mise` calls hid.
-2. Set `pantsd = false` by default,
-   or cap it near 256 MiB if a daemon is kept,
-   instead of the 4 GiB default.
+2. Keep a warm `pantsd` in a checkout that runs more than one task,
+   capped near 256 MiB, instead of turning it off by default.
    Reason:
    an idle daemon never exits and keeps about 140 to 160 MiB of memory per checkout;
    the smallest tested working bound was 152 MiB for the build target and 256 MiB for the full graph,
    while 4 GiB is never reached.
-   A warm hit took 0.14 to 0.20 s wall and 0.39 to 0.44 s CPU;
-   a hit with `--no-pantsd` took 2.96 to 3.82 s wall
-   (slower than `task-run` for the three model-pool tasks);
-   its break-even reuse share is unreachable for those three and 0.382 for
-   `subagent-driver:lint:oxlint`;
-   a warm daemon's break-even is 0.348 to 0.847,
-   met at the 0.61 upper bound by two tasks and at the 0.04 lower bound by none.
-   First runs stay slower than `task-run` for all four tasks even after the `.gitignore` fix
-   (1.5 to 5.7 times),
-   so the migration does not remove first-run cost.
+   The daemon's own first start added 0.36 CPU s and no measurable wall
+   (first command 5.13 s wall against 5.87 without);
+   a warm hit took 0.16 to 0.25 s wall and 0.50 to 0.58 CPU.
+   With the daemon running, first runs took 1.0 to 27.8 s wall:
+   model-pool `lint:oxlint` and `test:unit` match or beat `task-run`,
+   `lint:types` costs 0.3 to 2.1 s more and `subagent-driver:lint:oxlint` 9.5 to 11.0 s more.
+   At 22% of starts found `lint:oxlint` and `test:unit` gain under every miss,
+   while `lint:types` and `subagent-driver:lint:oxlint` lose;
+   at 47% all but `lint:types` gain.
+   With `--no-pantsd`, first runs still cost 1.5 to 5.7 times `task-run`,
+   so turning the daemon off leaves the 5 to 6 s first-command startup on every run
+   without the warm reuse.
 3. Keep side-effect tasks such as formatters and committed-file generators
    in the workspace environment with session scope or invalidation sources,
    and migrate the remaining 323 tasks only after the generator handles
@@ -713,10 +809,13 @@ Stop or hold the migration if any of these becomes true:
 - Pants with `pantsd = false` stays slower per task than `task-run` for the work agents run most,
   measured in turns,
   after startup is paid;
-  **met for the three model-pool tasks and at the 4.1% lower reuse bound for all four;
-  not met for the long `subagent-driver:lint:oxlint` at the 61.4% upper bound;
-  not shown for the other work agents run most**:
-  with `pantsd = false` a hit is slower than `task-run` for the three model-pool tasks
+  **for `pantsd = false`: met for the three model-pool tasks and at the 4.1% lower reuse
+  bound for all four, not met for `subagent-driver:lint:oxlint` at the 61.4% upper bound,
+  not shown for the other work agents run most;
+  with the process running: not met for model-pool `lint:oxlint` and `test:unit`, which gain
+  at 22% under every miss; met for `lint:types` at 22% and 3-4%; met for
+  `subagent-driver:lint:oxlint` at 22% and 3-4% but not at 47% (where it gains +1.9 to +2.7 s)**.
+  With `pantsd = false` a hit is slower than `task-run` for the three model-pool tasks
   and their break-even is unreachable,
   while `subagent-driver:lint:oxlint` has a 0.382 wall / 0.490 CPU break-even share
   below the 0.61 upper bound.
