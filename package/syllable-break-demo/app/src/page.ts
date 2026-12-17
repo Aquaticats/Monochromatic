@@ -160,6 +160,24 @@ function renderColumns(): string {
 }
 
 /**
+ Escapes every closing-script sequence in inlined JavaScript so the script
+ element cannot end early, while keeping the source valid JavaScript and its
+ string values unchanged.
+
+ @param source - client JavaScript source text
+
+ @returns source with the slash escaped in each case-insensitive `</script`
+ sequence
+ */
+function escapeInlineScript(source: string,): string {
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed closing-tag grammar with no repetition or backtracking; input is one client bundle already in memory, and no string API carries HTML's case-insensitive tag-name match.
+  return source.replaceAll(
+    /<\/(?=script)/giu,
+    String.raw`<\/`,
+  );
+}
+
+/**
  Renders the complete HTML document with all content inlined, combining
  {@link renderControls} and {@link renderColumns}.
  
@@ -230,7 +248,7 @@ export function renderPage(
             h({
               tag: 'script',
               attrs: { type: 'module', },
-              html: js,
+              html: escapeInlineScript(js,),
             },),
           ],
         },),

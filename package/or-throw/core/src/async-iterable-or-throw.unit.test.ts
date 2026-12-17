@@ -60,6 +60,18 @@ await describe({
     },),
 
     it({
+      name: 'throws when Symbol.asyncIterator is present but not callable',
+      fn: async () => {
+        expect(() => asyncIterableOrThrow({ [Symbol.asyncIterator]: 42, },),).toThrow(
+          'async iterable',
+        );
+        expect(() => asyncIterableOrThrow({ [Symbol.asyncIterator]: null, },),).toThrow(
+          'async iterable',
+        );
+      },
+    },),
+
+    it({
       name: 'throws on non-iterable values',
       fn: async () => {
         expect(() => asyncIterableOrThrow(42,)).toThrow('async iterable',);
