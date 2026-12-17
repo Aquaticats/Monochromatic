@@ -136,11 +136,14 @@ function currentFocusColumn({ session, }: { readonly session: RendererSession; }
 
 /**
  Moves focus to the top pane of an adjacent column, matching the GTK
- original's Left/Right column navigation.
+ original's Left/Right column navigation. An out-of-range move is ignored and
+ reported unhandled, so focus stays untouched and the key is not consumed.
  
  @param delta - Column movement: -1 left, +1 right.
  
  @param session - Renderer session to mutate.
+ 
+ @returns Whether a pane was focused by this move.
  
  @example
  ```ts
@@ -155,22 +158,19 @@ function moveColumnFocus(
     readonly delta: number;
     readonly session: RendererSession;
   },
-): void {
+): boolean {
   /**
    Column of the focused pane, defaulting to the leftmost.
    */
   const currentColumn = currentFocusColumn({ session, },);
 
   /**
-   Target column clamped to the existing columns.
+   Requested adjacent column before checking the strip bounds.
    */
-  const targetColumn = Math.min(
-    columnCount({ strip: session.strip, },) - 1,
-    Math.max(
-      0,
-      currentColumn + delta,
-    ),
-  );
+  const targetColumn = currentColumn + delta;
+
+  if ((targetColumn < 0) || (targetColumn >= columnCount({ strip: session.strip, },)))
+    return false;
 
   /**
    Top pane of the target column, or the not-found sentinel.
@@ -181,13 +181,14 @@ function moveColumnFocus(
   },);
 
   if ((typeof target) === 'symbol')
-    return;
+    return false;
 
   session.strip = focusPane({
     id: target.id,
     strip: session.strip,
   },);
   renderAndReport({ session, },);
+  return true;
 }
 
 //endregion Selection and column movement
@@ -379,7 +380,8 @@ function isStripShortcutTarget(target: unknown,): boolean {
 
 /**
  Dispatches one keydown event through the strip keyboard model: a key the
- lookup names is prevented and its action runs, any other key is ignored.
+ lookup names runs its action and is prevented unless the action returns
+ `false` for an unhandled move; any other key is ignored.
  
  The parameter is the keydown event itself, not a wider `Event`: the
  listener a `keydown` registration receives is always a `KeyboardEvent`, so
@@ -399,7 +401,7 @@ export function handleStripKey(
     actions,
     event,
   }: {
-    readonly actions: Readonly<Record<string, () => void>>;
+    readonly actions: Readonly<Record<string, () => boolean | void>>;
     readonly event: KeyboardEvent;
   },
 ): void {
@@ -414,8 +416,10 @@ export function handleStripKey(
   if (action === undefined)
     return;
 
+  if (action() === false)
+    return;
+
   event.preventDefault();
-  action();
 }
 
 /**
@@ -432,21 +436,21 @@ export function installKeyboard({ session, }: { readonly session: RendererSessio
   /**
    Key-name to action lookup for the strip.
    */
-  const actions: Readonly<Record<string, () => void>> = {
+  const actions: Readonly<Record<string, () => boolean | void>> = {
     ArrowDown: function selectionDown(): void {
       moveSelection({
         delta: 1,
         session,
       },);
     },
-    ArrowLeft: function columnLeft(): void {
-      moveColumnFocus({
+    ArrowLeft: function columnLeft(): boolean {
+      return moveColumnFocus({
         delta: -1,
         session,
       },);
     },
-    ArrowRight: function columnRight(): void {
-      moveColumnFocus({
+    ArrowRight: function columnRight(): boolean {
+      return moveColumnFocus({
         delta: 1,
         session,
       },);
