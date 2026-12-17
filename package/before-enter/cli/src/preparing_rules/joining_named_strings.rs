@@ -25,6 +25,20 @@
 /// ```
 use std::collections::HashMap;
 
+/// Import the cell that can be changed while it is only lent.
+/// What:
+/// `RefCell` holds a value that may be changed through a loan that normally only allows looking.
+/// It checks while the program runs that nobody looks at the value at the same moment.
+/// Why:
+/// The texts are worked out while rules are made ready,
+/// and everything there only looks at the strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a TS object can always be changed.
+/// ```
+use std::cell::RefCell;
+
 /// What:
 /// Something wrong in a rule file,
 /// and where.
@@ -131,6 +145,10 @@ pub(crate) struct NamedStrings {
     pub(crate) list: Vec<StringInFile>,
     /// Where each name is in the list.
     pub(crate) positions: HashMap<String, usize>,
+    /// The finished text of each string that was asked for,
+    /// by its position;
+    /// `None` inside means that it has no usable text.
+    finished: RefCell<HashMap<usize, Option<String>>>,
 }
 
 /// What:
@@ -144,6 +162,7 @@ pub(crate) fn register_strings(
     let mut named: NamedStrings = NamedStrings {
         list: Vec::new(),
         positions: HashMap::new(),
+        finished: RefCell::new(HashMap::new()),
     };
     for definition in strings {
         if named.positions.contains_key(&definition.name) {
@@ -221,10 +240,32 @@ pub(crate) fn join_string(
                 return None;
             };
             let definition: &StringInFile = &strings.list[*position];
+            // What:
+            // `borrow()` looks into the cell,
+            // and `cloned()` copies what is found,
+            // so the cell is free again at once.
+            // Why:
+            // A string that others are joined from would be joined again for each of them,
+            // and for each of those in turn.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (strings.finished.has(position)) return strings.finished.get(position);
+            // ```
+            let known: Option<Option<String>> = strings.finished.borrow().get(position).cloned();
+            if let Some(text) = known {
+                return text;
+            }
             // What is wrong with a string that has no text was reported already.
-            // The `?` gives up here without saying it again.
-            let text: &WrittenText = definition.text.as_ref()?;
-            return join_string(text, &definition.part, strings, mistakes);
+            let text: Option<String> = match &definition.text {
+                Some(used) => join_string(used, &definition.part, strings, mistakes),
+                None => None,
+            };
+            strings
+                .finished
+                .borrow_mut()
+                .insert(*position, text.clone());
+            return text;
         }
         JsoncTextOr::Object(TextByParts::Pieces(pieces)) => {
             let mut joined: Option<String> = Some(String::new());

@@ -93,6 +93,7 @@ use std::path::PathBuf;
 /// `parse_jsonc_as` reads a whole text,
 /// `jsonc_value_as` reads a part that was kept,
 /// `JsoncValue` is such a part,
+/// `JsoncPairs` is an object as a list of its keys and values,
 /// and `JsoncReadError` says whether the text is no JSONC or only holds something unexpected.
 /// Why:
 /// This package says what a rule file holds and never takes one apart by itself.
@@ -103,6 +104,7 @@ use std::path::PathBuf;
 /// declare function jsoncValueAs<T>(value: JsoncValue): T;
 /// ```
 use monochromatic_jsonc_edit::{
+    JsoncPairs,
     JsoncReadError,
     JsoncValue,
     jsonc_value_as,
@@ -187,13 +189,12 @@ use crate::reading_rule_files::mistakes_and_the_part_they_are_in::content_hash;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Group, GroupKeys, GroupMember, RuleFile, RuleInFile, StringInFile, whatDoesNotGoTogether, WrittenRule } from './rules_as_written.ts';
+/// import { Group, GroupKeys, GroupMember, RuleInFile, StringInFile, whatDoesNotGoTogether, WrittenRule } from './rules_as_written.ts';
 /// ```
 use crate::reading_rule_files::rules_as_written::{
     Group,
     GroupKeys,
     GroupMember,
-    RuleFile,
     RuleInFile,
     StringInFile,
     WrittenRule,
@@ -407,7 +408,8 @@ pub fn load_directory(directory: &Path) -> Result<ParsedFiles, String> {
 /// What:
 /// Reads the text of one file and adds what is in it to the lists.
 /// Why:
-/// Each string and each rule is read by itself,
+/// Each section,
+/// each string and each rule is read by itself,
 /// so a wrong one turns off nothing but itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -427,9 +429,9 @@ fn read_file(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { written = parseJsoncAs<RuleFile>(source); } catch (error) { parsed.mistakes.push(/* ... */); return; }
+    // try { sections = parseJsoncAs<[string, unknown][]>(source); } catch (error) { parsed.mistakes.push(/* ... */); return; }
     // ```
-    let written: RuleFile = match parse_jsonc_as(source) {
+    let sections: JsoncPairs<JsoncValue> = match parse_jsonc_as(source) {
         Ok(read) => read,
         Err(JsoncReadError::Syntax {
             position,
@@ -448,12 +450,55 @@ fn read_file(
             return;
         }
     };
-    for (name, value) in written.strings.pairs {
+    for (key, value) in sections.pairs {
+        // What:
+        // `as_str` lends the text of the key,
+        // and `match` compares it with each of these.
+        // Why:
+        // Every section is read by itself,
+        // so a mistyped or wrong one leaves the other alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (key) { case 'strings': return readStrings(/* ... */); case 'rules': return readRules(/* ... */); default: /* ... */ }
+        // ```
+        let outcome: Result<(), String> = match key.as_str() {
+            "strings" => read_strings(whole_file, &value, parsed),
+            "rules" => read_rules(whole_file, &value, parsed),
+            _ => Err(format!(
+                "unknown key \"{key}\", expected \"strings\" or \"rules\""
+            )),
+        };
+        if let Err(problem) = outcome {
+            parsed.mistakes.push(mistake_in(whole_file, problem));
+        }
+    }
+}
+
+/// What:
+/// Reads a `strings` section.
+/// `Result<(), String>` is a success without a value or the reason why there is none.
+/// Why:
+/// A failure means that the section is no object;
+/// a wrong string in it is a mistake of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readStrings(wholeFile: Part, value: JsoncValue, parsed: ParsedFiles): void
+/// ```
+fn read_strings(
+    whole_file: &Part,
+    value: &JsoncValue,
+    parsed: &mut ParsedFiles,
+) -> Result<(), String> {
+    let strings: JsoncPairs<JsoncValue> =
+        jsonc_value_as(value).map_err(|error| return format!("strings: {error}"))?;
+    for (name, written) in strings.pairs {
         let part: Part = Part {
             file: whole_file.file,
             label: format!("string \"{name}\""),
         };
-        let text = match jsonc_value_as(&value) {
+        let text = match jsonc_value_as(&written) {
             Ok(read) => Some(read),
             Err(error) => {
                 parsed.mistakes.push(mistake_in(&part, error.to_string()));
@@ -466,14 +511,35 @@ fn read_file(
             text,
         });
     }
-    for value in written.rules {
+    return Ok(());
+}
+
+/// What:
+/// Reads a `rules` section.
+/// Why:
+/// A failure means that the section is no list;
+/// a wrong rule in it is a mistake of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readRules(wholeFile: Part, value: JsoncValue, parsed: ParsedFiles): void
+/// ```
+fn read_rules(
+    whole_file: &Part,
+    value: &JsoncValue,
+    parsed: &mut ParsedFiles,
+) -> Result<(), String> {
+    let entries: Vec<JsoncValue> =
+        jsonc_value_as(value).map_err(|error| return format!("rules: {error}"))?;
+    for entry in entries {
         // A group with a wrong key is left out,
         // and a rule never is,
         // because other rules can name it.
-        if let Some(member) = read_member(whole_file, &value, parsed) {
+        if let Some(member) = read_member(whole_file, &entry, parsed) {
             parsed.root.members.push(member);
         }
     }
+    return Ok(());
 }
 
 /// What:
