@@ -7,7 +7,11 @@ Codex inspected `.github/workflows/music-player-release.yml` and the
 [existing release plan](music-player-production-implementation.md).
 The tests run on a release or a manual dispatch.
 Keep that scope and the release gate.
-No decision about combining jobs is recorded here.
+The owner chose "A. Combine by target (Recommended)."
+and then asked "13?
+I had a feeling we can do better?
+If really not,
+justify."
 
 The [successful rehearsal](https://github.com/Aquaticats/Monochromatic/actions/runs/49981931999) ran 18 jobs.
 The Android replacement was skipped.
@@ -38,3 +42,19 @@ Keep the Android replacement conditional on a repository failure so it gets anot
 The checksum job has attestation rights and only the publication job needs repository write access.
 Keep those permissions separate.
 Use the current 0.1.16 workflow for the release already in progress.
+
+## Further reductions (2026-12-17T01:32:07-05:00)
+
+Codex checked the platform records and release permissions.
+Combining detection and notices leaves 12 normal jobs.
+The Android build waits for notice generation on full runs.
+An Android-only rehearsal can still skip it.
+
+Running glibc and Alpine sequentially per Linux CPU and both Windows x64 builds sequentially would leave 9 jobs.
+These builds share the host and checkout but require separate toolchains.
+In run 49981931999 all three pairs overlapped.
+For instance both Windows x64 builds began at 05:19:33 UTC and the MSVC build ended at 05:32:36 UTC.
+A GNU failure could require repeating that successful work.
+Keep independent retries for the different toolchains unless the owner selects the smaller job count.
+Keep the Android signing key out of desktop jobs and repository write permission out of checksum generation.
+No combined workflow timing has been measured.
