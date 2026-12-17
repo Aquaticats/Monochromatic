@@ -7,10 +7,12 @@ one in `src/scratch-root.ts` and one in `src/descriptor.ts`.
 
 `scratchRoot()` returns a directory path synchronously.
 Callers pass it straight into synchronous APIs such as `mkdtempSync` and path
-joins, and its contract creates the directory and resolves symbolic links
+joins,
+and its contract creates the directory and resolves symbolic links
 before returning.
 An asynchronous `fs/promises` implementation would change the signature to
-`Promise<string>` and break every synchronous caller, which is a behaviour
+`Promise<string>` and break every synchronous caller,
+which is a behaviour
 change the repository does not allow here.
 
 `TestDescriptor.then` implements the PromiseLike contract.
@@ -24,7 +26,8 @@ behaviour by catching errors thrown inside `onfulfilled`.
 `package/config/oxlint/src/rule/restriction.ts` sets
 `'no-restricted-syntax/no-sync': 'error'`.
 Its implementation (`package/oxlint-plugin/no-restricted-syntax/src/rule/no-sync.ts`)
-has no schema or allow-list option, so a per-call exemption cannot be
+has no schema or allow-list option,
+so a per-call exemption cannot be
 configured.
 The `promise/prefer-catch` rule reports every two-handler `.then` call and has
 no option exempting a PromiseLike boundary.
