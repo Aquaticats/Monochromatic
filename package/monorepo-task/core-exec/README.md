@@ -137,11 +137,8 @@ and every rule over the 50-word or 200-grapheme-cluster RLM limit.
 line indentation and Markdown link destinations,
 keeps titles and inline code,
 and counts Unicode extended grapheme clusters with `Intl.Segmenter`.
-The violations present when the check was written are listed in
-`KNOWN_VIOLATIONS` in `src/agents-rules-check.ts`:
-the duplicated codes PJM,
-PJN and PJT,
-and the over-limit rules EMW and NDG.
+A violation that has to wait can be listed in `KNOWN_VIOLATIONS` in `src/agents-rules-types.ts`;
+the list is empty.
 The task exits 1 only for a violation outside that list.
 Status:
 unapproved and non-final,

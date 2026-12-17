@@ -53,8 +53,10 @@ fn pinned_cache() -> Result<(PathBuf, File), String> {
 /// Why:
 ///  A person needs the folder of the clone being removed and its own outcome.
 ///  One line per other clone's leftover staging folder buries that outcome in a repository whose
-///  refused removals each left a claim, and `git monochromatic-git-policy-cli doctor` lists them all.
-///  Every claim is still settled, so one entry never hides another's recovery.
+///  refused removals each left a claim,
+///  and `git monochromatic-git-policy-cli doctor` lists them all.
+///  Every claim is still settled,
+///  so one entry never hides another's recovery.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

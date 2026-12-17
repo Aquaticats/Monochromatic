@@ -1,6 +1,7 @@
 // Fixture: structural formatting violations.
 // Expected violations:
 //   tsdoc(multiline-blocks): single-line with and without tag, including nested type property docs
+//   tsdoc(check-alignment): continuation asterisk not aligned with the opener
 //   tsdoc(no-multi-asterisks): double asterisk
 //   tsdoc(tag-lines): missing blank line before tag
 //   tsdoc(empty-tags): modifier tag with content
@@ -20,6 +21,12 @@ type SingleLinePropertyDoc = {
   /** Property description. */
   readonly value: string;
 };
+
+/**
+ * Aligned opener line.
+  * Misaligned continuation asterisk.
+ */
+function misalignedAsterisk(): void {}
 
 /**
  ** Double asterisk line.

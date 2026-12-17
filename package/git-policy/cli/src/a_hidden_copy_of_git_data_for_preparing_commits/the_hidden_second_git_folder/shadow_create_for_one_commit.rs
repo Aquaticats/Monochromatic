@@ -81,7 +81,8 @@ pub(crate) fn conclusion_state_present(git_dir: &Path) -> bool {
 ///  A tree that holds them all and still fails Git failed for the repository's or the volume's reason and is the commit's to
 ///  report,
 ///  and a tree that has lost any of them is one the commit builds in another tree rather than fails in
-///  (`service_native.rs`, `build_with_git`).
+///  (`service_native.rs`,
+///  `build_with_git`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,7 +139,8 @@ pub(crate) fn the_shadow_holds_what_a_build_needs(
 /// Why:
 ///  It is the question a write that failed is asked,
 ///  where the ref store of the attempt may be exactly what could not be written
-///  (`shadow_create.rs`, `a_shadow_from_the_handed_tree`):
+///  (`shadow_create.rs`,
+///  `a_shadow_from_the_handed_tree`):
 ///  `HEAD` and `config` as files,
 ///  the `objects` tree down to the `alternates` file that reaches the real object store,
 ///  and `refs` as a directory.
@@ -195,8 +197,10 @@ pub(crate) fn the_shadow_holds_what_a_creation_makes(
 ///  its list of tables is a file,
 ///  and every table the list names is a file too.
 /// Why:
-///  It is the store as Git reads it, and Git reads the list and then the tables it names.
-///  A list that cannot be read says nothing about the tables, so the store is not called whole.
+///  It is the store as Git reads it,
+///  and Git reads the list and then the tables it names.
+///  A list that cannot be read says nothing about the tables,
+///  so the store is not called whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

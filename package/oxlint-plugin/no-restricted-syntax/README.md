@@ -454,6 +454,10 @@ compares this production classifier against threshold-only baselines
 distinct words,
 type-token ratio) over the labeled pass and fail rows.
 The classifier reaches zero misclassifications where the threshold baselines do not.
+`src/symbol-description-benchmark-page.unit.test.ts` compares the page's embedded
+entries with the two `.txt` corpora,
+recomputes every derived field,
+and checks that the page classifier takes the production classifier's branch on every row.
 
 ## Ban-disable rules
 

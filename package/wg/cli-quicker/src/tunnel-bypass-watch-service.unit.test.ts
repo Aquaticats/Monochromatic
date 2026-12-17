@@ -378,7 +378,7 @@ async function zombieGroupMember(
     '--eval',
     `const { spawn } = require('node:child_process');
 const { writeFileSync } = require('node:fs');
-const member = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' });
+const member = spawn(${JSON.stringify(process.execPath,)}, ['--eval', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' });
 writeFileSync(${JSON.stringify(pidFile,)}, String(member.pid));
 process.kill(process.pid, 'SIGSTOP');`,
   ], { stdio: 'ignore', },);
@@ -680,7 +680,7 @@ await describe({
         const script = join(directory, 'stand-in-watcher.cjs',);
         await writeFile(script, `
 const { spawn } = require('node:child_process');
-const child = spawn('sleep', ['60'], { stdio: 'ignore' });
+const child = spawn(${JSON.stringify(process.execPath,)}, ['--eval', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
 process.stdout.write(String(child.pid));
 setInterval(() => {}, 1000);
 `,);

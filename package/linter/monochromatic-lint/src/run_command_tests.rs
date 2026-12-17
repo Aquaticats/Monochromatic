@@ -355,6 +355,41 @@ fn rules_init_and_print_config_run_without_linting() {
     assert_eq!(broken.exit_code, 2);
 }
 
+/// A global ignored tree costs no walk,
+///  and an explicitly named path inside it is still ignored.
+#[test]
+fn global_ignored_trees_are_pruned_from_the_walk() {
+    let fixture: Fixture = Fixture::new();
+    write(
+        &fixture.path,
+        CONFIG,
+        r#"[{ "ignores": ["skip/"] }, { "files": ["**/*.md"], "rules": { "markdown/no-trailing-punctuation": { "severity": "error" } } }]"#,
+    );
+    write(&fixture.path, "a.md", "# Title.\n");
+    write(&fixture.path, "skip/b.md", "# Title.\n");
+    write(&fixture.path, "skip/deep/c.md", "# Title.\n");
+    let debug: RunOutput = run(&fixture.path, &["--debug"], "");
+    assert_eq!(debug.exit_code, 1, "{}", debug.stderr);
+    assert!(
+        debug.stderr.contains("discovered 1 supported file(s)"),
+        "{}",
+        debug.stderr
+    );
+    assert!(!debug.stderr.contains("skip/b.md"), "{}", debug.stderr);
+    assert!(!debug.stderr.contains("skip/deep/c.md"), "{}", debug.stderr);
+    assert!(
+        debug.stderr.contains("a.md: selected for linting"),
+        "{}",
+        debug.stderr
+    );
+    // Naming the file or its directory explicitly still meets the configuration ignore.
+    for arguments in [vec!["skip/b.md"], vec!["skip"]] {
+        let named: RunOutput = run(&fixture.path, arguments.as_slice(), "");
+        assert_eq!(named.exit_code, 0, "{arguments:?}: {}", named.stderr);
+        assert_eq!(named.stdout, "", "{arguments:?}");
+    }
+}
+
 /// `--debug` adds prefixed lines to standard error and leaves standard output and the status unchanged.
 #[test]
 fn debug_notes_stay_on_standard_error() {
@@ -362,7 +397,7 @@ fn debug_notes_stay_on_standard_error() {
     write(
         &fixture.path,
         CONFIG,
-        r#"[{ "ignores": ["skip/"] }, { "files": ["**/*.md"], "rules": { "markdown/no-trailing-punctuation": { "severity": "error" } } }]"#,
+        r#"[{ "ignores": ["skip/b.md"] }, { "files": ["**/*.md"], "rules": { "markdown/no-trailing-punctuation": { "severity": "error" } } }]"#,
     );
     write(&fixture.path, "a.md", "# Title.\n");
     write(&fixture.path, "skip/b.md", "# Title.\n");

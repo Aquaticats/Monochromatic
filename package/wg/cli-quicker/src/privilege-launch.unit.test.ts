@@ -29,6 +29,7 @@ await describe({
   children: [
     it({
       name: 'relaunches exact runtime and script through sudo before reading config',
+      skip: process.geteuid?.() === 0 ? 'a root process does not relaunch through sudo' : false,
       fn: async () => {
         /**
          Disposable directory containing fake sudo command and invocation record.
@@ -67,7 +68,7 @@ await describe({
         );
         await writeFile(
           sudoPath,
-          `#!/usr/bin/env node\nconst { readFileSync, writeFileSync } = require('node:fs');\nconst args = process.argv.slice(2);\nconst context = JSON.parse(readFileSync(args[4], 'utf8'));\nwriteFileSync(process.env.WG_QUICKER_TEST_SUDO_RECORD, JSON.stringify({ args, context }));\n`,
+          `#!${process.execPath}\nconst { readFileSync, writeFileSync } = require('node:fs');\nconst args = process.argv.slice(2);\nconst context = JSON.parse(readFileSync(args[4], 'utf8'));\nwriteFileSync(process.env.WG_QUICKER_TEST_SUDO_RECORD, JSON.stringify({ args, context }));\n`,
         );
         await chmod(
           sudoPath,

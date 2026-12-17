@@ -47,7 +47,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// A unique name for the question's own index.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The directory a refused commit's scratch files are made in.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::prepare_repository_scratch;
 /// Copying the person's index into a scratch directory of this repository.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.

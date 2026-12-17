@@ -44,12 +44,12 @@ export type AnonymousRemoteUrl =
      */
     readonly url: string;
   }
-  | {
+    | {
     /**
      The URL is local or unsupported, so the archive path answers.
      */
-    readonly kind: 'refused';
-  };
+      readonly kind: 'refused';
+    };
 
 /**
  Whether one text is a full Git commit hash: forty or sixty-four lowercase hexadecimal characters.
@@ -91,8 +91,8 @@ function withoutLeadingSlashesOf({ text, }: { readonly text: string; },): string
    */
   const at = text.split('')
     .findIndex(function notASlash(character: string,): boolean {
-    return character !== '/';
-  },);
+      return character !== '/';
+    },);
   return (at === (-1)) ? '' : text.slice(at,);
 }
 
@@ -112,7 +112,9 @@ function isNoScpHostOf({ host, }: { readonly host: string; },): boolean {
   if (host.length === 0)
     return true;
   for (const character of host) {
-    if ((character <= ' ') || (character === '/') || (character === ':') || (character === '@'))
+    if ((character <= ' ') || (character === '/')
+      || (character === ':')
+      || (character === '@'))
       return true;
   }
   return false;
@@ -178,10 +180,10 @@ function scpPartsOf({ text, }: { readonly text: string; },): {
   const host = (at === (-1)) ? before : before.slice(at + 1,);
   if (isNoScpHostOf({ host, },))
     return { kind: 'not-scp', };
-  if ((at !== (-1)) && !isAccountTextOf({ account: before.slice(
+  if ((at !== (-1)) && (!isAccountTextOf({ account: before.slice(
     0,
     at,
-  ), },))
+  ), },)))
     return { kind: 'not-scp', };
   /**
    The repository path with leading slashes removed.
@@ -252,7 +254,7 @@ export function anonymousRemoteUrlOf({ url, }: { readonly url: string; },): Anon
    The URL parsed by Node's parser, which separates its credentials from its authority.
    */
   const parsed = parsedUrlOf({ text: trimmed, },);
-  if (typeof parsed === 'symbol')
+  if ((typeof parsed) === 'symbol')
     return { kind: 'refused', };
   /**
    Whether the scheme is one the machine fetches over.
@@ -262,7 +264,7 @@ export function anonymousRemoteUrlOf({ url, }: { readonly url: string; },): Anon
    Whether the scheme is one rewritten to HTTPS.
    */
   const isSshOrGit = (parsed.protocol === 'ssh:') || (parsed.protocol === 'git:');
-  if (!isHttp && !isSshOrGit)
+  if ((!isHttp) && (!isSshOrGit))
     return { kind: 'refused', };
   /**
    The scheme the machine fetches over.

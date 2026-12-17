@@ -102,14 +102,18 @@ pub enum Phase {
     /// The person's own work is merged with the merge and written back to the index and the worktree,
     /// and the record of the merge is still on disk.
     MergeCarriedBack,
-    /// A commit was handed a finished shadow, its own question of that tree named nothing to refuse,
+    /// A commit was handed a finished shadow,
+    /// its own question of that tree named nothing to refuse,
     /// and it has not yet written into it.
     /// Why:
     ///   A tree that goes between the question and the first write decides whether the commit lands in it or in a tree
-    ///  of its own, and nothing else in a commit can be held at that instant (`shadow_create.rs`,
+    ///  of its own,
+    /// and nothing else in a commit can be held at that instant (`shadow_create.rs`,
     ///  `take_or_create_shadow`).
     ShadowHanded,
-    /// A commit's shadow is built, with the ref store of this attempt written into it, and Git has not yet run in it;
+    /// A commit's shadow is built,
+    /// with the ref store of this attempt written into it,
+    /// and Git has not yet run in it;
     /// repeatable,
     /// numbered by occurrence (a commit that builds again reaches it again).
     /// Why:

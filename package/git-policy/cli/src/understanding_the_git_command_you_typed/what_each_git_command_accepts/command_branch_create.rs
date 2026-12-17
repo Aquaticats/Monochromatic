@@ -109,12 +109,16 @@ pub struct BranchCreationRegion {
     pub implicit_creation_target: Option<usize>,
     /// What:
     ///  `start_point: Option<usize>` is the region token index of the commit a plain `git branch
-    ///  <name> <start-point>` names, or nothing.
-    ///  The siblings a reader might expect are `usize`, always a token index, and `String`, the token's text;
+    ///  <name> <start-point>` names,
+    ///  or nothing.
+    ///  The siblings a reader might expect are `usize`,
+    ///  always a token index,
+    ///  and `String`,
+    ///  the token's text;
     ///  `Option<usize>` marks the many branch forms that name no start point.
     /// Why:
-    ///  The rule asks whether that commit is reached by any branch or tag, and only a plain two-name
-    ///  branch creation has a start point to ask about.
+    ///  The rule asks whether that commit is reached by any branch or tag,
+    ///  and only a plain two-name branch creation has a start point to ask about.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

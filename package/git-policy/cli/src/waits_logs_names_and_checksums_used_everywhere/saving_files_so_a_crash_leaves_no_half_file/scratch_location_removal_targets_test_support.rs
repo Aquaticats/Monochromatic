@@ -94,7 +94,8 @@ pub(crate) fn set_before_claim<F: FnMut(&Path) + 'static>(hook: F) {
 }
 
 /// What:
-///  Does what the control set, with the tree it was made as.
+///  Does what the control set,
+///  with the tree it was made as.
 /// Why:
 ///  The call site is the only moment this thread has the path and no claim on it.
 ///
