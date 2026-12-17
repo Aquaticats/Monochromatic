@@ -40,6 +40,7 @@ import {
   indentOf,
   jobBlocks,
   runScripts,
+  stepBlocks,
 } from './workflow-text.ts';
 
 /**
@@ -972,6 +973,102 @@ await describe({
             expect(publishLines).toContain(`      ${releaseWorkflowInputs.dryRun}:`);
             expect(publishLines).toContain(`      ${releaseWorkflowInputs.crate}:`);
             expect(publishLines).toContain(`      ${publishReleaseCommitInput}:`);
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: 'the publish workflow release tags',
+      children: [
+        it({
+          name: 'name the commit the run was dispatched on in every release job, because that is the commit its archives, crate and attestations come from',
+          fn: async () => {
+            const releaseJobs = jobBlocks(publishLines)
+              .filter(function createsRelease(job) {
+                return job.lines.some(function isReleaseCommand(line) {
+                  return line.trim()
+                    .startsWith('gh release create ');
+                });
+              });
+            expect(releaseJobs.length).toBeGreaterThan(0);
+            const wrongTargets: string[] = [];
+            for (const job of releaseJobs) {
+              const creating = stepBlocks(job.lines)
+                .find(function isReleaseStep(step) {
+                  return step.some(function isReleaseCommand(line) {
+                    return line.trim()
+                      .startsWith('gh release create ');
+                  });
+                });
+              const text = (creating ?? []).join('\n');
+              if (!text.includes('SHA: ${{ github.sha }}') || !text.includes('--target "$SHA"'))
+                wrongTargets.push(job.id);
+            }
+            expect(wrongTargets).toEqual([]);
+            const commands = publishLines.filter(function isReleaseCommand(line) {
+              return line.trim()
+                .startsWith('gh release create ');
+            });
+            expect(releaseJobs.length).toBe(commands.length);
+          },
+        }),
+        it({
+          name: 'lets every checkout use the run commit, never a branch or the release commit input, so every job builds the tagged commit',
+          fn: async () => {
+            const checkouts = jobBlocks(publishLines)
+              .flatMap(function checkoutsOf(job) {
+                return stepBlocks(job.lines)
+                  .filter(function checksOutRepository(step) {
+                    return step.some(function usesCheckout(line) {
+                      return line.trim()
+                        .startsWith('uses: actions/checkout@');
+                    });
+                  })
+                  .map(function pair(step) {
+                    return { jobId: job.id, step };
+                  });
+              });
+            expect(checkouts.length).toBeGreaterThan(0);
+            const pinned = checkouts.filter(function pinsAnotherCommit(entry) {
+              return entry.step.some(function hasRef(line) {
+                return line.trim()
+                  .startsWith('ref:');
+              });
+            })
+              .map(function name(entry) {
+                return entry.jobId;
+              });
+            expect(pinned).toEqual([]);
+          },
+        }),
+        it({
+          name: 'reads the release commit input only in the detect job guard, never as a tag target or build ref',
+          fn: async () => {
+            const detect = jobBlocks(publishLines)
+              .find(function isDetect(job) {
+                return job.id === 'detect';
+              });
+            expect(detect).toBeDefined();
+            const detectLines = new Set(detect?.lines ?? []);
+            const reference = `inputs.${publishReleaseCommitInput}`;
+            const inside = [...detectLines]
+              .filter(function readsReleaseCommit(line) {
+                return line.includes(reference);
+              });
+            expect(inside.length).toBeGreaterThan(0);
+            const outside = publishLines.filter(function readsReleaseCommit(line) {
+              return !line.trim()
+                .startsWith('#') && line.includes(reference) && !detectLines.has(line);
+            });
+            expect(outside).toEqual([]);
+          },
+        }),
+        it({
+          name: 'states in the package README which commit a tag names and why a reader follows it',
+          fn: async () => {
+            const readme = await readRepositoryFile('package/crate-release/cli/README.md');
+            expect(readme).toContain("A crate release's tag names the commit the `cargo-publish.yml` run was dispatched on,");
+            expect(readme).toContain('and following the tag reaches exactly the source they were built from.');
           },
         }),
       ],

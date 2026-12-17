@@ -29,6 +29,8 @@ on:
         description: 'Dry run (package + verify, no crates.io upload, no GH release, no attestation)'
         type: boolean
         default: true
+      # Gates the detect job's path comparison only. Every checkout, the archives, the .crate and the attestations use
+      # github.sha, the commit this run was dispatched on, and each release tag names that same commit.
       release-commit:
         description: 'Release commit the release workflow pushed; the publish refuses when a path the release depends on differs between it and this run''s commit'
         type: string
