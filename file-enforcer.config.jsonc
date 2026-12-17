@@ -239,6 +239,7 @@
       "id": "cargo-profile-shadow",
       "manifests": ["package/*/*/Cargo.toml"],
       "onlyDirs": [
+        "package/before-enter/cli",
         "package/cargo-shadow/cli",
         "package/chromapm/cli",
         "package/pnpm-shadow/cli",
@@ -292,6 +293,7 @@
       "id": "cargo-binstall",
       "manifests": ["package/*/*/Cargo.toml"],
       "onlyDirs": [
+        "package/before-enter/cli",
         "package/forbidden-strings/cli",
         "package/cargo-shadow/cli",
         "package/chromapm/cli",
