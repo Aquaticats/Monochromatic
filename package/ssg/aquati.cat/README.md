@@ -57,11 +57,11 @@ The parent directory name becomes the language code.
 They are derived from git history at build time in `src/lib/git-dates.ts`:
 
 - `published`:
-   author date of the oldest commit that changed the file's content,
+   author date of the file's first commit, whatever it changed,
    from `git log --follow --diff-filter=AM`
 - `updated`:
-   author date of the newest commit that changed the file's content,
-   from the same query
+   author date of the newest commit that changed the post's words or the
+   characters inside a fenced code block, from the same query
 
 Full post pages render both dates with `<time datetime="...">` elements,
 Open Graph article metadata exposes `article:published_time` and `article:modified_time`,
@@ -77,11 +77,17 @@ the build compares their calendar date against the corresponding git-derived dat
 This preserves git history as the source of truth while surfacing stale hand-authored metadata during migrations.
 
 Both queries use `--follow` so renames preserve the original publication date.
-A commit bumps `updated` only when it changed the file's content:
-`--diff-filter=AM` drops the commits that only moved the file,
-and `src/lib/updated-date-skips.ts` lists the mechanical commits to drop too,
-each with a comment naming the commit it stands for.
-Adding an entry is the whole opt-out.
+The query uses `--diff-filter=AM` so a commit that only moved the file is
+dropped.
+The build then compares each commit's revision with its parent's, collapsing
+runs of white space and line breaks outside fenced code blocks; a commit whose
+words did not change is dropped by itself, and white space inside a fenced code
+block counts as content.
+A post whose history holds no word-changing commit keeps the date of its first
+commit rather than falling back to the file's mtime.
+`src/lib/updated-date-skips.ts` still lists mechanical commits that do change
+characters, each with a comment stating what it changes and the commit it stands
+for; adding an entry is the whole opt-out for such a commit.
 One limit comes from git:
 a commit that both moved the file and changed it scores as a rename,
 so the query drops it and its date never reaches `updated`.
@@ -92,11 +98,13 @@ so the query drops it and its date never reaches `updated`.
   This keeps dev previews of new posts rendering without git history.
 - Authoring a post without committing is undefined behavior:
   published dates in dev previews will jump to the commit timestamp on first commit.
-- Shallow clones (common in CI) lack the oldest commits needed for `published`.
+- Shallow clones (common in CI) lack the oldest commits needed for `published`
+  and may cut off the newest word-changing commit.
   When `git rev-parse --is-shallow-repository` reports `true`,
-  the oldest commit is fetched via the GitHub REST API through `gh api`
-  (requires `gh` auth and an `origin` remote on github.com).
-  `updated` still comes from local git because the tip is always present.
+  the full commit list and any missing revision text are fetched via the GitHub
+  REST API through `gh api`
+  (requires `gh` auth and an `origin` remote on github.com),
+  applying the same word comparison so the dates match a full clone.
 
 ### Caching
 

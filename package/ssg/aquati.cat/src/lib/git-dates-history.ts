@@ -1,6 +1,6 @@
 /**
  Local git history lookups for post content-changing commits.
- 
+
  @module
  */
 
@@ -14,6 +14,16 @@ import { runGit, } from './git-dates-command.ts';
  Index `String.prototype.indexOf` reports when the searched text is absent.
  */
 const NOT_FOUND_INDEX = -1;
+
+/**
+ Separator between a raw diff line's metadata and the path it names.
+ */
+const TAB = '\t';
+
+/**
+ Field separator inside raw diff metadata.
+ */
+const SPACE = ' ';
 
 /**
  One commit that changed a file's content: its full hash and its author date.
@@ -30,6 +40,27 @@ export type CommitAuthorDate = {
    ISO-8601 author date with its offset, as `git log --format=%aI` writes it.
    */
   readonly authorDate: string;
+};
+
+/**
+ One content-changing commit with the blob SHAs on both sides of its change.
+ 
+ `added` marks a commit that introduced the path, where there is no before blob
+ and the file's own content is the change.
+ */
+export type GitFileChange = CommitAuthorDate & {
+  /**
+   Blob SHA before the commit, all zeroes when the path was added.
+   */
+  readonly oldBlob: string;
+  /**
+   Blob SHA after the commit.
+   */
+  readonly newBlob: string;
+  /**
+   Whether the commit added the path rather than modifying it.
+   */
+  readonly added: boolean;
 };
 
 /**
@@ -74,8 +105,104 @@ export function splitCommitAuthorDate(line: string,): CommitAuthorDate {
 }
 
 /**
+ Parses one `git log --raw` metadata line into the blobs on both sides.
+ 
+ @param line - raw diff line beginning with `:`
+
+ @param commit - commit header the raw line belongs to
+
+ @returns the commit with its before and after blob SHAs
+
+ @throws when the raw line is not a simple add or modify record
+ */
+function parseRawChange(
+  {
+    line,
+    commit,
+  }: {
+    readonly line: string;
+    readonly commit: CommitAuthorDate;
+  },
+): GitFileChange {
+  /**
+   Raw metadata before the tab that separates it from the path.
+   */
+  const tabIndex = line.indexOf(TAB,);
+  if (tabIndex === NOT_FOUND_INDEX) {
+    throw new Error(
+      `git log --raw printed a line without a path separator: ${
+        JSON.stringify(line,)
+      }`,
+    );
+  }
+  /**
+   Mode, blob SHAs and status words before the path.
+   */
+  const fields = line.slice(
+    1,
+    tabIndex,
+  )
+    .split(SPACE,);
+  if ((fields.length < 5)
+    || ((fields[4] !== 'A') && (fields[4] !== 'M'))) {
+    throw new Error(
+      `git log --raw printed an unexpected change record: ${
+        JSON.stringify(line,)
+      }`,
+    );
+  }
+  return {
+    ...commit,
+    oldBlob: fields[2] ?? '',
+    newBlob: fields[3] ?? '',
+    added: fields[4] === 'A',
+  };
+}
+
+/**
+ Parses the output of `git log --follow --raw --diff-filter=AM --format=%H %aI`.
+ 
+ @param stdout - captured git output
+
+ @returns one change record per content-changing commit, newest first
+
+ @throws when a raw line is malformed
+ */
+function parseRawLog(stdout: string,): GitFileChange[] {
+  /**
+   Commits parsed from the output, in Git's newest-first order.
+   */
+  const changes: GitFileChange[] = [];
+  /**
+   Commit header whose raw line has not been read yet.
+   */
+  let pending: CommitAuthorDate | undefined;
+  for (const line of stdout.split('\n',)) {
+    if (line.length === 0)
+      continue;
+    if (line.startsWith(':',)) {
+      if (pending === undefined) {
+        throw new Error(
+          `git log --raw printed a change without a commit header: ${
+            JSON.stringify(line,)
+          }`,
+        );
+      }
+      changes.push(parseRawChange({
+        line,
+        commit: pending,
+      },),);
+      pending = undefined;
+      continue;
+    }
+    pending = splitCommitAuthorDate(line,);
+  }
+  return changes;
+}
+
+/**
  Runs `git log --follow --diff-filter=AM` and returns each commit that changed
- the file's content, with its author date, newest first.
+ the file's content, with its author date and both blob SHAs, newest first.
  
  `--follow` traces the file across renames so a post that moved directories
  still reports its original first-commit date, and `--diff-filter=AM` keeps only
@@ -86,22 +213,21 @@ export function splitCommitAuthorDate(line: string,): CommitAuthorDate {
  Intentionally fetches the full history rather than combining `--reverse`
  with `-n 1`: git applies `-n` during traversal before `--reverse` reverses
  the already-limited set, so `--reverse -n 1` silently returns no lines.
- For blog posts with modest commit counts, fetching all lines is negligible.
  
  @param filePath - path to the file whose history to query
  
  @param repoDir - directory to run git in, absent for the repository root
  
- @returns array of commit hashes with author dates, newest first; empty when no
-   commit changed the file's content
+ @returns array of content-changing commits with blob SHAs, newest first; empty
+   when no commit changed the file's content
  
  @example
  ```ts
- const commits = await gitLogDates({ filePath: 'post.mdx' });
- // commits[0] is newest, commits.at(-1) is oldest
+ const changes = await gitLogChanges({ filePath: 'post.mdx' });
+ // changes[0] is newest, changes.at(-1) is oldest
  ```
  */
-export async function gitLogDates(
+export async function gitLogChanges(
   {
     filePath,
     repoDir,
@@ -109,7 +235,7 @@ export async function gitLogDates(
     readonly filePath: string;
     readonly repoDir?: string;
   },
-): Promise<CommitAuthorDate[]> {
+): Promise<GitFileChange[]> {
   /**
    Absolute file path passed to git so `--follow` can trace renames consistently.
    */
@@ -118,28 +244,23 @@ export async function gitLogDates(
     filePath,
   );
   /**
-   Captured stdout: newline-separated `hash author-date` lines, newest first.
+   Captured stdout: commit headers interleaved with raw change lines, newest
+   first.
    */
   const { stdout, } = await runGit({
     args: [
       'log',
       '--follow',
       '--diff-filter=AM',
+      '--raw',
+      '--no-abbrev',
       '--format=%H %aI',
       '--',
       absolute,
     ],
     ...(repoDir === undefined ? {} : { repoDir, }),
   },);
-  return stdout.split('\n',)
-    .filter(function keepNonEmpty(line,) {
-      return line.trim()
-        .length
-        > 0;
-    },)
-    .map(function splitLine(line,) {
-      return splitCommitAuthorDate(line,);
-    },);
+  return parseRawLog(stdout,);
 }
 
 /**
@@ -159,15 +280,15 @@ export async function gitLogDates(
  dropSkippedCommits({ commits, skipHashes: new Set(['ece5b7553f59...']) });
  ```
  */
-export function dropSkippedCommits(
+export function dropSkippedCommits<TCommit extends CommitAuthorDate>(
   {
     commits,
     skipHashes,
   }: {
-    readonly commits: readonly CommitAuthorDate[];
+    readonly commits: readonly TCommit[];
     readonly skipHashes: ReadonlySet<string>;
   },
-): CommitAuthorDate[] {
+): TCommit[] {
   return commits.filter(function keepUnlisted(commit,) {
     return !skipHashes.has(commit.hash,);
   },);
