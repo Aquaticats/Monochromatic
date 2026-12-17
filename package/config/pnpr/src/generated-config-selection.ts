@@ -1,105 +1,33 @@
+import { join, } from 'node:path';
+
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import {
   PNPR_EXCLUDED_PACKAGES,
   PNPR_PACKAGE_NAME_CHARACTERS,
   PNPR_PACKAGE_SCOPE,
   PNPR_TEST_FIXTURE_DIRECTORY_PREFIX,
 } from './generated-config-settings.ts';
-import { isTypeScriptSourcePath, } from './publish-plan.ts';
-import type { WorkspaceEntry, } from './registry-read.ts';
+import { analyzeManifestEntryPoints, } from './generated-config-entry-points.ts';
+import {
+  REPOSITORY_ROOT,
+  type WorkspaceEntry,
+} from './registry-read.ts';
+
+export {
+  analyzeManifestEntryPoints,
+  type ManifestEntryPointAnalysis,
+  pnprManifestHasEntryPoint,
+  publishedExportsOf,
+  type SourceOnlyExportEntry,
+} from './generated-config-entry-points.ts';
 
 //region Which workspace packages publish to pnpr
 
 /**
- Reports whether a manifest entry field names a file Node can load from `node_modules`.
-
- @param entry - Value of `main`, `module`, or one `bin` target.
-
- @returns Whether the value is a non-empty path that is not TypeScript source.
-
- @example
- ```ts
- isPnprLoadableEntryPath('src/index.ts');
- // => false
- ```
+ Logger root for selection diagnostics.
  */
-function isPnprLoadableEntryPath(entry: unknown,): boolean {
-  return ((typeof entry) === 'string')
-    && (entry !== '')
-    && (!isTypeScriptSourcePath(entry,));
-}
-
-/**
- Reports whether a manifest still declares an entry point once `./ts` export subpaths are stripped for publishing,
- ignoring `main` and `module` shadowed by `exports` and entries that name TypeScript source.
-
- @param manifest - Parsed workspace package.json.
-
- @returns Whether consumers of the published tarball could import or execute anything.
-
- @example
- ```ts
- pnprManifestHasEntryPoint({ manifest: { exports: { './ts': './src/index.ts' } } });
- // => false
- ```
- */
-export function pnprManifestHasEntryPoint(
-  { manifest, }: { readonly manifest: Readonly<Record<string, unknown>>; },
-): boolean {
-  /**
-   Manifest fields that can expose something to consumers of the published tarball.
-   */
-  const {
-    exports: exportsField,
-    main,
-    module,
-    bin,
-  } = manifest;
-
-  if (((typeof exportsField) === 'string') && (exportsField !== ''))
-    return true;
-
-  if (((typeof exportsField) === 'object') && (exportsField !== null)) {
-    /**
-     Subpath or condition keys of the exports map.
-     */
-    const exportKeys = Object.keys(exportsField,);
-    /**
-     Whether keys are subpaths (`.`-prefixed) rather than root export conditions.
-     */
-    const isSubpathMap = exportKeys.some(function isSubpath(key,) {
-      return key.startsWith('.',);
-    },);
-    /**
-     Export keys that survive `./ts` stripping at publish time.
-     */
-    const publishedKeys = isSubpathMap
-      ? exportKeys.filter(function isNotTsSubpath(key,) {
-        return (key !== './ts') && (!key.startsWith('./ts/',));
-      },)
-      : exportKeys;
-    if (publishedKeys.length > 0)
-      return true;
-  }
-
-  // Node ignores `main` and `module` whenever `exports` exists, and cannot load TypeScript source from `node_modules` (#537).
-  if ((exportsField === undefined) && [
-    main,
-    module,
-  ].some(function isLoadableRootEntry(entry,) {
-    return isPnprLoadableEntryPath(entry,);
-  },))
-    return true;
-
-  if ((typeof bin) === 'string')
-    return isPnprLoadableEntryPath(bin,);
-
-  return ((typeof bin) === 'object')
-    && (bin !== null)
-    && Object.values(bin,)
-      .some(function isLoadableBin(entry,) {
-        return isPnprLoadableEntryPath(entry,);
-      },);
-}
+const moduleLogger = tagged({ tag: 'pnpr-config-selection', },);
 
 /**
  Throws unless a package name is inside the hosted scope and uses only npm name characters.
@@ -129,11 +57,14 @@ export function assertPnprPackageName({ name, }: { readonly name: string; },): v
 
 /**
  Selects the workspace packages that publish to pnpr and so populate its OIDC trust list.
- Excludes test fixtures, versionless manifests, entry-less manifests, and reviewed exclusions.
+ Excludes test fixtures, versionless manifests, packages whose published entries leave nothing
+ to import or run, and reviewed exclusions.
 
  @param workspacePackages - Every workspace package with its parsed manifest.
 
  @param excludedPackages - Reviewed exclusions keyed by package name; defaults to the checked-in list.
+
+ @param rootDir - Repository root whose package folders are read for TypeScript source targets; defaults to this checkout.
 
  @returns Sorted package names.
 
@@ -141,18 +72,20 @@ export function assertPnprPackageName({ name, }: { readonly name: string; },): v
 
  @example
  ```ts
- selectPnprPublishedNames({ workspacePackages: [...await readWorkspaceEntries({ rootDir: '.' })] });
+ await selectPnprPublishedNames({ workspacePackages: [...await readWorkspaceEntries({ rootDir: '.' })] });
  ```
  */
-export function selectPnprPublishedNames(
+export async function selectPnprPublishedNames(
   {
     workspacePackages,
     excludedPackages = PNPR_EXCLUDED_PACKAGES,
+    rootDir = REPOSITORY_ROOT,
   }: {
     readonly workspacePackages: readonly WorkspaceEntry[];
     readonly excludedPackages?: Readonly<Record<string, string>>;
+    readonly rootDir?: string;
   },
-): readonly string[] {
+): Promise<readonly string[]> {
   /**
    Names present in the workspace, for validating exclusions.
    */
@@ -172,25 +105,70 @@ export function selectPnprPublishedNames(
     throw new Error(`pnpr config: exclusions name no workspace package: ${staleExclusions.join(', ',)}`,);
 
   /**
-   Sorted names that publish to pnpr.
+   Workspace packages not removed by the directory, version, or reviewed-exclusion rules.
    */
-  const publishedNames = workspacePackages
-    .filter(function isPublishable(workspacePackage: WorkspaceEntry,) {
+  const candidates = workspacePackages
+    .filter(function isCandidate(workspacePackage: WorkspaceEntry,) {
       return (!workspacePackage.directory
         .startsWith(PNPR_TEST_FIXTURE_DIRECTORY_PREFIX,))
         // npm refuses to pack or publish a manifest without a version.
         && ((typeof workspacePackage.manifest
           .version) === 'string')
-        && pnprManifestHasEntryPoint({ manifest: workspacePackage.manifest, },)
         && (!Object.hasOwn(
           excludedPackages,
           workspacePackage.name,
         ));
-    },)
-    .map(function toName(workspacePackage: WorkspaceEntry,) {
-      return workspacePackage.name;
-    },)
-    .toSorted();
+    },);
+  /**
+   Entry-point verdicts for every candidate, analyzed together.
+   */
+  const analyzed = await Promise.all(candidates.map(async function analyze(
+    workspacePackage: WorkspaceEntry,
+  ) {
+    return {
+      workspacePackage,
+      analysis: await analyzeManifestEntryPoints({
+        manifest: workspacePackage.manifest,
+        packageDirectory: join(
+          rootDir,
+          workspacePackage.directory,
+        ),
+      },),
+    };
+  },),);
+  /**
+   Sorted names that publish to pnpr.
+   */
+  const publishedNames: string[] = [];
+  for (const item of analyzed) {
+    /**
+     One analyzed workspace package and its entry-point verdict.
+     */
+    const {
+      workspacePackage,
+      analysis,
+    } = item;
+    if (!analysis.hasEntryPoint) {
+      if (analysis.sourceOnlyEntries
+        .length
+        > 0) {
+        /**
+         Entries whose targets name only TypeScript source with runtime code.
+         */
+        const entries = analysis
+          .sourceOnlyEntries
+          .map(function describeEntry(entry,) {
+            return `${entry.entry} (${entry.targets
+              .join(', ',)})`;
+          },)
+          .join(', ',);
+        moduleLogger.warn(`${workspacePackage.name} does not publish: nothing would be left to import or run; exports entries name TypeScript source with runtime code: ${entries}`,);
+      }
+      continue;
+    }
+    publishedNames.push(workspacePackage.name,);
+  }
+  publishedNames.sort();
   for (const name of [
     ...publishedNames,
     ...Object.keys(excludedPackages,),

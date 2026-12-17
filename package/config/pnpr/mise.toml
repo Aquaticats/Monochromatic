@@ -43,11 +43,11 @@ depends = ["build"]
 
 [tasks."generate:config"]
 description = "Write config.yaml from the workspace manifests (the pnpr OIDC trust list)"
-run = "node src/generate-config.ts"
+run = "node --disable-warning=ExperimentalWarning src/generate-config.ts"
 
 [tasks."check:config"]
 description = "Fail with a diagnostic naming every differing package when config.yaml differs from the generator"
-run = "node src/generate-config.ts --check"
+run = "node --disable-warning=ExperimentalWarning src/generate-config.ts --check"
 
 [tasks."inspect:tarballs"]
 description = "Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* lacks a file its manifest names or still exports ./ts source subpaths"

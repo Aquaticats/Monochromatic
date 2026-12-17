@@ -254,20 +254,25 @@ the explicit-return pass then spans the remaining crates.
 
 ## Issue 398: define the repository idiom for .conformance sidecar packages
 
-**holds and large.**
-The three arrangements are unchanged:
-sidecar packages at `package/css/core-edit.conformance` and `package/jsonc-edit/core-ts.conformance`,
-and an in-package corpus at `package/toml-edit/core/src/conformance`.
+**holds and large,
+with sidecar placement settled.**
+The three conformance arrangements now all sit in sidecar packages:
+`package/css/core-edit.conformance`,
+`package/jsonc-edit/core-ts.conformance`
+and `package/toml-edit/core.conformance`,
+the last created on 2026-12-17 when the TOML adapters moved out of `package/toml-edit/core/src/conformance`.
+Rule `SBS` settles the sidecar place;
+`doc/planning/conformance-sidecars-today-and-what-to-equalize.md`
+records what each package does today and what to equalize.
 No idiom document exists in `doc/decision/`
-and no entry in the questions file settles it;
+and no entry in the questions file settles the remaining choices;
 `doc/handover/css-edit.md:245` records that the idiom was undefined
 and issue 398 was filed,
 and the 2026-12-15 audit at
 `doc/audit/open-issues-outside-the-review-of-2026-10-31-read-against-the-tree-2026-12-15/part-03-of-12.md:371-383`
-still finds no idiom document.
-The owner must first decide the five open choices
-(sidecar versus in-source directory,
-external corpus policy and divergence records,
+found no idiom document at that date.
+The owner must first decide the remaining open choices
+(external corpus policy and divergence records,
 fast-check amplification,
 naming and task conventions,
 and a coverage floor),
@@ -374,6 +379,6 @@ diagnostics and unit tests.
 - **276** holds and large README calls text-scan a holding package and trigger is unmet
 - **297** holds and large owner requires latest images and installers stay unpinned
 - **372** holds and large deny gate stays and owner must settle policy
-- **398** holds and large three conformance arrangements and owner must settle the idiom
+- **398** holds and large sidecars stand at .conformance and owner must settle the remaining idiom choices
 - **423** holds and large three rules still off and owner must settle guards and acceptance
 - **427** holds and large increments landed and retention opacity remains under 453

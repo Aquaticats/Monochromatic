@@ -74,17 +74,22 @@ use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
+/// Makes the copies of the owner's rule files ready to run.
+fn owner_rules() -> CompiledProgram {
+    let directory: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join("owner-rules");
+    return common::compile_rules(&directory);
+}
+
 /// Runs every line through the owner's rules in every shell
 /// and compares the line that comes out and whether the person is asked.
 fn check_lines(
     cases: &[(&str, &str)],
     asks: bool,
 ) {
-    let directory: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests")
-        .join("fixtures")
-        .join("owner-rules");
-    let program: CompiledProgram = common::compile_rules(&directory);
+    let program: CompiledProgram = owner_rules();
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
         for (input, expected) in cases {
             let result: EvalResult = evaluate(&program, input, shell, None);
@@ -185,7 +190,8 @@ fn removed_programs_offer_their_replacement() {
 
 /// With a variable,
 /// a wildcard or the output of a command,
-/// the typed line does not show what will be deleted.
+/// the typed line does not show what will be deleted,
+/// so the person is asked and the trash is the offer.
 #[test]
 fn rm_of_names_the_shell_fills_in_goes_to_the_trash() {
     check_lines(
@@ -200,8 +206,44 @@ fn rm_of_names_the_shell_fills_in_goes_to_the_trash() {
             ("rm $(cat list)", "trash-put $(cat list)"),
             ("cd x && rm -rf *", "cd x && trash-put -rf *"),
         ],
-        false,
+        true,
     );
+}
+
+/// Root has a trash of its own,
+/// which the person would not think to look in,
+/// so the question says where the files go.
+#[test]
+fn sudo_rm_of_names_the_shell_fills_in_says_where_the_trash_is() {
+    let cases: [(&str, &str); 4] = [
+        ("sudo rm *.log", "sudo trash-put *.log"),
+        ("sudo rm -rf $DIR", "sudo trash-put -rf $DIR"),
+        ("sudo rm $(cat list)", "sudo trash-put $(cat list)"),
+        ("cd x && sudo rm -rf *", "cd x && sudo trash-put -rf *"),
+    ];
+    check_lines(&cases, true);
+    let program: CompiledProgram = owner_rules();
+    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
+        for (input, _) in cases {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            let said: String = result
+                .warnings
+                .iter()
+                .filter_map(|warning| return warning.text.clone())
+                .collect();
+            for place in ["/root/.local/share/Trash", "/home/.Trash-0"] {
+                assert!(
+                    said.contains(place),
+                    "shell {shell:?} input {input} said {said}"
+                );
+            }
+        }
+        let own_trash: EvalResult = evaluate(&program, "rm *.log", shell, None);
+        for warning in &own_trash.warnings {
+            let text: String = warning.text.clone().unwrap_or_default();
+            assert!(!text.contains("root"), "shell {shell:?} said {text}");
+        }
+    }
 }
 
 /// Here the line shows every name,
@@ -217,6 +259,8 @@ fn rm_of_names_that_stand_in_the_line_stays_rm() {
             ("rm \\*.txt", "rm \\*.txt"),
             ("rm \"it's fine.txt\"", "rm \"it's fine.txt\""),
             ("rmdir $X", "rmdir $X"),
+            ("sudo rm /etc/old.conf", "sudo rm /etc/old.conf"),
+            ("sudo rm -rf '/opt/a b'", "sudo rm -rf '/opt/a b'"),
         ],
         false,
     );

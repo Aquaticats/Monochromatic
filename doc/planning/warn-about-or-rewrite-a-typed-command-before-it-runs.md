@@ -363,12 +363,13 @@ These change the line at once:
   Shelly reads the first order as the name of a package.
 - `pnpm update -g` becomes `pnpm update --global --latest`.
   Without the option [Codex stayed on an old version](../troubleshooting/pnpm-global-codex-update.md).
-- `rm` becomes `trash-put` when the shell fills in a name.
-  In the owner's words:
-  "make rm + anything that's not just static act like trash."
 
 These ask:
 
+- `rm` offers `trash-put` when the shell fills in a name.
+  In the owner's words:
+  "make rm + anything that's not just static act like trash",
+  and later the same day "make rm non literal hold:true."
 - `helix` on a file in `/etc`,
   `/usr` or `/boot` offers `sudo helix`.
 - `spectacle` offers `lumine-capture`,
@@ -390,8 +391,23 @@ because the line shows what they stand for.
 `trash-put` comes from the package `trash-cli`.
 It takes the options of `rm` and works in `/tmp`,
 where `gio trash` refuses.
-`sudo rm` stays as typed,
-because its files would go to a trash folder of root that nobody looks at.
+`sudo rm` offers `sudo trash-put` in the same cases,
+by the owner's "Cover sudo rm and warn with where the trash lands."
+The question names the place,
+because root has a trash of its own.
+`trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
+from `/home` to `/home/.Trash-0`
+and from `/tmp` to `/tmp/.Trash-0` (tried on 2026-12-17):
+it uses the trash in root's home only for files on the same file system,
+and otherwise a folder at the top of the file system the files are on.
+`sudo trash-list` showed all of them,
+and `sudo trash-restore` in the old folder brought them back.
+Both kinds of trash are emptied of everything older than a day,
+[by timers and not by `systemd-tmpfiles`](../troubleshooting/systemd-tmpfiles-empties-a-freshly-trashed-folder-because-its-files-are-old.md).
+Other options of `sudo` before `rm`,
+such as `sudo -u name rm`,
+stay as typed,
+because the files would go to the trash of another account.
 
 The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
 

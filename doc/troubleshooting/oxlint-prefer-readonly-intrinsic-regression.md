@@ -382,7 +382,9 @@ so the walk assigned an absent parent to the cursor and the next predicate read 
 ```
 
 The trigger is a callable in the inbound closure that is itself invoked at module top level,
-such as `await main();` at the end of `package/toml-edit/core/src/conformance/decode.ts`.
+such as `await main();` at the end of `package/toml-edit/core/src/conformance/decode.ts`
+(moved 2026-12-17 to `package/toml-edit/core.conformance/src/decode.ts`,
+which no longer has a `main` wrapper).
 The walk from that call passes no callable
 before reaching the source file.
 

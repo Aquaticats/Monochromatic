@@ -43,8 +43,7 @@ import {
   type RolldownOptions,
 } from 'rolldown';
 
-import { stagingDirectoryFor, } from './atomic-output-dir.ts';
-import { perEntryNodeConfig, } from './index.node.ts';
+import { perEntryNodeConfig, stagingDirectoryFor, } from '../dist/final/node/index.node.mjs';
 
 //region Fixtures
 
