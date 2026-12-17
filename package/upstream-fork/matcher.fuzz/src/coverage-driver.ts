@@ -259,13 +259,18 @@ function exercise(): void {
 
   //region Compilation
 
-  compileMatchers({
+  /**
+   Empty pattern set: its compiled matcher must answer false for every input.
+   */
+  const emptySetMatcher = compileMatchers({
     patterns: [],
     options: {
       caseSensitive: false,
       allPatterns: false,
     },
   },);
+  if (emptySetMatcher.matches('foo',) || emptySetMatcher.matches('',))
+    throw new Error(DRIVER_FAILURE,);
   compileMatchers({
     patterns: [
       '*oo',
