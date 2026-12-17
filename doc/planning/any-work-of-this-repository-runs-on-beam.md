@@ -21,6 +21,8 @@ What is checked:
 the real Beam commands in the run's log folder,
 the package's built tests,
 type check and lint,
+a real run that printed standard output and standard error and exited 7,
+which returned 7 and destroyed its machine,
 and the machine listings the run ended with.
 What is open:
 the owner's decision on the recommended shape,
