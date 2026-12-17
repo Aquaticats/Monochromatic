@@ -11350,17 +11350,12 @@ The choice is in [the decision record](../decision/ovh-kubernetes-for-jobs-and-p
 An issue closes only when its users got the mend by the normal way,
 so each release is followed by a use of the installed program and then by closing what it mended.
 
-- `nested-wayland-session` 0.7.0:
-  its release run is through,
-  and the publish run follows.
-  Then the lock,
-  the install and one use.
+- `nested-wayland-session` 0.7.0 is published and installed since 2026-12-16.
   Issue 7007 stays open:
   a client now and then gets half the frame callbacks,
   in the released version too.
-- `logger-core` 0.5.0 and `fs-path-core` 0.2.3:
-  the version pull request is merged.
-  Each is published with `npm-publish.yml`.
+- `logger-core` 0.5.0 and `fs-path-core` 0.2.3 are on npm since 2026-12-16.
+  Issues 2349 and 2352 wait for a use of the installed package that shows their mend.
 - `forbidden-strings`:
   waits for the branch `style/the-linters-findings-outside-the-wrapper-are-mended`,
   which touches its sources.
@@ -11384,9 +11379,23 @@ and the kinds of machine compared.
 Until its result only the run before a wrapper release rents a machine.
 An idle machine there pauses after fifteen minutes (`package/mvm/cli`).
 
-A pilot of Pants runs beside it,
-on the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`
-([plan](../planning/task-slice-pants-migration.md)).
+Pants takes over the tasks,
+and until then agents start a task with `task-run` where its package has a `task.ts`
+([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+Open,
+in this order:
+
+- `task-run` becomes a command in every checkout
+  (the branch that ends in `every-checkout-can-start-task-run`).
+- Both task lists of every package are shown to match
+  (the branch that ends in `every-test-a-package-lists-runs-on-github-too`,
+  issue 3384).
+- Then the rules `CM3` and `CM5` in `AGENTS.md` and the brief template name `task-run`.
+- The Pants pilot is the first stage of the migration
+  (the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`,
+  [plan](../planning/task-slice-pants-migration.md)).
+  Its report shapes the next stages.
+  A finding that Pants cannot work here goes to the owner first.
 
 ## Current workstation at 2026-12-15T13:59:02+00:00
 
