@@ -646,7 +646,7 @@ for (const item of cases) {
   const hover = replies.map(reply => reply.outcome.text ?? '')
     .join('\n');
   const notice = noticeText(events);
-  const stderr = (run.stderr ?? '').replace(
+  const stderr = (run.stderr ?? '').replaceAll(
     /\u001B\[[0-9;]*m/g,
     ''
   );
