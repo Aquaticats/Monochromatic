@@ -175,11 +175,16 @@ and fails loudly on:
 
 5.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
-    A run on `main` is the desktop builds (the two Alpine builds are the slowest,
-    because they are never cached) in parallel with the Android build,
-    then a checksum job and the release job.
-    A proof run of a branch starts only the jobs of the platforms it named,
-    which the first line of its `detect` job log and its summary page state.
+    Check the platform plan in the `detect` summary and confirm the release job actually ran.
+    In the layout after 0.1.16 the same job prepares the desktop notices once.
+    Five desktop runners cover both Linux and Windows architectures and Apple silicon.
+    Each Linux runner builds glibc and Alpine.
+    Windows x64 builds MSVC before GNU.
+    Android signs both APKs on its own runner.
+    Its recovery job normally skips.
+    Checksums and publication are separate jobs.
+    The publishing job recomputes the hashes in the downloaded directory and compares the full list with `SHA256SUMS`.
+    A difference blocks the upload.
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
 7.  Verify one file as a user would (see the section on verifying attestations).
@@ -321,11 +326,11 @@ because a console-subsystem file (3) opens a console window on a double-click;
 
 Check the license notices of a dry run:
 
-- The `notices` job log lists,
+- The desktop notice log lists,
   for every desktop target,
   how many third-party crates it links and that all are covered,
   then the size of the file.
-- The `notices` job log prints cargo-about's ten warnings `LicenseRef-Slint-Royalty-free-2.0 has no license file`.
+- The desktop notice log prints cargo-about's ten warnings `LicenseRef-Slint-Royalty-free-2.0 has no license file`.
   They are expected:
   the script adds the Slint license text itself.
   The desktop file has a heading starting `Slint (10 crates): Slint Royalty-free Desktop`.
@@ -342,7 +347,7 @@ Check the license notices of a dry run:
 Every release carries the license notices of everything built into its programs
 (decision:
 `doc/decision/music-player-third-party-licenses.md`).
-The `notices` job writes the desktop file with `task-run //package/music-player/desktop-app:notices`;
+The desktop notice action writes the desktop file with `task-run //package/music-player/desktop-app:notices`;
 the Android job writes the APK's file with `task-run //package/music-player/android-app:notices`
 (`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
 Both run locally the same way through `mise run`,
@@ -406,7 +411,10 @@ check the tag and public release before taking any other action.
 For a transient failure before upload,
 use `gh run rerun <run id> --failed` on the same revision.
 That preserves completed jobs.
-A retry that collides with an uploaded artifact needs a fresh production dispatch.
+The grouped desktop jobs replace their own workflow artifacts on retry.
+A retry repeats the targets on that runner.
+If an older workflow reports an upload conflict,
+check for an existing release and use a fresh production dispatch only when recovery requires it.
 For a code defect,
 fix the cause,
 verify the changed path and merge the correction.
@@ -414,7 +422,7 @@ If the version is unchanged and no tag exists,
 use [the existing version procedure](#the-first-release-of-an-existing-version).
 Do not insert a full rehearsal into recovery.
 
-An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
+An Alpine step failing while every job on the Rust nightly passes
 can be a crate whose `rust-version` is above the rustc of the Alpine image.
 `package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.25.1,
 whose rustc is 1.100.1
@@ -589,16 +597,16 @@ Check the Android job's cache notice and the save step separately.
 A changed lock file starts from the previous entry and rebuilds only what changed.
 The entries together are about 4 GB,
 against the repository's 10 GB cap.
-The two Alpine release jobs (`build-desktop-musl`) and the Windows GNU job cache no cargo registry or target directory:
+The Alpine and Windows GNU release steps cache no Cargo registry or target directory.
+For those targets,
 every run builds them from a clean registry and target directory
 (14 to 20 minutes for the Alpine jobs in the two dry runs measured,
 which makes them the longest jobs of a release run;
 the Windows GNU time is in `doc/decision/music-player-releases.md`),
 and the repository's cap is not spent on them.
-The Windows GNU job caches only the MSYS2 package downloads (about 70 MB,
-key `msys2-pkg-v1-...`),
-under the key that the `test-windows` job of the same workflow also uses.
-The `notices` job caches only the cargo registry downloads (key `music-player-notices-v1-...`),
+The Windows GNU checks and packaging share MSYS2 downloads (about 70 MB,
+key `msys2-pkg-v1-...`).
+The notice step in `detect` caches only Cargo registry downloads (key `music-player-notices-v1-...`),
 because cargo-about and `cargo tree` compile nothing.
 
 ```bash
@@ -750,13 +758,41 @@ holds all twelve files and `SHA256SUMS`.
 Its Linux x64 archive passed `sha256sum --check` against that file,
 and the archive and `SHA256SUMS` each passed `gh attestation verify --repo Aquaticats/Monochromatic`.
 
+### Published Music Player 0.1.16 (2026-12-17T02:16:59-05:00)
+
+The owner chose "Publish 0.1.16 after the checks pass".
+Codex verified all 12 asset hashes in run 49989451286 before merging `7d1fafd2d8b`.
+That rehearsal used a throwaway Android signing key.
+[Production run 49994781807](https://github.com/Aquaticats/Monochromatic/actions/runs/49994781807)
+published [the immutable pre-release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16) from that merge.
+The active workflow still had separate platform test jobs.
+All 18 required jobs passed and the replacement Android job skipped.
+
+Codex verified the tag target,
+all 13 GitHub asset digests,
+all 12 entries in `SHA256SUMS` and both APKs' production certificate and version code 116.
+The checksum file,
+Linux x64 archive and Android arm64 APK passed `gh attestation verify`
+with the production commit and workflow enforced.
+Codex installed the public Linux x64 binary through the existing launcher location and restarted the application.
+The new window's process matched the downloaded executable byte for byte.
+In the public build a wheel scroll to 720 followed by two clicks selected and then paused song 12 at that offset.
+The measured title,
+clock and mode edges matched the corrected capture.
+The owner confirmed the local animation before release.
+This record cites no confirmation of production use.
+
+The owner rejected mandatory rehearsals and requested "Update the runbook."
+The grouped workflow merged in `aa3f57dfdb3` after this release began.
+Use [the default path](#default-release-path) for subsequent versions.
+
 ## Platforms that are not tested
 
 The project has run only the Linux x86_64 build and the Android app on emulators.
 The Windows and macOS programs and the Linux arm64 build are built by CI and started with `--version` there,
 and nothing more.
 The Alpine builds are started with `--version` in an Alpine container in the release run;
-the `test-alpine` job of the same workflow (`.github/workflows/music-player-release.yml`) runs the unit tests and a
+the Alpine checks in `.github/workflows/music-player-release.yml` run the unit tests and a
 headless window and sound check in Alpine containers on both architectures,
 on debug builds and not on the released files,
 and the release waits on it.
