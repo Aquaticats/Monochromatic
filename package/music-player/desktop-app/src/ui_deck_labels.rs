@@ -341,17 +341,24 @@ fn fit_title(
     };
     let mut fonts = context.font_context().borrow_mut();
     let mut layout_context = parley::LayoutContext::new();
-    let [ellipsis, layout] = ["…", title.as_str()].map(|text| {
-        return layout_text(
-            &mut fonts,
-            &mut layout_context,
-            text,
-            font_size,
-            family.as_str(),
-            parley::style::FontWeight::BOLD,
-        );
-    });
+    let weight = parley::style::FontWeight::BOLD;
+    let ellipsis = layout_text(
+        &mut fonts,
+        &mut layout_context,
+        "…",
+        font_size,
+        family.as_str(),
+        weight,
+    );
     let mut used = ellipsis.full_width().ceil();
+    let layout = layout_text(
+        &mut fonts,
+        &mut layout_context,
+        title.as_str(),
+        font_size,
+        family.as_str(),
+        weight,
+    );
     let mut end = 0;
     for line in layout.lines() {
         for run in line.runs() {
