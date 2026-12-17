@@ -9785,8 +9785,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   fetches that full commit from its anonymous public remote on the machine,
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's snapshot with one line when the remote does not answer,
-  runs the action's own cargo line
-  and ends with its exit status;
+  runs the action's own cargo line,
+  ends a test action with the names and count of the controls that reported they did not run,
+  and ends with the action's exit status;
   a `check` call also compiles the fuzz sidecar beside this package
   (`package/git-policy/cli.fuzz`) after that line,
   so a trait item or a record this crate moves leaves a round's own check red instead of a sidecar nobody can build:
@@ -9896,6 +9897,9 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and runs every target on that root with `--success-output=final`,
   so a control that cannot run fails the run with the filesystem it found instead of passing,
   a control that had nothing to check here names itself in the log,
+  its last lines name each control that did nothing and count them
+  (`bin/native-test-host-btrfs.ts` prints them through `notRunControlLinesFromLinesOf` in
+  `bin/native-rented-gate-summary.ts`),
   and no list of control names has to stay current.
   Selected by name,
   the same controls are the `btrfs_*` tests of the library and the binary-level controls that call
