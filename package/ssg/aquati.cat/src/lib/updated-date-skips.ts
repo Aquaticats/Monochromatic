@@ -47,6 +47,21 @@ export const UPDATED_DATE_SKIP_HASHES: readonly string[] = [
   // re-added content nobody had written then; it is the newest content change
   // of four of those files.
   '503a2ce20ecb19c4668206ec02a3a3e02625ca29',
+  // Four commits of December 2026 that changed how content is written and no
+  // word of it (`git show --word-diff` names none for the first three). Without
+  // them here the front page opened with two quizzes and the MDX sample page,
+  // ahead of the portfolio (seen 2026-12-17 in a build before its publishing).
+  // Top-level Markdown lines start at the left margin.
+  'e3b388c1a39b3a0a2e2dd07f946619a8aecb18ba',
+  // Lines an old hard wrap had cut are joined.
+  '20ee878b73b50af7e45d86fd28c9f51c5b3494a5',
+  // A short line of the Catalan Morph Apply page is joined.
+  'e6a14f06e9c7588d4cfa971ed99a05f24abda751',
+  // Dashes in four explanations of the tagline quiz became commas.
+  'c705464b3c413760a639c3f4b4853e408eb5514f',
+  // Two line breaks of the tagline quiz moved from before a closing quotation
+  // mark to after it.
+  'eaa7e388421ec58c0cc362394be163e1a39a60e5',
   // `72c435aedf` is absent on purpose: `git show --stat` shows it touched
   // `README.md` and no content file, so it can date no post.
 ];

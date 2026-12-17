@@ -31,12 +31,19 @@ It took the place of hand-written `codex` functions in `~/.bashrc` and `~/.confi
 on 2026-12-17.
 
 ```text
-before-enter: rule "codex-shared-server": Codex started without --no-daemon. A shared server restart can leave follow-ups queued.
+  before-enter: rule "codex-shared-server": A restart of the shared server can leave follow-ups queued. With --no-daemon it cannot, but the session ends with this terminal.
+> 1  codex --no-daemon   codex-shared-server
+  0  codex   as you typed it
 ```
 
 The rule looks for a standalone `--no-daemon` before a bare `--`.
-It prints the warning and lets the line run as it was typed,
-also for informational calls such as `codex --version`.
+When there is none,
+it asks and offers the line with the option beside the one that was typed.
+It asks only about lines that start a session on this machine:
+`codex`,
+`codex resume` and `codex fork`,
+but not `codex exec`,
+`codex --remote` or `codex --version`.
 Scripts,
 an explicit path and `command codex` pass by it.
 
@@ -144,7 +151,8 @@ This record cites no owner review of the shell changes.
 
 Run in a fresh interactive shell.
 Both commands print the same version.
-Only `codex --version` prints the reminder.
+At that time only `codex --version` printed the reminder.
+The rule that took its place says nothing for either.
 
 ```sh
 # Interactive Bash or Fish
