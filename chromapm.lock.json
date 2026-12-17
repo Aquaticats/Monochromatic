@@ -559,6 +559,32 @@
       },
       "artifacts": {}
     },
+    "pants": {
+      "request": "github:pantsbuild/pants@2.33.2",
+      "version": "2.33.2",
+      "route": "archive",
+      "bins": [
+        "pants"
+      ],
+      "os": [
+        "linux"
+      ],
+      "env": {},
+      "options": {
+        "asset": "pants.*-linux_*64",
+        "tagPrefix": "release_"
+      },
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_aarch64",
+          "sha256": "7fffe08a7215b65da5fa858ed1139f4b7d7d93b9d7a67963fd67f7445db3d197"
+        },
+        "linux-x64": {
+          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_x86_64",
+          "sha256": "07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112"
+        }
+      }
+    },
     "cargo:monochromatic-lint": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "version": "0.5.2-alpha.35",
@@ -1543,5 +1569,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:d1e4fb5f7cf3b7df29d6579cd9237ebf8e67fe785a8feb828255f4435f0b29aa"
+  "digest": "sha256:321b174588b72a874f088f04c6b80c4395a39bc67c8a1485cc7fa9ec467329c2"
 }
