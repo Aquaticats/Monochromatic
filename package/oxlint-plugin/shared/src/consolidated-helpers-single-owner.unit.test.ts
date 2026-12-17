@@ -37,6 +37,7 @@ const PLUGIN_ROOT = join(import.meta.dirname, '..', '..',);
 const OWNER_BY_HELPER = {
   isTsdocBlock: 'shared/src/is-tsdoc-block.ts',
   isUnshadowedGlobalIdentifier: 'no-restricted-syntax/src/rule/no-sync.syntax.ts',
+  staticMemberName: 'shared/src/static-member-name.ts',
   unwrapExpression: 'shared/src/unwrap-expression.ts',
 } as const;
 
@@ -238,6 +239,7 @@ await describe({
               isUnshadowedGlobalIdentifier: [
                 OWNER_BY_HELPER.isUnshadowedGlobalIdentifier,
               ],
+              staticMemberName: [OWNER_BY_HELPER.staticMemberName,],
               unwrapExpression: [OWNER_BY_HELPER.unwrapExpression,],
             },);
           },
