@@ -114,7 +114,15 @@ void test(
   'the settled-frame loop returns once two screenshots agree',
   async () => {
     const directory = scratch();
-    try {
+    {
+      using _finallyCleanup = {
+        [Symbol.dispose]() {
+
+      rmSync(directory, { recursive: true, force: true });
+    
+        }
+      };
+
       const path = join(directory, 'frame.png');
       const drawn = png(12, (row) => [row * 20, 0, 0, 255]);
       let taken = 0;
@@ -133,8 +141,7 @@ void test(
       // A frame may still be the first draw for `SETTLE_DRAWN_ATTEMPTS` screenshots, so the first pair that counts
       // is the one after that, which is the next screenshot.
       assert.equal(taken, SETTLE_DRAWN_ATTEMPTS + 2, 'the loop stops at the first pair that agrees after the first draws');
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
+    
     }
   }
 );
@@ -143,7 +150,15 @@ void test(
   'a frame that never settles fails the loop instead of recording a transitional screenshot',
   async () => {
     const directory = scratch();
-    try {
+    {
+      using _finallyCleanup = {
+        [Symbol.dispose]() {
+
+      rmSync(directory, { recursive: true, force: true });
+    
+        }
+      };
+
       const path = join(directory, 'frame.png');
       const drawn = png(12, (row) => [row * 20, 0, 0, 255]);
       let taken = 0;
@@ -161,8 +176,7 @@ void test(
         { message: `frame never settled: ${  path}` }
       );
       assert.equal(taken, 6, 'every allowed attempt is spent before the loop gives up');
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
+    
     }
   }
 );

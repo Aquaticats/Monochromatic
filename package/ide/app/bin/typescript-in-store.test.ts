@@ -45,13 +45,20 @@ void test(
       { name: '@typescript/typescript-linux-x64', version: '7.1.0-beta' },
       { name: 'typescript-eslint', version: '8.0.0' },
     ]);
-    try {
+    {
+      using _finallyCleanup = {
+        [Symbol.dispose]() {
+
+      rmSync(store, { recursive: true, force: true });
+    
+        }
+      };
+
       assert.deepEqual(await typescriptInStore({ store }), {
         compiler: join(store, '@', 'typescript', '7.1.0-beta', hash, 'node_modules', 'typescript'),
         platformBinary: join(store, '@typescript', 'typescript-linux-x64', '7.1.0-beta', hash, 'node_modules', '@typescript', 'typescript-linux-x64'),
       });
-    } finally {
-      rmSync(store, { recursive: true, force: true });
+    
     }
   }
 );
@@ -64,12 +71,19 @@ void test(
       { name: 'typescript', version: '7.1.0-beta' },
       { name: '@typescript/typescript-linux-x64', version: '7.1.0-beta' },
     ]);
-    try {
+    {
+      using _finallyCleanup = {
+        [Symbol.dispose]() {
+
+      rmSync(store, { recursive: true, force: true });
+    
+        }
+      };
+
       assert.ok((await saidBy(function readCompiler() {
         return typescriptInStore({ store }); 
       })).includes('7.0.2, 7.1.0-beta'), 'both versions are named');
-    } finally {
-      rmSync(store, { recursive: true, force: true });
+    
     }
   }
 );
@@ -78,12 +92,19 @@ void test(
   'a store without the compiler is an error that names the store',
   async () => {
     const store = storeHolding([{ name: 'typescript-eslint', version: '8.0.0' }]);
-    try {
+    {
+      using _finallyCleanup = {
+        [Symbol.dispose]() {
+
+      rmSync(store, { recursive: true, force: true });
+    
+        }
+      };
+
       assert.ok((await saidBy(function readCompiler() {
         return typescriptInStore({ store }); 
       })).includes('holds no versions of typescript'), 'the error names what the store lacks');
-    } finally {
-      rmSync(store, { recursive: true, force: true });
+    
     }
   }
 );

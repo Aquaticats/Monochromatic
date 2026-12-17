@@ -51,6 +51,11 @@ export function stopForSignal({
  @internal
  */
 export function registerStopHandlers(cleanUp: () => void | Promise<void>): void {
+  /**
+   The stopAfterCleanup function.
+  
+   @param signal - The signal argument.
+   */
   async function stopAfterCleanup(signal: StopSignal): Promise<void> {
     await cleanUp();
     stopForSignal({

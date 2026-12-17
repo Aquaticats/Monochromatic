@@ -2920,7 +2920,19 @@ for (const item of selected) {
     )),
     edit
   }); }));
-  try {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+ for (const {
+    path,
+    original
+  } of edits) (await writeFile(
+    path,
+    original
+  )); 
+      }
+    };
+
     for (const {
       path,
       edit
@@ -2951,13 +2963,8 @@ for (const item of selected) {
       item,
       phase: 'removed'
     }));
-  } finally { for (const {
-    path,
-    original
-  } of edits) (await writeFile(
-    path,
-    original
-  )); }
+  
+  }
   (await run({
     item,
     phase: 'restored'

@@ -363,17 +363,25 @@ export async function withExclusiveLock<Result>(
     },
     MILLISECONDS_PER_SECOND
   );
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    clearTimeout(waiting);
+  
+      }
+    };
+
     await Promise.race([
       reportsHeld(),
       failedToStart()
     ]);
-  } finally {
-    clearTimeout(waiting);
+  
   }
-  try {
-    return await work();
-  } finally {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+
 /**
      The holder may already be gone (it was killed); waiting for a close that has happened would never end.
      */
@@ -388,6 +396,12 @@ export async function withExclusiveLock<Result>(
     holder.stdin
       .end();
     await closed;
+  
+      }
+    };
+
+    return await work();
+  
   }
 }
 /* oxlint-enable eslint/no-await-in-loop */

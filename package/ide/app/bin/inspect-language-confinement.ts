@@ -561,8 +561,14 @@ function treeDiff({
  @returns The marked result.
  */
 async function marked(marker: string): Promise< string[] > {
+  /**
+   The candidates value.
+   */
   const candidates = (await readdir('/proc'))
     .filter(function filterName(name) { return isProcessNumberName(name); });
+  /**
+   The flags value.
+   */
   const flags = await Promise.all(candidates.map(async function hasMarker(pid) {
     try {
       return (await readFile(
@@ -668,6 +674,9 @@ async function scratchOf(state: string): Promise< string > {
       ))).mtimeMs
     });
   }));
+  /**
+   The newest value.
+   */
   const newest = entries.sort(function sortLeft(
     left,
     right

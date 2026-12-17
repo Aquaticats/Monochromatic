@@ -72,11 +72,30 @@ export async function spawnProcess(
   args: readonly string[],
   options?: ProcessOptions,
 ): Promise<ProcessResult<Buffer>>;
+/**
+ The spawnProcess function.
+
+ @param program - The program argument.
+
+ @param args - The args argument.
+
+ @param options - The options argument.
+
+ @returns The spawnProcess result.
+
+ @example
+ ```ts
+ spawnProcess(program, args, options);
+ ```
+ */
 export async function spawnProcess(
   program: string,
   args: readonly string[],
   options: ProcessOptions = {},
 ): Promise<ProcessResult<string | Buffer>> {
+  /**
+   The anonymous value.
+   */
   const {
     cwd,
     env,
@@ -86,8 +105,14 @@ export async function spawnProcess(
     timeout,
     stdio = 'pipe',
   } = options;
+  /**
+   The output encoding value.
+   */
   const outputEncoding = ((encoding === undefined) || (encoding === null)
     || (encoding === 'buffer')) ? undefined : encoding;
+  /**
+   The child value.
+   */
   const child = spawn(
     program,
     [...args],
@@ -97,13 +122,29 @@ export async function spawnProcess(
       stdio
     }
   );
+  /**
+   The stdout chunks value.
+   */
   const stdoutChunks: Buffer[] = [];
+  /**
+   The stderr chunks value.
+   */
   const stderrChunks: Buffer[] = [];
+  /**
+   The state value.
+   */
   const state = {
     bytes: 0,
     error: undefined as Error | undefined,
     timedOut: false,
   };
+  /**
+   The collect function.
+  
+   @param chunks - The chunks argument.
+  
+   @param stream - The stream argument.
+   */
   function collect(
     chunks: Buffer[],
     stream: NodeJS.ReadableStream | null
@@ -112,6 +153,9 @@ export async function spawnProcess(
     stream.on(
       'data',
       function appendChunk(chunk: Buffer | string) {
+        /**
+         The bytes value.
+         */
         const bytes = (typeof chunk) === 'string' ? Buffer.from(chunk) : chunk;
         chunks.push(bytes);
         state.bytes += bytes.length;
@@ -143,6 +187,9 @@ export async function spawnProcess(
         input.byteLength
       ));
   }
+  /**
+   The timer value.
+   */
   const timer = timeout === undefined
     ? undefined
     : setTimeout(
@@ -153,6 +200,9 @@ export async function spawnProcess(
       },
       timeout
     );
+  /**
+   The outcome value.
+   */
   const outcome = await Promise.race([
     once(
       child,
@@ -173,10 +223,25 @@ export async function spawnProcess(
       }; }),
   ]);
   if (timer !== undefined) clearTimeout(timer);
+  /**
+   The status value.
+   */
   const status = outcome.kind === 'close' ? outcome.status : null;
+  /**
+   The signal value.
+   */
   const signal = outcome.kind === 'close' ? outcome.signal : null;
+  /**
+   The error value.
+   */
   const error = outcome.kind === 'error' ? outcome.cause : state.error;
+  /**
+   The stdout bytes value.
+   */
   const stdoutBytes = Buffer.concat(stdoutChunks);
+  /**
+   The stderr bytes value.
+   */
   const stderrBytes = Buffer.concat(stderrChunks);
   if (outputEncoding === undefined) {
     return {
@@ -238,11 +303,30 @@ export async function execFileProcess(
   args: readonly string[],
   options?: ProcessOptions,
 ): Promise<Buffer>;
+/**
+ The execFileProcess function.
+
+ @param program - The program argument.
+
+ @param args - The args argument.
+
+ @param options - The options argument.
+
+ @returns The execFileProcess result.
+
+ @example
+ ```ts
+ execFileProcess(program, args, options);
+ ```
+ */
 export async function execFileProcess(
   program: string,
   args: readonly string[],
   options: ProcessOptions = {},
 ): Promise<string | Buffer> {
+  /**
+   The result value.
+   */
   const result = await spawnProcess(
     program,
     args,
@@ -250,6 +334,9 @@ export async function execFileProcess(
   );
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
+    /**
+     The detail value.
+     */
     const detail = (typeof result.stderr) === 'string' ? result.stderr : result.stderr
       .toString('utf8');
     throw new Error(`${program} exited with status ${String(result.status)}: ${detail}`);

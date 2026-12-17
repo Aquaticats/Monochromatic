@@ -146,7 +146,21 @@ async function run({
     seconds: (Date.now() - started) / MILLISECONDS_PER_SECOND
   };
 }
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+
+  (await rm(
+    scratch,
+    {
+      recursive: true,
+      force: true
+    }
+  ));
+
+    }
+  };
+
   /**
    The package directory value.
    */
@@ -272,12 +286,5 @@ try {
     throw new Error(`The hung test was not terminated by the probe profile within seconds:\n${  killed.output}`);
   }
   console.log('nextest reads .config/nextest.toml of the package and terminates a hung test');
-} finally {
-  (await rm(
-    scratch,
-    {
-      recursive: true,
-      force: true
-    }
-  ));
+
 }

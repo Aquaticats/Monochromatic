@@ -534,7 +534,15 @@ async function startContainer(
   }
 }
 
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+
+  (await cleanUp());
+
+    }
+  };
+
   // One build of the test binary and the scripted language server, with the normal build bound (the only run that may
   // use more than 2 CPUs), so the copies below only run it.
   (await startContainer(
@@ -668,7 +676,6 @@ try {
         .toFixed(1)}, ${pressure.samples} samples`);
   console.log(tally.report);
   process.exitCode = tally.failures > 0 ? 1 : 0;
-} finally {
-  (await cleanUp());
+
 }
 /* oxlint-enable eslint/no-await-in-loop */

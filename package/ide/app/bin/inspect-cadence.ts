@@ -427,7 +427,25 @@ type CadenceRun = {
  The run value.
  */
 let run: CadenceRun | undefined;
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+
+  await endSession({
+    ask: function askValue() { return control('quit'); },
+    exited,
+    kill: function killSignal(signal) { host.kill(signal); },
+    leftovers: {
+      compositorProcess: host.pid,
+      application: binary,
+      project
+    },
+  });
+  await log.close();
+
+    }
+  };
+
   /**
    The deadline value.
    */
@@ -527,18 +545,7 @@ try {
     artifact,
     'after.png'
   )}`);
-} finally {
-  await endSession({
-    ask: function askValue() { return control('quit'); },
-    exited,
-    kill: function killSignal(signal) { host.kill(signal); },
-    leftovers: {
-      compositorProcess: host.pid,
-      application: binary,
-      project
-    },
-  });
-  await log.close();
+
 }
 // endregion
 

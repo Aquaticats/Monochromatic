@@ -297,7 +297,15 @@ const cases = [
     query: '\u0301'
   },
 ];
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+
+  (await call(['close']));
+
+    }
+  };
+
   (await call([
     'open',
     pathToFileURL(fixture)
@@ -379,6 +387,5 @@ try {
     null,
     2
   ));
-} finally {
-  (await call(['close']));
+
 }

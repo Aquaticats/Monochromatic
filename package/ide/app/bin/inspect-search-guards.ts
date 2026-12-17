@@ -566,7 +566,16 @@ for (const item of selected) {
     path,
     'utf8'
   ));
-  try {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+ (await writeFile(
+    path,
+    original
+  )); 
+      }
+    };
+
     /**
      The changed value.
      */
@@ -585,10 +594,8 @@ for (const item of selected) {
       item,
       phase: 'removed'
     }));
-  } finally { (await writeFile(
-    path,
-    original
-  )); }
+  
+  }
   (await run({
     item,
     phase: 'restored'

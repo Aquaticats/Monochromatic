@@ -406,7 +406,16 @@ async function mutated({
     path,
     'utf8'
   ));
-  try {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+ (await writeFile(
+    path,
+    original
+  )); 
+      }
+    };
+
     (await writeFile(
       path,
       replaceOne({
@@ -416,10 +425,8 @@ async function mutated({
       })
     ));
     await body();
-  } finally { (await writeFile(
-    path,
-    original
-  )); }
+  
+  }
 }
 
 /**

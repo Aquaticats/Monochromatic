@@ -584,6 +584,9 @@ async function cpuTicks(pid: string): Promise< number > {
  @returns The inotifyWatches result.
  */
 async function inotifyWatches(pid: string): Promise< number > {
+  /**
+   The fds value.
+   */
   const fds = await Promise.all((await readdir(`/proc/${  pid  }/fd`)).map(async function inotifyFd(fd) {
     try {
       return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : '';
@@ -591,6 +594,9 @@ async function inotifyWatches(pid: string): Promise< number > {
       return '';
     }
   }));
+  /**
+   The counts value.
+   */
   const counts = await Promise.all(fds.filter(function present(fd) {
     return fd !== ''; 
   })
@@ -651,6 +657,9 @@ const ticksPerSecond = Number((await spawnProcess(
  @returns The pressure result.
  */
 async function pressure(): Promise<Record<string, number>> {
+  /**
+   The shares value.
+   */
   const shares = await Promise.all([
     'cpu',
     'io'
@@ -914,7 +923,41 @@ async function session<Value>({
    The value value.
    */
   let value: Value;
-  try {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+
+    /**
+     The leftovers value.
+     */
+    const leftovers = {
+      compositorProcess: host.pid,
+      application: variant.binary,
+      project
+    };
+    if (host.exitCode === null) {
+      await endSession({
+        ask: async function askValue() { return (await control({
+          socketPath,
+          line: 'quit'
+        })); },
+        exited,
+        kill: function killSignal(signal) { host.kill(signal); },
+        leftovers
+      });
+    } else {
+      await sweepSessionLeftovers(leftovers);
+    }
+    await log.close();
+    (await copyFile(
+      livePath,
+      logPath
+    ));
+    (await rm(livePath));
+  
+      }
+    };
+
     /**
      The deadline value.
      */
@@ -926,8 +969,10 @@ async function session<Value>({
     while (true) {
       if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  logPath}`);
       if (performance.now() > deadline) throw new Error(`The IDE did not start watching its root in 120 s; inspect ${  logPath}`);
-      // The compositor also starts helpers, and a child that has not replaced itself yet still carries the
-      // compositor's own command line, so only a child whose program is exactly the IDE binary counts.
+/**
+       The compositor also starts helpers, and a child that has not replaced itself yet still carries the
+       compositor's own command line, so only a child whose program is exactly the IDE binary counts.
+       */
       const candidates = (await spawnProcess(
         'pgrep',
         [
@@ -940,6 +985,9 @@ async function session<Value>({
         .trim()
         .split('\n')
         .filter(Boolean);
+      /**
+       The matches value.
+       */
       const matches = await Promise.all(candidates.map(async function isIdeChild(child) {
         try {
           return (await readFile(
@@ -978,34 +1026,7 @@ async function session<Value>({
       pid,
       livePath
     );
-  } finally {
-    /**
-     The leftovers value.
-     */
-    const leftovers = {
-      compositorProcess: host.pid,
-      application: variant.binary,
-      project
-    };
-    if (host.exitCode === null) {
-      await endSession({
-        ask: async function askValue() { return (await control({
-          socketPath,
-          line: 'quit'
-        })); },
-        exited,
-        kill: function killSignal(signal) { host.kill(signal); },
-        leftovers
-      });
-    } else {
-      await sweepSessionLeftovers(leftovers);
-    }
-    await log.close();
-    (await copyFile(
-      livePath,
-      logPath
-    ));
-    (await rm(livePath));
+  
   }
   return {
     value,
@@ -1230,7 +1251,21 @@ async function save() {
     )
   ));
 }
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+
+  (await rm(
+    live,
+    {
+      recursive: true,
+      force: true
+    }
+  ));
+
+    }
+  };
+
   for (const count of folderCounts) {
     // Builds alternate within each run, so slow drift of the host load affects both alike.
     for (let run = 1; run <= runs; run++) {
@@ -1394,14 +1429,7 @@ try {
          shown}`);
     }
   }
-} finally {
-  (await rm(
-    live,
-    {
-      recursive: true,
-      force: true
-    }
-  ));
+
 }
 
 /**

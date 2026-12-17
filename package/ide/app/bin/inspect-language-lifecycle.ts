@@ -354,6 +354,9 @@ type ProcessInfo = {
  @returns The processes result.
  */
 async function processes(): Promise< ProcessInfo[] > {
+  /**
+   The entries value.
+   */
   const entries = await Promise.all((await readdir('/proc'))
     .filter(function filterName(name) { return isProcessNumberName(name); })
     .map(async function mapPid(pid) {
@@ -448,6 +451,9 @@ async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
  @returns The marked result.
  */
 async function marked(marker: string): Promise< string[] > {
+  /**
+   The entries value.
+   */
   const entries = await Promise.all((await readdir('/proc'))
     .filter(function filterName(name) { return isProcessNumberName(name); })
     .map(async function mapPid(pid) {

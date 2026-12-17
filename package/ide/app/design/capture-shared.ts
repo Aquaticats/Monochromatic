@@ -499,10 +499,10 @@ export async function captureSession(
     application,
     project
   };
-  try {
-    await waitForCompositor(control);
-    await body(control);
-  } finally {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+
     // A failed session is asked to quit first and stopped by a signal only when that does not end it; either way
     // what a signal-ended compositor leaves behind is swept before the script returns.
     if (child.exitCode === null) {
@@ -521,6 +521,13 @@ export async function captureSession(
       Buffer.concat(chunks)
         .toString()
     ));
+  
+      }
+    };
+
+    await waitForCompositor(control);
+    await body(control);
+  
   }
 }
 /* oxlint-enable eslint/no-await-in-loop */

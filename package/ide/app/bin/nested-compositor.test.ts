@@ -236,19 +236,35 @@ const leftoverSession = async () => {
 // Wait for a child's exit with a deadline, so a failed sweep fails the test instead of hanging.
 const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    clearTimeout(timer);
+  
+      }
+    };
+
     await Promise.race([
       Promise.all(children.map(child => (child.exitCode === null) && (child.signalCode === null) ? once(child, 'exit') : Promise.resolve())),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5_000); }),
     ]);
-  } finally {
-    clearTimeout(timer);
+  
   }
 };
 
 void test('the session sweep removes the bus directory and stops the hosted application and bus daemon', async () => {
   const session = await leftoverSession();
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+    rmSync(session.root, { recursive: true, force: true });
+  
+      }
+    };
+
     const found = await sweepSessionLeftovers({
       compositorProcess: session.compositorProcess,
       application: realpathSync(process.execPath),
@@ -258,15 +274,22 @@ void test('the session sweep removes the bus directory and stops the hosted appl
     assert.ok(found.length >= 2, 'the sweep names what it stopped');
     await exitsWithin([session.application, session.bus]);
     assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
-  } finally {
-    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
-    rmSync(session.root, { recursive: true, force: true });
+  
   }
 });
 
 void test('ending a session sweeps the leftovers it leaves when a signal had to stop it', async () => {
   const session = await leftoverSession();
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+    rmSync(session.root, { recursive: true, force: true });
+  
+      }
+    };
+
     await endSession({
       ask: async () => 'ok',
       exited: Promise.resolve(),
@@ -280,9 +303,7 @@ void test('ending a session sweeps the leftovers it leaves when a signal had to 
     });
     await exitsWithin([session.application, session.bus]);
     assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
-  } finally {
-    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
-    rmSync(session.root, { recursive: true, force: true });
+  
   }
 });
 

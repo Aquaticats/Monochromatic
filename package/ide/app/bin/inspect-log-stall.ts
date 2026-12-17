@@ -438,7 +438,16 @@ const variants: Variant[] = [{
   name: 'background-writer',
   binary: (await build('background-writer'))
 }];
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+ (await writeFile(
+  nativePath,
+  native
+)); 
+    }
+  };
+
   (await writeFile(
     nativePath,
     replaceOne({
@@ -451,10 +460,8 @@ try {
     name: 'synchronous-writer',
     binary: (await build('synchronous-writer'))
   });
-} finally { (await writeFile(
-  nativePath,
-  native
-)); }
+
+}
 // endregion
 
 /**
@@ -567,7 +574,15 @@ async function control({
    The bound value.
    */
   const bound = { signal: AbortSignal.timeout(VALUE_10_000) };
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    socket.destroy();
+  
+      }
+    };
+
     await once(
       socket,
       'connect',
@@ -584,8 +599,7 @@ async function control({
     );
     return String(response)
       .trim();
-  } finally {
-    socket.destroy();
+  
   }
 }
 /**
@@ -809,106 +823,10 @@ async function session(variant: Variant): Promise<Variant> {
    The started value.
    */
   const started = performance.now();
-  try {
-/**
-     The compositor lists the IDE's window once the IDE has committed its first frame. A loop that is blocked
-     before that never maps a window, which counts as a window that never showed, not as a setup failure.
-     */
-    const ready = performance.now() + VALUE_120_000;
-    variant.windowShown = false;
-    while (performance.now() < ready) {
-      if (host.exitCode !== null) throw new Error(`${variant.name  }: the compositor exited early; inspect ${
-         directory}`);
-      try {
-        /**
-         The windows value.
-         */
-        const windows = await control({
-          socketPath,
-          line: 'windows'
-        });
-        if (windows.startsWith('ok') && (!/^ok 0\b/.test(windows))) {
-          variant.windowShown = true;
-          break;
-        }
-      } catch (error) {
-        // The control socket does not exist yet, or the compositor is not answering; the loop's own deadline decides.
-        variant.lastStartupError = (Error.isError(error,) ? error.message : String(error)).slice(
-          0,
-          VALUE_120
-        );
-      }
-      await wait(VALUE_200);
-    }
-    variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
-/**
-     Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
-     */
-    const end = performance.now() + (seconds
-      * MILLISECONDS_PER_SECOND);
-    measuredFrom = Date.now();
-    /**
-     The down value.
-     */
-    let down = true;
-    /**
-     The typing value.
-     */
-    const typing = (async function valueCallback() {
-      while (variant.windowShown && (performance.now() < end)) {
-        /**
-         The response value.
-         */
-        const response = await control({
-          socketPath,
-          line: `key ${  down ? 'down' : 'up'}`
-        });
-        if (response.startsWith('ok')) keys += 1;
-        if ((keys % VALUE_40)
-          === 0) down = !down;
-        await wait(VALUE_50);
-      }
-    })();
-/**
-     The first photograph opens the measurement, so a picture that never changes shows as no change at all.
-     */
-    let lastHash = variant.windowShown ? await pictureHash({
-      socketPath,
-      path: picturePath
-    }) : undefined;
-    if (lastHash !== undefined) probes.push([
-      0,
-      lastHash.slice(
-        0,
-        VALUE_12
-      )
-    ]);
-    while (variant.windowShown && (performance.now() < end)) {
-      await wait(VALUE_200);
-      /**
-       The at value.
-       */
-      const at = Date.now() - measuredFrom;
-      /**
-       The hash value.
-       */
-      const hash = await pictureHash({
-        socketPath,
-        path: picturePath
-      });
-      probes.push([
-        at,
-        hash.slice(
-          0,
-          VALUE_12
-        )
-      ]);
-      if (hash !== lastHash) changes.push(at);
-      lastHash = hash;
-    }
-    await typing;
-    measuredTo = Date.now();
-  } finally {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+
 /**
      Drain the FIFO so the IDE can write again, then quit it; the drained text holds any gap warning.
      A non-blocking descriptor is read in a timer: a blocking read of a FIFO that this script also holds open
@@ -1080,6 +998,109 @@ async function session(variant: Variant): Promise<Variant> {
         0,
         VALUE_220
       ); });
+  
+      }
+    };
+
+/**
+     The compositor lists the IDE's window once the IDE has committed its first frame. A loop that is blocked
+     before that never maps a window, which counts as a window that never showed, not as a setup failure.
+     */
+    const ready = performance.now() + VALUE_120_000;
+    variant.windowShown = false;
+    while (performance.now() < ready) {
+      if (host.exitCode !== null) throw new Error(`${variant.name  }: the compositor exited early; inspect ${
+         directory}`);
+      try {
+        /**
+         The windows value.
+         */
+        const windows = await control({
+          socketPath,
+          line: 'windows'
+        });
+        if (windows.startsWith('ok') && (!/^ok 0\b/.test(windows))) {
+          variant.windowShown = true;
+          break;
+        }
+      } catch (error) {
+        // The control socket does not exist yet, or the compositor is not answering; the loop's own deadline decides.
+        variant.lastStartupError = (Error.isError(error,) ? error.message : String(error)).slice(
+          0,
+          VALUE_120
+        );
+      }
+      await wait(VALUE_200);
+    }
+    variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
+/**
+     Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
+     */
+    const end = performance.now() + (seconds
+      * MILLISECONDS_PER_SECOND);
+    measuredFrom = Date.now();
+    /**
+     The down value.
+     */
+    let down = true;
+    /**
+     The typing value.
+     */
+    const typing = (async function valueCallback() {
+      while (variant.windowShown && (performance.now() < end)) {
+        /**
+         The response value.
+         */
+        const response = await control({
+          socketPath,
+          line: `key ${  down ? 'down' : 'up'}`
+        });
+        if (response.startsWith('ok')) keys += 1;
+        if ((keys % VALUE_40)
+          === 0) down = !down;
+        await wait(VALUE_50);
+      }
+    })();
+/**
+     The first photograph opens the measurement, so a picture that never changes shows as no change at all.
+     */
+    let lastHash = variant.windowShown ? await pictureHash({
+      socketPath,
+      path: picturePath
+    }) : undefined;
+    if (lastHash !== undefined) probes.push([
+      0,
+      lastHash.slice(
+        0,
+        VALUE_12
+      )
+    ]);
+    while (variant.windowShown && (performance.now() < end)) {
+      await wait(VALUE_200);
+      /**
+       The at value.
+       */
+      const at = Date.now() - measuredFrom;
+      /**
+       The hash value.
+       */
+      const hash = await pictureHash({
+        socketPath,
+        path: picturePath
+      });
+      probes.push([
+        at,
+        hash.slice(
+          0,
+          VALUE_12
+        )
+      ]);
+      if (hash !== lastHash) changes.push(at);
+      lastHash = hash;
+    }
+    await typing;
+    measuredTo = Date.now();
+  
   }
 /**
    The longest time the picture stood still, counted from the start of the measurement and to its end, so a picture

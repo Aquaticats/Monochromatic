@@ -450,7 +450,16 @@ const former = replaceOne({
   before: '        drop(self.session);\n        drop(self.registry);\n    }',
   after: '        drop(self.session);\n        drop(self.registry);\n        tokio::time::sleep(Duration::from_millis(50)).await;\n    }',
 });
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+ (await writeFile(
+  worker,
+  current
+)); 
+    }
+  };
+
   for (let round = 1; round <= rounds; round += 1) {
     (await writeFile(
       worker,
@@ -463,10 +472,8 @@ try {
     ));
     (await measure(`fixed-pause-${  round}`));
   }
-} finally { (await writeFile(
-  worker,
-  current
-)); }
+
+}
 /**
  The total function.
 

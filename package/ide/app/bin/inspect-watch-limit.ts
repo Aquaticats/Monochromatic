@@ -636,7 +636,50 @@ async function save() {
     )
   ));
 }
-try {
+{
+  await using _finallyCleanup = {
+    async [Symbol.asyncDispose]() {
+
+  /**
+   The leftovers value.
+   */
+  const leftovers = {
+    compositorProcess: host.pid,
+    application: binary,
+    project
+  };
+  if (host.exitCode === null) {
+    await endSession({
+      ask: async function askValue() { return (await control({
+        socketPath,
+        line: 'quit'
+      })); },
+      exited,
+      kill: function killSignal(signal) { host.kill(signal); },
+      leftovers
+    });
+  } else {
+    await sweepSessionLeftovers(leftovers);
+  }
+  await log.close();
+  (await copyFile(
+    livePath,
+    join(
+      artifact,
+      'ide.log'
+    )
+  ));
+  (await rm(
+    live,
+    {
+      recursive: true,
+      force: true
+    }
+  ));
+
+    }
+  };
+
 /**
    The IDE is the child whose program is the IDE binary after `sh` replaced itself.
    */
@@ -663,6 +706,9 @@ try {
       .trim()
       .split('\n')
       .filter(Boolean);
+    /**
+     The matches value.
+     */
     const matches = await Promise.all(children.map(async function isIdeChild(child) {
       try {
         return (await readFile(
@@ -950,43 +996,7 @@ try {
     .filter(function filterLine(line) { return line.includes(limitEndedLine); })
     .length;
   (await save());
-} finally {
-  /**
-   The leftovers value.
-   */
-  const leftovers = {
-    compositorProcess: host.pid,
-    application: binary,
-    project
-  };
-  if (host.exitCode === null) {
-    await endSession({
-      ask: async function askValue() { return (await control({
-        socketPath,
-        line: 'quit'
-      })); },
-      exited,
-      kill: function killSignal(signal) { host.kill(signal); },
-      leftovers
-    });
-  } else {
-    await sweepSessionLeftovers(leftovers);
-  }
-  await log.close();
-  (await copyFile(
-    livePath,
-    join(
-      artifact,
-      'ide.log'
-    )
-  ));
-  (await rm(
-    live,
-    {
-      recursive: true,
-      force: true
-    }
-  ));
+
 }
 console.log(JSON.stringify(
   results,

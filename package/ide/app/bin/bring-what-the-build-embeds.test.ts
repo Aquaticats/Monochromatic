@@ -17,7 +17,15 @@ const places = (): { readonly root: string; readonly origin: string; readonly ca
 
 void test('an empty cache gets the runtime of the built profile and the licence list, and an old copy is replaced', async () => {
   const { root, origin, cache } = places();
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    rmSync(root, { recursive: true });
+  
+      }
+    };
+
     mkdirSync(join(origin, 'target/release/runtime/queries'), { recursive: true });
     writeFileSync(join(origin, 'target/release/runtime/manifest.json'), 'first');
     writeFileSync(join(origin, 'target/release/runtime/queries/rust.scm'), 'query');
@@ -29,21 +37,25 @@ void test('an empty cache gets the runtime of the built profile and the licence 
       ['release/runtime/manifest.json', 'release/runtime/queries/rust.scm', 'crate-licenses.json'].map(path => readFileSync(join(cache, path), 'utf8')),
       ['second', 'query', 'licences'],
     );
-  }
-  finally {
-    rmSync(root, { recursive: true });
+  
   }
 });
 
 void test('a missing runtime is named together with the tasks that make it', async () => {
   const { root, origin, cache } = places();
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    rmSync(root, { recursive: true });
+  
+      }
+    };
+
     await rejects(function embedMissing() {
       return bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }); 
     }, /debug\/runtime, which is not there\. Run `mise run \/\/package\/ide\/app:runtime`/v);
-  }
-  finally {
-    rmSync(root, { recursive: true });
+  
   }
 });
 /* oxlint-enable test-import/require-eventual-artifact */

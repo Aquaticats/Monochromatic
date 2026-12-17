@@ -14,7 +14,15 @@ import { stopForSignal } from './stress-native-signals.ts';
 void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure', () => {
   const previous = process.exitCode;
   let cleaned = 0;
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    process.exitCode = previous;
+  
+      }
+    };
+
     for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
       let caught: unknown;
       try {
@@ -28,8 +36,7 @@ void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure
       assert.equal(process.exitCode, code, `${signal} sets the signal exit code`);
       assert.ok((Error.isError(caught,)) && caught.message.includes(signal), `${signal} throws an error naming it`);
     }
-  } finally {
-    process.exitCode = previous;
+  
   }
 });
 
@@ -45,7 +52,15 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
     stderr += chunk; 
   });
   const exited = once(child, 'exit');
-  try {
+  {
+    using _finallyCleanup = {
+      [Symbol.dispose]() {
+
+    if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+  
+      }
+    };
+
     const readyDeadline = Date.now() + 10_000;
     while (!stdout.includes('READY')) {
       if (Date.now() > readyDeadline) throw new Error(`child did not become ready: ${  stderr}`);
@@ -64,8 +79,7 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
     assert.notEqual(code, 0, 'the thrown error fails the process');
     assert.ok(stdout.includes('CLEANED'), 'cleanup ran before the error ended the process');
     assert.ok(stderr.includes('stopped by SIGTERM'), 'the failure names the signal');
-  } finally {
-    if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
+  
   }
 });
 /* oxlint-enable eslint/no-await-in-loop */

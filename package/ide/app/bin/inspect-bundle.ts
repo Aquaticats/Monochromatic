@@ -483,6 +483,9 @@ async function notEmbedded(paths: string[]): Promise<string[]> {
    The expected value.
    */
   const expected = new Map((await expectedFiles()));
+  /**
+   The missing flags value.
+   */
   const missingFlags = await Promise.all(paths.map(async function isNotEmbedded(path) {
     /**
      The file value.
@@ -578,6 +581,9 @@ const checks: Record<string, Check> = {
     const sizes = await Promise.all(files.map(async function sizeOf([, path]) {
       return (await stat(path)).size; 
     }));
+    /**
+     The embedded bytes value.
+     */
     const embeddedBytes = sizes.reduce(
       function sumSizes(
         sum,
@@ -712,12 +718,18 @@ const checks: Record<string, Check> = {
        The texts value.
        */
       const directoryFiles = await filesBelow(directory);
+      /**
+       The sizes value.
+       */
       const sizes = await Promise.all(directoryFiles.map(async function sizeOf(file) {
         return (await stat(join(
           directory,
           file
         ))).size;
       }));
+      /**
+       The texts value.
+       */
       const texts = directoryFiles.filter(function nonEmpty(
         _file,
         index
@@ -727,6 +739,9 @@ const checks: Record<string, Check> = {
         message: `runtime/licenses/${  name
            } holds no notice`
       });
+      /**
+       The copyright flags value.
+       */
       const copyrightFlags = await Promise.all(texts.map(async function hasCopyright(file) {
         return mentionsCopyright((await readFile(
           join(
@@ -878,6 +893,9 @@ const checks: Record<string, Check> = {
           'utf8'
         ))}`);
     }));
+    /**
+     The unprinted value.
+     */
     const unprinted = listed.filter(function keepUnprinted(
       _entry,
       index
@@ -1216,7 +1234,46 @@ async function session({
     directory,
     'session.log'
   );
-  try {
+  {
+    await using _finallyCleanup = {
+      async [Symbol.asyncDispose]() {
+
+    // A failed session is asked to quit first and stopped by a signal only when that does not end it.
+    if ((child.exitCode === null) && (child.signalCode === null)) {
+/**
+       A compositor already going away may close its socket instead of replying, so the reply is bounded too.
+       */
+      const asked = await Promise.race([
+        quietReply(function valueCallback() { return control('quit'); }),
+        silentFor(VALUE_2_000)
+      ]);
+      /**
+       The force value.
+       */
+      const force = setTimeout(
+        function valueCallback() { child.kill('SIGKILL'); },
+        asked === 'ok' ? VALUE_5_000 : 0
+      );
+      await exited;
+      clearTimeout(force);
+    }
+    (await writeFile(
+      log,
+      output()
+    ));
+    /**
+     The left value.
+     */
+    const left = await sweep({
+      compositorProcess: child.pid,
+      application,
+      project
+    });
+    if (left.length > 0) console.error(`Removed what the session left behind: ${  left.join('; ')}`);
+  
+      }
+    };
+
 /**
      The compositor's own start (its EGL setup) took 37 s at a host load of 77 on 2026-10-06, and it starts the
      application only after that; the application's 60 s count from the compositor's first control reply.
@@ -1343,39 +1400,7 @@ async function session({
       settledAfter,
       ending
     };
-  } finally {
-    // A failed session is asked to quit first and stopped by a signal only when that does not end it.
-    if ((child.exitCode === null) && (child.signalCode === null)) {
-/**
-       A compositor already going away may close its socket instead of replying, so the reply is bounded too.
-       */
-      const asked = await Promise.race([
-        quietReply(function valueCallback() { return control('quit'); }),
-        silentFor(VALUE_2_000)
-      ]);
-      /**
-       The force value.
-       */
-      const force = setTimeout(
-        function valueCallback() { child.kill('SIGKILL'); },
-        asked === 'ok' ? VALUE_5_000 : 0
-      );
-      await exited;
-      clearTimeout(force);
-    }
-    (await writeFile(
-      log,
-      output()
-    ));
-    /**
-     The left value.
-     */
-    const left = await sweep({
-      compositorProcess: child.pid,
-      application,
-      project
-    });
-    if (left.length > 0) console.error(`Removed what the session left behind: ${  left.join('; ')}`);
+  
   }
 }
 /**
