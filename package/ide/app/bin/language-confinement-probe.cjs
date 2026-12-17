@@ -160,7 +160,7 @@ function run(
 }
 
 async function runProbe(who) {
-  const env = process.env;
+  const {env} = process;
   const project = env.IDE_PROBE_PROJECT;
   const state = env.IDE_PROBE_STATE ?? env.XDG_CACHE_HOME;
   const outside = env.IDE_PROBE_OUTSIDE;

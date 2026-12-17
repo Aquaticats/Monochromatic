@@ -549,7 +549,7 @@ await new Promise<void>(done => listener.listen(
 ));
 const address = listener.address();
 if ((address === null) || (typeof address) === 'string') throw new Error('The loopback listener has no port');
-const port = address.port;
+const {port} = address;
 // endregion
 
 // One step of a plan for ide-language-inspect, and the plan itself.
