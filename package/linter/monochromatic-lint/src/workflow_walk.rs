@@ -9,6 +9,10 @@
 //!  which this file asks instead of moving that stack itself.
 //!  Anchors and aliases are resolved through `workflow_anchors`,
 //!  because GitHub reads them in workflow and action files and refuses a merge key or an alias with no earlier anchor.
+//!  Alias handling lives in `workflow_walk_alias_values`,
+//!  key-line handling in `workflow_walk_key_lines`,
+//!  line stepping in `workflow_walk_line_steps`,
+//!  and value extents in `workflow_walk_value_extents`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
