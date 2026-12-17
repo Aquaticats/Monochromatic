@@ -48,7 +48,6 @@ import kotlin.math.roundToInt
 // import { LazyColumn, verticalScroll, selectable } from "compose/foundation";
 // ```
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -545,7 +544,7 @@ fun folderPickerPane(
         // ```ts
         // if (!dark) rail.append(<div style={{ width: 1, background: scheme.outlineVariant }} />);
         // ```
-        if (!isSystemInDarkTheme()) {
+        if (!isPlayerInDarkTheme()) {
             Box(
                 modifier = Modifier
                     .width(RAIL_BOUNDARY_WIDTH)

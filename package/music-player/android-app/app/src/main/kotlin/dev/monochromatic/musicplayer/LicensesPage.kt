@@ -17,7 +17,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -346,7 +345,7 @@ fun licensesPage(readNotices: suspend () -> String, onBack: () -> Unit, modifier
     /** The load state of this composition, read once so the branches below see one value. */
     val shown: LicensesLoad = load
     Column(
-        modifier = modifier.fillMaxSize().background(canvasColor(dark = isSystemInDarkTheme()))
+        modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme()))
             .semantics { paneTitle = LICENSES_TITLE },
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
