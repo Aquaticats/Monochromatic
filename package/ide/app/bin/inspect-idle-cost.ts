@@ -1131,7 +1131,7 @@ function sample(sweep: number) {
     const stamps = [
       before.wall,
       ...own.map(stampOf)
-        .filter(Number.isFinite),
+        .filter(function checkFinite(value) { return Number.isFinite(value); }),
       after.wall
     ];
   /**
@@ -1181,7 +1181,7 @@ function sample(sweep: number) {
         value: listed.length / elapsed,
         digits: 2
       }),
-      directories_listed: new Set(listed.map(listedDirectoryPath)).size,
+      directories_listed: new Set(listed.map(function directoryPath(entry) { return listedDirectoryPath(entry); })).size,
       sweeps_started: sweeps.length,
       sweep_gap_median_s: gaps.length === 0 ? null : round({
         value: (median(gaps) ?? 0) / MILLISECONDS_PER_SECOND,
