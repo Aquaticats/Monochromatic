@@ -5051,6 +5051,9 @@ importers:
       '@monochromatic-dev/search-fetch-core':
         specifier: workspace:*
         version: link:../core
+      typebox:
+        specifier: 'catalog:'
+        version: 1.4.9
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.0-beta)
