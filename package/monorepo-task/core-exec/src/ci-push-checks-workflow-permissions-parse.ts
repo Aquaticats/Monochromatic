@@ -117,8 +117,10 @@ const PERMISSION_ACCESS_VALUES: ReadonlySet<string> = new Set([
  isMapping({}); // true
  ```
  */
-function isMapping({ value, }: { readonly value: unknown; },): value is Record<string, unknown> {
-  return (typeof value === 'object') && (value !== null) && (!Array.isArray(value,));
+function isMapping(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -134,9 +136,10 @@ function isMapping({ value, }: { readonly value: unknown; },): value is Record<s
  ```
  */
 function unreadableTextOf({ value, }: { readonly value: unknown; },): string {
-  if (typeof value === 'string') return value;
-  if ((typeof value === 'number') || (typeof value === 'boolean') || (typeof value === 'bigint'))
-    return String(value,);
+  if ((typeof value) === 'string') return value;
+  if ((typeof value) === 'number') return String(value,);
+  if ((typeof value) === 'boolean') return String(value,);
+  if ((typeof value) === 'bigint') return String(value,);
   if (value === null) return 'null';
   if (Array.isArray(value,)) return '[...]';
   return '{...}';
@@ -155,7 +158,11 @@ function unreadableTextOf({ value, }: { readonly value: unknown; },): string {
  ```
  */
 function hasMergeKey({ value, }: { readonly value: unknown; },): boolean {
-  return isMapping({ value, },) && Object.hasOwn(value, MERGE_KEY,);
+  return isMapping(value,)
+    && Object.hasOwn(
+      value,
+      MERGE_KEY,
+    );
 }
 
 /**
@@ -175,7 +182,7 @@ function permissionsSpecOfValue({ value, }: { readonly value: unknown; },): Perm
     kind: 'unreadable',
     text: 'permissions: with no value',
   };
-  if (typeof value === 'string') {
+  if ((typeof value) === 'string') {
     if (value === READ_ALL) return { kind: 'read-all', };
     if (value === WRITE_ALL) return { kind: 'write-all', };
     return {
@@ -183,7 +190,7 @@ function permissionsSpecOfValue({ value, }: { readonly value: unknown; },): Perm
       text: value,
     };
   }
-  if (!isMapping({ value, },)) return {
+  if (!isMapping(value,)) return {
     kind: 'unreadable',
     text: unreadableTextOf({ value, },),
   };
@@ -205,13 +212,22 @@ function permissionsSpecOfValue({ value, }: { readonly value: unknown; },): Perm
      The access the scope's entry declares.
      */
     const access = value[scope];
-    if ((typeof access !== 'string') || (!PERMISSION_ACCESS_VALUES.has(access,))) {
+    if ((typeof access) !== 'string') {
       return {
         kind: 'unreadable',
         text: `${scope}: ${unreadableTextOf({ value: access, },)}`,
       };
     }
-    entries.set(scope, access,);
+    if (!PERMISSION_ACCESS_VALUES.has(access,)) {
+      return {
+        kind: 'unreadable',
+        text: `${scope}: ${access}`,
+      };
+    }
+    entries.set(
+      scope,
+      access,
+    );
   }
   return {
     kind: 'mapping',
@@ -235,14 +251,14 @@ function jobsOfValue({ workflow, }: { readonly workflow: Record<string, unknown>
   /**
    The parsed jobs mapping, when the workflow declares one.
    */
-  const jobsValue = workflow['jobs'];
-  if (!isMapping({ value: jobsValue, },)) return [];
+  const jobsValue = workflow.jobs;
+  if (!isMapping(jobsValue,)) return [];
   /**
    The jobs read so far.
    */
   const jobs: WorkflowJob[] = [];
   for (const [id, jobValue,] of Object.entries(jobsValue,)) {
-    if (!isMapping({ value: jobValue, },)) {
+    if (!isMapping(jobValue,)) {
       jobs.push({ id, },);
       continue;
     }
@@ -256,10 +272,13 @@ function jobsOfValue({ workflow, }: { readonly workflow: Record<string, unknown>
       },);
       continue;
     }
-    if (Object.hasOwn(jobValue, 'permissions',)) {
+    if (Object.hasOwn(
+      jobValue,
+      'permissions',
+    )) {
       jobs.push({
         id,
-        permissions: permissionsSpecOfValue({ value: jobValue['permissions'], },),
+        permissions: permissionsSpecOfValue({ value: jobValue.permissions, },),
       },);
       continue;
     }
@@ -292,33 +311,38 @@ export function workflowPermissionsOf({ text, }: { readonly text: string; },): W
     text,
     {
       merge: false,
-      uniqueKeys: true,
       version: '1.2',
     },
   );
-  if (document.errors.length > 0) {
+  /**
+   The errors the YAML parser reported for this document.
+   */
+  const { errors, } = document;
+  if (errors.length > 0) {
+    /**
+     Every message the YAML library gave for the document.
+     */
+    const messages: string[] = [];
+    for (const parseError of errors)
+      messages.push(parseError.message,);
     return {
       jobs: [],
-      unreadable: `the workflow could not be read as YAML: ${document.errors.map(function messageOf(error,): string {
-        return error.message;
-      },)
-        .join('; ',)}`,
+      unreadable: `the workflow could not be read as YAML: ${messages.join('; ',)}`,
     };
   }
   /**
    The parsed workflow value, when it can be converted to JavaScript values.
    */
-  let workflow: unknown;
-  try {
-    workflow = document.toJS();
-  }
-  catch (error) {
-    return {
-      jobs: [],
-      unreadable: `the workflow could not be read as YAML: ${String(error,)}`,
-    };
-  }
-  if (!isMapping({ value: workflow, },)) return {
+  const read = workflowValueOf({ document, },);
+  if (!read.readable) return {
+    jobs: [],
+    unreadable: `the workflow could not be read as YAML: ${read.error}`,
+  };
+  /**
+   The parsed workflow value.
+   */
+  const { value: workflow, } = read;
+  if (!isMapping(workflow,)) return {
     jobs: [],
     unreadable: 'the workflow could not be read as a YAML mapping',
   };
@@ -329,7 +353,7 @@ export function workflowPermissionsOf({ text, }: { readonly text: string; },): W
   /**
    The parsed jobs mapping, when the workflow declares one.
    */
-  const jobsValue = workflow['jobs'];
+  const jobsValue = workflow.jobs;
   if (hasMergeKey({ value: jobsValue, },)) return {
     jobs: [],
     unreadable: `the workflow could not be read: the YAML merge key ${MERGE_KEY} is not supported by GitHub Actions`,
@@ -338,11 +362,64 @@ export function workflowPermissionsOf({ text, }: { readonly text: string; },): W
    Every job the workflow declares.
    */
   const jobs = jobsOfValue({ workflow, },);
-  if (!Object.hasOwn(workflow, 'permissions',)) return { jobs, };
+  if (!Object.hasOwn(
+    workflow,
+    'permissions',
+  )) return { jobs, };
   return {
-    topLevel: permissionsSpecOfValue({ value: workflow['permissions'], },),
+    topLevel: permissionsSpecOfValue({ value: workflow.permissions, },),
     jobs,
   };
+}
+
+/**
+ One workflow document converted to JavaScript values, or the failure of that conversion.
+ */
+type WorkflowValueRead =
+  | {
+    readonly readable: true;
+    /**
+     The parsed workflow value.
+     */
+    readonly value: unknown;
+  }
+    | {
+      readonly readable: false;
+      /**
+       The failure conversion reported.
+       */
+      readonly error: string;
+    };
+
+/**
+ Converts one parsed YAML document to JavaScript values.
+
+ @param document - the parsed YAML document
+
+ @returns the value, or why the conversion failed
+
+ @example
+ ```ts
+ workflowValueOf({ document });
+ ```
+ */
+function workflowValueOf({
+  document,
+}: {
+  readonly document: ReturnType<typeof parseDocument>;
+},): WorkflowValueRead {
+  try {
+    return {
+      readable: true,
+      value: document.toJS(),
+    };
+  }
+  catch (error) {
+    return {
+      readable: false,
+      error: String(error,),
+    };
+  }
 }
 
 //endregion Reading one workflow
