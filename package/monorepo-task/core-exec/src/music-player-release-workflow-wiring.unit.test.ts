@@ -325,6 +325,26 @@ await describe({
       },
     },),
 
+    it({
+      name: 'keeps the Alpine and MinGW release compiles off the restored test registries',
+      fn: async function isolatedRegistries() {
+        const alpine = await readFile(
+          new URL('../../../../.github/actions/music-player-alpine/action.yml', import.meta.url,),
+          'utf8',
+        );
+        const native = await readFile(
+          new URL('../../../../.github/actions/music-player-desktop/action.yml', import.meta.url,),
+          'utf8',
+        );
+        const compile = alpine.slice(alpine.indexOf('Build the release binary in the Alpine image',),);
+        expect(compile,).toContain('$RUNNER_TEMP/cargo:/cargo',);
+        expect(compile,).not.toContain('$CI_CACHE/cargo:/cargo',);
+        expect(native,).toContain('export CARGO_HOME=',);
+        expect(native,).toContain('$RUNNER_TEMP/release-gnu-cargo',);
+        expect(native.indexOf('export CARGO_HOME=',),).toBeLessThan(native.indexOf('cargo rustc --release',),);
+      },
+    },),
+
     //endregion The matrix jobs
 
     //region The jobs with no matrix
