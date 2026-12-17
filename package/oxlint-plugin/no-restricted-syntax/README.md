@@ -211,17 +211,17 @@ A standalone `type X = undefined` or `type X = null` is not a union and is not f
 
 Take the first branch that fits:
 
-1.   **Optional object property or field**:
+1.  **Optional object property or field**:
      write `foo?: T`,
       never `foo?: T | undefined` and never `foo: T | undefined`.
      Under `exactOptionalPropertyTypes`,
       `?:` already means "absent or `T`";
      the `| undefined` adds nothing and reopens the hole the setting closes.
-2.   **Presence establishable here**:
+2.  **Presence establishable here**:
      guard with `if` and return early so the typed slot receives only `T`.
-3.   **Absence should fail loud at this boundary**:
+3.  **Absence should fail loud at this boundary**:
      throw via `nonNullishOrThrow` from `@monochromatic-dev/or-throw-core`.
-4.   **Absence must travel onward as a real value**:
+4.  **Absence must travel onward as a real value**:
      mint a domain-specific `unique symbol` sentinel for this exact absence condition,
      or carry a distinct non-empty domain value when the domain has one.
      Sentinels are local to one semantic absence condition and should not be reused across unrelated conditions.
@@ -230,7 +230,7 @@ Take the first branch that fits:
      then identity (`value === KEY_NOT_FOUND`).
      This is the heaviest ordinary fix;
       reach for it last.
-5.   **Genuine external API mirror**:
+5.  **Genuine external API mirror**:
      use a scoped `oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- <reason>`
      comment whose reason names the external API and why the mirror is unavoidable.
 

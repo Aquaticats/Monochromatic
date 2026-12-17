@@ -508,7 +508,7 @@
           Bitwise-copying <code>String</code> would duplicate pointer and cleanup responsibility,
           risking deallocation of same buffer twice, so <code>String</code> is not <code>Copy</code>.
           Its explicit <code>clone()</code> instead allocates and copies text safely.
-          <strong>Every move rule below applies to non-<code>Copy</code> types only.</strong>
+          <strong>Every move rule in the Move entry applies to non-<code>Copy</code> types only.</strong>
           <p>
             <strong>Example:</strong>
             after <code>let a = 5; let b = a;</code> both <code>a</code> and <code>b</code> are usable;
@@ -1128,7 +1128,7 @@ main(); // main has no automatic meaning in TypeScript</code></pre>
         <strong>The picture's labels carry no angle brackets.</strong>
         The written Rust type of the <code>vec</code> field is <code>Vec&lt;u8&gt;</code>,
         and the diagram displays it as bare <code>Vec</code>.
-        The same applies to every wrapper below,
+        The same applies to every wrapper in this picture,
         so do not search the picture for <code>Unique&lt;u8&gt;</code> or <code>NonNull&lt;u8&gt;</code>.
       </p>
 
