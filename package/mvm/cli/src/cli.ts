@@ -25,7 +25,7 @@ import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
 import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
-import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.ts';
+import { runCommitInAMachine, } from './run-commit-command.ts';
 import { runOneShotInAMachine, } from './run-command.ts';
 import { machineFolder, } from './vm-folder.ts';
 
@@ -380,26 +380,11 @@ async function dispatch(): Promise<void> {
       process.exitCode = result.exitCode;
   }
   else if (args.cmd
-    === 'runCommit') {
-    if (backend.runCommit === undefined) {
-      throw new Error(
-        `mvm run-commit runs only on the beam backend: select it with --backend beam or MVM_BACKEND=beam`,
-      );
-    }
-    /**
-     The command's own exit status and whether its ephemeral machine is confirmed gone.
-     */
-    const outcome = await backend.runCommit({
-      ...(args.name === undefined ? {} : { name: args.name, }),
-      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-      words: args.words,
+    === 'runCommit')
+    await runCommitInAMachine({
+      args,
+      backend,
     },);
-    if (outcome.exitCode !== 0)
-      process.exitCode = outcome.exitCode;
-    else if (outcome.machineGone !== true)
-      process.exitCode = MACHINE_MAY_STILL_STAND_EXIT_STATUS;
-  }
   else if (args.cmd
     === 'push') {
     /**

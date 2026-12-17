@@ -637,9 +637,16 @@ function execWordsOf(args: readonly string[],): {
  Runs the stand-in's `vm exec`.
 
  @param args - words after `vm exec`
+ *
  @param asJson - whether the call asked for JSON answers, as the real command's JSON mode does
  */
-async function vmExec(args: readonly string[], asJson: boolean,): Promise<void> {
+async function vmExec({
+  args,
+  asJson,
+}: {
+  readonly args: readonly string[];
+  readonly asJson: boolean;
+},): Promise<void> {
   /**
    Machine name and guest command words.
    */
@@ -932,7 +939,10 @@ else {
     },);
   }
   else if (subcommand === 'exec') {
-    await vmExec(rest, argv.includes('--json',),);
+    await vmExec({
+      args: rest,
+      asJson: argv.includes('--json',),
+    },);
   }
   else if (subcommand === 'fork') {
     await vmFork(rest,);

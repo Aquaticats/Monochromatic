@@ -272,6 +272,26 @@ function cliEnv({
   };
 }
 
+/**
+ The words after `vm` and its subcommand of one recorded stand-in call.
+
+ @param call - recorded call
+
+ @returns the words after `vm <subcommand>`
+
+ @example
+ ```ts
+ subcommandOf(['--no-input', 'vm', 'exec', 'name']);
+ ```
+ */
+function subcommandOf(call: readonly string[],): string[] {
+  /**
+   Where `vm` stands.
+   */
+  const at = call.indexOf('vm',);
+  return call.slice(at + 1,);
+}
+
 //endregion Helpers
 
 await describe({
@@ -286,29 +306,41 @@ await describe({
           fn: async () => {
             expect(
               anonymousRemoteUrlOf('https://user:token@example.invalid/owner/repo.git?x=1#frag',),
-            ).toBe('https://example.invalid/owner/repo.git',);
+            ).toEqual({
+              kind: 'anonymous',
+              url: 'https://example.invalid/owner/repo.git',
+            },);
             expect(anonymousRemoteUrlOf('git@example.invalid:owner/repo.git',),)
-              .toBe('https://example.invalid/owner/repo.git',);
+              .toEqual({
+                kind: 'anonymous',
+                url: 'https://example.invalid/owner/repo.git',
+              },);
             expect(anonymousRemoteUrlOf('ssh://git@example.invalid:2222/owner/repo.git',),)
-              .toBe('https://example.invalid/owner/repo.git',);
+              .toEqual({
+                kind: 'anonymous',
+                url: 'https://example.invalid/owner/repo.git',
+              },);
           },
         },),
         it({
           name: 'refuses local paths, file URLs and empty text',
           fn: async () => {
-            expect(anonymousRemoteUrlOf('/home/someone/repo',),).toBeUndefined();
-            expect(anonymousRemoteUrlOf('file:///home/someone/repo',),).toBeUndefined();
-            expect(anonymousRemoteUrlOf('   ',),).toBeUndefined();
-            expect(anonymousRemoteUrlOf('https://example.invalid/',),).toBeUndefined();
+            expect(anonymousRemoteUrlOf('/home/someone/repo',),).toEqual({ kind: 'refused', },);
+            expect(anonymousRemoteUrlOf('file:///home/someone/repo',),).toEqual({ kind: 'refused', },);
+            expect(anonymousRemoteUrlOf('   ',),).toEqual({ kind: 'refused', },);
+            expect(anonymousRemoteUrlOf('https://example.invalid/',),).toEqual({ kind: 'refused', },);
             expect(anonymousRemoteUrlOf('example.invalid:owner/repo.git',),)
-              .toBe('https://example.invalid/owner/repo.git',);
-            expect(anonymousRemoteUrlOf('not a remote',),).toBeUndefined();
+              .toEqual({
+                kind: 'anonymous',
+                url: 'https://example.invalid/owner/repo.git',
+              },);
+            expect(anonymousRemoteUrlOf('not a remote',),).toEqual({ kind: 'refused', },);
           },
         },),
       ],
     },),
     describe({
-      name: 'isFullCommitHashOf',
+      name: isFullCommitHashOf.name,
       children: [
         it({
           name: 'accepts only 40 or 64 lowercase hexadecimal characters',
@@ -507,16 +539,6 @@ await describe({
              Every recorded stand-in call.
              */
             const calls = await beamCalls({ state, },);
-            /**
-             Index of the `vm` word in a recorded call.
-             */
-            const subcommandOf = function subcommandOf(call: readonly string[],): string[] {
-              /**
-               Where `vm` stands.
-               */
-              const at = call.indexOf('vm',);
-              return call.slice(at + 1,);
-            };
             expect(calls.some(function isNew(call,) {
               return subcommandOf(call,)[0] === 'new';
             },),).toBe(true,);
@@ -585,16 +607,6 @@ await describe({
              Every recorded stand-in call.
              */
             const calls = await beamCalls({ state, },);
-            /**
-             Index of the `vm` word in a recorded call.
-             */
-            const subcommandOf = function subcommandOf(call: readonly string[],): string[] {
-              /**
-               Where `vm` stands.
-               */
-              const at = call.indexOf('vm',);
-              return call.slice(at + 1,);
-            };
             expect(calls.some(function isNew(call,) {
               return subcommandOf(call,)[0] === 'new';
             },),).toBe(false,);

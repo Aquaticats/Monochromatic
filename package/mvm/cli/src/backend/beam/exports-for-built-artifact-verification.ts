@@ -101,10 +101,22 @@ export { beamUpdate, } from './update.ts';
  @internal
  */
 export {
+  branchHoldingOf,
   anonymousRemoteUrlOf,
+  isFullCommitHashOf,
+  isPublishedAtRemoteOf,
+  NO_BRANCH,
+  pushCommandOf,
+  remoteNameOf,
+  remoteRefsOf,
+  remoteUrlOf,
+  REMOTE_UNANSWERED,
+  type AnonymousRemoteUrl,
+} from './commit-remote.ts';
+export { type GitAnswer, gitQueryOf, GIT_QUERY_TIMEOUT_MS, } from './commit-git-query.ts';
+export {
   commitSourceOf,
   fullBeamNameOf,
-  isFullCommitHashOf,
   type CommitSource,
 } from './commit-source.ts';
 export {
