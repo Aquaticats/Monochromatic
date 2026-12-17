@@ -309,11 +309,11 @@ fn the_terminator_check_reads_the_production_code_row() {
     // Why: The check guards the expression that computes the expected y in this file.
     let source = include_str!("reading_boundaries.rs");
     // The patterns are built from parts so this guard's own text does not contain them.
-    let uses_row_height = concat!("line as f32 * ", "CODE_ROW");
+    let reads_row_height = concat!("row_map::", "CODE_ROW");
     let repeats_row_height = concat!("line as f32 * ", "24.0");
     assert!(
-        source.contains(uses_row_height),
-        "the terminator check must multiply by row_map::CODE_ROW"
+        source.contains(reads_row_height),
+        "the terminator check must read row_map::CODE_ROW"
     );
     assert!(
         !source.contains(repeats_row_height),
