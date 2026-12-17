@@ -160,6 +160,46 @@ async fn run_worker(
 }
 
 /// What:
+///  Copy the index once for each worker that has paths to write,
+///  and take every copy away again when one of them fails.
+/// Why:
+///  Two `git checkout-index` processes must not share one index file.
+///  The copies are made in a job that may wait for the disk,
+///  never on a worker of the runtime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function copyTheIndexForEachWorker(index: string, copies: string[]): void;
+/// ```
+fn copy_the_index_for_each_worker(index: &Path, copies: &[PathBuf]) -> Result<(), String> {
+    for copy in copies {
+        if let Err(error) = std::fs::copy(index, copy.as_path()) {
+            remove_the_worker_indexes(copies);
+            return Err(format!(
+                "the checkout index copy could not be made: {error}"
+            ));
+        }
+    }
+    return Ok(());
+}
+
+/// What:
+///  Take the workers' index copies away.
+/// Why:
+///  A copy that is not there or cannot go is no fault of the checkout:
+///  the state folder that holds them goes with the build folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeTheWorkerIndexes(copies: string[]): void;
+/// ```
+fn remove_the_worker_indexes(copies: &[PathBuf]) {
+    for copy in copies {
+        let _ = std::fs::remove_file(copy.as_path());
+    }
+}
+
+/// What:
 ///  Read `tree` into `index` and write every path of it below `root`
 ///  with up to four `git checkout-index` processes over disjoint path chunks.
 /// Why:
@@ -203,12 +243,13 @@ pub(crate) async fn checkout_tree(
     let Some(root_text) = root.to_str() else {
         return Err(String::from("the build folder's path is not UTF-8 text"));
     };
-    if let Err(error) = std::fs::create_dir_all(state) {
-        return Err(format!("the build state folder could not be made: {error}"));
-    }
+    let state_for_directories: PathBuf = state.to_path_buf();
     let root_for_directories: PathBuf = root.to_path_buf();
     let paths_for_directories: Vec<u8> = listed.stdout.clone();
     match run_blocking_job_within_the_budget(move || {
+        if let Err(error) = std::fs::create_dir_all(state_for_directories.as_path()) {
+            return Err(format!("the build state folder could not be made: {error}"));
+        }
         return create_parent_directories(
             root_for_directories.as_path(),
             paths_for_directories.as_slice(),
@@ -225,20 +266,29 @@ pub(crate) async fn checkout_tree(
         }
     }
     let chunks: Vec<Vec<u8>> = split_tree_paths(listed.stdout.as_slice(), CHECKOUT_INDEX_WORKERS);
-    let mut worker_indexes: Vec<PathBuf> = Vec::<PathBuf>::with_capacity(CHECKOUT_INDEX_WORKERS);
+    let mut worker_indexes: Vec<PathBuf> = Vec::<PathBuf>::with_capacity(chunks.len());
+    let mut used_indexes: Vec<PathBuf> = Vec::<PathBuf>::with_capacity(chunks.len());
     for (worker, chunk) in chunks.iter().enumerate() {
         let worker_index: PathBuf = state.join(format!("checkout-index-{worker}"));
-        if !chunk.is_empty()
-            && let Err(error) = std::fs::copy(index, worker_index.as_path())
-        {
-            for made in &worker_indexes {
-                let _ = std::fs::remove_file(made.as_path());
-            }
-            return Err(format!(
-                "the checkout index copy could not be made: {error}"
-            ));
+        if !chunk.is_empty() {
+            used_indexes.push(worker_index.clone());
         }
         worker_indexes.push(worker_index);
+    }
+    let index_to_copy: PathBuf = index.to_path_buf();
+    let copies_to_make: Vec<PathBuf> = used_indexes.clone();
+    match run_blocking_job_within_the_budget(move || {
+        return copy_the_index_for_each_worker(index_to_copy.as_path(), copies_to_make.as_slice());
+    })
+    .await
+    {
+        Ok(Ok(())) => {}
+        Ok(Err(reason)) => return Err(reason),
+        Err(refusal) => {
+            return Err(format!(
+                "the checkout index copies could not be made: {refusal}"
+            ));
+        }
     }
     let root_owned: String = root_text.to_owned();
     let result = match worker_indexes.as_slice() {
@@ -255,9 +305,10 @@ pub(crate) async fn checkout_tree(
             "the checkout workers did not match the measured four",
         )),
     };
-    for worker_index in &worker_indexes {
-        let _ = std::fs::remove_file(worker_index.as_path());
-    }
+    let _indexes_removed = run_blocking_job_within_the_budget(move || {
+        remove_the_worker_indexes(used_indexes.as_slice());
+    })
+    .await;
     result?;
     return Ok(());
 }
