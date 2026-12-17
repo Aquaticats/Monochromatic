@@ -244,7 +244,7 @@ and `semantic-overlay-filesystem.ts` delegates every unknown path to the live fi
   and diagnostic changes.
   Observer-return retention is now separated from opacity;
   a scoped matched sample is recorded under
-  [Establish the rollout fingerprint and enable extracted rules](#establish-the-rollout-fingerprint-and-enable-extracted-rules),
+  [the rollout fingerprint](#establish-the-rollout-fingerprint-and-enable-extracted-rules),
   while the full-workspace inventory remains pending.
 - [#424](https://github.com/Aquaticat/Monochromatic/issues/424),
   closed:
@@ -413,8 +413,12 @@ Verified controls:
   reduced one aggregated finding's input subject to drop retention-only input,
   and surfaced two inert `ForeignBorrowed` marker findings;
   mutation and preference counts were unchanged;
-- analysis step counts matched on representative sources (`3`, `6`, `3`, and `7` steps),
-  and the default ceiling remains `20000` steps.
+- analysis step counts matched before and after on representative sources:
+  `3`,
+  `6`,
+  `3`,
+  and `7` steps,
+  with the default ceiling still `20000` steps.
 
 `flat` diagnostics now route to collection guidance;
 `flat` still has no verified channel or result relation and stays unresolved.
