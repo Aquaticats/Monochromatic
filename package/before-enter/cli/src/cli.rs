@@ -25,6 +25,10 @@ use clap::Arg;
 use clap::Command;
 
 /// Imports a dependency this module uses.
+use crate::answer::answer_text;
+/// Imports a dependency this module uses.
+use crate::answer::typed_line_message;
+/// Imports a dependency this module uses.
 use crate::engine::EvalResult;
 /// Imports a dependency this module uses.
 use crate::engine::RuleReport;
@@ -121,7 +125,9 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     let Some(shell) = shell_from_name(shell_name_value) else {
         return 2;
     };
-    let session: Option<&str> = sub_matches.get_one::<String>("session").map(|v| return v.as_str());
+    let session: Option<&str> = sub_matches
+        .get_one::<String>("session")
+        .map(|v| return v.as_str());
     return match name {
         "init" => run_init(shell),
         "check" => run_check(shell, session),
@@ -179,30 +185,30 @@ fn edit_floor_for(
 
 /// What:
 /// Loads rules,
-/// reports new mistakes and evaluates a line.
+/// words the mistakes this session has not heard yet and evaluates a line.
 /// Why:
-/// Both commands share the same loading and mistake reporting.
+/// Both commands load and evaluate the same way,
+/// and each shows the mistakes in its own place.
 fn prepare_and_evaluate(
     shell: Shell,
     text: &str,
     session: Option<&str>,
-) -> Result<(CompiledProgram, EvalResult), String> {
+) -> Result<(Vec<String>, EvalResult), String> {
     let directory = config_directory()?;
     let parsed = load_directory(&directory)?;
     let program: CompiledProgram = compile(parsed);
-    let fresh = new_mistakes(&program, shell, session);
-    for mistake in fresh {
-        eprintln!("{}", format_mistake(&program, &mistake));
+    let mut mistakes: Vec<String> = Vec::new();
+    for mistake in new_mistakes(&program, shell, session) {
+        mistakes.push(format_mistake(&program, &mistake));
     }
     let result: EvalResult = evaluate(&program, text, shell, edit_floor_for(shell, text));
-    return Ok((program, result));
+    return Ok((mistakes, result));
 }
 
 /// What:
 /// Runs `before-enter check --shell=<shell>`.
 /// Why:
-/// The hook uses the decision line,
-/// the line to use and the warnings;
+/// The hook shows the messages and uses the decision and the line;
 /// any failure exits nonzero so the line runs as typed.
 fn run_check(
     shell: Shell,
@@ -216,30 +222,30 @@ fn run_check(
         }
     };
     if std::env::var("BEFORE_ENTER").ok().as_deref() == Some("off") {
-        println!("run");
-        println!("{text}");
+        print!("{}", answer_text(false, &[], &text));
         return 0;
     }
-    let (program, result): (CompiledProgram, EvalResult) =
+    let (mut messages, result): (Vec<String>, EvalResult) =
         match prepare_and_evaluate(shell, &text, session) {
-        Ok(pair) => pair,
-        Err(error) => {
-            eprintln!("before-enter: {error}");
-            return 1;
-        }
-    };
-    let _ = program;
+            Ok(pair) => pair,
+            Err(error) => {
+                eprintln!("before-enter: {error}");
+                return 1;
+            }
+        };
+    let floor: usize = edit_floor_for(shell, &text).unwrap_or(0);
+    if let Some(typed) = typed_line_message(&text, &result.line, floor) {
+        messages.push(typed);
+    }
     for warning in &result.warnings {
         if let Some(line_text) = &warning.text {
-            eprintln!("{line_text}");
+            messages.push(line_text.clone());
         }
         if let Some((title, body)) = &warning.notify {
             send_notification(title, body);
         }
     }
-    let decision: &str = if result.hold { "hold" } else { "run" };
-    println!("{decision}");
-    println!("{}", result.line);
+    print!("{}", answer_text(result.hold, &messages, &result.line));
     return 0;
 }
 
@@ -264,14 +270,17 @@ fn run_explain(
         println!("hold: no");
         return 0;
     }
-    let (_program, result): (CompiledProgram, EvalResult) =
+    let (mistakes, result): (Vec<String>, EvalResult) =
         match prepare_and_evaluate(shell, &text, session) {
-        Ok(pair) => pair,
-        Err(error) => {
-            eprintln!("before-enter: {error}");
-            return 1;
-        }
-    };
+            Ok(pair) => pair,
+            Err(error) => {
+                eprintln!("before-enter: {error}");
+                return 1;
+            }
+        };
+    for mistake in &mistakes {
+        eprintln!("{mistake}");
+    }
     for report in &result.reports {
         print_report(report);
     }

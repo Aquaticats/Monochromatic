@@ -23,7 +23,7 @@ fn owner_warn_rule() -> &'static str {
 fn check_prints_run_or_hold_then_the_line() {
     let output: Output = common::run_cli(&["check", "--shell=bash"], "echo hi", &[], &[]);
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(common::stdout_text(&output), "run\necho hi\n");
+    assert_eq!(common::stdout_text(&output), "run 0\necho hi\n");
     assert!(common::stderr_text(&output).is_empty());
     let held: Output = common::run_cli(
         &["check", "--shell=fish"],
@@ -32,10 +32,57 @@ fn check_prints_run_or_hold_then_the_line() {
         &[],
     );
     assert_eq!(held.status.code(), Some(0));
-    assert_eq!(common::stdout_text(&held), "hold\natop\n");
-    let stderr: String = common::stderr_text(&held);
-    assert!(stderr.contains("atop-without-sudo"), "{stderr}");
-    assert!(stderr.contains("atop needs sudo"), "{stderr}");
+    assert_eq!(
+        common::stdout_text(&held),
+        "hold 1\nbefore-enter: rule \"atop-without-sudo\": atop needs sudo\natop\n"
+    );
+    assert!(common::stderr_text(&held).is_empty());
+}
+
+#[test]
+fn a_message_of_several_lines_is_counted_by_its_lines() {
+    let rules = r#"{"rules":[{"name":"long","when":"^atop(?:\\s|$)","warn":"first\nsecond"}]}"#;
+    let output: Output = common::run_cli(
+        &["check", "--shell=bash"],
+        "atop",
+        &[("r.jsonc", rules)],
+        &[],
+    );
+    assert_eq!(
+        common::stdout_text(&output),
+        "run 2\nbefore-enter: rule \"long\": first\nsecond\natop\n"
+    );
+}
+
+#[test]
+fn only_the_newest_line_of_an_unfinished_command_is_shown_as_typed() {
+    let rules = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
+    let output: Output = common::run_cli(
+        &["check", "--shell=bash"],
+        "for i in 1 2; do\nnpm i",
+        &[("r.jsonc", rules)],
+        &[],
+    );
+    assert_eq!(
+        common::stdout_text(&output),
+        "run 1\nbefore-enter: you typed: npm i\nfor i in 1 2; do\npnpm i\n"
+    );
+}
+
+#[test]
+fn init_prints_a_hook_for_each_shell_and_refuses_another() {
+    for shell in ["bash", "zsh", "fish"] {
+        let output: Output = common::run_cli(&["init", shell], "", &[], &[]);
+        assert_eq!(output.status.code(), Some(0));
+        let hook: String = common::stdout_text(&output);
+        assert!(
+            hook.contains(&format!("before-enter check --shell={shell}")),
+            "{hook}"
+        );
+    }
+    let other: Output = common::run_cli(&["init", "ksh"], "", &[], &[]);
+    assert_eq!(other.status.code(), Some(2));
+    assert!(common::stdout_text(&other).is_empty());
 }
 
 #[test]
@@ -47,10 +94,10 @@ fn a_hold_only_rule_says_which_rule_held_the_line() {
         &[("r.jsonc", rules)],
         &[],
     );
-    assert_eq!(common::stdout_text(&output), "hold\natop\n");
-    let stderr: String = common::stderr_text(&output);
-    assert!(stderr.contains("quiet-hold"), "{stderr}");
-    assert!(stderr.contains("held the line"), "{stderr}");
+    assert_eq!(
+        common::stdout_text(&output),
+        "hold 1\nbefore-enter: rule \"quiet-hold\" held the line\natop\n"
+    );
 }
 
 #[test]
@@ -116,19 +163,27 @@ fn a_mistake_is_reported_once_per_shell_and_again_when_its_file_changes() {
         &[],
     );
     assert_eq!(first.status.code(), Some(0));
-    assert_eq!(common::stdout_text(&first), "run\npnpm i --secret-token\n");
-    let first_stderr: String = common::stderr_text(&first);
-    assert!(first_stderr.contains("a-broken.jsonc"), "{first_stderr}");
-    assert!(first_stderr.contains("not valid .jsonc"), "{first_stderr}");
+    let first_answer: String = common::stdout_text(&first);
+    assert!(first_answer.starts_with("run 2\n"), "{first_answer}");
+    assert!(first_answer.contains("a-broken.jsonc"), "{first_answer}");
+    assert!(first_answer.contains("not valid .jsonc"), "{first_answer}");
+    assert!(
+        first_answer
+            .ends_with("before-enter: you typed: npm i --secret-token\npnpm i --secret-token\n"),
+        "{first_answer}"
+    );
     let second: Output =
         common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
-    assert_eq!(common::stderr_text(&second), "");
+    assert_eq!(
+        common::stdout_text(&second),
+        "run 1\nbefore-enter: you typed: npm i\npnpm i\n"
+    );
     let zsh: Output = common::run_cli_in_home(&["check", "--shell=zsh"], "npm i", home.path(), &[]);
-    assert!(common::stderr_text(&zsh).contains("a-broken.jsonc"));
+    assert!(common::stdout_text(&zsh).contains("a-broken.jsonc"));
     fs::write(folder.join("a-broken.jsonc"), "{different bad").expect("change broken file");
     let changed: Output =
         common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
-    assert!(common::stderr_text(&changed).contains("a-broken.jsonc"));
+    assert!(common::stdout_text(&changed).contains("a-broken.jsonc"));
     for entry_result in fs::read_dir(home.path().join("state")).expect("read state") {
         let entry = entry_result.expect("state entry");
         if entry.path().is_file() {
@@ -147,7 +202,7 @@ fn exported_before_enter_off_turns_the_tool_off() {
         &[("BEFORE_ENTER", "off")],
     );
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(common::stdout_text(&output), "run\natop\n");
+    assert_eq!(common::stdout_text(&output), "run 0\natop\n");
     assert!(common::stderr_text(&output).is_empty());
 }
 
@@ -180,7 +235,7 @@ fn notify_starts_notify_send_without_waiting_for_it() {
         &[("PATH", &path_value)],
     );
     assert_eq!(output.status.code(), Some(0));
-    assert!(common::stderr_text(&output).contains("look up"));
+    assert!(common::stdout_text(&output).contains("look up"));
     let deadline = Instant::now() + Duration::from_secs(2);
     while Instant::now() < deadline && !marker.exists() {
         std::thread::sleep(Duration::from_millis(20));
@@ -200,14 +255,17 @@ fn a_condition_sees_an_exported_variable() {
         &[("r.jsonc", rules)],
         &[("MY_EXPORT", "yes")],
     );
-    assert_eq!(common::stdout_text(&with_export), "run\nsay hi\n");
+    assert_eq!(
+        common::stdout_text(&with_export),
+        "run 1\nbefore-enter: you typed: echo hi\nsay hi\n"
+    );
     let without_export: Output = common::run_cli(
         &["check", "--shell=bash"],
         "echo hi",
         &[("r.jsonc", rules)],
         &[],
     );
-    assert_eq!(common::stdout_text(&without_export), "run\necho hi\n");
+    assert_eq!(common::stdout_text(&without_export), "run 0\necho hi\n");
 }
 
 #[test]

@@ -31,22 +31,10 @@ const PROMPT: &str = "P> ";
 
 /// The terminal questions fish asks at startup and on each prompt.
 const QUERIES: [(&[u8], &[u8]); 7] = [
-    (
-        b"\x1b]11;?\x1b\\",
-        b"\x1b]11;rgb:0000/0000/0000\x1b\\",
-    ),
-    (
-        b"\x1b]11;?\x07",
-        b"\x1b]11;rgb:0000/0000/0000\x1b\\",
-    ),
-    (
-        b"\x1b]10;?\x1b\\",
-        b"\x1b]10;rgb:ffff/ffff/ffff\x1b\\",
-    ),
-    (
-        b"\x1b]10;?\x07",
-        b"\x1b]10;rgb:ffff/ffff/ffff\x1b\\",
-    ),
+    (b"\x1b]11;?\x1b\\", b"\x1b]11;rgb:0000/0000/0000\x1b\\"),
+    (b"\x1b]11;?\x07", b"\x1b]11;rgb:0000/0000/0000\x1b\\"),
+    (b"\x1b]10;?\x1b\\", b"\x1b]10;rgb:ffff/ffff/ffff\x1b\\"),
+    (b"\x1b]10;?\x07", b"\x1b]10;rgb:ffff/ffff/ffff\x1b\\"),
     (b"\x1b[6n", b"\x1b[1;1R"),
     (b"\x1b[c", b"\x1b[?62;22c"),
     (b"\x1b[0c", b"\x1b[?62;22c"),
@@ -182,8 +170,8 @@ impl Session {
         Session::write_rules_in(&home, rules);
         Session::write_start_file(shell, &home, extra_lines);
         prepare(&home);
-        let program: PathBuf = shell_path(shell)
-            .expect("the test checks that its shell is installed before starting");
+        let program: PathBuf =
+            shell_path(shell).expect("the test checks that its shell is installed before starting");
         let arguments: Vec<String> = match shell {
             Shell::Bash => vec![
                 String::from("--noprofile"),
@@ -568,7 +556,10 @@ impl Session {
                         response.extend_from_slice(b"\x1b\\");
                         best = Some((start, end + 2, response));
                     }
-                } else if best.as_ref().is_none_or(|(existing, _, _)| return start < *existing) {
+                } else if best
+                    .as_ref()
+                    .is_none_or(|(existing, _, _)| return start < *existing)
+                {
                     break;
                 }
             }
@@ -602,11 +593,7 @@ impl Session {
                 break;
             }
             let remaining: Duration = deadline.duration_since(now);
-            let wait: Duration = if quiet < remaining {
-                quiet
-            } else {
-                remaining
-            };
+            let wait: Duration = if quiet < remaining { quiet } else { remaining };
             if !self.poll_once(wait) {
                 break;
             }

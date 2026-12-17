@@ -9,6 +9,8 @@
 //! export * from './engine.ts';
 //! ```
 
+/// The text `check` prints for a hook.
+pub mod answer;
 /// The cli module.
 pub mod cli;
 /// The engine module.

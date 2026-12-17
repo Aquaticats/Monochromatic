@@ -35,107 +35,88 @@ const BASH_HOOK: &str = r##"__before_enter_mark=x
 __before_enter_at_prompt=0
 __before_enter_prior=
 __before_enter_held=
-__before_enter_missing=0
+__before_enter_missing=
 __before_enter_session=$$-$RANDOM
-__before_enter_noop() { :; }
+__before_enter_maps=(emacs-standard emacs-standard vi-insert vi-insert vi-command vi-command)
+__before_enter_keys=('\C-m' '\C-j' '\C-m' '\C-j' '\C-m' '\C-j')
+__before_enter_old=()
+# Prints how a key is bound in a keymap, as bind reads it back.
 __before_enter_binding() {
-  local key=$1 line prefix action lines
-  prefix="\"$key\": "
-  lines=$(bind -p; bind -s)
+  local line start="\"$2\":"
   while IFS= read -r line; do
-    if [[ $line == "$prefix"* ]]; then
-      printf 'b%s' "${line#"$prefix"}"
-      return
-    fi
-  done <<< "$lines"
-  prefix="\"$key\" "
-  lines=$(bind -X)
+    [[ $line == "$start"* ]] && { printf '%s' "${line#"$start" }"; return; }
+  done <<< "$(bind -m "$1" -p; bind -m "$1" -s)"
   while IFS= read -r line; do
-    if [[ $line == "$prefix"* ]]; then
-      eval "action=${line#"$prefix"}"
-      printf 'x%s' "$action"
-      return
-    fi
-  done <<< "$lines"
-  printf 'baccept-line'
+    [[ $line == "$start"* ]] && { printf 'x%s' "${line#"$start" }"; return; }
+    [[ $line == "\"$2\" "* ]] && { printf 'x%s' "${line#"\"$2\" "}"; return; }
+  done <<< "$(bind -m "$1" -X)"
+  printf accept-line
 }
-__before_enter_set_finish_noop() {
-  bind -x "\"$1\": __before_enter_noop"
-}
-__before_enter_set_finish_original() {
-  local key=$1 spec=$2 kind=${spec:0:1} action=${spec:1}
-  if [[ $kind == x ]]; then
-    bind -x "\"$key\": $action"
+# Lets the second half of Enter do what Enter did before this hook.
+__before_enter_accept() {
+  local old=${__before_enter_old[$1]}
+  __before_enter_prior+="$READLINE_LINE"$'\n'
+  if [[ $old == x* ]]; then
+    bind -m "${__before_enter_maps[$1]}" -x "\"\\e[99$1;1~\":${old:1}"
   else
-    bind "\"$key\": $action"
+    bind -m "${__before_enter_maps[$1]}" "\"\\e[99$1;1~\": $old"
   fi
 }
-__before_enter_enter_spec=$(__before_enter_binding '\C-m')
-__before_enter_j_spec=$(__before_enter_binding '\C-j')
-__before_enter_hook() {
-  local spec=$1 finish=$2 text out status rest decision body
-  __before_enter_set_finish_noop "$finish"
-  if [[ $__before_enter_at_prompt -ne 1 ]]; then
-    __before_enter_set_finish_original "$finish" "$spec"
-    return
-  fi
-  text="${__before_enter_prior}${READLINE_LINE}"
-  if [[ -n $__before_enter_held && $text == "$__before_enter_held" ]]; then
+__before_enter_check() {
+  bind -m "${__before_enter_maps[$1]}" "\"\\e[99$1;1~\": redraw-current-line"
+  local text=$__before_enter_prior$READLINE_LINE
+  if (( ! __before_enter_at_prompt )) || [[ -n $__before_enter_held && $text == "$__before_enter_held" ]]; then
     __before_enter_held=
-    __before_enter_prior+="$READLINE_LINE"$'\n'
-    __before_enter_set_finish_original "$finish" "$spec"
+    __before_enter_accept "$1"
     return
   fi
   __before_enter_held=
-  if ! command -v before-enter >/dev/null 2>&1; then
-    if (( __before_enter_missing == 0 )); then
-      printf 'before-enter: command not found; commands run without checks\n' >&2
-      __before_enter_missing=1
+  if ! type -P before-enter > /dev/null; then
+    [[ -n $__before_enter_missing ]] || printf 'before-enter: command not found; commands run without checks\n' >&2
+    __before_enter_missing=1
+    __before_enter_accept "$1"
+    return
+  fi
+  local out code first count
+  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session"; printf '|%s' "${PIPESTATUS[1]}")
+  code=${out##*|}
+  out=${out%$'\n'"|$code"}
+  first=${out%%$'\n'*}
+  if [[ $code == 0 && $first =~ ^(run|hold)\ [0-9]+$ ]]; then
+    out=${out#*$'\n'}
+    for (( count = ${first#* }; count > 0; count-- )); do
+      printf '%s\n' "${out%%$'\n'*}" >&2
+      out=${out#*$'\n'}
+    done
+    READLINE_LINE=${out#"$__before_enter_prior"}
+    READLINE_POINT=${#READLINE_LINE}
+    if [[ $first == hold* ]]; then
+      __before_enter_held=$out
+      return
     fi
-    __before_enter_prior+="$READLINE_LINE"$'\n'
-    __before_enter_set_finish_original "$finish" "$spec"
+  elif [[ $code == 130 || -z $code ]]; then
     return
   fi
-  out=$( { printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session"; printf '|%s' "$?"; } )
-  status=${out##*|}
-  rest=${out%|*}
-  rest=${rest%$'\n'}
-  decision=${rest%%$'\n'*}
-  body=${rest#*$'\n'}
-  if [[ $status == 130 ]]; then
-    return
-  fi
-  if [[ $status != 0 || ( $decision != run && $decision != hold ) ]]; then
-    __before_enter_prior+="$READLINE_LINE"$'\n'
-    __before_enter_set_finish_original "$finish" "$spec"
-    return
-  fi
-  if [[ $decision == hold ]]; then
-    __before_enter_held=$text
-    return
-  fi
-  READLINE_LINE=${body#"$__before_enter_prior"}
-  READLINE_POINT=${#READLINE_LINE}
-  __before_enter_prior+="$READLINE_LINE"$'\n'
-  __before_enter_set_finish_original "$finish" "$spec"
+  __before_enter_accept "$1"
 }
-__before_enter_enter() { __before_enter_hook "$__before_enter_enter_spec" '\C-x\C-q'; }
-__before_enter_j() { __before_enter_hook "$__before_enter_j_spec" '\C-x\C-r'; }
-bind -x '"\C-x\C-p": __before_enter_enter'
-bind -x '"\C-x\C-o": __before_enter_j'
-bind '"\C-m": "\C-x\C-p\C-x\C-q"'
-bind '"\C-j": "\C-x\C-o\C-x\C-r"'
 __before_enter_prompt() {
   __before_enter_at_prompt=1
   __before_enter_prior=
-  __before_enter_held=
 }
-if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == "declare -a"* ]]; then
+for __before_enter_index in "${!__before_enter_maps[@]}"; do
+  __before_enter_old+=("$(__before_enter_binding "${__before_enter_maps[__before_enter_index]}" "${__before_enter_keys[__before_enter_index]}")")
+done
+for __before_enter_index in "${!__before_enter_maps[@]}"; do
+  bind -m "${__before_enter_maps[__before_enter_index]}" -x "\"\\e[99$__before_enter_index;0~\": __before_enter_check $__before_enter_index"
+  bind -m "${__before_enter_maps[__before_enter_index]}" "\"${__before_enter_keys[__before_enter_index]}\": \"\\e[99$__before_enter_index;0~\\e[99$__before_enter_index;1~\""
+done
+unset __before_enter_index
+if [[ $(declare -p PROMPT_COMMAND 2> /dev/null) == 'declare -a'* ]]; then
   PROMPT_COMMAND+=(__before_enter_prompt)
 else
   PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}__before_enter_prompt"
 fi
-PS0="${PS0}"'${__before_enter_mark:$((__before_enter_at_prompt=0,0)):0}'
+PS0+='${__before_enter_mark:$((__before_enter_at_prompt = 0, 0)):0}'
 "##;
 
 /// What:
@@ -143,55 +124,53 @@ PS0="${PS0}"'${__before_enter_mark:$((__before_enter_at_prompt=0,0)):0}'
 /// Why:
 /// Zsh replaces the `accept-line` widget and calls the widget it replaced;
 /// `CONTEXT` keeps it off prompts of `vared` and other widgets.
-const ZSH_HOOK: &str = r##"typeset -g __before_enter_held=
-typeset -g __before_enter_missing=0
+const ZSH_HOOK: &str = r##"typeset -g __before_enter_held= __before_enter_missing=
 typeset -g __before_enter_session=$$-$RANDOM
-__before_enter_precmd() { __before_enter_held=; }
-precmd_functions+=(__before_enter_precmd)
-zle -A accept-line __before_enter_previous_accept
-__before_enter_accept() {
-  if [[ $CONTEXT == (start|cont) ]]; then
-    local text="$PREBUFFER$BUFFER"
-    if [[ -n $__before_enter_held && $text == "$__before_enter_held" ]]; then
-      __before_enter_held=
-      zle __before_enter_previous_accept -- "$@"
-      return
-    fi
+__before_enter_prompt() { __before_enter_held= }
+precmd_functions+=(__before_enter_prompt)
+zle -A accept-line __before_enter_old_accept
+__before_enter_check() {
+  local text=$PREBUFFER$BUFFER out code first count
+  if [[ $CONTEXT != (start|cont) || ( -n $__before_enter_held && $text == "$__before_enter_held" ) ]]; then
     __before_enter_held=
-    if ! command -v before-enter >/dev/null 2>&1; then
-      if (( __before_enter_missing == 0 )); then
-        print -u2 -r -- 'before-enter: command not found; commands run without checks'
-        __before_enter_missing=1
-      fi
-      zle __before_enter_previous_accept -- "$@"
-      return
-    fi
-    local out_text state_text rest_text decision_text body_text
-    out_text=$( { print -r -- "$text" | command before-enter check --shell=zsh --session="$__before_enter_session"; print -rn -- "|$?"; } )
-    state_text=${out_text##*|}
-    rest_text=${out_text%|*}
-    rest_text=${rest_text%$'\n'}
-    decision_text=${rest_text%%$'\n'*}
-    body_text=${rest_text#*$'\n'}
-    if [[ $state_text == 130 ]]; then
-      return
-    fi
-    if [[ $state_text != 0 || ( $decision_text != run && $decision_text != hold ) ]]; then
-      zle __before_enter_previous_accept -- "$@"
-      return
-    fi
-    if [[ $decision_text == hold ]]; then
-      __before_enter_held=$text
-      return
-    fi
-    BUFFER=${body_text#"$PREBUFFER"}
-    CURSOR=$#BUFFER
-    zle __before_enter_previous_accept -- "$@"
+    zle __before_enter_old_accept -- "$@"
     return
   fi
-  zle __before_enter_previous_accept -- "$@"
+  __before_enter_held=
+  if ! whence -p before-enter > /dev/null; then
+    if [[ -z $__before_enter_missing ]]; then
+      zle -I
+      print -u2 -r -- 'before-enter: command not found; commands run without checks'
+    fi
+    __before_enter_missing=1
+    zle __before_enter_old_accept -- "$@"
+    return
+  fi
+  out=$(print -r -- "$text" | command before-enter check --shell=zsh --session="$__before_enter_session"; print -rn -- "|$pipestatus[2]")
+  code=${out##*|}
+  out=${out%$'\n'"|$code"}
+  first=${out%%$'\n'*}
+  if [[ $code == 0 && $first == (run|hold)' '<-> ]]; then
+    out=${out#*$'\n'}
+    count=${first#* }
+    # zle steps aside, so a message starts on a line of its own below the typed one.
+    (( count )) && zle -I
+    for (( ; count > 0; count-- )); do
+      print -u2 -r -- "${out%%$'\n'*}"
+      out=${out#*$'\n'}
+    done
+    BUFFER=${out#"$PREBUFFER"}
+    CURSOR=$#BUFFER
+    if [[ $first == hold* ]]; then
+      __before_enter_held=$out
+      return
+    fi
+  elif [[ $code == 130 || -z $code ]]; then
+    return
+  fi
+  zle __before_enter_old_accept -- "$@"
 }
-zle -N accept-line __before_enter_accept
+zle -N accept-line __before_enter_check
 "##;
 
 /// What:
@@ -199,105 +178,68 @@ zle -N accept-line __before_enter_accept
 /// Why:
 /// Fish binds Enter and Ctrl+J in its default and insert modes;
 /// each binding keeps the command it had before by gating it with `and`.
-const FISH_HOOK: &str = r##"set -g __before_enter_held ''
-set -g __before_enter_missing 0
+const FISH_HOOK: &str = r##"set -g __before_enter_held
+set -g __before_enter_missing
 set -g __before_enter_session $fish_pid-(random)
-set -g __before_enter_previous_index 1
-function __before_enter_precmd --on-event fish_prompt
-  set -g __before_enter_held ''
+function __before_enter_prompt --on-event fish_prompt
+  set -g __before_enter_held
 end
-function __before_enter_run_previous
-  eval "$__before_enter_previous_code[$__before_enter_previous_index]"
+# Prints below the typed line; fish then draws the prompt and the line again.
+function __before_enter_show
+  printf '\n' >&2
+  printf '%s\n' $argv >&2
+  commandline -f repaint
 end
-function __before_enter_hook
+# Does what the key did before this hook.
+function __before_enter_accept
+  set -l old __before_enter_old_$argv[1]
+  for action in $$old
+    if contains -- $action (bind --function-names)
+      commandline -f $action
+    else
+      eval $action
+    end
+  end
+end
+function __before_enter_check
   set -l line (commandline | string collect)
   commandline --is-valid
-  set -l valid_status $status
-  if test $valid_status -eq 2
-    __before_enter_run_previous
-    return 0
+  if test $status -eq 2; or test (status current-command) != fish; or test "$line" = "$__before_enter_held"
+    set -g __before_enter_held
+    __before_enter_accept $argv[1]
+    return
   end
-  if test (status current-command) != fish
-    __before_enter_run_previous
-    return 0
-  end
-  if test -n "$__before_enter_held"; and test "$line" = "$__before_enter_held"
-    set -g __before_enter_held ''
-    __before_enter_run_previous
-    return 0
-  end
-  set -g __before_enter_held ''
+  set -g __before_enter_held
   if not command -q before-enter
-    if test $__before_enter_missing -eq 0
-      echo 'before-enter: command not found; commands run without checks' >&2
-      set -g __before_enter_missing 1
+    set -q __before_enter_missing[1]; or __before_enter_show 'before-enter: command not found; commands run without checks'
+    set -g __before_enter_missing 1
+    __before_enter_accept $argv[1]
+    return
+  end
+  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session)
+  set -l code $pipestatus[2]
+  set -l first (string match --regex '^(run|hold) (\d+)$' -- $out[1])
+  if test "$code" = 0; and set -q first[3]; and set -q out[(math $first[3] + 2)]
+    test $first[3] -gt 0; and __before_enter_show $out[2..(math $first[3] + 1)]
+    set -l new (string join \n -- $out[(math $first[3] + 2)..-1] | string collect)
+    test "$new" = "$line"; or commandline --replace -- $new
+    if test $first[2] = hold
+      set -g __before_enter_held $new
+      return
     end
-    __before_enter_run_previous
-    return 0
+  else if test "$code" = 130; or test -z "$code"
+    return
   end
-  set -l out (begin
-    printf '%s\n' "$line" | command before-enter check --shell=fish --session="$__before_enter_session"
-    set -l code $pipestatus[2]
-    printf '|%s' $code
-  end | string collect -N)
-  set -l parts (string split \n -- "$out")
-  if test (count $parts) -lt 3; or not string match -qr '^\|[0-9]+$' -- "$parts[-1]"
-    __before_enter_run_previous
-    return 0
-  end
-  set -l status_text (string sub -s 2 -- "$parts[-1]")
-  set -l decision $parts[1]
-  set -l body_parts $parts[2..-2]
-  set -l body (string join \n -- $body_parts | string collect -N --allow-empty)
-  if test "$status_text" = 130
-    return 1
-  end
-  if test "$status_text" != 0
-    __before_enter_run_previous
-    return 0
-  end
-  if test "$decision" != run; and test "$decision" != hold
-    __before_enter_run_previous
-    return 0
-  end
-  if test "$decision" = hold
-    set -g __before_enter_held "$line"
-    return 1
-  end
-  commandline --replace -- "$body"
-  __before_enter_run_previous
-  return 0
+  __before_enter_accept $argv[1]
 end
-set -g __before_enter_previous_code
-set -l __before_enter_input_functions (bind --function-names)
-set -l __before_enter_index 0
-for __before_enter_mode in default insert
-  for __before_enter_key in enter ctrl-j
-    set __before_enter_index (math $__before_enter_index + 1)
-    set -l __before_enter_old (bind -M $__before_enter_mode --user $__before_enter_key 2>/dev/null | string collect)
-    set -l __before_enter_tokens execute
-    if test -n "$__before_enter_old"
-      if test "$__before_enter_key" = enter
-        set __before_enter_old (string replace -r '^bind( -M \S+)? enter ' '' -- "$__before_enter_old")
-      else
-        set __before_enter_old (string replace -r '^bind( -M \S+)? ctrl-j ' '' -- "$__before_enter_old")
-      end
-      set __before_enter_tokens
-      eval "set __before_enter_tokens $__before_enter_old"
-    end
-    set -l __before_enter_code_lines
-    for __before_enter_token in $__before_enter_tokens
-      if contains -- "$__before_enter_token" $__before_enter_input_functions
-        set -a __before_enter_code_lines "commandline -f $__before_enter_token"
-      else
-        set -a __before_enter_code_lines "$__before_enter_token"
-      end
-    end
-    if test (count $__before_enter_code_lines) -eq 0
-      set __before_enter_code_lines "commandline -f execute"
-    end
-    set -g __before_enter_previous_code $__before_enter_previous_code (string join \n -- $__before_enter_code_lines | string collect -N)
-    bind -M $__before_enter_mode $__before_enter_key "set -g __before_enter_previous_index $__before_enter_index; __before_enter_hook"
+set -l index 0
+for mode in default insert
+  for key in enter ctrl-j
+    set index (math $index + 1)
+    set -g __before_enter_old_$index execute
+    set -l old (bind --mode $mode --user $key 2> /dev/null | string replace --regex "^bind (?:(?:-M|-m|--mode|--sets-mode) \S+ )*$key " '')
+    test -n "$old[1]"; and eval "set -g __before_enter_old_$index $old[1]"
+    bind --mode $mode $key "__before_enter_check $index"
   end
 end
 "##;

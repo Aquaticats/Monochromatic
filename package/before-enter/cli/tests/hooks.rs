@@ -42,11 +42,7 @@ fn append_function(
     name: &str,
     file: &str,
 ) -> String {
-    return function_line(
-        shell,
-        name,
-        &format!("printf 'ran\\n' >> \"$HOME/{file}\""),
-    );
+    return function_line(shell, name, &format!("printf 'ran\\n' >> \"$HOME/{file}\""));
 }
 
 /// Counts the lines of a file, treating a missing file as empty.
@@ -197,6 +193,53 @@ fn a_rewritten_line_replaces_the_typed_one() {
 }
 
 #[test]
+fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
+    let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"},"hold":true}]}"#;
+    for shell in all_shells() {
+        if !shell_ready(
+            shell,
+            "a_held_rewrite_shows_both_lines_and_runs_the_new_one",
+        ) {
+            continue;
+        }
+        let extra: Vec<String> = vec![
+            append_function(shell, "typed", "typed.log"),
+            append_function(shell, "rewritten", "rewritten.log"),
+        ];
+        let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
+        let rewritten_log: PathBuf = session.home().join("rewritten.log");
+        let before: usize = session.output_len();
+        session.type_line("typed");
+        assert!(
+            session.wait_for_output_after(
+                before,
+                "before-enter: you typed: typed",
+                Duration::from_secs(3)
+            ),
+            "shell {shell:?} did not show the typed line: {}",
+            session.output()
+        );
+        session.wait_quiet(Duration::from_millis(300));
+        assert!(
+            !rewritten_log.exists(),
+            "shell {shell:?} ran a held line: {}",
+            session.output()
+        );
+        session.write_text("\r");
+        assert!(
+            session.wait_for_file(&rewritten_log, Duration::from_secs(3)),
+            "shell {shell:?} second Enter did not run the rewritten line: {}",
+            session.output()
+        );
+        assert_eq!(line_count(&rewritten_log), 1, "shell {shell:?}");
+        assert!(
+            !session.home().join("typed.log").exists(),
+            "shell {shell:?}"
+        );
+    }
+}
+
+#[test]
 fn history_holds_one_copy_of_the_rewritten_line() {
     let rules = r#"{"rules":[{"name":"typed-to-rewritten","when":"^typed(?:\\s|$)","rewrite":{"replace":"^typed","with":"rewritten"}}]}"#;
     for shell in all_shells() {
@@ -240,10 +283,7 @@ fn history_holds_one_copy_of_the_rewritten_line() {
                     .count(),
             ),
         };
-        assert_eq!(
-            rewritten_count, 1,
-            "shell {shell:?} history {text:?}"
-        );
+        assert_eq!(rewritten_count, 1, "shell {shell:?} history {text:?}");
         assert_eq!(typed_count, 0, "shell {shell:?} history {text:?}");
     }
 }
@@ -259,11 +299,8 @@ fn up_arrow_line_is_checked_in_each_shell() {
             append_function(shell, "origin", "origin.log"),
             append_function(shell, "recalled", "recalled.log"),
         ];
-        let mut session = Session::start_prepared(
-            shell,
-            &[("rules.jsonc", rules)],
-            &extra,
-            |home| {
+        let mut session =
+            Session::start_prepared(shell, &[("rules.jsonc", rules)], &extra, |home| {
                 if shell == Shell::Fish {
                     let folder: PathBuf = home.join("data").join("fish");
                     fs::create_dir_all(&folder).expect("make fish history folder");
@@ -273,8 +310,7 @@ fn up_arrow_line_is_checked_in_each_shell() {
                     )
                     .expect("seed fish history");
                 }
-            },
-        );
+            });
         match shell {
             Shell::Bash => session.type_line("history -s origin"),
             Shell::Zsh => session.type_line("print -s origin"),
@@ -369,9 +405,7 @@ fn an_answer_at_a_prompt_is_never_checked() {
             Shell::Zsh => {
                 "answer=; vared -p \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file"
             }
-            Shell::Fish => {
-                "read -P \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file"
-            }
+            Shell::Fish => "read -P \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file",
         };
         session.write_text(&format!("{command}\r"));
         assert!(
@@ -529,11 +563,14 @@ fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
             continue;
         }
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
-        let mut session =
-            Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
+        let mut session = Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
         session.type_line("ran SECRET-TOKEN");
         assert!(session.wait_for_file(&session.home().join("ran.log"), Duration::from_secs(3)));
-        assert_eq!(session.count_output("not valid .jsonc"), 1, "shell {shell:?}");
+        assert_eq!(
+            session.count_output("not valid .jsonc"),
+            1,
+            "shell {shell:?}"
+        );
         session.type_line("ran SECRET-TOKEN");
         assert_eq!(
             session.count_output("not valid .jsonc"),
@@ -626,7 +663,10 @@ fn the_skip_variable_skips_rules() {
 #[test]
 fn existing_prompt_hooks_widgets_and_bindings_still_work() {
     for shell in all_shells() {
-        if !shell_ready(shell, "existing_prompt_hooks_widgets_and_bindings_still_work") {
+        if !shell_ready(
+            shell,
+            "existing_prompt_hooks_widgets_and_bindings_still_work",
+        ) {
             continue;
         }
         let extra: Vec<String> = match shell {
@@ -636,8 +676,10 @@ fn existing_prompt_hooks_widgets_and_bindings_still_work() {
                 ),
                 String::from("PROMPT_COMMAND='__test_prompt_hook'"),
                 String::from("PS0='$(printf \"ps0\\n\" >> \"$HOME/ps0-log\")'"),
-                String::from("bind '\"\\C-x\": accept-line'"),
-                String::from("bind '\"\\C-m\": \"\\C-x\"'"),
+                // Ctrl+G and not Ctrl+X: longer keys start with Ctrl+X,
+                // so bash waits for another key before it acts on that one alone.
+                String::from("bind '\"\\C-g\": accept-line'"),
+                String::from("bind '\"\\C-m\": \"\\C-g\"'"),
                 append_function(shell, "counted", "counted.log"),
             ],
             Shell::Zsh => vec![
@@ -645,9 +687,7 @@ fn existing_prompt_hooks_widgets_and_bindings_still_work() {
                     "__test_old_accept() { printf 'old\\n' >> \"$HOME/old-accept-log\"; zle .accept-line; }",
                 ),
                 String::from("zle -N accept-line __test_old_accept"),
-                String::from(
-                    "__test_precmd() { printf 'precmd\\n' >> \"$HOME/precmd-log\"; }",
-                ),
+                String::from("__test_precmd() { printf 'precmd\\n' >> \"$HOME/precmd-log\"; }"),
                 String::from("precmd_functions+=(__test_precmd)"),
                 append_function(shell, "counted", "counted.log"),
             ],
