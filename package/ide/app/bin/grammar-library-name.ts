@@ -5,10 +5,14 @@
 // Tested in grammar-library-name.test.ts.
 import { isWordCharacter } from './scan-characters.ts';
 
-/** Suffix every grammar library name ends with. */
+/**
+ Suffix every grammar library name ends with.
+ */
 const librarySuffix = '.so';
 
-/** Character that separates the words of a grammar's name. */
+/**
+ Character that separates the words of a grammar's name.
+ */
 const hyphen = '-';
 
 /**

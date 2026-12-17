@@ -5,7 +5,9 @@
 //      config set no build-dir, so the control proved nothing about the comparator the confined case relies on.
 // Tested in home-write-control.test.ts.
 
-/** The paths a directory snapshot found added, removed, and changed between two readings. */
+/**
+ The paths a directory snapshot found added, removed, and changed between two readings.
+ */
 export type DirectoryDifference = {
   readonly added: readonly string[];
   readonly removed: readonly string[];

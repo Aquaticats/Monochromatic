@@ -5,7 +5,9 @@
 // Tested in directory-snapshot-path.test.ts.
 import { isWhitespace } from './scan-characters.ts';
 
-/** Field name that opens the directory a listing line reports. */
+/**
+ Field name that opens the directory a listing line reports.
+ */
 const pathLabel = 'path=';
 
 /**

@@ -35,15 +35,25 @@ const SECTION_RULE = '='.repeat(SECTION_RULE_LENGTH);
  One printed crate license section as the check reads its fields.
  */
 export type CrateLicenseSection = {
-  /** The whole matched text, from the header line through the rule line and the blank line after it. */
+  /**
+   The whole matched text, from the header line through the rule line and the blank line after it.
+   */
   readonly whole: string;
-  /** The license name between `Rust crates under ` and the last ` (` that starts a valid id. */
+  /**
+   The license name between `Rust crates under ` and the last ` (` that starts a valid id.
+   */
   readonly name: string;
-  /** The license identifier inside the parentheses before `): `. */
+  /**
+   The license identifier inside the parentheses before `): `.
+   */
   readonly id: string;
-  /** The printed count of crates, as digits. */
+  /**
+   The printed count of crates, as digits.
+   */
   readonly count: string;
-  /** The crate list block, its first line and continuation lines, with their line breaks. */
+  /**
+   The crate list block, its first line and continuation lines, with their line breaks.
+   */
   readonly usedBy: string;
 }
 

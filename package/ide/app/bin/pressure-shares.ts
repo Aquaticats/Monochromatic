@@ -5,7 +5,9 @@
 // Tested in pressure-shares.test.ts.
 import { isDecimalNumberCharacter } from './scan-characters.ts';
 
-/** Field name that opens the ten-second average of a pressure line. */
+/**
+ Field name that opens the ten-second average of a pressure line.
+ */
 const averageLabel = 'avg10=';
 
 /**
@@ -14,7 +16,9 @@ const averageLabel = 'avg10=';
  The message names the whole line, because the caller prints it into the measurement artifact.
  */
 export class PressureLineError extends Error {
-  /** Name this error reports, so a log line says which reader refused the text. */
+  /**
+   Name this error reports, so a log line says which reader refused the text.
+   */
   override name = 'PressureLineError';
 }
 

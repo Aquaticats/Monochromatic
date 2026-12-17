@@ -7,17 +7,27 @@
 // Tested in refresh-policy-sweep.test.ts.
 import { isAsciiDigit } from './scan-characters.ts';
 
-/** Text every declaration of the sweep interval opens with. */
+/**
+ Text every declaration of the sweep interval opens with.
+ */
 const declarationStart = 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(';
 
-/** Text that closes the declaration after its number of seconds. */
+/**
+ Text that closes the declaration after its number of seconds.
+ */
 const declarationEnd = ');';
 
-/** The sweep interval one policy source declares. */
+/**
+ The sweep interval one policy source declares.
+ */
 export type SafetySweepDeclaration = {
-  /** The declaration exactly as the source spells it, which a replacement rewrites. */
+  /**
+   The declaration exactly as the source spells it, which a replacement rewrites.
+   */
   readonly text: string;
-  /** Whole seconds between safety rereads. */
+  /**
+   Whole seconds between safety rereads.
+   */
   readonly seconds: number;
 };
 

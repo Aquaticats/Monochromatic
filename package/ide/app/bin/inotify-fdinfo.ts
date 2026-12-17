@@ -10,7 +10,9 @@ import {
   isWhitespace
 } from './scan-characters.ts';
 
-/** Text that opens the fdinfo line of one inotify watch. */
+/**
+ Text that opens the fdinfo line of one inotify watch.
+ */
 const watchLineStart = 'inotify wd:';
 
 /**
