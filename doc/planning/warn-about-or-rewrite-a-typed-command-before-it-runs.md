@@ -201,6 +201,18 @@ which is much much worse than wrapping."
 `COLUMNS=0` tells pacman there is no limit,
 so it prints the table and the terminal wraps it.
 It also turns pacman's progress bars off.
+That is an accepted limitation (2026-12-16T21:22:20-05:00).
+The owner wanted a separate speed tracker for pacman alone,
+with no code of this project's:
+"If standard/popular utils can't do this,
+just leave this as a limitation."
+`pv --watchfd` showed the speed of a download pacman made in its own process.
+With `DownloadUser` set,
+as on the owner's machine,
+pacman downloads in a separate process that starts after the prompt,
+and whether `pv` sees that one is untested,
+because a container refused pacman's sandbox.
+`pv` also draws lines for pacman's log and lock files.
 The owner chose,
 from runs against a copy of the package database,
 "COLUMNS=0 .
