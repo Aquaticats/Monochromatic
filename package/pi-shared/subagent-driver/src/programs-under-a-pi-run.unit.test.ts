@@ -174,6 +174,20 @@ await describe({
         },);
         await writeProcessRecord({
           proc,
+          pid: 103,
+          cgroup: '0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/pi-alpha.service',
+          utime: 0,
+          stime: 0,
+        },);
+        await writeProcessRecord({
+          proc,
+          pid: 600,
+          cgroup: '0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p600-i1.scope',
+          utime: 0,
+          stime: 0,
+        },);
+        await writeProcessRecord({
+          proc,
           pid: 200,
           cgroup: '0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p200-i1.scope',
           utime: 600,
@@ -230,6 +244,18 @@ await describe({
             command: 'node -e spin',
           },),
           processRow({
+            pid: 103,
+            parentPid: 1,
+            elapsedSeconds: 25,
+            command: 'node unit-member',
+          },),
+          processRow({
+            pid: 600,
+            parentPid: 103,
+            elapsedSeconds: 15,
+            command: 'node scope-child',
+          },),
+          processRow({
             pid: 200,
             parentPid: 101,
             elapsedSeconds: 30,
@@ -270,7 +296,7 @@ await describe({
         },);
         expect(programs.map(function pidOf(program,) {
           return program.pid;
-        },),).toEqual([100, 101, 102, 200, 300,],);
+        },),).toEqual([100, 101, 102, 103, 600, 200, 300,],);
         /**
          The spinning child.
          */
