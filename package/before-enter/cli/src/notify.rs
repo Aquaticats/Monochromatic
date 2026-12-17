@@ -10,7 +10,9 @@
 //! function sendNotification(title: string, body: string): void;
 //! ```
 
+/// Imports a dependency this module uses.
 use std::process::Command;
+/// Imports a dependency this module uses.
 use std::process::Stdio;
 
 /// What:
@@ -30,7 +32,10 @@ const NOTIFICATION_COMMAND: &str = if cfg!(test) {
 /// Why:
 /// The check runs for each submitted line and leaves nothing running;
 /// a missing program or desktop is silently ignored.
-pub fn send_notification(title: &str, body: &str) {
+pub fn send_notification(
+    title: &str,
+    body: &str,
+) {
     let child = Command::new(NOTIFICATION_COMMAND)
         .arg("--app-name=before-enter")
         .arg(title)

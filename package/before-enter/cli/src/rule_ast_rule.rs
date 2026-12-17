@@ -1,33 +1,51 @@
 //! What:
 //! Parses one rule object into the rule syntax tree.
 //! Why:
-//! Every field is checked for its type and unknown keys are reported, while the rule keeps its source order.
+//! Every field is checked for its type and unknown keys are reported,
+//! while the rule keeps its source order.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function parseRule(node: JsonNode, index: number): RuleAst;
 //! ```
 
+/// Imports a dependency this module uses.
 use crate::rule_ast::ConditionAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::EnvOpAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::FormAst;
-use crate::rule_ast::RewriteAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::On;
+/// Imports a dependency this module uses.
+use crate::rule_ast::RewriteAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::RuleAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast_condition::parse_condition;
+/// Imports a dependency this module uses.
 use crate::rule_ast_parse::parse_env;
+/// Imports a dependency this module uses.
 use crate::rule_ast_parse::parse_form;
+/// Imports a dependency this module uses.
 use crate::rule_ast_parse::parse_rewrite;
+/// Imports a dependency this module uses.
 use crate::rule_source::JsonNode;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::NodeKind;
+/// Imports a dependency this module uses.
 use crate::rule_source::Place;
 
 /// Parses one rule object into a `RuleAst` without adding it to a list.
 /// Why:
 /// The list and its indices belong to the file parser,
 /// which also handles groups.
-pub fn parse_rule(node: &JsonNode, index: usize) -> RuleAst {
+pub fn parse_rule(
+    node: &JsonNode,
+    index: usize,
+) -> RuleAst {
     if !matches!(node.kind, NodeKind::Record { .. }) {
         let mistake: Mistake = Mistake {
             place: node.place.clone(),

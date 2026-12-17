@@ -11,11 +11,13 @@
 //! function commandOccurrences(shell: Shell, line: string): CommandOccurrence[];
 //! ```
 
+/// Imports a dependency this module uses.
 use tree_sitter::{
     Node,
     Parser,
 };
 
+/// Imports a dependency this module uses.
 use crate::shell::{
     Shell,
     is_variable_name,
@@ -52,14 +54,19 @@ pub struct CommandOccurrence {
 /// A rule on commands looks at each of them;
 /// when the grammar found none and the line is not blank,
 /// the design says rules for commands see the whole line.
-pub fn command_occurrences(shell: Shell, line: &str) -> Vec<CommandOccurrence> {
+pub fn command_occurrences(
+    shell: Shell,
+    line: &str,
+) -> Vec<CommandOccurrence> {
     let mut parser: Parser = Parser::new();
     let language = match shell {
         Shell::Bash => tree_sitter_bash::LANGUAGE.into(),
         Shell::Zsh => tree_sitter_zsh::LANGUAGE.into(),
         Shell::Fish => tree_sitter_fish::language(),
     };
-    parser.set_language(&language).expect("the bundled grammar must be accepted");
+    parser
+        .set_language(&language)
+        .expect("the bundled grammar must be accepted");
     let padded: String = if line.ends_with('\n') {
         line.to_string()
     } else {
@@ -103,7 +110,12 @@ fn fallback_occurrence(line: &str) -> Vec<CommandOccurrence> {
 /// Why:
 /// Tree-sitter puts commands inside substitutions,
 /// loops and conditionals as ordinary child nodes.
-fn visit(node: Node, shell: Shell, text: &str, found: &mut Vec<CommandOccurrence>) {
+fn visit(
+    node: Node,
+    shell: Shell,
+    text: &str,
+    found: &mut Vec<CommandOccurrence>,
+) {
     if node.kind() == "command" {
         let extracted: Option<CommandOccurrence> = match shell {
             Shell::Fish => extract_fish_command(node, text),
@@ -126,7 +138,10 @@ fn visit(node: Node, shell: Shell, text: &str, found: &mut Vec<CommandOccurrence
 /// and redirections end it.
 /// Why:
 /// The grammar marks `variable_assignment` before the command name and `redirect` children separately.
-fn extract_posix_command(node: Node, text: &str) -> Option<CommandOccurrence> {
+fn extract_posix_command(
+    node: Node,
+    text: &str,
+) -> Option<CommandOccurrence> {
     let name: Node = node.child_by_field_name("name")?;
     let start: usize = name.start_byte();
     let mut end: usize = name.end_byte();
@@ -137,7 +152,10 @@ fn extract_posix_command(node: Node, text: &str) -> Option<CommandOccurrence> {
         };
         let field: Option<&str> = node.field_name_for_child(index as u32);
         let is_redirect: bool = field == Some("redirect")
-            || matches!(child.kind(), "file_redirect" | "herestring_redirect" | "heredoc_redirect");
+            || matches!(
+                child.kind(),
+                "file_redirect" | "herestring_redirect" | "heredoc_redirect"
+            );
         if is_redirect && child.start_byte() >= start {
             first_redirect = Some(match first_redirect {
                 Some(existing) => existing.min(child.start_byte()),
@@ -173,9 +191,11 @@ fn extract_posix_command(node: Node, text: &str) -> Option<CommandOccurrence> {
 /// leading `NAME=value` words are stripped because fish does not mark them.
 /// Why:
 /// Fish gives the first word the name field even when it is an assignment,
-/// so the real command name is the first
-/// word that is not an assignment.
-fn extract_fish_command(node: Node, text: &str) -> Option<CommandOccurrence> {
+/// so the real command name is the first word that is not an assignment.
+fn extract_fish_command(
+    node: Node,
+    text: &str,
+) -> Option<CommandOccurrence> {
     let mut words: Vec<(usize, Node)> = Vec::new();
     let mut redirect_starts: Vec<usize> = Vec::new();
     for index in 0..node.child_count() {

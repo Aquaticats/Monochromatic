@@ -9,9 +9,14 @@
 //! function decodeShellWord(shell: Shell, raw: string): string;
 //! ```
 
+/// Imports a dependency this module uses.
 use crate::shell::Shell;
 
-pub fn decode_shell_word(shell: Shell, raw: &str) -> String {
+/// What `decode_shell_word` does.
+pub fn decode_shell_word(
+    shell: Shell,
+    raw: &str,
+) -> String {
     if shell == Shell::Fish {
         return decode_fish_word(raw);
     }
@@ -92,7 +97,12 @@ fn decode_posix_word(raw: &str) -> String {
 /// stopping after its closing quote.
 /// Why:
 /// This is the one form the program itself writes for bash and zsh values.
-fn decode_ansi_c_body(raw: &str, bytes: &[u8], index: &mut usize, out: &mut String) {
+fn decode_ansi_c_body(
+    raw: &str,
+    bytes: &[u8],
+    index: &mut usize,
+    out: &mut String,
+) {
     while *index < bytes.len() {
         if bytes[*index] == b'\'' {
             *index += 1;
@@ -159,7 +169,11 @@ fn decode_ansi_c_body(raw: &str, bytes: &[u8], index: &mut usize, out: &mut Stri
 /// Why:
 /// `\x`,
 /// `\u` and `\U` escapes in `$'...'` share this parse.
-fn read_hex_escape(bytes: &[u8], index: &mut usize, limit: usize) -> Option<char> {
+fn read_hex_escape(
+    bytes: &[u8],
+    index: &mut usize,
+    limit: usize,
+) -> Option<char> {
     let start: usize = *index;
     let mut count: usize = 0;
     while count < limit && *index < bytes.len() {
@@ -187,7 +201,10 @@ fn read_hex_escape(bytes: &[u8], index: &mut usize, limit: usize) -> Option<char
 /// Why:
 /// Values may hold any Unicode character;
 /// byte slicing must stay on a character boundary.
-fn next_char(raw: &str, index: &mut usize) -> char {
+fn next_char(
+    raw: &str,
+    index: &mut usize,
+) -> char {
     let character: char = raw[*index..].chars().next().unwrap_or('\u{fffd}');
     *index += character.len_utf8();
     return character;

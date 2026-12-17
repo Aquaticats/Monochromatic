@@ -8,14 +8,22 @@
 //! function markCycles(nodes: Node[]): void;
 //! ```
 
+/// Imports a dependency this module uses.
 use std::collections::HashMap;
+/// Imports a dependency this module uses.
 use std::collections::HashSet;
 
+/// Imports a dependency this module uses.
 use crate::rule_ast::FormAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::StringDefAst;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledRule;
+/// Imports a dependency this module uses.
 use crate::rule_compile_report::push_unique;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::Place;
 
 /// What:
@@ -63,7 +71,10 @@ pub(crate) fn mark_string_cycles(
 /// with the reference place.
 /// Why:
 /// Cycle detection and unknown-name reporting need the references in source order.
-fn collect_form_names(form: &FormAst, out: &mut Vec<(String, Place)>) {
+fn collect_form_names(
+    form: &FormAst,
+    out: &mut Vec<(String, Place)>,
+) {
     match form {
         FormAst::Literal {
             ..
@@ -106,7 +117,16 @@ fn visit_string_node(
             continue;
         };
         if colors[target] == 0 {
-            visit_string_node(target, defs, def_map, refs, colors, stack, seen_cycles, records);
+            visit_string_node(
+                target,
+                defs,
+                def_map,
+                refs,
+                colors,
+                stack,
+                seen_cycles,
+                records,
+            );
         } else if colors[target] == 1 {
             let Some(start) = stack.iter().position(|node| return *node == target) else {
                 continue;
@@ -224,7 +244,10 @@ fn visit_rule_node(
 /// Why:
 /// A mistake in one rule turns off every rule that names it,
 /// directly or through a chain.
-pub(crate) fn disable_dependents(rules: &mut [CompiledRule], refs: &[Vec<(usize, Place)>]) {
+pub(crate) fn disable_dependents(
+    rules: &mut [CompiledRule],
+    refs: &[Vec<(usize, Place)>],
+) {
     loop {
         let mut changed: bool = false;
         for index in 0..rules.len() {

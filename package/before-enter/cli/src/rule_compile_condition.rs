@@ -1,23 +1,33 @@
 //! What:
 //! Compiles condition trees and their regex patterns.
 //! Why:
-//! Named rules resolve to rule indices, and a bad pattern reports its joined text at its place.
+//! Named rules resolve to rule indices,
+//! and a bad pattern reports its joined text at its place.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function compileCondition(condition: ConditionAst): Condition;
 //! ```
 
+/// Imports a dependency this module uses.
 use std::collections::HashMap;
 
+/// Imports a dependency this module uses.
 use regex::Regex;
 
+/// Imports a dependency this module uses.
 use crate::rule_ast::ConditionAst;
+/// Imports a dependency this module uses.
 use crate::rule_compile::Condition;
+/// Imports a dependency this module uses.
 use crate::rule_compile::StringTables;
+/// Imports a dependency this module uses.
 use crate::rule_compile_report::push_unique;
+/// Imports a dependency this module uses.
 use crate::rule_compile_rules::resolve_rule_form;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::Place;
 
 /// Compiles a condition tree,
@@ -136,7 +146,11 @@ pub(crate) fn compile_condition(
 /// reporting the joined text when it does not compile.
 /// Why:
 /// The design says a joined pattern is reported with its joined text.
-pub(crate) fn compile_pattern(text: &str, place: &Place, mistakes: &mut Vec<Mistake>) -> Option<Regex> {
+pub(crate) fn compile_pattern(
+    text: &str,
+    place: &Place,
+    mistakes: &mut Vec<Mistake>,
+) -> Option<Regex> {
     match Regex::new(text) {
         Ok(regex) => return Some(regex),
         Err(error) => {

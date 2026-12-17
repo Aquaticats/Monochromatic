@@ -1,7 +1,9 @@
 //! What:
 //! Compares and merges the results of members of a parallel group.
 //! Why:
-//! Disjoint changes merge; different changes to overlapping text warn, hold the line and leave the result undefined.
+//! Disjoint changes merge;
+//! different changes to overlapping text warn,
+//! hold the line and leave the result undefined.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -9,6 +11,7 @@
 //! function findConflicts(changes: MemberChange[]): [number, number][];
 //! ```
 
+/// Imports a dependency this module uses.
 use crate::engine::MemberChange;
 
 /// What:
@@ -94,7 +97,12 @@ pub(crate) fn find_conflicts(changes: &[MemberChange]) -> Vec<(usize, usize)> {
 /// Whether two changed ranges overlap.
 /// Why:
 /// An insertion at the same point or inside a replacement is an overlap too.
-fn ranges_overlap(left_start: usize, left_end: usize, right_start: usize, right_end: usize) -> bool {
+fn ranges_overlap(
+    left_start: usize,
+    left_end: usize,
+    right_start: usize,
+    right_end: usize,
+) -> bool {
     if left_start == left_end && right_start == right_end {
         return left_start == right_start;
     }
@@ -112,7 +120,10 @@ fn ranges_overlap(left_start: usize, left_end: usize, right_start: usize, right_
 /// Why:
 /// The changes were checked not to overlap,
 /// so one ascending pass rebuilds the merged line.
-pub(crate) fn apply_changes(base: &str, changes: &[MemberChange]) -> String {
+pub(crate) fn apply_changes(
+    base: &str,
+    changes: &[MemberChange],
+) -> String {
     let mut sorted: Vec<&MemberChange> = changes.iter().collect();
     sorted.sort_by_key(|change| return (change.start, change.end));
     let mut out: String = String::with_capacity(base.len());

@@ -97,11 +97,7 @@ fn pacman_upgrade_lines_set_columns() {
 #[test]
 fn pacman_non_upgrade_lines_do_not_change() {
     let program: CompiledProgram = owner_rules();
-    let cases: [&str; 3] = [
-        "sudo pacman -S fish",
-        "sudo pacman -Ss sudo",
-        "pacman -Q",
-    ];
+    let cases: [&str; 3] = ["sudo pacman -S fish", "sudo pacman -Ss sudo", "pacman -Q"];
     for shell in shells() {
         for input in cases {
             let result: EvalResult = evaluate(&program, input, shell, None);

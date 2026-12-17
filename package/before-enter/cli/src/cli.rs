@@ -12,25 +12,43 @@
 //! program.command('explain').requiredOption('--shell <shell>');
 //! ```
 
+/// Imports a dependency this module uses.
 use std::ffi::OsString;
+/// Imports a dependency this module uses.
 use std::io::Read;
+/// Imports a dependency this module uses.
 use std::io::Write;
 
+/// Imports a dependency this module uses.
 use clap::Arg;
+/// Imports a dependency this module uses.
 use clap::Command;
 
+/// Imports a dependency this module uses.
 use crate::engine::EvalResult;
+/// Imports a dependency this module uses.
 use crate::engine::RuleReport;
+/// Imports a dependency this module uses.
 use crate::engine::evaluate;
+/// Imports a dependency this module uses.
 use crate::notify::send_notification;
+/// Imports a dependency this module uses.
 use crate::rule_ast::On;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledProgram;
+/// Imports a dependency this module uses.
 use crate::rule_compile::compile;
+/// Imports a dependency this module uses.
 use crate::rule_compile_report::format_mistake;
+/// Imports a dependency this module uses.
 use crate::rule_parse::config_directory;
+/// Imports a dependency this module uses.
 use crate::rule_parse::load_directory;
+/// Imports a dependency this module uses.
 use crate::shell::Shell;
+/// Imports a dependency this module uses.
 use crate::shell::shell_from_name;
+/// Imports a dependency this module uses.
 use crate::state::new_mistakes;
 
 /// What:
@@ -40,12 +58,14 @@ use crate::state::new_mistakes;
 /// Why:
 /// The parser owns the usage text and exit codes for bad usage and help.
 pub fn build_command() -> Command {
-    let shell_argument = || return Arg::new("shell")
-        .long("shell")
-        .value_name("shell")
-        .required(true)
-        .value_parser(["bash", "zsh", "fish"])
-        .help("Shell the line runs in: bash, zsh or fish");
+    let shell_argument = || {
+        return Arg::new("shell")
+            .long("shell")
+            .value_name("shell")
+            .required(true)
+            .value_parser(["bash", "zsh", "fish"])
+            .help("Shell the line runs in: bash, zsh or fish");
+    };
     return Command::new("before-enter")
         .about("Checks a typed command line against rules before it runs: warns, holds or rewrites it.")
         .version(env!("CARGO_PKG_VERSION"))
@@ -113,7 +133,10 @@ fn read_line_input() -> Result<String, String> {
 /// Why:
 /// An unfinished command is submitted line by line,
 /// and a check can change only its new line.
-fn edit_floor_for(shell: Shell, text: &str) -> Option<usize> {
+fn edit_floor_for(
+    shell: Shell,
+    text: &str,
+) -> Option<usize> {
     return match shell {
         Shell::Fish => None,
         Shell::Bash | Shell::Zsh => text.rfind('\n').map(|index| return index + 1),
@@ -159,7 +182,8 @@ fn run_check(shell: Shell) -> i32 {
         println!("{text}");
         return 0;
     }
-    let (program, result): (CompiledProgram, EvalResult) = match prepare_and_evaluate(shell, &text) {
+    let (program, result): (CompiledProgram, EvalResult) = match prepare_and_evaluate(shell, &text)
+    {
         Ok(pair) => pair,
         Err(error) => {
             eprintln!("before-enter: {error}");
@@ -199,7 +223,8 @@ fn run_explain(shell: Shell) -> i32 {
         println!("hold: no");
         return 0;
     }
-    let (_program, result): (CompiledProgram, EvalResult) = match prepare_and_evaluate(shell, &text) {
+    let (_program, result): (CompiledProgram, EvalResult) = match prepare_and_evaluate(shell, &text)
+    {
         Ok(pair) => pair,
         Err(error) => {
             eprintln!("before-enter: {error}");

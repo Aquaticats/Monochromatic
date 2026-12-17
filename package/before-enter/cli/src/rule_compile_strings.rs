@@ -1,19 +1,27 @@
 //! What:
 //! Resolves named string definitions and finds circles among them.
 //! Why:
-//! Strings may be joined and reused across files, so unknown names, duplicates and circles turn rules off.
+//! Strings may be joined and reused across files,
+//! so unknown names,
+//! duplicates and circles turn rules off.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function resolveString(name: string): string | undefined;
 //! ```
 
+/// Imports a dependency this module uses.
 use std::collections::HashMap;
 
+/// Imports a dependency this module uses.
 use crate::rule_ast::FormAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::StringDefAst;
+/// Imports a dependency this module uses.
 use crate::rule_compile::ResolveStatus;
+/// Imports a dependency this module uses.
 use crate::rule_compile_report::push_unique;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
 
 /// What:
@@ -100,11 +108,7 @@ pub(crate) fn resolve_def(
                     None => failed = true,
                 }
             }
-            if failed {
-                None
-            } else {
-                Some(out)
-            }
+            if failed { None } else { Some(out) }
         }
     };
     status[index] = ResolveStatus::Done;
@@ -151,7 +155,8 @@ fn resolve_def_form(
         } => {
             let mut out: String = String::new();
             for piece in pieces {
-                let text: String = resolve_def_form(piece, defs, def_map, results, status, mistakes)?;
+                let text: String =
+                    resolve_def_form(piece, defs, def_map, results, status, mistakes)?;
                 out.push_str(&text);
             }
             Some(out)

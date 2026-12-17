@@ -25,7 +25,12 @@ fn check_prints_run_or_hold_then_the_line() {
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(common::stdout_text(&output), "run\necho hi\n");
     assert!(common::stderr_text(&output).is_empty());
-    let held: Output = common::run_cli(&["check", "--shell=fish"], "atop", &[("r.jsonc", owner_warn_rule())], &[]);
+    let held: Output = common::run_cli(
+        &["check", "--shell=fish"],
+        "atop",
+        &[("r.jsonc", owner_warn_rule())],
+        &[],
+    );
     assert_eq!(held.status.code(), Some(0));
     assert_eq!(common::stdout_text(&held), "hold\natop\n");
     let stderr: String = common::stderr_text(&held);
@@ -36,7 +41,12 @@ fn check_prints_run_or_hold_then_the_line() {
 #[test]
 fn a_hold_only_rule_says_which_rule_held_the_line() {
     let rules = r#"{"rules":[{"name":"quiet-hold","when":"^atop(?:\\s|$)","hold":true}]}"#;
-    let output: Output = common::run_cli(&["check", "--shell=bash"], "atop", &[("r.jsonc", rules)], &[]);
+    let output: Output = common::run_cli(
+        &["check", "--shell=bash"],
+        "atop",
+        &[("r.jsonc", rules)],
+        &[],
+    );
     assert_eq!(common::stdout_text(&output), "hold\natop\n");
     let stderr: String = common::stderr_text(&output);
     assert!(stderr.contains("quiet-hold"), "{stderr}");
@@ -46,12 +56,20 @@ fn a_hold_only_rule_says_which_rule_held_the_line() {
 #[test]
 fn explain_prints_matched_rules_joined_patterns_and_actions() {
     let rules = r#"{"strings":{"p":"^npm"},"rules":[{"name":"npm-to-pnpm","when":{"concat":[{ "string": "p" },"(?:\\s|$)"]},"rewrite":{"replace":{"string":"p"},"with":"pnpm"}}]}"#;
-    let output: Output = common::run_cli(&["explain", "--shell=bash"], "npm i", &[("r.jsonc", rules)], &[]);
+    let output: Output = common::run_cli(
+        &["explain", "--shell=bash"],
+        "npm i",
+        &[("r.jsonc", rules)],
+        &[],
+    );
     assert_eq!(output.status.code(), Some(0));
     let stdout: String = common::stdout_text(&output);
     assert!(stdout.contains("rule npm-to-pnpm on command:"), "{stdout}");
     assert!(stdout.contains("pattern: ^npm(?:\\s|$)"), "{stdout}");
-    assert!(stdout.contains("action: rewrite: replace \"^npm\" with \"pnpm\""), "{stdout}");
+    assert!(
+        stdout.contains("action: rewrite: replace \"^npm\" with \"pnpm\""),
+        "{stdout}"
+    );
     assert!(stdout.contains("final line: pnpm i"), "{stdout}");
     assert!(stdout.contains("hold: no"), "{stdout}");
 }
@@ -91,21 +109,28 @@ fn a_mistake_is_reported_once_per_shell_and_again_when_its_file_changes() {
     fs::create_dir_all(&folder).expect("make rule folder");
     fs::write(folder.join("a-broken.jsonc"), "{not json").expect("write broken");
     fs::write(folder.join("b-good.jsonc"), good).expect("write good");
-    let first: Output = common::run_cli_in_home(&["check", "--shell=bash"], "npm i --secret-token", home.path(), &[]);
+    let first: Output = common::run_cli_in_home(
+        &["check", "--shell=bash"],
+        "npm i --secret-token",
+        home.path(),
+        &[],
+    );
     assert_eq!(first.status.code(), Some(0));
     assert_eq!(common::stdout_text(&first), "run\npnpm i --secret-token\n");
     let first_stderr: String = common::stderr_text(&first);
     assert!(first_stderr.contains("a-broken.jsonc"), "{first_stderr}");
     assert!(first_stderr.contains("not valid .jsonc"), "{first_stderr}");
-    let second: Output = common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
+    let second: Output =
+        common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
     assert_eq!(common::stderr_text(&second), "");
     let zsh: Output = common::run_cli_in_home(&["check", "--shell=zsh"], "npm i", home.path(), &[]);
     assert!(common::stderr_text(&zsh).contains("a-broken.jsonc"));
     fs::write(folder.join("a-broken.jsonc"), "{different bad").expect("change broken file");
-    let changed: Output = common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
+    let changed: Output =
+        common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
     assert!(common::stderr_text(&changed).contains("a-broken.jsonc"));
-    for entry in fs::read_dir(home.path().join("state")).expect("read state") {
-        let entry = entry.expect("state entry");
+    for entry_result in fs::read_dir(home.path().join("state")).expect("read state") {
+        let entry = entry_result.expect("state entry");
         if entry.path().is_file() {
             let text: String = fs::read_to_string(entry.path()).expect("read state file");
             assert!(!text.contains("secret-token"), "typed line was stored");
@@ -128,8 +153,10 @@ fn exported_before_enter_off_turns_the_tool_off() {
 
 #[test]
 fn notify_starts_notify_send_without_waiting_for_it() {
-    let rules = r#"{"rules":[{"name":"notifier","when":"^echo(?:\\s|$)","warn":"look up","notify":true}]}"#;
-    let (home, _folder): (tempfile::TempDir, PathBuf) = common::home_with_rules(&[("r.jsonc", rules)]);
+    let rules =
+        r#"{"rules":[{"name":"notifier","when":"^echo(?:\\s|$)","warn":"look up","notify":true}]}"#;
+    let (home, _folder): (tempfile::TempDir, PathBuf) =
+        common::home_with_rules(&[("r.jsonc", rules)]);
     let bin: PathBuf = home.path().join("bin");
     fs::create_dir_all(&bin).expect("make bin");
     let marker: PathBuf = home.path().join("notified");
@@ -174,7 +201,12 @@ fn a_condition_sees_an_exported_variable() {
         &[("MY_EXPORT", "yes")],
     );
     assert_eq!(common::stdout_text(&with_export), "run\nsay hi\n");
-    let without_export: Output = common::run_cli(&["check", "--shell=bash"], "echo hi", &[("r.jsonc", rules)], &[]);
+    let without_export: Output = common::run_cli(
+        &["check", "--shell=bash"],
+        "echo hi",
+        &[("r.jsonc", rules)],
+        &[],
+    );
     assert_eq!(common::stdout_text(&without_export), "run\necho hi\n");
 }
 

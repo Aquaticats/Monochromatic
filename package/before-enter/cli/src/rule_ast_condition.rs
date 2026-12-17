@@ -1,5 +1,10 @@
 //! What:
-//! Parses the condition objects of a rule: patterns, rule names, env checks, all, any and not.
+//! Parses the condition objects of a rule:
+//! patterns,
+//! rule names,
+//! env checks,
+//! all,
+//! any and not.
 //! Why:
 //! Conditions nest freely and each shape reports a mistake at the key or value that is wrong.
 //!
@@ -8,13 +13,21 @@
 //! function parseCondition(node: JsonNode): ConditionAst;
 //! ```
 
+/// Imports a dependency this module uses.
 use crate::rule_ast::ConditionAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::FormAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast_parse::parse_form;
+/// Imports a dependency this module uses.
 use crate::rule_source::EntryNode;
+/// Imports a dependency this module uses.
 use crate::rule_source::JsonNode;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::NodeKind;
+/// Imports a dependency this module uses.
 use crate::shell::is_variable_name;
 
 /// Parses a condition:
@@ -61,9 +74,15 @@ fn is_form_record(entries: &[EntryNode]) -> bool {
 /// `any` or `not`.
 /// Why:
 /// Unknown keys and mixed forms are mistakes in the rule.
-fn parse_condition_record(node: &JsonNode, entries: &[EntryNode]) -> Result<ConditionAst, Mistake> {
+fn parse_condition_record(
+    node: &JsonNode,
+    entries: &[EntryNode],
+) -> Result<ConditionAst, Mistake> {
     for entry in entries {
-        let known: bool = matches!(entry.key.as_str(), "rule" | "env" | "matches" | "all" | "any" | "not");
+        let known: bool = matches!(
+            entry.key.as_str(),
+            "rule" | "env" | "matches" | "all" | "any" | "not"
+        );
         if !known {
             return Err(Mistake {
                 place: entry.key_place.clone(),
@@ -78,7 +97,9 @@ fn parse_condition_record(node: &JsonNode, entries: &[EntryNode]) -> Result<Cond
     if primary_count != 1 {
         return Err(Mistake {
             place: node.place.clone(),
-            message: String::from("condition object needs exactly one of \"rule\", \"env\", \"all\", \"any\" or \"not\""),
+            message: String::from(
+                "condition object needs exactly one of \"rule\", \"env\", \"all\", \"any\" or \"not\"",
+            ),
         });
     }
     if let Some(entry) = entries.iter().find(|entry| return entry.key == "rule") {
@@ -108,7 +129,10 @@ fn parse_condition_record(node: &JsonNode, entries: &[EntryNode]) -> Result<Cond
                 message: format!("\"{variable}\" is not a variable name"),
             });
         }
-        let matches: Option<FormAst> = match entries.iter().find(|candidate| return candidate.key == "matches") {
+        let matches: Option<FormAst> = match entries
+            .iter()
+            .find(|candidate| return candidate.key == "matches")
+        {
             Some(matches_entry) => Some(parse_form(&matches_entry.value)?),
             None => None,
         };
@@ -118,7 +142,10 @@ fn parse_condition_record(node: &JsonNode, entries: &[EntryNode]) -> Result<Cond
             place: node.place.clone(),
         });
     }
-    if let Some(entry) = entries.iter().find(|entry| return entry.key == "all" || entry.key == "any") {
+    if let Some(entry) = entries
+        .iter()
+        .find(|entry| return entry.key == "all" || entry.key == "any")
+    {
         let parallel_name: &str = entry.key.as_str();
         if entry.key == "all" {
             ensure_only_keys(entries, node, &["all"])?;
@@ -165,7 +192,11 @@ fn parse_condition_record(node: &JsonNode, entries: &[EntryNode]) -> Result<Cond
 /// Verifies a condition object carries no key outside the allowed list.
 /// Why:
 /// `{"env": "A", "all": [...]}` would otherwise silently drop a condition.
-fn ensure_only_keys(entries: &[EntryNode], node: &JsonNode, allowed: &[&str]) -> Result<(), Mistake> {
+fn ensure_only_keys(
+    entries: &[EntryNode],
+    node: &JsonNode,
+    allowed: &[&str],
+) -> Result<(), Mistake> {
     for entry in entries {
         if !allowed.contains(&entry.key.as_str()) {
             return Err(Mistake {

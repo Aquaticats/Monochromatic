@@ -11,13 +11,21 @@
 //! function evaluate(program: CompiledProgram, line: string, shell: Shell, floor?: number): EvalResult;
 //! ```
 
+/// Imports a dependency this module uses.
 use crate::environment::CommandEnvironment;
+/// Imports a dependency this module uses.
 use crate::rule_ast::On;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledGroup;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledMember;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledProgram;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledRule;
+/// Imports a dependency this module uses.
 use crate::shell::Shell;
+/// Imports a dependency this module uses.
 use crate::shell_grammar::CommandOccurrence;
 
 /// What:
@@ -26,7 +34,9 @@ use crate::shell_grammar::CommandOccurrence;
 /// A rule with `notify` asks for the same warning to appear even when a full-screen program hides the print.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Warning {
+    /// What the `text` field holds.
     pub text: Option<String>,
+    /// What the `notify` field holds.
     pub notify: Option<(String, String)>,
 }
 
@@ -38,11 +48,17 @@ pub struct Warning {
 /// their joined patterns and each action.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RuleReport {
+    /// What the `name` field holds.
     pub name: String,
+    /// What the `on` field holds.
     pub on: On,
+    /// What the `patterns` field holds.
     pub patterns: Vec<String>,
+    /// What the `actions` field holds.
     pub actions: Vec<String>,
+    /// What the `line_after` field holds.
     pub line_after: String,
+    /// What the `held` field holds.
     pub held: bool,
 }
 
@@ -53,9 +69,13 @@ pub struct RuleReport {
 /// warnings and reports feed stderr and `explain`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EvalResult {
+    /// What the `line` field holds.
     pub line: String,
+    /// What the `hold` field holds.
     pub hold: bool,
+    /// What the `warnings` field holds.
     pub warnings: Vec<Warning>,
+    /// What the `reports` field holds.
     pub reports: Vec<RuleReport>,
 }
 
@@ -65,7 +85,9 @@ pub struct EvalResult {
 /// An unfinished bash or zsh line can only change its new line.
 #[derive(Clone, Copy)]
 pub(crate) struct EvalContext {
+    /// What the `shell` field holds.
     pub(crate) shell: Shell,
+    /// What the `edit_floor` field holds.
     pub(crate) edit_floor: Option<usize>,
 }
 
@@ -75,8 +97,11 @@ pub(crate) struct EvalContext {
 /// Rewrites and environment prefixes are collected before the line is rebuilt once.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct TextEdit {
+    /// What the `start` field holds.
     pub(crate) start: usize,
+    /// What the `end` field holds.
     pub(crate) end: usize,
+    /// What the `replacement` field holds.
     pub(crate) replacement: String,
 }
 
@@ -86,9 +111,13 @@ pub(crate) struct TextEdit {
 /// Why:
 /// Every unit has its own text and environment view.
 pub(crate) struct Unit {
+    /// What the `start` field holds.
     pub(crate) start: usize,
+    /// What the `text` field holds.
     pub(crate) text: String,
+    /// What the `env` field holds.
     pub(crate) env: CommandEnvironment,
+    /// What the `occurrence` field holds.
     pub(crate) occurrence: Option<CommandOccurrence>,
 }
 
@@ -98,14 +127,21 @@ pub(crate) struct Unit {
 /// Parallel merging uses the final line and the names of rules that changed text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Outcome {
+    /// What the `line` field holds.
     pub(crate) line: String,
+    /// What the `hold` field holds.
     pub(crate) hold: bool,
+    /// What the `warnings` field holds.
     pub(crate) warnings: Vec<Warning>,
+    /// What the `reports` field holds.
     pub(crate) reports: Vec<RuleReport>,
+    /// What the `changed_names` field holds.
     pub(crate) changed_names: Vec<String>,
 }
 
+/// Methods for this type.
 impl Outcome {
+    /// What `empty` does.
     pub(crate) fn empty(line: &str) -> Outcome {
         return Outcome {
             line: line.to_string(),
@@ -124,10 +160,15 @@ impl Outcome {
 /// Overlapping ranges from different members are the clash the design holds the line for.
 #[derive(Clone, Debug)]
 pub(crate) struct MemberChange {
+    /// What the `member_index` field holds.
     pub(crate) member_index: usize,
+    /// What the `start` field holds.
     pub(crate) start: usize,
+    /// What the `end` field holds.
     pub(crate) end: usize,
+    /// What the `replacement` field holds.
     pub(crate) replacement: String,
+    /// What the `authors` field holds.
     pub(crate) authors: Vec<String>,
 }
 
@@ -206,7 +247,12 @@ fn evaluate_group(
             } else {
                 result.changed_names
             };
-            changes.push(crate::engine_parallel::diff_change(member_index, base, &result.line, authors));
+            changes.push(crate::engine_parallel::diff_change(
+                member_index,
+                base,
+                &result.line,
+                authors,
+            ));
         }
     }
     let conflicts: Vec<(usize, usize)> = crate::engine_parallel::find_conflicts(&changes);

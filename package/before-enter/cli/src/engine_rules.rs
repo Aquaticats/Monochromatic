@@ -1,5 +1,6 @@
 //! What:
-//! Evaluates one rule against every command or the whole line, and evaluates conditions.
+//! Evaluates one rule against every command or the whole line,
+//! and evaluates conditions.
 //! Why:
 //! The rule takes one turn over all its units and applies its edits together.
 //!
@@ -8,23 +9,41 @@
 //! function evaluateRule(rule: CompiledRule, line: string): Outcome;
 //! ```
 
-use crate::environment::CommandEnvironment;
-use crate::environment::build_env_prefix;
-use crate::environment::command_environment;
-use crate::environment::env_insertion_offset;
+/// Imports a dependency this module uses.
 use crate::engine::EvalContext;
+/// Imports a dependency this module uses.
 use crate::engine::Outcome;
+/// Imports a dependency this module uses.
 use crate::engine::RuleReport;
+/// Imports a dependency this module uses.
 use crate::engine::TextEdit;
+/// Imports a dependency this module uses.
 use crate::engine::Unit;
+/// Imports a dependency this module uses.
 use crate::engine::Warning;
-use crate::rule_ast::On;
-use crate::rule_compile::CompiledEnvOp;
-use crate::rule_compile::CompiledProgram;
-use crate::rule_compile::CompiledRule;
-use crate::shell_grammar::CommandOccurrence;
-use crate::shell_grammar::command_occurrences;
+/// Imports a dependency this module uses.
 use crate::engine_condition::evaluate_condition;
+/// Imports a dependency this module uses.
+use crate::environment::CommandEnvironment;
+/// Imports a dependency this module uses.
+use crate::environment::build_env_prefix;
+/// Imports a dependency this module uses.
+use crate::environment::command_environment;
+/// Imports a dependency this module uses.
+use crate::environment::env_insertion_offset;
+/// Imports a dependency this module uses.
+use crate::rule_ast::On;
+/// Imports a dependency this module uses.
+use crate::rule_compile::CompiledEnvOp;
+/// Imports a dependency this module uses.
+use crate::rule_compile::CompiledProgram;
+/// Imports a dependency this module uses.
+use crate::rule_compile::CompiledRule;
+/// Imports a dependency this module uses.
+use crate::shell_grammar::CommandOccurrence;
+/// Imports a dependency this module uses.
+use crate::shell_grammar::command_occurrences;
+/// Imports a dependency this module uses.
 use crate::template::expand_template;
 
 /// What:
@@ -118,21 +137,23 @@ pub(crate) fn evaluate_rule(
             warning_text = Some(format!("before-enter: rule \"{}\": {warn}", rule.name));
         }
         if rule.warn.is_none() && rule.hold {
-            warning_text = Some(format!("before-enter: rule \"{}\" held the line", rule.name));
+            warning_text = Some(format!(
+                "before-enter: rule \"{}\" held the line",
+                rule.name
+            ));
         }
         let notify_body: Option<String> = if rule.notify {
-            Some(
-                warning_text
-                    .clone()
-                    .unwrap_or_else(|| return format!("before-enter: rule \"{}\" acted", rule.name)),
-            )
+            Some(warning_text.clone().unwrap_or_else(|| {
+                return format!("before-enter: rule \"{}\" acted", rule.name);
+            }))
         } else {
             None
         };
         if warning_text.is_some() || notify_body.is_some() {
             outcome.warnings.push(Warning {
                 text: warning_text,
-                notify: notify_body.map(|body| return (format!("before-enter: {}", rule.name), body)),
+                notify: notify_body
+                    .map(|body| return (format!("before-enter: {}", rule.name), body)),
             });
         }
         if rule.hold {
@@ -140,7 +161,12 @@ pub(crate) fn evaluate_rule(
         }
     }
     if acted_any || matched_any {
-        outcome.reports.push(build_report(rule, acted_any, rewrite_applied_count, &new_line));
+        outcome.reports.push(build_report(
+            rule,
+            acted_any,
+            rewrite_applied_count,
+            &new_line,
+        ));
     }
     if changed {
         outcome.changed_names.push(rule.name.clone());
@@ -162,7 +188,8 @@ fn build_units(
 ) -> Vec<Unit> {
     if rule.on == On::Line {
         for occurrence in occurrences {
-            let environment: CommandEnvironment = command_environment(context.shell, line, occurrence);
+            let environment: CommandEnvironment =
+                command_environment(context.shell, line, occurrence);
             if environment.lookup("BEFORE_ENTER").as_deref() == Some("off") {
                 return Vec::new();
             }
@@ -257,7 +284,10 @@ fn build_report(
 /// Whether a text edit lies inside the part of the line a check may change.
 /// Why:
 /// An unfinished bash or zsh line can change only its new line.
-fn allowed_by_floor(edit: &TextEdit, floor: Option<usize>) -> bool {
+fn allowed_by_floor(
+    edit: &TextEdit,
+    floor: Option<usize>,
+) -> bool {
     return match floor {
         None => true,
         Some(limit) => edit.start >= limit && edit.end >= limit,
@@ -268,7 +298,10 @@ fn allowed_by_floor(edit: &TextEdit, floor: Option<usize>) -> bool {
 /// Applies one rule's collected edits to its starting line.
 /// Why:
 /// Sorting by position and skipping duplicate or overlapping matches keeps nested commands changed once.
-fn apply_edits(line: &str, edits: &[TextEdit]) -> String {
+fn apply_edits(
+    line: &str,
+    edits: &[TextEdit],
+) -> String {
     let mut sorted: Vec<&TextEdit> = edits.iter().collect();
     sorted.sort_by_key(|edit| return (edit.start, edit.end));
     let mut out: String = String::with_capacity(line.len());

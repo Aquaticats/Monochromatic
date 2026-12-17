@@ -9,14 +9,22 @@
 //! function newMistakes(program: CompiledProgram, shell: Shell): Mistake[];
 //! ```
 
+/// Imports a dependency this module uses.
 use std::collections::HashSet;
+/// Imports a dependency this module uses.
 use std::fs;
+/// Imports a dependency this module uses.
 use std::path::PathBuf;
 
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledProgram;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::content_hash;
+/// Imports a dependency this module uses.
 use crate::shell::Shell;
+/// Imports a dependency this module uses.
 use crate::shell::shell_name;
 
 /// What:
@@ -49,7 +57,10 @@ fn state_directory() -> Option<PathBuf> {
 /// place and message hash.
 /// Why:
 /// A compact key lets an unchanged mistake stay silent while a changed file or a new mistake reports again.
-fn mistake_key(program: &CompiledProgram, mistake: &Mistake) -> Option<String> {
+fn mistake_key(
+    program: &CompiledProgram,
+    mistake: &Mistake,
+) -> Option<String> {
     let meta = program.metas.get(mistake.place.file)?;
     let message_hash: u64 = content_hash(mistake.message.as_bytes());
     return Some(format!(
@@ -84,7 +95,10 @@ fn read_state(path: &PathBuf) -> HashSet<String> {
 /// Why:
 /// The next check compares against this set;
 /// a write failure only makes mistakes repeat.
-fn write_state(path: &PathBuf, keys: &HashSet<String>) {
+fn write_state(
+    path: &PathBuf,
+    keys: &HashSet<String>,
+) {
     let Some(directory) = path.parent() else {
         return;
     };
@@ -106,7 +120,10 @@ fn write_state(path: &PathBuf, keys: &HashSet<String>) {
 /// Why:
 /// The hook runs for every submitted line,
 /// but a mistake prints once per shell until its file changes.
-pub fn new_mistakes(program: &CompiledProgram, shell: Shell) -> Vec<Mistake> {
+pub fn new_mistakes(
+    program: &CompiledProgram,
+    shell: Shell,
+) -> Vec<Mistake> {
     let Some(directory) = state_directory() else {
         return program.mistakes.clone();
     };

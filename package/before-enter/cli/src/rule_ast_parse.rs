@@ -1,5 +1,8 @@
 //! What:
-//! Parses rule-file JSON nodes into string forms, conditions, rewrites, environments and rules.
+//! Parses rule-file JSON nodes into string forms,
+//! conditions,
+//! rewrites,
+//! environments and rules.
 //! Why:
 //! Parsing records every mistake with a file and line and keeps the valid parts usable.
 //!
@@ -8,15 +11,24 @@
 //! function parseRule(node: JsonNode, index: number): RuleAst;
 //! ```
 
+/// Imports a dependency this module uses.
 use crate::rule_ast::EnvOpAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::FormAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::RewriteAst;
+/// Imports a dependency this module uses.
 use crate::rule_source::EntryNode;
+/// Imports a dependency this module uses.
 use crate::rule_source::JsonNode;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::NodeKind;
+/// Imports a dependency this module uses.
 use crate::shell::is_variable_name;
 
+/// What `parse_form` does.
 pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
     match &node.kind {
         NodeKind::Text(text) => {
@@ -29,7 +41,9 @@ pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
         _ => {
             return Err(Mistake {
                 place: node.place.clone(),
-                message: String::from("expected a string, {\"string\": name} or {\"concat\": [...]}"),
+                message: String::from(
+                    "expected a string, {\"string\": name} or {\"concat\": [...]}",
+                ),
             });
         }
     }
@@ -40,7 +54,10 @@ pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
 /// Why:
 /// Unknown keys inside the object are mistakes,
 /// not ignored fields.
-fn parse_form_record(node: &JsonNode, entries: &[EntryNode]) -> Result<FormAst, Mistake> {
+fn parse_form_record(
+    node: &JsonNode,
+    entries: &[EntryNode],
+) -> Result<FormAst, Mistake> {
     let mut string_entry: Option<&EntryNode> = None;
     let mut concat_entry: Option<&EntryNode> = None;
     for entry in entries {

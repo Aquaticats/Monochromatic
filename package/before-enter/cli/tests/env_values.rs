@@ -17,9 +17,9 @@ use before_enter::engine::EvalResult;
 use before_enter::engine::evaluate;
 use before_enter::rule_compile::CompiledProgram;
 use before_enter::shell::Shell;
-use before_enter::shell_quoting::decode_shell_word;
 use before_enter::shell::parse_assignment;
 use before_enter::shell::quote_value;
+use before_enter::shell_quoting::decode_shell_word;
 
 fn tricky_value() -> String {
     return String::from("a b $ c \\ d \" e ' f\nnew\ttab");
@@ -41,7 +41,10 @@ fn json_string(value: &str) -> String {
     return out;
 }
 
-fn set_value_rule(name: &str, value: &str) -> String {
+fn set_value_rule(
+    name: &str,
+    value: &str,
+) -> String {
     return format!(
         "{{\"rules\":[{{\"name\":\"{name}\",\"when\":\"^printenv\\\\s+VALUE(?:\\\\s|$)\",\"env\":{{\"VALUE\":{}}}}}]}}",
         json_string(value)
@@ -81,7 +84,11 @@ fn shell_command(shell: Shell) -> (&'static str, Vec<&'static str>) {
     };
 }
 
-fn run_shell(shell: Shell, line: &str, env: &[(&str, &str)]) -> Output {
+fn run_shell(
+    shell: Shell,
+    line: &str,
+    env: &[(&str, &str)],
+) -> Output {
     let (program, flags) = shell_command(shell);
     let mut command = Command::new(program);
     command.args(flags).arg(line).env_remove("BEFORE_ENTER");
@@ -108,7 +115,11 @@ fn each_shell_passes_the_exact_value_to_a_program() {
         );
         let mut expected: Vec<u8> = value.clone().into_bytes();
         expected.push(b'\n');
-        assert_eq!(output.stdout, expected, "shell {shell:?} line {:?}", result.line);
+        assert_eq!(
+            output.stdout, expected,
+            "shell {shell:?} line {:?}",
+            result.line
+        );
         drop(home);
     }
 }
@@ -123,9 +134,18 @@ fn a_condition_sees_the_tricky_value_written_by_an_earlier_rule() {
         json_string(&pattern)
     );
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
-        let result: EvalResult =
-            common::evaluate_inline(&[("a-first.jsonc", &first), ("b-second.jsonc", &second)], "printenv VALUE", shell, None);
-        assert_eq!(result.warnings.len(), 1, "shell {shell:?} line {:?}", result.line);
+        let result: EvalResult = common::evaluate_inline(
+            &[("a-first.jsonc", &first), ("b-second.jsonc", &second)],
+            "printenv VALUE",
+            shell,
+            None,
+        );
+        assert_eq!(
+            result.warnings.len(),
+            1,
+            "shell {shell:?} line {:?}",
+            result.line
+        );
         let text: String = result.warnings[0].text.clone().unwrap_or_default();
         assert!(text.contains("sees-value"));
         assert!(text.contains("saw it"));
@@ -141,10 +161,22 @@ fn each_shell_removes_a_variable_with_env_unset() {
         let (home, rules) = common::home_with_rules(&[("remove.jsonc", &rule)]);
         let program: CompiledProgram = common::compile_rules(&rules);
         let result: EvalResult = evaluate(&program, "printenv OLD", shell, None);
-        assert!(result.line.contains("env --unset=OLD"), "shell {shell:?} {:?}", result.line);
+        assert!(
+            result.line.contains("env --unset=OLD"),
+            "shell {shell:?} {:?}",
+            result.line
+        );
         let output: Output = run_shell(shell, &result.line, &[("OLD", "still-here")]);
-        assert!(output.stdout.is_empty(), "shell {shell:?} printed {:?}", String::from_utf8_lossy(&output.stdout));
-        assert!(output.stderr.is_empty(), "shell {shell:?} stderr {:?}", String::from_utf8_lossy(&output.stderr));
+        assert!(
+            output.stdout.is_empty(),
+            "shell {shell:?} printed {:?}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(
+            output.stderr.is_empty(),
+            "shell {shell:?} stderr {:?}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         drop(home);
     }
 }
@@ -155,7 +187,12 @@ fn a_typed_variable_stays_as_typed() {
         "{\"rules\":[{\"name\":\"set-foo\",\"when\":\"^printenv\\\\s+FOO(?:\\\\s|$)\",\"env\":{\"FOO\":\"from-rule\"}}]}",
     );
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
-        let result: EvalResult = common::evaluate_inline(&[("foo.jsonc", &rule)], "FOO=typed printenv FOO", shell, None);
+        let result: EvalResult = common::evaluate_inline(
+            &[("foo.jsonc", &rule)],
+            "FOO=typed printenv FOO",
+            shell,
+            None,
+        );
         assert_eq!(result.line, "FOO=typed printenv FOO", "shell {shell:?}");
     }
 }

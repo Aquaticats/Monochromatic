@@ -13,7 +13,9 @@
 //! function expandTemplate(template: string, regex: RegExp, captures: RegExpMatchArray): string;
 //! ```
 
+/// Imports a dependency this module uses.
 use regex::Captures;
+/// Imports a dependency this module uses.
 use regex::Regex;
 
 /// What:
@@ -24,8 +26,16 @@ use regex::Regex;
 /// so they cannot disagree.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TemplatePart {
-    Literal(String),
-    Group(String),
+    /// The `Literal` variant.
+    Literal(
+        /// The literal text.
+        String,
+    ),
+    /// The `Group` variant.
+    Group(
+        /// The capture group name or number.
+        String,
+    ),
 }
 
 /// What:
@@ -41,10 +51,7 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
     let mut index: usize = 0;
     while index < bytes.len() {
         if bytes[index] != b'$' {
-            let character: char = template[index..]
-                .chars()
-                .next()
-                .unwrap_or('\u{fffd}');
+            let character: char = template[index..].chars().next().unwrap_or('\u{fffd}');
             literal.push(character);
             index += character.len_utf8();
             continue;
@@ -77,9 +84,7 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
         if next.is_ascii_alphanumeric() || next == b'_' {
             let start: usize = index + 1;
             let mut end: usize = start;
-            while end < bytes.len()
-                && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_')
-            {
+            while end < bytes.len() && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_') {
                 end += 1;
             }
             flush_literal(&mut literal, &mut parts);
@@ -98,7 +103,10 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
 /// Moves a pending literal into the part list when there is one.
 /// Why:
 /// Group references split the literals around them.
-fn flush_literal(literal: &mut String, parts: &mut Vec<TemplatePart>) {
+fn flush_literal(
+    literal: &mut String,
+    parts: &mut Vec<TemplatePart>,
+) {
     if !literal.is_empty() {
         parts.push(TemplatePart::Literal(std::mem::take(literal)));
     }
@@ -108,7 +116,10 @@ fn flush_literal(literal: &mut String, parts: &mut Vec<TemplatePart>) {
 /// Resolves one group reference against a compiled pattern.
 /// Why:
 /// Both validation and expansion need the same numeric-or-named lookup.
-fn resolve_group(name: &str, regex: &Regex) -> Option<usize> {
+fn resolve_group(
+    name: &str,
+    regex: &Regex,
+) -> Option<usize> {
     if name.bytes().all(|byte| return byte.is_ascii_digit()) {
         let number: usize = name.parse().ok()?;
         if number < regex.captures_len() {
@@ -128,7 +139,10 @@ fn resolve_group(name: &str, regex: &Regex) -> Option<usize> {
 /// Checks that every group a template names exists in the replace pattern.
 /// Why:
 /// The design calls naming a group that does not exist an error in the rule.
-pub fn validate_template(template: &str, regex: &Regex) -> Result<(), String> {
+pub fn validate_template(
+    template: &str,
+    regex: &Regex,
+) -> Result<(), String> {
     let parts: Vec<TemplatePart> = parse_template(template)?;
     for part in parts {
         let TemplatePart::Group(name) = part else {

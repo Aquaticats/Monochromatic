@@ -9,24 +9,42 @@
 //! function loadRules(directory: string): ParsedFiles;
 //! ```
 
+/// Imports a dependency this module uses.
 use std::env;
+/// Imports a dependency this module uses.
 use std::fs;
+/// Imports a dependency this module uses.
 use std::path::Path;
+/// Imports a dependency this module uses.
 use std::path::PathBuf;
 
+/// Imports a dependency this module uses.
 use crate::rule_ast::FormAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::GroupAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::GroupMemberAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::RuleAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::StringDefAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast_parse::parse_form;
+/// Imports a dependency this module uses.
 use crate::rule_ast_rule::parse_rule;
+/// Imports a dependency this module uses.
 use crate::rule_source::JsonNode;
+/// Imports a dependency this module uses.
 use crate::rule_source::LoadedSource;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::NodeKind;
+/// Imports a dependency this module uses.
 use crate::rule_source::Place;
+/// Imports a dependency this module uses.
 use crate::rule_source::SourceMeta;
+/// Imports a dependency this module uses.
 use crate::rule_source::load_source;
 
 /// What:
@@ -36,10 +54,15 @@ use crate::rule_source::load_source;
 /// while read order still decides duplicates.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ParsedFiles {
+    /// What the `metas` field holds.
     pub metas: Vec<SourceMeta>,
+    /// What the `mistakes` field holds.
     pub mistakes: Vec<Mistake>,
+    /// What the `strings` field holds.
     pub strings: Vec<StringDefAst>,
+    /// What the `rules` field holds.
     pub rules: Vec<RuleAst>,
+    /// What the `root` field holds.
     pub root: GroupAst,
 }
 
@@ -52,7 +75,9 @@ pub fn config_directory() -> Result<PathBuf, String> {
     if let Some(xdg) = env::var_os("XDG_CONFIG_HOME")
         && !xdg.is_empty()
     {
-        return Ok(PathBuf::from(xdg).join("monochromatic-dev").join("before-enter"));
+        return Ok(PathBuf::from(xdg)
+            .join("monochromatic-dev")
+            .join("before-enter"));
     }
     let home: std::ffi::OsString = env::var_os("HOME")
         .ok_or_else(|| return String::from("HOME is not set and XDG_CONFIG_HOME is not set"))?;
@@ -69,6 +94,7 @@ pub fn config_directory() -> Result<PathBuf, String> {
 /// Dot names are passed over,
 /// and only files directly in the folder are read.
 pub fn list_rule_files(directory: &Path) -> Result<Vec<PathBuf>, String> {
+    /// Imports a dependency this module uses.
     use std::os::unix::ffi::OsStrExt;
     let entries = match fs::read_dir(directory) {
         Ok(reader) => reader,
@@ -83,10 +109,7 @@ pub fn list_rule_files(directory: &Path) -> Result<Vec<PathBuf>, String> {
     let mut named_files: Vec<(Vec<u8>, PathBuf)> = Vec::new();
     for entry_result in entries {
         let entry = entry_result.map_err(|error| {
-            return format!(
-                "cannot list rule folder {}: {error}",
-                directory.display()
-            );
+            return format!("cannot list rule folder {}: {error}", directory.display());
         })?;
         let name_bytes: Vec<u8> = entry.file_name().as_bytes().to_vec();
         if name_bytes.first() == Some(&b'.') || !name_bytes.ends_with(b".jsonc") {
@@ -99,7 +122,10 @@ pub fn list_rule_files(directory: &Path) -> Result<Vec<PathBuf>, String> {
         named_files.push((name_bytes, path));
     }
     named_files.sort_by(|left, right| return left.0.cmp(&right.0));
-    return Ok(named_files.into_iter().map(|(_, path)| return path).collect());
+    return Ok(named_files
+        .into_iter()
+        .map(|(_, path)| return path)
+        .collect());
 }
 
 /// What:
@@ -192,7 +218,11 @@ pub fn parse_loaded(sources: Vec<LoadedSource>) -> ParsedFiles {
 /// Reads one `strings` section into global order.
 /// Why:
 /// A bad definition still reserves its name so a later definition cannot silently replace it.
-fn parse_strings(node: &JsonNode, strings: &mut Vec<StringDefAst>, mistakes: &mut Vec<Mistake>) {
+fn parse_strings(
+    node: &JsonNode,
+    strings: &mut Vec<StringDefAst>,
+    mistakes: &mut Vec<Mistake>,
+) {
     let NodeKind::Record(entries) = &node.kind else {
         mistakes.push(Mistake {
             place: node.place.clone(),

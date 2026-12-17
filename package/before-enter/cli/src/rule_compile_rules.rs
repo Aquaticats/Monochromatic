@@ -1,5 +1,7 @@
 //! What:
-//! Compiles rules, conditions, rewrites and environment changes from their syntax trees.
+//! Compiles rules,
+//! conditions,
+//! rewrites and environment changes from their syntax trees.
 //! Why:
 //! Any mistake in a rule turns that rule off while its position and message are still reported.
 //!
@@ -8,23 +10,37 @@
 //! function compileRule(ast: RuleAst): CompiledRule;
 //! ```
 
+/// Imports a dependency this module uses.
 use std::collections::HashMap;
 
+/// Imports a dependency this module uses.
 use regex::Regex;
 
-
+/// Imports a dependency this module uses.
 use crate::rule_ast::EnvOpAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::FormAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::RewriteAst;
+/// Imports a dependency this module uses.
 use crate::rule_ast::RuleAst;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledEnvOp;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledRewrite;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledRule;
+/// Imports a dependency this module uses.
 use crate::rule_compile::Condition;
+/// Imports a dependency this module uses.
 use crate::rule_compile::StringTables;
+/// Imports a dependency this module uses.
 use crate::rule_compile_report::push_unique;
+/// Imports a dependency this module uses.
 use crate::rule_source::Mistake;
+/// Imports a dependency this module uses.
 use crate::rule_source::Place;
+/// Imports a dependency this module uses.
 use crate::template::validate_template;
 
 /// What:
@@ -129,7 +145,11 @@ fn compile_rewrite(
     report_patterns: &mut Vec<String>,
 ) -> Option<CompiledRewrite> {
     let replace_text: String = resolve_rule_form(&ast.replace, tables, mistakes)?;
-    let regex: Regex = crate::rule_compile_condition::compile_pattern(&replace_text, ast.replace.place(), mistakes)?;
+    let regex: Regex = crate::rule_compile_condition::compile_pattern(
+        &replace_text,
+        ast.replace.place(),
+        mistakes,
+    )?;
     report_patterns.push(replace_text.clone());
     let with_template: String = resolve_rule_form(&ast.with, tables, mistakes)?;
     if let Err(message) = validate_template(&with_template, &regex) {

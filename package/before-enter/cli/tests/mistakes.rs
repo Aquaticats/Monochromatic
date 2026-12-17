@@ -82,7 +82,8 @@ fn rule_names_that_form_a_circle_are_reported_and_off() {
     let text = joined_mistakes(&program);
     assert!(text.contains("circle"), "{text}");
     for line in ["a", "b", "c"] {
-        let result: EvalResult = common::evaluate_inline(&[("rules.jsonc", rules)], line, Shell::Bash, None);
+        let result: EvalResult =
+            common::evaluate_inline(&[("rules.jsonc", rules)], line, Shell::Bash, None);
         assert!(result.warnings.is_empty(), "line {line}");
     }
     drop(home);
@@ -93,14 +94,29 @@ fn a_duplicate_rule_or_string_name_keeps_the_first_one_read() {
     let rules = r#"{"strings":{"s":"^a"},"rules":[{"name":"dup","when":{"string":"s"},"rewrite":{"replace":"^a","with":"first"}},{"name":"dup","when":"^b","rewrite":{"replace":"^b","with":"second"}}]}"#;
     let (home, program) = messages(&[("rules.jsonc", rules)]);
     let text = joined_mistakes(&program);
-    assert!(text.contains("rule name \"dup\" is already taken"), "{text}");
-    assert_eq!(common::evaluate_inline(&[("rules.jsonc", rules)], "a", Shell::Bash, None).line, "first");
-    assert_eq!(common::evaluate_inline(&[("rules.jsonc", rules)], "b", Shell::Bash, None).line, "b");
+    assert!(
+        text.contains("rule name \"dup\" is already taken"),
+        "{text}"
+    );
+    assert_eq!(
+        common::evaluate_inline(&[("rules.jsonc", rules)], "a", Shell::Bash, None).line,
+        "first"
+    );
+    assert_eq!(
+        common::evaluate_inline(&[("rules.jsonc", rules)], "b", Shell::Bash, None).line,
+        "b"
+    );
     let duplicate_string = r#"{"strings":{"s":"^a","s":"^b"},"rules":[{"name":"r","when":{"string":"s"},"rewrite":{"replace":"^a","with":"yes"}}]}"#;
     let (home2, program2) = messages(&[("rules.jsonc", duplicate_string)]);
     let text2 = joined_mistakes(&program2);
-    assert!(text2.contains("string name \"s\" is already taken"), "{text2}");
-    assert_eq!(common::evaluate_inline(&[("rules.jsonc", duplicate_string)], "a", Shell::Bash, None).line, "yes");
+    assert!(
+        text2.contains("string name \"s\" is already taken"),
+        "{text2}"
+    );
+    assert_eq!(
+        common::evaluate_inline(&[("rules.jsonc", duplicate_string)], "a", Shell::Bash, None).line,
+        "yes"
+    );
     drop(home);
     drop(home2);
 }
@@ -112,7 +128,13 @@ fn a_broken_file_is_off_while_a_good_file_still_works() {
     let text = joined_mistakes(&program);
     assert!(text.contains("not valid .jsonc"), "{text}");
     assert_eq!(
-        common::evaluate_inline(&[("a-broken.jsonc", "{not json"), ("b-good.jsonc", good)], "npm i", Shell::Bash, None).line,
+        common::evaluate_inline(
+            &[("a-broken.jsonc", "{not json"), ("b-good.jsonc", good)],
+            "npm i",
+            Shell::Bash,
+            None
+        )
+        .line,
         "pnpm i"
     );
     drop(home);
@@ -139,9 +161,15 @@ fn malformed_rule_fields_are_each_reported() {
     let (home, program) = messages(&[("rules.jsonc", rules)]);
     let text = joined_mistakes(&program);
     assert!(text.contains("no \"name\""), "{text}");
-    assert!(text.contains("needs \"when\" unless it has a \"rewrite\""), "{text}");
+    assert!(
+        text.contains("needs \"when\" unless it has a \"rewrite\""),
+        "{text}"
+    );
     assert!(text.contains("\"hold\" must be true or false"), "{text}");
-    assert!(text.contains("\"on\" must be \"command\" or \"line\""), "{text}");
+    assert!(
+        text.contains("\"on\" must be \"command\" or \"line\""),
+        "{text}"
+    );
     assert!(text.contains("unknown key \"extra\""), "{text}");
     drop(home);
 }
@@ -161,7 +189,11 @@ fn hidden_files_and_folders_are_passed_over_and_names_are_read_in_byte_order() {
         r#"{"rules":[{"name":"dup","when":"^a","rewrite":{"replace":"^a","with":"a-first"}}]}"#,
     )
     .expect("write a");
-    fs::write(folder.join(".hidden.jsonc"), r#"{"rules":[{"name":"hidden","when":"^h","warn":"h"}]}"#).expect("write hidden");
+    fs::write(
+        folder.join(".hidden.jsonc"),
+        r#"{"rules":[{"name":"hidden","when":"^h","warn":"h"}]}"#,
+    )
+    .expect("write hidden");
     fs::write(
         folder.join("nested").join("c.jsonc"),
         r#"{"rules":[{"name":"nested","when":"^n","warn":"n"}]}"#,
@@ -169,7 +201,10 @@ fn hidden_files_and_folders_are_passed_over_and_names_are_read_in_byte_order() {
     .expect("write nested");
     let program: CompiledProgram = common::compile_rules(&folder);
     let text = joined_mistakes(&program);
-    assert!(text.contains("rule name \"dup\" is already taken"), "{text}");
+    assert!(
+        text.contains("rule name \"dup\" is already taken"),
+        "{text}"
+    );
     let result = before_enter::engine::evaluate(&program, "a", Shell::Bash, None);
     assert_eq!(result.line, "a-first");
     let hidden = before_enter::engine::evaluate(&program, "h", Shell::Bash, None);

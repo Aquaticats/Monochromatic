@@ -12,7 +12,10 @@ use before_enter::engine::EvalResult;
 use before_enter::rule_compile::CompiledProgram;
 use before_enter::shell::Shell;
 
-fn bash(line: &str, rules: &str) -> EvalResult {
+fn bash(
+    line: &str,
+    rules: &str,
+) -> EvalResult {
     return common::evaluate_inline(&[("rules.jsonc", rules)], line, Shell::Bash, None);
 }
 
@@ -104,13 +107,17 @@ fn rewrite_whose_replace_matches_nothing_changes_nothing_and_warns_nothing() {
 #[test]
 fn rewrite_without_when_acts_wherever_replace_matches() {
     let rules = r#"{"rules":[{"name":"yolo","rewrite":{"replace":"--yolo","with":"--dangerously-skip-permissions"}}]}"#;
-    assert_eq!(bash("claude --yolo", rules).line, "claude --dangerously-skip-permissions");
+    assert_eq!(
+        bash("claude --yolo", rules).line,
+        "claude --dangerously-skip-permissions"
+    );
     assert_eq!(bash("claude --other", rules).line, "claude --other");
 }
 
 #[test]
 fn one_piece_of_text_inside_a_nested_command_is_changed_once() {
-    let rules = r#"{"rules":[{"name":"npm","when":"npm","rewrite":{"replace":"npm","with":"pnpm"}}]}"#;
+    let rules =
+        r#"{"rules":[{"name":"npm","when":"npm","rewrite":{"replace":"npm","with":"pnpm"}}]}"#;
     assert_eq!(bash("echo $(npm i)", rules).line, "echo $(pnpm i)");
 }
 
@@ -130,8 +137,12 @@ fn a_rewrite_rule_whose_replace_matches_nothing_does_not_apply_its_env() {
 
 #[test]
 fn one_rule_sets_and_removes_several_variables() {
-    let rules = r#"{"rules":[{"name":"both-ops","when":"^printenv(?:\\s|$)","env":{"A":"1","B":null}}]}"#;
-    assert_eq!(bash("printenv A", rules).line, "A=1 env --unset=B printenv A");
+    let rules =
+        r#"{"rules":[{"name":"both-ops","when":"^printenv(?:\\s|$)","env":{"A":"1","B":null}}]}"#;
+    assert_eq!(
+        bash("printenv A", rules).line,
+        "A=1 env --unset=B printenv A"
+    );
 }
 
 #[test]
@@ -165,7 +176,8 @@ fn a_named_group_that_does_not_exist_turns_the_rule_off() {
 
 #[test]
 fn a_joined_pattern_that_does_not_compile_is_reported_with_its_text() {
-    let rules = r#"{"rules":[{"name":"bad-pattern","when":{"concat":["^a","[unclosed"]},"warn":"x"}]}"#;
+    let rules =
+        r#"{"rules":[{"name":"bad-pattern","when":{"concat":["^a","[unclosed"]},"warn":"x"}]}"#;
     let (home, folder) = common::home_with_rules(&[("bad.jsonc", rules)]);
     let program: CompiledProgram = common::compile_rules(&folder);
     let joined: String = program

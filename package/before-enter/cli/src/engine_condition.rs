@@ -8,8 +8,11 @@
 //! function evaluateCondition(condition: Condition, text: string): boolean;
 //! ```
 
+/// Imports a dependency this module uses.
 use crate::environment::CommandEnvironment;
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledProgram;
+/// Imports a dependency this module uses.
 use crate::rule_compile::Condition;
 
 /// Evaluates one condition against the text and environment view a rule sees.
@@ -51,9 +54,7 @@ pub(crate) fn evaluate_condition(
         Condition::Any(items) => items
             .iter()
             .any(|item| return evaluate_condition(item, program, text, environment, depth)),
-        Condition::Not(inner) => {
-            !evaluate_condition(inner, program, text, environment, depth)
-        }
+        Condition::Not(inner) => !evaluate_condition(inner, program, text, environment, depth),
     };
 }
 

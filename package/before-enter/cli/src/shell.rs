@@ -6,8 +6,7 @@
 //! A value with quotes,
 //! spaces,
 //! dollar signs,
-//! backslashes or newlines must reach the program
-//! with the exact bytes the rule gave,
+//! backslashes or newlines must reach the program with the exact bytes the rule gave,
 //! and a condition must see the value the shell would pass.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,8 +22,11 @@
 /// so every entry point carries this choice.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Shell {
+    /// The `Bash` variant.
     Bash,
+    /// The `Zsh` variant.
     Zsh,
+    /// The `Fish` variant.
     Fish,
 }
 
@@ -61,8 +63,11 @@ pub fn shell_name(shell: Shell) -> &'static str {
 /// and quoted spaces must not split a word.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WordToken {
+    /// What the `start` field holds.
     pub start: usize,
+    /// What the `end` field holds.
     pub end: usize,
+    /// What the `raw` field holds.
     pub raw: String,
 }
 
@@ -70,7 +75,10 @@ pub struct WordToken {
 /// Splits text into shell words while keeping quoted and backslash-escaped spaces inside a word.
 /// Why:
 /// The grammar does not mark fish assignments and `sudo` options have values that may be quoted.
-pub fn tokenize_words(shell: Shell, text: &str) -> Vec<WordToken> {
+pub fn tokenize_words(
+    shell: Shell,
+    text: &str,
+) -> Vec<WordToken> {
     let bytes: &[u8] = text.as_bytes();
     let mut tokens: Vec<WordToken> = Vec::new();
     let mut index: usize = 0;
@@ -185,7 +193,10 @@ fn is_blank(byte: u8) -> bool {
 /// fish has no such form,
 /// so an escaped unquoted word is used,
 /// which fish reads back byte for byte.
-pub fn quote_value(shell: Shell, value: &str) -> String {
+pub fn quote_value(
+    shell: Shell,
+    value: &str,
+) -> String {
     if shell == Shell::Fish {
         return quote_fish_word(value);
     }
@@ -202,7 +213,10 @@ pub fn quote_value(shell: Shell, value: &str) -> String {
 /// while spaces and punctuation are quoted.
 fn is_posix_safe(character: char) -> bool {
     return character.is_ascii_alphanumeric()
-        || matches!(character, '_' | '-' | '.' | '/' | ':' | '@' | '%' | '+' | ',');
+        || matches!(
+            character,
+            '_' | '-' | '.' | '/' | ':' | '@' | '%' | '+' | ','
+        );
 }
 
 /// What:
@@ -280,7 +294,10 @@ fn is_fish_safe(character: char) -> bool {
 /// Why:
 /// A typed variable keeps its typed text,
 /// and a condition compares against its value rather than its quoting.
-pub fn parse_assignment(shell: Shell, raw: &str) -> Option<(String, String)> {
+pub fn parse_assignment(
+    shell: Shell,
+    raw: &str,
+) -> Option<(String, String)> {
     let equals: usize = raw.find('=')?;
     let name: &str = &raw[..equals];
     if !is_variable_name(name) {
@@ -304,5 +321,6 @@ pub fn is_variable_name(name: &str) -> bool {
     if !(first.is_ascii_alphabetic() || first == '_') {
         return false;
     }
-    return characters.all(|character| return character.is_ascii_alphanumeric() || character == '_');
+    return characters
+        .all(|character| return character.is_ascii_alphanumeric() || character == '_');
 }

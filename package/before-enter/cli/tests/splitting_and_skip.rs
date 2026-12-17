@@ -19,32 +19,74 @@ fn rewrite_npm_rules() -> &'static str {
 fn commands_inside_substitutions_loops_and_conditions_are_checked() {
     for shell in [Shell::Bash, Shell::Zsh] {
         assert_eq!(
-            common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "echo $(npm i)", shell, None).line,
+            common::evaluate_inline(
+                &[("r.jsonc", rewrite_npm_rules())],
+                "echo $(npm i)",
+                shell,
+                None
+            )
+            .line,
             "echo $(pnpm i)"
         );
         assert_eq!(
-            common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "echo \"$(npm i)\"", shell, None).line,
+            common::evaluate_inline(
+                &[("r.jsonc", rewrite_npm_rules())],
+                "echo \"$(npm i)\"",
+                shell,
+                None
+            )
+            .line,
             "echo \"$(pnpm i)\""
         );
         assert_eq!(
-            common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "for x in a; do npm i; done", shell, None).line,
+            common::evaluate_inline(
+                &[("r.jsonc", rewrite_npm_rules())],
+                "for x in a; do npm i; done",
+                shell,
+                None
+            )
+            .line,
             "for x in a; do pnpm i; done"
         );
         assert_eq!(
-            common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "if true; then npm i; fi", shell, None).line,
+            common::evaluate_inline(
+                &[("r.jsonc", rewrite_npm_rules())],
+                "if true; then npm i; fi",
+                shell,
+                None
+            )
+            .line,
             "if true; then pnpm i; fi"
         );
     }
     assert_eq!(
-        common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "echo (npm i)", Shell::Fish, None).line,
+        common::evaluate_inline(
+            &[("r.jsonc", rewrite_npm_rules())],
+            "echo (npm i)",
+            Shell::Fish,
+            None
+        )
+        .line,
         "echo (pnpm i)"
     );
     assert_eq!(
-        common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "for x in a; npm i; end", Shell::Fish, None).line,
+        common::evaluate_inline(
+            &[("r.jsonc", rewrite_npm_rules())],
+            "for x in a; npm i; end",
+            Shell::Fish,
+            None
+        )
+        .line,
         "for x in a; pnpm i; end"
     );
     assert_eq!(
-        common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "if true; npm i; end", Shell::Fish, None).line,
+        common::evaluate_inline(
+            &[("r.jsonc", rewrite_npm_rules())],
+            "if true; npm i; end",
+            Shell::Fish,
+            None
+        )
+        .line,
         "if true; pnpm i; end"
     );
 }
@@ -52,7 +94,13 @@ fn commands_inside_substitutions_loops_and_conditions_are_checked() {
 #[test]
 fn a_grammar_error_still_uses_the_commands_it_found() {
     assert_eq!(
-        common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], "while true; do npm i", Shell::Bash, None).line,
+        common::evaluate_inline(
+            &[("r.jsonc", rewrite_npm_rules())],
+            "while true; do npm i",
+            Shell::Bash,
+            None
+        )
+        .line,
         "while true; do pnpm i"
     );
 }
@@ -62,7 +110,10 @@ fn quoted_text_is_not_a_separate_command() {
     let rules = r#"{"rules":[{"name":"npm","when":{"concat":["^npm","(?:\\s|$)"]},"rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
         let line = "echo \"npm i; rm x\"";
-        assert_eq!(common::evaluate_inline(&[("r.jsonc", rules)], line, shell, None).line, line);
+        assert_eq!(
+            common::evaluate_inline(&[("r.jsonc", rules)], line, shell, None).line,
+            line
+        );
     }
 }
 
@@ -82,10 +133,22 @@ fn a_here_document_body_is_not_a_command() {
 fn command_text_starts_at_the_command_name_and_ends_before_redirection() {
     let rules = r#"{"rules":[{"name":"force-with-lease","when":"^git push(?:\\s|$)","rewrite":{"replace":"--force","with":"--force-with-lease"}}]}"#;
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
-        let result = common::evaluate_inline(&[("r.jsonc", rules)], "FOO=1 git push --force 2> err", shell, None);
-        assert_eq!(result.line, "FOO=1 git push --force-with-lease 2> err", "shell {shell:?}");
-        let result = common::evaluate_inline(&[("r.jsonc", rules)], "git push --force > out", shell, None);
-        assert_eq!(result.line, "git push --force-with-lease > out", "shell {shell:?}");
+        let result = common::evaluate_inline(
+            &[("r.jsonc", rules)],
+            "FOO=1 git push --force 2> err",
+            shell,
+            None,
+        );
+        assert_eq!(
+            result.line, "FOO=1 git push --force-with-lease 2> err",
+            "shell {shell:?}"
+        );
+        let redirected =
+            common::evaluate_inline(&[("r.jsonc", rules)], "git push --force > out", shell, None);
+        assert_eq!(
+            redirected.line, "git push --force-with-lease > out",
+            "shell {shell:?}"
+        );
     }
 }
 
@@ -93,14 +156,16 @@ fn command_text_starts_at_the_command_name_and_ends_before_redirection() {
 fn env_is_written_after_typed_assignments_and_preserves_redirection() {
     let rules = r#"{"rules":[{"name":"set-bar","when":"^git push(?:\\s|$)","env":{"BAR":"2"}}]}"#;
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
-        let result = common::evaluate_inline(&[("r.jsonc", rules)], "FOO=1 git push > out", shell, None);
+        let result =
+            common::evaluate_inline(&[("r.jsonc", rules)], "FOO=1 git push > out", shell, None);
         assert_eq!(result.line, "FOO=1 BAR=2 git push > out", "shell {shell:?}");
     }
 }
 
 #[test]
 fn env_after_sudo_goes_behind_its_options() {
-    let rules = r#"{"rules":[{"name":"set-columns","when":"^sudo(?:\\s|$)","env":{"COLUMNS":"0"}}]}"#;
+    let rules =
+        r#"{"rules":[{"name":"set-columns","when":"^sudo(?:\\s|$)","env":{"COLUMNS":"0"}}]}"#;
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
         assert_eq!(
             common::evaluate_inline(&[("r.jsonc", rules)], "sudo -E pacman -Syu", shell, None).line,
@@ -108,7 +173,13 @@ fn env_after_sudo_goes_behind_its_options() {
             "shell {shell:?}"
         );
         assert_eq!(
-            common::evaluate_inline(&[("r.jsonc", rules)], "sudo -u bob pacman -Syu", shell, None).line,
+            common::evaluate_inline(
+                &[("r.jsonc", rules)],
+                "sudo -u bob pacman -Syu",
+                shell,
+                None
+            )
+            .line,
             "sudo -u bob COLUMNS=0 pacman -Syu",
             "shell {shell:?}"
         );
@@ -118,22 +189,23 @@ fn env_after_sudo_goes_behind_its_options() {
 #[test]
 fn a_condition_sees_a_variable_written_behind_sudo() {
     let rules = r#"{"rules":[{"name":"set-columns","when":"^sudo pacman(?:\\s|$)","env":{"COLUMNS":"0"}},{"name":"sees-columns","when":{"env":"COLUMNS","matches":"^0$"},"rewrite":{"replace":"^sudo","with":"sudo -E"}}]}"#;
-    let result = common::evaluate_inline(&[("r.jsonc", rules)], "sudo pacman -Syu", Shell::Bash, None);
+    let result =
+        common::evaluate_inline(&[("r.jsonc", rules)], "sudo pacman -Syu", Shell::Bash, None);
     assert_eq!(result.line, "sudo -E COLUMNS=0 pacman -Syu");
 }
 
 #[test]
 fn before_enter_off_skips_its_command_and_line_rules_but_not_other_commands() {
     let rules = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}},{"name":"git","when":"^git push(?:\\s|$)","rewrite":{"replace":"--force","with":"--force-with-lease"}},{"name":"whole-line","on":"line","when":"git","warn":"line rule ran","hold":true}]}"#;
-    let result = common::evaluate_inline(
+    let skipped = common::evaluate_inline(
         &[("r.jsonc", rules)],
         "BEFORE_ENTER=off git push --force; npm i",
         Shell::Bash,
         None,
     );
-    assert_eq!(result.line, "BEFORE_ENTER=off git push --force; pnpm i");
-    assert!(!result.hold, "line rule should be skipped");
-    assert!(result.warnings.is_empty());
+    assert_eq!(skipped.line, "BEFORE_ENTER=off git push --force; pnpm i");
+    assert!(!skipped.hold, "line rule should be skipped");
+    assert!(skipped.warnings.is_empty());
 }
 
 #[test]
@@ -142,7 +214,10 @@ fn a_command_earlier_than_the_new_line_is_not_checked_again() {
     let line = "npm i\necho hi";
     let floor = line.find('\n').map(|index| return index + 1);
     for shell in [Shell::Bash, Shell::Zsh] {
-        assert_eq!(common::evaluate_inline(&[("r.jsonc", rules)], line, shell, floor).line, line);
+        assert_eq!(
+            common::evaluate_inline(&[("r.jsonc", rules)], line, shell, floor).line,
+            line
+        );
     }
 }
 
@@ -158,7 +233,11 @@ fn an_unfinished_bash_or_zsh_command_changes_only_its_new_line() {
             "shell {shell:?} line {:?}",
             result.line
         );
-        assert!(result.line.ends_with("--force-with-lease"), "shell {shell:?} line {:?}", result.line);
+        assert!(
+            result.line.ends_with("--force-with-lease"),
+            "shell {shell:?} line {:?}",
+            result.line
+        );
     }
     let anchored = r#"{"rules":[{"name":"npm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
     for shell in [Shell::Bash, Shell::Zsh] {

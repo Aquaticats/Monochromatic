@@ -13,15 +13,24 @@
 //! function buildEnvPrefix(shell: Shell, ops: EnvOp[], env: CommandEnvironment): string | null;
 //! ```
 
+/// Imports a dependency this module uses.
 use std::collections::HashMap;
+/// Imports a dependency this module uses.
 use std::collections::HashSet;
 
+/// Imports a dependency this module uses.
 use crate::rule_compile::CompiledEnvOp;
+/// Imports a dependency this module uses.
 use crate::shell::Shell;
+/// Imports a dependency this module uses.
 use crate::shell::WordToken;
+/// Imports a dependency this module uses.
 use crate::shell::parse_assignment;
+/// Imports a dependency this module uses.
 use crate::shell::quote_value;
+/// Imports a dependency this module uses.
 use crate::shell::tokenize_words;
+/// Imports a dependency this module uses.
 use crate::shell_grammar::CommandOccurrence;
 
 /// What:
@@ -35,11 +44,15 @@ use crate::shell_grammar::CommandOccurrence;
 /// and an explicit `env --unset` hides an export.
 #[derive(Clone, Debug, Default)]
 pub struct CommandEnvironment {
+    /// What the `written` field holds.
     pub written: HashMap<String, String>,
+    /// What the `removed` field holds.
     pub removed: HashSet<String>,
+    /// What the `ignore_exported` field holds.
     pub ignore_exported: bool,
 }
 
+/// Methods for this type.
 impl CommandEnvironment {
     /// What:
     /// Looks up one variable in this command's order.
@@ -47,7 +60,10 @@ impl CommandEnvironment {
     /// A written variable wins over exports;
     /// an explicit removal hides an export;
     /// then the process environment answers.
-    pub fn lookup(&self, name: &str) -> Option<String> {
+    pub fn lookup(
+        &self,
+        name: &str,
+    ) -> Option<String> {
         if let Some(value) = self.written.get(name) {
             return Some(value.clone());
         }
@@ -61,7 +77,10 @@ impl CommandEnvironment {
     /// Whether this command carries a variable the person already wrote or removed.
     /// Why:
     /// A variable the person typed for that command stays as typed.
-    pub fn has_written_or_removed(&self, name: &str) -> bool {
+    pub fn has_written_or_removed(
+        &self,
+        name: &str,
+    ) -> bool {
         return self.written.contains_key(name) || self.removed.contains(name);
     }
 }
@@ -71,7 +90,11 @@ impl CommandEnvironment {
 /// Why:
 /// Leading assignments,
 /// assignments behind `sudo` options and an `env` wrapper all shape what the command sees.
-pub fn command_environment(shell: Shell, line: &str, occurrence: &CommandOccurrence) -> CommandEnvironment {
+pub fn command_environment(
+    shell: Shell,
+    line: &str,
+    occurrence: &CommandOccurrence,
+) -> CommandEnvironment {
     let mut environment: CommandEnvironment = CommandEnvironment::default();
     let prefix_start: usize = occurrence.raw_start.min(line.len());
     let prefix_end: usize = occurrence.start.min(line.len());
@@ -83,7 +106,8 @@ pub fn command_environment(shell: Shell, line: &str, occurrence: &CommandOccurre
             }
         }
     }
-    let command_text: &str = &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
+    let command_text: &str =
+        &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
     let tokens: Vec<WordToken> = tokenize_words(shell, command_text);
     let Some(first) = tokens.first() else {
         return environment;
@@ -194,8 +218,13 @@ fn parse_env_wrapper(
 /// Before the command,
 /// or behind `sudo` and its options;
 /// the person's typed assignments stay before it.
-pub fn env_insertion_offset(shell: Shell, line: &str, occurrence: &CommandOccurrence) -> Option<usize> {
-    let command_text: &str = &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
+pub fn env_insertion_offset(
+    shell: Shell,
+    line: &str,
+    occurrence: &CommandOccurrence,
+) -> Option<usize> {
+    let command_text: &str =
+        &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
     let tokens: Vec<WordToken> = tokenize_words(shell, command_text);
     let Some(first) = tokens.first() else {
         return Some(occurrence.start);
@@ -218,10 +247,17 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
         let raw: &str = tokens[index].raw.as_str();
         if raw == "--" {
             index += 1;
-            return if index < tokens.len() { Some(index) } else { None };
+            return if index < tokens.len() {
+                Some(index)
+            } else {
+                None
+            };
         }
         if raw.starts_with("--") {
-            let name: &str = raw[2..].split_once('=').map(|(left, _)| return left).unwrap_or(&raw[2..]);
+            let name: &str = raw[2..]
+                .split_once('=')
+                .map(|(left, _)| return left)
+                .unwrap_or(&raw[2..]);
             let has_value: bool = raw[2..].contains('=');
             let takes_value: bool = matches!(
                 name,
@@ -245,7 +281,10 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
             let cluster: &str = &raw[1..];
             let mut characters = cluster.chars();
             while let Some(character) = characters.next() {
-                if matches!(character, 'C' | 'D' | 'g' | 'h' | 'p' | 'R' | 'T' | 'U' | 'u') {
+                if matches!(
+                    character,
+                    'C' | 'D' | 'g' | 'h' | 'p' | 'R' | 'T' | 'U' | 'u'
+                ) {
                     if characters.as_str().is_empty() {
                         index += 1;
                     }

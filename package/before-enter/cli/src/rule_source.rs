@@ -9,14 +9,22 @@
 //! function loadRuleSource(path: string): { root?: JsonNode; mistake?: Mistake };
 //! ```
 
+/// Imports a dependency this module uses.
 use std::path::PathBuf;
 
+/// Imports a dependency this module uses.
 use monochromatic_jsonc_edit::JsoncKind;
+/// Imports a dependency this module uses.
 use monochromatic_jsonc_edit::JsoncSpans;
+/// Imports a dependency this module uses.
 use monochromatic_jsonc_edit::JsoncValue;
+/// Imports a dependency this module uses.
 use monochromatic_jsonc_edit::jsonc_position_at;
+/// Imports a dependency this module uses.
 use monochromatic_jsonc_edit::parse_jsonc_with_spans;
+/// Imports a dependency this module uses.
 use monochromatic_jsonc_edit::value::JsoncEntry;
+/// Imports a dependency this module uses.
 use monochromatic_jsonc_edit::value::JsoncKey;
 
 /// What:
@@ -27,8 +35,11 @@ use monochromatic_jsonc_edit::value::JsoncKey;
 /// Mistakes are collected across files and rendered with the file path in read order.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Place {
+    /// What the `file` field holds.
     pub file: usize,
+    /// What the `line` field holds.
     pub line: usize,
+    /// What the `column` field holds.
     pub column: usize,
 }
 
@@ -39,7 +50,9 @@ pub struct Place {
 /// and the state file remembers which files were already reported.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Mistake {
+    /// What the `place` field holds.
     pub place: Place,
+    /// What the `message` field holds.
     pub message: String,
 }
 
@@ -50,7 +63,9 @@ pub struct Mistake {
 /// so the hash is kept beside the path.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SourceMeta {
+    /// What the `path` field holds.
     pub path: PathBuf,
+    /// What the `hash` field holds.
     pub hash: u64,
 }
 
@@ -61,7 +76,9 @@ pub struct SourceMeta {
 /// bad pattern or duplicate name.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct JsonNode {
+    /// What the `place` field holds.
     pub place: Place,
+    /// What the `kind` field holds.
     pub kind: NodeKind,
 }
 
@@ -73,12 +90,30 @@ pub struct JsonNode {
 /// numbers are recognized to report their type.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum NodeKind {
-    Text(String),
-    Boolean(bool),
+    /// The `Text` variant.
+    Text(
+        /// The decoded string.
+        String,
+    ),
+    /// The `Boolean` variant.
+    Boolean(
+        /// The truth value.
+        bool,
+    ),
+    /// The `Null` variant.
     Null,
+    /// The `Number` variant.
     Number,
-    Array(Vec<JsonNode>),
-    Record(Vec<EntryNode>),
+    /// The `Array` variant.
+    Array(
+        /// Elements in source order.
+        Vec<JsonNode>,
+    ),
+    /// The `Record` variant.
+    Record(
+        /// Members in source order.
+        Vec<EntryNode>,
+    ),
 }
 
 /// What:
@@ -88,8 +123,11 @@ pub enum NodeKind {
 /// Duplicate keys are visible in source order so the first rule name read keeps it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EntryNode {
+    /// What the `key_place` field holds.
     pub key_place: Place,
+    /// What the `key` field holds.
     pub key: String,
+    /// What the `value` field holds.
     pub value: JsonNode,
 }
 
@@ -100,8 +138,11 @@ pub struct EntryNode {
 /// so it is off as a whole.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LoadedSource {
+    /// What the `meta` field holds.
     pub meta: SourceMeta,
+    /// What the `root` field holds.
     pub root: Option<JsonNode>,
+    /// What the `mistakes` field holds.
     pub mistakes: Vec<Mistake>,
 }
 
@@ -126,7 +167,11 @@ pub fn content_hash(bytes: &[u8]) -> u64 {
 /// A file that is not valid `.jsonc`,
 /// is not an object,
 /// or holds an unpaired surrogate is off as a whole.
-pub fn load_source(file_index: usize, path: PathBuf, source: String) -> LoadedSource {
+pub fn load_source(
+    file_index: usize,
+    path: PathBuf,
+    source: String,
+) -> LoadedSource {
     let hash: u64 = content_hash(source.as_bytes());
     let meta: SourceMeta = SourceMeta {
         path,
@@ -215,9 +260,11 @@ fn convert_node(
             ..
         } => {
             let text: String = monochromatic_jsonc_edit::text_units::units_to_string(units)
-                .map_err(|_| return Mistake {
-                    place: place.clone(),
-                    message: String::from("string holds an unpaired surrogate"),
+                .map_err(|_| {
+                    return Mistake {
+                        place: place.clone(),
+                        message: String::from("string holds an unpaired surrogate"),
+                    };
                 })?;
             NodeKind::Text(text)
         }
@@ -287,9 +334,11 @@ fn convert_entry(
         line: key_span.start.line,
         column: key_span.start.column,
     };
-    let key: String = key_text(&entry.key).map_err(|_| return Mistake {
-        place: key_place.clone(),
-        message: String::from("key holds an unpaired surrogate"),
+    let key: String = key_text(&entry.key).map_err(|_| {
+        return Mistake {
+            place: key_place.clone(),
+            message: String::from("key holds an unpaired surrogate"),
+        };
     })?;
     let value: JsonNode = convert_node(
         &entry.value,
@@ -311,5 +360,6 @@ fn convert_entry(
 /// Why:
 /// A key that holds an unpaired surrogate cannot be represented in Rust text.
 fn key_text(key: &JsoncKey) -> Result<String, bool> {
-    return monochromatic_jsonc_edit::text_units::units_to_string(&key.units).map_err(|_| return false);
+    return monochromatic_jsonc_edit::text_units::units_to_string(&key.units)
+        .map_err(|_| return false);
 }
