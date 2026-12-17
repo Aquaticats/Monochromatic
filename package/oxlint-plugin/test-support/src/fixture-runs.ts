@@ -152,6 +152,10 @@ export type RunOxlintFixtureParams = {
    `NODE_OPTIONS`. Absent variables keep the environment of the test process.
    */
   readonly environment?: Readonly<Record<string, string>>;
+  /**
+   When true, a non-empty standard error fails the run, naming the target and the captured stderr.
+   */
+  readonly requireEmptyStderr?: boolean;
 };
 
 /**
@@ -291,6 +295,7 @@ export async function runOxlintFixture(
     threads,
     fix,
     environment,
+    requireEmptyStderr,
   } = params;
   /**
    Captures the output of oxlint whether diagnostics make the process exit non-zero or not.
@@ -335,10 +340,13 @@ export async function runOxlintFixture(
   /**
    Parsed oxlint JSON output for the fixture run.
    */
+  const processOutput = await captureOutput();
+  if ((requireEmptyStderr === true) && (processOutput.stderr.trim().length > 0))
+    throw new Error(`oxlint wrote to standard error while linting ${target}:\n${processOutput.stderr}`,);
   const output = parseOxlintOutput({
     target,
     fixtureConfig,
-    output: await captureOutput(),
+    output: processOutput,
   },);
   /**
    Diagnostics emitted by oxlint before plugin filtering.

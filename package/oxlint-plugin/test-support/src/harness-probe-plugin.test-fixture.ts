@@ -1,10 +1,10 @@
 /**
  Oxlint plugin that exists to misbehave on demand, so the fixture runner can be shown a plugin that throws.
 
- Five rules, each enabled alone or together by the config a test writes: one reports every program, one
+ Six rules, each enabled alone or together by the config a test writes: one reports every program, one
  reports nothing, one throws on every program the way a crashed plugin does, one reports every program
- with a fix that puts a marker line at the top of the file, and one throws only when the process that runs
- it carries a named environment variable.
+ with a fix that puts a marker line at the top of the file, one writes a line to standard error, and one
+ throws only when the process that runs it carries a named environment variable.
 
  @module
  */
@@ -69,6 +69,11 @@ export const PROBE_THROW_VARIABLE = 'HARNESS_PROBE_THROW';
 export const PROBE_FIX_MARKER = '// fixed by the harness probe plugin\n';
 
 /**
+ Line the stderr-writing rule prints, searched for by tests.
+ */
+export const PROBE_STDERR_TEXT = 'harness probe standard error line';
+
+/**
  Plugin whose rules report, stay quiet, throw, or fix.
  */
 const plugin = {
@@ -121,6 +126,15 @@ const plugin = {
     'reports-nothing': {
       create(): object {
         return {};
+      },
+    },
+    'writes-stderr': {
+      create(): { readonly Program: () => void; } {
+        return {
+          Program(): void {
+            process.stderr.write(`${PROBE_STDERR_TEXT}\n`,);
+          },
+        };
       },
     },
     'always-throws': {

@@ -26,6 +26,7 @@ import { PROBE_CREATE_ONCE_FAILURE_TEXT, } from './harness-probe-create-once-plu
 import {
   PROBE_FAILURE_TEXT,
   PROBE_FIX_MARKER,
+  PROBE_STDERR_TEXT,
   PROBE_THROW_VARIABLE,
 } from './harness-probe-plugin.test-fixture.ts';
 
@@ -200,6 +201,34 @@ await describe({
 
             expect(outcome.failure,).toBeUndefined();
             expect(outcome.diagnostics,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'fails a run that requires empty stderr when the plugin writes there, naming the output',
+          fn: async () => {
+            using project = probeProject(['writes-stderr',],);
+            const withoutRequirement = await attempt(project,);
+
+            expect(withoutRequirement.failure,).toBeUndefined();
+            expect(withoutRequirement.diagnostics,).toEqual([],);
+
+            let caught: unknown;
+            try {
+              await runOxlintFixture({
+                codePrefix: 'harness-probe(',
+                configFlag: '--config',
+                fixtureConfig: project.configPath,
+                target: project.sourcePath,
+                threads: 1,
+                requireEmptyStderr: true,
+              },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect(String(caught,),).toContain(PROBE_STDERR_TEXT,);
+            expect(String(caught,),).toContain(project.sourcePath,);
           },
         },),
         it({
