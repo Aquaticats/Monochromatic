@@ -521,9 +521,12 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     `  tar --extract --gzip --file /root/cargo-nextest.tar.gz --directory ${RENTED_ACCOUNT_HOME}/.cargo/bin`,
     '  rm --force /root/cargo-nextest.tar.gz',
     'fi',
-    // The toolchain was installed by root into the account's home, so the account is what must own it: `cargo fetch`
-    // writes its registry cache there.
-    `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}/.cargo ${RENTED_ACCOUNT_HOME}/.rustup ${RENTED_MACHINE_ROOT}`,
+    // Root ran everything before this line with the account's home as its own, so whatever those programs made there is
+    // root's until it is handed over: the toolchain, whose registry cache `cargo fetch` writes, and the folders a program
+    // makes by merely starting. The whole home is handed over rather than the folders known today. Measured on
+    // 2026-12-17: `mise --version` had made `.local/state` as root, the wrapper could make no scratch folder there, and
+    // every test whose commit service asks Git a question failed with `named no commit in this repository`.
+    `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}`,
     'cargo --version',
     'cargo nextest --version',
     'echo "RENTED-MACHINE: prepared"',
