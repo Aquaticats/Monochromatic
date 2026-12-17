@@ -1,5 +1,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS, } from './generated-config-settings.ts';
+
 //region Dropped published bin commands
 
 /**
@@ -110,18 +112,14 @@ export class PnprTypeScriptBinError extends Error {
     /**
      Human-readable command and target pairs.
      */
-    const commandList = droppedCommands
-      .map(function describeCommand(entry,) {
-        return `${entry.command} (${entry.target})`;
-      },)
-      .join(', ',);
+    const commandList = describeDroppedCommands(droppedCommands,);
     /**
      Whether the manifest named one command or several.
      */
     const oneCommand = droppedCommands.length === 1;
     super([
       `Package ${packageName} would publish no command because ${oneCommand ? 'its command names' : 'every command names'} TypeScript source, which Node refuses to run from node_modules: ${commandList}.`,
-      `The package was not published. Name a built file for ${oneCommand ? 'the command' : 'each command'} in package.json's bin field (for example dist/final/node/cli.mjs) so the build writes the command the manifest names.`,
+      `The package was not published. First, name a built file for ${oneCommand ? 'the command' : 'each command'} in package.json's bin field (for example dist/final/node/cli.mjs) so the build writes the command the manifest names. Second, if the package deliberately ships without ${oneCommand ? 'that command' : 'those commands'}, add the package and ${oneCommand ? 'that command' : 'its commands'} with a reason to PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS in package/config/pnpr/src/generated-config-settings.ts.`,
     ].join('\n',),);
     this.name = 'PnprTypeScriptBinError';
     this.packageName = packageName;
@@ -155,8 +153,64 @@ function commandNameOfPackage(packageName: string,): string {
 }
 
 /**
- Keeps only bin entries npm can link to loadable files; refuses when commands named TypeScript source and none remains,
- and warns with each dropped command when a loadable command survives.
+ Formats dropped commands and their targets for a diagnostic or log line.
+
+ @param droppedCommands - Commands whose targets name TypeScript source.
+
+ @returns Comma-separated command and target pairs.
+
+ @example
+ ```ts
+ describeDroppedCommands([{ command: 'cli', target: 'src/cli.ts' }]);
+ // => 'cli (src/cli.ts)'
+ ```
+ */
+function describeDroppedCommands(droppedCommands: readonly DroppedBinCommand[],): string {
+  return droppedCommands
+    .map(function describeCommand(entry,) {
+      return `${entry.command} (${entry.target})`;
+    },)
+    .join(', ',);
+}
+
+/**
+ Reports whether a reviewed record names every dropped command for the package.
+
+ @param packageName - Package name from the manifest.
+
+ @param droppedCommands - Commands whose targets name TypeScript source.
+
+ @returns Whether the package is recorded as published without all those commands.
+
+ @example
+ ```ts
+ isPublishedWithoutCommandsAccepted({ packageName: '@scope/cli', droppedCommands: [] });
+ ```
+ */
+function isPublishedWithoutCommandsAccepted(
+  {
+    packageName,
+    droppedCommands,
+  }: {
+    readonly packageName: string;
+    readonly droppedCommands: readonly DroppedBinCommand[];
+  },
+): boolean {
+  /**
+   Reviewed acceptance for this package's dropped commands, when one exists.
+   */
+  const acceptance = PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS[packageName];
+  if (acceptance === undefined)
+    return false;
+  return droppedCommands.every(function isRecorded(entry,) {
+    return acceptance.commands
+      .includes(entry.command,);
+  },);
+}
+
+/**
+ Keeps only bin entries npm can link to loadable files; publishes a package accepted without its dropped
+ TypeScript-source commands and prints them, and refuses when any dropped command is not accepted.
 
  @param bin - Value of the manifest `bin` field.
 
@@ -164,7 +218,7 @@ function commandNameOfPackage(packageName: string,): string {
 
  @returns Object spreading the kept `bin` into the tarball manifest, empty when the manifest declared none.
 
- @throws {@link PnprTypeScriptBinError} when commands were named and every one pointed at TypeScript source.
+ @throws {@link PnprTypeScriptBinError} when commands were named and every one pointed at TypeScript source without an accepted record for every command.
 
  @example
  ```ts
@@ -184,13 +238,23 @@ export function loadableBinFieldForPnpr(
   if ((typeof bin) === 'string') {
     if (!isTypeScriptSourcePath(bin,))
       return { bin, };
-    throw new PnprTypeScriptBinError({
+    /**
+     The command a string `bin` field declares, dropped because its target is TypeScript source.
+     */
+    const dropped = [{
+      command: commandNameOfPackage(packageName,),
+      target: bin,
+    },];
+    if (!isPublishedWithoutCommandsAccepted({
       packageName,
-      droppedCommands: [{
-        command: commandNameOfPackage(packageName,),
-        target: bin,
-      },],
-    },);
+      droppedCommands: dropped,
+    },))
+      throw new PnprTypeScriptBinError({
+        packageName,
+        droppedCommands: dropped,
+      },);
+    moduleLogger.warn(`${packageName}: published without TypeScript-source commands accepted in PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS: ${describeDroppedCommands(dropped,)}`,);
+    return {};
   }
   if (((typeof bin) !== 'object') || (bin === null)
     || Array.isArray(bin,))
@@ -215,20 +279,23 @@ export function loadableBinFieldForPnpr(
     .filter(function isLoadableBin([, target,],): boolean {
       return ((typeof target) !== 'string') || (!isTypeScriptSourcePath(target,));
     },);
-  if ((dropped.length > 0) && (keptEntries.length === 0))
-    throw new PnprTypeScriptBinError({
+  /**
+   Human-readable dropped command and target pairs.
+   */
+  const droppedList = describeDroppedCommands(dropped,);
+  if ((dropped.length > 0) && (keptEntries.length === 0)) {
+    if (!isPublishedWithoutCommandsAccepted({
       packageName,
       droppedCommands: dropped,
-    },);
+    },))
+      throw new PnprTypeScriptBinError({
+        packageName,
+        droppedCommands: dropped,
+      },);
+    moduleLogger.warn(`${packageName}: published without TypeScript-source commands accepted in PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS: ${droppedList}`,);
+    return {};
+  }
   if (dropped.length > 0) {
-    /**
-     Human-readable dropped command and target pairs.
-     */
-    const droppedList = dropped
-      .map(function describeCommand(entry,) {
-        return `${entry.command} (${entry.target})`;
-      },)
-      .join(', ',);
     /**
      Command words that remain in the published manifest.
      */

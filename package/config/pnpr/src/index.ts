@@ -22,6 +22,8 @@ export {
 export {
   PNPR_CONFIG_PATH,
   PNPR_EXCLUDED_PACKAGES,
+  PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS,
+  type PnprDroppedCommandAcceptance,
 } from './generated-config-settings.ts';
 export {
   checkPnprConfig,
