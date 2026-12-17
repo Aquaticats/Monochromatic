@@ -1112,7 +1112,7 @@ async function session({
     'SLINT_BACKEND',
     'SLINT_SCALE_FACTOR',
     'RUST_LOG'
-  ]) delete env[key];
+  ]) Reflect.deleteProperty(env, key);
   /**
    The socket value.
    */
