@@ -391,9 +391,6 @@
       "markdown/fenced-code-language": {
         "severity": "error",
       },
-      "markdown/non-closing-fence-delimiter": {
-        "severity": "error",
-      },
       "markdown/link-image-reference-definitions": {
         "severity": "error",
       },
