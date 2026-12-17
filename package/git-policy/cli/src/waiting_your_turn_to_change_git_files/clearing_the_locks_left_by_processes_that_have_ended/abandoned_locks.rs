@@ -253,6 +253,11 @@ pub struct Walked {
 ///  Git takes the rerere lock beside `MERGE_RR` at the top of the Git directory,
 ///  which this walk reaches,
 ///  and the record folder is the wrapper's and holds no lock ever.
+///  The common Git directory's `worktrees` folder holds every linked worktree's registration,
+///  and a command of the main checkout or of one linked worktree needs none of another worktree's state,
+///  so the walk skips that folder whole;
+///  a command in a linked worktree passes its own administrative directory as its own root,
+///  where its own locks are found and no sibling's (issue 7028).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,8 +289,11 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
                     let name = entry.file_name();
                     let child = entry.path();
                     // A branch or tag may contain any of these folder names.
+                    // A worktree registration under the common Git directory is another worktree's state,
+                    // which its own command meets and this walk reads none of (issue 7028).
                     if !in_refs
                         && (SKIPPED_FOLDERS.contains(&name.to_string_lossy().as_ref())
+                            || (depth == 0 && name == LINKED_WORKTREES_FOLDER)
                             || child
                                 .strip_prefix(root)
                                 .is_ok_and(is_copy_storage_or_job_queue)
@@ -334,8 +342,8 @@ fn is_a_lock_name(name: &str) -> bool {
 ///  A command meets the locks of the Git directory of the worktree it runs in and of the shared common directory;
 ///  a linked worktree's own administrative directory is that worktree's state,
 ///  which its own commands meet and no other worktree's command waits for.
-///  So a lock in another worktree is kept or cleared by the same proof everywhere,
-///  and is named only to the commands that run there:
+///  A lock in another worktree's registration is read by no walk of this command at all (issue 7028),
+///  and a lock path of another worktree that reaches this judgement is named only to the commands that run there:
 ///  an add printed a standing line about another add's `index.lock` in the gate on `0.6.1-alpha.34`,
 ///  where its own worktree's command had nothing to do with that file.
 ///

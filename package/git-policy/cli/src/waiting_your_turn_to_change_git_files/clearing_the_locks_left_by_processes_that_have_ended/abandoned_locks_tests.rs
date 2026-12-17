@@ -134,7 +134,7 @@ fn a_linked_worktrees_command_meets_its_own_administrative_directory_and_the_sha
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(walked([common]).locks).toEqual([commonLock]);
-/// expect(walked([firstAdmin, common]).locks).toEqual([firstAdminLock, commonLock]);
+/// expect(walked([firstAdmin, common]).locks).toEqual([commonLock, firstAdminLock]);
 /// ```
 #[test]
 fn a_common_walk_finds_no_linked_worktrees_lock_and_its_own_command_finds_only_its_own() {
@@ -189,7 +189,7 @@ fn a_common_walk_finds_no_linked_worktrees_lock_and_its_own_command_finds_only_i
         own.complete,
         "the linked worktree's walk reached every folder it searched"
     );
-    assert_eq!(own.locks, vec![first_lock.clone(), common_lock]);
+    assert_eq!(own.locks, vec![common_lock, first_lock.clone()]);
     remove(root.as_path());
 }
 
