@@ -4,7 +4,7 @@
 
  Two places can bring them back without anyone deciding to. A workflow can copy a target list that still names one, and
  the daily update of `pnpm-lock.yaml` can record the Intel Mac binary of a new native package whose name escapes the
- `ignoredOptionalDependencies` pattern of `pnpm-workspace.yaml`.
+ `*darwin-x64*` override of `pnpm-workspace.yaml`.
 
  Both are read as text, because a workflow is checked exactly as the runner reads it, and the lock's one-line `os` and
  `cpu` lists are what pnpm writes.
