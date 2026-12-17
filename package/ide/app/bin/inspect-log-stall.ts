@@ -99,10 +99,11 @@ if ((!Number.isInteger(seconds)) || (seconds < 5)) throw new Error('seconds must
 const origin = process.cwd();
 // Memory-backed storage for the live session files (see `session`).
 const TMPFS_MAGIC = 0x01_02_19_94;
-const liveRoot = process.env
+const configuredLiveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
-  || (statfsSync(liveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
+if ((!configuredLiveRoot) || ((statSync(configuredLiveRoot).mode & 0o077) !== 0)
+  || (statfsSync(configuredLiveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
+const liveRoot: string = configuredLiveRoot;
 demandCurrentCompositor();
 const artifact = mkdtempSync(join(
   privateRoot,
