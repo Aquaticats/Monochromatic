@@ -58,7 +58,9 @@ This matches file servers that serve precompressed variants when the client adve
    and a `<video>` or `<audio>` contributes every `<track>` whose `default`
    attribute enables a `subtitles` (the absent kind),
    `captions` or `descriptions` track
-   (a track without `default`, and a metadata track, is not fetched while the page renders)
+   (a track without `default`,
+   and a metadata track,
+   is not fetched while the page renders)
 - **`<img srcset>` and `<source srcset>`**:
    first candidate URL
 - **`<base href>`**:
