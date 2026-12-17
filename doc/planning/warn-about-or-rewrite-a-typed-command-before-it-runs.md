@@ -40,8 +40,10 @@ zsh and fish load the hooks on the owner's machine.
 
 Open:
 
-- The first crates.io release,
-  which needs the owner once
+- The first crates.io release.
+  The owner chose "After some days of use" on 2026-12-17,
+  so faults go into further alphas until the owner says that 0.1.0 may come.
+  It needs the owner once
   (`doc/runbook/publish-crate-first-time.md`).
 - The owner's hand-written `codex` functions in `~/.bashrc` and
   `~/.config/fish/conf.d/codex-daemon-warning.fish` still warn beside the rule.
