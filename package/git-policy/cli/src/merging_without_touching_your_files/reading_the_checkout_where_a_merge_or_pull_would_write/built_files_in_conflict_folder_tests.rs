@@ -1,4 +1,5 @@
 //! Controls of the separate-folder helpers.
+use super::copy_node_modules;
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_snapshot::{
     ChangeKind,
     ChangedPath,
@@ -32,6 +33,57 @@ fn snapshot_reports_added_changed_and_deleted_files() {
                 kind: ChangeKind::Added
             },
         ]
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
+#[test]
+fn copied_dependency_links_point_at_the_build_folders_own_tree_outside_it_stay_shared() {
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("built-files-folder-links");
+    let source = root.join("source");
+    let destination = root.join("destination");
+    std::fs::create_dir_all(source.join("package/group/demo")).expect("package");
+    std::fs::create_dir_all(source.join("node_modules/@monochromatic-dev")).expect("root modules");
+    std::fs::create_dir_all(source.join("package/group/demo/node_modules/@monochromatic-dev"))
+        .expect("package modules");
+    std::fs::create_dir_all(source.join("package/config/rolldown")).expect("config package");
+    std::fs::create_dir_all(root.join("store/rolldown")).expect("store");
+    std::os::unix::fs::symlink(
+        "../../package/config/rolldown",
+        source.join("node_modules/@monochromatic-dev/config-rolldown"),
+    )
+    .expect("root workspace link");
+    std::os::unix::fs::symlink(
+        "../../../../config/rolldown",
+        source.join("package/group/demo/node_modules/@monochromatic-dev/config-rolldown"),
+    )
+    .expect("package workspace link");
+    std::os::unix::fs::symlink("../../store/rolldown", source.join("node_modules/rolldown"))
+        .expect("store link");
+    std::fs::create_dir_all(destination.join("package/config/rolldown")).expect("destination tree");
+    copy_node_modules(source.as_path(), destination.as_path()).expect("copy dependencies");
+    let root_target =
+        std::fs::canonicalize(destination.join("node_modules/@monochromatic-dev/config-rolldown"))
+            .expect("root workspace target");
+    assert_eq!(
+        root_target,
+        std::fs::canonicalize(destination.join("package/config/rolldown"))
+            .expect("destination config")
+    );
+    let package_target = std::fs::canonicalize(
+        destination.join("package/group/demo/node_modules/@monochromatic-dev/config-rolldown"),
+    )
+    .expect("package workspace target");
+    assert_eq!(
+        package_target,
+        std::fs::canonicalize(destination.join("package/config/rolldown"))
+            .expect("destination config")
+    );
+    let store_target =
+        std::fs::canonicalize(destination.join("node_modules/rolldown")).expect("store target");
+    assert_eq!(
+        store_target,
+        std::fs::canonicalize(root.join("store/rolldown")).expect("store")
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
