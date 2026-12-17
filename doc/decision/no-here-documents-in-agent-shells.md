@@ -24,8 +24,13 @@ Whether the Git wrapper should stop such a push is
 
 A sentence against here-documents was added to every Pi brief that evening.
 A sentence is not a block,
-so the guardrails of both harnesses refuse the command,
-and the sentence is removed once they are live.
+so the guardrails of both harnesses refuse the command.
+Both were tried live at 2026-12-16T22:26:14-05:00,
+in a running Claude Code session and in a new Pi session:
+each refused a plain here-document and the shape of the accident,
+and let a here-string run.
+The sentence was removed then.
+A session that loaded its guardrail before that keeps the old one until it starts again.
 
 ## What is refused
 
