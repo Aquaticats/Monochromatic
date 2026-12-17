@@ -139,7 +139,7 @@ fn late_tick_does_not_cost_the_client_the_next_frame() {
     // from Slint), and it commits one millisecond after each answered callback.
     let draw_time = Duration::from_millis(1);
     let late_by = Duration::from_millis(5);
-    let mut pending_callbacks = 2usize;
+    let callbacks_per_commit = 2usize;
     let mut client_committed_at = start;
     let mut answered_at: Vec<Instant> = Vec::new();
     for tick_index in 0..3 {
@@ -156,13 +156,10 @@ fn late_tick_does_not_cost_the_client_the_next_frame() {
             "the fake client must have committed before tick {tick_index}",
         );
         assert!(pacing.fallback_due(false, ran));
-        let answered = pending_callbacks;
-        pending_callbacks = 0;
+        // The client has asked for both callbacks since its last commit.
         answered_at.push(ran);
         client_committed_at = ran + draw_time;
-        // The client commit fills pending callbacks again for the next tick to answer.
-        pending_callbacks = 2;
-        pacing.tick_completed(due, ran, true, answered);
+        pacing.tick_completed(due, ran, true, callbacks_per_commit);
     }
     // The first and third ticks are two frame intervals apart on the clock;
     // a late second tick moves neither the third tick nor the frame after it.
