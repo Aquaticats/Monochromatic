@@ -32,6 +32,7 @@ import {
   resolve,
   RootNotFoundError,
   sep,
+  splitSegments,
 } from '../dist/final/neutral/index.mjs';
 
 //region Corpus
@@ -149,6 +150,13 @@ await describe({
       },);
     },),
 
+    it({
+      name: 'splitSegments drops empty segments without resolving dot segments',
+      fn: async () => {
+        expect(splitSegments('/repo//pkg/',),).toEqual(['repo', 'pkg',],);
+        expect(splitSegments('/repo/pkg/../mise.toml',),).toEqual(['repo', 'pkg', '..', 'mise.toml',],);
+      },
+    },),
     it({
       name: 'root discovery sees no filesystem and fails instead of reaching node:fs',
       fn: async () => {

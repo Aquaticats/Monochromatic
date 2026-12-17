@@ -6,6 +6,7 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 import { execFile, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import {
@@ -63,8 +64,10 @@ async function claimReceipt(path: string,): Promise<boolean> {
     return true;
   }
   catch (error) {
-    if (!(Error.isError(error,) && ('code' in error)
-      && (error.code === 'EEXIST')))
+    if (!hasErrorCode({
+      error,
+      code: 'EEXIST',
+    },))
       throw error;
     /**
      A completed delivery has content. A recent empty file is still owned by another invocation.

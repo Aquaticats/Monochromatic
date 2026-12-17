@@ -1,11 +1,11 @@
 /**
- The repository holds one errno-exception guard, and every module uses it
- from the package that owns it.
- 
+ The repository holds one error-code guard family, and every module uses each
+ guard from the package that owns it.
+
  Hand-written copies diverged into bodies that accepted an errno-shaped plain
  object and bodies that accepted an `Error` with no code, so the same caught
  value passed the guard in one module and failed in another. This suite fails
- when an active package declares a guard of its own or uses the guard without
+ when an active package declares a guard of its own or uses one without
  importing it from the owning package or from a package-local re-export of
  that import.
  */
@@ -26,7 +26,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { isErrnoException, } from '../dist/final/neutral/index.mjs';
+import {
+  errorCodeIn,
+  hasErrorCode,
+  isErrnoException,
+} from '../dist/final/neutral/index.mjs';
 
 //region Source scanning
 
@@ -51,40 +55,56 @@ const PACKAGE_ROOT = join(
 );
 
 /**
- Repository-relative path of the module that declares the one guard.
+ Guards this package owns, in the order its entry re-exports them.
  */
-const OWNER_RELATIVE_PATH = 'package/type-guard/core/src/is-errno-exception.ts';
+const GUARD_NAMES = [
+  'errorCodeIn',
+  'hasErrorCode',
+  'isErrnoException',
+] as const;
 
 /**
- Absolute path of the module that declares the one guard.
+ One guard name this suite scans for.
  */
-const OWNER_ABSOLUTE_PATH = join(
-  REPOSITORY_ROOT,
-  OWNER_RELATIVE_PATH,
-);
+type GuardName = (typeof GUARD_NAMES)[number];
 
 /**
- Import specifier every package reaches the owning module by.
+ Repository-relative path of the module that declares each guard.
+ */
+const OWNER_MODULE_BY_GUARD: Readonly<Record<GuardName, string>> = {
+  errorCodeIn: 'package/type-guard/core/src/error-code-in.ts',
+  hasErrorCode: 'package/type-guard/core/src/has-error-code.ts',
+  isErrnoException: 'package/type-guard/core/src/is-errno-exception.ts',
+};
+
+/**
+ Import specifier every package reaches the owning modules by.
  */
 const OWNER_SPECIFIER = '@monochromatic-dev/type-guard-core/ts';
 
 /**
- Name the guard carries at every call site.
+ Prefixes that open a guard declaration of one name in product source.
+
+ @param guardName - guard name to build declaration prefixes for
+
+ @returns prefixes that start a declaration of that name
+
+ @example
+ ```ts
+ declarationPrefixesOf('hasErrorCode'); // ['function hasErrorCode', ...]
+ ```
  */
-const GUARD_NAME = 'isErrnoException';
+function declarationPrefixesOf(guardName: GuardName,): readonly string[] {
+  return [
+    `function ${guardName}`,
+    `const ${guardName} =`,
+    `let ${guardName} =`,
+    `var ${guardName} =`,
+  ];
+}
 
 /**
- Prefixes that open a guard declaration in product source.
- */
-const DECLARATION_PREFIXES: readonly string[] = [
-  `function ${GUARD_NAME}`,
-  `const ${GUARD_NAME} =`,
-  `let ${GUARD_NAME} =`,
-  `var ${GUARD_NAME} =`,
-];
-
-/**
- Suffix of a test module, which may name the guard without being a caller.
+ Suffix of a test module, which may name a guard without being a caller.
  */
 const TEST_FILE_SUFFIX = '.test.ts';
 
@@ -220,13 +240,19 @@ function statementsOf({
 }
 
 /**
- Tells whether a module imports or re-exports the guard from the owning package.
+ Tells whether a module imports or re-exports one guard from the owning package.
  
- @param text - Source text of the module.
+ @param options - Module text and the guard name to look for.
  
  @returns Whether one statement names the guard and the owner specifier.
  */
-function referencesOwnerSpecifier(text: string,): boolean {
+function referencesOwnerSpecifier({
+  guardName,
+  text,
+}: {
+  readonly guardName: GuardName;
+  readonly text: string;
+},): boolean {
   /**
    Specifier in single quotes, as most statements write it.
    */
@@ -245,7 +271,7 @@ function referencesOwnerSpecifier(text: string,): boolean {
       text,
     },),
   ].some(function namesGuardAndOwner(statement,) {
-    if (!statement.includes(GUARD_NAME,))
+    if (!statement.includes(guardName,))
       return false;
     return statement.includes(singleQuoted,) || statement.includes(doubleQuoted,);
   },);
@@ -303,20 +329,30 @@ function isRelativeSpecifier(specifier: string,): boolean {
 }
 
 /**
- Tells whether a module imports or re-exports the guard from a relative module.
+ Tells whether a module imports or re-exports one guard from a relative module.
  
- @param options - The module under inspection and every product module's text.
+ @param options - Guard name, the module under inspection, and every product
+  module's text.
  
  @returns Whether one statement names the guard from a relative target that is
   the owner module or imports or re-exports it from the owning package.
  */
 function importsGuardFromRelativeModule({
+  guardName,
   module,
   textByPath,
 }: {
+  readonly guardName: GuardName;
   readonly module: ProductModule;
   readonly textByPath: ReadonlyMap<string, string>;
 },): boolean {
+  /**
+   Absolute path of the module that declares this guard.
+   */
+  const ownerAbsolutePath = join(
+    REPOSITORY_ROOT,
+    OWNER_MODULE_BY_GUARD[guardName],
+  );
   return [
     ...statementsOf({
       keyword: IMPORT_KEYWORD,
@@ -327,7 +363,7 @@ function importsGuardFromRelativeModule({
       text: module.text,
     },),
   ].some(function importsGuardFromRelative(statement,) {
-    if (!statement.includes(GUARD_NAME,))
+    if (!statement.includes(guardName,))
       return false;
     /**
      Specifier of the statement, absent when it names none.
@@ -342,7 +378,7 @@ function importsGuardFromRelativeModule({
       dirname(module.path,),
       specifier,
     );
-    if (targetPath === OWNER_ABSOLUTE_PATH)
+    if (targetPath === ownerAbsolutePath)
       return true;
     /**
      Source text of the relative target, absent when the target is no scanned module.
@@ -350,27 +386,37 @@ function importsGuardFromRelativeModule({
     const targetText = textByPath.get(targetPath,);
     if (targetText === undefined)
       return false;
-    return referencesOwnerSpecifier(targetText,);
+    return referencesOwnerSpecifier({
+      guardName,
+      text: targetText,
+    },);
   },);
 }
 
 /**
- Tells whether a module reaches the guard from its owner, directly or through
+ Tells whether a module reaches one guard from its owner, directly or through
  a relative re-export module.
  
- @param options - The module under inspection and every product module's text.
+ @param options - Guard name, the module under inspection, and every product
+  module's text.
  
  @returns Whether the module's use of the guard is imported from an owner path.
  */
 function usesGuardFromOwner({
+  guardName,
   module,
   textByPath,
 }: {
+  readonly guardName: GuardName;
   readonly module: ProductModule;
   readonly textByPath: ReadonlyMap<string, string>;
 },): boolean {
-  return referencesOwnerSpecifier(module.text,)
+  return referencesOwnerSpecifier({
+    guardName,
+    text: module.text,
+  },)
     || importsGuardFromRelativeModule({
+      guardName,
       module,
       textByPath,
     },);
@@ -379,41 +425,62 @@ function usesGuardFromOwner({
 //endregion Source scanning
 
 await describe({
-  name: 'errno exception guard sites',
+  name: 'error code guard sites',
   children: [
     it({
-      name: 'exports the one guard from the owning package, so every caller reaches the same body',
+      name: 'exports each guard from the owning package, so every caller reaches the same body',
       fn: async () => {
-        expect(typeof isErrnoException,).toBe('function',);
-        expect(isErrnoException.name,).toBe(GUARD_NAME,);
+        /**
+         Runtime exports of the owning package, keyed by guard name.
+         */
+        const guards: Readonly<Record<GuardName, unknown>> = {
+          errorCodeIn,
+          hasErrorCode,
+          isErrnoException,
+        };
+        for (const guardName of GUARD_NAMES) {
+          expect(typeof guards[guardName],).toBe('function',);
+          expect((guards[guardName] as { readonly name: string; }).name,).toBe(guardName,);
+        }
       },
     },),
     it({
-      name: 'declares the guard once, in the module that owns it, and nowhere else under package',
+      name: 'declares each guard once, in the module that owns it, and nowhere else under package',
       fn: async () => {
         /**
          Product module paths below the active packages root.
          */
         const paths = await productSourcePaths(PACKAGE_ROOT,);
         /**
-         Product modules whose text declares a guard of its own.
+         Every product module with its text, read once for the declaration check.
          */
-        const declaringModules = (await Promise.all(paths.map(async function declarationsOf(path,) {
+        const modules: ProductModule[] = await Promise.all(paths.map(async function readModule(path,) {
+          return {
+            path,
+            relativePath: relative(REPOSITORY_ROOT, path,).replaceAll('\\', '/',),
+            text: await sourceTextOf(path,),
+          };
+        },),);
+        for (const guardName of GUARD_NAMES) {
           /**
-           Source text of the module.
+           Product modules whose text declares a guard of this name.
            */
-          const text = await sourceTextOf(path,);
-          return DECLARATION_PREFIXES.some(function hasDeclaration(prefix,) {
-            return text.includes(prefix,);
-          },)
-            ? [relative(REPOSITORY_ROOT, path,).replaceAll('\\', '/',),]
-            : [];
-        },),)).flat();
-        expect(declaringModules,).toEqual([OWNER_RELATIVE_PATH,],);
+          const declaringModules = modules
+            .filter(function declaresGuard(module,) {
+              return declarationPrefixesOf(guardName,)
+                .some(function hasDeclaration(prefix,) {
+                  return module.text.includes(prefix,);
+                },);
+            },)
+            .map(function toRelativePath(module,) {
+              return module.relativePath;
+            },);
+          expect(declaringModules,).toEqual([OWNER_MODULE_BY_GUARD[guardName],],);
+        }
       },
     },),
     it({
-      name: 'imports the guard from its owner, directly or through a relative re-export, wherever a module uses it',
+      name: 'imports each guard from its owner, directly or through a relative re-export, wherever a module uses it',
       fn: async () => {
         /**
          Product module paths below the active packages root.
@@ -435,24 +502,31 @@ await describe({
         const textByPath = new Map(modules.map(function pair(module,) {
           return [module.path, module.text,] as const;
         },),);
-        /**
-         Modules naming the guard without importing it from an owner path.
-         */
-        const offenders = modules
-          .filter(function isCaller(module,) {
-            return (module.relativePath !== OWNER_RELATIVE_PATH)
-              && module.text.includes(GUARD_NAME,);
-          },)
-          .filter(function lacksOwnerImport(module,) {
-            return !usesGuardFromOwner({
-              module,
-              textByPath,
+        for (const guardName of GUARD_NAMES) {
+          /**
+           Owner module's repository-relative path, which may use its own guard.
+           */
+          const ownerRelativePath = OWNER_MODULE_BY_GUARD[guardName];
+          /**
+           Modules naming this guard without importing it from an owner path.
+           */
+          const offenders = modules
+            .filter(function isCaller(module,) {
+              return (module.relativePath !== ownerRelativePath)
+                && module.text.includes(guardName,);
+            },)
+            .filter(function lacksOwnerImport(module,) {
+              return !usesGuardFromOwner({
+                guardName,
+                module,
+                textByPath,
+              },);
+            },)
+            .map(function toRelativePath(module,) {
+              return module.relativePath;
             },);
-          },)
-          .map(function toRelativePath(module,) {
-            return module.relativePath;
-          },);
-        expect(offenders,).toEqual([],);
+          expect(offenders,).toEqual([],);
+        }
       },
     },),
   ],

@@ -10,6 +10,7 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { errorCodeIn, } from '@monochromatic-dev/type-guard-core/ts';
 import { randomUUID, } from 'node:crypto';
 import {
   readFile,
@@ -53,6 +54,22 @@ const DEAD_PROCESS_STATES: ReadonlySet<string> = new Set([
   'X',
   'x',
   'Z',
+],);
+
+/**
+ Errno codes telling that reading a process stat found the process gone.
+ */
+const PROCESS_GONE_ERROR_CODES: ReadonlySet<string> = new Set([
+  'ENOENT',
+  'ESRCH',
+],);
+
+/**
+ Errno codes telling that permission hid a process stat from this reader.
+ */
+const PROCESS_UNREADABLE_ERROR_CODES: ReadonlySet<string> = new Set([
+  'EACCES',
+  'EPERM',
 ],);
 
 /**
@@ -442,8 +459,14 @@ async function processIdentityOf(pid: number,): Promise<ProcessObservation> {
       ? String(error.code,)
       : '';
     loggerForOwner.debug(`process ${String(pid,)} stat read failed with ${code}: ${String(error,)}`,);
-    if ((code === 'ENOENT') || (code === 'ESRCH')) return { kind: 'gone', };
-    if ((code === 'EACCES') || (code === 'EPERM')) return { kind: 'unknown', };
+    if (errorCodeIn({
+      error,
+      codes: PROCESS_GONE_ERROR_CODES,
+    },)) return { kind: 'gone', };
+    if (errorCodeIn({
+      error,
+      codes: PROCESS_UNREADABLE_ERROR_CODES,
+    },)) return { kind: 'unknown', };
     try {
       process.kill(
         pid,

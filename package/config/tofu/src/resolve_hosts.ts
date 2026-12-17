@@ -11,7 +11,7 @@ import { json, } from 'node:stream/consumers';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
-import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  OpenTofu `data.external` query carrying comma-separated service hostnames.
@@ -226,9 +226,10 @@ async function readTextIfExists(path: string,): Promise<string | typeof ABSENT> 
     );
   }
   catch (error) {
-    if (isErrnoException(error,)
-      && (error.code
-        === 'ENOENT'))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return ABSENT;
     throw error;
   }

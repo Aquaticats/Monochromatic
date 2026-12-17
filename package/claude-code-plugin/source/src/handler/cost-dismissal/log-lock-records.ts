@@ -8,6 +8,7 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 import { randomUUID, } from 'node:crypto';
 import {
   link,
@@ -29,35 +30,6 @@ import {
  Module logger for record file errors that do not stop a lock take.
  */
 const loggerForRecords = tagged({ tag: 'cost-dismissal-log-lock-records', },);
-
-/**
- Reports whether a caught filesystem failure carries one errno code.
-
- @param error - caught exception
-
- @param code - expected errno code
-
- @returns whether the error has that code
-
- @example
- ```ts
- isErrnoCode({ error, code: 'ENOENT' });
- ```
- */
-function isErrnoCode(
-  {
-    error,
-    code,
-  }: {
-    readonly error: unknown;
-    readonly code: string;
-  },
-): boolean {
-  return ((typeof error) === 'object')
-    && (error !== null)
-    && ('code' in error)
-    && (error.code === code);
-}
 
 /**
  Path of the owner record inside one lock directory.
@@ -272,7 +244,7 @@ async function createExclusiveRecord(
     /**
      Whether the failure is only the path already existing.
      */
-    const alreadyExists = isErrnoCode({
+    const alreadyExists = hasErrorCode({
       error,
       code: 'EEXIST',
     },);
@@ -283,7 +255,6 @@ async function createExclusiveRecord(
 
 export {
   createExclusiveRecord,
-  isErrnoCode,
   ownerPathFor,
   readOwnerRecord,
   readTakeoverRecord,
