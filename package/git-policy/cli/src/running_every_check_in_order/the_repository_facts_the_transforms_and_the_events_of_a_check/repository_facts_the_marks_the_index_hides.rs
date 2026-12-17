@@ -65,10 +65,9 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
     hashed,
     the_repository_records_file_modes,
 };
-/// The path and failure helpers other readers of this listing share.
-pub(crate) use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_marks_the_index_hides_worktree_file::{
+/// How a failed listing and a path of raw bytes are put into words.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_marks_the_index_hides_worktree_file::{
     failed,
-    native_path,
     text,
 };
 /// `OsString` is owned operating-system text of raw bytes (sibling `OsStr` is the borrowed one).
