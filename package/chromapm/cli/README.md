@@ -303,8 +303,10 @@ or a Java major line such as `21`).
   `bins`,
   `env`
   and `options`.
-  An `os` list must name at least one of `linux`, `macos` or `windows`;
-  an empty list is refused, because it would apply to no platform at all.
+  An `os` list must name at least one of `linux`,
+  `macos` or `windows`;
+  an empty list is refused,
+  because it would apply to no platform at all.
 - The origins are `github:<owner>/<repo>` (a generic release resolver),
   `npm:`,
   `cargo:`,

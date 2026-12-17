@@ -131,7 +131,8 @@ fn is_ascii_digit_byte(byte: u8) -> bool {
 /// when it starts with one of the prefixes and the rest is dot-separated decimal digits.
 /// Why:
 ///  `IntelliJIdea2026.2-backup` and `IntelliJIdeaCE` are not versioned products.
-///  When several prefixes match the name, the longest one that leaves a valid version wins,
+///  When several prefixes match the name,
+///  the longest one that leaves a valid version wins,
 /// so a shorter prefix that is the start of a longer one (`PyCharm` beside `PyCharmCE`) never hides the product.
 ///
 /// In TS you'd write (pseudocode):
