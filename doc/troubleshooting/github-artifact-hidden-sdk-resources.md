@@ -1,5 +1,11 @@
 # GitHub `upload-artifact` at `043fb46d` omits compiled SDK dot resources by default
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/native/build-activation.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/build-emission.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/current-sdk/paths.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/loader.ts` left the tree on 2026-10-19 in `ff55ced353`.
+
 Note 2026-11-09T16:46:15-05:00:
 `package/pi-plugin/auto-mode/native/` is not in the tree;
 its files were deleted over several commits,

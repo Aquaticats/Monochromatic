@@ -1,5 +1,10 @@
 # A rented machine's unpack keeps each file's own time, and Cargo then reports success having compiled nothing
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/foundation/iso_time.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `681e11f752`.
+
 Note 2026-12-15T18:55:05-05:00:
 `toolchain.lock.json` is now `chromapm.lock.json`,
 renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).

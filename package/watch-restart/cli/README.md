@@ -20,14 +20,15 @@ no embedded interpreter).
 ## Why a package
 
 editord originally shelled out to `watchexec -w src/server --no-meta -r -- node src/server/index.ts`.
-Two failure modes documented in the repo-root `TROUBLESHOOTING.mise-watch.md` motivated the replacement:
+Two failure modes documented in `doc/troubleshooting/mise-watch.md` motivated the replacement:
 a Tokio reference-cycle SIGINT hang in watchexec's jaq filter mode,
 and SIGTERM not reaching grandchildren through the `watchexec → mise → sh → node` chain.
 A workspace-local TypeScript implementation pins the runtime we
 can audit (chokidar plus `child_process.spawn`) and exposes a library API that
 other dev servers in the workspace can reuse without learning a new tool.
 
-The save-side content-equality skip in `package/desktop-daemon/editord/src/server/operations/save.ts` is unchanged
+The save-side content-equality skip in the paused editord package at
+`package-paused/desktop-daemon/editord/src/server/operations/save.ts` is unchanged
 and complementary:
 editord's own writes never reach the watcher,
 and the watcher's content-hash filter catches byte-identical writes from external editors (vim,
@@ -214,7 +215,7 @@ an event fires iff:
 Compositions beyond this shape (e.g. `(A AND B) OR (C AND D)`) fall back to the library API's `filter?` option,
 which accepts a TypeScript predicate function.
 This is a deliberate design choice;
-see `HANDOVER.custom-dev-server-watcher.md` for the analysis.
+see `package-paused/desktop-daemon/editord/HANDOVER.custom-dev-server-watcher.md` for the analysis.
 
 ## Library
 

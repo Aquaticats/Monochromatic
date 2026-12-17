@@ -44,7 +44,13 @@ use slint::{
 // Why:      These are the units under test.
 use super::{
     AppWindow,
+    RefreshClock,
     refresh_from_pty_events,
+};
+use crate::render_refresh::{
+    apply_snapshot,
+    refresh_from_pty_events_with,
+    refresh_from_scroll_with,
 };
 // What:     `use terminal_app::engine::{TerminalEngine, ViewportGeometry};`
 //           imports the terminal engine and geometry record from the library.
@@ -206,7 +212,7 @@ fn pty_output_keeps_a_history_viewport() -> anyhow::Result<()> {
     // What:     `refresh_from_pty_events(&app, &engine_cell, &receiver)?` runs the
     //           same bridge the timer callback runs.
     // Why:      It must render new output without moving a history viewport.
-    refresh_from_pty_events(&app, &engine_cell, &receiver)?;
+    refresh_from_pty_events(&app, &engine_cell, &receiver, &RefreshClock::new())?;
     settle_layout(&window, 240, 104);
     // What:     `assert!((app.get_scroll_y() + 36.0).abs() < 0.01)` checks the
     //           Flickable offset stayed at the reader's position.
@@ -257,7 +263,7 @@ fn pty_output_bottom_scroll_uses_engine_cell_height() -> anyhow::Result<()> {
     settle_layout(&window, 240, 92);
     // What:     `refresh_from_pty_events(&app, &engine_cell, &receiver)?` runs the bridge.
     // Why:      It computes the bottom offset and writes Slint's scroll_y.
-    refresh_from_pty_events(&app, &engine_cell, &receiver)?;
+    refresh_from_pty_events(&app, &engine_cell, &receiver, &RefreshClock::new())?;
     settle_layout(&window, 240, 92);
     // What:     `let scrollback_rows = engine_cell.borrow().scrollback_rows()?;` reads
     //           the engine's scrollback count after the output.
@@ -348,5 +354,71 @@ fn cell_metric_change_notifies_viewport_resized() -> anyhow::Result<()> {
     // Why:      The callback must carry the new cell height.
     let last_height_event = *events.borrow().last().expect("one resize event");
     assert!((last_height_event.3 - 36.0).abs() < 0.01);
+    return Ok(());
+}
+
+#[test]
+fn one_terminal_change_rebuilds_the_cells_once() -> anyhow::Result<()> {
+    use std::cell::Cell;
+    use terminal_app::render::TerminalSnapshot;
+
+    let (app, window) = window_with_app(240.0, 32.0 + 4.0 * DEFAULT_CELL_HEIGHT_PX);
+    let geometry = ViewportGeometry {
+        cols: 12,
+        rows: 4,
+        cell_width_px: DEFAULT_CELL_WIDTH_PX,
+        cell_height_px: DEFAULT_CELL_HEIGHT_PX,
+    };
+    let mut engine = TerminalEngine::new(geometry, 100)?;
+    engine.feed(b"one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\nseven\r\neight\r\n")?;
+    let engine_cell = Rc::new(RefCell::new(engine));
+    let clock = Rc::new(RefreshClock::new());
+    let rebuilds = Rc::new(Cell::new(0usize));
+
+    let weak = app.as_weak();
+    let scroll_engine = Rc::clone(&engine_cell);
+    let scroll_clock = Rc::clone(&clock);
+    let scroll_rebuilds = Rc::clone(&rebuilds);
+    app.on_scroll_changed(move |pixel_scroll| {
+        if let Some(upgraded_window) = weak.upgrade() {
+            let mut render = |target_app: &AppWindow, snapshot: TerminalSnapshot| {
+                scroll_rebuilds.set(scroll_rebuilds.get() + 1);
+                apply_snapshot(target_app, snapshot);
+            };
+            let _ = refresh_from_scroll_with(
+                &upgraded_window,
+                &scroll_engine,
+                pixel_scroll,
+                &scroll_clock,
+                &mut render,
+            );
+        }
+    });
+
+    let (sender, receiver) = mpsc::channel();
+    sender
+        .send(PtyEvent::Output(b"nine\r\n".to_vec()))
+        .expect("send one PTY output event");
+    let pty_rebuilds = Rc::clone(&rebuilds);
+    let mut render = |target_app: &AppWindow, snapshot: TerminalSnapshot| {
+        pty_rebuilds.set(pty_rebuilds.get() + 1);
+        apply_snapshot(target_app, snapshot);
+    };
+    refresh_from_pty_events_with(&app, &engine_cell, &receiver, &clock, &mut render)?;
+    settle_layout(&window, 240, 32 + 4 * 18);
+    assert_eq!(
+        rebuilds.get(),
+        1,
+        "one output tick must rebuild the cell model once",
+    );
+
+    rebuilds.set(0);
+    app.set_scroll_y(0.0);
+    settle_layout(&window, 240, 32 + 4 * 18);
+    assert_eq!(
+        rebuilds.get(),
+        1,
+        "one user scroll must rebuild the cell model once",
+    );
     return Ok(());
 }

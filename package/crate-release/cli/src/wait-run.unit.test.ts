@@ -59,7 +59,7 @@ const followBound = describeDuration(options.followAttempts * options.pollInterv
 const foundListing = JSON.stringify([{ databaseId: 42, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]);
 
 /**
- Complete release, as `gh release view --json assets` prints it.
+ Complete release, as the GitHub REST release route prints it.
  */
 const completeRelease = JSON.stringify({ assets: [{ name: 'c-0.4.10-a.tar.gz' }, { name: 'c-0.4.10-b.tar.gz' }] });
 
@@ -122,7 +122,7 @@ type Script = {
    Answer of `curl` as JSON text, or the finished call when its status or stderr matters.
    */
   readonly crates?: string | ProgramResult;
-  readonly release?: ProgramResult;
+  readonly release?: ProgramResult | ((call: ProgramCall) => ProgramResult);
 };
 
 /**
@@ -161,6 +161,8 @@ async function record({
         const next = views.length > 1 ? views.shift() : views[0];
         return next ?? passedRunAnswer();
       }
+      if ((typeof script.release) === 'function')
+        return script.release(call);
       return script.release ?? { status: 0, stdout: completeRelease, stderr: '' };
     },
     sleep: async function sleep(milliseconds) {
@@ -222,7 +224,7 @@ await describe({
                 ],
                 cwd: '/repo',
               },
-              { program: 'gh', args: ['release', 'view', 'c-v0.4.10', '--json=assets'], cwd: '/repo' },
+              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/releases/tags/c-v0.4.10'], cwd: '/repo' },
             ]);
           },
         }),
@@ -234,8 +236,12 @@ await describe({
               return call.program === 'gh';
             });
             expect(ghCalls).toHaveLength(3);
-            for (const call of ghCalls)
-              expect(call.args).toContain('--repo=o/n');
+            for (const call of ghCalls) {
+              if (call.args[0] === 'api')
+                expect(call.args[1]?.startsWith('repos/o/n/')).toBe(true);
+              else
+                expect(call.args).toContain('--repo=o/n');
+            }
           },
         }),
         it({
@@ -387,13 +393,40 @@ await describe({
           },
         }),
         it({
-          name: 'shows the gh error when the release does not exist',
+          name: 'shows the gh HTTP 404 when the release does not exist',
           fn: async () => {
             const result = await record({
-              script: { release: { status: 1, stdout: '', stderr: 'release not found' } },
+              // Captured from `gh api` against a missing release tag, as recorded at
+              // doc/troubleshooting/github-repository-license-detection.md:128.
+              script: { release: { status: 1, stdout: '', stderr: 'gh: Not Found (HTTP 404)' } },
             });
             expect(result.status).toBe(failureExitCode);
-            expect(result.printed).toContain('release c-v0.4.10 assets: release not found');
+            expect(result.printed).toContain('release c-v0.4.10 assets: gh: Not Found (HTTP 404)');
+          },
+        }),
+        it({
+          name: 'asks the REST release route so a spent GitHub quota is reported as HTTP 403, not as release not found',
+          fn: async () => {
+            const result = await record({
+              script: {
+                release: function releaseAnswer(call) {
+                  // `gh release view` 2.107.0 prints this captured line when a missing release's published lookup
+                  // answers 403 and the draft lookup returns the not-found sentinel
+                  // (doc/troubleshooting/github-release-transfer-quota.md:11).
+                  if ((call.args[0] === 'release') && (call.args[1] === 'view'))
+                    return { status: 1, stdout: '', stderr: 'release not found' };
+                  // Stand-in for `gh api`'s REST error line: its shape `gh: <message> (HTTP <status>)` is captured
+                  // from a real 401 (`gh: Bad credentials (HTTP 401)`); a spent quota answers 403 with GitHub's
+                  // `API rate limit exceeded` message (doc/troubleshooting/gh-search-rate-limit.md:11).
+                  return { status: 1, stdout: '', stderr: 'gh: API rate limit exceeded for installation (HTTP 403)' };
+                },
+              },
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.printed).toContain(
+              'release c-v0.4.10 assets: gh: API rate limit exceeded for installation (HTTP 403)',
+            );
+            expect(result.printed.join('\n')).not.toContain('release not found');
           },
         }),
         it({

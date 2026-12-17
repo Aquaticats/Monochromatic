@@ -82,7 +82,7 @@ type SinkEntry = {
  Running past the limit drops nothing: the logger stops waiting for that probe
  so startup can continue, and applies its answer whenever it arrives, so a
  backend that a busy host merely delayed still receives the records logged
- meanwhile. A rejected `write` is the sink's own concern and does not disable
+ meanwhile. A rejected `write` or `flush` hook is reported and does not disable
  the backend.
  
  With host timers, `flush()` always resolves: one deadline (`flushDeadlineMs`,
@@ -230,10 +230,9 @@ export function createLogger(
   }
 
   /**
-   Marks a sink unavailable after its verification answered negative, threw, or
-   a flush hook failed. Write failures never reach here: a rejected write is the
-   sink's own concern and leaves the backend available, so one transient hiccup
-   does not retire it.
+   Marks a sink unavailable after its verification answered negative or threw.
+   Write and flush-hook failures never reach here: each is reported and leaves
+   the backend available, so one transient hiccup does not retire it.
    
    @param entryIndex - Sink entry index whose backend is no longer usable.
    */
@@ -475,8 +474,8 @@ export function createLogger(
   }
 
   /**
-   Runs every available sink's own `flush` hook. A rejecting hook marks that
-   sink unavailable and does not fail the aggregate.
+   Runs every available sink's own `flush` hook. A rejecting hook is reported
+   and leaves the sink available, and does not fail the aggregate.
    */
   async function runSinkFlushHooks(): Promise<void> {
     await Promise.all(
@@ -499,7 +498,6 @@ export function createLogger(
             context: `sink flush failed for entry ${entryIndex}`,
             error,
           },);
-          markEntryUnavailable({ entryIndex, },);
         }
       },),
     );

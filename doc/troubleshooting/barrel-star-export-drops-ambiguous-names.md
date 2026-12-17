@@ -1,5 +1,15 @@
 # A barrel `export *` drops an ambiguous name silently
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/translation-repair` are now under `package-paused/translation-repair`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/README.md` is now `package-paused/translation-repair/README.md`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/artifact/src/artifact-read.ts` is now `package-paused/translation-repair/artifact/src/artifact-read.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/probe/src/corpus-run/rendering-audit-settled-input.ts` is now `package-paused/translation-repair/probe/src/corpus-run/rendering-audit-settled-input.ts`,
+moved 2026-12-15 in `7626767621`.
+
 FOUND 2026-08-17 while adding a reader to `@monochromatic-dev/module-translation-repair`.
 
 **Location note,

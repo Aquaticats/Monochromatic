@@ -1,5 +1,9 @@
 # Claude Code 2.1.283 `cctt` hook times out on Btrfs commit stalls and Node 26 thread-start hangs
 
+Note 2026-12-16T23:25:58-05:00:
+`package/module/logger/src/sink/file.ts` is now `package/logger/core/src/sink/file.ts`,
+moved 2026-10-29 in `592d78b143`.
+
 ## Status
 
 Diagnosed on 2026-09-27.

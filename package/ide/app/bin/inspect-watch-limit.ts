@@ -14,6 +14,7 @@ import { homedir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
+import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { listedDirectoryPath } from './directory-snapshot-path.ts';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
@@ -56,6 +57,7 @@ const artifact = mkdtempSync(join(privateRoot, 'ide-watch-limit-'));
 const source = join(artifact, 'package');
 cpSync(origin, source, { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') });
 mkdirSync(join(source, 'target'), { recursive: true });
+bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' });
 console.log('WATCH_LIMIT_ARTIFACT=' + artifact);
 const built = spawnSync('podman', [
   'run', '--rm', '--network=none', ...containerLimits.limitArguments,
@@ -220,11 +222,13 @@ try {
   results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
   const raisedAt = Date.now();
+  // What the IDE logs when a watch was really added again (update_limit in src/change_watch/reconcile.rs).
+  const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while (Date.now() - raisedAt < 70000 && !own().some(line => line.includes('inotify watches are available again'))) await wait(500);
-  const back = own().find(line => line.includes('inotify watches are available again'));
+  while (Date.now() - raisedAt < 70000 && !own().some(line => line.includes(limitEndedLine))) await wait(500);
+  const back = own().find(line => line.includes(limitEndedLine));
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
-  results.available_again_lines = own().filter(line => line.includes('inotify watches are available again')).length;
+  results.available_again_lines = own().filter(line => line.includes(limitEndedLine)).length;
   save();
 } finally {
   const leftovers = { compositorProcess: host.pid, application: binary, project };

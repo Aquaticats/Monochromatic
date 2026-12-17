@@ -1,5 +1,10 @@
 # Git 2.56 `git gc --prune=now` in one worktree takes a commit that only another worktree's per-worktree reference names
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/worktree/worktree_removal_held_commits.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_held_commits.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
+
 ## Symptom
 
 A commit is named by nothing but a per-worktree reference (`refs/worktree/...`) of a linked worktree,

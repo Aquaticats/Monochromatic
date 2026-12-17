@@ -209,12 +209,15 @@ await describe({
             ...process.env,
             HOME: home,
             PATH: `${bin}:${process.env.PATH ?? ''}`,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(allowed.stderr,).toBe('',);
         expect(allowed.exitCode,).toBe(0,);
         expect(allowed.stdout,).toBe(
-          "allow\t~/bin/tool\tallow-tool\tsimple process.path '~/bin/tool'\n",
+          'question: tcp4 to 203.0.113.10:443 as uid 4242\n'
+            + "allow\t~/bin/tool\tallow-tool\tsimple process.path '~/bin/tool'\n",
         );
         expect((await readdir(root.path,)).includes('sudo-was-called',),).toBe(false,);
       },
@@ -272,10 +275,15 @@ await describe({
           env: {
             ...process.env,
             HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(unmatched.exitCode,).toBe(1,);
-        expect(unmatched.stdout,).toBe('ask\t~/bin/unknown\t-\tno rule matches\n',);
+        expect(unmatched.stdout,).toBe(
+          'question: tcp4 to 203.0.113.10:443 as uid 4242\n'
+            + 'ask\t~/bin/unknown\t-\tno rule matches\n',
+        );
         /**
          Result for the program the reject rule names.
          */
@@ -290,9 +298,12 @@ await describe({
           env: {
             ...process.env,
             HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(rejected.exitCode,).toBe(1,);
+        expect(rejected.stdout.startsWith('question: tcp4 to 203.0.113.10:443 as uid 4242\n',),).toBe(true,);
         expect(rejected.stdout,).toContain('reject\t~/bin/rejected\treject-rejected\t',);
       },
     },),
@@ -360,12 +371,105 @@ await describe({
           env: {
             ...process.env,
             HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(result.exitCode,).toBe(0,);
+        expect(result.stdout.startsWith('question: tcp4 to 203.0.113.10:443 as uid 4242\n',),).toBe(true,);
         expect(result.stdout,).toContain('allow\t');
         expect(result.stdout,).toContain('[/bin/sh ~/bin/script.sh arg]',);
         expect(result.stdout,).not.toContain(home,);
+      },
+    },),
+    it({
+      name: 'answers the destination named by --address and says what connection it asked about',
+      timeout: 15_000,
+      fn: async () => {
+        await using root = await createScratch({ prefix: 'wg-quicker-answer-cli-destination-', },);
+        /**
+         Fixture home directory.
+         */
+        const home = join(root.path, 'home',);
+        /**
+         Directory holding the fixture executable.
+         */
+        const bin = join(home, 'bin',);
+        /**
+         Rules directory read by the check.
+         */
+        const rulesDirectory = join(root.path, 'rules',);
+        await mkdir(bin, { recursive: true, },);
+        await mkdir(rulesDirectory, { recursive: true, },);
+        /**
+         Program the localhost network rule allows.
+         */
+        const program = join(bin, 'tool',);
+        await writeFile(program, 'binary\n', { mode: 0o700, },);
+        await writeDaemonRule({
+          directory: rulesDirectory,
+          rule: {
+            name: '000-allow-localhost',
+            action: 'allow',
+            enabled: true,
+            precedence: true,
+            operator: {
+              operand: 'dest.network',
+              data: '127.0.0.0/8',
+              type: 'network',
+              list: [],
+              sensitive: false,
+            },
+          },
+        },);
+        /**
+         Result at the default public address.
+         */
+        const publicResult = await runCli({
+          args: [
+            'opensnitch-rules',
+            'answer',
+            '--rules-directory',
+            rulesDirectory,
+            program,
+          ],
+          env: {
+            ...process.env,
+            HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
+          },
+        },);
+        expect(publicResult.exitCode,).toBe(1,);
+        expect(publicResult.stdout,).toBe(
+          'question: tcp4 to 203.0.113.10:443 as uid 4242\n'
+            + 'ask\t~/bin/tool\t-\tno rule matches\n',
+        );
+        /**
+         Result at the loopback address.
+         */
+        const localResult = await runCli({
+          args: [
+            'opensnitch-rules',
+            'answer',
+            '--rules-directory',
+            rulesDirectory,
+            '--address',
+            '127.0.0.1',
+            '--port',
+            '8080',
+            program,
+          ],
+          env: {
+            ...process.env,
+            HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
+          },
+        },);
+        expect(localResult.exitCode,).toBe(0,);
+        expect(localResult.stdout,).toContain('question: tcp4 to 127.0.0.1:8080 as uid 4242\n',);
+        expect(localResult.stdout,).toContain('allow\t~/bin/tool\t000-allow-localhost\t',);
       },
     },),
   ],

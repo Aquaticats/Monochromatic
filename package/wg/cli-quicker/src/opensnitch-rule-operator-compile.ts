@@ -10,6 +10,8 @@ import {
   type PreparedOperator,
   readOperatorShape,
 } from './opensnitch-rule-operator.ts';
+import type { NetworkAliases, } from './opensnitch-network-aliases.ts';
+import { parseNetworkCidr, } from './opensnitch-network-address.ts';
 
 /**
  Operators the daemon compiles, from `Operator.Compile`.
@@ -21,6 +23,18 @@ const COMPILED_OPERATOR_TYPES: ReadonlySet<string> = new Set([
   'network',
   'lists',
 ],);
+
+/**
+ Operands `Operator.Compile` accepts for a `lists` operator,
+ from `daemon/rule/operator.go` at tag `v1.8.0`.
+ */
+const LIST_OPERANDS: ReadonlySet<string> = new Set([
+  'lists.domains',
+  'lists.domains_regexp',
+  'lists.ips',
+  'lists.nets',
+  'lists.hash.md5',
+]);
 
 /**
  Shapes whose `data` field may be empty, from the check at the top of `Operator.Compile`.
@@ -98,6 +112,8 @@ function hasRe2UnsupportedSyntax({ pattern, }: { readonly pattern: string; },): 
 
  @param nested - Whether this operator is a child of a `list` operator.
 
+ @param networkAliases - Alias table the daemon loaded at startup.
+
  @returns Ready, uncertain, or skipped preparation.
 
  @example
@@ -109,9 +125,11 @@ export function prepareOperator(
   {
     shape,
     nested = false,
+    networkAliases,
   }: {
     readonly shape: OperatorShape;
     readonly nested?: boolean;
+    readonly networkAliases?: NetworkAliases;
   },
 ): OperatorPreparation {
   if (!COMPILED_OPERATOR_TYPES.has(shape.type,))
@@ -150,6 +168,7 @@ export function prepareOperator(
       const childPrepared = prepareOperator({
         shape: child,
         nested: true,
+        ...(networkAliases === undefined ? {} : { networkAliases, }),
       },);
       if (childPrepared.kind === 'skip')
         return { kind: 'skip', };
@@ -220,10 +239,45 @@ export function prepareOperator(
       },
     };
   }
-  if ((shape.type === 'network') || (shape.type === 'lists')) {
+  if (shape.type === 'network') {
+    /**
+     Networks of an alias with this name,
+     which the daemon checks before parsing CIDR text.
+     */
+    const aliasNetworks = networkAliases?.get(shape.data,);
+    if (aliasNetworks !== undefined) {
+      return {
+        kind: 'ready',
+        operator: {
+          shape,
+          operand: shape.operand,
+          networks: aliasNetworks,
+          children: [],
+        },
+      };
+    }
+    /**
+     Parsed CIDR network.
+     */
+    const parsed = parseNetworkCidr({ text: shape.data, },);
+    if (!parsed.ok)
+      return { kind: 'skip', };
+    return {
+      kind: 'ready',
+      operator: {
+        shape,
+        operand: shape.operand,
+        networks: [parsed.network,],
+        children: [],
+      },
+    };
+  }
+  if (shape.type === 'lists') {
+    if (!LIST_OPERANDS.has(shape.operand,))
+      return { kind: 'skip', };
     return {
       kind: 'uncertain',
-      reason: `operator type ${shape.type} is not modelled here`,
+      reason: 'operator type lists is not modelled here',
     };
   }
   return {

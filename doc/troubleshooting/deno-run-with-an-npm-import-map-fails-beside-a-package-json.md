@@ -1,5 +1,8 @@
 # Deno 2.9.8: `deno run --import-map` with an `npm:` target stops with "Could not find a matching package" when a `package.json` sits beside the script
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/research/optique-typo-suggestion-overhead-upstream-record.evidence.zip` left the tree on 2026-11-13 in `83075d8a1f`.
+
 Unapproved and not final.
 An AI session wrote this document on 2026-11-13,
 and the owner has not approved it.

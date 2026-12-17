@@ -5,10 +5,6 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "exports": {
-    "./valid/*": "./src/valid/*",
-    "./invalid/*": "./src/invalid/*"
-  },
   "files": [
     "src/",
     "LICENSES"

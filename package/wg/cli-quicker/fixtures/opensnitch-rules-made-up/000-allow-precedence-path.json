@@ -1,0 +1,18 @@
+{
+  "created": "2026-01-01T00:00:00Z",
+  "updated": "2026-01-01T00:00:00Z",
+  "name": "000-allow-precedence-path",
+  "description": "Made-up rule for tests: a precedence allow that wins at its first match.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "regexp",
+    "operand": "process.path",
+    "data": "^/opt/made-up/first-match/",
+    "list": [],
+    "sensitive": true
+  },
+  "enabled": true,
+  "precedence": true,
+  "nolog": false
+}

@@ -1,5 +1,9 @@
 # TypeScript aggregator (native tsc 7.0.1-rc through 7.0.2 and classic tsc6 6.0.x): nine failure modes from dprint baseUrl warnings through `using` downlevel helpers
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/translation-repair` are now under `package-paused/translation-repair`,
+moved 2026-12-15 in `7626767621`.
+
 This file aggregates nine distinct TypeScript-related failure modes encountered across the workspace.
 Each section follows the troubleshooting-doc canonical structure (Symptom / Root cause /
 Verification / Workaround / What does not work / 5-constraint upstream-filing audit / Draft issue if warranted).

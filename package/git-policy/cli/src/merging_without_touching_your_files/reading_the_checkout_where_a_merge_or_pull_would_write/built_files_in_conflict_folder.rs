@@ -17,11 +17,7 @@
 
 /// The questions an isolated merge asks Git,
 /// awaited so a slow disk never holds a runtime worker.
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::{
-    ContextRunner,
-    GitReply,
-    GitRunner,
-};
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 /// The names the program's scratch places are made under.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The private per-user scratch directory and the creators of private folders.
@@ -59,12 +55,13 @@ pub(crate) const BUILT_FILE_LIMIT: u64 = 64 * 1024 * 1024;
 ///  One separate folder a merge builds in,
 ///  and the private index that checks it out.
 /// Why:
-///  Dropping the value removes both,
-///  so a failed merge leaves no build folder behind.
+///  Dropping the value removes all three,
+///  so a failed merge leaves no build folder,
+///  index or mise state behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class BuildFolder { root: string; index: string; [Symbol.dispose]() { rmSync(this.root, { recursive: true }); unlinkSync(this.index); } }
+/// class BuildFolder { root: string; index: string; state: string; rootGone: boolean; [Symbol.dispose]() { if (!this.rootGone) rmSync(this.root, { recursive: true }); unlinkSync(this.index); rmSync(this.state, { recursive: true }); } }
 /// ```
 pub(crate) struct BuildFolder {
     /// The folder the task runs in,
@@ -73,12 +70,41 @@ pub(crate) struct BuildFolder {
     /// The private index `checkout-index` read,
     ///  outside `root`.
     pub(crate) index: PathBuf,
+    /// Where mise keeps its state for this build,
+    ///  removed with the folder instead of writing into the person's trusted-configs list.
+    pub(crate) state: PathBuf,
+    /// Whether the build tree was already removed by its parallel removal.
+    root_gone: bool,
+}
+
+impl BuildFolder {
+    /// Remove the build tree in parallel on the runtime,
+    /// as the last step of a rebuild that has finished its work.
+    pub(crate) async fn remove_root_now(&mut self) {
+        match crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_removal::remove_tree_split_awaiting(
+            self.root.as_path(),
+        )
+        .await
+        {
+            Ok(()) => self.root_gone = true,
+            Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                "builtFilesConflict",
+                format!(
+                    "the build folder's tree stayed for the ordinary removal: {error}"
+                )
+                .as_str(),
+            ),
+        }
+    }
 }
 
 impl Drop for BuildFolder {
     fn drop(&mut self) {
-        let _root_removed = std::fs::remove_dir_all(self.root.as_path());
+        if !self.root_gone {
+            let _root_removed = std::fs::remove_dir_all(self.root.as_path());
+        }
         let _index_removed = std::fs::remove_file(self.index.as_path());
+        let _state_removed = std::fs::remove_dir_all(self.state.as_path());
     }
 }
 
@@ -125,6 +151,16 @@ fn copy_one_link(
     };
 }
 
+/// The dependency entries a build never reads as input:
+/// the root `node_modules/.cache` and `node_modules/.monochromatic` folders this checkout holds.
+/// Measured on 2026-12-17:
+/// they held 16,121 files and 730 MB of the 23,618 files and 796 MB under the installed dependencies,
+/// and copying them cost part of the 7.4 to 13.1 seconds one merge's dependency copy took;
+/// a build folder starts without them and a task that writes a cache makes its own there.
+fn skipped_dependency_name(name: &std::ffi::OsStr) -> bool {
+    return name == ".cache" || name == ".monochromatic";
+}
+
 /// Copy one directory of installed dependencies,
 /// keeping only links and small launcher files.
 fn copy_dependencies(
@@ -151,6 +187,9 @@ fn copy_dependencies(
             }
         };
         let from: PathBuf = entry.path();
+        if skipped_dependency_name(entry.file_name().as_os_str()) {
+            continue;
+        }
         let to: PathBuf = destination.join(entry.file_name());
         let metadata = match std::fs::symlink_metadata(from.as_path()) {
             Ok(found) => found,
@@ -293,6 +332,8 @@ pub(crate) async fn materialize_build_folder(
     let folder: BuildFolder = BuildFolder {
         root: scratch.join(format!("built-files-{name}")),
         index: scratch.join(format!("built-files-{name}.index")),
+        state: scratch.join(format!("built-files-{name}-mise-state")),
+        root_gone: false,
     };
     let root: PathBuf = folder.root.clone();
     match run_blocking_job_within_the_budget(move || return make_private_folder(root.as_path()))
@@ -302,45 +343,17 @@ pub(crate) async fn materialize_build_folder(
         Ok(Err(reason)) => return Err(reason),
         Err(refusal) => return Err(format!("the build folder could not be made: {refusal}")),
     }
-    let read: GitReply = match runner
-        .run(&["read-tree", tree], None, Some(folder.index.as_path()))
-        .await
+    match crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder_checkout::checkout_tree(
+        runner,
+        tree,
+        folder.root.as_path(),
+        folder.index.as_path(),
+        folder.state.as_path(),
+    )
+    .await
     {
-        Ok(found) => found,
-        Err(error) => return Err(format!("git read-tree failed: {error}")),
-    };
-    if read.code != Some(0) {
-        return Err(format!(
-            "git read-tree failed: {}",
-            String::from_utf8_lossy(read.stderr.as_slice()).trim()
-        ));
-    }
-    let prefix: String = match folder.root.to_str() {
-        Some(text) => format!("{text}/"),
-        None => return Err(String::from("the build folder's path is not UTF-8 text")),
-    };
-    let checked: GitReply = match runner
-        .run(
-            &[
-                "checkout-index",
-                "--all",
-                "--force",
-                "--prefix",
-                prefix.as_str(),
-            ],
-            None,
-            Some(folder.index.as_path()),
-        )
-        .await
-    {
-        Ok(found) => found,
-        Err(error) => return Err(format!("git checkout-index failed: {error}")),
-    };
-    if checked.code != Some(0) {
-        return Err(format!(
-            "git checkout-index failed: {}",
-            String::from_utf8_lossy(checked.stderr.as_slice()).trim()
-        ));
+        Ok(()) => {}
+        Err(reason) => return Err(reason),
     }
     let source: PathBuf = main_root.to_path_buf();
     let destination: PathBuf = folder.root.clone();
@@ -381,7 +394,6 @@ pub(crate) fn built_file_mode(path: &Path) -> Result<u32, String> {
     if metadata.permissions().mode() & 0o111 != 0 {
         return Ok(0o100755);
     }
-    let _ = metadata;
     return Ok(0o100644);
 }
 

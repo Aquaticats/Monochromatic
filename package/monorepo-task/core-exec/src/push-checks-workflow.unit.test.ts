@@ -799,13 +799,46 @@ await describe({
       name: 'its concurrency',
       children: [
         it({
-          name: 'leaves the quick job with none, so a push never loses the checkout its own plan answers from',
+          name: 'gives the quick job one running and one waiting of its own per event, so a waiting quick job a newer push overtook is replaced instead of spending a runner on a plan the newer push covers',
           fn: async () => {
+            /**
+             The quick job.
+             */
+            const job = jobOf({ id: QUICK_JOB, },);
             expect(declares({
-              lines: jobOf({ id: QUICK_JOB, },).lines,
+              lines: job.lines,
               key: 'concurrency',
-            },),).toBe(false,);
-            expect(keyLineOf({ key: 'concurrency', },),).toBe((-1),);
+            },),).toBe(true,);
+            /**
+             The quick job's concurrency block.
+             */
+            const header = jobHeaderOf({ job, },);
+            /**
+             Where its concurrency key stands.
+             */
+            const keyAt = header.findIndex(function isKey(line: string,): boolean {
+              return line.trim() === 'concurrency:';
+            },);
+            expect(keyAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             The concurrency block the key opens.
+             */
+            const concurrency = children({
+              lines: header,
+              keyAt,
+            },);
+            expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe('false',);
+            /**
+             The group, which must name the job and the event.
+             */
+            const group = valueOfKey({ lines: concurrency, key: 'group', },);
+            expect(group,).toContain(`-${QUICK_JOB}-`,);
+            expect(group,).toContain('github.event_name',);
+            // The group is exactly what the last job composes from GITHUB_WORKFLOW, the job, GITHUB_EVENT_NAME and
+            // GITHUB_REF, which is how it recognises GitHub's replacement message for this job's own group.
+            expect(group,).toBe(
+              `\${{ github.workflow }}-${  QUICK_JOB  }-\${{ github.event_name }}-\${{ github.ref }}`,
+            );
           },
         },),
         it({
