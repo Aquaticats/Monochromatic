@@ -11,13 +11,17 @@ import {
   isTomlTable,
 } from './pants-build-template.ts';
 import type {
-  TaskPlan,
   TaskReference,
   TaskStep,
   TomlTable,
 } from './pants-build-types.ts';
 
 //region Reference resolution
+
+/**
+ Words in one `mise run <task>` command: the verb, `run`, and the task name.
+ */
+const MISE_RUN_WORD_COUNT = 3;
 
 /**
  Convert one mise task reference into a Pants dependency address.
@@ -44,7 +48,10 @@ export function referenceOf({
   readonly reference: string;
   readonly packagePath: string;
   readonly taskNames: readonly string[];
-},): { readonly reference?: TaskReference; readonly error?: string; } {
+},): {
+  readonly reference?: TaskReference;
+  readonly error?: string
+} {
   if (reference === '') {
     return { error: 'empty task reference', };
   }
@@ -66,7 +73,10 @@ export function referenceOf({
     /**
      The package path this reference names.
      */
-    const packagePart = `package/${body.slice(0, separator,)}`;
+    const packagePart = `package/${body.slice(
+      0,
+      separator,
+    )}`;
     /**
      The task name inside that package.
      */
@@ -94,7 +104,8 @@ export function referenceOf({
   if (reference.startsWith('//',)) {
     return { error: `task reference "${reference}" is not a package task`, };
   }
-  if (reference.includes(' ',) || reference.includes('\t',) || reference.includes('\n',)) {
+  if (reference.includes(' ',) || reference.includes('\t',)
+    || reference.includes('\n',)) {
     return { error: `task reference "${reference}" carries shell text`, };
   }
   if (!taskNames.includes(reference,)) {
@@ -140,7 +151,10 @@ export function dependsOf({
   readonly taskNames: readonly string[];
   readonly rootVars: TomlTable;
   readonly packageVars: TomlTable;
-},): { readonly references?: readonly TaskReference[]; readonly error?: string; } {
+},): {
+  readonly references?: readonly TaskReference[];
+  readonly error?: string
+} {
   if ((value === undefined) || (value === null)) {
     return { references: [], };
   }
@@ -211,25 +225,36 @@ export function miseRunReferenceOf({ text, }: { readonly text: string; },): {
    */
   const split = parseShellWords(trimmed,);
   if (!split.ok) {
-    return { isMiseRun: true, error: split.reason, };
+    return {
+      isMiseRun: true,
+      error: split.reason,
+    };
   }
-  if ((split.words[0] !== 'mise') || (split.words[1] !== 'run')) {
+  /**
+   The command verb, the `run` word and the task name after them.
+   */
+  const [miseWord, runWord, reference,] = split.words;
+  if ((miseWord !== 'mise') || (runWord !== 'run')) {
     return { isMiseRun: false, };
   }
-  if (split.words.length !== 3) {
+  if (split.words
+    .length
+    !== MISE_RUN_WORD_COUNT) {
     return {
       isMiseRun: true,
       error: 'mise run command carries arguments that a Pants target cannot receive',
     };
   }
-  /**
-   The task name after `mise run`.
-   */
-  const reference = split.words[2];
   if (reference === undefined) {
-    return { isMiseRun: true, error: 'mise run command names no task', };
+    return {
+      isMiseRun: true,
+      error: 'mise run command names no task',
+    };
   }
-  return { isMiseRun: true, reference, };
+  return {
+    isMiseRun: true,
+    reference,
+  };
 }
 
 //endregion Reference resolution
@@ -252,18 +277,24 @@ export function commandErrorOf({ argv, }: { readonly argv: readonly string[]; },
   /**
    The executable word.
    */
-  const binary = argv[0];
+  const [binary] = argv;
   if (binary === undefined) {
     return 'empty command';
   }
-  if ((binary === 'sh') || (binary === 'bash') || (binary === 'dash') || (binary === 'zsh')
-    || (binary === 'pwsh') || (binary === 'powershell') || (binary === 'cmd')) {
+  if ((binary === 'sh') || (binary === 'bash')
+    || (binary === 'dash')
+    || (binary === 'zsh')
+    || (binary === 'pwsh')
+    || (binary === 'powershell')
+    || (binary === 'cmd')) {
     return `body invokes shell "${binary}" and cannot be expressed as an argv list`;
   }
   if (binary === 'mise') {
     return 'body invokes mise, which Pants targets replace';
   }
-  if (binary.includes('/',) || binary.includes('\\',) || (binary === '.') || (binary === '..')) {
+  if (binary.includes('/',) || binary.includes('\\',)
+    || (binary === '.')
+    || (binary === '..')) {
     return `command "${binary}" is a path, not a system binary Pants can address`;
   }
   if (binary.includes('{{',) || binary.includes('}}',)) {
@@ -304,7 +335,10 @@ export function stepOf({
   readonly taskNames: readonly string[];
   readonly rootVars: TomlTable;
   readonly packageVars: TomlTable;
-},): { readonly step?: TaskStep; readonly error?: string; } {
+},): {
+  readonly step?: TaskStep;
+  readonly error?: string
+} {
   if ((typeof item) === 'string') {
     /**
      The item text with variables expanded.
@@ -336,9 +370,13 @@ export function stepOf({
       if (resolved.reference === undefined) {
         return { error: resolved.error ?? 'mise run reference could not be resolved', };
       }
-      return { step: { kind: 'task', reference: resolved.reference, }, };
+      return { step: {
+        kind: 'task',
+        reference: resolved.reference,
+      }, };
     }
-    if (expanded.text.includes('{{',)) {
+    if (expanded.text
+      .includes('{{',)) {
       return { error: 'array run item has an unresolved template placeholder', };
     }
     /**
@@ -355,7 +393,10 @@ export function stepOf({
     if (commandError !== '') {
       return { error: commandError, };
     }
-    return { step: { kind: 'command', argv: split.words, }, };
+    return { step: {
+      kind: 'command',
+      argv: split.words,
+    }, };
   }
   if (!isTomlTable(item,)) {
     return { error: 'array run item is not a string or table', };
@@ -388,48 +429,12 @@ export function stepOf({
       }
       references.push(resolved.reference,);
     }
-    return { step: { kind: 'tasks', references, }, };
+    return { step: {
+      kind: 'tasks',
+      references,
+    }, };
   }
   return { error: 'array run object is not a { tasks = [...] } group', };
-}
-
-/**
- Name the refused reference that blocks a plan, if any.
-
- @param current - plan being checked
-
- @param plansByName - plans indexed by task name
-
- @returns refusal reason, or an empty string when every reference is usable
-
- @example
- ```ts
- refusalReasonOf({ current: plan, plansByName });
- ```
- */
-export function refusalReasonOf({
-  current,
-  plansByName,
-}: {
-  readonly current: TaskPlan;
-  readonly plansByName: ReadonlyMap<string, TaskPlan>;
-},): string {
-  if (current.kind === 'refused') {
-    return current.reason;
-  }
-  for (const localName of current.localReferences) {
-    /**
-     The plan of the local task this plan references.
-     */
-    const dependency = plansByName.get(localName,);
-    if (dependency === undefined) {
-      return `references missing task "${localName}"`;
-    }
-    if (dependency.kind === 'refused') {
-      return `uses refused task "${localName}": ${dependency.reason}`;
-    }
-  }
-  return '';
 }
 
 //endregion Sequence steps

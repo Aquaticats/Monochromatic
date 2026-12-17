@@ -40,7 +40,8 @@ export function starlarkString(value: string,): string {
 export function starlarkStringList(values: readonly string[],): string {
   return `[${values.map(function quoteOne(value,) {
     return starlarkString(value,);
-  },).join(', ',)}]`;
+  },)
+    .join(', ',)}]`;
 }
 
 /**
@@ -71,15 +72,21 @@ export function runnablesOf(text: string,): readonly string[] {
     /**
      Where the runnable name's closing quote stands.
      */
-    const closing = line.indexOf('"', prefix.length,);
+    const closing = line.indexOf(
+      '"',
+      prefix.length,
+    );
     if (closing === (-1)) {
       continue;
     }
     /**
      The runnable name on this line.
      */
-    const name = line.slice(prefix.length, closing,);
-    if ((name !== '') && !names.includes(name,)) {
+    const name = line.slice(
+      prefix.length,
+      closing,
+    );
+    if ((name !== '') && (!names.includes(name,))) {
       names.push(name,);
     }
   }
@@ -102,7 +109,7 @@ export function renderRootBuild(binaries: readonly string[],): string {
   /**
    Unique binary names in sorted order.
    */
-  const sorted = [...new Set(binaries,),].sort();
+  const sorted = [...new Set(binaries,),].toSorted();
   /**
    Lines of the root BUILD file.
    */

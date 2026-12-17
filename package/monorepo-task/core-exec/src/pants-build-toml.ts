@@ -35,7 +35,13 @@ type TomlReader = {
 /**
  Relative path of the TOML parser source in this repository.
  */
-const TOML_EDIT_ENTRY = join('package', 'toml-edit', 'core', 'src', 'index.ts',);
+const TOML_EDIT_ENTRY = join(
+  'package',
+  'toml-edit',
+  'core',
+  'src',
+  'index.ts',
+);
 
 /**
  Loaded parser promises by repository root.
@@ -81,14 +87,23 @@ async function findRepositoryRoot(start: string,): Promise<string> {
   /**
    The directory being examined and whether its parent search has ended.
    */
-  const state = { directory: resolve(start,), atTop: false, };
+  const state = {
+    directory: resolve(start,),
+    atTop: false,
+  };
   while (!state.atTop) {
     try {
-      await access(join(state.directory, TOML_EDIT_ENTRY,),);
+      /* oxlint-disable-next-line eslint/no-await-in-loop -- the root walk checks one ancestor at a time and stops at the first repository root. */
+      await access(join(
+        state.directory,
+        TOML_EDIT_ENTRY,
+      ),);
       return state.directory;
     }
     catch (error) {
-      if ((typeof error) === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
+      if (((typeof error) === 'object') && (error !== null)
+        && ('code' in error)
+        && (error.code === 'ENOENT')) {
         /**
          The parent of the directory just examined.
          */
@@ -135,7 +150,11 @@ async function tomlReader(): Promise<TomlReader> {
     /**
      The parser module URL.
      */
-    const moduleUrl = pathToFileURL(join(root, TOML_EDIT_ENTRY,),).href;
+    const moduleUrl = pathToFileURL(join(
+      root,
+      TOML_EDIT_ENTRY,
+    ),)
+      .href;
     /**
      The imported module namespace.
      */
@@ -145,7 +164,10 @@ async function tomlReader(): Promise<TomlReader> {
     }
     return imported;
   })();
-  loadedReaders.set(root, loading,);
+  loadedReaders.set(
+    root,
+    loading,
+  );
   return loading;
 }
 

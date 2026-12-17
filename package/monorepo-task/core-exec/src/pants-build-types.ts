@@ -66,20 +66,20 @@ export type TaskStep =
      */
     readonly reference: TaskReference;
   }
-  | {
-    readonly kind: 'command';
+    | {
+      readonly kind: 'command';
     /**
      The argv words this step runs.
      */
-    readonly argv: readonly string[];
-  }
-  | {
-    readonly kind: 'tasks';
+      readonly argv: readonly string[];
+    }
+    | {
+      readonly kind: 'tasks';
     /**
      The tasks this step groups.
      */
-    readonly references: readonly TaskReference[];
-  };
+      readonly references: readonly TaskReference[];
+    };
 
 /**
  Fields every emitted task plan carries.
@@ -194,11 +194,11 @@ export type RefusedTaskPlan = {
  */
 export type TaskPlan =
   | NodeInlineTaskPlan
-  | ArgvTaskPlan
-  | FanoutTaskPlan
-  | SequenceTaskPlan
-  | NoopTaskPlan
-  | RefusedTaskPlan;
+    | ArgvTaskPlan
+    | FanoutTaskPlan
+    | SequenceTaskPlan
+    | NoopTaskPlan
+    | RefusedTaskPlan;
 
 /**
  One refused task, ready for a report line or a BUILD comment.

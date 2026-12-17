@@ -88,12 +88,12 @@ await describe({
       children: [
         {
           name: 'splits words with spaces, quotes and escaped spaces',
-          command: 'node script.ts "a b" \'c d\' e\\ f',
+          command: String.raw`node script.ts "a b" 'c d' e\ f`,
           words: ['node', 'script.ts', 'a b', 'c d', 'e f',],
         },
         {
           name: 'joins adjacent quoted segments and keeps a quote inside a word',
-          command: 'node script.ts "say \\"hi\\"" \'it\'"\'"\'s\' ""',
+          command: String.raw`node script.ts "say \"hi\"" 'it'"'"'s' ""`,
           words: ['node', 'script.ts', 'say "hi"', "it's", '',],
         },
         {
@@ -103,7 +103,7 @@ await describe({
         },
         {
           name: 'keeps literal dollar signs from single quotes, escapes and a bare dollar',
-          command: "node script.ts '$HOME' \"\\$HOME\" \\$HOME \"$\"",
+          command: String.raw`node script.ts '$HOME' "\$HOME" \$HOME "$"`,
           words: ['node', 'script.ts', '$HOME', '$HOME', '$HOME', '$',],
         },
       ].map(function splitCase(testCase,) {
@@ -423,7 +423,7 @@ await describe({
             const refused = new Map(generation.refused.map(function byName(refusal,) {
               return [refusal.taskName, refusal.reason,] as const;
             },),);
-            expect([...refused.keys(),].sort(),).toEqual([
+            expect([...refused.keys(),].toSorted(),).toEqual([
               'bad-missing',
               'bad-shell',
               'bad-shell-field',

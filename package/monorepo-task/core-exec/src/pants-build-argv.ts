@@ -12,8 +12,14 @@
  Result of splitting one shell text.
  */
 export type WordSplit =
-  | { readonly ok: true; readonly words: readonly string[]; }
-  | { readonly ok: false; readonly reason: string; };
+  | {
+    readonly ok: true;
+    readonly words: readonly string[]
+  }
+    | {
+      readonly ok: false;
+      readonly reason: string
+    };
 
 //region Character classes
 
@@ -96,7 +102,10 @@ function variableNameAt({
     }
     state.end += 1;
   }
-  return text.slice(dollarPosition, state.end,);
+  return text.slice(
+    dollarPosition,
+    state.end,
+  );
 }
 
 /**
@@ -171,7 +180,10 @@ function dollarRefusal({
   /**
    The variable name in the text, when it is a plain name.
    */
-  const name = variableNameAt({ text, dollarPosition: position, },);
+  const name = variableNameAt({
+    text,
+    dollarPosition: position,
+  },);
   /**
    What the refusal calls the expansion.
    */
@@ -216,7 +228,8 @@ export function parseShellWords(command: string,): WordSplit {
    */
   function finishWord(): void {
     if (state.haveCurrent) {
-      state.words.push(state.current,);
+      state.words
+        .push(state.current,);
       state.current = '';
       state.haveCurrent = false;
     }
@@ -254,7 +267,9 @@ export function parseShellWords(command: string,): WordSplit {
           state.position += 2;
           continue;
         }
-        if ((next === '$') || (next === '`') || (next === '"') || (next === '\\')) {
+        if ((next === '$') || (next === '`')
+          || (next === '"')
+          || (next === '\\')) {
           state.current += next;
           state.position += 2;
           continue;
@@ -264,7 +279,10 @@ export function parseShellWords(command: string,): WordSplit {
         continue;
       }
       if (character === '`') {
-        return { ok: false, reason: 'shell command substitution cannot be expressed as argv', };
+        return {
+          ok: false,
+          reason: 'shell command substitution cannot be expressed as argv',
+        };
       }
       if (character === '$') {
         /**
@@ -272,12 +290,18 @@ export function parseShellWords(command: string,): WordSplit {
          */
         const next = command.charAt(state.position + 1,);
         if (next === '(') {
-          return { ok: false, reason: 'shell command substitution cannot be expressed as argv', };
+          return {
+            ok: false,
+            reason: 'shell command substitution cannot be expressed as argv',
+          };
         }
         if (startsShellExpansion(next,)) {
           return {
             ok: false,
-            reason: dollarRefusal({ text: command, position: state.position, },),
+            reason: dollarRefusal({
+              text: command,
+              position: state.position,
+            },),
           };
         }
         state.current += '$';
@@ -295,7 +319,10 @@ export function parseShellWords(command: string,): WordSplit {
       continue;
     }
     if ((character === '\n') || (character === '\r')) {
-      return { ok: false, reason: 'unquoted newline is a shell command separator and cannot be expressed as argv', };
+      return {
+        ok: false,
+        reason: 'unquoted newline is a shell command separator and cannot be expressed as argv',
+      };
     }
     if (character === '\\') {
       /**
@@ -303,7 +330,10 @@ export function parseShellWords(command: string,): WordSplit {
        */
       const next = command.charAt(state.position + 1,);
       if (next === '') {
-        return { ok: false, reason: 'trailing backslash cannot be expressed as argv', };
+        return {
+          ok: false,
+          reason: 'trailing backslash cannot be expressed as argv',
+        };
       }
       if (next === '\n') {
         state.position += 2;
@@ -321,7 +351,10 @@ export function parseShellWords(command: string,): WordSplit {
       continue;
     }
     if (character === '`') {
-      return { ok: false, reason: 'shell command substitution cannot be expressed as argv', };
+      return {
+        ok: false,
+        reason: 'shell command substitution cannot be expressed as argv',
+      };
     }
     if (character === '$') {
       /**
@@ -329,12 +362,18 @@ export function parseShellWords(command: string,): WordSplit {
        */
       const next = command.charAt(state.position + 1,);
       if (next === '(') {
-        return { ok: false, reason: 'shell command substitution cannot be expressed as argv', };
+        return {
+          ok: false,
+          reason: 'shell command substitution cannot be expressed as argv',
+        };
       }
       if (startsShellExpansion(next,)) {
         return {
           ok: false,
-          reason: dollarRefusal({ text: command, position: state.position, },),
+          reason: dollarRefusal({
+            text: command,
+            position: state.position,
+          },),
         };
       }
       state.current += '$';
@@ -343,13 +382,22 @@ export function parseShellWords(command: string,): WordSplit {
       continue;
     }
     if (isShellOperator(character,)) {
-      return { ok: false, reason: `shell operator "${character}" cannot be expressed as argv`, };
+      return {
+        ok: false,
+        reason: `shell operator "${character}" cannot be expressed as argv`,
+      };
     }
     if (isShellExpansion(character,)) {
-      return { ok: false, reason: `unquoted shell expansion "${character}" cannot be expressed as argv`, };
+      return {
+        ok: false,
+        reason: `unquoted shell expansion "${character}" cannot be expressed as argv`,
+      };
     }
     if ((character === '#') && (!state.haveCurrent)) {
-      return { ok: false, reason: 'shell comment cannot be expressed as argv', };
+      return {
+        ok: false,
+        reason: 'shell comment cannot be expressed as argv',
+      };
     }
     state.current += character;
     state.haveCurrent = true;
@@ -357,13 +405,24 @@ export function parseShellWords(command: string,): WordSplit {
   }
 
   if (state.quote !== '') {
-    return { ok: false, reason: `unterminated ${state.quote === '"' ? 'double' : 'single'} quote`, };
+    return {
+      ok: false,
+      reason: `unterminated ${state.quote === '"' ? 'double' : 'single'} quote`,
+    };
   }
   finishWord();
-  if (state.words.length === 0) {
-    return { ok: false, reason: 'empty command', };
+  if (state.words
+    .length
+    === 0) {
+    return {
+      ok: false,
+      reason: 'empty command',
+    };
   }
-  return { ok: true, words: state.words, };
+  return {
+    ok: true,
+    words: state.words,
+  };
 }
 
 //endregion Splitting

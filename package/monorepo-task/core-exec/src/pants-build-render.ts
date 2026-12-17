@@ -5,9 +5,12 @@
  */
 
 import {
+  renderAdhocTool,
+  renderNoopTarget,
+} from './pants-build-adhoc.ts';
+import {
   GENERATOR_PATH,
   starlarkString,
-  starlarkStringList,
 } from './pants-build-starlark.ts';
 import type {
   ArgvTaskPlan,
@@ -27,159 +30,6 @@ export {
   runnablesOf,
 } from './pants-build-starlark.ts';
 
-//region One adhoc_tool target
-
-/**
- Render the path from the package folder to the repository root.
-
- @param workdir - target workdir relative to the package folder
-
- @returns path to the repository root from that workdir
-
- @example
- ```ts
- monorepoRelativeOf('.'); // '../../..'
- ```
- */
-function monorepoRelativeOf(workdir: string,): string {
-  /**
-   The workdir's path segments, when it is not the package folder itself.
-   */
-  const segments = workdir === '.' ? [] : workdir.split('/').filter(function notEmpty(segment,) {
-    return segment !== '';
-  },);
-  /**
-   The parent steps from the workdir to the repository root.
-   */
-  const ups = ['..', '..', '..', ...segments.map(function parentStep() {
-    return '..';
-  },),];
-  return ups.join('/',);
-}
-
-/**
- Render one adhoc_tool target.
-
- @param name - target name
-
- @param runnable - runnable address
-
- @param args - argv words
-
- @param dependencies - execution dependencies
-
- @param workdir - workdir relative to the package folder
-
- @param extraEnvVars - extra environment entries
-
- @param timeout - timeout in seconds
-
- @returns Starlark target text
-
- @example
- ```ts
- renderAdhocTool({ name: 'build', runnable: '//:node', args: ['-e', ''], dependencies: [':sources'], workdir: '.', extraEnvVars: [], timeout: 900 });
- ```
- */
-function renderAdhocTool({
-  name,
-  runnable,
-  args,
-  dependencies,
-  workdir,
-  extraEnvVars,
-  timeout,
-}: {
-  readonly name: string;
-  readonly runnable: string;
-  readonly args: readonly string[];
-  readonly dependencies: readonly string[];
-  readonly workdir: string;
-  readonly extraEnvVars: readonly string[];
-  readonly timeout: number;
-},): string {
-  /**
-   The three shared environment entries.
-   */
-  const baseEnv = [
-    'PATH',
-    `MISE_MONOREPO_ROOT=${monorepoRelativeOf(workdir,)}`,
-    'MISE_CONFIG_ROOT=.',
-  ];
-  /**
-   Every environment entry the target receives.
-   */
-  const environmentEntries = [...baseEnv, ...extraEnvVars,];
-  /**
-   Lines of the target block.
-   */
-  const lines = [
-    'adhoc_tool(',
-    `    name=${starlarkString(name,)},`,
-    `    runnable=${starlarkString(runnable,)},`,
-    `    args=${starlarkStringList(args,)},`,
-  ];
-  if (dependencies.length > 0) {
-    lines.push(`    execution_dependencies=${starlarkStringList(dependencies,)},`,);
-  }
-  lines.push(
-    `    workdir=${starlarkString(workdir,)},`,
-    '    environment="workspace",',
-    '    outputs_match_mode="allow_empty",',
-    `    extra_env_vars=${starlarkStringList(environmentEntries,)},`,
-    `    timeout=${String(timeout,)},`,
-    '    log_output=True,',
-    ')',
-    '',
-  );
-  return lines.join('\n',);
-}
-
-/**
- Render a noop target that only orders or fans out other targets.
-
- @param name - target name
-
- @param dependencies - execution dependencies
-
- @param workdir - workdir relative to the package folder
-
- @param extraEnvVars - extra environment entries
-
- @param timeout - timeout in seconds
-
- @returns Starlark target text
-
- @example
- ```ts
- renderNoopTarget({ name: 'lint', dependencies: [':lint.types'], workdir: '.', extraEnvVars: [], timeout: 900 });
- ```
- */
-function renderNoopTarget({
-  name,
-  dependencies,
-  workdir,
-  extraEnvVars,
-  timeout,
-}: {
-  readonly name: string;
-  readonly dependencies: readonly string[];
-  readonly workdir: string;
-  readonly extraEnvVars: readonly string[];
-  readonly timeout: number;
-},): string {
-  return renderAdhocTool({
-    name,
-    runnable: '//:node',
-    args: ['-e', '',],
-    dependencies,
-    workdir,
-    extraEnvVars,
-    timeout,
-  },);
-}
-
-//endregion One adhoc_tool target
 
 //region Plan emission
 
@@ -289,12 +139,17 @@ function emitSequence({
   /**
    Target texts collected so far and the state of the previous step.
    */
-  const state: { readonly parts: string[]; previousStep: string; hasStep: boolean; } = {
+  const state: {
+    readonly parts: string[];
+    previousStep: string;
+    hasStep: boolean
+  } = {
     parts: [],
     previousStep: '',
     hasStep: false,
   };
-  for (const [index, step,] of plan.steps.entries()) {
+  for (const [index, step,] of plan.steps
+    .entries()) {
     /**
      The hidden target name for this step.
      */
@@ -316,71 +171,90 @@ function emitSequence({
         throw new Error(`task "${plan.taskName}" has an empty command step`,);
       }
       binaries.add(binary,);
-      state.parts.push(renderAdhocTool({
-        name: stepName,
-        runnable: `//:${binary}`,
-        args: rest,
-        dependencies: [':sources', ...firstDependencies, ...ordering,],
-        workdir: plan.workdir,
-        extraEnvVars: plan.extraEnvVars,
-        timeout: plan.timeout,
-      },),);
+      state.parts
+        .push(renderAdhocTool({
+          name: stepName,
+          runnable: `//:${binary}`,
+          args: rest,
+          dependencies: [
+            ':sources',
+            ...firstDependencies,
+            ...ordering,
+          ],
+          workdir: plan.workdir,
+          extraEnvVars: plan.extraEnvVars,
+          timeout: plan.timeout,
+        },),);
     }
     else if (step.kind === 'tasks') {
-      state.parts.push(renderNoopTarget({
-        name: stepName,
-        dependencies: [...firstDependencies, ...addressesOf(step.references,), ...ordering,],
-        workdir: plan.workdir,
-        extraEnvVars: plan.extraEnvVars,
-        timeout: plan.timeout,
-      },),);
+      state.parts
+        .push(renderNoopTarget({
+          name: stepName,
+          dependencies: [
+            ...firstDependencies,
+            ...addressesOf(step.references,),
+            ...ordering,
+          ],
+          workdir: plan.workdir,
+          extraEnvVars: plan.extraEnvVars,
+          timeout: plan.timeout,
+        },),);
     }
     else {
       /**
        The local task name this step references, when it names one.
        */
-      const localName = step.reference.localName;
+      const {localName} = step.reference;
       /**
        The referenced local plan, when this step names a local task.
        */
       const childPlan = localName === undefined ? undefined : plansByName.get(localName,);
       if ((childPlan !== undefined)
         && ((childPlan.kind === 'argv') || (childPlan.kind === 'node-inline'))) {
-        state.parts.push(emitLeaf({
-          name: stepName,
-          plan: childPlan,
-          dependencies: [
-            ':sources',
-            ...addressesOf(childPlan.dependencies,),
-            ...firstDependencies,
-            ...ordering,
-          ],
-          binaries,
-        },),);
+        state.parts
+          .push(emitLeaf({
+            name: stepName,
+            plan: childPlan,
+            dependencies: [
+              ':sources',
+              ...addressesOf(childPlan.dependencies,),
+              ...firstDependencies,
+              ...ordering,
+            ],
+            binaries,
+          },),);
       }
       else {
-        state.parts.push(renderNoopTarget({
-          name: stepName,
-          dependencies: [step.reference.address, ...firstDependencies, ...ordering,],
-          workdir: plan.workdir,
-          extraEnvVars: plan.extraEnvVars,
-          timeout: plan.timeout,
-        },),);
+        state.parts
+          .push(renderNoopTarget({
+            name: stepName,
+            dependencies: [
+              step.reference
+                .address,
+              ...firstDependencies,
+              ...ordering,
+            ],
+            workdir: plan.workdir,
+            extraEnvVars: plan.extraEnvVars,
+            timeout: plan.timeout,
+          },),);
       }
     }
     state.previousStep = stepName;
     state.hasStep = true;
   }
-  state.parts.push(renderNoopTarget({
-    name: plan.targetName,
-    dependencies: state.previousStep === ''
-      ? addressesOf(plan.dependencies,)
-      : [`:${state.previousStep}`,],
-    workdir: plan.workdir,
-    extraEnvVars: plan.extraEnvVars,
-    timeout: plan.timeout,
-  },),);
-  return state.parts.join('\n',);
+  state.parts
+    .push(renderNoopTarget({
+      name: plan.targetName,
+      dependencies: state.previousStep === ''
+        ? addressesOf(plan.dependencies,)
+        : [`:${state.previousStep}`,],
+      workdir: plan.workdir,
+      extraEnvVars: plan.extraEnvVars,
+      timeout: plan.timeout,
+    },),);
+  return state.parts
+    .join('\n',);
 }
 
 /**
@@ -404,11 +278,14 @@ function emitSimplePlan({
   readonly plan: ArgvTaskPlan | NodeInlineTaskPlan | FanoutTaskPlan | NoopTaskPlan;
   readonly binaries: Set<string>;
 },): string {
-  if (plan.kind === 'argv' || plan.kind === 'node-inline') {
+  if ((plan.kind === 'argv') || (plan.kind === 'node-inline')) {
     return emitLeaf({
       name: plan.targetName,
       plan,
-      dependencies: [':sources', ...addressesOf(plan.dependencies,),],
+      dependencies: [
+        ':sources',
+        ...addressesOf(plan.dependencies,),
+      ],
       binaries,
     },);
   }
@@ -449,7 +326,10 @@ export function renderPackageBuild({
   const plansByName = new Map<string, TaskPlan>();
   for (const plan of plans) {
     if (plan.kind !== 'refused') {
-      plansByName.set(plan.taskName, plan,);
+      plansByName.set(
+        plan.taskName,
+        plan,
+      );
     }
   }
   /**
@@ -471,8 +351,18 @@ export function renderPackageBuild({
   ];
   for (const plan of plans) {
     if (plan.kind === 'refused') {
-      refused.push({ taskName: plan.taskName, reason: plan.reason, },);
-      lines.push(`# Refused task ${starlarkString(plan.taskName,)}: ${plan.reason.replaceAll('\n', ' ',)}`, '');
+      refused.push({
+        taskName: plan.taskName,
+        reason: plan.reason,
+      },);
+      lines.push(
+        `# Refused task ${starlarkString(plan.taskName,)}: ${plan.reason
+          .replaceAll(
+            '\n',
+            ' ',
+          )}`,
+        ''
+      );
       continue;
     }
     if (plan.kind === 'sequence') {
@@ -483,14 +373,17 @@ export function renderPackageBuild({
       },),);
       continue;
     }
-    lines.push(emitSimplePlan({ plan, binaries, },),);
+    lines.push(emitSimplePlan({
+      plan,
+      binaries,
+    },),);
   }
   return {
     packagePath,
     text: lines.join('\n',),
     plans,
     refused,
-    binaries: [...binaries,].sort(),
+    binaries: [...binaries,].toSorted(),
   };
 }
 

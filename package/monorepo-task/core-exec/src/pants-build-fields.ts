@@ -30,7 +30,8 @@ import {
  ```
  */
 export function pantsTargetName(name: string,): string {
-  return name.split(':',).join('.',);
+  return name.split(':',)
+    .join('.',);
 }
 
 /**
@@ -61,7 +62,8 @@ export function directChildrenOf({
   /**
    How many colon-separated segments the parent name has.
    */
-  const parentSegments = name.split(':',).length;
+  const parentSegments = name.split(':',)
+    .length;
   /**
    Child names gathered in input order.
    */
@@ -70,12 +72,24 @@ export function directChildrenOf({
     if (!candidate.startsWith(prefix,)) {
       continue;
     }
-    if (candidate.split(':',).length === (parentSegments + 1)) {
+    if (candidate.split(':',)
+      .length
+      === (parentSegments + 1)) {
       children.push(candidate,);
     }
   }
   return children;
 }
+
+/**
+ Seconds in one minute.
+ */
+const SECONDS_PER_MINUTE = 60;
+
+/**
+ Seconds in one hour.
+ */
+const SECONDS_PER_HOUR = 3_600;
 
 /**
  Whether every character of a text is a decimal digit.
@@ -139,15 +153,18 @@ function timeoutSecondsOf({ value, }: { readonly value: unknown; },): {
   /**
    The last character, which may be a duration unit.
    */
-  const suffix = trimmed.charAt(trimmed.length - 1,);
+  const suffix = trimmed.at(-1);
   /**
    Seconds in the named unit, absent when the suffix is not a unit.
    */
-  const multiplier = suffix === 's' ? 1 : suffix === 'm' ? 60 : suffix === 'h' ? 3_600 : undefined;
+  const multiplier = suffix === 's' ? 1 : suffix === 'm' ? SECONDS_PER_MINUTE : suffix === 'h' ? SECONDS_PER_HOUR : undefined;
   /**
    The numeric part of the duration.
    */
-  const digits = multiplier === undefined ? trimmed : trimmed.slice(0, -1,);
+  const digits = multiplier === undefined ? trimmed : trimmed.slice(
+    0,
+    -1,
+  );
   if (!allDigits(digits,)) {
     return { error: `timeout "${value}" is not a duration in seconds, minutes or hours`, };
   }
@@ -155,7 +172,7 @@ function timeoutSecondsOf({ value, }: { readonly value: unknown; },): {
    The duration converted to whole seconds.
    */
   const seconds = Number(digits,) * (multiplier ?? 1);
-  if (!Number.isInteger(seconds,) || (seconds <= 0)) {
+  if ((!Number.isInteger(seconds,)) || (seconds <= 0)) {
     return { error: `timeout "${value}" is not a positive whole duration`, };
   }
   return { seconds, };
@@ -216,22 +233,29 @@ function workdirOf({
     /**
      The directory relative to the package folder.
      */
-    const relativePath = posix.relative(packagePath, normalized,);
+    const relativePath = posix.relative(
+      packagePath,
+      normalized,
+    );
     if (relativePath === '') {
       return { workdir: '.', };
     }
     /**
      How many package folders separate the workdir from the repository root.
      */
-    const packageDepth = packagePath.split('/').filter(function hasText(segment,) {
-      return segment !== '';
-    },).length;
+    const packageDepth = packagePath.split('/')
+      .filter(function hasText(segment,) {
+        return segment !== '';
+      },)
+      .length;
     /**
      How many parent steps the relative path climbs.
      */
-    const ups = relativePath.split('/').filter(function isUp(segment,) {
-      return segment === '..';
-    },).length;
+    const ups = relativePath.split('/')
+      .filter(function isUp(segment,) {
+        return segment === '..';
+      },)
+      .length;
     if (ups > packageDepth) {
       return { error: `dir "${text}" leaves the repository`, };
     }
@@ -240,7 +264,8 @@ function workdirOf({
   if (trimmed === '.') {
     return { workdir: '.', };
   }
-  if (trimmed.split('/',).includes('..',)) {
+  if (trimmed.split('/',)
+    .includes('..',)) {
     return { error: `dir "${text}" leaves the package folder`, };
   }
   return { workdir: posix.normalize(trimmed,), };
@@ -270,7 +295,10 @@ function envEntriesOf({
   readonly value: unknown;
   readonly rootVars: TomlTable;
   readonly packageVars: TomlTable;
-},): { readonly entries?: readonly string[]; readonly error?: string; } {
+},): {
+  readonly entries?: readonly string[];
+  readonly error?: string
+} {
   if ((value === undefined) || (value === null)) {
     return { entries: [], };
   }
@@ -296,10 +324,12 @@ function envEntriesOf({
     if (!expanded.ok) {
       return { error: `env ${key}: ${expanded.reason}`, };
     }
-    if (expanded.text.includes('{{',)) {
+    if (expanded.text
+      .includes('{{',)) {
       return { error: `env ${key} has an unresolved template placeholder`, };
     }
-    if (key.includes('=',) || key.trim() === '' || key !== key.trim()) {
+    if (key.includes('=',) || (key.trim() === '')
+      || (key !== key.trim())) {
       return { error: `env key "${key}" is not a plain variable name`, };
     }
     entries.push(`${key}=${expanded.text}`,);
@@ -363,7 +393,7 @@ export function taskFieldsOf({
       packageVars,
     },)
     : undefined;
-  if ((dirExpansion !== undefined) && !dirExpansion.ok) {
+  if ((dirExpansion !== undefined) && (!dirExpansion.ok)) {
     return { error: `dir: ${dirExpansion.reason}`, };
   }
   /**
@@ -371,18 +401,29 @@ export function taskFieldsOf({
    */
   const dirPath = dirExpansion === undefined
     ? undefined
-    : dirExpansion.text.replaceAll('{{config_root}}', packagePath,);
+    : dirExpansion.text
+      .replaceAll(
+      '{{config_root}}',
+      packagePath,
+      );
   /**
    Whether the directory names mise's config root.
    */
-  const repoRelative = (typeof merged.dir === 'string') && merged.dir.includes('{{config_root}}',);
-  if ((merged.dir !== undefined) && (merged.dir !== null) && ((typeof merged.dir) !== 'string')) {
+  const repoRelative = ((typeof merged.dir) === 'string')
+    && merged.dir
+      .includes('{{config_root}}',);
+  if ((merged.dir !== undefined) && (merged.dir !== null)
+    && ((typeof merged.dir) !== 'string')) {
     return { error: 'dir is not a string', };
   }
   /**
    The validated workdir.
    */
-  const workdir = workdirOf({ text: dirPath, packagePath, repoRelative, },);
+  const workdir = workdirOf({
+    text: dirPath,
+    packagePath,
+    repoRelative,
+  },);
   if ((workdir.workdir === undefined) || (workdir.error !== undefined)) {
     return { error: workdir.error ?? 'dir could not be read', };
   }
@@ -425,7 +466,11 @@ export function variablesOf({
 }: {
   readonly rootConfig: TomlTable;
   readonly packageConfig: TomlTable;
-},): { readonly rootVars: TomlTable; readonly packageVars: TomlTable; readonly templates: TomlTable; } {
+},): {
+  readonly rootVars: TomlTable;
+  readonly packageVars: TomlTable;
+  readonly templates: TomlTable
+} {
   /**
    The root `[vars]` table.
    */
@@ -438,7 +483,11 @@ export function variablesOf({
    The root `[task_templates]` table.
    */
   const templates = isTomlTable(rootConfig.task_templates,) ? rootConfig.task_templates : {};
-  return { rootVars, packageVars, templates, };
+  return {
+    rootVars,
+    packageVars,
+    templates,
+  };
 }
 
 //endregion Task field resolution
