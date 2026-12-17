@@ -34,6 +34,11 @@ Prior art and measurements:
 - Conditions combine patterns and named rules with and,
   or and not.
 - tree-sitter grammars split a line into commands.
+- Rule files can name strings and join them
+  (2026-12-16T20:30:23-05:00:
+  "We are going to support concating or referencing strings.").
+  The owner chose plain JSON pieces,
+  and refused `{{name}}` inside strings.
 - Each rule decides whether the line waits for a second Enter.
   Without a setting,
   a warning prints and the command runs,
@@ -67,11 +72,21 @@ Together they form one sequence.
 ```jsonc
 // ~/.config/monochromatic-dev/before-enter/codex.jsonc
 {
+  "strings": {
+    // One argument that is not the bare "--" that ends the options.
+    "argument-before-dashes": "(?:[^-\\s]\\S*|-|-[^-\\s]\\S*|--\\S+)",
+  },
   "rules": [
     {
       // A rule with no "warn" and no "rewrite" only gives a condition a name.
       "name": "codex-without-shared-server",
-      "when": "^codex(?:\\s+(?:[^-\\s]\\S*|-|-[^-\\s]\\S*|--\\S+))*?\\s+--no-daemon(?:\\s|$)",
+      "when": {
+        "concat": [
+          "^codex",
+          "(?:\\s+", { "string": "argument-before-dashes" }, ")*?",
+          "\\s+--no-daemon(?:\\s|$)",
+        ],
+      },
     },
     {
       "name": "codex-shared-server",
@@ -101,6 +116,30 @@ Together they form one sequence.
   ],
 }
 ```
+
+### A string
+
+Wherever a rule takes a string (a pattern,
+`with` or `warn`),
+it also takes one of these:
+
+- `{ "string": "<name>" }`:
+  a string from a `strings` section.
+- `{ "concat": [...] }`:
+  its pieces joined in order,
+  each a string or either of these forms.
+
+Pieces are joined exactly as written,
+with nothing added between or around them.
+A named pattern such as `npm|yarn` therefore needs its own `(?:...)`.
+A `strings` entry may itself use both forms.
+Names are unique across all files,
+and every file can use them.
+An unknown name,
+or strings that name each other in a circle,
+is an error in the file.
+An error in a joined pattern is reported at the rule that uses it,
+with the joined text.
 
 ### A rule
 
@@ -223,7 +262,9 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   the line on standard input,
   the line to use on standard output,
   warnings on standard error.
-- `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched and what each did,
+- `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
+  their joined patterns,
+  and what each did,
   without running anything.
 - It starts once for each submitted line and leaves nothing running.
   Its own cost is unmeasured;
