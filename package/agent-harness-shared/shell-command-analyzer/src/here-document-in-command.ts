@@ -26,7 +26,7 @@ import { shellScriptPayloads, } from './shell-script-payloads.ts';
 const HERE_DOCUMENT_BAN_REASON: string = [
   'Blocked: this command holds a here-document (`<<WORD`).',
   'Its text ends at the first line that equals the end word, and the shell runs every line after that as a command,',
-  'so a text that holds the word itself runs as commands; that is how an agent once pushed to GitHub by accident.',
+  "so a text that holds the word itself runs as commands; that's how an agent once almost destroyed data by accident.",
   'Write the text to a file with the file-writing tool instead of the shell, then name the file:',
   '`git commit --file=<path>`, `gh issue create --body-file <path>`, `python3 <path>`, `node <path>`.',
   'A short text fits in quotes: `git commit --message "subject" --message "body"`.',
