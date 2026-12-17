@@ -170,9 +170,9 @@ never make unexplained internal labels the user's task.
 
 PX1:
 Take authorized steps unasked,
-including recovery and missing reproductions/checks.
-While verifying,
-advance independent work without changing inputs.
+including recovery and missing repros/checks.
+While a command verifies,
+advance independent work without changing its inputs.
 Stop at completion or an external blocker.
 
 PXQ:
@@ -307,6 +307,12 @@ A reviewer told to find issues returns issues whether or not any are worth fixin
 weigh each finding with your own judgement,
 fix those that earn it,
 and dismiss the rest.
+
+MWR:
+Explaining or reading code always turns up things to change:
+change them,
+also while a review of that code runs,
+and tell its reviewers what moved.
 
 SZ1:
 Size a remedy to its state:
@@ -1782,9 +1788,10 @@ Markdown ships only after a rendered check (live page or renderer output);
 lint misses CommonMark emphasis edge cases.
 
 SCF:
-Before accepting a screenshot,
-verify the target application/window and intended rendered state;
-recapture mismatches or transitional frames.
+Verify the window and settled state.
+For visual bugs,
+reproduce the interaction and check every reported feature in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`:

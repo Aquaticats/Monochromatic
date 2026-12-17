@@ -25,6 +25,9 @@
 //! - `service_shadow_pool_fill.rs`:
 //!   the fill of the shadow pool a commit takes its private repository from,
 //!   beside the landing loop.
+//! - `service_shadow_draw_one.rs`:
+//!   one draw of a finished shadow,
+//!   with the trees nothing renewed swept beside it.
 //! - `service_shadow_draw.rs`:
 //!   the service's stock of finished shadows drawn ahead of the commits that ask for one.
 //! - `service_server_land_group_answer_log.rs`:
@@ -89,6 +92,10 @@ pub mod service_repository_scratch_sweep;
 /// The fill of the shadow pool a commit takes its private repository from,
 /// beside the landing loop.
 pub mod service_shadow_pool_fill;
+
+/// One draw of a finished shadow,
+/// with the trees nothing renewed swept beside it.
+pub mod service_shadow_draw_one;
 
 /// The service's stock of finished shadows drawn ahead of the commits that ask for one.
 pub mod service_shadow_draw;

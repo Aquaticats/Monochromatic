@@ -6,15 +6,72 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Publish Music Player 0.1.16 (2026-12-16T22:28:44-05:00)
+## Current player work (2026-12-17T00:39:28-05:00)
+
+The owner asked "update handover now and update it as you go."
+Codex owns the work and checks here.
+The owner chose "Include it in 0.1.16 after its checks pass" for the wheel fix and
+"1,
+and /troubleshooting-doc slint."
+for duration-sized desktop clocks using Inter's tabular digits.
+
+### Reproduce and fix the selection jump
+
+The owner reported "Select a song,
+scroll down,
+select another song,
+there is a chance the scrollbar just scrolls back up and selects the original song or the song just after the original song."
+The owner clarified "Right pane desktop wide screen,
+playing."
+and "wheel."
+Codex reproduced the setup with silent audio in a 1280 by 644 window at scale 3.
+The initial selection of row 14 from row 1 after 12 wheel notches worked at offset 720.
+Codex reproduced the jump with playback started from the deck and keyboard focus outside the list.
+The wheel took the right pane to offset 720.
+Clicking row 12 selected it while a focus reveal returned the view to offset 0.
+The same click then selected row 2.
+The control with focus already in the list kept its offset.
+The new window test failed with a scroll offset of 0 instead of 720.
+Codex changed pointer focus and the hidden keyboard target.
+Check repeated clicks and keyboard reveal on the built player.
+Worktree `music-player-preserve-scrolled-selection` holds the separate fix.
+Keep this distinct from the deck layout issue.
+
+### Check the clock width and visual review process
+
+The owner asked whether flexbox would prevent the misalignment,
+how to prevent the review mistake and how to improve the fixed clock slots.
+"Inter has tabular number mode."
+Codex measured Inter's proportional digits and tabular advances in the bundled font.
+The font maps U+E071 through U+E07A to the tabular digits with 1328 units per advance.
+Keep normal accessible clock text.
+Slint 1.19.1 rejected both property names.
+Verify digit transitions and slider width across tracks and document the Slint limitation with upstream draft 11960.
+The owner approved the tighter screenshot rule,
+which landed in `80d62de22fb` and passed the generated-file and rendered checks.
+
+### Publish Music Player 0.1.16
 
 The owner chose "Publish 0.1.16 after the checks pass".
-Run 49970241657 passed all 18 jobs with targeted recovery for the Android dependency failure.
-The owner then asked for the visible heading and clock edges to match the selector.
-Codex is rehearsing that correction on `chore/music-player-release-0-1-16` in run 49975755531.
-Verify the rehearsal,
-publish through the version change on `main` and check the downloads and the Gradle save step.
-Keep issue 6942 open until a user has used the published fix.
+Codex is watching all-platform run 49981931999 on `chore/music-player-release-0-1-16`.
+The deck,
+animation and icon changes passed local checks.
+Run a new rehearsal with both approved changes together before publication.
+The next checks are the combined rehearsal files,
+the production run on `main`,
+the public downloads,
+provenance and the installed Linux launcher.
+Keep issue 6942 open until a user has used the published correction.
+
+### Verify Android recovery and cache writes
+
+Codex reproduced HTTP 429 for the Kotlin Compose plugin in run 49981048907.
+A new Gradle process,
+a dependency refresh and an empty Gradle home all failed there.
+Another runner got HTTP 200.
+The fresh-runner handoff passed in fixture run 49981820746.
+The signed Android job passed without invoking the fallback in run 49981931999.
+Complete the troubleshooting note and verify the first Gradle download cache saved by `main`.
 
 ## State
 

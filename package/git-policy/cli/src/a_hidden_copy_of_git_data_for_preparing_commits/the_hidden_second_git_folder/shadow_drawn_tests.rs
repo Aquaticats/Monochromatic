@@ -7,6 +7,12 @@
 //!  and a held tree is renewed until it is released.
 
 use super::*;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_nothing_holds::nothing_holds;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_renewal_reading::{
+    nothing_holds_after,
+    renewed_at,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
@@ -995,10 +1001,12 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
 }
 
 /// What:
-///  A drawn tree a live command holds is not swept for its age, and the same tree is swept once that command lets it go.
+///  A drawn tree a live command holds is not swept for its age,
+///  and the same tree is swept once that command lets it go.
 /// Why:
-///  The age a sweep reads is a wall clock's arithmetic, and a tree a live commit builds in must survive any age that clock
-///  gives it. The claim the holder keeps on the tree's own directory is what a sweep reads before removing,
+///  The age a sweep reads is a wall clock's arithmetic,
+///  and a tree a live commit builds in must survive any age that clock gives it.
+///  The claim the holder keeps on the tree's own directory is what a sweep reads before removing,
 ///  and the kernel ends it when the holder ends (`tree_held_by_a_live_process.rs`).
 #[test]
 fn a_tree_a_live_command_holds_is_not_swept_for_its_age() {

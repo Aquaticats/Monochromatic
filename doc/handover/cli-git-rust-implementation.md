@@ -11264,12 +11264,11 @@ and 6996 ends that.
     and they fail in the main checkout too.
     Three start a build and find no `mise` on the rented machine.
     One test of `doctor` was out of date and is mended.
-    The branches that end in `a-merge-in-conflict-is-parked-and-lands-later`,
-    `the-wrapper-package-passes-its-own-lint` and
-    `built-files-in-conflict-are-built-again` mend the rest.
+    The lint of the package and the faster built files are on `main` since 2026-12-17.
+    The branch that ends in `a-merge-in-conflict-is-parked-and-lands-later` is still at work and mends the twenty.
     Every landing in the wrapper now runs `native:test:binary:host` as well,
     which would have shown the twenty.
-    When the three have landed,
+    When it has landed,
     run the gate again.
     Two more wrapper mends are at work and go into the same alpha if they are ready:
     a forced push to `main` is refused
@@ -11296,7 +11295,7 @@ and 6996 ends that.
 6.  Measure the commit shapes (issue 6358).
 
 The setting `builtFiles` stays out of `monochromatic-git-policy-cli.config.jsonc` for now.
-Building them again was slow and is mended on the branch `feat/git-policy-cli-built-files-in-conflict-are-built-again`:
+Building them again was slow and is mended on `main` since 2026-12-17:
 a merge with one bundle went from 133 s to 14 s,
 one with nine from seven to seventeen minutes to one to two and a half.
 The setting goes in once a release that knows it is installed.
@@ -11340,6 +11339,20 @@ Two parts have ended:
   a build took 1.9 s,
   but there the task ran again,
   so nobody has measured a reused result with it yet.
+- A second generator,
+  on the branch `feat/a-generator-writes-the-pants-files-from-the-task-files`,
+  was tried with four unlike packages.
+  All 36 tasks that end did so with the same exit code under `mise` and Pants,
+  and 34 left the same files.
+  The other two differ only in what `cargo-shadow` writes,
+  because Pants starts Cargo without it.
+  Pants prints what a task says on standard error,
+  with a prefix.
+- Every one of the 3,325 tasks is sorted on the branch `docs/every-task-is-sorted-by-what-it-needs-from-pants`.
+  444 of them never end (watchers and servers),
+  so Pants cannot reuse a result of theirs.
+  2,510 share their text with others,
+  in 99 groups.
 - On GitHub it starts on Linux.
   There is no Pants for Windows,
   on macOS the task finds no `node`,
@@ -11404,12 +11417,10 @@ until the wrapper that parks a merge is installed.
 `mvm --backend beam run-commit -- <command>` runs any command on a fresh machine at Beam
 that holds one pushed commit of this repository
 ([README](../../package/mvm/cli/README.md)).
-Two callers who give the same name can remove each other's machine,
-so leave the name out until the second round of
-`any-work-of-this-repository-runs-on-beam` has landed,
-and let no agent use it before that.
-Containers need `CONTAINER_LIMIT_DISK_WEIGHT=off` there,
-which the branch `a-container-starts-where-the-kernel-has-no-disk-weight` takes away.
+A call without a name uses the machine that belongs to the worktree it is made in,
+a second caller of a machine at work is refused,
+and an idle machine pauses by itself.
+Containers start there without a setting of their own.
 
 The checks GitHub runs after a push to `main` rarely came to an end,
 because each push started a quick check of its own and those filled every runner place.
@@ -11421,13 +11432,16 @@ and replaced heavy checks are named as moved.
 A heavy check that ends was not seen yet.
 
 What still makes each finished run red is the lint of the whole tree.
-It finds missing line breaks in comments and pages,
-twelve files that are too long
-and three links between folders,
-nearly all of them in the wrapper's package.
-The branch `fix/the-wrapper-package-passes-its-own-lint` corrects those.
-After it has landed,
-read one finished run.
+Nearly all it found was in the wrapper's package and is corrected on `main` since 2026-12-17.
+Two files outside it are still too long:
+`package/linter/monochromatic-lint/src/lib.rs` and
+`package/music-player/android-app/rust/src/engine_worker.rs`.
+Read the next finished run for what is left.
+The rule `rust/avoidable-closure` still warns at 2,283 places of the wrapper.
+GitHub's check leaves that rule out,
+but the package's own lint on this machine stays red through it.
+The places lie in 655 files,
+so they come after the release of the next alpha.
 The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` looks for anything else.
 Until a finished run is green,
 `main` is checked by what each landing runs here,

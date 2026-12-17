@@ -587,34 +587,33 @@ await describe({
          Fake client recording its standard in and environment.
          */
         const recorder = join(directory, 'recorder',);
-        await writeFile(recorder, `#!/bin/sh\n/usr/bin/cat > '${stdinFile}'\n/usr/bin/env > '${envFile}'\necho 'u 42'\n`,);
+        await writeFile(
+          recorder,
+          `#!${process.execPath}\nconst { readFileSync, writeFileSync } = require('node:fs');\nwriteFileSync(${JSON.stringify(stdinFile,)}, readFileSync(0));\nwriteFileSync(${JSON.stringify(envFile,)}, JSON.stringify(process.env));\nprocess.stdout.write('u 42\\n');\n`,
+        );
         await chmod(recorder, 0o700,);
         expect(await runDeliveryCommandWithin({ call: { command: recorder, args: [], input: 'one line\n', }, timeoutMs: 5_000, },),).toBe('u 42\n',);
         expect(await readFile(stdinFile, 'utf8',),).toBe('one line\n',);
         /**
-         Names in the environment of the child:
-         the secure path we set,
-         and the three variables `/bin/sh` adds by itself.
+         Environment of the child is only the secure path this call sets.
          */
-        const names = (await readFile(envFile, 'utf8',)).trim()
-          .split('\n',)
-          .map((line,) => line.split('=',)
-            .at(0,) ?? '',)
-          .toSorted((left, right,) => left.localeCompare(right,),);
-        expect(names,).toEqual(['_', 'PATH', 'PWD', 'SHLVL',],);
-        expect(await readFile(envFile, 'utf8',),).toContain(`PATH=${SECURE_PATH}`,);
+        /**
+         Environment the child received, read from the file it wrote.
+         */
+        const recordedEnvironment: unknown = JSON.parse(await readFile(envFile, 'utf8',),);
+        expect(recordedEnvironment,).toEqual({ PATH: SECURE_PATH, },);
         /**
          Fake client that fails.
          */
         const failing = join(directory, 'failing',);
-        await writeFile(failing, '#!/bin/sh\necho boom >&2\nexit 3\n',);
+        await writeFile(failing, `#!${process.execPath}\nprocess.stderr.write('boom\\n');\nprocess.exit(3);\n`,);
         await chmod(failing, 0o700,);
         await expect(runDeliveryCommandWithin({ call: { command: failing, args: [], }, timeoutMs: 5_000, },),).rejects.toThrow();
         /**
          Fake client that outlives its timeout.
          */
         const hanging = join(directory, 'hanging',);
-        await writeFile(hanging, '#!/bin/sh\nexec /usr/bin/sleep 30\n',);
+        await writeFile(hanging, `#!${process.execPath}\nsetInterval(() => {}, 1000);\n`,);
         await chmod(hanging, 0o700,);
         /**
          Moment the hanging run began.

@@ -104,7 +104,9 @@ pub(crate) fn the_saved_merge_made_again(
 ///  The line for a parked merge that landed once the typed branch merged cleanly.
 /// Why:
 ///  The command moved the person's branch to a merge they typed earlier and removed a ref,
-///  so it says what the branch names now, what it merged, and that the merge commit saved at the conflict went.
+///  so it says what the branch names now,
+///  what it merged,
+///  and that the merge commit saved at the conflict went.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

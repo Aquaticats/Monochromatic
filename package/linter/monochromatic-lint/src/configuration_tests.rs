@@ -10,8 +10,16 @@
 
 /// Import the production parser and exact-number option validator.
 use super::parse_configuration;
+/// Import configuration matching,
+///  preparation and the source record the repository file loads into.
+use crate::config_lookup::ConfigurationSource;
+use crate::config_match::{
+    FileConfiguration,
+    prepare_configuration,
+};
 use crate::configuration_rules::line_limit;
 use monochromatic_jsonc_edit::parse_jsonc;
+use std::path::Path;
 
 /// Comments and trailing commas retain ordered blocks and typed pattern values.
 #[test]
@@ -217,6 +225,74 @@ fn syntax_errors_keep_byte_context() {
     let error = parse_configuration("[{").expect_err("incomplete document");
     assert!(error.message.contains("JSONC syntax error at byte"));
     assert_eq!(error.to_string(), error.message);
+}
+
+/// What:
+///  The repository configuration ignores every local tool-state tree the walk would otherwise enter.
+/// Why:
+///  Issue 1862:
+///  `.idea` and the other untracked-noise roots hold no linted source and must stay out of the walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('repository configuration', () => {
+///   expect(resolve('.idea/x')).toBe('ignored');
+///   expect(resolve('.agents/skills/css/SKILL.md')).not.toBe('ignored');
+/// });
+/// ```
+#[test]
+fn repository_configuration_ignores_local_tool_state_trees() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../monochromatic-lint.config.jsonc");
+    let source = std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
+    let blocks = parse_configuration(source.as_str())
+        .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    // What: `path.parent()` borrows the directory the configuration's patterns are relative to.
+    // Why: configuration patterns resolve against the file's own directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = dirname(path);
+    // ```
+    let base = path
+        .parent()
+        .expect("configuration file has a directory")
+        .to_path_buf();
+    let prepared = prepare_configuration(ConfigurationSource {
+        path,
+        base,
+        blocks,
+    })
+    .unwrap_or_else(|error| panic!("prepare repository configuration: {error}"));
+    for candidate in [
+        ".idea/workspace.xml",
+        ".idea/scopes/notes.md",
+        ".cargo/config.toml",
+        ".factory/skills/css/SKILL.md",
+        ".fallow/cache.bin",
+        ".mise/locks/uv.lock",
+        ".rumdl_cache/index.md",
+        ".serena/project.yml",
+        "package-paused/README.md",
+        "package-deprecated/README.md",
+        ".out-of-scope/README.md",
+    ] {
+        assert_eq!(
+            prepared
+                .resolve(Path::new(candidate))
+                .expect("candidate resolves"),
+            FileConfiguration::Ignored,
+            "{candidate}"
+        );
+    }
+    // Positive control: a tracked skill file the repository lints is not ignored.
+    assert_ne!(
+        prepared
+            .resolve(Path::new(".agents/skills/css/SKILL.md"))
+            .expect("skill resolves"),
+        FileConfiguration::Ignored
+    );
 }
 
 /// What:

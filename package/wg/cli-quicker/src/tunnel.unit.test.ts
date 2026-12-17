@@ -20,6 +20,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import type { WireguardConfig, } from '../dist/final/node/config.mjs';
 import { OPENSNITCH_CONFIG_ENVIRONMENT, OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT, } from '../dist/final/node/opensnitch.mjs';
 import { down, up, } from '../dist/final/node/tunnel.mjs';
+import {
+  FLOCK_STAND_IN_SOURCE,
+  standInProgram,
+} from './fixture.stand-in-programs.ts';
 
 /**
  Interface name this file's fixtures use.
@@ -204,6 +208,7 @@ async function upAndDownAtOnce(): Promise<{
   await mkdir(join(scratch, 'run',),);
   await Promise.all(
     ([
+      ['flock', standInProgram({ source: FLOCK_STAND_IN_SOURCE, },),],
       ['ip', STAND_IN_IP,],
       ['wg', STAND_IN_WG,],
       ['nft', STAND_IN_NFT,],
@@ -221,7 +226,7 @@ async function upAndDownAtOnce(): Promise<{
    The settings this case had before it started.
    */
   const previous = { ...process.env, };
-  process.env.PATH = `${bin}:${previous.PATH ?? ''}`;
+  process.env.PATH = bin;
   process.env.WG_QUICKER_RUNTIME_DIRECTORY = join(scratch, 'run',);
   process.env[OPENSNITCH_CONFIG_ENVIRONMENT] = join(scratch, 'no-system-fw.json',);
   process.env[OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT] = join(scratch, 'no-daemon.json',);
@@ -321,6 +326,7 @@ async function upWithStandIns({ mode, }: { readonly mode: 'make-and-fail' | 'alr
   await mkdir(join(scratch, 'run',),);
   await Promise.all(
     ([
+      ['flock', standInProgram({ source: FLOCK_STAND_IN_SOURCE, },),],
       ['ip', STAND_IN_IP,],
       ['wg', STAND_IN_WG,],
       ['nft', STAND_IN_NFT,],
@@ -345,7 +351,7 @@ async function upWithStandIns({ mode, }: { readonly mode: 'make-and-fail' | 'alr
     WG_TEST_LINK_STATE: process.env.WG_TEST_LINK_STATE,
     WG_TEST_IP_MODE: process.env.WG_TEST_IP_MODE,
   };
-  process.env.PATH = `${bin}:${previous.PATH ?? ''}`;
+  process.env.PATH = bin;
   process.env.WG_QUICKER_RUNTIME_DIRECTORY = join(scratch, 'run',);
   // Both OpenSnitch paths point into the scratch directory, so no firewall configuration of the machine is read or written.
   process.env[OPENSNITCH_CONFIG_ENVIRONMENT] = join(scratch, 'no-system-fw.json',);

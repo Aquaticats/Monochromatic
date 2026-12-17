@@ -139,6 +139,22 @@ function pathOperator({ data, }: { readonly data: string; },): FixtureRule {
   };
 }
 
+/**
+ Escapes text so it stands for itself inside a regular expression.
+
+ @param text - Text to escape.
+
+ @returns Escaped text.
+ */
+function regexpText({ text, }: { readonly text: string; },): string {
+  const special = ['.', '*', '+', '?', '^', '$', '{', '}', '(', ')', '|', '[', ']', '\\',].join('',);
+  return Array.from(text,)
+    .map(function escape(character,): string {
+      return special.includes(character,) ? `\\${character}` : character;
+    },)
+    .join('',);
+}
+
 await describe({
   name: 'wg-quicker opensnitch-rules answer',
   concurrency: 1,
@@ -191,7 +207,7 @@ await describe({
         const sudoPath = join(bin, 'sudo',);
         await writeFile(
           sudoPath,
-          `#!/bin/sh\necho called > ${sudoMarker}\nexit 99\n`,
+          `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(sudoMarker,)}, 'called\\n');\nprocess.exit(99);\n`,
           { mode: 0o700, },
         );
         /**
@@ -327,10 +343,15 @@ await describe({
         await mkdir(bin, { recursive: true, },);
         await mkdir(rulesDirectory, { recursive: true, },);
         /**
+         Stand-in interpreter executable, so the test needs no shell of the computer.
+         */
+        const interpreterPath = join(root.path, 'interpreter',);
+        await writeFile(interpreterPath, 'stand-in interpreter the test never runs\n', { mode: 0o700, },);
+        /**
          Script the command line runs.
          */
         const script = join(bin, 'script.sh',);
-        await writeFile(script, '#!/bin/sh\necho hello\n', { mode: 0o700, },);
+        await writeFile(script, `#!${interpreterPath}\necho hello\n`, { mode: 0o700, },);
         await writeDaemonRule({
           directory: rulesDirectory,
           rule: {
@@ -344,10 +365,10 @@ await describe({
               type: 'list',
               sensitive: false,
               list: [
-                pathOperator({ data: await realpath('/bin/sh',), },),
+                pathOperator({ data: await realpath(interpreterPath,), },),
                 {
                   operand: 'process.command',
-                  data: `^/bin/sh ${script} arg$`,
+                  data: `^${regexpText({ text: interpreterPath, },)} ${regexpText({ text: script, },)} arg$`,
                   type: 'regexp',
                   list: [],
                   sensitive: true,
@@ -378,7 +399,7 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout.startsWith('question: tcp4 to 203.0.113.10:443 as uid 4242\n',),).toBe(true,);
         expect(result.stdout,).toContain('allow\t');
-        expect(result.stdout,).toContain('[/bin/sh ~/bin/script.sh arg]',);
+        expect(result.stdout,).toContain(`[${interpreterPath} ~/bin/script.sh arg]`,);
         expect(result.stdout,).not.toContain(home,);
       },
     },),

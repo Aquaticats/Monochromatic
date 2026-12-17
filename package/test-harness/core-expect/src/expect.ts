@@ -102,14 +102,23 @@ const _matcherKeysCoverEveryMatcherSetMethod: [UnlistedMatcherKey] extends [neve
 //region Async matcher builders
 
 /**
- Wraps a sync `MatcherSet` builder into an async one by awaiting a value
+ One value carried out of an async boundary inside an owned tuple envelope.
+ 
+ Returning a rejection reason directly from an async function sends it through Promise resolution,
+ which adopts a rejected Promise, reads a thenable's `then` property, or traps a revoked proxy.
+ Keeping the value in a plain tuple lets the sync matcher read the original reason untouched.
+ */
+type CarriedValue = readonly [value: unknown];
+
+/**
+ Wraps a sync `MatcherSet` builder into an async one by awaiting a carried value
  first, then building and calling the corresponding sync matcher.
  
- @param getValue - Async function that produces the value to assert on
+ @param getValue - Async function that produces the carried value to assert on
  
  @returns object with async Jest-compatible matcher methods
  */
-function buildAsyncMatchers(getValue: () => PromiseLike<unknown>,): AsyncMatcherSet {
+function buildAsyncMatchers(getValue: () => PromiseLike<CarriedValue>,): AsyncMatcherSet {
   /**
    Creates an async wrapper for a single matcher method.
    Awaits the value, builds a sync matcher set, then calls the named method.
@@ -125,9 +134,9 @@ function buildAsyncMatchers(getValue: () => PromiseLike<unknown>,): AsyncMatcher
       ...args: Parameters<MatcherSet[K]>
     ): Promise<void> {
       /**
-       Resolved value pulled out so chai and matcher construction share one realisation of the promise.
+       Resolved value pulled out of its envelope so chai and matcher construction share one realisation of the promise.
        */
-      const value = await getValue();
+      const [value, ] = await getValue();
       /**
        Fresh sync matcher set rebuilt per call to keep state private to this assertion.
        */
@@ -169,16 +178,16 @@ function buildAsyncMatchers(getValue: () => PromiseLike<unknown>,): AsyncMatcher
  */
 function buildRejectsMatchers(promise: unknown,): AsyncMatcherSet {
   /**
-   Awaits rejection and returns the error value.
+   Awaits rejection and returns the error value in an owned envelope.
    Throws if the promise resolves instead of rejecting.
    
-   @returns rejected value
+   @returns envelope holding the rejected value
    
    @throws TypeError when the subject is not a promise or thenable
    
    @throws Error when the promise resolves unexpectedly
    */
-  async function getRejection(): Promise<unknown> {
+  async function getRejection(): Promise<CarriedValue> {
     /**
      Awaitable subject after the promise guard refuses a non-promise.
      */
@@ -190,7 +199,7 @@ function buildRejectsMatchers(promise: unknown,): AsyncMatcherSet {
       await rejectable;
     }
     catch (error) {
-      return error;
+      return [error, ];
     }
     throw new Error('Expected promise to reject, but it resolved',);
   }
@@ -214,7 +223,7 @@ function buildRejectsMatchers(promise: unknown,): AsyncMatcherSet {
     /**
      Captured rejection value reused across the string, regex, and constructor branches.
      */
-      const error = await getRejection();
+      const [error, ] = await getRejection();
       if (expected === undefined) {
       /**
        getRejection already verified the promise rejected; nothing more to check
@@ -260,17 +269,25 @@ function buildRejectsMatchers(promise: unknown,): AsyncMatcherSet {
  */
 function buildResolvesMatchers(promise: unknown,): AsyncMatcherSet {
   /**
-   Returns the promise for resolution-based matching.
+   Awaits resolution and returns the resolved value in an owned envelope.
    
-   @returns original promise forwarded to async matchers
+   @returns envelope holding the resolved value
    
    @throws TypeError when the subject is not a promise or thenable
    */
-  function getResolution(): PromiseLike<unknown> {
-    return promiseSubjectOf({
+  async function getResolution(): Promise<CarriedValue> {
+    /**
+     Awaitable subject after the promise guard refuses a non-promise.
+     */
+    const resolvable = promiseSubjectOf({
       subject: promise,
       modifier: 'resolves',
     },);
+    /**
+     Resolved value carried across the async boundary.
+     */
+    const resolved = await resolvable;
+    return [resolved, ];
   }
 
   return buildAsyncMatchers(getResolution,);

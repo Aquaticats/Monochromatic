@@ -82,11 +82,14 @@ const HOLDER_EXIT_SETTLE_MILLISECONDS = 500;
 
 /**
  JavaScript run after `flock --no-fork` acquires lock.
- 
- Holder exits through uncaught error when parent disappears,
+
+ The owner's process number arrives as the first argument after the source,
+ so a holder that runs as a child of a stand-in lock command still watches
+ the process that asked for the lock.
+ Holder exits through uncaught error when its owner disappears,
  releasing kernel lock after caller crash.
  */
-const LOCK_HOLDER_SOURCE = `const ownerPid = ${String(process.pid,)}; process.stdout.write('${LOCK_READY_LINE}\\n'); setInterval(function verifyOwner() { if (process.ppid !== ownerPid) throw new Error('wg-quicker operation-lock owner disappeared'); }, ${String(LOCK_PARENT_PROBE_MS,)});`;
+const LOCK_HOLDER_SOURCE = `const ownerPid = Number(process.argv[1]); if (!Number.isSafeInteger(ownerPid) || ownerPid <= 0) throw new Error('wg-quicker operation-lock owner process number is invalid'); process.stdout.write('${LOCK_READY_LINE}\\n'); setInterval(function verifyOwner() { if (process.ppid !== ownerPid) throw new Error('wg-quicker operation-lock owner disappeared'); }, ${String(LOCK_PARENT_PROBE_MS,)});`;
 
 /**
  Acquires crash-safe kernel lock through readiness-signaled holder.
@@ -157,6 +160,7 @@ export async function claimOperationLock(
       '--input-type=module',
       '--eval',
       LOCK_HOLDER_SOURCE,
+      String(process.pid,),
     ],
     {
       stdio: [

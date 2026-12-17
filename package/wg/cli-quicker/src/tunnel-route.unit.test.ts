@@ -40,7 +40,7 @@ const POLICY_TABLE = '52001';
  @returns The program text.
  */
 function wgStandIn(fwmark: string,): string {
-  return `#!/usr/bin/env node
+  return `#!${process.execPath}
 const words = process.argv.slice(2);
 if (words[0] === 'show' && words[2] === 'fwmark') {
   process.stdout.write(${JSON.stringify(`${fwmark}\n`,)});
@@ -64,7 +64,7 @@ process.exit(1);
  @returns The program text.
  */
 function ipStandIn(calls: string, taggedDeleteStatus: number, listedRules = '',): string {
-  return `#!/usr/bin/env node
+  return `#!${process.execPath}
 const fs = require('node:fs');
 const words = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(calls,)}, words.join(' ') + '\\n',);
@@ -135,7 +135,7 @@ async function callsOf(
    restored and the scratch folder removed however this call ends.
    */
   const previousPath = process.env.PATH;
-  process.env.PATH = `${bin}:${previousPath ?? ''}`;
+  process.env.PATH = bin;
   await using restore = {
     async [Symbol.asyncDispose](): Promise<void> {
       if (previousPath === undefined)

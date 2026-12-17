@@ -19,6 +19,7 @@ import type {
   ScalarKind,
   ValueNode,
 } from './document.ts';
+import { assertValueDepth, } from './nesting-depth.ts';
 import { keysOf, } from './path.ts';
 
 /**
@@ -34,10 +35,17 @@ import { keysOf, } from './path.ts';
  ```
  */
 export function buildValue(
-  { node, }: { readonly node: AST.TOMLContentNode; },
+  {
+    node,
+    depth = 0,
+  }: {
+    readonly node: AST.TOMLContentNode;
+    readonly depth?: number;
+  },
 ): ValueNode {
   if (node.type
     === 'TOMLArray') {
+    assertValueDepth({ depth, },);
     return {
       kind: 'array',
       elements: node.elements
@@ -52,7 +60,10 @@ export function buildValue(
          @mutates el - Recursive build can invoke caller-owned AST hooks through `getStaticTOMLValue`.
          */
         function each(el: AST.TOMLContentNode,) {
-          return buildValue({ node: el, },);
+          return buildValue({
+            node: el,
+            depth: depth + 1,
+          },);
         },),
       origin: {
         kind: 'clean',
@@ -63,11 +74,15 @@ export function buildValue(
   }
   if (node.type
     === 'TOMLInlineTable') {
+    assertValueDepth({ depth, },);
     return {
       kind: 'inline-table',
       entries: node.body
         .map(function each(kv: AST.TOMLKeyValue,) {
-          return buildInlineKeyValue({ kv, },);
+          return buildInlineKeyValue({
+            kv,
+            depth: depth + 1,
+          },);
         },),
       origin: {
         kind: 'clean',
@@ -101,12 +116,21 @@ export function buildValue(
  ```
  */
 export function buildInlineKeyValue(
-  { kv, }: { readonly kv: AST.TOMLKeyValue; },
+  {
+    kv,
+    depth,
+  }: {
+    readonly kv: AST.TOMLKeyValue;
+    readonly depth: number;
+  },
 ): KeyValueNode {
   return {
     kind: 'keyvalue',
     keySegments: keysOf({ key: kv.key, },),
-    value: buildValue({ node: kv.value, },),
+    value: buildValue({
+      node: kv.value,
+      depth,
+    },),
     origin: {
       kind: 'clean',
       range: kv.range,
