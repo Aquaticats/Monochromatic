@@ -235,17 +235,34 @@ type ProcessIo = {
  @internal
  */
 export async function io(pid: string): Promise< ProcessIo > {
-  return Object.fromEntries((await readFile(
+  /**
+   The lines value.
+   */
+  const lines = (await readFile(
     `/proc/${  pid  }/io`,
     'utf8'
   ))
     .trim()
     .split('\n')
     .map(function mapLine(line) { return line.split(': '); })
-    .map(function mapKey([key, value]) { return [
-      key,
+    .map(function mapKey([key, value]): readonly [string, number] { return [
+      key ?? '',
       Number(value)
-    ]; })) as ProcessIo;
+    ]; });
+  /**
+   The fields value.
+   */
+  const fields = new Map(lines);
+  /**
+   The syscr value.
+   */
+  const syscr = fields.get('syscr');
+  /**
+   The rchar value.
+   */
+  const rchar = fields.get('rchar');
+  if ((syscr === undefined) || (rchar === undefined)) throw new Error(`missing syscr or rchar in /proc/${  pid  }/io`);
+  return { syscr, rchar };
 }
 /**
  The ticks per second value.

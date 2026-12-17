@@ -189,7 +189,8 @@ export function summarize(logs: readonly string[]): Tally {
     /**
      The counted value.
      */
-    const counted = counts.get(test) as Counts;
+    const counted = counts.get(test);
+    if (counted === undefined) throw new Error(`No counts were recorded for ${  test}`);
     failures += counted.fail;
     /**
      The runs value.

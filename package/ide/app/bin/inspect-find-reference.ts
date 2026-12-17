@@ -124,7 +124,46 @@ type FindOutput = {
 
  @returns The call result.
  */
-async function call(args: readonly string[]): Promise<{ result?: FindOutput }> {
+/**
+ Whether a value is a record.
+
+ @param value - The value to inspect.
+
+ @returns Whether the value is a non-null object.
+
+ @internal
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return (typeof value === 'object') && (value !== null);
+}
+/**
+ Whether a value is find output.
+
+ @param value - The value to inspect.
+
+ @returns Whether the value has the find output fields.
+
+ @internal
+ */
+function isFindOutput(value: unknown): value is FindOutput {
+  if (!isRecord(value)) return false;
+  return (typeof value.userAgent === 'string') && Array.isArray(value.results);
+}
+/**
+ Read the find output from a browser reply.
+
+ @param output - The decoded reply.
+
+ @returns The find output.
+
+ @internal
+ */
+function findOutputFrom(output: unknown): FindOutput {
+  if (isFindOutput(output)) return output;
+  if (isRecord(output) && isFindOutput(output.result)) return output.result;
+  throw new Error('The browser returned no find output');
+}
+async function call(args: readonly string[]): Promise<unknown> {
   /**
    The output value.
    */
@@ -144,8 +183,8 @@ async function call(args: readonly string[]): Promise<{ result?: FindOutput }> {
   /**
    The result value.
    */
-  const result = JSON.parse(output);
-  if (result.success !== true) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
+  const result: unknown = JSON.parse(output);
+  if (!isRecord(result) || (result.success !== true)) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
   return result.data;
 }
 {
@@ -206,7 +245,7 @@ async function call(args: readonly string[]): Promise<{ result?: FindOutput }> {
   /**
    The result value.
    */
-  const result = (output.result ?? output) as FindOutput;
+  const result = findOutputFrom(output);
   /**
    The rowNamed function.
   
