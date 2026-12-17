@@ -408,6 +408,7 @@ async function exerciseFileSinkSerializationFailure(): Promise<void> {
     ),
   },);
   await sink.verify();
+  if (sink.flush !== undefined) await sink.flush();
   /**
    Record `JSON.stringify` reduces to no JSON value at all, because a symbol
    has none: a boundary input of the serializer, not a stand-in for any
@@ -436,6 +437,7 @@ async function exerciseFileSinkAppendFailure(): Promise<void> {
    */
   const sink = createFileSink();
   await sink.verify();
+  if (sink.flush !== undefined) await sink.flush();
   await rm(
     join(
       pkg.dir,

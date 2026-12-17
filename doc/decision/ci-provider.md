@@ -58,7 +58,7 @@ the workflows also select other standard GitHub-hosted runner labels
 including through matrices;
 every runner they select is still a standard GitHub-hosted runner,
 so the billing conclusion stands.
-Noted 2026-12-17:
+Noted 2026-12-17T03:36:00-05:00:
 `macos-26-intel` is no longer selected ([No Intel Macs](no-intel-mac.md)).
 There is no monthly budget to run out of;
 question one of the original assessment ("will we hit monthly limits") is moot for minutes.

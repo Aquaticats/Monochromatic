@@ -7,10 +7,11 @@ import type {
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 import {
-  getStaticCallMemberName,
-  getStaticMemberName,
   NO_STATIC_MEMBER_NAME,
-} from './ast-shared.ts';
+  staticMemberName,
+} from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
+import { getStaticCallMemberName, } from './ast-shared.ts';
 import { isKnownUnaryFunctionExpression, } from './no-array-callback-reference.arity.ts';
 
 //region Constants
@@ -274,7 +275,7 @@ function isIgnoredReceiver({ receiver, }: ForeignBorrowed<{ readonly receiver: E
   /**
    Static property name for member receiver.
    */
-  const propertyName = getStaticMemberName({ member: unwrappedReceiver, },);
+  const propertyName = staticMemberName({ member: unwrappedReceiver, },);
   if (propertyName === NO_STATIC_MEMBER_NAME)
     return false;
   /**

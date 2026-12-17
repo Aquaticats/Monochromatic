@@ -150,4 +150,38 @@ export const PNPR_EXCLUDED_PACKAGES: Readonly<Record<string, string>> = {
     'JetBrains theme plugin installed as a JAR; no workspace package imports it, and its manifest entry points exist only so its own unit tests read the built bundle',
 };
 
+/**
+ One reviewed package entry published without TypeScript-source commands: the command words and why.
+ */
+export type PnprDroppedCommandAcceptance = {
+  /**
+   Command words whose TypeScript-source `bin` entries are dropped from the published manifest.
+   */
+  readonly commands: readonly string[];
+  /**
+   Why the package still publishes without those commands.
+   */
+  readonly reason: string;
+};
+
+/**
+ Reviewed packages published without their TypeScript-source commands, keyed by package name.
+ A command missing from an entry is refused; a stale entry fails the package's unit suite.
+
+ @example
+ ```ts
+ Object.keys(PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS);
+ ```
+ */
+export const PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS: Readonly<Record<string, PnprDroppedCommandAcceptance>> = {
+  // Issue 4793 and issue 6655: mvm's workspace shim must run the TypeScript source beside it.
+  '@monochromatic-dev/mvm-cli': {
+    commands: [
+      'mvm',
+      'mvm-scan-a-branch',
+    ],
+    reason: 'the manifest commands deliberately run the TypeScript source beside them for workspace shims (issue 6655), and a published mvm would need a built copy and a check of another kind; see package/mvm/cli/doc/what-the-mvm-command-runs.md',
+  },
+};
+
 //endregion Fixed facts of the generated pnpr server config

@@ -12,6 +12,7 @@
 
 import { isDeepStrictEqual, } from 'node:util';
 
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 import {
   deleteProperty,
   getProperty,
@@ -20,23 +21,6 @@ import {
 } from 'dot-prop';
 
 //region Constants
-
-/**
- Creates a store object with a null prototype,
- so no key can ever reach `Object.prototype`.
- 
- @returns Empty object whose prototype is `null`.
- 
- @example
- ```ts
- const store = createPlainObject();
- Object.getPrototypeOf(store); // => null
- ```
- */
-export function createPlainObject(): Record<string, unknown> {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is the only way to mint a null-prototype dictionary and is typed `any`; the annotation carries the intended shape.
-  return Object.create(null,) as Record<string, unknown>;
-}
 
 /**
  Key names the non-dot write path refuses to assign,
@@ -77,7 +61,7 @@ const NON_DOT_FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
  ```ts
  isStoreContentEqual({
    left: { theme: 'dark', },
-   right: Object.assign(Object.create(null,), { theme: 'dark', },),
+   right: Object.assign(nullRecord(), { theme: 'dark', },),
  }); // => true
  ```
  */
@@ -235,7 +219,7 @@ export function withStoreValue({
    Null-prototype copy carrying the placed value.
    */
   const next = Object.assign(
-    createPlainObject(),
+    nullRecord(),
     store,
   );
   if (accessPropertiesByDotNotation) {
@@ -289,7 +273,7 @@ export function withoutStoreValue({
    Null-prototype copy missing the removed key.
    */
   const next = Object.assign(
-    createPlainObject(),
+    nullRecord(),
     store,
   );
   if (accessPropertiesByDotNotation) {

@@ -424,6 +424,8 @@ pub struct Session {
     pub answered_queries: usize,
     /// Where the output begins that came after the last answer to a question.
     answered_until: usize,
+    /// The column this terminal gives when it is asked where the cursor stands.
+    cursor_column: usize,
 }
 
 /// Methods for the disposable shell session.
@@ -522,6 +524,7 @@ impl Session {
             scan: Vec::new(),
             answered_queries: 0,
             answered_until: 0,
+            cursor_column: 1,
         };
         // From here on the shell runs.
         session.spawn_process();
@@ -875,7 +878,12 @@ impl Session {
                         .as_ref()
                         .is_none_or(|(start, _, _)| return position < *start)
                 {
-                    best = Some((position, position + query.len(), response.to_vec()));
+                    let answer: Vec<u8> = if *query == *b"\x1b[6n" {
+                        format!("\x1b[1;{}R", self.cursor_column).into_bytes()
+                    } else {
+                        response.to_vec()
+                    };
+                    best = Some((position, position + query.len(), answer));
                 }
             }
             // fish also asks for features by name.
@@ -918,6 +926,19 @@ impl Session {
             let keep: usize = self.scan.len() - 64;
             self.scan.drain(..keep);
         }
+    }
+
+    /// What:
+    /// Sets where the cursor stands,
+    /// counted from 1 as terminals do.
+    /// Why:
+    /// This terminal keeps no screen,
+    /// so only the test knows where the shell has put the cursor.
+    pub fn put_cursor_in_column(
+        &mut self,
+        column: usize,
+    ) {
+        self.cursor_column = column;
     }
 
     /// What:
@@ -992,10 +1013,7 @@ impl Session {
     /// What:
     /// Waits for the question about a held line and presses a key.
     /// Why:
-    /// The program throws away every key that comes before it listens,
-    /// which is a moment after the question has appeared.
-    /// A question is drawn again after each key that does not answer it,
-    /// so a second key waits for the new one.
+    /// A key that comes before the question was meant for something else and is thrown away.
     pub fn answer(
         &mut self,
         key: &str,
@@ -1008,7 +1026,6 @@ impl Session {
             self.shell,
             self.output()
         );
-        self.wait_quiet(Duration::from_millis(400));
         self.answered_until = self.raw.len();
         self.write_text(key);
         self.wait_quiet(Duration::from_millis(250));

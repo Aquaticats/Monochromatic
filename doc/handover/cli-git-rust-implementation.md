@@ -11257,16 +11257,21 @@ The installed service tries again and again to remove worktrees another program 
 it took 28 % of one processor over five hours that evening,
 and 6996 ends that.
 
-1.  Wait for what still belongs into this alpha,
+1.  Wait for the warning about a file written outside the worktree
+    ([decision](../decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md)),
     then run the gate on a machine at Beam.
     All tests of the built program passed there on 2026-12-17,
     also those that need btrfs or ZFS.
-    Still to land:
-    the warning for a file written outside the worktree
-    ([decision](../decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md)),
+    Two more branches follow in the alpha after this one,
+    so that the mends that are ready do not wait for them
+    (changed 2026-12-17T04:05:39-05:00).
+    Both went back to their agents because the rules about the source found faults:
     the removal that goes on when a program only holds a copy of the worktree's mount
-    (branch that ends in `a-worktree-goes-though-a-program-holds-a-copy-of-its-mount`),
+    (branch that ends in `a-worktree-goes-though-a-program-holds-a-copy-of-its-mount`,
+    issue 6992),
     and the merge that returns before finished worktrees are examined (issue 7013).
+    A rented machine prepared before commit `7d210390335` fails every test that pushes through the service,
+    because root owned the state folder there.
     The refusal of a forced push to `main` (issue 7009,
     [decision](../decision/the-git-wrapper-refuses-a-forced-push-to-main.md))
     and the package links of a new worktree (issue 7010) are on `main`.

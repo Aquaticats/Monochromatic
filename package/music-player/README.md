@@ -718,9 +718,12 @@ tap,
 `Space` or `Enter`,
 opens no editor and leaves the selected template as it is;
 in a narrow list pane the switch sits under the supporting line.
-Under Appearance, Invert theme switches between following the system and using the opposite theme.
-On desktop, expand Text size to see the size controls.
-Under About, select Licenses to read the notices.
+Under Appearance,
+Invert theme switches between following the system and using the opposite theme.
+On desktop,
+expand Text size to see the size controls.
+Under About,
+select Licenses to read the notices.
 In a wide window the list stays on the left and the notices appear on the right.
 In a narrow window Back returns from the notices to the list.
 The page is drawn on the one canvas colour,
@@ -729,7 +732,8 @@ pure white in light and pure black in dark.
 ### Appearance
 
 Both apps follow the operating system's light or dark setting by default.
-With Invert theme on, a system change to light turns the player dark and vice versa.
+With Invert theme on,
+a system change to light turns the player dark and vice versa.
 The preference survives a restart.
 The Settings icons use fixed colors by category.
 The player derives its palette from the system accent in OKLCH (D108),

@@ -13,6 +13,7 @@
  @module
  */
 
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
 import {
@@ -24,7 +25,6 @@ import {
 import { containsReservedKey, } from './internal-key.ts';
 import { checkValueType, } from './value-type.ts';
 import {
-  createPlainObject,
   getStoreValue,
   hasStoreValue,
   withStoreValue,
@@ -453,7 +453,7 @@ export function createCrud<T extends Record<string, unknown>>(context: CrudConte
           accessPropertiesByDotNotation,
         },);
       },
-      createPlainObject(),
+      nullRecord(),
       );
     context.assignStore(newStore,);
   }

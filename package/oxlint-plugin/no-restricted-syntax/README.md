@@ -97,6 +97,11 @@ This plugin provides individual rules for each banned syntax pattern instead.
 - **require-queryselector-generic**:
    requires explicit generic typing for querySelector-style calls
 
+`no-array-callback-reference` and `prefer-error-is-error` read member names with the shared
+`staticMemberName` helper:
+only a non-computed `Identifier` property names a member statically,
+so computed accesses such as `values[key]` and `values['name']` do not count as static names.
+
 `no-regex` is enabled by the shared `@monochromatic-dev/config-oxlint` package.
 Necessary regex sites must use scoped disable justifications.
 The shared `LN3` record for this package's suppressed rules is

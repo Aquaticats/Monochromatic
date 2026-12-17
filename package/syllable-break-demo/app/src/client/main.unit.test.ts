@@ -1,7 +1,7 @@
 /**
  Regression coverage for issue 3322: the client script must fail loudly when
  a DOM id the page generator guarantees is missing instead of silently
- skipping that output or control.
+ skipping that output or control, and its error must name the missing selector.
  */
 
 import { readFile, } from 'node:fs/promises';
@@ -154,11 +154,13 @@ function errorOf(action: () => void,): unknown {
 }
 
 /**
- Asserts that an action throws the non-nullish error.
+ Asserts that an action throws an error naming the missing selector.
 
  @param action - callback expected to throw
+
+ @param selector - selector the error must name
  */
-function expectNonNullishThrow(action: () => void,): void {
+function expectMissingElementThrow(action: () => void, selector: string,): void {
   /**
    Error thrown by the action, or undefined when it did not throw.
    */
@@ -166,7 +168,7 @@ function expectNonNullishThrow(action: () => void,): void {
   expect(Error.isError(caught,),).toBe(true,);
   if (!Error.isError(caught,))
     throw new Error('expected an Error from the missing-element path',);
-  expect(caught.message,).toContain('Expected non-nullish value',);
+  expect(caught.message,).toContain(selector,);
 }
 
 await describe({
@@ -181,9 +183,9 @@ await describe({
       return it({
         name: `throws at load when ${id} is missing`,
         fn: async () => {
-          expectNonNullishThrow(function evaluate() {
+          expectMissingElementThrow(function evaluate() {
             runClient(id,);
-          },);
+          }, id,);
         },
       },);
     },),
@@ -214,7 +216,7 @@ await describe({
           if (listener === undefined)
             throw new Error('client registered no textarea input listener',);
           fixture.elements.delete(id,);
-          expectNonNullishThrow(listener,);
+          expectMissingElementThrow(listener, id,);
         },
       },);
     },),
@@ -246,7 +248,7 @@ await describe({
           if (listener === undefined)
             throw new Error('client registered no slider input listener',);
           fixture.elements.delete(id,);
-          expectNonNullishThrow(listener,);
+          expectMissingElementThrow(listener, id,);
         },
       },);
     },),

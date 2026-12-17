@@ -108,6 +108,7 @@ so a value that rejects early is never an unhandled rejection,
 and each value is awaited before the mapper runs with the value and its key.
 A `pMapSkip` result leaves out the key and `pMapStop` keeps only the keys before it.
 The result is a null-prototype object with the same keys in the same order,
+built with `nullRecord` from `@monochromatic-dev/null-record-core`,
 or a new `Map`.
 
 #### Async stack traces

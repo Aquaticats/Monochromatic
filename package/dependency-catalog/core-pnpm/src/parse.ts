@@ -5,6 +5,7 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 import { parse as parseYaml, } from 'yaml';
@@ -25,38 +26,6 @@ import type {
  Logger used for rejected catalog entries and malformed optional blocks.
  */
 const logger = tagged({ tag: 'pnpm-workspace-catalog', },);
-
-/**
- Creates a map with no inherited properties.
- 
- @returns empty null-prototype string map
- 
- @example
- ```ts
- const map = createCatalogMap();
- map.oxlint = '>=1.71.0';
- ```
- */
-function createCatalogMap(): Record<string, string> {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is the deliberate null-prototype catalog container
-  return Object.create(null,) as Record<string, string>;
-}
-
-/**
- Creates a null-prototype map for named catalog blocks.
- 
- @returns empty null-prototype named-catalog map
- 
- @example
- ```ts
- const catalogs = createNamedCatalogMap();
- catalogs.legacy = { react: '^18.0.0', };
- ```
- */
-function createNamedCatalogMap(): Record<string, CatalogMap> {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is the deliberate null-prototype named-catalog container
-  return Object.create(null,) as Record<string, CatalogMap>;
-}
 
 /**
  Logs why one catalog mapping was omitted from the safe result.
@@ -153,7 +122,7 @@ function parseBlock(
   /**
    Safe result map populated only after key and value checks.
    */
-  const result = createCatalogMap();
+  const result = nullRecord<string, string>();
 
   if ((value === undefined) || (value === null))
     return result;
@@ -202,8 +171,8 @@ function parseBlock(
  */
 function createEmptyCatalogDocument(): CatalogDocument {
   return {
-    defaultCatalog: createCatalogMap(),
-    namedCatalogs: createNamedCatalogMap(),
+    defaultCatalog: nullRecord<string, string>(),
+    namedCatalogs: nullRecord<string, CatalogMap>(),
   };
 }
 
@@ -252,7 +221,7 @@ export function parseCatalogFromYaml(content: string,): CatalogDocument {
   /**
    Safe outer map for named catalog mappings.
    */
-  const namedCatalogs = createNamedCatalogMap();
+  const namedCatalogs = nullRecord<string, CatalogMap>();
 
   if ((parsed.catalogs === undefined) || (parsed.catalogs === null)) {
     return {

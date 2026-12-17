@@ -3,7 +3,7 @@
 Ready to publish.
 
 Requires Node.js 24 or newer:
-the published `watch-restart` bin runs `src/cli.ts` directly,
+the published `watch-restart` bin is the built `dist/final/node/cli.mjs`,
 and built artifacts use `Error.isError` (`doc/decision/npm-publishing.md`,
 "Runtime floor:
 `engines.node >=24`").
