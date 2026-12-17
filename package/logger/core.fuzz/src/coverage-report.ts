@@ -40,6 +40,7 @@ export type Regression = {
   readonly file: string;
   readonly baseline: number;
   readonly current: number;
+  readonly uncovered: readonly number[];
 };
 
 /**
@@ -167,19 +168,20 @@ function findRegressions(
        */
       const baselineCovered = baseline[file] ?? 0;
       /**
-       Current covered count, or zero when the run no longer reaches the file.
+       Current coverage of this file, or zero when the run no longer reaches it.
        */
-      const currentCovered = (map[file] ?? {
+      const coverage = map[file] ?? {
         covered: 0,
         total: 0,
         uncovered: [],
-      }).covered;
-      if (currentCovered >= baselineCovered) return [];
+      };
+      if (coverage.covered >= baselineCovered) return [];
       return [
         {
           file,
           baseline: baselineCovered,
-          current: currentCovered,
+          current: coverage.covered,
+          uncovered: coverage.uncovered,
         },
       ];
     },);
@@ -389,7 +391,14 @@ async function main(): Promise<void> {
       `Coverage regressed in ${String(regressions.length,)} file(s):\n${
         regressions
           .map(function describe(regression,) {
-            return `  ${regression.file}: ${String(regression.baseline,)} -> ${String(regression.current,)} covered lines`;
+            /**
+             Uncovered line list appended only when the run measured some,
+             so a file absent from this run reports no misleading numbers.
+             */
+            const uncoveredLines = (regression.uncovered.length > 0)
+              ? `\n    uncovered lines now: ${regression.uncovered.join(', ',)}`
+              : '';
+            return `  ${regression.file}: ${String(regression.baseline,)} -> ${String(regression.current,)} covered lines${uncoveredLines}`;
           },)
           .join('\n',)
       }\nReach the lost lines again, or, if the drop is intended (for example a node release shifted V8 coverage), refreeze the baseline with the fuzz:coverage --write task.`,

@@ -340,6 +340,18 @@ await describe({
         expect(run.status,).not.toBe(0,);
         expect(run.stderr,).toContain('Coverage regressed',);
         expect(run.stderr,).toContain(`${RELATIVE_PATH}: ${String(REGRESSED_BASELINE_COUNT,)} -> ${String(COVERED_LINES,)} covered lines`,);
+        /**
+         First code line after the covered first line, so it stays uncovered
+         whatever the source file holds there.
+         */
+        const firstUncoveredLine = (await readFile(
+          SOURCE_PATH,
+          'utf8',
+        )).split('\n',)
+          .findIndex(function isUncoveredCodeLine(line, index,) {
+            return (index > 0) && (line.trim() !== '');
+          },) + 1;
+        expect(run.stderr,).toContain(`uncovered lines now: ${String(firstUncoveredLine,)}`,);
       },
     },),
 
