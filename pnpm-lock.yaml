@@ -1168,6 +1168,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-hook-type':
         specifier: workspace:*
         version: link:../hook-type
+      '@monochromatic-dev/env-local-json-core':
+        specifier: workspace:*
+        version: link:../../env-local-json/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -4926,9 +4929,6 @@ importers:
 
   package/runtime-error/bun:
     dependencies:
-      '@monochromatic-dev/async-time-core':
-        specifier: workspace:*
-        version: link:../../async-time/core
       '@monochromatic-dev/const-core':
         specifier: workspace:*
         version: link:../../const/core
