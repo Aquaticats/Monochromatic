@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T01:45:59-05:00)
+## Current player work (2026-12-17T01:58:21-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
@@ -94,8 +94,12 @@ Verify the first Gradle download cache saved by `main`.
 
 The owner chose "Combine detection and notices" and "Share by OS and CPU."
 The follow-up branch `ci/music-player-share-platform-setup` keeps that change separate from 0.1.16.
-Codex is grouping selected targets into five desktop jobs and keeping Android recovery conditional.
-Verify all requested subsets and the production gate before merging.
+Codex grouped selected targets into five desktop jobs and kept Android recovery conditional.
+The plan passed checks of all 511 nonempty platform subsets.
+The checksum verification passed the original files and rejected an altered file with the same name.
+The owner requested "Update the runbook."
+The runbook now calls for a single production run.
+Finish the workflow checks and merge without starting a release.
 The owner also requested "Avoid wasting compute,
 even if free for us for now."
 and "Don't just limit it to compute."
