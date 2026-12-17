@@ -38,7 +38,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 /// What a collection does,
 /// and the rules it applies.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::sweep_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::sweep_repository_scratch;
 /// One thread for this collection,
 /// and the sentence a machine writes when it refuses one.
 /// The names the scratch places are made under,

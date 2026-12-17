@@ -3,7 +3,8 @@
 //!  read from the kernel's process table,
 //!  and the wait until none is left at work before a verdict on the repository is taken.
 //! Why:
-//!  Git's own automatic maintenance writes temporary pack, index and reverse-index files,
+//!  Git's own automatic maintenance writes temporary pack,
+//!  index and reverse-index files,
 //!  and takes the multi-pack-index lock,
 //!  while it runs after a commit;
 //!  `git count-objects -v` counts those files as garbage,
@@ -88,7 +89,8 @@ const A_GIT_AT_WORK_IS_REPORTED_AFTER: Duration = Duration::from_secs(60);
 
 /// What:
 ///  One real Git process working in the repository,
-///  with the number, command line and working directory a failure prints.
+///  with the number,
+///  command line and working directory a failure prints.
 /// Why:
 ///  A red that says only that a Git process was alive sends its reader nowhere;
 ///  this is the evidence the wait read from `/proc` when it did not finish.
@@ -107,10 +109,12 @@ pub struct GitProcessAtWork {
     /// What:
     ///  The process's command line as words joined by spaces.
     /// Why:
-    ///  The command says whether it is a maintenance run, a repack or a query.
+    ///  The command says whether it is a maintenance run,
+    ///  a repack or a query.
     pub command_line: String,
     /// What:
-    ///  The process's working directory, or a marker when `/proc` cannot read it.
+    ///  The process's working directory,
+    ///  or a marker when `/proc` cannot read it.
     /// Why:
     ///  The directory is what tied the process to the repository.
     pub directory: String,
@@ -130,9 +134,11 @@ type BeforeALook = Box<dyn Fn(&[GitProcessAtWork])>;
 
 thread_local! {
     /// What:
-    ///  The hook installed by the control on this thread, and nothing in an ordinary run.
+    ///  The hook installed by the control on this thread,
+    ///  and nothing in an ordinary run.
     /// Why:
-    ///  Threads run tests side by side, so a hook belongs to the control's own thread only.
+    ///  Threads run tests side by side,
+    ///  so a hook belongs to the control's own thread only.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -231,7 +237,8 @@ fn is_real_git(
 /// What:
 ///  Whether a command line word names a path at or below `repository`.
 /// Why:
-///  Git finds its repository from its working directory or from an argument such as `-C`, `--git-dir` or `--work-tree`.
+///  Git finds its repository from its working directory or from an argument such as `-C`,
+///  `--git-dir` or `--work-tree`.
 ///  The working directory is checked separately;
 ///  this catches a process started in another directory whose arguments name the repository.
 ///

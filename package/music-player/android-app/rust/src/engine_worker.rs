@@ -318,6 +318,31 @@ use crate::engine::{
 use crate::error::PlayerError;
 
 /// What:
+///  The worker's failure-state reset and audio-error conversion live in a sibling module.
+/// Why:
+///  Keeping those helpers beside the worker leaves this file within the line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { audioError, failLoad } from "./engine_worker_failures";
+/// ```
+#[path = "engine_worker_failures.rs"]
+mod engine_worker_failures;
+/// What:
+///  Bring the two failure helpers into this module's scope.
+/// Why:
+///  `handle_load` and `reconfigure_output` call them by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { audioError, failLoad } from "./engine_worker_failures";
+/// ```
+use engine_worker_failures::{
+    audio_error,
+    fail_load,
+};
+
+/// What:
 ///      `const MIN_RING: usize = 8192;`.
 ///  A compile-time constant named `MIN_RING` of type `usize`.
 ///  `usize` is the unsigned integer wide enough to address any
@@ -1017,43 +1042,6 @@ fn handle_load(
         // ```
         state.source = None;
     }
-}
-
-/// What:
-///      `fn fail_load(state: &WorkerState, control: &Arc<Control>)`.
-///  Resets every track fact the previous track left in `control` (silent,
-///           not ended,
-///  no rate,
-///  no channels,
-///  no length,
-///  no position) and then publishes this load's sequence number as the failed one.
-/// Why:
-///       A load whose file opens but does not decode used to return with the
-///           previous track's duration and play state still in `control`,
-///  and nothing told Kotlin;
-///  the deck then showed a stale length and playback stalled in silence.
-///  The sequence number is stored last so a reader
-///           that sees it also sees the reset.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function failLoad(state: WorkerState, control: Control): void { ... }
-/// ```
-fn fail_load(
-    state: &WorkerState,
-    control: &Arc<Control>,
-) {
-    control.playing.store(false, Ordering::Release);
-    control.ended.store(false, Ordering::Release);
-    control.decode_done.store(false, Ordering::Release);
-    control.rate.store(0, Ordering::Release);
-    control.channels.store(0, Ordering::Release);
-    control.start_frame.store(0, Ordering::Release);
-    control.frames_played.store(0, Ordering::Release);
-    control.duration_ms.store(0, Ordering::Release);
-    control
-        .failed_load
-        .store(state.loads_handled, Ordering::Release);
 }
 
 /// What:
@@ -2127,40 +2115,6 @@ fn audio_callback(
     // return "continue";
     // ```
     return AudioCallbackResult::Continue;
-}
-
-/// What:
-///      `fn audio_error<E: std::fmt::Debug>(error: E) -> PlayerError`.
-///  A GENERIC function:
-///  `<E: std::fmt::Debug>` introduces one type parameter `E` constrained
-///           (the `:` is a trait BOUND) to types that implement `std::fmt::Debug` (the
-///           developer-facing `{:?}` formatting trait).
-///  `error: E` takes any such value BY VALUE;
-///  it returns a `PlayerError`.
-/// Why:
-///       AAudio builder/stream calls return DIFFERENT error types;
-///  one generic helper turns any of them into our single `PlayerError` so callers can `?` them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function audioError(error: unknown): PlayerError { return new PlayerError(`${error}`); }
-/// ```
-fn audio_error<E: std::fmt::Debug>(error: E) -> PlayerError {
-    // What:     `PlayerError::Audio(format!("{error:?}"))`. `format!(...)` is a MACRO (the `!`
-    //           marks it) that builds an owned `String` from a template; `{error:?}` formats
-    //           `error` with its `Debug` representation. `PlayerError::Audio(...)` wraps that
-    //           string in the `Audio` variant of our error enum. No trailing `;`, so this is
-    //           the TAIL EXPRESSION the function returns.
-    // Why:      Flatten the opaque AAudio error to readable text and hand it back as our
-    //           `Audio` error case.
-    // Gotcha:   `format!` ALLOCATES a `String`; that is fine here because `audio_error` runs
-    //           on the worker thread (during setup), never inside the realtime callback.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return new PlayerError({ kind: "audio", message: String(error) });
-    // ```
-    return PlayerError::Audio(format!("{error:?}"));
 }
 
 /// What:

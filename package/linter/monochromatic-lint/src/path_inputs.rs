@@ -132,6 +132,48 @@ fn expand_glob(
     return Ok(matched);
 }
 
+/// What:
+///  The directories whose walk roots decide which configurations may prune directories.
+/// Why:
+///  The default walk starts at the working directory,
+///  and each directory path argument is another walk root with its own nearest configuration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function walkRoots(paths: Path[], cwd: Path): Path[];
+/// ```
+pub fn walk_roots(
+    paths: &[PathBuf],
+    cwd: &Path,
+) -> Vec<PathBuf> {
+    // What: `vec![cwd.to_path_buf()]` owns a copy of the working directory as the first root.
+    // Why: a run without path arguments walks that directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const roots = [cwd];
+    // ```
+    let mut roots: Vec<PathBuf> = vec![cwd.to_path_buf()];
+    for input in paths {
+        // What: `cwd.join(input)` resolves a relative input against the invocation directory.
+        // Why: a literal directory argument is a walk root too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const absolute = input.isAbsolute() ? input : cwd.join(input);
+        // ```
+        let absolute: PathBuf = if input.is_absolute() {
+            input.clone()
+        } else {
+            cwd.join(input)
+        };
+        if absolute.is_dir() {
+            roots.push(absolute);
+        }
+    }
+    return roots;
+}
+
 /// Collect explicit input tokens,
 ///  defaulting to cwd only when the caller supplies no paths.
 pub fn collect_inputs(

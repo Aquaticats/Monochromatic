@@ -47,12 +47,14 @@ import { reportLine } from './native-perf-lines.ts';
 import { collectEvidence } from './native-perf-evidence.ts';
 import { assertPerfVerdict } from './native-perf-verdict.ts';
 import { removeScratchRoot } from './native-perf-scratch.ts';
+import {
+  record,
+  recorded,
+} from './native-perf-record.ts';
 import { forwarded } from './native-perf-scenarios.ts';
 import {
   measure,
-  type SampleFailure,
   type ScenarioMeasurement,
-  type ScenarioReport,
 } from './native-perf-measure.ts';
 
 /**
@@ -265,27 +267,6 @@ const scratch: AsyncDisposable = {
 };
 
 /**
- Failed samples of every scenario, in the order they ran.
- */
-const failures: SampleFailure[] = [];
-/**
- Report of every scenario that had a successful sample on both sides.
- */
-const report: ScenarioReport[] = [];
-
-/**
- Keep a scenario's failed samples and its report, in the order the scenarios ran.
-
- @param measurement - what one scenario measured
- */
-function record(measurement: ScenarioMeasurement): void {
-  failures.push(...measurement.failures);
-  if (measurement.entry !== undefined) {
-    report.push(measurement.entry);
-  }
-}
-
-/**
  Measure every scenario one at a time, forwarded commands first, because concurrent scenarios would distort each other.
 
  @returns one measurement per scenario,
@@ -425,12 +406,16 @@ async function measureAll(): Promise<Awaited<ReturnType<typeof collectEvidence>>
  What the run kept beyond its timings.
  */
 const evidence = await measureAll();
+/**
+ The failed samples and reports the run recorded, read once after every scenario ran.
+ */
+const recordedState = recorded();
 
 /**
  Scenarios whose judged requirement broke: the added p95 of a forwarded command, and for a commit each round whose added
  time reaches that round's own bound.
  */
-const violations = judge(report);
+const violations = judge(recordedState.report);
 /**
  The JSON document written when `--output` is given; `schemaVersion` 3 adds each scenario's `pairedRounds`, which is what
  the commit requirement is judged on, beside the paired-delta summary it has carried since version 2.
@@ -444,8 +429,8 @@ const document = {
   commitDeltaBoundMilliseconds: COMMIT_DELTA_BOUND_MILLISECONDS,
   commitDeltaNativeFactor: COMMIT_DELTA_NATIVE_FACTOR,
   platform: process.platform,
-  failures,
-  report,
+  failures: recordedState.failures,
+  report: recordedState.report,
   evidence,
 };
 if (values.output !== undefined) {
@@ -458,12 +443,12 @@ if (values.output !== undefined) {
     )}\n`,
   );
 }
-for (const entry of report) {
+for (const entry of recordedState.report) {
   console.log(reportLine(entry));
 }
 // The printed lines are the evidence, and the throw is both the status and the reason: a sample this run could not
 // measure, or a figure past its bound, reaches the error channel with the lines it printed before.
 assertPerfVerdict({
-  failures,
+  failures: recordedState.failures,
   violations,
 },);

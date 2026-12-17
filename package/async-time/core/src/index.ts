@@ -3,7 +3,7 @@
  
  - {@link wait}`(ms)`: resolves after a delay; thin wrapper over `setTimeout`.
  - {@link withTimeout}`({ promise, ms, label })`: races a promise against a
-   deadline and rejects with a labeled error if the deadline wins.
+   deadline and rejects with a labeled {@link TimeoutError} if the deadline wins.
  - {@link settleWithin}`({ promise, ms })`: same race, but expiry is an
    ordinary outcome returned as a value rather than an error.
  
@@ -41,5 +41,7 @@
 export { settleWithin, } from './settle-within.ts';
 
 export { wait, } from './wait.ts';
+
+export { TimeoutError, } from './timeout-error.ts';
 
 export { withTimeout, } from './with-timeout.ts';

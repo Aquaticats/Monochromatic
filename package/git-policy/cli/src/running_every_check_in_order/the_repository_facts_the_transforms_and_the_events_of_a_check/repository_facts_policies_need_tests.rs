@@ -326,11 +326,13 @@ fn sequencer_state_is_what_the_head_files_say() {
 }
 
 /// What:
-///  A commit no branch, tag or remote-tracking branch reaches answers true,
+///  A commit no branch,
+///  tag or remote-tracking branch reaches answers true,
 ///  while a commit one of them reaches and a revision Git cannot resolve answer false.
 /// Why:
 ///  The branch-worktree rule lets a plain `git branch <name> <start-point>` through only when the start
-///  point is stranded, and an unresolvable name or a refused query must keep the branch creation refused.
+///  point is stranded,
+///  and an unresolvable name or a refused query must keep the branch creation refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

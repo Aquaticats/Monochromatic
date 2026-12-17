@@ -131,7 +131,7 @@ async function withStandInFlock<Result>(
    */
   const previousPath = process.env.PATH;
   await standInFlock({ directory, },);
-  process.env.PATH = `${directory}:${previousPath ?? ''}`;
+  process.env.PATH = directory;
   process.env.WG_TEST_FLOCK_MODE = mode;
   process.env.WG_TEST_FLOCK_PID_FILE = pidFile;
   await using restore = {
@@ -310,7 +310,7 @@ catch (error) {
         const claim = spawn(process.execPath, [claimScript,], {
           env: {
             ...process.env,
-            PATH: `${directory}:${process.env.PATH ?? ''}`,
+            PATH: directory,
             WG_TEST_FLOCK_MODE: 'unexpected-line',
           },
           stdio: ['ignore', 'pipe', 'pipe',],

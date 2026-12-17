@@ -24,7 +24,8 @@
 //!  `checkout --ignore-skip-worktree-bits -- <path>`,
 //!  `restore --ignore-skip-worktree-bits -- <path>`,
 //!  `checkout-index --force --ignore-skip-worktree-bits`
-//!  and a forced `git rm`, whose `--sparse` spelling reaches the entry.
+//!  and a forced `git rm`,
+//!  whose `--sparse` spelling reaches the entry.
 //!  Every other form leaves the entry's file as the person wrote it.
 //!
 //! In TS you'd write (pseudocode):

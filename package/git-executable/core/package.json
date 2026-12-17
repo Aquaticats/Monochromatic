@@ -4,7 +4,7 @@
   "description": "Resolve a native Git executable without re-entering the workspace Git policy wrapper.",
   "type": "module",
   "sideEffects": false,
-  "private": true,
+  "private": false,
   "version": "0.0.2",
   "module": "dist/final/node/index.mjs",
   "types": "dist/final/node/index.d.mts",
@@ -32,6 +32,16 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/final/node/index.d.mts",
+        "default": "./dist/final/node/index.mjs"
+      }
+    }
   },
   "repository": {
     "type": "git",

@@ -122,6 +122,29 @@ with status 0 for the path cases and status 1 from pre-existing findings for the
   the host load,
   so no default-config whole-repo time is claimed.
 
+## Checking the tagged rules
+
+`mise run lint:agents-rules` runs `src/lint-agents-rules.ts` over `AGENTS.md`,
+`.agents/skills/*/SKILL.md`,
+and the Markdown under `package/` whose file is a `README.md` or sits below a `doc/` folder.
+A rule is a `[A-Z0-9]{3}:` line at column zero outside a code fence,
+with continuation lines to the next blank line or heading.
+The check reports duplicate codes,
+malformed or misplaced code lines,
+codes the forbidden-strings appendixes reserve or reject,
+and every rule over the 50-word or 200-grapheme-cluster RLM limit.
+`RLM` counting skips the code prefix,
+line indentation and Markdown link destinations,
+keeps titles and inline code,
+and counts Unicode extended grapheme clusters with `Intl.Segmenter`.
+A violation that has to wait can be listed in `KNOWN_VIOLATIONS` in `src/agents-rules-types.ts`;
+the list is empty.
+The task exits 1 only for a violation outside that list.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-16,
+no review by another vendor has read it.
+
 ## Orchestration regression tests
 
 `src/build-and-test.unit.test.ts` verifies the generated root `buildAndTest` task
@@ -1871,10 +1894,16 @@ so the step appends plain lines rather than a heredoc.
 ### A push every minute
 
 Status:
-unapproved and non-final,
-written by the round of 2026-12-17;
-no review by another vendor has read it,
-and no run of the changed workflow has been seen on GitHub yet.
+at work on GitHub since 40854c9f5aa (2026-12-17T04:44Z);
+no review by another vendor has read it.
+Seen there in the first ten minutes:
+
+- The quick job of 113d004c4 was replaced while it waited.
+  Its run ended green and took no runner for the quick job.
+- The heavy jobs of 40854c9f5aa were replaced,
+  and its status named their twenty checks as moved to a later run.
+  It was red for another reason:
+  the whole-tree lint found missing line breaks.
 
 Measured from GitHub's own runs and jobs API over 2026-12-16T04:03Z to 2026-12-17T04:03Z,
 392 push runs of this workflow on `main`,
@@ -2184,8 +2213,10 @@ and the id in the step's name is what tells their records apart:
   the crate-release list and the two planning files its tests read.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
-- `ci-push-checks-logger-fuzz-v1`:
+- `ci-push-checks-logger-fuzz-v2`:
   `logger-fuzz`.
+  `v2` is the bump that added `//package/logger/core:test:burst-capacity` to its task list:
+  a `v1` record was written by a check that did not run the memory-retention guard.
 - `ci-push-checks-toml-edit-fuzz-v1`:
   `toml-edit-fuzz`.
 - `ci-push-checks-git-policy-fuzz-v1`:

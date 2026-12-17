@@ -1,84 +1,102 @@
-import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
-import { diskWeightArguments, } from '@monochromatic-dev/container-limit-core/ts';
+import {
+  CFS_PERIOD_MICROSECONDS,
+  DISK_WEIGHT_OFF,
+  DISK_WEIGHT_SWITCH,
+  LOWEST_DISK_WEIGHT,
+} from '@monochromatic-dev/container-limit-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  PNPR_CONTAINER_LIMITS,
+  PNPR_IMAGE_BUILD_LIMITS,
+  pnprContainerLimitArguments,
+  pnprImageBuildArguments,
+} from '../dist/final/node/index.mjs';
 
 /**
- Reads one of this package's task files, whose `podman` commands are shell strings and so cannot import the constant.
-
- @param name - file name beside `package.json`
-
- @returns File text.
-
- @example
- ```ts
- const text = await packageFile('mise.toml');
- ```
+ A made-up rootful cgroup hierarchy where the kernel offers `io.weight`.
  */
-async function packageFile(name: string,): Promise<string> {
-  return await readFile(
-    join(
-      import.meta.dirname,
-      '..',
-      name,
-    ),
-    'utf8',
-  );
-}
-
-/**
- The task files that both start the local registry container and build its image.
- */
-const taskFiles = [
-  'mise.toml',
-  'task.ts',
-] as const;
+await using weightFixture = await mkdtempDisposable(join(scratchRoot(), 'pnpr-container-limits-',),);
+await Promise.all(Object.entries({
+  'cgroup.controllers': 'cpuset cpu io memory pids\n',
+  'cgroup.subtree_control': 'cpuset cpu io memory pids\n',
+  'io.cost.model': '',
+  'system.slice/cgroup.controllers': 'cpuset cpu io memory pids\n',
+  'system.slice/io.weight': 'default 100\n',
+  'system.slice/io.bfq.weight': 'default 100\n',
+},).map(async function writeFixture([relative, content,],) {
+  /**
+   Path of one fixture file.
+   */
+  const destination = join(weightFixture.path, relative,);
+  await mkdir(dirname(destination,), { recursive: true, },);
+  await writeFile(destination, content, 'utf8',);
+},),);
 
 await describe({
   name: 'the local pnpr container commands',
-  children: taskFiles.map((name,) =>
+  children: [
     describe({
-      name,
+      name: pnprContainerLimitArguments.name,
       children: [
         it({
-          name: 'start the registry container at the lowest disk weight with CPU, memory and process limits',
+          name: 'carries memory, CPUs, processes and the shared disk weight on a machine with io.weight',
           fn: async () => {
-            /**
-             The `podman run` command of the file.
-             */
-            const run = (await packageFile(name,))
-              .split('\n',)
-              .find((line,) => line.includes('podman run',),);
-            expect(run,).toBeDefined();
-            for (const option of diskWeightArguments()) {
-              expect(run,).toContain(option,);
-            }
-            expect(run,).toContain('--memory=2g',);
-            expect(run,).toContain('--cpus=2',);
-            expect(run,).toContain('--pids-limit=256',);
+            expect(pnprContainerLimitArguments({
+              controlGroupRoot: weightFixture.path,
+              rootful: true,
+            },),).toEqual([
+              `--memory=${PNPR_CONTAINER_LIMITS.memory}`,
+              `--cpus=${String(PNPR_CONTAINER_LIMITS.cpus,)}`,
+              `--pids-limit=${String(PNPR_CONTAINER_LIMITS.pidsLimit,)}`,
+              `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
+              `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
+            ],);
           },
         },),
         it({
-          name: 'build the image with the memory and the CFS period and quota podman build accepts',
+          name: 'keeps memory, CPUs and processes with no weight when the disk-weight switch says off',
           fn: async () => {
-            /**
-             The `podman build` command of the file.
-             */
-            const build = (await packageFile(name,))
-              .split('\n',)
-              .find((line,) => line.includes('podman build',),);
-            expect(build,).toBeDefined();
-            expect(build,).toContain('--memory=2g',);
-            expect(build,).toContain('--cpu-period=100000',);
-            expect(build,).toContain('--cpu-quota=200000',);
-            expect(build,).not.toContain('--blkio-weight',);
+            expect(pnprContainerLimitArguments({
+              environment: { [DISK_WEIGHT_SWITCH]: DISK_WEIGHT_OFF, },
+            },),).toEqual([
+              `--memory=${PNPR_CONTAINER_LIMITS.memory}`,
+              `--cpus=${String(PNPR_CONTAINER_LIMITS.cpus,)}`,
+              `--pids-limit=${String(PNPR_CONTAINER_LIMITS.pidsLimit,)}`,
+            ],);
           },
         },),
       ],
-    },),),
+    },),
+    describe({
+      name: pnprImageBuildArguments.name,
+      children: [
+        it({
+          name: 'bounds the image build with memory and the CFS period and quota podman build accepts',
+          fn: async () => {
+            expect(pnprImageBuildArguments(),).toEqual([
+              `--memory=${PNPR_IMAGE_BUILD_LIMITS.memory}`,
+              `--cpu-period=${String(CFS_PERIOD_MICROSECONDS,)}`,
+              `--cpu-quota=${String(Math.round(PNPR_IMAGE_BUILD_LIMITS.cpus * CFS_PERIOD_MICROSECONDS,),)}`,
+            ],);
+          },
+        },),
+      ],
+    },),
+  ],
 },);

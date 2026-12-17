@@ -242,6 +242,13 @@ and once every sink has answered one `warn` record naming the dropped count is w
    just under 10 MiB on Deno);
    the one web storage sink whose records remain inspectable after tab close
   or a full browser restart
+- **stderr**:
+   writes every unsuppressed record to `process.stderr` in the console sink's
+   `[level] [ISO timestamp] message` shape,
+   with the same verbose and `MONOCHROMATIC_WARN`
+   rules and control-character neutralization;
+   `createStderrSink()` lets a CLI that prints its result on stdout keep its
+   reasoning off stdout without hand-rolling a `Logger`
 - **noop**:
    discards all records;
    a stand-in that disables logging without removing log calls
@@ -251,6 +258,7 @@ The cross-platform ones,
 `createConsoleSink()`,
 `createSessionStorageSink()`,
 `createLocalStorageSink()`,
+`createStderrSink()`,
 and `createNoopSink()`,
 are exported under the `sinks` namespace of the root entry.
 `createFileSink()` is exported from `@monochromatic-dev/logger-core/node`,
@@ -477,6 +485,22 @@ See the repository file `DECISIONS.md` for rationale on:
 - Zero-config at import,
    no configure step (the logtape migration observations)
 
+## Browser tests
+
+After `mise run //package/logger/core:build`,
+the storage-sink browser tests run in the Playwright container:
+
+```sh
+mise run //package/logger/core:build
+mise run test:browser -- \
+  package/logger/core/src/sink/indexed-db.browser.test.ts \
+  package/logger/core/src/sink/local-storage.browser.test.ts \
+  package/logger/core/src/sink/opfs.browser.test.ts \
+  package/logger/core/src/sink/session-storage.browser.test.ts
+```
+
+The root `mise run test:browser` runs every active package's browser tests.
+
 ## Source files
 
 - `src/index.ts`:
@@ -528,6 +552,9 @@ See the repository file `DECISIONS.md` for rationale on:
    foreign throw and flush rejection controls
 - `src/sink/index.ts`:
    cross-platform sink factory namespace
+- `src/sink/stderr.ts`:
+   `createStderrSink()`,
+   formatted stderr output for CLIs that keep stdout clean
 - `src/sink/console.ts`:
    `createConsoleSink()`,
    verbose-mode gating and microtask batching

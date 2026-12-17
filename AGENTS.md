@@ -170,9 +170,9 @@ never make unexplained internal labels the user's task.
 
 PX1:
 Take authorized steps unasked,
-including recovery and missing reproductions/checks.
-While verifying,
-advance independent work without changing inputs.
+including recovery and missing repros/checks.
+While a command verifies,
+advance independent work without changing its inputs.
 Stop at completion or an external blocker.
 
 PXQ:
@@ -308,6 +308,12 @@ weigh each finding with your own judgement,
 fix those that earn it,
 and dismiss the rest.
 
+MWR:
+Explaining or reading code always turns up things to change:
+change them,
+also while a review of that code runs,
+and tell its reviewers what moved.
+
 SZ1:
 Size a remedy to its state:
 one a real run met,
@@ -340,13 +346,16 @@ prefer external ones:
 work never waits for room.
 
 BG1:
-Spend tokens,
-runs,
-reviews and agents by what a change can break,
-never by habit or by its size:
-name what a step finds that a cheaper one cannot;
-none named:
-take the cheaper one.
+Conserve all resources,
+even when free to us.
+Count time,
+attention,
+energy,
+compute,
+storage,
+bandwidth and money.
+Use the cheapest step that covers the risk.
+Justify extra work by what it catches.
 
 BG2:
 Rerun,
@@ -1782,9 +1791,10 @@ Markdown ships only after a rendered check (live page or renderer output);
 lint misses CommonMark emphasis edge cases.
 
 SCF:
-Before accepting a screenshot,
-verify the target application/window and intended rendered state;
-recapture mismatches or transitional frames.
+Verify the window and settled state.
+For visual bugs,
+reproduce the interaction and check every reported feature in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`:
@@ -2085,10 +2095,11 @@ necessary blocker questions to the recipient are fine.
 ### When to release
 
 RQB:
-Batch planned changes to conserve GitHub Actions compute.
+Batch planned changes before costly checks.
+Reuse valid results and rerun only affected checks.
 Release only at a milestone,
 for a critical fix,
-or when no further changes are planned for the component.
+or when the component has no planned changes.
 
 ## Architecture decisions
 

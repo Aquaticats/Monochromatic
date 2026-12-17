@@ -959,8 +959,10 @@ fn the_interrupted_adds_finish_command_runs_with_submodule_recursion_enabled() {
 
 /// What:
 ///  A refused removal of a worktree whose detached `HEAD` holds the only name of a commit prints a
-///  `git branch` command, and that command runs as printed, after the person chooses the name it leaves
-///  to them, then the removal succeeds and a collection keeps the commit.
+///  `git branch` command,
+///  and that command runs as printed,
+///  after the person chooses the name it leaves to them,
+///  then the removal succeeds and a collection keeps the commit.
 /// Why:
 ///  The sentence used to name a branch creation the wrapper's own branch-worktree rule refused,
 ///  so a person following the refusal could not keep the commit at all;
