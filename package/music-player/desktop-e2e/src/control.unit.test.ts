@@ -145,14 +145,18 @@ await describe({
       name: 'rejects a line carrying a line break without sending it',
       fn: async ({ expect, }) => {
         await using compositor = await startFakeCompositor('ok',);
-        for (const line of ['type first\nsecond', 'type first\rsecond',]) {
-          let caught: unknown;
-          try {
-            await sendCommand({ socket: compositor.socket, line, },);
-          }
-          catch (error: unknown) {
-            caught = error;
-          }
+        const errors = await Promise.all(
+          ['type first\nsecond', 'type first\rsecond',].map(async (line) => {
+            try {
+              await sendCommand({ socket: compositor.socket, line, },);
+            }
+            catch (error: unknown) {
+              return error;
+            }
+            return undefined;
+          }),
+        );
+        for (const caught of errors) {
           expect(caught,).toBeInstanceOf(Error,);
           expect((caught as Error).message,).toContain('one line',);
         }
