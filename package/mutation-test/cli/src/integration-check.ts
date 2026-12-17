@@ -126,8 +126,8 @@ export function checkClampedSumExpectations(options: {
    Compilable clampedSum mutants that were not killed; function-body blocks are compile errors by construction.
    */
   const survivingClampedSum = clampedSumMutants
-    .filter(function isCompilable(record,): boolean {
-      return record.operator !== 'block';
+    .filter(function isNotCompileErrorBlock(record,): boolean {
+      return !((record.operator === 'block') && (record.status === 'compileError'));
     },)
     .filter(function isNotKilled(record,): boolean {
       return record.status !== 'killed';

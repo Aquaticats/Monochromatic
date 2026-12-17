@@ -134,6 +134,37 @@ await describe({
       },
     },),
     it({
+      name: 'rejects a block mutant that compiles and survives',
+      fn: async () => {
+        let caught: unknown;
+        try {
+          checkClampedSumExpectations({
+            fixtureSource: FIXTURE_SOURCE,
+            report: {
+              ignored: [suppressedEquivalent(),],
+              mutants: [
+                record({
+                  operator: 'block',
+                  replacement: '{}',
+                  status: 'survived',
+                },),
+                record({
+                  operator: 'equality',
+                  replacement: '<=',
+                  status: 'killed',
+                },),
+              ],
+            },
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('every compilable clampedSum mutant must be killed',);
+      },
+    },),
+    it({
       name: 'rejects a surviving active clampedSum mutant',
       fn: async () => {
         let caught: unknown;
