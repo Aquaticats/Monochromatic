@@ -48,7 +48,8 @@ const data = await withTimeout({
 
 `TimeoutError` is exported from the package root so callers can distinguish a
 missed deadline from a failure the raced promise produced by
-`error instanceof TimeoutError`; its `ms` and `label` fields carry the deadline
+`error instanceof TimeoutError`;
+its `ms` and `label` fields carry the deadline
 and operation name.
 
 ### Design decisions

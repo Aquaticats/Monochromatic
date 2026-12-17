@@ -244,7 +244,8 @@ and once every sink has answered one `warn` record naming the dropped count is w
   or a full browser restart
 - **stderr**:
    writes every unsuppressed record to `process.stderr` in the console sink's
-   `[level] [ISO timestamp] message` shape, with the same verbose and `MONOCHROMATIC_WARN`
+   `[level] [ISO timestamp] message` shape,
+   with the same verbose and `MONOCHROMATIC_WARN`
    rules and control-character neutralization;
    `createStderrSink()` lets a CLI that prints its result on stdout keep its
    reasoning off stdout without hand-rolling a `Logger`
