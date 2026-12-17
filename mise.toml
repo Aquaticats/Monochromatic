@@ -1443,10 +1443,10 @@ run = "dprint check --list-different"
 # per package and skips a package whose crates are not cached (for example the Windows-only crates the music player's
 # lock names). Post-`--` arguments are package directories (default: every directory with a tracked `Cargo.lock`).
 # `--host-only` adds `--target host-tuple`, cargo's own name for the platform this machine runs on, so a local-platform
-# build or test worker warms the crates it builds for and not every target's. It narrows nothing for the lint, whose
-# `depends` carries no arguments and so keeps the unfiltered default every offline lock reader needs; and it changes no
-# directory handling: named directories still win over the tracked-`Cargo.lock` discovery, and the flag is never one of
-# them, whether mise parsed it or pasted it into the words.
+# build or test worker warms the crates it builds for and not every target's. It narrows nothing for the lint: its body
+# calls the same module without the flag, so the offline closure check keeps the dependencies of every target it reads.
+# It changes no directory handling: named directories still win over the tracked-`Cargo.lock` discovery, and the flag is
+# never one of them, whether mise parsed it or pasted it into the words.
 # Needs the network; `cargo fetch --locked` never changes a lock file, and a package that fails is named at the end.
 # Fetches for different packages overlap, four at a time, on that one Cargo home, where Cargo's package-cache lock queues
 # the part of each fetch it has to take that lock for. Each directory is still fetched once with `--locked`, a failing

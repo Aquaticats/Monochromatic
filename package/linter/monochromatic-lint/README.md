@@ -798,7 +798,9 @@ or a compiler without `rustc-dev`.
 `--quiet` and `--silent` hide the finding records with the other warnings,
 while the closing line stays on standard error,
 and neither changes a status.
-The repository's own `lint:monochromatic-lint` task runs `mise run fetch:rust-dependencies` first,
+The repository's own `lint:monochromatic-lint` task fetches the lock files of the Rust packages its inputs select
+through the same module `mise run fetch:rust-dependencies` uses: every tracked lock when no path is given, the package's
+own lock for a path inside a package, and none for paths without Rust,
 so a skip that remains there means a package that fetching could not fill.
 The owner decided this on 2026-11-07 ("Fetch then warn"):
 a cold-cache skip once hid five packages' findings behind a green run.

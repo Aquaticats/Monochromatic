@@ -19,7 +19,23 @@ Every directory still gets one `cargo fetch --locked`.
 An explicit directory list replaces discovery.
 With no list the task finds every tracked `Cargo.lock`.
 Only `--host-only` adds `--target host-tuple`.
-The lint task needs the default because it inspects dependencies of other targets too.
+The lint task passes its selected directories without `--host-only`, because the closure check reads the dependencies of
+other targets too.
+
+`mise run lint:monochromatic-lint` calls the same module from its body instead of depending on the fetch task, after
+selecting the lock directories its inputs need (`src/lint-monochromatic-lint-rust-locks.ts` and
+`src/lint-monochromatic-lint-path-walk.ts`). No path argument selects every tracked lock, because the linter walks the
+whole tree. A path selects only the `.rs` files the linter reads from it, and each file's nearest `Cargo.toml` and nearest
+`Cargo.lock` name the lock directory to ask for; paths without Rust select none, and modes that read no file (`--rules`,
+`--init`, `--print-config`, `--stdin`, help or version) or a refused command line select none.
+The selection mirrors the linter's own intake: explicit files by extension, directories under Git's ignore sources and
+the linter's `--ignore-pattern` and `--ignore-path` exclusions, and unmatched globs as globs. It does not read the
+linter's configuration ignores, so a directory whose only Rust files its configuration ignores can still ask for that
+package's lock; the closure check still skips those files and reports nothing for them.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-17,
+no review by another vendor has read it.
 
 A busy package cache can still make Cargo wait.
 The task keeps Cargo's own cache locking and does not copy the cache or start a new download for a retry.
