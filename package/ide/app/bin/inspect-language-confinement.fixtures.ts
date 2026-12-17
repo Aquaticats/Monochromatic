@@ -165,30 +165,6 @@ async function victims(root: string): Promise<void> {
   }));
 }
 /**
- The offsetOf function.
-
- @returns The offsetOf result.
- */
-export function offsetOf({
-  text,
-  needle,
-  within = 0
-}: {
-  readonly text: string;
-  readonly needle: string;
-  readonly within?: number
-}): number {
-  /**
-   The index value.
-   */
-  const index = text.indexOf(needle);
-  if (index === (-1)) throw new Error(`fixture text lacks ${  needle}`);
-  return [...text.slice(
-    0,
-    index
-  )].length + within;
-}
-/**
  Rust: a build script and a proc macro that try to write the project, private state, an unrelated directory, and /tmp.
  Private state is the sandbox's XDG_CACHE_HOME, which the confined launch points into the server's state directory.
  */

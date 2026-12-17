@@ -307,3 +307,27 @@ export const hostNamespaces: any = Object.fromEntries(
   ]; })),
 );
 // endregion
+/**
+ The offsetOf function.
+
+ @returns The offsetOf result.
+ */
+export function offsetOf({
+  text,
+  needle,
+  within = 0
+}: {
+  readonly text: string;
+  readonly needle: string;
+  readonly within?: number
+}): number {
+  /**
+   The index value.
+   */
+  const index = text.indexOf(needle);
+  if (index === (-1)) throw new Error(`fixture text lacks ${  needle}`);
+  return [...text.slice(
+    0,
+    index
+  )].length + within;
+}
