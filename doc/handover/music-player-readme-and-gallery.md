@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T12:22:08-05:00)
+## Current player work (2026-12-17T12:24:48-05:00)
 
 ### Confirm Android use after publication
 
@@ -20,9 +20,11 @@ The emulator upgrade and public APK checks passed. Both physical devices are dis
 
 The owner chose "Publish 0.1.19 after checks (Recommended). Run the production workflow once for all platforms."
 The owner specified "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
-Publish after 0.1.18 is public and these checks pass.
-The worktree branch is `fix/music-player-decode-he-aac-and-remember-notices`.
-Use the [release runbook](../runbook/release-the-music-player.md).
+The 0.1.19 merge `bd41947cadc` reached `origin/main` after 0.1.18 was public.
+Codex is watching the [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287).
+Verify the public files per the [release runbook](../runbook/release-the-music-player.md)
+and check Gradle cache reuse.
+The isolated emulator is paused at 150% text with the public 0.1.18 APK installed.
 
 Codex reproduced the [suppressed display update](../troubleshooting/music-player-paused-restore-position.md)
 and checked `5f91db72036` on the running desktop app with disposable profiles.
@@ -38,7 +40,6 @@ Codex reproduced a skip losing a recovery while measurement was running and a sa
 Both paths passed on the running desktop after `e37a5c05ef5`.
 The release checks cover all 1759 enabled desktop tests across runs, including 175 affected tests on that revision.
 Clippy passed. Claude Sonnet found no publication blocker after the skip correction.
-Check the final merge, publish and verify all public downloads.
 The owner has not yet chosen whether to update the Linux installation.
 Keep the installed profile and original media intact.
 
