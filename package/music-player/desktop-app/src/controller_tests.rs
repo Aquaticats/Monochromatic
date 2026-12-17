@@ -149,6 +149,7 @@ fn unfinished_measurement_keeps_fallback_then_later_result_swaps_gain() {
     // Why:      The next poll should accept it and replace fallback.
     sender
         .send(PeakGainResult {
+            fingerprint: None,
             generation: 1,
             gain: 0.5,
             path: PathBuf::from("/music/current.flac"),
@@ -194,6 +195,7 @@ fn stale_generation_result_is_ignored() {
     // Why:      This simulates a previous track finishing after the current one loaded.
     sender
         .send(PeakGainResult {
+            fingerprint: None,
             generation: 1,
             gain: 0.5,
             path: PathBuf::from("/music/current.flac"),
@@ -265,6 +267,7 @@ fn play_start_does_not_wait_for_pending_peak() {
     // Why:      The exact gain must replace the fallback on the next poll.
     sender
         .send(PeakGainResult {
+            fingerprint: None,
             generation: 3,
             gain: 0.5,
             path: PathBuf::from("/music/current.flac"),
@@ -467,4 +470,44 @@ fn a_plain_open_measures_the_first_track_too() {
 
     let _ = std::fs::remove_file(&cache_path);
     std::fs::remove_dir_all(&root).ok();
+}
+
+/// Deliver on both sides of a skip and ignore results for a different version of the old track.
+#[test]
+fn skipped_measurements_clear_only_the_matching_failure_and_never_change_gain() {
+    let path = PathBuf::from("fixture/tone.flac");
+    let stamp = peakcache::fingerprint(&path).expect("fixture fingerprint");
+    for (fingerprint, before, cleared) in [
+        (stamp, false, true),
+        (stamp, true, true),
+        (stamp.wrapping_add(1), false, false),
+    ] {
+        let mut controller = test_controller();
+        controller.queue.set_tracks(vec![path.clone()]);
+        controller.report_unplayable_once(vec![path.clone()]);
+        let (sender, receiver) = mpsc::channel();
+        controller.pending_peak = Some(PendingPeakMeasurement::from_receiver(receiver));
+        if before {
+            controller.retire_pending_peak();
+            assert!(!controller.poll_pending_peak());
+            assert_eq!(controller.previous_peaks.len(), 1);
+        }
+        let original_gain = controller.track_gain;
+        let decision = test_decision(original_gain / 2.0);
+        sender.send(PeakGainResult {
+            generation: controller.peak_generation,
+            path: path.clone(),
+            fingerprint: Some(fingerprint),
+            gain: decision.gain,
+            decision,
+        }).expect("the measurement is still observed after skipping");
+        controller.retire_pending_peak();
+        assert!(!controller.poll_pending_peak());
+        assert!(controller.previous_peaks.is_empty());
+        assert_eq!(controller.track_gain, original_gain);
+        assert_eq!(
+            controller.reported_unplayable.lock().expect("history").contains_key(&path),
+            !cleared,
+        );
+    }
 }

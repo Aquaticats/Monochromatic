@@ -62,6 +62,22 @@ One screenshot captured the surface before it was drawn.
 Codex repeated the restart check with a visible-text condition and inspected the rendered row.
 The recording service kept every test message off the real desktop.
 
+## Skip a recovered file during analysis (2026-12-17T12:21:35-05:00)
+
+Claude Sonnet flagged a recovery that could be lost when the listener changed tracks.
+Codex reproduced it with the same MP4 and a second synthetic WAV on the same page.
+With FFmpeg missing, start the player and let the recorder accept the warning.
+Reopen with FFmpeg available, then press Ctrl+Right before the measurement finishes.
+The worker wrote the completed decision to the cache but the saved warning count stayed at one.
+
+In `e37a5c05ef5`, `retire_pending_peak` keeps the result receiver when the listener changes songs.
+`collect_previous_peaks` in `package/music-player/desktop-app/src/controller_measures.rs:65`
+publishes the peak only when the file is still in the queue and its fingerprint matches.
+It does not set the active gain.
+Repeating the same interaction left zero warnings after one sequential scan.
+The regression test covers completion before and after the skip, and a changed file.
+Switching to a different library drops a result for a file no longer in the queue.
+
 ## Scope
 
 Codex implemented and tested the player changes.

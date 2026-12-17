@@ -6,37 +6,25 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T11:56:48-05:00)
+## Current player work (2026-12-17T12:24:48-05:00)
 
-The owner said "Do it, release." for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
-Codex reproduced the [heading defect](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
-with the public 0.1.17 APK and synthetic media on a private Android emulator.
-The physical phone and tablet are disconnected.
-The owner added "The CJK characters sit higher or lower than “Shuffle”."
-Codex checked [the CJK label](../troubleshooting/music-player-android-shuffle-cjk-alignment.md)
-in both states at 130%, 150% and 200% against the installed APK.
-The heading and CJK changes passed 1560 Android tests and lint.
-The review found a 5 px height shift at 200%. Codex fixed it in `4af363a7f8b`.
-The deck passed 19 targeted tests, Detekt and the emulator recheck after the change.
-The [test profile fix](../troubleshooting/music-player-test-session-overwrite.md)
-passed 39 focused tests and the original disposable session checksum still matches.
-Claude Sonnet reported no publication blocker in the follow-up review.
-Codex confirmed the 200% screenshot showed complete glyphs.
-The 0.1.18 merge `817b31dade8` reached `origin/main`.
-The [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50095900952)
-is building all targets. Codex confirmed the detector selected a production run.
-The Android job signed both builds on the first runner.
-Follow the desktop checks, then verify the public files, provenance and installed APK.
-Keep issue 7020 open until a user has used the distributed fix.
+### Confirm Android use after publication
+
+Codex published and [verified 0.1.18](../runbook/release-the-music-player.md#published-music-player-0118-2026-12-17t121341-0500).
+Keep [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020)
+open until a user has used the distributed fix.
+The emulator upgrade and public APK checks passed. Both physical devices are disconnected.
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision.
 
 ### Publish the desktop follow-up
 
 The owner chose "Publish 0.1.19 after checks (Recommended). Run the production workflow once for all platforms."
 The owner specified "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
-Publish after 0.1.18 is public and these checks pass.
-The worktree branch is `fix/music-player-decode-he-aac-and-remember-notices`.
-Use the [release runbook](../runbook/release-the-music-player.md).
+The 0.1.19 merge `bd41947cadc` reached `origin/main` after 0.1.18 was public.
+Codex is watching the [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287).
+Verify the public files per the [release runbook](../runbook/release-the-music-player.md)
+and check Gradle cache reuse.
+The isolated emulator is paused at 150% text with the public 0.1.18 APK installed.
 
 Codex reproduced the [suppressed display update](../troubleshooting/music-player-paused-restore-position.md)
 and checked `5f91db72036` on the running desktop app with disposable profiles.
@@ -48,8 +36,12 @@ and [playback, seeking and peak measurement](../troubleshooting/symphonia-he-aac
 on an isolated desktop with a byte-identical copy of the original input.
 The app reads the MP4's audio track through installed FFmpeg and measures in a single streaming pass.
 The release candidate includes `b913ad31ef7`, which keeps a cached peak from clearing a current failure.
-Desktop Clippy passed. Check the remaining nextest results, review and public release.
-Do not overwrite the installed profile or original media.
+Codex reproduced a skip losing a recovery while measurement was running and a saved position landing on another track.
+Both paths passed on the running desktop after `e37a5c05ef5`.
+The release checks cover all 1759 enabled desktop tests across runs, including 175 affected tests on that revision.
+Clippy passed. Claude Sonnet found no publication blocker after the skip correction.
+The owner has not yet chosen whether to update the Linux installation.
+Keep the installed profile and original media intact.
 
 ### Remove the remaining local worktrees
 

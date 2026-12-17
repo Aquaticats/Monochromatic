@@ -107,7 +107,9 @@ fn numbers(index: usize) -> String {
 
 /// Objects in lists in objects.
 fn nesting(index: usize) -> String {
-    return format!("  \"level-{index}\": {{ \"list\": [{{ \"inner\": [[], {{}}, [null]] }}, false] }}");
+    return format!(
+        "  \"level-{index}\": {{ \"list\": [{{ \"inner\": [[], {{}}, [null]] }}, false] }}"
+    );
 }
 
 /// Entries that hold next to nothing.

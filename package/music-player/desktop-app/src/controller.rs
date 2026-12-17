@@ -36,7 +36,7 @@ mod command_dispatch;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -392,6 +392,8 @@ pub(crate) struct Controller {
     /// pendingPeak: PendingPeakMeasurement | null;
     /// ```
     pub(crate) pending_peak: Option<PendingPeakMeasurement>,
+    /// Receivers for running scans of tracks we have left. Their gain never applies to the new track.
+    pub(crate) previous_peaks: Vec<PendingPeakMeasurement>,
     /// What:
     ///      `peaks: CacheHandle`.
     ///  The synchronous handle to the persistent true-peak cache actor.
@@ -445,10 +447,8 @@ pub(crate) struct Controller {
     /// Fingerprints taken by the sweeps of the newest queue load,
     /// shared with every refresh sweep of that load.
     pub(crate) sweep_claims: Arc<Mutex<HashSet<u64>>>,
-    /// Files already reported as unplayable,
-    /// so a failure is told once until the file decodes again (D113,
-    /// D83).
-    pub(crate) reported_unplayable: Mutex<HashSet<PathBuf>>,
+    /// The last failed version of each file. A replacement or a successful decode allows a new report.
+    pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
     pub(crate) loaded_file: Option<(PathBuf, u64)>,
@@ -537,13 +537,14 @@ impl Controller {
             track_gain: 1.0,
             peak_generation: 0,
             pending_peak: None,
+            previous_peaks: Vec::new(),
             peaks,
             clock: PlaybackClock::new(),
             staged: None,
             sweep_sink: noop_sink(),
             analysis_generation: 0,
             sweep_claims: Arc::new(Mutex::new(HashSet::new())),
-            reported_unplayable: Mutex::new(HashSet::new()),
+            reported_unplayable: Mutex::new(HashMap::new()),
             loaded_file: None,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             pending: Vec::new(),
@@ -631,18 +632,13 @@ impl Controller {
         // ```ts
         // switch (prepareTrackGain(path, this.peaks, generation, currentWorker).kind) { /* ready or pending */ }
         // ```
+        self.retire_pending_peak();
         match prepare_track_gain(path, &self.peaks, generation, thread::current()) {
-            // What:     `TrackGainResolution::Ready(gain) => { ... }`. Cache hit.
-            // Why:      Apply the measured gain immediately and clear any old pending handle.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.trackGain = gain;
-            // this.pendingPeak = null;
-            // ```
-            TrackGainResolution::Ready(gain) => {
-                self.track_gain = gain;
+            TrackGainResolution::Ready(decision) => {
+                self.track_gain = decision.gain;
                 self.pending_peak = None;
+                // Unlike a background cache lookup, this source has just opened successfully.
+                self.publish_decision_measure(path, &decision);
             }
             // What:     `TrackGainResolution::Pending(pending) => { ... }`. Cache miss.
             // Why:      Use the safe ceiling fallback now, and keep the receiver for the
@@ -777,6 +773,7 @@ impl Controller {
     /// pollPendingPeak(): boolean { ... }
     /// ```
     pub(crate) fn poll_pending_peak(&mut self) -> bool {
+        self.collect_previous_peaks();
         // What:     `let status = match self.pending_peak.as_ref() { ... }`. Borrow the
         //           optional pending handle and poll it, or return if none exists.
         // Why:      Avoid moving the receiver unless a ready or closed status tells us to

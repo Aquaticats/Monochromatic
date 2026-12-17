@@ -352,8 +352,7 @@ fn a_new_file_appears_and_is_measured_without_any_action() {
 }
 
 #[test]
-fn a_file_that_cannot_be_decoded_is_reported_once_retried_and_reported_again_only_after_it_decoded()
-{
+fn each_broken_version_is_reported_once_and_recovery_allows_a_new_failure() {
     let mut rig = Rig::new(
         "broken",
         &[("good.flac", "tone.flac"), ("bad.flac", "garbage one")],
@@ -375,12 +374,16 @@ fn a_file_that_cannot_be_decoded_is_reported_once_retried_and_reported_again_onl
     );
     rig.put("bad.flac", "garbage two, longer than the first");
     rig.controller.handle_command(Command::Rescan);
-    rig.settle();
-    assert_eq!(
-        rig.unplayable_updates().len(),
-        1,
-        "a file that is still broken after it changed is not told again, so a copy in progress says it once"
+    assert!(
+        rig.wait_for(|updates| return updates
+            .iter()
+            .filter(|update| return matches!(update, Update::Unplayable(_)))
+            .count() == 2),
+        "a changed file that still fails is a new version",
     );
+    rig.controller.handle_command(Command::Rescan);
+    rig.settle();
+    assert_eq!(rig.unplayable_updates().len(), 2, "the replacement is reported just once");
     rig.put("bad.flac", "tone.wav");
     rig.controller.handle_command(Command::Rescan);
     assert!(
@@ -394,7 +397,7 @@ fn a_file_that_cannot_be_decoded_is_reported_once_retried_and_reported_again_onl
             .iter()
             .filter(|update| return matches!(update, Update::Unplayable(_)))
             .count()
-            >= 2),
+            == 3),
         "a file that decoded and then broke again is told again",
     );
 }

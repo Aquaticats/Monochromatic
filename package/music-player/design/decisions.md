@@ -3571,8 +3571,7 @@ The human asked for it:
 the in-window message "`name` can't be played."
 appeared at launch for a library file that could not be decoded,
 and it was misplaced on screen.
-The request for the system notification is an owner decision;
-the bullet marked as the implementer's reading is the only part left open to a veto.
+The owner chose a desktop notification and later specified how long to remember each warning.
 
 - D83's overlay no longer carries the unplayable-file message.
   The window draws nothing for the report;
@@ -3595,17 +3594,11 @@ the bullet marked as the implementer's reading is the only part left open to a v
   normal urgency,
   the server's default expiry and no action buttons.
   Files in one engine report give one notification.
-- The implementer's reading,
-  open to the human's veto:
-  each file is announced once for a run of the app,
-  so a repeated report,
-  a folder opened again or a file that decodes and then breaks again posts nothing more,
-  while its row is marked each time.
-  The human asked only that a repeated report not repeat the notification and that the engine's once-per-file
-  rule stay;
-  the engine itself still reports again after a folder is opened again (which re-marks the rows) and after a
-  file decoded once.
-  Without this reading those cases would post the notification again.
+- The desktop remembers a successful notification until the file changes or recovers.
+  A repeated report, another folder open or restarting the app leaves the warning quiet.
+  The version is the same path, size and modification time used by the peak cache.
+  Missing metadata limits suppression to this process.
+  Each failed row still gets its mark, regardless of notification history.
 - The call runs on its own thread with its own session bus connection and a bounded wait,
   so the engine and the window never wait on the bus,
   and a failure here never disables the analysis indicator (D107) or the other way round.
@@ -3623,6 +3616,21 @@ the bullet marked as the implementer's reading is the only part left open to a v
   every other D83 message,
   including the removed-file message (`file_gone_message`) and the file-action errors.
 - Android is handled in D123.
+#### Desktop playback and notification history (2026-12-17T11:15:23-05:00)
+
+The owner chose "Notify once per unchanged file" and "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
+This replaces the per-run interpretation in D122 and amends D113 and D128 for desktop.
+The notification service must accept the message before the player saves a record.
+A cached peak can describe the track when its decoder is no longer available.
+Only a new successful decode with a peak clears the row mark and saved warning.
+
+An unsupported HE-AAC track in MP4 can use FFmpeg through the same desktop audio source as peak measurement.
+The implementation streams audio. It does not rewrite the library or bundle a decoder.
+On a long track, probing different positions started a separate process for each seek.
+The current-track worker now takes a single sequential pass for this decoder.
+Normal playback still supports seeking.
+Codex verified both paths on Linux. This record cites no owner acceptance of the build.
+
 ### D123. On Android the analysis-failure message is a system notification, never an in-app message (2026-10-14)
 
 The human decided that only the report of files whose true-peak analysis failed (D113) leaves the app's own message
@@ -4158,8 +4166,8 @@ desktop behaves like Android when the file of a clicked row cannot be opened.
   and the window is told the row is current with no length.
 - The failure is reported once through the existing path:
   the row's "Can't be played" mark (D113) and the system notification of D122,
-  which already posts once per file for a run of the app.
-  A retry that fails again reports nothing more and leaves the mark where it is.
+  which posts once for an unchanged file across restarts.
+  A retry of the same failure leaves the mark where it is.
 - The next click on that current row sends the toggle (the window knows the row is current),
   and the toggle loads the row again.
   If the file decodes now,
@@ -4180,14 +4188,8 @@ desktop behaves like Android when the file of a clicked row cannot be opened.
   `Command::SelectIndex`
   and `start_playing` with a selected row use it,
   and `load_current` is unchanged.
-- Known gap,
-  not changed:
-  the controller forgets a file's report only when a sweep measures a peak for it
-  (`forget_reports_of_decoded`),
-  not when the playing path measures one.
-  A file that was reported,
-  is replaced by a readable one through a retry,
-  and breaks again later is therefore not announced a second time in the same run.
+- The desktop clears a failure on a successful sweep or a successful playback decode with a known peak.
+  A background cache lookup alone leaves the mark in place.
 - Tests:
   `controller_flow_tests.rs` (an unreadable select stays and drops the old decoder,
   the second click retries and reports nothing more,

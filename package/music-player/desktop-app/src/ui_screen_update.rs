@@ -169,17 +169,18 @@ pub(crate) fn apply_update(
             crate::ui_state_log::emit(app, "playing");
         }
         Update::Volume(volume) => app.set_volume(*volume),
-        Update::Measures(measures) => {
+        Update::Measures(measures) | Update::CachedMeasures(measures) => {
             let shown_changed = {
                 let mut state = write_screen();
                 apply_measures(&mut state.measures, measures);
                 let mut shown_changed = state.measures_touch_selected_page(measures);
-                // A file that was marked unplayable and now has a measured peak was replaced by one that decodes (D113),
-                // so its mark goes.
-                for (path, measure) in measures {
-                    if measure.peak_dbtp.is_some() && state.unplayable.remove(path) {
-                        tracing::info!(path = %path.display(), "a file marked unplayable now decodes; its mark is removed");
-                        shown_changed = true;
+                // An installed decoder can disappear while its old measurements remain available.
+                if let Update::Measures(current) = update {
+                    for (path, measure) in current {
+                        if measure.peak_dbtp.is_some() && state.unplayable.remove(path) {
+                            tracing::info!(path = %path.display(), "a marked file now decodes");
+                            shown_changed = true;
+                        }
                     }
                 }
                 shown_changed

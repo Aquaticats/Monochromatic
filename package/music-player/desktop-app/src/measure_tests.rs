@@ -413,10 +413,7 @@ fn peak_reports_for(
         .iter()
         .map(|report| {
             return match report {
-                SweepReport::Measures {
-                    measures,
-                    ..
-                } => measures
+                SweepReport::Peeked { measures, .. } | SweepReport::Measures { measures, .. } => measures
                     .iter()
                     .filter(|(path, measure)| {
                         return path.ends_with(name) && measure.peak_dbtp.is_some();
