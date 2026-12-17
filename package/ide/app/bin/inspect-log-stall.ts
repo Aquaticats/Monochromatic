@@ -204,5 +204,3 @@ if (!checks.every(function everyValue([, passed]) {
   return passed; 
 })) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
 console.log(`Log stall check passed: ${  resultsPath}`);
-/* oxlint-enable eslint/no-await-in-loop */
-/* oxlint-enable no-restricted-syntax/no-regex */

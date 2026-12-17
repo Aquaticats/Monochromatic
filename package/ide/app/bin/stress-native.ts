@@ -205,5 +205,3 @@ import {
   process.exitCode = tally.failures > 0 ? 1 : 0;
 
 }
-/* oxlint-enable eslint/no-await-in-loop */
-/* oxlint-enable no-restricted-syntax/no-regex */

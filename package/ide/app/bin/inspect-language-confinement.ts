@@ -88,5 +88,3 @@ const resultsPath = join(
 );
 if (failed) throw new Error(`Language confinement FAILED: ${  resultsPath}`);
 console.log(`Language confinement passed: ${  resultsPath}`);
-/* oxlint-enable eslint/no-await-in-loop */
-/* oxlint-enable no-restricted-syntax/no-regex */

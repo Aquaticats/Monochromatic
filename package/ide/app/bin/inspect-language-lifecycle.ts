@@ -75,4 +75,3 @@ const resultsPath = join(
 ));
 if (failed) throw new Error(`Language lifecycle FAILED: ${  resultsPath}`);
 console.log(`Language lifecycle passed: ${  resultsPath}`);
-/* oxlint-enable eslint/no-await-in-loop */

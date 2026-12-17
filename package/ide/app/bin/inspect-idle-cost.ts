@@ -123,4 +123,3 @@ console.log(`Idle cost results: ${  join(
   artifact,
   'results.json'
 )}`);
-/* oxlint-enable eslint/no-await-in-loop */

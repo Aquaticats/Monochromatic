@@ -409,5 +409,3 @@ const report = formatCadenceReport({
 });
 for (const line of report) console.log(line);
 // endregion
-/* oxlint-enable eslint/no-await-in-loop */
-/* oxlint-enable no-restricted-syntax/no-regex */

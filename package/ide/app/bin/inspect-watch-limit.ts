@@ -74,4 +74,3 @@ if (failures.length > 0) throw new Error(`Watch-limit control failed: ${  failur
    }; inspect ${
    artifact}`);
 console.log(`Watch-limit control passed: ${  artifact}`);
-/* oxlint-enable eslint/no-await-in-loop */

@@ -69,4 +69,3 @@ console.log(`Server watch results: ${  join(
   results,
   'results.json'
 )}`);
-/* oxlint-enable eslint/no-await-in-loop */
