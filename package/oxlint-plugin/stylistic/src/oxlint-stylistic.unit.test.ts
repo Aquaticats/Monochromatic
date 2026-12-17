@@ -1,5 +1,12 @@
-import { readFileSync, } from 'node:fs';
-import { resolve, } from 'node:path';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+} from 'node:fs';
+import {
+  dirname,
+  resolve,
+} from 'node:path';
 
 import type { Context, } from '@oxlint/plugins';
 import {
@@ -476,6 +483,91 @@ await describe({
             expect(diagnostics,).toEqual([],);
           },
         },),
+        it({
+          name: 'indentation valid fixture leaves its demonstrated try and do blocks reachable',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'eslint(',
+              configFlag: '--config',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: resolveFixtureTarget({
+                fixtureSourceRoot: FIXTURES,
+                fixturePath: 'valid/indentation.ts',
+              },),
+              requireEmptyStderr: true,
+            },);
+            expect(diagnostics.filter(function isUnreachable(diagnostic,): boolean {
+              return diagnostic.code === 'eslint(no-unreachable)';
+            },).map(function describeDiagnostic(diagnostic,) {
+              return {
+                file: diagnostic.filename,
+                code: diagnostic.code,
+              };
+            },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'every relative module specifier in the stylistic fixtures resolves to an existing file',
+          fn: async () => {
+            const failing: {
+              readonly file: string;
+              readonly specifier: string;
+            }[] = [];
+            for (const directory of [
+              'invalid',
+              'valid',
+            ]) {
+              const fixtureDirectory = resolve(FIXTURES, directory,);
+              for (const entry of readdirSync(fixtureDirectory, { withFileTypes: true, },)) {
+                if (!entry.isFile() || !entry.name.endsWith('.ts',))
+                  continue;
+                const filePath = resolve(fixtureDirectory, entry.name,);
+                const text = readFileSync(filePath, 'utf8',);
+                const specifierPattern = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]*)['"]/g;
+                for (const match of text.matchAll(specifierPattern,)) {
+                  const specifier = match[1];
+                  if ((specifier !== undefined)
+                    && !existsSync(resolve(dirname(filePath,), specifier,)))
+                    failing.push({
+                      file: `${directory}/${entry.name}`,
+                      specifier,
+                    },);
+                }
+              }
+            }
+            expect(failing,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'indentation-mixed fixture declares the external names its body uses',
+          fn: async () => {
+            const text = readFileSync(
+              resolve(FIXTURES, 'invalid', 'indentation-mixed.ts',),
+              'utf8',
+            );
+            expect(text,).toContain('declare function calls(',);
+            expect(text,).toContain('declare const value: any;');
+          },
+        },),
+        it({
+          name: 'every valid fixture file produces no stylistic diagnostics except its documented siblings',
+          fn: async () => {
+            const diagnostics = await lint('valid',);
+            const unexpected = diagnostics
+              .filter(function isOutsideDocumentedSiblingReport(diagnostic,): boolean {
+                if (!diagnostic.filename.endsWith('valid/invocation-depth-per-line.ts',))
+                  return true;
+                return diagnostic.code === 'stylistic(invocation-depth-per-line)';
+              },)
+              .map(function describeDiagnostic(diagnostic,) {
+                return {
+                  file: diagnostic.filename,
+                  code: diagnostic.code,
+                };
+              },);
+            expect(unexpected,).toEqual([],);
+          },
+        }),
       ],
     },),
 
