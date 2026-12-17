@@ -232,10 +232,9 @@ gets a What and a Why of its own:
 what the imported thing is,
 and what this file needs it for.
 Import one name per line,
-so each name has its own reason.
-A sentence that would fit any import
-(`Imports a dependency this module uses.`)
-justifies none of them.
+so each name has its own reason,
+and that reason passes the swap test
+("A sentence that fits any line").
 The owner,
 2026-12-16:
 "no,
@@ -476,6 +475,51 @@ const CEILING: f32 = 0.8912509;
 The `/// Ceiling.` line only restates the name and splits the documentation into a real block plus a hollow summary.
 For a statement inside a function body (not a documentable item) the block stays plain `//`,
 because a doc comment there is a compile error.
+
+### A sentence that fits any line (the `Imports a dependency` case)
+
+Bad — true of every import and every field,
+so it says nothing about this one.
+One crate held 372 comments like these and passed every lint:
+
+```rust monochromatic-lint-skip-rustdoc
+/// Imports a dependency this module uses.
+use std::collections::HashSet;
+
+pub struct Unit {
+    /// What the `start` field holds.
+    pub start: usize,
+}
+```
+
+Good — true of this line only:
+
+```rust
+//! Comments that would be wrong above any other line
+/// What:
+///     A set in which each value is there once,
+///     like a TS `Set`.
+/// Why:
+///     Remembers which circles were found,
+///     so the same one is not reported again from another of its names.
+use std::collections::HashSet;
+
+/// One text that a rule looks at.
+pub struct Unit {
+    /// Where this text starts in the whole line,
+    /// so a match in it can be found there.
+    pub start: usize,
+}
+```
+
+The **swap test**:
+put the comment above the next import,
+field or function.
+If it is still true there,
+write what only this line needs it for,
+which you learn by reading where the name is used.
+A lint sees only that a comment exists,
+so run the swap test on every comment before you call a file done.
 
 ### Bare wrapper-constructor tail (the `Ok(rules)` case)
 
@@ -728,6 +772,34 @@ struct Rule {
    even if it gets repetitive.
 - Removing comments later to "tidy up".
    The comments **are** the deliverable.
+- Leaving function bodies bare because the lint passes.
+   The lint reads declarations only:
+   a crate passed it with about 3,900 lines inside functions and no comment among them.
+   Write a body's comments in the same edit as its code,
+   and open each function once more before you call the file done.
+- Explaining code that should be simpler first.
+   One 100-line function held the same skip-to-the-closing-quote loop five times.
+   Give a repeated step a name and a function of its own,
+   then explain it there once.
+- Quieting an unused name with `let _ = text;`.
+   Remove the parameter or the variable,
+   so nobody looks for what it is for.
+- Moving code and keeping the old top comment.
+   A file of plain types still said that "parsing records every mistake".
+   After a move or a split,
+   write the top comment again from what the file holds now.
+- Writing another language inside a string (three shell hooks in one Rust file).
+   Give it a file with its own extension and load that at build time (`include_str!`),
+   so an editor and the language's own checker (`bash -n`) can read it.
+- Spelling folders in file names (`rule_compile_cycles.rs` beside `rule_compile_rules.rs`,
+   27 files in one folder).
+   Make the shared prefix a folder,
+   and put types that several files use in a file of their own,
+   which is also what ends loops between files.
+- Handling a case the real program refuses.
+   One file hid here-document bodies in fish,
+   which has no here-documents.
+   Run the case once (`fish --command 'cat <<EOF'`) before you write code for it.
 - Padding **Why** with a restatement of **What**.
    If `Why:` does not say what the program gains,
    delete it and write a real one.
