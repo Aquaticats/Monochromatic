@@ -30,7 +30,6 @@
 /// its deadline and the check that its one test passed.
 use super::child_test_process::{
     ChildTest,
-    finished,
     passed,
 };
 /// `OsStr` is borrowed operating-system text of raw bytes.
@@ -146,11 +145,7 @@ fn set_process_limit(allowed: Option<u64>) -> std::io::Result<()> {
     return Ok(());
 }
 
-/// The probe test the parent starts in a child before the real test:
-/// it says whether a thread can start under the limit.
-/// It lives in a sidecar,
-/// as every test of the crate does;
-/// this file names it by its path there.
+/// Controls of the two setters that refuse outside the child.
 #[cfg(test)]
 #[path = "no_threads_child_test_support_tests.rs"]
 mod tests;
@@ -179,10 +174,12 @@ mod tests;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function runTheBodyWhereNoThreadCanStart(module: string, name: string, body: () => void): void {
-///   if (process.env.CHILD_VARIABLE) { body(); return; }
-///   const probe = finished({ exactTest: `${module}::tests::thread_probe`, beforeTheExec: lowerLimit, stderr: 'ignore' });
-///   if (probe.stdout.includes('thread-started')) { log('skipped'); return; }
-///   passed({ exactTest: `${module}::${name}`, environment: [[CHILD_VARIABLE, '1']], beforeTheExec: lowerLimit });
+///   if (process.env.CHILD_VARIABLE) {
+///     if (std::thread::Builder::new().spawn(() => {}).isOk()) { console.log('thread-started'); return; }
+///     body(); return;
+///   }
+///   const output = passed({ exactTest: `${module}::${name}`, environment: [[CHILD_VARIABLE, '1']], beforeTheExec: lowerLimit });
+///   if (output.stdout.includes('thread-started')) eprintln('skipped: this user may exceed RLIMIT_NPROC');
 /// }
 /// ```
 pub fn run_the_body_where_no_thread_can_start(
@@ -191,6 +188,26 @@ pub fn run_the_body_where_no_thread_can_start(
     body: impl FnOnce(),
 ) {
     if std::env::var_os(CHILD_VARIABLE).is_some() {
+        // What: Whether this child under the lowered limit could start a thread, which it asks itself.
+        // Why:  The probe test lives in another test binary, so no shared path can name it in every caller's binary;
+        //       the child that has the limit is the one place the question has its answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const threadStarted = std::thread::Builder::new().spawn(() => {}).isOk();
+        // ```
+        let thread_started: bool = std::thread::Builder::new().spawn(|| {}).is_ok();
+        if thread_started {
+            // What: The marker the parent reads to know the body did not run.
+            // Why:  Where the account may exceed the limit a thread starts, so the body proves nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.log('thread-started');
+            // ```
+            println!("thread-started");
+            return;
+        }
         // The child is the process under the limit, so the body runs here and its panic is this child's failure.
         body();
         return;
@@ -202,27 +219,22 @@ pub fn run_the_body_where_no_thread_can_start(
                 return String::from(rest);
             });
     };
-    let probe_path: String = format!("{}::tests::thread_probe", strip(module_path!()));
     let environment: [(&str, &OsStr); 1] = [(CHILD_VARIABLE, OsStr::new("1"))];
-    let probe = finished(ChildTest {
-        exact_test: probe_path.as_str(),
-        environment: environment.as_slice(),
-        // The probe's own prints are read from its standard output alone, so its standard error is dropped.
-        standard_error: std::process::Stdio::null(),
-        before_the_exec: Some(Box::new(apply_limit)),
-        ..ChildTest::default()
-    })
-    .expect("the thread probe ends within the deadline");
-    if String::from_utf8_lossy(probe.stdout.as_slice()).contains("thread-started") {
-        eprintln!("skipped: this user may exceed RLIMIT_NPROC, so no thread start was refused");
-        return;
-    }
     let path: String = format!("{}::{name}", strip(module));
-    // The parent's whole assertion is this child's result, and a child that ran no test fails here.
-    passed(ChildTest {
+    // What: The child's own ending and streams, whose standard output says whether it ran the body or skipped it.
+    // Why:  The parent's whole assertion is this child's result, and a child that ran no test fails here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = passed(ChildTest { exactTest: path, environment, beforeTheExec: Some(Box::new(applyLimit)), ..ChildTest::default() });
+    // ```
+    let output: std::process::Output = passed(ChildTest {
         exact_test: path.as_str(),
         environment: environment.as_slice(),
         before_the_exec: Some(Box::new(apply_limit)),
         ..ChildTest::default()
     });
+    if String::from_utf8_lossy(output.stdout.as_slice()).contains("thread-started") {
+        eprintln!("skipped: this user may exceed RLIMIT_NPROC, so no thread start was refused");
+    }
 }

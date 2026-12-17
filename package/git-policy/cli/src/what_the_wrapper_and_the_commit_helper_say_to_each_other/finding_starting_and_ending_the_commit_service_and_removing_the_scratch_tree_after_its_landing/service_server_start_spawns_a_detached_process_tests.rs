@@ -236,10 +236,23 @@ fn a_program_that_is_not_there_ends_the_start_and_leaves_its_file() {
 /// Why:
 ///  A named pipe at the log's name held every commit for ever:
 ///  the append waited for a reader that never came,
-///  so the type is read before anything is opened or started.
+///  so the type is read before anything is opened or started,
+///  and the socket the control plants sits in a folder short enough for its address.
 #[test]
 fn a_log_that_is_not_a_plain_file_is_refused() {
-    let root: PathBuf = folder("pipe");
+    // What: A folder of this control's own whose path leaves room for the socket's name.
+    // Why:  One socket address carries 107 bytes of path, and a fixture under the build folder is longer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = runtimeDirectoryParent('log-pipe', LONGEST_SOCKET_PATH - (1 + 'out.log'.length));
+    // ```
+    let root: PathBuf =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent(
+            "log-pipe",
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::LONGEST_SOCKET_PATH
+                - (1 + "out.log".len()),
+        );
     let log: PathBuf = root.join("out.log");
     let made: std::io::Result<()> =
         std::os::unix::net::UnixListener::bind(log.as_path()).map(|_socket| ());

@@ -604,8 +604,8 @@ export component AppWindow inherits Window {
 
     // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
     // and a row selects the template that the right pane edits in place.
-    if root.route == 2 : SettingsPage {
-        opacity: root.page-enter;
+    if root.route == 2 || (root.route == 4 && root.unfolded) : SettingsPage {
+        opacity: root.unfolded ? 1 : root.page-enter;
         x: 0px;
         y: 0px;
         width: root.settings-list-width;
@@ -615,6 +615,7 @@ export component AppWindow inherits Window {
         focus-tick: root.focus-tick;
         wide: root.unfolded;
         selected-index: root.settings-selected;
+        licenses-selected: root.route == 4;
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
         start-on-licenses <=> root.settings-start-on-licenses;
@@ -629,12 +630,13 @@ export component AppWindow inherits Window {
         back => { root.settings-back(); }
     }
 
-    // Licenses route: the notice text and Slint's attribution, over the whole window in both forms.
+    // A wide window keeps the Settings list mounted across detail changes.
     if root.route == 4 : LicensesPage {
+        embedded: root.unfolded;
         opacity: root.page-enter;
-        x: 0px;
+        x: root.unfolded ? root.settings-list-width : 0px;
         y: 0px;
-        width: root.width;
+        width: root.width - self.x;
         height: root.height;
         lines: root.licenses-lines;
         back => { root.licenses-back(); }

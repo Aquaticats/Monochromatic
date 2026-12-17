@@ -3,7 +3,7 @@
 
  This is what the package's check runner needs and what the coordinator's scratch script did with a bare `systemd-run
  --user --scope`: the work of a check is heavy, so the control group bounds its threads, memory, tasks and disk weight
- (`AGENTS.md`, rules `RXI` and `RXS`), and nothing here may wait forever, so a command still running at its deadline is
+ (`AGENTS.md`, rule `RXI`), and nothing here may wait forever, so a command still running at its deadline is
  killed rather than waited on.
 
  A scope started with `--scope` runs the command as a child of `systemd-run`, so killing that client leaves the command
@@ -117,7 +117,7 @@ export type ScopeCaps = {
  suite container at four CPUs, and 800% is a ceiling these checks reach in bursts rather than a reservation: their measured
  average use at 800% was 4.98 to 5.13 threads on 2026-11-27 and 6.8 threads on 2026-11-30.
 
- `IOWeight` 1 is the lowest disk weight every other capped unit of the repository uses (rule `RXS`); the scratch script's
+ `IOWeight` 1 is the lowest disk weight every other capped unit of the repository uses (rule `RXI`); the scratch script's
  30 is above what a per-command control group may carry.
  */
 export const defaultCheckScopeCaps: ScopeCaps = {
@@ -157,7 +157,7 @@ export function scopeCapsProblems({ caps }: { readonly caps: ScopeCaps; }): read
       name: '--unit-tasks-max',
     }),
     ...(caps.unitIoWeight > maximumUnitIoWeight
-      ? [`--unit-io-weight ${String(caps.unitIoWeight)} is above ${String(maximumUnitIoWeight)}, the highest disk weight a per-command control group may carry (rule RXS).`]
+      ? [`--unit-io-weight ${String(caps.unitIoWeight)} is above ${String(maximumUnitIoWeight)}, the highest disk weight a per-command control group may carry (rule RXI).`]
       : wholeCapProblem({
         value: caps.unitIoWeight,
         name: '--unit-io-weight',

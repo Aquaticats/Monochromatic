@@ -31,6 +31,10 @@ import {
 } from './native-rented-gate-script.ts';
 import {
   RENTED_LINTER_PREFIX,
+  RENTED_MISE_PREFIX,
+  RENTED_MISE_RELEASE,
+  RENTED_MISE_TARBALL_SHA256,
+  RENTED_MISE_TARBALL_URL,
 } from './native-rented-machine-prepare.ts';
 import {
   type RentedMachinePins,
@@ -90,6 +94,22 @@ await describe({
         expect(script,).toContain(`ln --force --symbolic ${RENTED_LINTER_PREFIX}/monochromatic-lint ${SYSTEM_PROGRAM_DIRECTORY}/monochromatic-lint`,);
         expect(script,).toContain('monochromatic-lint --version',);
         expect(script,).toContain(GATE_PREPARATION_ALREADY_LINE,);
+      },
+    },),
+
+    it({
+      name: 'installs the pinned mise release and links both its paths, without a toolchain lock row',
+      fn: async () => {
+        /**
+         The preparation's whole text.
+         */
+        const script = gatePreparationScriptOf({ pins: FIXTURE_PINS, },);
+        expect(script,).toContain(RENTED_MISE_TARBALL_URL,);
+        expect(RENTED_MISE_TARBALL_URL.endsWith(`mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`,),).toBe(true,);
+        expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,);
+        expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,);
+        expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,);
+        expect(script,).toContain('mise --version',);
       },
     },),
 

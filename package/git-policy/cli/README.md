@@ -329,8 +329,14 @@ run the real Git unchanged.
    and the toolchain install for toolchain launchers that still name another checkout's lock
    (`chromapm install --frozen-lockfile`) run there after the add returns.
   Where no commit service can be reached,
+   or a service answers the wake without claiming the record,
    the add runs those two tools itself,
    because a worktree whose copied links were never relinked holds the source's links for your next command there.
+  Before it starts them,
+  one line on standard error says the add is relinking the worktree itself,
+  and the add returns only when they finish.
+  A service that answers the wake must claim the record within the hand-over's wait to have taken it;
+  a record the add claims instead is settled as `done` when its own run finishes.
   A repair never fails the add:
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
@@ -4916,7 +4922,10 @@ In `failed` it gave up.
 The notice for a failed record has the same ID.
 When no service can answer,
 for instance in a container without a user service manager,
-the add relinks the worktree itself.
+or a service reads the wake and does not claim the record,
+the add relinks the worktree itself,
+prints one line saying so while it runs unless `--quiet` is given,
+and settles the record it claimed as `done` when the relink finishes.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
 Its journal says when the record has reached the retry limit.
@@ -4955,7 +4964,7 @@ so you may read it twice;
 you never read a different one.
 
 Nothing runs for `--no-worktree-copy` or `--no-checkout`.
-`--quiet` silences the one line that reports success;
+`--quiet` silences the line that says the add relinks the worktree itself and the one line that reports success;
 a failure is always printed.
 When a tool is missing,
 its offline data is incomplete,
@@ -6263,14 +6272,15 @@ word for word:
 
 ```text
 monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
-```text
+```
 
 `<where>` is the worktree of the typed branch at `<path>` when one has it checked out,
 or `a worktree of <typed>: run` followed by the command in backticks,
 where `<command>` is `git worktree add <path> <branch>` for a local branch
 and `git worktree add --detach <path> <ref>` for any other ref,
 quoted for a shell where needed.
-A linked worktree keeps Git's way: a conflict stays open with Git's `MERGE_HEAD` and markers.
+A linked worktree keeps Git's way:
+a conflict stays open with Git's `MERGE_HEAD` and markers.
 
 When the word-level second pass settles some conflicted files and leaves others in conflict,
 the parked merge commit keeps the settled files,
@@ -6278,57 +6288,65 @@ standard error lists the parts the pass settled,
 and the parking line names only the files still in conflict.
 
 A second merge of the same branch into the same target replaces the parked one:
-one record and its side ref remain, the newer ones.
+one record and its side ref remain,
+the newer ones.
 A parked merge whose branch is gone or that the target already contains is dropped,
-and the command says, word for word,
+and the command says,
+word for word,
 
 ```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 or
 
 ```text
 monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 The next git command in the worktree lands the parked merge once the typed branch merges cleanly into the target,
 with the message the merge would have carried,
-and says, word for word,
+and says,
+word for word,
 
 ```text
 monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
-```text
+```
 
 A branch and a target that have not moved since the last conflict answer ask nothing again.
 When a later command tries a parked merge again and only built files are left in conflict,
 the configured task builds them again in the separate folder before the merge lands,
-and the command prints the same line naming the built files, the task and why it runs.
-The kept reference record says why it was kept: `it conflicts`.
+and the command prints the same line naming the built files,
+the task and why it runs.
+The kept reference record says why it was kept:
+`it conflicts`.
 
 One command lists what is parked and takes one back:
 `git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]`.
-The listing starts with `No merge is parked.`, `1 parked merge.` or `<N> parked merges.`,
+The listing starts with `No merge is parked.`,
+`1 parked merge.` or `<N> parked merges.`,
 gives each as
 
 ```text
 <side_ref> keeps the merge of <typed> into <target>
   conflicts: <paths>
   merge commit <commit>
-```text
+```
 
 and ends with
 
 ```text
 Take one back with `git monochromatic-git-policy-cli parked-merges --take-back <side reference or typed branch>`.
-```text
+```
 
-Taking one back removes its record and side ref, leaves the branch, files and index as they were,
+Taking one back removes its record and side ref,
+leaves the branch,
+files and index as they were,
 and prints
 
 ```text
 monochromatic-git-policy-cli: took back the parked merge of <typed> into <target>; it will not land later. <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
-```text
+```
 
 A selector matching no parked merge or more than one fails with status `2` and changes nothing.
 
@@ -6844,9 +6862,12 @@ Unset it for the merge if you want the pass.
 Each with its cause:
 
 - A conflict that no resolution settles in the main checkout:
-  parked on a side ref, exit 1, with the conflicting paths and where to resolve them named
+  parked on a side ref,
+  exit 1,
+  with the conflicting paths and where to resolve them named
   (see "A merge in conflict is parked").
-  In a linked worktree it stays open as Git leaves it, with exit 1 and the markers.
+  In a linked worktree it stays open as Git leaves it,
+  with exit 1 and the markers.
 - A path the merge changes that stands as a directory,
   or an index that holds unmerged entries:
   the command is native Git's whole,
@@ -10810,7 +10831,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   a spread wider than the arms' difference sizes nothing,
   so that reading left the value as it was.
   The disk weight is 1 rather than the scratch script's 30,
-  because a per-command control group never carries more than 10 (rule `RXS`).
+  because a per-command control group never carries more than 10 (rule `RXI`).
   `--unit-cpu-quota`,
   `--unit-memory-max`,
   `--unit-tasks-max`

@@ -172,7 +172,7 @@ pub(crate) fn reach(
                     // A service that greeted before and now greets nothing is the one that stopped.
                     Heard::Silent if service_seen => return Err(ClientFailure::ServiceSilent),
                     // Connected, but nothing greeted: the service is still starting or is going away.
-                    Heard::Message(_) | Heard::Closed | Heard::Silent => {
+                    Heard::Message(_) | Heard::Closed | Heard::Broken | Heard::Silent => {
                         // What: A connection this try took answered no greeting.
                         // Why:  This is the step a wait for a service that has not reached its accept yet spends, and a
                         //       measurement that did not name it would read as a slow connect.

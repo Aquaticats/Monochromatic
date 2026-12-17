@@ -1177,9 +1177,11 @@ class MainActivity : ComponentActivity() {
             // <PlayerTheme> <Surface modifier={Modifier.fillMaxSize()}> ... </Surface> </PlayerTheme>
             // ```
             playerTheme {
+                /** Effective player theme behind the transparent system bars. */
                 val dark = isPlayerInDarkTheme()
                 SideEffect {
                     // The edge-to-edge window draws the player canvas behind the system icons.
+                    /** Window controller for the icon contrast on both bars. */
                     val bars = WindowCompat.getInsetsController(window, window.decorView)
                     bars.isAppearanceLightStatusBars = !dark
                     bars.isAppearanceLightNavigationBars = !dark

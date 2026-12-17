@@ -86,7 +86,7 @@ const UNIT_CPU_QUOTA: string = '100%';
 const UNIT_TASKS_MAX: string = '64';
 
 /**
- The disk weight the hold unit is given, which `AGENTS.md` rules `RXI` and `RXS` require of every command an agent starts.
+ The disk weight the hold unit is given, which `AGENTS.md` rule `RXI` requires of every command an agent starts.
  */
 const UNIT_IO_WEIGHT: string = '1';
 
@@ -98,7 +98,7 @@ const UNIT_IO_WEIGHT: string = '1';
  The command a session runs to hold the probe as its own unit.
 
  The shape is the page's own (`doc/handover/agents-at-once-on-this-machine.md:470-473`), with the two changes later rules made: the
- slice every agent unit names (`AGENTS.md`, rule `RXS`), and `--expand-environment=no`, without which the manager expands a `${NAME}`
+ slice every agent unit names (`AGENTS.md`, rule `RXI`), and `--expand-environment=no`, without which the manager expands a `${NAME}`
  before the shell ever reads the command (`AGENTS.md`, rule `RNX`).
 
  @param options - what the hold is asked for

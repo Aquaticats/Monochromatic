@@ -21,10 +21,12 @@ internal fun titleLineBudget(fontScale: Float): Int =
     headingLineBudget(fontScale) + if (fontScale >= LARGE_TEXT_FONT_SCALE) 1 else 0
 ```
 
-In `TransportDeck.kt:878-922`, `deckHeading` centers the cells in a row.
+In `TransportDeck.kt:878-922`,
+`deckHeading` centers the cells in a row.
 Both use `titleMedium`.
 The folder uses the heading budget and the title gets the extra line.
-When a folder is present, each title line starts beside the folder column.
+When a folder is present,
+each title line starts beside the folder column.
 
 ```kotlin
 // TransportDeck.kt, title
@@ -45,10 +47,14 @@ overflow = TextOverflow.Ellipsis,
 
 ## Verification on the phone (2026-12-17T02:40:01-05:00)
 
-Codex read the focused player window, package version and settings over USB and measured the settled screen.
-To reproduce, open a folder with a short name and select a track with a long mixed Japanese and Latin title.
-Use Android API 37 in portrait at 1080 by 2400, 356 dpi and font scale 1.5.
-With the track paused, compare the folder and separator to the centered queue count.
+Codex read the focused player window,
+package version and settings over USB and measured the settled screen.
+To reproduce,
+open a folder with a short name and select a track with a long mixed Japanese and Latin title.
+Use Android API 37 in portrait at 1080 by 2400,
+356 dpi and font scale 1.5.
+With the track paused,
+compare the folder and separator to the centered queue count.
 
 ```sh
 # From the repository root, with the player visible on the USB phone
@@ -57,10 +63,14 @@ adb -d shell dumpsys package dev.monochromatic.musicplayer | rg 'versionName|ver
 adb -d exec-out screencap -p > "$HOME/temp/agent/player-screen.png"
 ```
 
-In version code 116 the folder ink occupied y [1532, 1570) and the slash y [1571, 1610),
+In version code 116 the folder ink occupied y [1532, 1570) and the slash y [1571,
+1610),
 a 39.5 px difference in their centers at a grayscale threshold of 100.
-The title occupied x [238, 1020) and y [1490, 1700).
-The subtitle spanned x [350, 731), centered within one pixel of the 540 px axis.
+The title occupied x [238, 1020) and y [1490,
+1700).
+The subtitle spanned x [350,
+731),
+centered within one pixel of the 540 px axis.
 The screen capture stays private.
 
 ## What does not work
@@ -73,6 +83,8 @@ No workaround was applied to the phone.
 ## Upstream filing decision
 
 The player chooses the alignment and line counts.
-There is no upstream defect to attribute, fix or check for supported use.
-Contribution policy, likelihood of acceptance and a prototype for an upstream change do not apply.
+There is no upstream defect to attribute,
+fix or check for supported use.
+Contribution policy,
+likelihood of acceptance and a prototype for an upstream change do not apply.
 Nothing to file.

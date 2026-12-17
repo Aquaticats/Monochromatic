@@ -1,17 +1,6 @@
-// Settings page that lists the two template rows under a Templates heading, the Auto-play on select switch row under a
-// Playback heading and the Licenses row under an About heading (D87, D99, D109, D110, D129, and the Licenses row of
-// doc/decision/music-player-third-party-licenses.md). The whole page is
-// drawn on the one canvas color: no page tint, no card fill, no header band and no divider, so the header, the heading
-// and the rows are separated by spacing alone. Only state carries a fill: the hover and pressed layers, the 40 px icon
-// circle, and in the wide form the selected row's pill (all derived from the accent under D108).
-// Narrow window (single form): a tap on a row reports `open-template`, and the host opens that template's editor page.
-// Wide window (two panes): the page is the list pane only, a row reports `select-template`, and the host shows the
-// editor of the selected row in the other pane, so selecting never navigates. Back is the header arrow in both forms.
-// The switch row toggles in place in both forms: it opens no editor and never changes the selected template row (D129).
-// The Licenses row opens the Licenses page in both forms and likewise never changes the selected template row.
-// The Text size group holds one stepper row for each of four texts (a minus button, the size in pixels, a plus button; each
-// button is a 48 px target) and the Reset text sizes row. Its rows change a size in place in both forms and never change the
-// selected template row; the sizes themselves live in the `TextSize` global, which the Rust side writes.
+// Settings keeps the list beside the selected editor or license notices when the window has two panes.
+// Playback and Appearance switches toggle in place. Text size expands to show the steppers and Reset.
+// The leading icon pairs are fixed by group. Selection adds the theme's container fill and a bold label.
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
@@ -440,6 +429,7 @@ export component SettingsPage inherits Rectangle {
     in property <bool> wide: false;
     // Index of the selected row in the two-pane form; ignored in the single form.
     in property <int> selected-index: 0;
+    in property <bool> licenses-selected: false;
     // Fires with the index of a row when that row is tapped in the single form, so the host opens that editor page.
     callback open-template(int);
     // Fires with the index of a row when that row is chosen in the two-pane form, so the host shows its editor in place.
@@ -530,8 +520,14 @@ export component SettingsPage inherits Rectangle {
     pure function text-size-of(index: int) -> length {
         return index == 0 ? TextSize.pane-title : index == 1 ? TextSize.group-heading : index == 2 ? TextSize.folder-name : TextSize.track-title;
     }
-    // Space between the text and the switch beside it (Material 3), on top of the 12 px every gap of the row has.
-    // Row width under which the switch moves under the text: beside it the switch takes 68 px of the text's width.
+    changed licenses-selected => {
+        if (root.licenses-selected) {
+            root.focus-index = root.licenses-index;
+        } else {
+            root.focus-index = root.selected-index;
+            list-focus.focus();
+        }
+    }
     changed selected-index => {
         root.focus-index = root.selected-index;
     }
@@ -545,7 +541,7 @@ export component SettingsPage inherits Rectangle {
 
     // Takes keyboard focus when the page opens, so Up, Down and Enter act on the list at once.
     init => {
-        if (root.start-on-licenses) {
+        if (root.start-on-licenses || root.licenses-selected) {
             root.focus-index = root.licenses-index;
             root.start-on-licenses = false;
         }
@@ -753,7 +749,7 @@ export component SettingsPage inherits Rectangle {
 
                     // One template row: icon circle, the template's name on top and the line it yields below.
                     for row[index] in root.rows : row-box := Rectangle {
-                        property <bool> selected: root.wide && index == root.selected-index;
+                        property <bool> selected: root.wide && !root.licenses-selected && index == root.selected-index;
                         property <bool> keyboard-focused: list-focus.ring && index == root.focus-index;
                         // Group rounding for the state layers, or the pill when the row is selected.
                         property <length> radius-top: self.selected ? root.pill-radius : (index == 0 ? root.group-radius : root.joint-radius);
@@ -958,7 +954,7 @@ export component SettingsPage inherits Rectangle {
                             radius-bl: size-toggle.bottom-radius;
                             radius-br: size-toggle.bottom-radius;
                         }
-                        Rectangle {
+                        size-icon := Rectangle {
                             x: root.icon-x;
                             width: root.icon-circle;
                             height: self.width;
@@ -1113,13 +1109,14 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                // The About group: one row that opens the Licenses page, with the group rounding at all four corners. Like the
-                // switch row it is never a selection, so the selected template and the editor beside it stay as they are.
+                // Licenses selects the other pane when both the list and details fit.
                 about-group := VerticalLayout {
                     padding-left: root.side-margin;
                     padding-right: root.side-margin;
 
                     licenses-row := Rectangle {
+                        property <bool> selected: root.wide && root.licenses-selected;
+                        property <length> radius: self.selected ? root.pill-radius : root.group-radius;
                         property <bool> keyboard-focused: list-focus.ring && root.focus-index == root.licenses-index;
                         changed keyboard-focused => {
                             if (self.keyboard-focused) {
@@ -1130,19 +1127,20 @@ export component SettingsPage inherits Rectangle {
 
                         // Hover and pressed layer over the row, in the group rounding.
                         licenses-pill := RowShape {
-                            tint: Theme.on-surface;
+                            fill: parent.selected ? Theme.secondary-container : transparent;
+                            tint: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
                             hovered: licenses-touch.has-hover;
                             pressed: licenses-touch.pressed;
-                            radius-top: root.group-radius;
-                            radius-bottom: root.group-radius;
+                            radius-top: licenses-row.radius;
+                            radius-bottom: licenses-row.radius;
                         }
                         // The ring follows the row's own corner radii like every other row (D117).
                         FocusRing {
                             active: parent.keyboard-focused;
-                            radius-tl: root.group-radius;
-                            radius-tr: root.group-radius;
-                            radius-bl: root.group-radius;
-                            radius-br: root.group-radius;
+                            radius-tl: licenses-row.radius;
+                            radius-tr: licenses-row.radius;
+                            radius-bl: licenses-row.radius;
+                            radius-br: licenses-row.radius;
                         }
                         // Fixed group colors for the icon circle and glyph, placed as in a template row.
                         licenses-icon := Rectangle {
@@ -1170,7 +1168,8 @@ export component SettingsPage inherits Rectangle {
                             height: 24px;
                             text: "Licenses";
                             font-size: Theme.body-large;
-                            color: Theme.on-surface;
+                            font-weight: parent.selected ? root.bold-weight : 400;
+                            color: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
                             overflow: elide;
                         }
                         Text {
@@ -1180,7 +1179,7 @@ export component SettingsPage inherits Rectangle {
                             height: 20px;
                             text: "Third-party notices";
                             font-size: Theme.body-medium;
-                            color: Theme.on-surface-variant;
+                            color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
                             overflow: elide;
                         }
                         licenses-touch := TouchArea {
@@ -1191,6 +1190,8 @@ export component SettingsPage inherits Rectangle {
                             mouse-cursor: pointer;
                             accessible-role: button;
                             accessible-label: "Licenses";
+                            accessible-checkable: root.wide;
+                            accessible-checked: parent.selected;
                             accessible-description: "Third-party notices";
                             accessible-action-default => { root.open-licenses(); }
                             clicked => {

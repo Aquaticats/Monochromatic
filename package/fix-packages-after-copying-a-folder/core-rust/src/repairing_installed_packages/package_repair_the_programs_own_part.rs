@@ -182,12 +182,13 @@ pub enum WhatTheCommitServiceAnswered {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface TakingBackTheRecord { takeBack(): void }
+/// interface TakingBackTheRecord { takeBack(): Promise<void> }
 /// ```
 pub trait TakingBackTheRecord: Send {
     /// Take the record back,
-    /// now that the add's own run has finished.
-    fn take_back(&self);
+    /// now that the add's own run has finished,
+    /// and wait for any renewal of its claim to stop.
+    fn take_back(self: Box<Self>) -> Pin<Box<dyn Future<Output = ()> + Send>>;
 }
 
 /// What:

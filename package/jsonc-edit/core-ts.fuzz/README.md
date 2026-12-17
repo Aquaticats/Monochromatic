@@ -27,4 +27,6 @@ Refreeze the baseline after intentionally changing reachable runtime functions.
 
 The gate measures the runtime package's `src/` reachability,
 not this sidecar:
-its `SOURCE_MARKER` targets `package/jsonc-edit/core-ts/src`.
+its `src/coverage-report.ts` names `package/jsonc-edit/core-ts` as the subject
+for the shared `@monochromatic-dev/fuzz-coverage-gate`,
+whose source marker targets `package/jsonc-edit/core-ts/src`.

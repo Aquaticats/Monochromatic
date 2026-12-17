@@ -46,6 +46,8 @@ file against the frozen `coverage-baseline.json`
 (mirroring `package/jsonc-edit/core-ts.fuzz`'s gate).
 It measures the runtime package's `src/` reachability,
 not this sidecar:
-its `SOURCE_MARKER` targets `package/css/core-edit/src`.
+its `src/coverage-report.ts` names `package/css/core-edit` as the subject
+for the shared `@monochromatic-dev/fuzz-coverage-gate`,
+whose source marker targets `package/css/core-edit/src`.
 The frozen baseline reaches every function in every runtime file,
 so any change that makes a function unreachable from the public API fails the check.

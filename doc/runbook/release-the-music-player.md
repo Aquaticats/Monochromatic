@@ -58,7 +58,7 @@ One release holds one file per platform and a checksum file:
 - `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe` (linked by Visual Studio)
 - `music-player-<version>-windows-x64-gnu.exe` (built with MinGW-w64 and GNU ld,
    no Microsoft toolchain)
-- `music-player-<version>-macos-arm64.dmg` (there is no Intel Mac build)
+- `music-player-<version>-macos-arm64.dmg` (Intel Macs are not supported)
 - `music-player-<version>-linux-x64.tar.gz` and `music-player-<version>-linux-arm64.tar.gz` (glibc)
 - `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz` (Alpine,
   musl)

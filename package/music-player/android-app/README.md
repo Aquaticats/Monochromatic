@@ -301,7 +301,14 @@ Use durable decisions for architecture and maintenance context:
 - [Just-in-time shuffle decision](../../../doc/decision/music-player-jit-shuffle.md)
 - [Peak-sweep parallelism decision](DECISION.peak-sweep-parallelism.md)
 
-## Licenses page
+## Appearance in Settings
+
+Invert theme starts off.
+Turn it on to use the light palette while the system is dark and the dark palette while it is light.
+The player remembers the switch in its session preferences and follows subsequent system changes.
+Text stays at the system size.
+
+## Licenses in Settings
 
 Settings ends with an About group whose Licenses row opens the license notices of the app.
 The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
@@ -326,10 +333,17 @@ Down,
 Page Up,
 Page Down,
 Home and End scroll it.
-Back returns to Settings;
-on the unfolded screen Escape does too.
+On narrow screens Back returns from the notices to the Settings list.
+In a two-pane window the notices replace the editor on the right.
+Select a template to switch back or use Back or Escape to close Settings.
 
 ## Settings icons
+
+Each group uses a fixed circle with a darker symbol of the same hue.
+Templates uses cyan,
+Playback pink,
+Appearance orange and About blue.
+Invert theme has a half-filled circle.
 
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,

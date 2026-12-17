@@ -78,7 +78,7 @@ const probeName = 'probe';
 
 /**
  Scratch parent of every fixture directory, resolved so a path Cargo names back is the same text as the fixture's own;
- never the system temporary directory, whose backing device is unknowable (`AGENTS.md` rule `XTD`).
+ never the system temporary directory, whose backing device is unknowable (`AGENTS.md` rule `ATH`).
  */
 const scratchParent = join(
   await realpath(join(

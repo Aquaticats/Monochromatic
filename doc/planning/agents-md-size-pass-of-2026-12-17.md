@@ -129,9 +129,9 @@ Among sessions active since that date,
 so a rule about Rust that must hold does not move there.
 The counts come from pattern matches on tool input and say nothing about Pi or Codex sessions.
 
-## Proposed text, not yet approved: 2026-12-17T02:55:38-05:00
+## Approved text: 2026-12-17T03:03:42-05:00
 
-Nothing here is in `AGENTS.md` or a skill yet.
+The user approved all of it and it is in `AGENTS.md` and the two skills.
 The text each rule replaces is in `AGENTS.md` at `0fc00ece152`.
 A rule named nowhere here was read and stays as it is.
 
@@ -142,7 +142,8 @@ and 19695 Opus 5.5 tokens become 17143.
 
 While reading an earlier draft the user asked for more:
 
-- "RBE: \"target workload\" - my impression of the wording:
+- "RBE:
+   \"target workload\" - my impression of the wording:
    what?"
 - "Also reasoning behind a rule doesn't belong in AGENTS.md".
 - "I know I said optimize size,
@@ -469,7 +470,9 @@ and explain each item in plain words without relying on the user recalling earli
 ```
 
 No longer says:
-the list "handoffs, proposals, flagged choices".
+the list "handoffs,
+proposals,
+flagged choices".
 Reason taken out:
 transcript prose may go unread.
 
@@ -816,7 +819,9 @@ never violate one or reformat to silence another.
 ```
 
 No longer says:
-the examples "split, extract, rename".
+the examples "split,
+extract,
+rename".
 
 #### PP4
 
@@ -3562,27 +3567,30 @@ leaks can endanger people or break networks.
    the `pi-as-subagent` skill records DeepSeek writing `.mjs` files,
    and "never excuses" is what `NHR` is for.
 
-## To do once approved
+## Answers of round 6: 2026-12-17T03:03:42-05:00
 
-- Rewrite `AGENTS.md`,
-   add the moved rules to the two skills,
-   put the codes `XVW`,
-   `LHZ` and `MXA` beside the text the skill already has,
-   and run `file-enforcer write`.
-- Add the reasons taken out to `doc/philosophy/agents.md`.
-- Widen when the two skills load.
-   The description of `troubleshooting-doc` names an AppArmor or OpenSnitch denial;
-   that of `pi-as-subagent` names starting a Pi run,
-   arranging a review or audit and calling a review independent.
-- Make the `pi-as-subagent` skill agree with itself:
-   it says reviewers run on DeepSeek V4.1 Flash in one place and on `qwen4-max` in another.
-- Point references to retired codes at their successors first,
-   then reserve the codes:
-   `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
-   `package/pi-shared/subagent-driver/README.md`,
-   `doc/philosophy/agents.md` and `doc/agent/regression-suite.md` cite some.
-   Once reserved,
-   the forbidden-strings guard refuses commits of files that still quote them,
-   this one included.
-- Let the repository's Markdown linter wrap the final text,
-   since a few lines pass its width.
+- The rule text:
+   "Approve all",
+   as recommended.
+
+## What was applied with it
+
+- `AGENTS.md` and its generated copies,
+   and the moved rules in the `pi-as-subagent` and `troubleshooting-doc` skills,
+   whose descriptions now name the occasions those rules are for.
+- The `pi-as-subagent` skill no longer says in one place that reviewers run on DeepSeek and in another on `qwen4-max`.
+- The reasons taken out are in `doc/philosophy/agents.md`.
+- Living files that cited a retired code cite its successor.
+   Dated records keep the code of their time.
+- The retired codes are reserved in the untracked `forbidden-strings.append.local.txt`:
+   `KRV`,
+   `SZ3`,
+   `UQT`,
+   `ODM`,
+   `XTD`,
+   `RGT`,
+   `RXS`,
+   `CM1`,
+   `LN1`,
+   `AP2`,
+   `RBK`.

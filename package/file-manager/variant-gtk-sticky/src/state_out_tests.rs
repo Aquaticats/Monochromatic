@@ -15,7 +15,7 @@ use super::publish_state;
 
 /// Creates a fresh directory under the build directory's test scratch folder.
 /// Why:
-///  fixtures stay out of the system temporary directory (`AGENTS.md` rule `XTD`).
+///  fixtures stay out of the system temporary directory (`AGENTS.md` rule `ATH`).
 fn scratch_directory(tag: &str) -> PathBuf {
     let executable = std::env::current_exe().expect("current test executable");
     let target = executable

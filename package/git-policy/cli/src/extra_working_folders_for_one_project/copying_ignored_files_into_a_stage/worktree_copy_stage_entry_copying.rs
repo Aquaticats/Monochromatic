@@ -91,10 +91,10 @@ pub fn copy_one_leaf(
             {
                 Ok(CopiedLeaf::Gone)
             }
-            Err(error) => Err(named_source_failure(
+            Err(failure) => Err(named_source_failure(
                 &source_path,
                 "cannot be copied",
-                &error,
+                &failure.error,
             )),
         },
         EntryKind::Symlink => match std::fs::read_link(source_path.as_path()) {

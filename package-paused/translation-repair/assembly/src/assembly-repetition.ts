@@ -237,7 +237,7 @@ function carriesContent({ phrase, }: { readonly phrase: string; },): boolean {
    than a preference. Counting letters needs the word walked character by
    character, and this package's linters refuse both spellings of that:
    spreading a string is refused for splitting graphemes, and `Array.from` is
-   refused in favour of spread. `LN1` says an apparent conflict gets a
+   refused in favour of spread. `LN2` says an apparent conflict gets a
    structural answer rather than one rule's surface reshaped to quiet the
    other, so the character walk goes away.
 

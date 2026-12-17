@@ -251,8 +251,8 @@ with `<version>` filled in:
    a native build on `macos-15`.
   macOS x64 is not built:
    the owner decided on 2026-10-14 that the release ships Apple silicon only.
-  Intel Mac users build from source (`mise run //package/music-player/desktop-app:build` on the Mac),
-  and the README says so.
+  Since 2026-12-17 the repository supports no Intel Mac at all ([No Intel Macs](no-intel-mac.md)),
+  so the README no longer points Intel Mac users to a source build.
   Each holds `Music Player.app`,
   assembled by the repository's own `bundle:macos` task from `macos/Info.plist`
   (bundle id `dev.monochromatic.musicplayer`,
