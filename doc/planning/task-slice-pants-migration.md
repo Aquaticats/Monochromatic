@@ -8,6 +8,11 @@ no task file changed.
 
 ## Where the plan stands on 2026-12-16
 
+The migration is decided since 2026-12-16 ([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+The owner's answer of the same evening to the pilot,
+quoted next,
+came before it.
+
 The owner chose on 2026-12-16,
 recorded 2026-12-16T20:59:21-05:00:
 "Pilot now (Recommended)".
