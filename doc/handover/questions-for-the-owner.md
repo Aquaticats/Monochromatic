@@ -42,6 +42,95 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## Shall the logger keep a place it writes to after one failed flush (written 2026-12-16T23:20:31-05:00)
+
+Nothing waits for this but one finished branch,
+`fix/programs-log-and-fail-the-way-the-project-decided`,
+and issue 2353.
+
+The logger (`package/logger/core`) writes each line to one or more places:
+a file,
+the console,
+the storage of a browser.
+A flush asks such a place to bring everything it still holds to safety.
+Since 2026-06-14 the package's own record says
+([`DECISIONS.md`](../../package/logger/core/DECISIONS.md),
+"Write failures do not disable a sink;
+verify or flush failure does"):
+one failed write changes nothing,
+and one failed flush takes the place out of use until the program ends.
+The same record gives the reason for the first half:
+a drive that is full for a moment must not silence a place for good.
+That reason holds for a flush just as well.
+No program of ours has met it so far:
+none of the places we ship was seen to fail a flush.
+
+1.  Keep the place,
+    and try again at the next flush.
+    After a short trouble the later lines arrive.
+    A place that never works again stays in use,
+    and the logger reports each failed flush
+    where it used to end with `No logging backends available` when no other place was left.
+2.  Leave it as decided.
+    A place that is broken for good is noticed at once when it was the only one.
+    After a short trouble every later line is lost there.
+
+Ranking:
+1 > 2,
+because it loses no lines after a short trouble,
+and a place that stays broken is still reported at every flush.
+With a yes the branch goes in,
+together with the two sentences in `doc/decision/logger-fuzzing.md` that describe the old way.
+
+## Shall mise be told why it is slow with many packages (written 2026-12-16T23:01:51-05:00)
+
+Nothing waits for this,
+and it can be answered any time.
+
+`mise` reads every package again for each package when a task starts,
+and reads all tasks again when a task needs one of the root.
+Both faults are in `mise` itself,
+with a small change that mends them and a test for each
+([the page](../troubleshooting/mise-monorepo-task-load-processor-time.md)).
+With its recommended setting one small task took 9.0 s of processor time,
+and 1.1 s with the change.
+Since 2026-12-16 `main` uses a setting that goes round one of the two:
+the same task takes about 1.95 s there.
+That setting is deprecated,
+so `mise` warns about it and may take it away.
+Once Pants runs the tasks,
+none of this touches this repository any more.
+
+The project takes reports and no changes from outside.
+It allows help by an AI when the report says so.
+A report goes out under your account.
+Some projects shut out people whose reports they find careless,
+and others can copy such a list;
+no such list was found in the `mise` repository on 2026-12-17 (UTC).
+Before a report goes out,
+a small public repository under your account has to show the fault,
+because a maintainer has to be able to run it.
+
+1.  Leave it.
+    It costs nothing and risks nothing.
+    Others with many packages keep the fault,
+    and so does this repository until Pants is there.
+2.  Report it,
+    with the small repository beside it.
+    It helps everybody who keeps many packages in one repository,
+    and protects this one should the migration take longer than the old setting lasts.
+    It costs your name on the report,
+    and an answer when the maintainers ask back.
+
+Ranking:
+1 > 2,
+because Pants takes the gain away from here soon,
+and only the risk to your name would stay.
+Should Pants turn out not to work here,
+the ranking turns round.
+
+Answer:
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
