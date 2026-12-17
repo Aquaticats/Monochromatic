@@ -113,7 +113,7 @@ pub struct ProbedPush {
     /// Every destination ref Git named,
     /// including up-to-date and rejected ones,
     /// in report order.
-    pub targets: Vec<String>,
+    pub(crate) targets: Vec<String>,
     /// The branches the destination reported,
     /// so the upload plan asks the destination nothing.
     pub destination: Option<DestinationHeads>,

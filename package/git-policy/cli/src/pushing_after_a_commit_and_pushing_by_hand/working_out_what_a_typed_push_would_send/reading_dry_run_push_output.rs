@@ -71,7 +71,7 @@ pub struct PorcelainBlock {
     pub shown: String,
     /// Every ref Git reported for this destination,
     /// up-to-date ones and rejected ones included.
-    pub targets: Vec<String>,
+    pub(crate) targets: Vec<String>,
     /// The reported updates of this destination,
     /// up-to-date refs left out.
     pub updates: Vec<PorcelainUpdate>,

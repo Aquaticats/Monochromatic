@@ -201,11 +201,11 @@ pub struct PushRegion {
     /// in any accepted abbreviation).
     pub no_verify: bool,
     /// `-f` or `--force` is on after every use was applied.
-    pub force: bool,
+    pub(crate) force: bool,
     /// `--force-with-lease` is on after every use was applied.
-    pub force_with_lease: bool,
+    pub(crate) force_with_lease: bool,
     /// `--mirror` is on.
-    pub mirror: bool,
+    pub(crate) mirror: bool,
     /// Wrapper-only flags in option position;
     ///  `flag` indexes the caller's list.
     pub wrapper: Vec<WrapperOccurrence>,

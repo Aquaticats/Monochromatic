@@ -88,7 +88,7 @@ pub struct GuardedForwarded {
     /// The subcommand word Git will run,
     /// after alias expansion when the wrapper resolved it;
     /// empty when no command word was read.
-    pub effective_word: Vec<u8>,
+    pub(crate) effective_word: Vec<u8>,
     /// The arguments Git receives:
     ///  the caller's own,
     ///  or the alias expansion the wrapper forwards.

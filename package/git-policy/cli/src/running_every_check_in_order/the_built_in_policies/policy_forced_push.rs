@@ -54,6 +54,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 };
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use std::ffi::{
     OsString,
 };
@@ -137,7 +138,7 @@ fn current_branch(identity: &WorktreeIdentity) -> Option<String> {
         } => git_dir.as_path(),
         WorktreeIdentity::OutsideWorktree => return None,
     };
-    let head: String = std::fs::read_to_string(git_dir.join("HEAD")).ok()?;
+    let head: String = read_plain_text(git_dir.join("HEAD").as_path()).ok()?;
     let name: &str = head.trim().strip_prefix("ref: refs/heads/")?;
     return Some(name.to_owned());
 }
