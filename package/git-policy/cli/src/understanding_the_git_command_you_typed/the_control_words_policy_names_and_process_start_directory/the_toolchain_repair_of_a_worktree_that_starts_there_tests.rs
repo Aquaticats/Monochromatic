@@ -54,6 +54,8 @@ use std::time::Duration;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::names_and_bounds::{
     CHROMAPM_LOCK_FILE,
     CHROMAPM_PROGRAM,
+    LEGACY_LAUNCHERS,
+    LEGACY_TOOLCHAIN_BIN,
     LONGEST_RECORD,
 };
 /// Import the one bounded read both readers of the launcher directory take,
@@ -100,13 +102,7 @@ const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 /// relative to its root.
 const LAUNCHERS: &str = ".cache/chromapm-launchers";
 
-/// The older launcher folder a worktree made from an older commit carries,
-/// relative to its root.
-const LEGACY_LAUNCHERS: &str = ".cache/toolchain-launchers";
 
-/// The older exposure folder a worktree made from an older commit carries,
-/// relative to its root.
-const LEGACY_BIN: &str = ".cache/toolchain-bin";
 
 /// Write a launcher record that names `lock`.
 fn record(
@@ -264,7 +260,7 @@ fn launcher(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// recordIn('.cache/toolchain-launchers', 'foreign', source); writeStandIn('.cache/toolchain-bin/chromapm');
+/// recordIn(LEGACY_LAUNCHERS, 'foreign', source); writeStandIn(LEGACY_TOOLCHAIN_BIN + '/chromapm');
 /// const finding = repairToolchain(destination, environment); expect(finding.outcome.kind).toBe('repaired');
 /// ```
 #[test]
@@ -281,7 +277,7 @@ fn a_worktree_of_an_older_commit_with_only_the_older_folders_is_repaired() {
         ),
     )
     .expect("stale record");
-    let old_bin: PathBuf = destination.join(LEGACY_BIN);
+    let old_bin: PathBuf = destination.join(LEGACY_TOOLCHAIN_BIN);
     std::fs::create_dir_all(old_bin.as_path()).expect("older exposure folder");
     let script: String = format!(
         "#!/bin/sh\necho '{SUMMARY}'\nprintf '{{\"lockFile\":\"%s\"}}\\n' '{}' > '{}'\nexit 0\n",
