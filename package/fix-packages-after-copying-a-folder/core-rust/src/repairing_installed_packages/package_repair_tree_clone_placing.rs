@@ -55,7 +55,9 @@ use std::sync::Arc;
 ///  A create that found a file already at the destination proves the file belongs to another command,
 ///  and a source that could not be opened proves this call made nothing at all,
 ///  so the error's kind alone cannot tell a caller whether the file is its own to remove
-///  (issue 6426, state F27: another command's destination file was deleted).
+///  (issue 6426,
+///  state F27:
+///  another command's destination file was deleted).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

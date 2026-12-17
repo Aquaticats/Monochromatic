@@ -347,9 +347,11 @@ fn copied_file_has_identical_bytes() {
 ///  so a caller acts on the kind instead of reading the message,
 ///  and says whether this copy made the destination it left.
 /// Why:
-///  Only a file this copy made is its own to remove, and the kind cannot say that:
+///  Only a file this copy made is its own to remove,
+///  and the kind cannot say that:
 ///  a create that found another command's file and a source that could not be read fail before
-///  anything of this copy exists (issue 6426, state F27).
+///  anything of this copy exists (issue 6426,
+///  state F27).
 #[test]
 fn a_refused_exclusive_copy_reports_the_operating_systems_error() {
     let root: PathBuf = fixture("stage-exclusive-kind");

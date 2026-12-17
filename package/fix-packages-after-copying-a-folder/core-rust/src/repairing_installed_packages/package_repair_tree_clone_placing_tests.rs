@@ -126,7 +126,8 @@ fn a_copy_that_writes_these_bytes(
 }
 
 /// What:
-///  A copy that creates the destination, writes partial bytes and then fails.
+///  A copy that creates the destination,
+///  writes partial bytes and then fails.
 /// Why:
 ///  The placing must still remove the partial file when the copy says it made the destination,
 ///  so the guard for another command's file leaves the clone's own cleanup in place.
@@ -250,6 +251,56 @@ fn a_destination_that_is_already_there_is_never_replaced() {
         kept, WHAT_WAS_ALREADY_THERE,
         "the file that was already there keeps its own bytes"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A source that cannot be read leaves another command's file at the destination alone.
+/// Why:
+///  The source is opened before the destination is created,
+///  so an unreadable source fails with PermissionDenied while another command's file stands at the destination;
+///  the placing names the entry it left out and never removes that file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(destination.join('a-file'), WHAT_WAS_ALREADY_THERE);
+/// expect(place(source, destination, oneFile, aPlainCopy)).toEqual(Some('a-file'));
+/// expect(readFileSync(destination.join('a-file'))).toEqual(WHAT_WAS_ALREADY_THERE);
+/// ```
+#[test]
+fn an_unreadable_source_leaves_another_commands_file_alone() {
+    let root: PathBuf = fixture("tree-placing-unreadable-source");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    std::fs::create_dir_all(destination.as_path()).expect("the destination folder");
+    std::fs::write(source.join("a-file"), b"the source's own bytes").expect("the source file");
+    std::fs::set_permissions(
+        source.join("a-file"),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .expect("no access to the source file");
+    std::fs::write(destination.join("a-file"), WHAT_WAS_ALREADY_THERE)
+        .expect("the other command's file");
+    let left_out = place(
+        source.as_path(),
+        destination.as_path(),
+        &one_file(),
+        a_plain_copy,
+    )
+    .expect("the placing answers");
+    assert_eq!(left_out, Some(PathBuf::from("a-file")));
+    let kept: Vec<u8> =
+        std::fs::read(destination.join("a-file")).expect("the destination file still stands");
+    assert_eq!(
+        kept, WHAT_WAS_ALREADY_THERE,
+        "the clone removed a file it never made"
+    );
+    std::fs::set_permissions(
+        source.join("a-file"),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("give the source its access back");
     remove(root.as_path());
 }
 
