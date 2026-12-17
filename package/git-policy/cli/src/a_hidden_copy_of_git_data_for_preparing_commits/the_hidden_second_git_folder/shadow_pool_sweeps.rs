@@ -165,8 +165,8 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
     };
     let worktrees: PathBuf = common_dir.join("worktrees");
     // The keys of the worktrees Git lists, read only when a candidate has no registration folder at its own name.
-    // `None` before the read; `Some(None)` when the folder cannot be read for a reason other than being absent.
-    let mut listed: Option<Option<Vec<String>>> = None;
+    let mut listed: Option<Vec<String>> = None;
+    let mut listed_failed: bool = false;
     let mut removed: Vec<PathBuf> = Vec::new();
     for entry in entries.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
@@ -184,25 +184,30 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
             && key != ".."
             && std::fs::symlink_metadata(worktrees.join(key).as_path()).is_ok();
         if !named_here {
-            let listed_now: &Option<Vec<String>> = listed.get_or_insert_with(|| {
-                return match std::fs::read_dir(worktrees.as_path()) {
-                    Ok(found) => Some(
-                        found
-                            .flatten()
-                            .map(|listed_entry| {
-                                return pool_key(
-                                    common_dir,
-                                    &worktrees.join(listed_entry.file_name()),
-                                );
-                            })
-                            .collect(),
-                    ),
+            if !listed_failed && listed.is_none() {
+                listed = match std::fs::read_dir(worktrees.as_path()) {
+                    Ok(found) => {
+                        let mut names: Vec<String> = Vec::new();
+                        for listed_entry in found.flatten() {
+                            names.push(pool_key(
+                                common_dir,
+                                &worktrees.join(listed_entry.file_name()),
+                            ));
+                        }
+                        Some(names)
+                    }
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(Vec::new()),
-                    Err(_) => None,
+                    Err(_) => {
+                        listed_failed = true;
+                        None
+                    }
                 };
-            });
-            let Some(names) = listed_now else {
+            }
+            if listed_failed {
                 // A folder that cannot be listed leaves its possible pool alone for the next command.
+                continue;
+            }
+            let Some(names) = listed.as_ref() else {
                 continue;
             };
             if names.contains(&name) {
