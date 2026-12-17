@@ -21,7 +21,8 @@ use std::fs;
 /// Imports `HashSet`,
 /// the unordered set type whose sibling `BTreeSet` keeps order (not needed here) and `Vec` allows duplicates.
 /// Why:
-/// Hard links, directories and nested devices are counted once by remembering their numbers.
+/// Hard links,
+/// directories and nested devices are counted once by remembering their numbers.
 use std::collections::HashSet;
 
 /// Imports `io` for the error type a failed read answers with.
@@ -52,7 +53,8 @@ use super::mount_points::{
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct FilesystemSource {
-    /// The mount point path of that file system, as the system names it.
+    /// The mount point path of that file system,
+    /// as the system names it.
     pub path: PathBuf,
     /// The file system's used bytes from `statvfs`.
     pub used_bytes: u64,

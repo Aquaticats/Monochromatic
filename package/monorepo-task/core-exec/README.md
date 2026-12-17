@@ -239,6 +239,13 @@ Suppression requires that the existing filter actually removed known diagnostics
 only blank stdout lines and emitted-file `TSFILE: ` metadata may remain.
 `test:tsc-failure` verifies the built wrapper through disposable compiler processes,
 including a simulated Go panic that creates no actual thread pressure.
+`test:tsc-filter` runs the real-`tsc` CLI integration tests,
+excluded from `test:unit` by `.expensive.` because they spawn real compiler processes
+and can be flaky under parallel load:
+
+```sh
+mise run //package/monorepo-task/core-exec:test:tsc-filter
+```
 
 ```sh
 # Default: runs tsc --build with filtering
@@ -1050,7 +1057,8 @@ no reviewer from another vendor has read it.
   a partial clone filtered to `blob:none` and one commit deep,
   then one `git fetch` of `main`,
   then the plan (`ci-push-checks.ts`),
-  which deepens that one-commit history as far as the oldest run it may read
+  which deepens that one-commit history as far as the oldest run it may read,
+  and prints one `check <id>: starts|does not start|fails without starting: <reason>` line per check in the run log
   (see "The history the plan deepens"),
   then the scan,
   then the lint of the changed static files,
@@ -1066,13 +1074,26 @@ no reviewer from another vendor has read it.
   so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
   Each check is followed by its own `record <id> <marker>` step,
   guarded by `steps.<id>.outcome == 'success'`.
+  Right after the plan,
+  before the scanner install and every other quick step,
+  one carry step per check,
+  `record <id> <marker> ${{ steps.plan.outputs.check-<id>-carry }}`,
+  writes what the plan knows on into this run:
+  an unchanged check carries `passed=<head>`,
+  a check that runs or is deferred carries `passed=<last pass> passedAt=<run epoch>`,
+  and a check with no known pass carries nothing.
+  A check that passes at its own head writes its own record step there;
+  an actual pass at the head beats any carried pass in the same run.
+  A failed,
+  replaced or cut-off check writes no pass at its head and only the carry of its older pass remains,
+  so it starts again until it passes.
   The scanner install is one check's own prerequisite:
   it carries the token `gh attestation verify` reads
   and `continue-on-error`,
   so its failure reaches the scan and the last job names that one check red.
-  A heavy check the push did not need is recorded here too,
-  under `check-<id>-record == 'always'`,
-  so an unselected check never ages out of the window the plan reads.
+  A check the push did not need is carried here as a pass at this head,
+  so its last pass advances without running it,
+  and a check that runs keeps its older pass carried even if its job is replaced.
 - every heavy job starts under an `if` that reads only `needs.quick.outputs.check-<id>-runs`
   and `!cancelled()`,
   so a red quick check never skips one.
@@ -1095,9 +1116,17 @@ no reviewer from another vendor has read it.
   which needs only `quick`.
   No quick check and no heavy job waits behind the linter;
   the last job reads its outcome like any other heavy job.
-  The other jobs are `env-local-json-host`,
+  The four small Linux host-evidence checks,
+  `env-local-json-host`,
   `env-local-json-container`,
-  and one per operating system the two host-evidence checks use.
+  `fs-id-linux` and `semantic-bridge-linux`,
+  share one job,
+  `host-evidence-linux`,
+  with one checkout and one task-cli setup,
+  conditional age,
+  sops and podman setup,
+  and one step and one record step per check.
+  The other jobs are the macOS and Windows jobs of the two host-evidence checks.
 - `pkg-config`,
   the Rust toolchain with `rust-src` and `clippy`
   (the linter's semantic rule reads the standard library source,
@@ -1244,6 +1273,62 @@ and the check reading its whole tree),
 and the daily run (the day's commit found,
 one macOS job started and one left alone).
 Each Git command there runs in the fixture's own `HOME` and `XDG_RUNTIME_DIR`.
+
+### The carried record chain
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-17,
+citing no owner acceptance and no review by another vendor.
+
+The record steps of one push run are also the next push run's carried state.
+Every check's successful record step either passed at that run's head
+(a step without a `passed=` token,
+or a token naming that head)
+or carries the last pass observed before it:
+`passed=<commit>` and `passedAt=<run epoch>` in the step name.
+The Oxlint check's state token rides along the carry step unchanged.
+The reader reads one run-list page of a hundred runs in one request,
+skips newer runs whose head this head does not descend from without reading their jobs,
+reads jobs for at most nineteen ancestor runs (twenty requests at most including the run list),
+and takes an actual pass at a run's head over any carried pass.
+After the run window it falls back to the carried passes,
+deepens the checkout to the oldest carried `passedAt` it needs,
+and accepts a carried commit only when it is an ancestor of this head.
+
+What a broken run does to the chain:
+
+- A failed check writes no record at its head;
+  its carry from the quick job keeps the older pass,
+  so the range still holds the change that failed and the check starts again.
+- A cancelled or replaced job writes no pass;
+  its run's quick carry keeps the older pass.
+  If a quick job is cut off before writing carries,
+  the next plan finds the older run's carries in the same page,
+  and a token that cannot be read or names a non-ancestor commit is ignored,
+  so the check reads its whole tree instead.
+- A commit this head does not descend from,
+  a reverted or force-pushed run,
+  is skipped by ancestry before its jobs are read.
+  A revert commit on `main` is an ancestor and changes the reverted paths,
+  so the range since the older pass includes it and the check starts.
+- No pass is invented:
+  a carry token names only a commit the plan already saw pass,
+  never the head of the run that carries it,
+  and only a successful record step at a run's head is an actual pass.
+  A check whose record could not be read writes no record at all.
+
+Replayed with the job steps and timestamps GitHub kept for the 325 push runs on `main` on 2026-12-16,
+one plan asks at most 20 requests in both plans
+(run list plus jobs reads:
+today maximum 20,
+carried plan maximum 20;
+the carried plan reads more on average because it looks for a delayed actual pass across the window:
+today 15.76,
+carried 20.00 including the run list).
+The older plan read 16 to 19 runs on the busy hours;
+the carried plan reads no more than 19 jobs,
+and finds an ancestor run behind newer non-ancestor pushes in the same page.
 
 ### How the lint step reaches the linter
 
@@ -1700,8 +1785,8 @@ A commit status could forge a required check and a tag could rewrite a branch,
 which is why the watermark decision rejects both (`doc/decision/forbidden-strings-ci-scan-watermark.md`,
 "Rejected alternatives").
 
-The contract is five rules,
-and the wiring round must keep all five:
+The contract is six rules,
+and the wiring round must keep all six:
 
 1. A check's record step is named `record <id> <marker>`,
    spelled exactly as `node src/ci-push-checks.ts --print-record-steps` prints it,
@@ -1729,6 +1814,13 @@ and the wiring round must keep all five:
    except the Oxlint package check whose record names its red packages as above.
 1. A check on macOS or Windows writes nothing when something it reads changed (`never`),
    so the daily run still finds the older anchor and starts it.
+1. Every check with a known pass also writes a carry step in the quick job before any other quick work,
+   named `record <id> <marker> passed=<commit> [passedAt=<epoch>]`,
+   carrying a pass at this head when the check was not needed and its older pass otherwise.
+   The reader prefers an actual pass at a run's head over a carried one,
+   falls back to carried passes after the window,
+   and accepts a carried commit only when it is an ancestor of this head.
+   See "The carried record chain".
 
 The check's own step conclusion is not a usable record.
 In `advisory-core.yml` run 47659907688 the step `pnpr config drift` carries `continue-on-error: true`,
@@ -1941,13 +2033,16 @@ because the ledger it tests reads every tracked file.
 
 ### Limits
 
-- The store is read from the newest runs of this workflow on `main`,
-  at most twenty of them,
+- The store lists one page of a hundred runs of this workflow on `main`
+  and reads jobs for at most nineteen ancestor runs,
+  twenty requests including the run list,
   which `CI_PUSH_CHECKS_RUNS` lowers for a test.
-  Each read lists one page of a hundred jobs.
-- The checkout must hold the commits the store names,
-  which is why the plan's own step needs `fetch-depth: 0` on the one checkout.
-  A commit the checkout does not hold is never treated as "not an ancestor".
+  Each jobs read lists one page of a hundred jobs.
+- The checkout is deepened to the oldest run the page holds
+  and again to the oldest carried pass it falls back to,
+  which a shallow checkout does not hold;
+  the plan's own step still fetches `main` once.
+  A commit the checkout does not hold after both deepenings is never treated as an ancestor.
 - `gh` must be on `PATH` with a token that carries `actions: read`.
 - The program reads the tree of the commit under test,
   not the working tree,

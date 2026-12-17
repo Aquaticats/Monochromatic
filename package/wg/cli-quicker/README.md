@@ -401,6 +401,8 @@ The file name equals the rule name,
 which the daemon relies on to unload a deleted rule.
 Byte-identical files are left alone,
 and a same-named file that `wg-quicker` did not write stops the run.
+A same-named file that cannot be read or parsed also stops the run,
+saying that its ownership is unknown and that it can be repaired or moved aside.
 
 ### Superseded reject rules
 

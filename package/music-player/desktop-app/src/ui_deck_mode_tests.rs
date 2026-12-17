@@ -339,7 +339,12 @@ fn deck_at(
     folder: &str,
     mode: i32,
 ) -> DeckGeometryWindow {
-    return deck_at_size(placement.window_px, placement.text_scale, folder, mode);
+    let deck = deck_at_size(placement.window_px, placement.text_scale, folder, mode);
+    // Setting the requested mode can start a transition from the window's default selection.
+    // Geometry comparisons need the resting position. The motion case then changes this same deck.
+    i_slint_backend_testing::mock_elapsed_time(crate::ui_render_support::PASS_STEP);
+    crate::ui_test_support::settle();
+    return deck;
 }
 
 /// What:
@@ -1260,7 +1265,8 @@ fn a_one_character_name_is_shown_whole_and_does_not_narrow_the_segment() {
 }
 
 /// The unselected text alone and the selected check plus text share the center of each segment.
-/// Include the whole cut name in the measurement, from the prefix to the far end of the tail.
+/// Include the whole cut name in the measurement,
+/// from the prefix to the far end of the tail.
 #[test]
 fn mode_segments_center_the_visible_content_without_recutting_the_name() {
     for placement in [shared_line(), one_row(), two_by_two(), one_per_row_large_text()] {
@@ -1274,7 +1280,10 @@ fn mode_segments_center_the_visible_content_without_recutting_the_name() {
                 let cells = segments(&deck);
                 assert_eq!(labels.len(), cells.len());
                 assert!(near(head.2, shuffle_label(&deck).2));
-                assert_eq!(tail.map(|part| part.2), shuffle_tail(&deck).map(|part| part.2));
+                assert_eq!(
+                    tail.map(|part| return part.2),
+                    shuffle_tail(&deck).map(|part| return part.2)
+                );
                 for (index, (label, cell)) in labels.iter().zip(&cells).enumerate() {
                     let text = box_of(label);
                     let end = if index == 2 {
@@ -1300,7 +1309,8 @@ fn mode_segments_center_the_visible_content_without_recutting_the_name() {
     }
 }
 
-/// Only the visible group slides. Reversing before it settles starts from the current position.
+/// Only the visible group slides.
+/// Reversing before it settles starts from the current position.
 #[test]
 fn a_mode_change_slides_the_name_and_reverses_without_a_jump() {
     let placement = one_row();

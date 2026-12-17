@@ -44,7 +44,7 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
 use std::path::PathBuf;
 
 /// What:
-///  The service that asks the gate to re-verify the checkout's private propagation.
+///  The service that asks the gate to re-verify the checkout's shared propagation.
 /// Why:
 ///  it is bound to the checkout's mount unit,
 /// so it stops when that mount goes
@@ -72,7 +72,7 @@ pub fn propagation_service(facts: &CheckoutBootFacts) -> Result<String, UnitText
         path_comment(path.as_path()),
         String::from("[Unit]"),
         String::from(
-            "Description=Ask the boot unit to re-verify the checkout's private propagation",
+            "Description=Ask the boot unit to re-verify the checkout's shared propagation",
         ),
         format!("BindsTo={mount_unit}"),
         format!("After={mount_unit}"),

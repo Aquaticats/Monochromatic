@@ -204,6 +204,11 @@ run = [
 description = "Verify built TypeScript wrapper exit handling with disposable compiler processes"
 run = "node src/tsc-failure.unit.test.ts"
 
+[tasks."test:tsc-filter"]
+description = "Run the real-tsc CLI integration tests (spawns real tsc; flaky under parallel load, hence .expensive.)"
+depends = ["build"]
+run = "node src/tsc-filter.expensive.unit.test.ts"
+
 [tasks.buildAndTest]
 description = "Build the seven node entries, then run unit tests against the built testing seam"
 run = ["mise run build", "mise run test:unit"]

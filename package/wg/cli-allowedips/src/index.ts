@@ -74,6 +74,21 @@ function parseCliPaths({ argv, }: { readonly argv: readonly string[]; },): CliPa
 }
 
 /**
+ Reports a closed stdout reader quietly and rethrows every other write failure.
+ 
+ @param error - Stream error raised by standard output.
+ 
+ @throws when standard output failed for a reason other than a closed reader.
+ */
+function handleStdoutError(error: NodeJS.ErrnoException,): void {
+  if (error.code === 'EPIPE') {
+    l.debug('stdout consumer closed early; the generated value was not fully written',);
+    return;
+  }
+  throw error;
+}
+
+/**
  Arguments after runtime and script path.
  */
 const processArguments = process.argv
@@ -108,6 +123,13 @@ const output = await generateAllowedIps({
   disallowedText,
 },);
 l.debug(`writing ${String(output.length,)} stdout byte(s)`,);
+// A reader that closes standard output early makes the write fail with EPIPE; that is not a command failure.
+process
+  .stdout
+  .on(
+  'error',
+  handleStdoutError,
+  );
 process
   .stdout
   .write(output,);

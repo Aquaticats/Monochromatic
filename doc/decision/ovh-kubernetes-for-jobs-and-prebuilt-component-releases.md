@@ -1,6 +1,13 @@
 # Compute and release choices for the wrapper and shadows
 
-## Offload from 75% local use, and on-demand when spot is unavailable
+## Offload from 60% local use, and on-demand when spot is unavailable
+
+The bar is 60% since 2026-12-16.
+The owner wrote,
+recorded 2026-12-16T20:40:34-05:00:
+"Change the 75% rule to 60%."
+Everything else in this section stands,
+and where it says 75% it records the bar of 2026-12-15.
 
 The owner wrote on 2026-12-15,
 recorded 2026-12-15T18:51:35-05:00:
@@ -8,7 +15,7 @@ recorded 2026-12-15T18:51:35-05:00:
 I'm also changing the Beam rule to fallback to on demand if spot is unavailable."
 
 - Local resources still come first.
-  Once any local resource is at 75% or more,
+  Once any local resource is at 60% or more,
   new work goes to external resources by preference.
 - External compute is `beam`,
   on spot capacity,

@@ -1118,28 +1118,196 @@ runPlaywright('playwright.browser.config.ts', ['--project=webkit'])
 
 [tasks."watch:test:unit"]
 hide = true
-description = "Run unit tests in watch mode"
-usage = 'arg "[args]" var=#true help="Test file paths to watch"'
+description = "Run unit tests in watch mode through one bounded coordinator (excludes paused/deprecated and expensive tests until --archived or --all)"
+usage = '''
+flag "--all" help="Include active-tree *.expensive.* files"
+flag "--archived" help="Include package-paused/ and package-deprecated/ test files"
+arg "[args]" var=#true help="Test file paths to watch"
+'''
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
-const { spawn } = await import('node:child_process')
-const { once } = await import('node:events')
-const { glob } = await import('node:fs/promises')
+{{vars.run_test_files}}
+const { watch } = await import('node:fs')
+const { glob, stat } = await import('node:fs/promises')
+const { relative, sep } = await import('node:path')
+const join = joinTestPath
+const resolve = resolveTestPath
 const args = parseUsageArgs(usageArgWords())
+const all = (process.env.usage_all ?? '').trim() === 'true'
+const archived = (process.env.usage_archived ?? '').trim() === 'true'
+const root = process.env.MISE_MONOREPO_ROOT ?? process.cwd()
 {{vars.is_inactive_test}}
 let files
 if (args.length === 0) {
   files = []
-  for await (const file of glob('**/*.unit.test.ts', { exclude: (name) => name.includes('node_modules') })) {
-    if (!isInactiveTest(file)) { files.push(file) }
+  for await (const file of glob('**/*.unit.test.ts', { cwd: root, exclude: (name) => name.includes('node_modules') })) {
+    if (!archived && isInactiveTest(file)) { continue }
+    if (!all && file.includes('.expensive.')) { continue }
+    files.push(file)
   }
+  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }
 } else {
-  files = args
+  files = args.map((file) => resolve(root, file))
 }
-// node --watch runs until interrupted; spawn every watcher and stay alive until they all exit.
-const watchers = files.map((file) => spawn('node', ['--watch', file], { stdio: 'inherit' }))
-await Promise.all(watchers.map((proc) => once(proc, 'exit')))
+const includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))
+// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.
+const IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])
+const WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']
+const watchTargets = []
+for (const tree of WATCH_TREES) {
+  const directory = join(root, tree)
+  const metadata = await stat(directory, { throwIfNoEntry: false })
+  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }
+}
+for (const file of files) {
+  const absolute = resolve(root, file)
+  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))
+  if (!covered) {
+    const directory = dirname(absolute)
+    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }
+  }
+}
+const isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))
+const environment = testRunEnv()
+const nearestMiseRoot = async (start) => {
+  let current = start
+  while (true) {
+    if ((await stat(join(current, 'mise.toml'), { throwIfNoEntry: false })) !== undefined) { return current }
+    const parent = dirname(current)
+    if (parent === current) { return root }
+    current = parent
+  }
+}
+const running = new Set()
+const watchers = []
+const signalHandlers = new Map()
+let debounceTimer
+let pending = false
+let pumping = false
+let generation = 0
+let stopping = false
+let finish
+const signalChild = (tracked, signal) => {
+  const pid = tracked.child.pid
+  if (pid === undefined || tracked.exited) { return }
+  if (process.platform === 'win32') { tracked.child.kill(signal); return }
+  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }
+}
+const terminateChild = (tracked) => {
+  tracked.cancelled = true
+  signalChild(tracked, 'SIGTERM')
+  if (tracked.killTimer !== undefined) { return }
+  tracked.killTimer = setTimeout(() => {
+    tracked.killTimer = undefined
+    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }
+  }, 2000)
+  tracked.killTimer.unref()
+}
+const cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }
+const releaseChild = (tracked) => {
+  tracked.exited = true
+  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }
+  running.delete(tracked)
+}
+const runOne = async (file, runGeneration) => {
+  if (stopping || runGeneration !== generation) { return }
+  const absolute = resolve(root, file)
+  const cwd = await nearestMiseRoot(dirname(absolute))
+  if (stopping || runGeneration !== generation) { return }
+  const child = spawn(process.execPath, [absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })
+  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }
+  running.add(tracked)
+  try {
+    await once(child, 'close')
+    const code = child.exitCode
+    const signal = child.signalCode
+    releaseChild(tracked)
+    if (code !== 0 && !tracked.cancelled && !stopping) {
+      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`
+      console.error(`watch:test:unit: ${file} failed (${reason})`)
+    }
+  } catch (error) {
+    releaseChild(tracked)
+    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }
+  }
+}
+const runSelected = async (runGeneration) => {
+  const selected = [...files]
+  const { workers } = fileWorkerPlan(selected.length)
+  console.error(`watch:test:unit: running ${selected.length} test file(s)`)
+  let next = 0
+  const worker = async () => {
+    while (next < selected.length) {
+      if (stopping || runGeneration !== generation) { return }
+      const file = selected[next]
+      next += 1
+      await runOne(file, runGeneration)
+    }
+  }
+  await Promise.all(Array.from({ length: workers }, () => worker()))
+}
+const pump = async () => {
+  while (pending && !stopping) {
+    pending = false
+    const runGeneration = generation
+    await runSelected(runGeneration)
+  }
+  pumping = false
+}
+const requestRun = (cancelCurrent) => {
+  if (stopping) { return }
+  pending = true
+  if (cancelCurrent) { generation += 1; cancelRunning() }
+  if (pumping) { return }
+  pumping = true
+  void (async () => {
+    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }
+  })()
+}
+const scheduleRun = () => {
+  if (stopping) { return }
+  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }
+  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)
+}
+for (const target of watchTargets) {
+  try {
+    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {
+      if (filename !== null && isIgnoredWatchPath(filename)) { return }
+      scheduleRun()
+    })
+    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))
+    watchers.push(watcher)
+  } catch (error) {
+    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)
+  }
+}
+const shutdown = async () => {
+  if (stopping) { return }
+  stopping = true
+  generation += 1
+  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }
+  for (const watcher of watchers) { watcher.close() }
+  watchers.length = 0
+  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }
+  signalHandlers.clear()
+  cancelRunning()
+  if (running.size > 0) {
+    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))
+    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })
+    await Promise.race([closed, grace])
+  }
+  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }
+  finish?.()
+}
+const stopped = new Promise((resolveStop) => { finish = resolveStop })
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  const handler = () => { void shutdown() }
+  process.on(signal, handler)
+  signalHandlers.set(signal, handler)
+}
+requestRun(false)
+await stopped
 {{vars.forwarded_arguments_marker}}
 """
 [tasks."watch:test"]

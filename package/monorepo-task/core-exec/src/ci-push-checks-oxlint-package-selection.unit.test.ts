@@ -341,7 +341,7 @@ await describe({
                 },],
               },),
               checks: [oxlintCheck(),],
-            },),).toStrictEqual(new Map([['oxlint-packages', present('state=1:package/red/core',),],],),);
+            },),).toStrictEqual(new Map([['oxlint-packages', { state: 'state=1:package/red/core', },],],),);
           },
         },),
       ],

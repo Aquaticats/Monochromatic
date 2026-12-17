@@ -9,13 +9,11 @@
 
 import { spawn, } from 'node:child_process';
 import { close, } from 'node:fs';
-import { randomUUID, } from 'node:crypto';
 import {
   appendFile,
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
 import process, {
   argv,
   env,
@@ -32,6 +30,7 @@ import { sessionAnswerOf, } from './session-answers-of-a-stand-in-pi.ts';
 import { logTheTemporaryFolderPiResolved, } from './what-a-stand-in-pi-answers-about-its-temporary-folder.ts';
 import { logTheNamesOfWhatPiCouldRead, } from './what-a-stand-in-pi-logs-about-its-names.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { keepTheSessionFileOfThisStart, } from './the-session-file-a-stand-in-pi-keeps.ts';
 import type { PiRecord, } from './driver-types.ts';
 import { isRecord, } from './read-pi-fields.ts';
 import {
@@ -103,65 +102,13 @@ const log = env.STAND_IN_PI_LOG ?? '/dev/null';
 const closeDescriptor = promisify(close,);
 
 /**
- The session Pi was told to resume, which is the word after `--session` in its own arguments.
- */
-const sessionArgumentAt = argv.indexOf('--session',);
-
-/**
- Names the session file a fresh start makes, which is the file its starter named or a new name in the temporary folder its
- starter named.
-
- Nothing else places it. Falling back to `HOME` and then to the working folder left thousands of empty
- `stand-in-session-<uuid>.jsonl` files in the real home folder of whoever ran the connection tests, so a starter that names neither
- is stopped here, before anything is written.
-
- @returns the path of the session file
-
- @throws Error when the starter named neither `STAND_IN_PI_SESSION_FILE` nor a non-empty `TMPDIR`
- */
-function sessionFileOfAFreshStart(): string {
-  if (env.STAND_IN_PI_SESSION_FILE !== undefined) {
-    return env.STAND_IN_PI_SESSION_FILE;
-  }
-  /**
-   The temporary folder the starter named, where an empty value names none: joined, it would put the file in the working folder.
-   */
-  const temporaryFolder = env.TMPDIR ?? '';
-  if (temporaryFolder === '') {
-    throw new Error(
-      'the stand-in Pi was started for a fresh session with neither STAND_IN_PI_SESSION_FILE nor a non-empty TMPDIR set. Give it TMPDIR naming a folder the test removes, as the driver does for a real run, so its session file lands in neither the home folder nor the working folder.',
-    );
-  }
-  return join(
-    temporaryFolder,
-    `stand-in-session-${randomUUID()}.jsonl`,
-  );
-}
-
-/**
  The session Pi keeps: the one the run handed it, or one this stand-in makes for itself at its own start, as Pi makes a new session
  file for a fresh run.
  */
-const sessionFile = (sessionArgumentAt === (-1))
-  ? sessionFileOfAFreshStart()
-  : argv[sessionArgumentAt + 1];
-
-// A fresh run's session file is made by its Pi, during the run, holding whatever the fixture says Pi's own session already held.
-if ((sessionArgumentAt === (-1)) && (sessionFile !== undefined)) {
-  try {
-    await writeFile(
-      sessionFile,
-      env.STAND_IN_PI_SESSION_CONTENT ?? '',
-      { flag: 'wx', },
-    );
-  }
-  catch (error) {
-    // A file that is already there is the fixture's own, which this start keeps rather than writes.
-    if (!(Error.isError(error,) && (errorCodeOf(error,) === 'EEXIST'))) {
-      throw error;
-    }
-  }
-}
+const { sessionFile, } = await keepTheSessionFileOfThisStart({
+  argumentsOfTheStart: argv,
+  environment: env,
+},);
 
 /**
  What Pi answers each ordinary command with, named by the session file this start keeps.

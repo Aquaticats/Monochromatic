@@ -1762,3 +1762,73 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
     assert!(fixture.registration.is_dir());
     assert!(device.sent.borrow().is_empty() && head.sent.borrow().is_empty());
 }
+
+
+/// A scan file that names a following copy does not keep the worktree recorded as held when
+/// the fresh scan after the unmount sees no holder.
+#[test]
+fn a_following_copy_in_the_stale_scan_writes_no_held_worktree_record() {
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+    use std::os::unix::fs::MetadataExt;
+
+    let fixture: RemovalFixture = a_fixture("following-copy-not-held");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let reports = fixture.common().join("service-results");
+    std::fs::create_dir(&reports).expect("the service results directory");
+    let owner = std::fs::metadata(&reports)
+        .expect("the fixture account")
+        .uid();
+    let files = ScanFile::at(reports, owner);
+    files
+        .publish_the_scan_file(&a_scan_with_a_holder())
+        .expect("the stale scan file is published");
+    let mut holders = ScriptedHolders::always(a_clear_scan());
+    holders.unmount_report = Some(files);
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let stop: RemovalStop = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect_err("the unmatched scan file stops the delete");
+    assert!(
+        stop.message().contains("older than the request at hand"),
+        "the stop refuses the stale scan file: {}",
+        stop.message()
+    );
+    assert_eq!(
+        holders.calls.get(),
+        1,
+        "the removal asks a fresh scan rather than recording the stale scan's holder"
+    );
+    assert_eq!(
+        holders.asked.borrow().as_slice(),
+        [String::from(CLONE)],
+        "the fresh scan asks about the clone dataset"
+    );
+    let held = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::held_directory(fixture.common()).join("fix-flaky-test.held");
+    assert!(
+        !held.exists(),
+        "a following copy named by the stale scan is not written as a held worktree: {}",
+        held.display()
+    );
+}

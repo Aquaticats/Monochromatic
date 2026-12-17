@@ -48,6 +48,9 @@ pub(crate) struct RecordingCalls {
     pub mount_ids: RefCell<VecDeque<u64>>,
     /// The mount table the path test and the report read.
     pub table: RefCell<Vec<MountFacts>>,
+    /// Tables the next `mount_table` reads answer, in order,
+    /// before `table` stands in for them.
+    pub tables: RefCell<VecDeque<Vec<MountFacts>>>,
     /// A failed full-table read leaves descriptor-specific reads available.
     pub table_refusal: RefCell<Option<StagingCallRefusal>>,
     /// The facts `mount_facts` answers,
@@ -85,6 +88,7 @@ impl Default for RecordingCalls {
             mount_id: 41,
             mount_ids: RefCell::new(VecDeque::new()),
             table: RefCell::new(Vec::new()),
+            tables: RefCell::new(VecDeque::new()),
             table_refusal: RefCell::new(None),
             facts: RefCell::new(None),
             facts_by_id: RefCell::new(Vec::new()),
@@ -193,6 +197,26 @@ impl StagingCalls for RecordingCalls {
         };
     }
 
+    fn unmount_at_slot(
+        &self,
+        parent: &std::fs::File,
+        slot: &str,
+    ) -> Result<(), StagingCallRefusal> {
+        self.note(
+            StagingCall::Unmount,
+            format!(
+                "{}/{}",
+                super::staging_calls_the_handles::descriptor_path(parent).to_string_lossy(),
+                slot
+            ),
+        );
+        let mut scripted = self.unmount_results.borrow_mut();
+        return match scripted.pop_front().flatten() {
+            Some(refusal) => Err(refusal),
+            None => Ok(()),
+        };
+    }
+
     fn name_handle(
         &self,
         _folder: &std::fs::File,
@@ -290,6 +314,9 @@ impl StagingCalls for RecordingCalls {
         self.note(StagingCall::MountTable, String::new());
         if let Some(refusal) = self.table_refusal.borrow().as_ref() {
             return Err(refusal.clone());
+        }
+        if let Some(next) = self.tables.borrow_mut().pop_front() {
+            return Ok(next);
         }
         return Ok(self.table.borrow().clone());
     }

@@ -334,7 +334,7 @@ never given a planning round or a page of its own.
 LXO:
 Use local resources first,
 to save money.
-Once 75% or more of any one is in use,
+Once 60% or more of any one is in use,
 or when work cannot run locally,
 prefer external ones:
 work never waits for room.
@@ -1672,10 +1672,10 @@ rejection or requested edits,
 or say this report cites none.
 
 UQC:
-Close an issue only after verifying that users have used the fix in production.
-A merge,
-release,
-installation or agent test alone is insufficient.
+Close an issue only after verifying that users got the fix through the normal production channel and used it.
+For distributed software,
+verify publication.
+A one-off install alone is insufficient.
 
 ### Package completeness
 
