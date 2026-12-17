@@ -373,3 +373,40 @@ No upstream report was filed.
 This note cites no owner review of the change.
 
 [chromapm-program-scope]: ../decision/owner-answers-of-2026-11-15-machine-housekeeping-and-tooling.md
+
+## Programs of this repository at paths that change, at 2026-12-16T19:35:57-05:00
+
+`000-allow-monochromatic-built-tools` names the four programs that download tools and data
+at the paths `cargo build` gave them inside the checkout.
+Builds go to the shared folder `~/.cargo/build` since then,
+where each build has a hash of its own in its path,
+so the rule no longer took what was built,
+and each build asked again.
+Agents also unpack released programs in scratch folders of their own below `~/temp/agent`.
+
+At 2026-12-16T19:33:05-05:00 the daemon's log has two denies for the test `live_registry_and_mozilla`
+of `package/browserslist/core-rust`,
+whose prompt nobody answered in time,
+and twelve for `chromapm` in four scratch folders since 2026-12-14.
+
+`000-allow-monochromatic-programs-at-paths-that-change.json` takes `chromapm`,
+`cargo-shadow` and `file-enforcer` in both places,
+and `monochromatic-browserslist` with its one test that needs the real network (`live`) in the shared build folder.
+Like the rules before it,
+it ends in named programs and not in everything this repository builds:
+a program that is not named still asks.
+It allows every destination,
+and it checks no publisher and no checksum.
+The saved copy is [the rule for programs at paths that change](opensnitch-programs-of-this-repository-at-paths-that-change-rule.json).
+
+The daemon logged `Ruleset changed due to 000-allow-monochromatic-programs-at-paths-that-change.json, reloading ...`.
+The same program that had been denied then reached `registry.npmjs.org` and `product-details.mozilla.org`
+and passed in 0.8 seconds with no prompt.
+The pattern was also tried on paths it has to leave:
+the same file name in the build of another package,
+another program of the same package,
+the same path below another folder,
+and other programs in a scratch folder.
+
+A new test or program of this repository that needs the real network is added to this pattern by name
+before an agent is sent to run it.
