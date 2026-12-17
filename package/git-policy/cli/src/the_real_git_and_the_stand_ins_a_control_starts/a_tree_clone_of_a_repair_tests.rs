@@ -495,11 +495,13 @@ fn a_named_pipe_at_the_source_is_refused_without_waiting() {
     let from: PathBuf = source.clone();
     let to: PathBuf = destination.clone();
     let reader = std::thread::spawn(move || {
-        let answer: std::io::Result<()> =
-            crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive(
-                from.as_path(),
-                to.as_path(),
-            );
+        let answer: Result<
+            (),
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure,
+        > = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive(
+            from.as_path(),
+            to.as_path(),
+        );
         let _sent = said.send(answer.is_err());
     });
     let answered_eagerly: bool = heard

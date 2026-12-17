@@ -47,9 +47,52 @@ use std::path::{
 use std::sync::Arc;
 
 /// What:
+///  A copy that did not finish:
+///  the operating system's own error,
+///  and whether this call made the destination file it left behind.
+/// Why:
+///   A caller may remove a partial destination only when the copy made it.
+///  A create that found a file already at the destination proves the file belongs to another command,
+///  and a source that could not be opened proves this call made nothing at all,
+///  so the error's kind alone cannot tell a caller whether the file is its own to remove
+///  (issue 6426, state F27: another command's destination file was deleted).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CopyFileFailure = { error: Error; madeTheDestination: boolean }
+/// ```
+#[derive(Debug)]
+pub struct CopyFileFailure {
+    /// What:
+    ///  The operating system's own error,
+    ///  so a caller that is not this copy reads the cause from its kind.
+    /// Why:
+    ///  The repair decides from the error's kind whether an unreadable source is left out,
+    ///  and the line a person reads prints the error itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// error: Error
+    /// ```
+    pub error: std::io::Error,
+    /// What:
+    ///  Whether this call created `destination`,
+    ///  which makes a partial file it left its own to remove.
+    /// Why:
+    ///  The clone removes a destination on a copy failure only when this flag says its own copy made it,
+    ///  so it never deletes another command's file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// madeTheDestination: boolean
+    /// ```
+    pub made_the_destination: bool,
+}
+
+/// What:
 ///  The copy of one file a caller hands the tree placing:
 ///  the source and the destination go in,
-///  and the operating system's own error comes back.
+///  and the operating system's own error and whether the copy made the destination come back.
 /// Why:
 ///  The program's own exclusive copy is the one that creates the destination exclusively,
 ///  shares the disk's data where the file system allows a clone,
@@ -62,9 +105,9 @@ use std::sync::Arc;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CopyFileExclusively = (source: string, destination: string) => void; // throws the system's own error
+/// type CopyFileExclusively = (source: string, destination: string) => void; // throws CopyFileFailure
 /// ```
-pub type CopyFileExclusively = fn(&Path, &Path) -> std::io::Result<()>;
+pub type CopyFileExclusively = fn(&Path, &Path) -> Result<(), CopyFileFailure>;
 
 /// What:
 ///  Make one file or link in the destination like its source.
@@ -95,16 +138,29 @@ pub(super) fn place(
         return Ok(None);
     }
     let before: Metadata = say_where(std::fs::metadata(&from), from.as_path(), "cannot be read")?;
-    if let Err(error) = copy(&from, &to) {
+    if let Err(failure) = copy(&from, &to) {
         // A file without read permission cannot be cloned or copied by anyone but its owner's chmod, which the source is never given:
         //  the file stays out of the destination (a missing file only makes Cargo rebuild what needs it) and is named.
         if matches!(std::fs::File::open(&from), Err(ref denied) if denied.kind() == std::io::ErrorKind::PermissionDenied)
         {
-            // The partial file is this clone's own creation in the new tree.
-            let _removed = std::fs::remove_file(&to);
+            // The partial file is removed only when this clone made it.
+            // Why:
+            //  A create that found something already at the destination belongs to another command,
+            //  and a source this clone could not read proves it made nothing at all,
+            //  so a file of another command's is never removed
+            //  (issue 6426, state F27: another command's destination file was deleted).
+            //  The answer says whether the copy made the destination, which the error's kind cannot:
+            //  a source that cannot be read fails with `PermissionDenied` before any create is tried.
+            if failure.made_the_destination {
+                let _removed = std::fs::remove_file(&to);
+            }
             return Ok(Some(entry.relative.clone()));
         }
-        return Err(format!("{} cannot be cloned ({error})", from.display()));
+        return Err(format!(
+            "{} cannot be cloned ({})",
+            from.display(),
+            failure.error
+        ));
     }
     say_where(
         std::fs::set_permissions(&to, before.permissions()),
