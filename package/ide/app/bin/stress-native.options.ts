@@ -100,7 +100,7 @@ function parse(argv: readonly string[]): Options {
      The value value.
      */
     const value = argv[index + 1];
-    if ((!name?.startsWith('--')) || (value === undefined)) {
+    if (((name === undefined) || (!name.startsWith('--'))) || (value === undefined)) {
       throw new Error(`Unreadable argument ${name ?? ''}.\n${usage}`);
     }
     values.set(

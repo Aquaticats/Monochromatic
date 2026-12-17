@@ -114,7 +114,7 @@ function describe(item: Variant): string {
  @returns The describePicture result.
  */
 function describePicture(item: Variant): string {
-  return !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : `${item.pictureChanges  } picture changes in ${
+  return (item.windowShown !== true) ? 'no window was mapped in 120 s, so no photograph was taken' : `${item.pictureChanges  } picture changes in ${
    item.photographs
    } photographs, longest still ${
    item.longestStillMs
@@ -128,7 +128,7 @@ function describePicture(item: Variant): string {
  @returns The stalled result.
  */
 function stalled(item: Variant): boolean {
-  return (!item.windowShown) || (item.keysHandled === 0)
+  return (item.windowShown !== true) || (item.keysHandled === 0)
     || ((item.longestInputPauseMs ?? 0) >= VALUE_5_000);
 }
 /**
@@ -139,7 +139,7 @@ function stalled(item: Variant): boolean {
  @returns The stillPicture result.
  */
 function stillPicture(item: Variant): boolean {
-  return (!item.windowShown) || (item.longestStillMs === null)
+  return (item.windowShown !== true) || (item.longestStillMs === null)
     || ((item.longestStillMs ?? 0) >= VALUE_5_000);
 }
 /**

@@ -135,8 +135,11 @@ async function disposable({
        privateRoot}`);
   return resolved;
 }
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
  The cache value.
  */
@@ -148,12 +151,15 @@ export const cache: string = (await disposable({
 /**
  The cargo home value.
  */
-export const cargoHome: string = process.env
-  .usage_cargo ? (await disposable({
-    value: process.env
-      .usage_cargo,
-    what: 'Cargo home copy'
-  })) : 'ide-cargo';
+export const cargoHome: string = ((process.env
+  .usage_cargo
+  !== undefined) && (process.env
+    .usage_cargo
+    !== '')) ? (await disposable({
+      value: process.env
+        .usage_cargo,
+      what: 'Cargo home copy'
+    })) : 'ide-cargo';
 /**
  The seconds value.
  */
@@ -174,7 +180,7 @@ const TMPFS_MAGIC = 0x01_02_19_94;
  */
 const configuredLiveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!configuredLiveRoot) || (((await stat(configuredLiveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
+if (((configuredLiveRoot === undefined) || (configuredLiveRoot === '')) || (((await stat(configuredLiveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
   || ((await statfs(configuredLiveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
 /**
  The live root value.

@@ -52,6 +52,7 @@ import {
   results,
   save
 } from './inspect-watch-limit.session-helpers.ts';
+
 {
   /**
    The  finally cleanup value.
@@ -105,7 +106,7 @@ import {
    The pid value.
    */
   let pid: string | undefined;
-  while (!pid) {
+  while ((pid === undefined) || (pid === '')) {
     if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  livePath}`);
     if (performance.now() > deadline) throw new Error('The IDE did not start in 120 s');
     /**
@@ -308,7 +309,7 @@ import {
     return line.includes('ENOSPC'); 
   })
     .length;
-  results.created_file_listed_after_ms = listing ? stampOf(listing) - createdAt : null;
+  results.created_file_listed_after_ms = ((listing !== undefined) && (listing !== '')) ? stampOf(listing) - createdAt : null;
   (await save());
 /**
    Scrolling retries the watches at once: by now the backoff waits at least 16 s, so a call within a second
@@ -408,7 +409,7 @@ import {
    */
   const back = (await own())
     .find(function findLine(line) { return line.includes(limitEndedLine); });
-  results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
+  results.available_again_after_ms = ((back !== undefined) && (back !== '')) ? stampOf(back) - raisedAt : null;
   results.available_again_lines = (await own())
     .filter(function filterLine(line) { return line.includes(limitEndedLine); })
     .length;

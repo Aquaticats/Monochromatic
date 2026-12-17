@@ -310,11 +310,11 @@ async function save() {
             ...value,
             forced_close
           };
-          if (forced_close && (!row.rejected)) row.rejected = 'the IDE did not close when asked, so it had stalled';
+          if (forced_close && ((row.rejected === undefined) || (row.rejected === ''))) row.rejected = 'the IDE did not close when asked, so it had stalled';
           results.push(row);
           (await save());
           console.log(JSON.stringify(row));
-          if (!row.rejected) break;
+          if ((row.rejected === undefined) || (row.rejected === '')) break;
         }
       }
     }

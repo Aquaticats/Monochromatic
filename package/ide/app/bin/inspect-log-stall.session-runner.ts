@@ -370,7 +370,7 @@ export async function session(variant: Variant): Promise<Variant> {
      The typing value.
      */
     const typing = (async function valueCallback() {
-      while (variant.windowShown && (performance.now() < end)) {
+      while ((variant.windowShown === true) && (performance.now() < end)) {
         /**
          The response value.
          */
@@ -398,7 +398,7 @@ export async function session(variant: Variant): Promise<Variant> {
         VALUE_12
       )
     ]);
-    while (variant.windowShown && (performance.now() < end)) {
+    while ((variant.windowShown) && (performance.now() < end)) {
       await wait(VALUE_200);
       /**
        The at value.

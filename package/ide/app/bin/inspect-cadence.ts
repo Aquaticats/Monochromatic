@@ -366,14 +366,17 @@ const cadence = analyzeCadence({
   hashes,
   window
 });
-if (!process.env
-  .IDE_CADENCE_KEEP_FRAMES) (await rm(
-    framesDirectory,
-    {
-      recursive: true,
-      force: true
-    }
-  ));
+if (((process.env
+  .IDE_CADENCE_KEEP_FRAMES
+  === undefined) || (process.env
+    .IDE_CADENCE_KEEP_FRAMES
+    === ''))) (await rm(
+      framesDirectory,
+      {
+        recursive: true,
+        force: true
+      }
+    ));
 (await writeFile(
   join(
     artifact,

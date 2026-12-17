@@ -111,7 +111,7 @@ function mustSucceed(label: string): boolean {
 
  @internal
  */
-export function probeVerdicts(documents: ProbeDocument[]): Array<{ readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }> {
+export function probeVerdicts(documents: ProbeDocument[]): { readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }[] {
   return documents.flatMap(function flatMapDocument(document) {
     return document.results
       .map(function mapEntry(entry) { return ({
@@ -119,7 +119,7 @@ export function probeVerdicts(documents: ProbeDocument[]): Array<{ readonly who:
         ...entry
       }); });
   })
-    .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); });
+    .filter(function filterEntry(entry) { return (mustFail(entry.label) && (entry.ok === true)) || (mustSucceed(entry.label) && (entry.ok !== true)); });
 }
 /**
  Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
@@ -130,7 +130,7 @@ export function probeVerdicts(documents: ProbeDocument[]): Array<{ readonly who:
 
  @internal
  */
-export function projectWritesNotReadOnly(documents: ProbeDocument[]): Array<{ readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }> {
+export function projectWritesNotReadOnly(documents: ProbeDocument[]): { readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }[] {
   return documents.flatMap(function flatMapDocument(document) {
     return document.results
       .map(function mapEntry(entry) { return ({
@@ -196,9 +196,12 @@ export function probeVariables({
   IDE_PROBE_HOST_PID: String(process.pid),
   IDE_PROBE_TCP_PORT: String(port),
   IDE_PROBE_RUNTIME_DIR: userRuntimeDirectory,
-  ...(process.env
-    .WAYLAND_DISPLAY ? { IDE_PROBE_WAYLAND: process.env
-      .WAYLAND_DISPLAY } : {}),
+  ...(((process.env
+    .WAYLAND_DISPLAY
+    !== undefined) && (process.env
+      .WAYLAND_DISPLAY
+      !== '')) ? { IDE_PROBE_WAYLAND: process.env
+        .WAYLAND_DISPLAY } : {}),
   ...(unconfined ? {} : { IDE_PROBE_DELEGATE: '1' }),
   IDE_LANGUAGE_SESSION: marker,
 }; }

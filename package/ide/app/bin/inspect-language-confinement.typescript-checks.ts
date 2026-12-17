@@ -163,7 +163,7 @@ export async function tsCase({
         'control-npm-cache'
       ),
       npm_config_offline: 'true'
-    } } : (where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {})
+    } } : (((where.cache !== undefined) && (where.cache !== '')) ? { env: { XDG_CACHE_HOME: where.cache } } : {})
   }));
   sleep(VALUE_3_000);
   return {

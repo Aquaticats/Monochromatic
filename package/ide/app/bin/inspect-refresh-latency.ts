@@ -53,8 +53,11 @@ const privateRoot = join(
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
  The cache value.
  */
@@ -66,8 +69,11 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
  The cargo home value.
  */
 let cargoHome = 'ide-cargo';
-if (process.env
-  .usage_cargo) {
+if ((process.env
+  .usage_cargo
+  !== undefined) && (process.env
+    .usage_cargo
+    !== '')) {
   cargoHome = (await realpath(process.env
     .usage_cargo));
   if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
@@ -83,10 +89,13 @@ if ((!Number.isInteger(runs)) || (runs < 1)) throw new Error('runs must be a pos
 /**
  Another package directory, for example `git archive` of an older commit, measured with this checkout's test.
  */
-const other = process.env
-  .usage_package ? (await realpath(process.env
-    .usage_package)) : undefined;
-if (other && ((!other.startsWith((await realpath(privateRoot)) + sep)) || (!(await pathExists(join(
+const other = ((process.env
+  .usage_package
+  !== undefined) && (process.env
+    .usage_package
+    !== '')) ? (await realpath(process.env
+      .usage_package)) : undefined;
+if ((other !== undefined) && ((!other.startsWith((await realpath(privateRoot)) + sep)) || (!(await pathExists(join(
   other,
   'Cargo.toml'
 )))))) throw new Error(`Package copy must be a crate directory below ${  privateRoot}`);
@@ -119,7 +128,7 @@ const origin = process.cwd();
  The test file value.
  */
 const testFile = 'src/native/refresh_latency_tests.rs';
-if (other) {
+if (other !== undefined) {
   (await cp(
     other,
     source,
@@ -202,7 +211,7 @@ if (other) {
   { recursive: true }
 ));
 console.log(`REFRESH_LATENCY_ARTIFACT=${  artifact
-   }${other ? ` (package ${  other  })` : ' (working tree)'}`);
+   }${(other !== undefined) ? ` (package ${  other  })` : ' (working tree)'}`);
 
 /**
  The results value.

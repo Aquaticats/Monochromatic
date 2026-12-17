@@ -107,8 +107,11 @@ const privateRoot = join(
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
  The cache value.
  */
@@ -120,8 +123,11 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
  The cargo home value.
  */
 let cargoHome = 'ide-cargo';
-if (process.env
-  .usage_cargo) {
+if ((process.env
+  .usage_cargo
+  !== undefined) && (process.env
+    .usage_cargo
+    !== '')) {
   cargoHome = (await realpath(process.env
     .usage_cargo));
   if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
@@ -196,7 +202,7 @@ const TMPFS_MAGIC = 0x01_02_19_94;
  */
 const requestedLiveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!requestedLiveRoot) || (((await stat(requestedLiveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
+if (((requestedLiveRoot === undefined) || (requestedLiveRoot === '')) || (((await stat(requestedLiveRoot)).mode & PRIVATE_GROUP_OTHER_BITS) !== 0)
   || ((await statfs(requestedLiveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs');
 /**
  The validated memory-backed runtime directory.

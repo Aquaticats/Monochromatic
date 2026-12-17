@@ -145,6 +145,7 @@ export async function run({
    The index of value.
    
    @param label - The label argument.
+   *
    @returns The indexOf result.
    */
   function indexOf(label: string): number {
@@ -155,6 +156,7 @@ export async function run({
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
  
  @param event - The event argument.
+ *
  @returns The positionOf result.
    */
   function positionOf(event: ConfinementEvent | undefined): number {
@@ -164,6 +166,7 @@ export async function run({
    The replies value.
    
    @param label - The label argument.
+   *
    @returns The replies result.
    */
   function replies(label: string): NonNullable<ConfinementEvent['reply']>[] {
@@ -196,6 +199,6 @@ export async function run({
         .text
         ?? ''; })
       .join('\n'); },
-    statuses: JSON.stringify(events.filter(function filterEvent(event) { return event.status; })),
+    statuses: JSON.stringify(events.filter(function filterEvent(event) { return Boolean(event.status); })),
   };
 }

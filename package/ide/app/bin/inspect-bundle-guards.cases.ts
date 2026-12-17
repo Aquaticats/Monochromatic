@@ -16,9 +16,12 @@ export const DATA_FILE_MODE = 0o644;
 /**
  The runtime value.
  */
-export const runtime: string = (await realpath(resolve(process.env
+export const runtime: string = (await realpath(resolve(((process.env
   .usage_runtime
-  || 'target/release/runtime')));
+  === undefined) || (process.env
+    .usage_runtime
+    === '')) ? 'target/release/runtime' : process.env
+    .usage_runtime)));
 /**
  Change one byte in the middle of an embedded file's only occurrence in the copy.
  

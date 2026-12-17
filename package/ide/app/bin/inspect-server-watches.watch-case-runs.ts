@@ -28,6 +28,7 @@ import {
   inodes,
   summary
 } from './inspect-server-watches.cases-and-watched-inodes.ts';
+
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) (await writeFile(
@@ -55,7 +56,7 @@ for (const item of cases) {
         seconds: 120
       },
       // A server registers its watchers once it has loaded the project; the IDE then scans and watches.
-      ...(item.forward ? [{
+      ...(item.forward === true ? [{
         label: 'folders',
         do: 'folders',
         minimum: 1,
@@ -119,7 +120,7 @@ for (const item of cases) {
    */
   const plan = {
     project: item.project,
-    ...(item.extra_languages ? { extra_languages: item.extra_languages } : {}),
+    ...(((item.extra_languages !== undefined) && (item.extra_languages !== '')) ? { extra_languages: item.extra_languages } : {}),
     ...(item.change ? { forward_file_changes: item.forward } : {}),
     steps
   };
@@ -311,9 +312,10 @@ for (const item of cases) {
   /**
    The updated after value.
    */
-  const updatedAfter = updated?.result
+  const updatedAfter = (updated?.result
     ?.within
-    && changed ? updated.ms - changed.ms : null;
+    === true)
+    && (changed !== undefined) ? updated.ms - changed.ms : null;
   /**
    The processes value.
    */

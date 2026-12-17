@@ -59,8 +59,11 @@ export async function session({
   readonly settled?: (text: string) => boolean;
 }): Promise<SessionResult> {
   demand({
-    condition: process.env
-      .WAYLAND_DISPLAY,
+    condition: (process.env
+      .WAYLAND_DISPLAY
+      !== undefined) && (process.env
+        .WAYLAND_DISPLAY
+        !== ''),
     message: 'a Wayland session is needed to host the nested compositor'
   });
   await demandCurrentCompositor();
@@ -214,6 +217,7 @@ export async function session({
    The control value.
    
    @param line - The line argument.
+   *
    @returns The control result.
    */
   function control(line: string): Promise<string> {
@@ -378,7 +382,7 @@ export async function session({
        */
       const bytes = (await readFile(frame));
       colors = await sampledColors(bytes);
-      if ((colors >= MINIMUM_DRAWN_SAMPLED_COLORS) && previous?.equals(bytes)) break;
+      if ((colors >= MINIMUM_DRAWN_SAMPLED_COLORS) && ((previous?.equals(bytes) === true))) break;
       previous = bytes;
       await wait(VALUE_250);
     }

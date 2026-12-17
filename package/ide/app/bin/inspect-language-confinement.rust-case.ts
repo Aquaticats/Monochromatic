@@ -148,7 +148,7 @@ export async function rustCase({
         },
       ],
     },
-    options: where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {}
+    options: ((where.cache !== undefined) && (where.cache !== '')) ? { env: { XDG_CACHE_HOME: where.cache } } : {}
   }));
   sleep(VALUE_3_000);
   return {

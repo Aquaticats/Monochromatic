@@ -231,7 +231,7 @@ export async function session<Value>({
         .split('\n')
         .filter(function filterLine(line) { return line.includes('watching directory'); })
         .length;
-      if (pid && (watching >= 1)) break;
+      if (((pid !== undefined) && (pid !== '')) && (watching >= 1)) break;
       await wait(VALUE_200);
     }
     await wait(MILLISECONDS_PER_SECOND);

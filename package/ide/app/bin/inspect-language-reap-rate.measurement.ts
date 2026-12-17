@@ -59,8 +59,11 @@ export const privateRoot: string = join(
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
  The disposable function.
 
@@ -95,12 +98,15 @@ export const cache: string = (await disposable({
 /**
  The cargo home value.
  */
-const cargoHome = process.env
-  .usage_cargo ? (await disposable({
-    value: process.env
-      .usage_cargo,
-    what: 'Cargo home copy'
-  })) : 'ide-cargo';
+const cargoHome = ((process.env
+  .usage_cargo
+  !== undefined) && (process.env
+    .usage_cargo
+    !== '')) ? (await disposable({
+      value: process.env
+        .usage_cargo,
+      what: 'Cargo home copy'
+    })) : 'ide-cargo';
 /**
  The runs value.
  */
@@ -232,7 +238,7 @@ export async function measure(label: string): Promise< void > {
    Cargo names the executable it just built in its last "Executable" line.
    */
   const binary = cargoLanguageTestExecutable(build.stderr ?? '');
-  if (!binary) throw new Error(`Cargo did not name the language test executable for ${  label}`);
+  if ((binary === undefined) || (binary === '')) throw new Error(`Cargo did not name the language test executable for ${  label}`);
   for (const test of tests) {
     /**
      The out value.

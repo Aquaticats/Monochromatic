@@ -120,7 +120,7 @@ export function eventQueries({
       0,
       end
     )
-      .filter(function filterEvent(event) { return event[key]; })
+      .filter(function filterEvent(event) { return event[key] !== undefined; })
       .at(-1)?.[key];
   }
   /**

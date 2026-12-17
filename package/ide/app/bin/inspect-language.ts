@@ -134,7 +134,12 @@ for (const item of cases) {
   /**
    The event stream queries for this case.
    */
-  const { result, lastOf, targets, hoverText } = eventQueries({
+  const {
+    result,
+    lastOf,
+    targets,
+    hoverText
+  } = eventQueries({
     plan: item.plan,
     events,
     steps
@@ -174,24 +179,27 @@ for (const item of cases) {
     [
       'definition opens the other project file',
       targets('definition')
-        .some(function someTarget(target) { return target.path
+        .some(function someTarget(target) { return (target.path
           ?.endsWith(item.definition)
+          === true)
           && (target.outsideProject === false)
           && Array.isArray(target.range); })
     ],
     [
       'references include both files',
       targets('references')
-        .some(function someTarget(target) { return target.sameDocument; })
+        .some(function someTarget(target) { return target.sameDocument === true; })
         && targets('references')
           .some(function someTarget(target) { return target.path
-            ?.endsWith(item.definition); })
+            ?.endsWith(item.definition)
+            === true; })
     ],
     [
       `dependency definition is ${  item.externalOutside ? 'flagged outside project' : 'inside the project'}`,
       targets('external')
-        .some(function someTarget(target) { return target.path
+        .some(function someTarget(target) { return (target.path
           ?.endsWith(item.external)
+          === true)
           && (target.outsideProject === item.externalOutside); })
     ],
     [
@@ -235,7 +243,8 @@ for (const item of cases) {
       'definition after the reload still resolves',
       targets('definition-reloaded')
         .some(function someTarget(target) { return target.path
-          ?.endsWith(item.definition); })
+          ?.endsWith(item.definition)
+          === true; })
     ],
     [
       'inlay hints after the reload describe the new revision',
@@ -326,7 +335,7 @@ for (const item of cases) {
     ) { return (found.length > largest.length ? found : largest); },
     []
     );
-  if (item.compilerSource) checks.push([
+  if ((item.compilerSource !== undefined) && (item.compilerSource !== '')) checks.push([
     `compiler diagnostics arrived from ${  item.compilerSource}`,
     compilerItems.length > 0
   ]);
@@ -340,7 +349,7 @@ for (const item of cases) {
     exit: run.status,
     tree,
     staleCase: result('stale'),
-    fence: events.find(function findEvent(event) { return event.done; })
+    fence: events.find(function findEvent(event) { return Boolean(event.done); })
       ?.fence,
     leftovers: left,
     projectEntries: (await readdir(item.plan

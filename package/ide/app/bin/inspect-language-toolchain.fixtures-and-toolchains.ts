@@ -164,7 +164,13 @@ const repoRoot = resolve(
 /**
  The names value.
  */
-export const names: { plan: string; lock: string; program: string; command: string; install: string; } = {
+export const names: {
+  plan: string;
+  lock: string;
+  program: string;
+  command: string;
+  install: string
+} = {
   plan: 'chromapm.plan.jsonc',
   lock: 'chromapm.lock.json',
   program: 'chromapm',
@@ -241,7 +247,7 @@ export const wanted: string[] = [
   'bash-language-server'
 ];
 for (const name of wanted) {
-  if (!provisioned[name]) throw new Error(`the provisioned toolchain has no ${  name
+  if ((provisioned[name] ?? '') === '') throw new Error(`the provisioned toolchain has no ${  name
      }; run \`mise run ${
      names.install
      }\` first; this check never installs anything`);
@@ -270,7 +276,7 @@ export const sessionPath: string = await (async function valueCallback() {
   /**
    The found value.
    */
-  const found = line ? line.slice('PATH='.length) : process.env
+  const found = line !== undefined ? line.slice('PATH='.length) : process.env
     .PATH;
   if (found === undefined) throw new Error('Neither the systemd user session nor this process has a PATH');
   return found;

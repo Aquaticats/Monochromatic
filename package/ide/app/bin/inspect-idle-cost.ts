@@ -99,7 +99,7 @@ for (const count of folderCounts) {
      The kept value.
      */
     const kept = all.filter(function filterRow(row) {
-      return !row.rejected; 
+      return ((row.rejected === undefined) || (row.rejected === '')); 
     });
     console.log([
       'SUMMARY',

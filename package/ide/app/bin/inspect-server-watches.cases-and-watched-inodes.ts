@@ -33,10 +33,14 @@ delete env.CARGO_BUILD_BUILD_DIR;
 /**
  The selected value.
  */
-const selected = process.env
-  .SERVER_WATCH_CASES ? new Set(process.env
+const selected = ((process.env
+  .SERVER_WATCH_CASES
+  === undefined) || (process.env
     .SERVER_WATCH_CASES
-    .split(',')) : undefined;
+    === '')) ? undefined : new Set((process.env
+    .SERVER_WATCH_CASES
+    ?? '')
+      .split(','));
 /**
  Each change replaces the imported file's content; the next case writes the original back first.
  rust-analyzer's own analysis reports a call with the wrong number of arguments (mismatched-arg-count);
@@ -109,23 +113,26 @@ const allCases: WatchCase[] = [
     change: tsChange,
     forward: false
   },
-  ...(process.env
-    .SERVER_WATCH_BEFORE_BINARY ? [
-      {
-        name: 'rust-before',
-        project: rust,
-        file: 'crates/c000/src/lib.rs',
-        binary: process.env
-          .SERVER_WATCH_BEFORE_BINARY
-      },
-      {
-        name: 'typescript-before',
-        project: ts,
-        file: 'src/g00/f00.ts',
-        binary: process.env
-          .SERVER_WATCH_BEFORE_BINARY
-      },
-    ] : []),
+  ...(((process.env
+    .SERVER_WATCH_BEFORE_BINARY
+    !== undefined) && (process.env
+      .SERVER_WATCH_BEFORE_BINARY
+      !== '')) ? [
+        {
+          name: 'rust-before',
+          project: rust,
+          file: 'crates/c000/src/lib.rs',
+          binary: process.env
+            .SERVER_WATCH_BEFORE_BINARY
+        },
+        {
+          name: 'typescript-before',
+          project: ts,
+          file: 'src/g00/f00.ts',
+          binary: process.env
+            .SERVER_WATCH_BEFORE_BINARY
+        },
+      ] : []),
 ];
 /**
  SERVER_WATCH_ROUNDS repeats the selected cases in order, so two cases alternate and runs of one case can be compared.
@@ -142,7 +149,15 @@ const chosen = allCases.filter(function filterItem(item) {
 /**
  The cases value.
  */
-export const cases: { project: string; file: string; change?: { readonly file: string; readonly original: string; readonly changed: string; }; forward?: boolean; extra_languages?: string; binary?: string; name: string; }[] = Array.from(
+export const cases: {
+  project: string;
+  file: string;
+  change?: { readonly file: string; readonly original: string; readonly changed: string; };
+  forward?: boolean;
+  extra_languages?: string;
+  binary?: string;
+  name: string
+}[] = Array.from(
   { length: rounds },
   function _Callback(
     _,

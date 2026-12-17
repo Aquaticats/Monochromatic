@@ -151,7 +151,7 @@ export const environment: NodeJS.ProcessEnv = {
   ),
   RUST_LOG: 'nested_wayland_session=info,ide_app=debug,monochromatic_ide=debug'
 };
-if (runtime) environment.HELIX_RUNTIME = runtime;
+if (runtime !== undefined) environment.HELIX_RUNTIME = runtime;
 
 /**
  The cpuTicks function.

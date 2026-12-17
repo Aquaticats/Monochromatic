@@ -137,25 +137,35 @@ export const names: string[] = [
 /**
  The only value.
  */
-export const only: Set<string> | undefined = process.env
-  .usage_only ? new Set(process.env
+export const only: Set<string> | undefined = ((process.env
+  .usage_only
+  === undefined) || (process.env
     .usage_only
-    .split(',')) : undefined;
+    === '')) ? undefined : new Set((process.env
+    .usage_only
+    ?? '')
+      .split(','));
 for (const name of only ?? []) if (!names.includes(name)) throw new Error(`Unknown check name ${  name
    }; the checks are ${
    names.join(', ')}`);
 /**
  The executable value.
  */
-export const executable: string = (await realpath(resolve(process.env
+export const executable: string = (await realpath(resolve(((process.env
   .usage_file
-  || 'dist/monochromatic-ide')));
+  === undefined) || (process.env
+    .usage_file
+    === '')) ? 'dist/monochromatic-ide' : process.env
+    .usage_file)));
 /**
  The runtime value.
  */
-export const runtime: string = (await realpath(resolve(process.env
+export const runtime: string = (await realpath(resolve(((process.env
   .usage_runtime
-  || 'target/release/runtime')));
+  === undefined) || (process.env
+    .usage_runtime
+    === '')) ? 'target/release/runtime' : process.env
+    .usage_runtime)));
 /**
  The source value.
  */
@@ -220,7 +230,7 @@ export function demand({
   condition,
   message
 }: {
-  readonly condition: unknown;
+  readonly condition: boolean;
   readonly message: string | undefined
 }): void { if (!condition) throw new Error(message); }
 /**

@@ -60,9 +60,12 @@ if (((await stat(privateRoot))
 /**
  The executable value.
  */
-const executable = (await realpath(resolve(process.env
+const executable = (await realpath(resolve(((process.env
   .usage_file
-  || 'dist/monochromatic-ide')));
+  === undefined) || (process.env
+    .usage_file
+    === '')) ? 'dist/monochromatic-ide' : process.env
+    .usage_file)));
 /**
  The artifact value.
  */
@@ -77,10 +80,14 @@ console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
 /**
  The only value.
  */
-const only = process.env
-  .usage_only ? new Set(process.env
+const only = ((process.env
+  .usage_only
+  === undefined) || (process.env
     .usage_only
-    .split(',')) : undefined;
+    === '')) ? undefined : new Set((process.env
+    .usage_only
+    ?? '')
+      .split(','));
 /**
  The selected value.
  */

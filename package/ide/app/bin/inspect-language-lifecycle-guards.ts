@@ -91,8 +91,11 @@ async function disposable({
     .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${  privateRoot}`);
   return resolved;
 }
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
  The cache value.
  */
@@ -104,19 +107,26 @@ const cache = (await disposable({
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
-const cargoHome = process.env
-  .usage_cargo ? (await disposable({
-    value: process.env
-      .usage_cargo,
-    what: 'Cargo home copy'
-  })) : 'ide-cargo';
+const cargoHome = ((process.env
+  .usage_cargo
+  !== undefined) && (process.env
+    .usage_cargo
+    !== '')) ? (await disposable({
+      value: process.env
+        .usage_cargo,
+      what: 'Cargo home copy'
+    })) : 'ide-cargo';
 /**
  An optional comma-separated list reruns only the named cases (their baselines always run).
  */
-const only = process.env
-  .usage_only ? new Set(process.env
+const only = ((process.env
+  .usage_only
+  === undefined) || (process.env
     .usage_only
-    .split(',')) : undefined;
+    === '')) ? undefined : new Set((process.env
+    .usage_only
+    ?? '')
+      .split(','));
 /**
  The artifact value.
  */

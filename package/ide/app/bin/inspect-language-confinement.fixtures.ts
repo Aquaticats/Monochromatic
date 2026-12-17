@@ -152,7 +152,7 @@ export async function write({
   (await writeFile(
     path,
     text,
-    mode ? { mode } : undefined
+    ((mode === undefined) || (mode === 0)) ? undefined : { mode }
   ));
 }
 /**

@@ -220,7 +220,7 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
       controlProbes: documents.map(function mapDocument(document) { return ({
         who: document.who,
         passed: document.results
-          .filter(function filterResult(result) { return result.ok; })
+          .filter(function filterResult(result) { return result.ok === true; })
           .map(function mapResult(result) { return result.label; })
       }); })
     }

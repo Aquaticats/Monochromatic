@@ -45,7 +45,10 @@ export type SessionPreparation = {
 export async function prepareSession({
   variant
 }: {
-  readonly variant: { readonly name: string; readonly binary: string };
+  readonly variant: {
+    readonly name: string;
+    readonly binary: string
+  };
 }): Promise<SessionPreparation> {
   /**
    The session artifact directory.
@@ -130,7 +133,7 @@ export async function prepareSession({
     IDE_STALL_FIFO: fifo,
     IDE_STALL_RUST_LOG: 'ide_app=debug,monochromatic_ide=debug'
   };
-  if (runtime) environment.HELIX_RUNTIME = runtime;
+  if (runtime !== undefined) environment.HELIX_RUNTIME = runtime;
   delete environment.RUST_LOG;
 /**
    Only the IDE's standard output goes to the FIFO, and only the IDE gets RUST_LOG; the compositor logs to a file.

@@ -145,7 +145,7 @@ async function call(args: readonly string[]): Promise<{ result?: FindOutput }> {
    The result value.
    */
   const result = JSON.parse(output);
-  if (!result.success) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
+  if (result.success !== true) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
   return result.data;
 }
 {

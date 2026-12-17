@@ -51,8 +51,11 @@ const privateRoot = join(
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (!process.env
-  .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+if (((process.env
+  .usage_cache
+  === undefined) || (process.env
+    .usage_cache
+    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
  The cache value.
  */
@@ -64,8 +67,11 @@ if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(ca
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
 let cargoHome = 'ide-cargo';
-if (process.env
-  .usage_cargo) {
+if ((process.env
+  .usage_cargo
+  !== undefined) && (process.env
+    .usage_cargo
+    !== '')) {
   cargoHome = (await realpath(process.env
     .usage_cargo));
   if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
@@ -131,10 +137,14 @@ type RunResult = {
 /**
  An optional comma-separated list reruns only the named guards, for example after adding one.
  */
-const only = process.env
-  .usage_only ? new Set(process.env
+const only = ((process.env
+  .usage_only
+  === undefined) || (process.env
     .usage_only
-    .split(',')) : undefined;
+    === '')) ? undefined : new Set((process.env
+    .usage_only
+    ?? '')
+      .split(','));
 /**
  The selected value.
  */
