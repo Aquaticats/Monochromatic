@@ -316,7 +316,7 @@ pub(crate) fn validate_setting(
     };
     for entry in entries {
         // Decode the key and propagate invalid UTF-16 as a typed setup failure.
-        let name = key_text(&entry.key.units)?;
+        let name = key_text(&entry.key.name)?;
         if name == "severity" {
             let severity = text(&entry.value, "severity")?;
             if severity != "off" && severity != "warn" && severity != "error" {
@@ -385,7 +385,7 @@ pub(crate) fn validate_rules(rules: &JsoncValue) -> Result<(), ConfigError> {
         return Err(ConfigError::new("Configuration rules must be an object."));
     };
     for entry in entries {
-        let name = key_text(&entry.key.units)?;
+        let name = key_text(&entry.key.name)?;
         validate_setting(name.as_str(), &entry.value)?;
     }
     return Ok(());

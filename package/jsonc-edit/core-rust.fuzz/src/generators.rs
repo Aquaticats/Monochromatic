@@ -437,7 +437,8 @@ pub fn mutated(
 /// ```
 use monochromatic_jsonc_edit::{
     JsoncKind,
-    JsoncNumberIdentity,
+    JsoncNumber,
+    JsoncText,
     JsoncValue,
 };
 
@@ -461,21 +462,17 @@ pub fn replacement_value(u: &mut Unstructured<'_>) -> ArbitraryResult<JsoncValue
         }
     } else if choice == 2 {
         let token = u.choose(&NUMBERS)?;
-        let identity = JsoncNumberIdentity::from_token(token).unwrap_or_else(|_| {
-            return JsoncNumberIdentity::from_token("0").expect("zero is a valid token");
-        });
         JsoncKind::Number {
-            raw: (*token).to_string(),
-            identity,
+            number: JsoncNumber::from_token(token).unwrap_or_else(|_| {
+                return JsoncNumber::from_token("0").expect("zero is a valid token");
+            }),
         }
     } else {
         let spelling = u.choose(&STRINGS)?;
         // A decode failure here would mean a generated spelling is not the valid JSON string it
         // claims to be, so fall back to an empty string rather than panicking inside the harness.
-        let units = monochromatic_jsonc_edit::decode_quoted(spelling).unwrap_or_default();
         JsoncKind::Text {
-            units,
-            raw: (*spelling).to_string(),
+            text: JsoncText::from_token(spelling).unwrap_or_else(|_| return JsoncText::from_decoded("")),
         }
     };
     return Ok(JsoncValue {

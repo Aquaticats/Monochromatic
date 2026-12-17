@@ -440,6 +440,17 @@ mod parse_tests;
 /// ```
 #[cfg(all(test, feature = "serde"))]
 mod reading_into_your_own_types_tests;
+/// What:
+/// Tests for texts and numbers in their spelling.
+/// Why:
+/// All readers depend on them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './spelling.test';
+/// ```
+#[cfg(test)]
+mod spelling_tests;
 
 /// What:
 ///  Tests for the span-reporting parse entry point and the position rule.

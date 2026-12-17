@@ -47,17 +47,6 @@ use crate::path::{
     jsonc_key_path,
 };
 /// What:
-///      Import the quoted-text conversion used to read key names.
-/// Why:
-///       Keys are stored as code units,
-///  so a test comparing names converts them explicitly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { unitsToString } from './textUnits';
-/// ```
-use crate::text_units::units_to_string;
-/// What:
 ///      Import the value model and the state lifecycle functions under test.
 /// Why:
 ///       These tests use the same public surface a consumer uses.
@@ -168,7 +157,7 @@ fn lookup_walks_addresses() {
     let mut mixed = jsonc_key_path(["a", "b"]);
     mixed.push(at(1));
     let twenty = jsonc_lookup(&state.root, &mixed).expect("array element");
-    assert_eq!(twenty.number_token(), Some("20"));
+    assert_eq!(twenty.number().expect("a number").spelling(), "20");
     assert!(jsonc_has(&state.root, &jsonc_key_path(["c"])));
     assert!(!jsonc_has(&state.root, &jsonc_key_path(["missing"])));
 }
@@ -227,7 +216,7 @@ fn keys_list_members_in_order() {
     // A duplicate key resolves to its last member.
     let duplicate =
         jsonc_lookup(&state.root, &jsonc_key_path(["b"])).expect("duplicate key lookup");
-    assert_eq!(duplicate.number_token(), Some("3"));
+    assert_eq!(duplicate.number().expect("a number").spelling(), "3");
     // An array has no keys.
     let array_state = parse_jsonc_edit("[1]").expect("valid array");
     assert!(matches!(
@@ -377,7 +366,7 @@ fn constructors_build_consistent_values() {
     );
     // A number token is validated and normalized.
     let number = JsoncValue::number_from_token("1.500").expect("valid number token");
-    assert_eq!(number.number_token(), Some("1.500"));
+    assert_eq!(number.number().expect("a number").spelling(), "1.500");
     assert!(
         JsoncValue::number_from_token("01").is_err(),
         "leading zero must be rejected"

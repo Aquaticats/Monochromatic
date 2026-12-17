@@ -205,7 +205,7 @@ pub fn parse_prerequisites(source: &str) -> Result<Vec<Prerequisite>, String> {
     };
     let mut found: Vec<Prerequisite> = Vec::<Prerequisite>::new();
     for entry in entries {
-        let key: String = match key_text(&entry.key.units) {
+        let key: String = match key_text(&entry.key.name) {
             Ok(text) => text,
             Err(error) => return Err(format!("{error}")),
         };

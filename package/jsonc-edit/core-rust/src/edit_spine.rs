@@ -50,9 +50,7 @@ use crate::error::JsoncEditError;
 /// ```ts
 /// import { findEntryIndex, keyUnits } from './navigate';
 /// ```
-use crate::navigate::{
-    find_entry_index,
-};
+use crate::navigate::find_entry_index;
 /// What:
 ///      Import the address segment type.
 /// Why:

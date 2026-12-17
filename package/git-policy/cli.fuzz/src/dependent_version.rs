@@ -213,11 +213,11 @@ pub fn check_version_edit(
         .entries()
         .unwrap_or(&[])
         .iter()
-        .filter(|entry| return entry.key.units.iter().copied().eq("version".encode_utf16()))
+        .filter(|entry| return entry.key.name.is("version"))
         .collect();
     let plain: bool = match versions.as_slice() {
         [only] => {
-            matches!(&only.value.kind, JsoncKind::Text { raw, units } if only.key.raw == "\"version\"" && *raw == json_quote_units(units) && String::from_utf16(units).is_ok_and(|version: String| return version == from))
+            matches!(&only.value.kind, JsoncKind::Text { text: version } if only.key.name.spelling() == "\"version\"" && version.spelling() == json_quote_units(&version.units()) && version.is(from.as_ref()))
         }
         _ => false,
     };

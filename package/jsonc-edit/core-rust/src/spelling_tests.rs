@@ -1,0 +1,77 @@
+//! What:
+//! Tests for texts and numbers that keep only their spelling.
+//! Why:
+//! Every reader goes through these,
+//! and the short way for a text without escapes must say the same as the long one.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! describe('JsoncText', () => { /* ... */ });
+//! ```
+
+/// What:
+/// The types under test.
+/// Why:
+/// Callers reach them in the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JsoncNumber, JsoncText } from './index';
+/// ```
+use crate::{
+    JsoncNumber,
+    JsoncText,
+};
+
+/// The same text can be spelled with and without escapes.
+#[test]
+fn a_text_says_the_same_in_every_spelling() {
+    for (spelling, says) in [
+        (r#""""#, ""),
+        (r#""plain""#, "plain"),
+        (r#""pl\u0061in""#, "plain"),
+        (r#""a\"b\\c\n""#, "a\"b\\c\n"),
+        ("\"\u{5bff}\u{1f363}\"", "\u{5bff}\u{1f363}"),
+        (r#""\u5bff\ud83c\udf63""#, "\u{5bff}\u{1f363}"),
+    ] {
+        let text = JsoncText::from_token(spelling).expect("a JSON text");
+        assert_eq!(text.spelling(), spelling);
+        assert_eq!(text.decoded().expect("a Rust text"), says);
+        let units: Vec<u16> = says.encode_utf16().collect();
+        assert_eq!(text.units(), units);
+        assert!(text.is(says), "{spelling}");
+        assert!(!text.is("something else"), "{spelling}");
+        let made = JsoncText::from_decoded(says);
+        assert_eq!(made.decoded().expect("a Rust text"), says);
+    }
+}
+
+/// Half of a pair has code units and no Rust text.
+#[test]
+fn half_of_a_surrogate_pair_has_no_rust_text() {
+    let half = JsoncText::from_units(&[0x61, 0xD800]);
+    assert_eq!(half.units(), [0x61, 0xD800]);
+    assert!(half.decoded().is_err());
+    assert!(!half.is("a"));
+}
+
+/// A wrong spelling must not get into a document.
+#[test]
+fn a_wrong_spelling_is_refused() {
+    for spelling in ["", "plain", "\"", "\"open", "\"a\"b", r#""\x""#, "\"\n\""] {
+        assert!(JsoncText::from_token(spelling).is_err(), "{spelling:?}");
+    }
+    for spelling in ["", "+1", "01", "1.", ".5", "1e", "1 ", "-"] {
+        assert!(JsoncNumber::from_token(spelling).is_err(), "{spelling:?}");
+    }
+}
+
+/// A number is compared by its value and written back by its spelling.
+#[test]
+fn a_number_has_a_value_and_a_spelling() {
+    let long = JsoncNumber::from_token("1.50e1").expect("a number");
+    let short = JsoncNumber::from_token("15").expect("a number");
+    assert_eq!(long.spelling(), "1.50e1");
+    assert_eq!(long.identity(), short.identity());
+    assert_ne!(long, short);
+}
