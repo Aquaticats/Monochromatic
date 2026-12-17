@@ -1201,7 +1201,13 @@ async function rustCase({
  */
 async function checkRust({
   label,
-  finished: { project, before, after, outcome, marker },
+  finished: {
+    project,
+    before,
+    after,
+    outcome,
+    marker
+  },
   stateBase = stateRoot
 }: {
   label: string;
@@ -1527,7 +1533,13 @@ async function tsCase({
  */
 async function checkTs({
   label,
-  finished: { project, before, after, outcome, marker },
+  finished: {
+    project,
+    before,
+    after,
+    outcome,
+    marker
+  },
   stateBase = stateRoot
 }: {
   label: string;
