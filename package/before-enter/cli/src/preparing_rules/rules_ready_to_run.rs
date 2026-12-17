@@ -165,10 +165,16 @@ pub struct CompiledRule {
 #[derive(Clone, Debug)]
 pub enum Condition {
     /// True when the text matches the pattern.
-    Pattern(Regex),
+    Pattern(
+        /// The compiled pattern.
+        Regex,
+    ),
     /// True when the condition of another rule is,
     /// which is given by its position in `CompiledProgram::rules`.
-    Rule(usize),
+    Rule(
+        /// Where that rule is in the list.
+        usize,
+    ),
     /// True when the command would see the variable.
     Env {
         /// The variable.
@@ -178,11 +184,22 @@ pub enum Condition {
         pattern: Option<Regex>,
     },
     /// True when everything in the list is.
-    All(Vec<Condition>),
+    All(
+        /// What has to be true.
+        Vec<Condition>,
+    ),
     /// True when something in the list is.
-    Any(Vec<Condition>),
+    Any(
+        /// What can make it true.
+        Vec<Condition>,
+    ),
     /// True when what it holds is not.
-    Not(Box<Condition>),
+    Not(
+        /// What has to be false.
+        /// `Box` keeps it elsewhere in memory,
+        /// because a type cannot contain itself directly.
+        Box<Condition>,
+    ),
 }
 
 /// What:

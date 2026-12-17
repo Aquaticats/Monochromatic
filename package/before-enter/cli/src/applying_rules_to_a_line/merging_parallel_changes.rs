@@ -54,7 +54,8 @@ pub(crate) fn find_change(
     // ```ts
     // const same = sameLength([...base.slice(start)].reverse(), [...changed.slice(start)].reverse());
     // ```
-    let same_at_end: usize = same_bytes(base[start..].chars().rev(), changed[start..].chars().rev());
+    let same_at_end: usize =
+        same_bytes(base[start..].chars().rev(), changed[start..].chars().rev());
     return MemberChange {
         edit: TextEdit {
             start,
