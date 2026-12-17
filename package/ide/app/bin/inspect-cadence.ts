@@ -12,12 +12,38 @@
 // positive control of this check. Read a difference only when it exceeds the spread of repeated runs of one build.
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import {
+  join,
+  resolve,
+  sep
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, endSession } from './nested-compositor.ts';
-import { analyzeCadence, formatCadenceReport, frameHash, inputWindow, recordFps } from './cadence.ts';
+import {
+  compositor,
+  demandCurrentCompositor,
+  endSession
+} from './nested-compositor.ts';
+import {
+  analyzeCadence,
+  formatCadenceReport,
+  frameHash,
+  inputWindow,
+  recordFps
+} from './cadence.ts';
 
 // region arguments
 // The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.

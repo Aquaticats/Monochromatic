@@ -1,7 +1,10 @@
 // An editor build embeds the language runtime and the list of crate licences.
 // The tasks `runtime` and `notices` write both into the package's own `target` folder,
 // so a check that builds into a cache of its own starts with neither and its build stops.
-import { cpSync, existsSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync
+} from 'node:fs';
 import { join } from 'node:path';
 
 /**

@@ -4,7 +4,10 @@
 // Why: the watch-limit measurement counts watch calls before and after a key by their traced timestamps, and asks for
 // a number on every matching line, so a line that states no timestamp reads as NaN exactly as the pattern did.
 // Tested in strace-timestamp.test.ts.
-import { isAsciiDigit, isWhitespace } from './scan-characters.ts';
+import {
+  isAsciiDigit,
+  isWhitespace
+} from './scan-characters.ts';
 
 /**
  The timestamp one strace line states, in milliseconds.

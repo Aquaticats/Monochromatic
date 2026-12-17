@@ -12,14 +12,39 @@
 // "before" (cases rust-before and typescript-before, which only open, wait SERVER_WATCH_BEFORE_SECONDS, and
 // close, since older builds know fewer steps).
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { execFileSync, spawn } from 'node:child_process';
+import {
+  execFileSync,
+  spawn
+} from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import {
+  join,
+  resolve
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { readyFromEvents, stepEvent, stepOutcome, type PlanStep, type ServerEvent } from './server-watch-steps.ts';
-import { inotifyWatchCount, inotifyWatchInodes } from './inotify-fdinfo.ts';
+import {
+  readyFromEvents,
+  stepEvent,
+  stepOutcome,
+  type PlanStep,
+  type ServerEvent
+} from './server-watch-steps.ts';
+import {
+  inotifyWatchCount,
+  inotifyWatchInodes
+} from './inotify-fdinfo.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 

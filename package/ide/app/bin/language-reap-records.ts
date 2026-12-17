@@ -4,7 +4,10 @@
 // Why: the measurement runs the executable cargo names and classifies each failed run by the children it reports, so
 // one owner reads both records in one pass without a pattern at the call site.
 // Tested in language-reap-records.test.ts.
-import { isLineTerminator, isLowercaseHexadecimalDigit } from './scan-characters.ts';
+import {
+  isLineTerminator,
+  isLowercaseHexadecimalDigit
+} from './scan-characters.ts';
 
 /// The words cargo prints before the test executable's path.
 const executablePrefix = 'Executable tests/language.rs (';

@@ -8,10 +8,20 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createConnection } from 'node:net';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  mkdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs';
+import {
+  join,
+  resolve
+} from 'node:path';
 import { inflateSync } from 'node:zlib';
-import { endSession, sweepSessionLeftovers } from '../bin/nested-compositor.ts';
+import {
+  endSession,
+  sweepSessionLeftovers
+} from '../bin/nested-compositor.ts';
 
 /**
  The nested compositor of this repository's toolchain, for a script given no other.

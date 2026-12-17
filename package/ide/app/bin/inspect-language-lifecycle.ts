@@ -10,13 +10,38 @@
 // Part 2 (abrupt end): SIGKILL of the application process leaves no server and no sandbox process.
 // Servers run with the production launch policy, confined by bubblewrap.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  execFileSync,
+  spawn,
+  spawnSync
+} from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import {
+  join,
+  resolve
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { typescriptInStore } from './typescript-in-store.ts';
-import { isBareShutdownError, isMootErrorAnswer, isServerStandardErrorEnd, isServerStandardErrorLine, levelOf, withoutColourSequences } from './language-log-records.ts';
+import {
+  isBareShutdownError,
+  isMootErrorAnswer,
+  isServerStandardErrorEnd,
+  isServerStandardErrorLine,
+  levelOf,
+  withoutColourSequences
+} from './language-log-records.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');

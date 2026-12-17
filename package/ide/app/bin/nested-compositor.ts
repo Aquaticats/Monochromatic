@@ -8,8 +8,19 @@
 // half of starting one: a compositor that ignores its quit request must not hang a check, and a compositor that is
 // already going away closes its socket instead of replying, so every wait on it states a bound.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync
+} from 'node:fs';
+import {
+  join,
+  resolve,
+  sep
+} from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isProcessNumberName } from './process-number-name.ts';
 

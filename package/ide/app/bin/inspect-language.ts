@@ -4,11 +4,28 @@
 // Servers run with the production launch policy, confined by bubblewrap, so the project trees
 // are compared before and after: only the file the plan itself rewrites may change.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  execFileSync,
+  spawnSync
+} from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import {
+  join,
+  resolve
+} from 'node:path';
 import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 

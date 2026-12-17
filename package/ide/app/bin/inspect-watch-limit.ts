@@ -6,14 +6,41 @@
 // few failing watch calls (counted by strace) instead of one per folder per sweep, still listed a file created
 // in an unwatched folder through the timers and the safety sweep, retried at once when the tree was scrolled
 // (Home moves the selection from the last row to the first), and logged once when the limit was raised.
-import { spawn, spawnSync } from 'node:child_process';
+import {
+  spawn,
+  spawnSync
+} from 'node:child_process';
 import { once } from 'node:events';
-import { closeSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statfsSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import {
+  join,
+  relative,
+  resolve,
+  sep
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
+import {
+  compositor,
+  demandCurrentCompositor,
+  endSession,
+  sweepSessionLeftovers
+} from './nested-compositor.ts';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { listedDirectoryPath } from './directory-snapshot-path.ts';

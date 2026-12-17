@@ -4,7 +4,11 @@
 // pattern with a line-start anchor, which the repository lint bans where one pass over the lines reads the same
 // text.
 // Tested in inotify-fdinfo.test.ts.
-import { isLineTerminator, isLowercaseHexadecimalDigit, isWhitespace } from './scan-characters.ts';
+import {
+  isLineTerminator,
+  isLowercaseHexadecimalDigit,
+  isWhitespace
+} from './scan-characters.ts';
 
 /** Text that opens the fdinfo line of one inotify watch. */
 const watchLineStart = 'inotify wd:';

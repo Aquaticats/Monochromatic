@@ -7,9 +7,31 @@
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
+import {
+  homedir,
+  tmpdir
+} from 'node:os';
+import {
+  dirname,
+  join,
+  resolve
+} from 'node:path';
 
 const binary = resolve('target/debug/ide-language-inspect');
 // The private agent scratch root: its ancestors may hold other sessions' toolchain files, so the project without the

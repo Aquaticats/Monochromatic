@@ -3,14 +3,43 @@
 // and log output over a fixed interval, for the shipped safety sweep and for a comparison interval.
 // Both builds come from one disposable package copy; only the `SAFETY_SWEEP` constant differs.
 // The IDE runs in the repository's nested compositor, so a host Wayland session is required.
-import { spawn, spawnSync } from 'node:child_process';
+import {
+  spawn,
+  spawnSync
+} from 'node:child_process';
 import { once } from 'node:events';
-import { closeSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  statfsSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import {
+  join,
+  relative,
+  resolve,
+  sep
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
+import {
+  compositor,
+  demandCurrentCompositor,
+  endSession,
+  sweepSessionLeftovers
+} from './nested-compositor.ts';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { withoutColourSequences } from './language-log-records.ts';
@@ -19,7 +48,11 @@ import { inotifyWatchCount } from './inotify-fdinfo.ts';
 import { pressureShares } from './pressure-shares.ts';
 import { listedDirectoryPath } from './directory-snapshot-path.ts';
 import { median } from './median.ts';
-import { isPrintedDecimal, isPrintedWholeNumber, reportedColumns } from './strace-summary.ts';
+import {
+  isPrintedDecimal,
+  isPrintedWholeNumber,
+  reportedColumns
+} from './strace-summary.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();

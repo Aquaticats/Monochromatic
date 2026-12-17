@@ -5,7 +5,10 @@
 // requires the license text in full under its heading, so the section's fields and its whole text are read exactly as
 // the pattern read them.
 // Tested in crate-license-sections.test.ts.
-import { isAsciiDigit, isLineTerminator } from './scan-characters.ts';
+import {
+  isAsciiDigit,
+  isLineTerminator
+} from './scan-characters.ts';
 
 /// The words that open a crate license section.
 const SECTION_PREFIX = 'Rust crates under ';

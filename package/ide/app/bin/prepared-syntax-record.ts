@@ -5,7 +5,10 @@
 // what proves a lone copy highlighted from the runtime it carries rather than by accident. The path before the file
 // name is whatever the application was told to open, so the line is found by the file name and read from there.
 // Tested in prepared-syntax-record.test.ts.
-import { isAsciiDigit, isWhitespace } from './scan-characters.ts';
+import {
+  isAsciiDigit,
+  isWhitespace
+} from './scan-characters.ts';
 
 /// The words that open the record.
 const recordPrefix = 'source syntax prepared path=';

@@ -3,26 +3,61 @@
 // The checked file is only read. It is compared with the runtime directory it was built from, and its startup
 // checks run copies of it, each alone in a folder below the private agent scratch root, hosted in the repository's
 // nested compositor, on a one-file project whose language configures no server.
-import { spawn, spawnSync } from 'node:child_process';
+import {
+  spawn,
+  spawnSync
+} from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs';
 import { createConnection } from 'node:net';
 import { inflateSync } from 'node:zlib';
 import { homedir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import {
+  join,
+  resolve,
+  sep
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { namesApplicationVersion } from './application-version-line.ts';
-import { compositor, demandCurrentCompositor, quietReply, silentFor, sweepSessionLeftovers } from './nested-compositor.ts';
-import { hasProjectAuthorsCopyrightLine, mentionsCopyright } from './copyright-lines.ts';
+import {
+  compositor,
+  demandCurrentCompositor,
+  quietReply,
+  silentFor,
+  sweepSessionLeftovers
+} from './nested-compositor.ts';
+import {
+  hasProjectAuthorsCopyrightLine,
+  mentionsCopyright
+} from './copyright-lines.ts';
 import { crateLicenseSections } from './crate-license-sections.ts';
-import { whitespaceSeparatedTokens, withoutUsedByPrefix } from './crate-license-listing.ts';
+import {
+  whitespaceSeparatedTokens,
+  withoutUsedByPrefix
+} from './crate-license-listing.ts';
 import { isGrammarLibraryName } from './grammar-library-name.ts';
 import { isHexadecimalText } from './hexadecimal-text.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 import { loggedElapsedMicroseconds } from './logged-elapsed-time.ts';
 import { preparedSyntaxSpanCount } from './prepared-syntax-record.ts';
 import { registryCratesNamedIn } from './registry-crate-paths.ts';
-import { isRuntimeCacheKeyFolderName, isRuntimeCacheLastUsedMarker } from './runtime-cache-key.ts';
+import {
+  isRuntimeCacheKeyFolderName,
+  isRuntimeCacheLastUsedMarker
+} from './runtime-cache-key.ts';
 
 const names = [
   'inventory',

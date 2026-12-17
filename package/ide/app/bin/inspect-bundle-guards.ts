@@ -5,9 +5,20 @@
 // runtime, the digest check of embedded parts) need an executable built without that behavior; the package
 // README, under "Bundle checks", records those controls, run with inspect:bundle on a deliberately altered build.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import {
+  join,
+  resolve
+} from 'node:path';
 
 const privateRoot = join(
   homedir(),

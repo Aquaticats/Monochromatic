@@ -6,15 +6,45 @@
 // Real servers run only against disposable projects: below the private agent scratch root, which is
 // on the same file system as real projects, and below fresh private directories in /tmp and
 // $XDG_RUNTIME_DIR (/run/user/<uid>), which the sandbox replaces and the policy binds back read-only.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  execFileSync,
+  spawnSync
+} from 'node:child_process';
+import {
+  createHash,
+  randomBytes
+} from 'node:crypto';
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import {
+  dirname,
+  join,
+  resolve
+} from 'node:path';
 import { isCredentialEnvironmentName } from './credential-environment-name.ts';
-import { isMustFailLabel, mentionsReadOnlyFileSystem } from './confinement-probe-classification.ts';
-import { homeWriteControl, isEmptyDirectoryDifference } from './home-write-control.ts';
+import {
+  isMustFailLabel,
+  mentionsReadOnlyFileSystem
+} from './confinement-probe-classification.ts';
+import {
+  homeWriteControl,
+  isEmptyDirectoryDifference
+} from './home-write-control.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 import { projectStateDirectoryName } from './project-state-directory-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';

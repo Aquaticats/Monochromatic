@@ -5,7 +5,13 @@
 // Needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { captureSession, disposableProject, settleScreenshot, sessionEnvironment, wait } from './capture-shared.ts';
+import {
+  captureSession,
+  disposableProject,
+  settleScreenshot,
+  sessionEnvironment,
+  wait
+} from './capture-shared.ts';
 
 const [application, output, compositorArg] = process.argv
   .slice(2);

@@ -8,12 +8,32 @@
 // The two variants alternate for ROUNDS rounds, so a change in machine load during the task reaches both.
 // Compare rounds with each other before comparing variants: on a machine whose disk stalls, one round
 // differed from the next by more than the variants did.
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  spawnSync,
+  type SpawnSyncReturns
+} from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import {
+  join,
+  relative,
+  sep
+} from 'node:path';
 import { containerBounds } from './container-bounds.ts';
-import { cargoLanguageTestExecutable, reportedLeftoverChildren } from './language-reap-records.ts';
+import {
+  cargoLanguageTestExecutable,
+  reportedLeftoverChildren
+} from './language-reap-records.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();

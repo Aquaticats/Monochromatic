@@ -2,8 +2,15 @@
 // Probe editord's browser-provided find reference using only synthetic text and a disposable browser profile.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import {
+  mkdirSync,
+  mkdtempSync,
+  writeFileSync
+} from 'node:fs';
+import {
+  basename,
+  join
+} from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Scratch lives in the package's gitignored node_modules/.monochromatic, never the system temporary directory.

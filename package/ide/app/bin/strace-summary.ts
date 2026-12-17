@@ -5,7 +5,11 @@
 // Why: the measurement collected the row through `trim().split(/\s+/)` and tested two of its columns through
 // patterns, and the repository lint bans a pattern where a walk over the row reads the same text.
 // Tested in strace-summary.test.ts.
-import { isAsciiDigit, isDecimalNumberCharacter, isWhitespace } from './scan-characters.ts';
+import {
+  isAsciiDigit,
+  isDecimalNumberCharacter,
+  isWhitespace
+} from './scan-characters.ts';
 
 /**
  Columns one summary row holds.

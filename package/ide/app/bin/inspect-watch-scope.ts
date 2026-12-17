@@ -5,9 +5,21 @@
 // Reports the kernel watch count with 60 expanded folders and how stale a folder that changed while out of
 // view is when it is scrolled back in. The patch exists only in the disposable copy.
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import {
+  join,
+  relative,
+  sep
+} from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { median } from './median.ts';

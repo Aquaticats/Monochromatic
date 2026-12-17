@@ -6,7 +6,10 @@
 // source path also names the crate that path belongs to. The bundle check uses that to confirm every crate whose source
 // the executable names has a license text embedded with it.
 // Tested in registry-crate-paths.test.ts.
-import { isAsciiDigit, isLowercaseHexadecimalDigit } from './scan-characters.ts';
+import {
+  isAsciiDigit,
+  isLowercaseHexadecimalDigit
+} from './scan-characters.ts';
 
 /// The path segment every registry crate source sits below, hash folder included up to its separating hyphen.
 const REGISTRY_SOURCE_PREFIX = '/registry/src/index.crates.io-';

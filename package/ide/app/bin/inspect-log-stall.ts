@@ -14,15 +14,43 @@
 // on the window's event loop, so a blocked event loop leaves the picture still. The IDE also stamps each key it
 // handles in its own log, and the longest pause between two of those stamps is the second account of the same
 // stall. After the measurement the FIFO is drained, so the log's gap warning, if any, can be read, and the IDE is quit.
-import { spawn, spawnSync } from 'node:child_process';
+import {
+  spawn,
+  spawnSync
+} from 'node:child_process';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
-import { closeSync, constants, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, realpathSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  rmSync,
+  statfsSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import {
+  join,
+  relative,
+  resolve,
+  sep
+} from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, endedWithin } from './nested-compositor.ts';
+import {
+  compositor,
+  demandCurrentCompositor,
+  endedWithin
+} from './nested-compositor.ts';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { withoutColourSequences } from './language-log-records.ts';

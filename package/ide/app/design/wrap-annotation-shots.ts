@@ -6,9 +6,21 @@
 // The application must be a debug build (`mise run //package/ide/app:build:debug`): release builds have no
 // inspection path. `runtime directory` is `target/debug/runtime` of that build.
 // Needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { captureSession, disposableProject, settleScreenshot, sessionEnvironment, wait } from './capture-shared.ts';
+import {
+  mkdirSync,
+  writeFileSync
+} from 'node:fs';
+import {
+  join,
+  resolve
+} from 'node:path';
+import {
+  captureSession,
+  disposableProject,
+  settleScreenshot,
+  sessionEnvironment,
+  wait
+} from './capture-shared.ts';
 
 const [application, output, runtime, compositorArg] = process.argv
   .slice(2);
