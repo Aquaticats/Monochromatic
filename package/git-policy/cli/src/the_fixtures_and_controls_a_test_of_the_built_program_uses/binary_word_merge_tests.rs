@@ -812,7 +812,7 @@ fn a_part_line_names_each_input_as_a_blob_that_survives_the_resolution() {
 /// A conflict the word pass cannot resolve parks the merge in the main checkout,
 /// and changes nothing.
 #[test]
-fn an_isolated_merge_with_a_both_append_conflict_is_still_refused() {
+fn an_isolated_merge_with_a_both_append_conflict_is_parked() {
     let fixture: Fixture = fixture("word-merge-isolated-refused");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[BOTH_APPEND]);
     std::fs::write(repo.join("staged.txt"), b"another session's work\n").expect("staged file");
@@ -846,7 +846,7 @@ fn an_isolated_merge_with_a_both_append_conflict_is_still_refused() {
 /// the unresolved path named as the conflict,
 /// and the main checkout unchanged.
 #[test]
-fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_refused_whole() {
+fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_parked_with_the_settled_file_named() {
     let fixture: Fixture = fixture("word-merge-isolated-partial");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT, BOTH_APPEND]);
     std::fs::write(repo.join("staged.txt"), b"another session's work\n").expect("staged file");
