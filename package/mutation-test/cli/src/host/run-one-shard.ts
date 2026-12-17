@@ -16,6 +16,7 @@ import {
 import { join, } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
 
 import {
   buildShardArgs,
@@ -28,7 +29,6 @@ import type {
   ShardReport,
 } from '../shard-schema.ts';
 
-import { scratchParent, } from '../scratch-parent.ts';
 
 //region Shard setup
 
@@ -82,7 +82,7 @@ export async function runOneShard(options: {
    Host directory holding this shard's manifest.
    */
   const manifestDir = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'mutation-test', },),
     'mutation-manifest-',
   ),);
   /**
@@ -103,7 +103,7 @@ export async function runOneShard(options: {
    Host directory receiving this shard's report.
    */
   const reportDir = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'mutation-test', },),
     'mutation-report-',
   ),);
   /**

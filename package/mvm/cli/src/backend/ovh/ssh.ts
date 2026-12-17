@@ -26,6 +26,7 @@ import { join, } from 'node:path';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import nanoSpawn from 'nano-spawn';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
 
 import type { ExecResult, } from '../../exec.ts';
 import {
@@ -34,7 +35,6 @@ import {
 } from '../../spawn-errors.ts';
 import { spawn, } from '../../spawn.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { scratchParent, } from '../../scratch-parent.ts';
 import {
   OPENSSH_REMEDY,
   scpCommand,
@@ -457,7 +457,7 @@ export async function scpPull({
    Throwaway directory holding the downloaded file; removed on scope exit.
    */
   const dir = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'mvm', },),
     'mvm-pull-',
   ),);
   /**

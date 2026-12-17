@@ -15,7 +15,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { scratchParent, } from '../scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
 import {
   copyLeaves,
   preserveDirectoryMetadata,
@@ -148,7 +148,7 @@ export async function createRuntimeImageContext({
   /**
    Parent directory that holds the new context folder.
    */
-  const parent = parentDirectory ?? await scratchParent();
+  const parent = parentDirectory ?? await scratchParent({ name: 'mutation-test', },);
   /**
    New disposable context directory.
    */

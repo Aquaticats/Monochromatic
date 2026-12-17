@@ -7,6 +7,7 @@ import {
 import { join, } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
 import spawn from 'nano-spawn';
 
 import { planPackageBuild, } from './build-plan.ts';
@@ -24,7 +25,6 @@ import {
   type WorkspaceEntry,
 } from './registry-read.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
 //region Build, pack, token, publish
 
 /**
@@ -114,7 +114,7 @@ export async function packForPnpr({ entry, }: { readonly entry: WorkspaceEntry; 
    Scratch directory for this package's tarballs.
    */
   const scratch = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'pnpr', },),
     'pnpr-pack-',
   ),);
   await spawn(
@@ -306,7 +306,7 @@ export async function publishTarball(
    */
   const userconfig = join(
     await mkdtemp(join(
-      await scratchParent(),
+      await scratchParent({ name: 'pnpr', },),
       'pnpr-npmrc-',
     ),),
     '.npmrc',

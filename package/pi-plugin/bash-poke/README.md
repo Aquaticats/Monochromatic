@@ -59,7 +59,9 @@ Output is middle-out truncated:
 the head and the tail are kept and the middle is elided with a marker naming the loss.
 The complete output is spooled to an owner-only file in `node_modules/.monochromatic/bash-poke/pi-bash-poke/`
 under the nearest `node_modules` above Pi's working directory
-(`$XDG_CACHE_HOME/monochromatic-dev/bash-poke/pi-bash-poke/` outside a project),
+(`$XDG_CACHE_HOME/monochromatic-dev/bash-poke/pi-bash-poke/` outside a project,
+falling back to `~/.cache/monochromatic-dev/bash-poke/pi-bash-poke/` when `XDG_CACHE_HOME` is unset,
+empty or not an absolute path),
 and the poke names that path whenever elision happened,
 so a truncated result is never a dead end.
 

@@ -18,6 +18,7 @@ import {
   type TruncationResult,
 } from '@monochromatic-dev/agent-harness-shared-truncate/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/logger-core/ts/scratch-parent.ts';
 
 import { withFileMutationQueue, } from './file-mutation-queue.ts';
 import {
@@ -30,7 +31,6 @@ import type {
 } from './search-fetch-client.ts';
 import { modelTextForLinkupResponse, } from './tool-output-format.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
 /**
  Logger root for pi-search-fetch after removing the package log shim.
  
@@ -437,7 +437,7 @@ async function writeFullResponseToTemp(
   /**
    Scratch parent holding this write's temp directory and the retention set.
    */
-  const scratchDir = await scratchParent();
+  const scratchDir = await scratchParent({ name: 'search-fetch', },);
   /**
    Temp directory dedicated to this response.
    */
