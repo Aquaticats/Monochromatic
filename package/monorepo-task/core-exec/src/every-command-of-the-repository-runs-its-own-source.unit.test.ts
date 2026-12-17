@@ -91,6 +91,14 @@ const TYPESCRIPT_ENDINGS = [
 ] as const;
 
 /**
+ One command target the packed manifest exposes under `publishConfig.bin`.
+ */
+type PublishedCommandTarget = {
+  readonly path: string;
+  readonly relative: string;
+};
+
+/**
  One command declared by one workspace manifest.
  */
 type WorkspaceCommand = {
@@ -99,8 +107,7 @@ type WorkspaceCommand = {
   readonly packageName: string;
   readonly targetPath: string;
   readonly targetRelative: string;
-  readonly publishedTargetPath: string | undefined;
-  readonly publishedTargetRelative: string | undefined;
+  readonly publishedTarget?: PublishedCommandTarget;
 };
 
 /**
@@ -159,11 +166,11 @@ async function publishedPackageNames(): Promise<ReadonlySet<string>> {
   /**
    First OIDC provider of the auth block.
    */
-  const oidc = isRecord(auth,) && Array.isArray(auth.oidc,) ? auth.oidc[0] : undefined;
+  const oidc: unknown = isRecord(auth,) && Array.isArray(auth.oidc,) ? auth.oidc[0] : undefined;
   /**
    First workload binding of the OIDC provider.
    */
-  const workload = isRecord(oidc,) && Array.isArray(oidc.workloads,) ? oidc.workloads[0] : undefined;
+  const workload: unknown = isRecord(oidc,) && Array.isArray(oidc.workloads,) ? oidc.workloads[0] : undefined;
   /**
    Package names the workload trusts.
    */
@@ -225,6 +232,48 @@ type CommandJudgment =
 //endregion Constants
 
 //region Reading workspace commands
+
+/**
+ Reads one manifest bin-shaped field as command-name and target pairs.
+
+ @param value - value of a `bin` or `publishConfig.bin` field
+
+ @param field - dotted field name used in diagnostics
+
+ @param stringCommandName - command name for a string-shaped field
+
+ @param manifestPath - manifest path used in diagnostics
+
+ @returns command-name and target pairs in declaration order
+
+ @throws Error when the field is neither a string nor a plain object
+
+ @example
+ ```ts
+ declaredBinEntries({ value: { cli: 'src/cli.ts' }, field: 'bin', stringCommandName: 'cli', manifestPath: 'package.json' });
+ ```
+ */
+function declaredBinEntries({
+  value,
+  field,
+  stringCommandName,
+  manifestPath,
+}: {
+  readonly value: unknown;
+  readonly field: string;
+  readonly stringCommandName: string;
+  readonly manifestPath: string;
+},): readonly (readonly [string, unknown])[] {
+  if ((typeof value) === 'string')
+    return [[stringCommandName, value,],];
+  if ((typeof value) !== 'object')
+    throw new Error(`${manifestPath} ${field} must be a string or an object`,);
+  if (value === null)
+    throw new Error(`${manifestPath} ${field} must be a string or an object`,);
+  if (Array.isArray(value,))
+    throw new Error(`${manifestPath} ${field} must be a string or an object`,);
+  return Object.entries(value,);
+}
 
 /**
  Reports whether a path ends in TypeScript source Node runs after stripping types.
@@ -293,8 +342,6 @@ async function workspaceCommands(): Promise<readonly WorkspaceCommand[]> {
     };
     if (bin === undefined)
       continue;
-    if (((typeof bin) !== 'string') && (((typeof bin) !== 'object') || (bin === null)))
-      throw new Error(`${manifestPath} bin field must be a string or an object`,);
     /**
      Package name used for a string bin's fallback command name and for published-package lookup.
      */
@@ -302,9 +349,12 @@ async function workspaceCommands(): Promise<readonly WorkspaceCommand[]> {
     /**
      Command-name and target pairs in manifest order.
      */
-    const entries: readonly (readonly [string, unknown])[] = ((typeof bin) === 'string')
-      ? [[packageName, bin,],]
-      : Object.entries(bin,);
+    const entries = declaredBinEntries({
+      value: bin,
+      field: 'bin',
+      stringCommandName: packageName,
+      manifestPath,
+    },);
     /**
      Raw published bin field from `publishConfig`, before narrowing.
      */
@@ -314,15 +364,14 @@ async function workspaceCommands(): Promise<readonly WorkspaceCommand[]> {
     /**
      Published command-name and target pairs, or undefined when `publishConfig.bin` is absent.
      */
-    const publishedEntries: readonly (readonly [string, unknown])[] | undefined = publishedBin === undefined
+    const publishedEntries = publishedBin === undefined
       ? undefined
-      : (((typeof publishedBin) === 'string')
-        ? [[packageName, publishedBin,],]
-        : (((typeof publishedBin) === 'object') && (publishedBin !== null) && (!Array.isArray(publishedBin,)))
-            ? Object.entries(publishedBin,)
-            : (function rejectPublishedBin(): never {
-              throw new Error(`${manifestPath} publishConfig.bin must be a string or an object`,);
-            })());
+      : declaredBinEntries({
+        value: publishedBin,
+        field: 'publishConfig.bin',
+        stringCommandName: packageName,
+        manifestPath,
+      },);
     /**
      Package folder relative to the repository root.
      */
@@ -342,31 +391,9 @@ async function workspaceCommands(): Promise<readonly WorkspaceCommand[]> {
       );
       const targetRelative = slashed.startsWith('./',) ? slashed.slice(2,) : slashed;
       /**
-       Raw published target paired with this command, or this command's checkout target when no
-       publishConfig.bin override exists.
+       Base command record shared by the checkout and published judgments.
        */
-      const publishedTargetRaw = publishedEntries === undefined
-        ? target
-        : publishedEntries.find(function matchesCommand([candidate,],) {
-          return candidate === command;
-        },)?.[1];
-      /**
-       Normalized package-relative published target path, absent when the override omits this command.
-       */
-      let publishedTargetRelative: string | undefined;
-      if (publishedTargetRaw !== undefined) {
-        if ((typeof publishedTargetRaw) !== 'string')
-          throw new Error(`${manifestPath} publishConfig.bin target for ${command} must be a string`,);
-        /**
-         Published target path with forward slashes.
-         */
-        const publishedSlashed = publishedTargetRaw.replaceAll(
-          '\\',
-          '/',
-        );
-        publishedTargetRelative = publishedSlashed.startsWith('./',) ? publishedSlashed.slice(2,) : publishedSlashed;
-      }
-      commands.push({
+      const commandBase = {
         command,
         packageFolder,
         packageName,
@@ -376,14 +403,54 @@ async function workspaceCommands(): Promise<readonly WorkspaceCommand[]> {
           targetRelative,
         ),
         targetRelative,
-        publishedTargetPath: publishedTargetRelative === undefined
-          ? undefined
-          : resolve(
+      };
+      /**
+       Raw published target paired with this command, or this command's checkout target when no
+       publishConfig.bin override exists.
+       */
+      let publishedTargetRaw: unknown = target;
+      /**
+       Whether the packed manifest names a published target for this command.
+       */
+      let hasPublishedTarget = true;
+      if (publishedEntries !== undefined) {
+        /**
+         Published command declaration paired with this command, when the override keeps it.
+         */
+        const matching = publishedEntries.find(function matchesCommand([candidate,],) {
+          return candidate === command;
+        },);
+        if (matching === undefined)
+          hasPublishedTarget = false;
+        else {
+          const [, matchingTarget,] = matching;
+          publishedTargetRaw = matchingTarget;
+        }
+      }
+      if (!hasPublishedTarget) {
+        commands.push(commandBase,);
+        continue;
+      }
+      if ((typeof publishedTargetRaw) !== 'string')
+        throw new Error(`${manifestPath} publishConfig.bin target for ${command} must be a string`,);
+      /**
+       Published target path with forward slashes.
+       */
+      const publishedSlashed = publishedTargetRaw.replaceAll(
+        '\\',
+        '/',
+      );
+      const publishedTargetRelative = publishedSlashed.startsWith('./',) ? publishedSlashed.slice(2,) : publishedSlashed;
+      commands.push({
+        ...commandBase,
+        publishedTarget: {
+          relative: publishedTargetRelative,
+          path: resolve(
             REPOSITORY_ROOT,
             packageFolder,
             publishedTargetRelative,
           ),
-        publishedTargetRelative,
+        },
       },);
     }
   }
@@ -484,7 +551,13 @@ function publishedFaultOf({ command, reason, }: {
   readonly command: WorkspaceCommand;
   readonly reason: string;
 },): string {
-  return `${command.command} (${command.packageFolder}/${command.publishedTargetRelative ?? command.targetRelative}) is what a packed manifest publishes, but ${reason}`;
+  /**
+   Published target path the fault names, or the checkout target when none exists.
+   */
+  const relative = command.publishedTarget === undefined
+    ? command.targetRelative
+    : command.publishedTarget.relative;
+  return `${command.command} (${command.packageFolder}/${relative}) is what a packed manifest publishes, but ${reason}`;
 }
 
 /**
@@ -515,15 +588,23 @@ async function judgePublishedCommand(
 ): Promise<PublishedJudgment> {
   if (!publishedNames.has(command.packageName,))
     return { kind: 'notPublished', };
-  if (recordedDropped.get(command.packageName,)?.has(command.command,) === true)
+  /**
+   Commands pnpr deliberately publishes without for this package.
+   */
+  const dropped = recordedDropped.get(command.packageName,);
+  if ((dropped !== undefined) && dropped.has(command.command,))
     return { kind: 'dropped', };
-  if ((command.publishedTargetRelative === undefined) || (command.publishedTargetPath === undefined)) {
+  /**
+   Built file the packed manifest names for this command, when present.
+   */
+  const { publishedTarget, } = command;
+  if (publishedTarget === undefined) {
     return {
       kind: 'fault',
       fault: `${command.command} (${command.packageFolder}/package.json) is published but its publishConfig.bin names no built file for it; add its built file to publishConfig.bin`,
     };
   }
-  if (isSource(command.publishedTargetRelative,)) {
+  if (isSource(publishedTarget.relative,)) {
     return {
       kind: 'fault',
       fault: publishedFaultOf({
@@ -536,7 +617,7 @@ async function judgePublishedCommand(
     /**
      Published target text, which reveals a launcher standing in for a built program.
      */
-    const publishedText = await readFile(command.publishedTargetPath, 'utf8',);
+    const publishedText = await readFile(publishedTarget.path, 'utf8',);
     if (publishedText.includes(LAUNCHER_MARKER,)) {
       return {
         kind: 'fault',
