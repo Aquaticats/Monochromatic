@@ -86,7 +86,7 @@ assignment before invoking `tsrs`; the documented values are the only ones `pars
 
 - Treating a Rust panic as exit 101: the CLI catch converts a compiler-thread panic to 5, and only `--lsp` returns 101.
 - Checking only for Go's `panic:` or `fatal error:` headers: Rust writes `thread '...' panicked at ...` and a
-  `note: run with \`RUST_BACKTRACE=1\`` line.
+  line saying `note: run with RUST_BACKTRACE=1`.
 - Reading an empty standard output as a clean check: the captured panic wrote nothing to standard output.
 
 ## Upstream filing decision

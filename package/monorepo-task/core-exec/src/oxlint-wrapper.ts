@@ -155,7 +155,7 @@ async function runOxlint(args: readonly string[],): Promise<OxlintRunResult> {
     const result = await spawn(
       'oxlint',
       [...args,],
-      { env: pinTsgolintBackend(process.env,), },
+      { env: await pinTsgolintBackend(process.env,), },
     );
     return {
       stdout: result.stdout,

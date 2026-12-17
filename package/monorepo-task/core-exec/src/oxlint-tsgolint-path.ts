@@ -9,12 +9,12 @@
  @module
  */
 
-import { existsSync, } from 'node:fs';
 import {
-  dirname,
   join,
   resolve,
 } from 'node:path';
+
+import { pathExists, } from './chromapm-lock-fetch.ts';
 
 //region Constants
 
@@ -29,9 +29,14 @@ export const TSGOLINT_PATH_ENVIRONMENT_VARIABLE = 'OXLINT_TSGOLINT_PATH';
 const REPOSITORY_MARKER = 'pnpm-workspace.yaml';
 
 /**
- How many parent folders {@link repositoryRootFrom} checks before giving up.
+ How many parent folders the root search checks before giving up.
  */
 const MAXIMUM_PARENT_STEPS = 8;
+
+/**
+ Sentinel returned when no ancestor holds the repository marker.
+ */
+const NO_REPOSITORY_ROOT: unique symbol = Symbol('repository root marker missing above this module');
 
 //endregion Constants
 
@@ -42,30 +47,52 @@ const MAXIMUM_PARENT_STEPS = 8;
 
  @param start - absolute folder of the source or built module
 
- @returns repository root, or undefined when no ancestor holds the workspace marker
- 
+ @returns repository root, or its sentinel when no ancestor holds the workspace marker
+
  @example
  ```ts
- const root = repositoryRootFrom(import.meta.dirname);
+ const root = await repositoryRootFrom(import.meta.dirname);
  ```
  */
-function repositoryRootFrom(start: string,): string | undefined {
+async function repositoryRootFrom(start: string,): Promise<string | typeof NO_REPOSITORY_ROOT> {
   /**
-   Current ancestor while the walk climbs toward the filesystem root.
+   Candidate ancestor folders from the start folder upward.
    */
-  let current = start;
-  for (let step = 0; step < MAXIMUM_PARENT_STEPS; step += 1) {
-    if (existsSync(join(current, REPOSITORY_MARKER,),))
-      return current;
-    /**
-     Parent of the current ancestor; equal means the filesystem root was reached.
-     */
-    const parent = dirname(current,);
-    if (parent === current)
-      return undefined;
-    current = parent;
-  }
-  return undefined;
+  const ancestors = Array.from(
+    { length: MAXIMUM_PARENT_STEPS, },
+    function ancestorAt(
+      _,
+      step,
+    ) {
+      return resolve(
+        start,
+        ...Array.from(
+          { length: step, },
+          function parentDirectory() {
+            return '..';
+          },
+        ),
+      );
+    },
+  );
+  /**
+   Whether each candidate ancestor holds the repository marker.
+   */
+  const markers = await Promise.all(ancestors.map(
+    function markerIn(ancestor) {
+      return pathExists(join(
+        ancestor,
+        REPOSITORY_MARKER,
+      ),);
+    },
+  ));
+  /**
+   Index of the nearest ancestor with the marker, or -1 when none has it.
+   */
+  const markerIndex = markers.indexOf(true,);
+  if (markerIndex === (-1))
+    return NO_REPOSITORY_ROOT;
+  return ancestors[markerIndex] ?? NO_REPOSITORY_ROOT;
 }
 
 //endregion Path discovery
@@ -82,19 +109,21 @@ function repositoryRootFrom(start: string,): string | undefined {
 
  @returns environment for the Oxlint child process
  
+ @throws when probing the repository marker fails for a reason other than absence
+ 
  @example
  ```ts
- spawn('oxlint', args, { env: pinTsgolintBackend(process.env) });
+ spawn('oxlint', args, { env: await pinTsgolintBackend(process.env) });
  ```
  */
-export function pinTsgolintBackend(environment: Readonly<NodeJS.ProcessEnv>,): NodeJS.ProcessEnv {
+export async function pinTsgolintBackend(environment: Readonly<NodeJS.ProcessEnv>,): Promise<NodeJS.ProcessEnv> {
   if (environment[TSGOLINT_PATH_ENVIRONMENT_VARIABLE] !== undefined)
     return { ...environment, };
   /**
    Repository root found above the running module, when one exists.
    */
-  const repositoryRoot = repositoryRootFrom(import.meta.dirname,);
-  if (repositoryRoot === undefined)
+  const repositoryRoot = await repositoryRootFrom(import.meta.dirname,);
+  if (repositoryRoot === NO_REPOSITORY_ROOT)
     return { ...environment, };
   return {
     ...environment,

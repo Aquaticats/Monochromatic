@@ -18,8 +18,8 @@ await describe({
         /**
          Environment with no backend override, so the helper chooses one.
          */
-        const pinned = pinTsgolintBackend({ PATH: '/usr/bin', },);
-        expect(pinned[TSGOLINT_PATH_ENVIRONMENT_VARIABLE],).toMatch(/\/node_modules\/\.bin\/tsgolint$/u,);
+        const pinned = await pinTsgolintBackend({ PATH: '/usr/bin', },);
+        expect(pinned[TSGOLINT_PATH_ENVIRONMENT_VARIABLE],).toContain('/node_modules/.bin/tsgolint',);
         expect(pinned.PATH,).toBe('/usr/bin',);
       },
     },),
@@ -29,7 +29,7 @@ await describe({
         /**
          Caller environment that already names the linter it wants.
          */
-        const pinned = pinTsgolintBackend({
+        const pinned = await pinTsgolintBackend({
           [TSGOLINT_PATH_ENVIRONMENT_VARIABLE]: '/custom/tsrs-lint',
         },);
         expect(pinned[TSGOLINT_PATH_ENVIRONMENT_VARIABLE],).toBe('/custom/tsrs-lint',);
