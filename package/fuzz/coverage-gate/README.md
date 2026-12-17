@@ -15,7 +15,9 @@ and it keeps both ways of counting the repository uses:
   per target file,
   the union of covered code lines across coverage processes,
   gated against a baseline of covered line counts.
-  Logger and toml-edit keep this answer.
+  Logger and toml-edit keep this answer,
+  and a regressed file's failure line lists the code line numbers
+  still uncovered in this run so the check log says where to look.
 
 The package owns the V8 coverage shapes,
 the target classifiers,
