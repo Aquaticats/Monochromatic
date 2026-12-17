@@ -105,6 +105,9 @@ echo 'claude --yolo' | before-enter explain --shell=fish
   variables for this command only.
   `{ "NAME": "value" }` sets one and `{ "NAME": null }` takes one away.
   Behind `sudo` they are written after its options.
+  Where no command is started,
+  as in `export A=1` or `sudo -e file`,
+  they are left out.
   A variable you typed yourself stays as you typed it.
 - `notify`:
   `true` also sends the warning through `notify-send`,
@@ -159,8 +162,16 @@ Rules apply one after the other,
 each to the line that the one before it left.
 `{ "parallel": [...] }` lets its rules start from the same line and puts their changes together.
 When parallel rules change the same text in different ways,
-a warning names them and the line is held.
+a warning names them,
+none of the changes of their group is made,
+and the line is held.
 `{ "sequence": [...] }` makes a sequence inside a parallel group.
+
+A rule that takes a variable away puts `env` in front of the command,
+and one that sets a variable behind `sudo` writes between `sudo` and its command.
+Later rules see that,
+so `^git` no longer matches `env --unset=NAME git push`.
+Put such rules last.
 
 ## Skip it
 
@@ -206,10 +217,14 @@ That was a few milliseconds for each Enter.
 `before-enter check --shell=<shell> --session=<token>` reads the typed text on standard input.
 One line end at the very end is taken off.
 
-- bash and zsh send every line of an unfinished command so far,
-  with the newest line last.
-  Only the newest line can change.
-- fish sends a command once it is whole.
+- bash and zsh take an unfinished command line by line.
+  Their hooks send all of it so far and add `--earlier-lines=<count>`
+  for the lines at the start that the shell has taken already.
+  Commands that end in these lines are not looked at again,
+  and none of these lines changes.
+- A pasted or recalled command of several lines has no earlier lines,
+  and neither has anything in fish,
+  which hands over a command once it is whole.
 
 The answer on standard output is:
 
