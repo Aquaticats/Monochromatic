@@ -238,6 +238,33 @@ fn each_shell_removes_a_variable_with_env_unset() {
 }
 
 #[test]
+fn an_escaped_character_of_several_bytes_is_read_whole() {
+    assert_eq!(decode_shell_word(Shell::Fish, "\\é"), "é");
+    assert_eq!(decode_shell_word(Shell::Bash, "\\é"), "é");
+    // What the shells themselves print for an escape they do not know.
+    assert_eq!(decode_shell_word(Shell::Bash, r"$'\q\é'"), r"\q\é");
+    assert_eq!(decode_shell_word(Shell::Zsh, r"$'\q\é'"), "qé");
+    assert_eq!(decode_shell_word(Shell::Bash, r"$'\xzz'"), r"\xzz");
+    // A backslash at the end of a line joins it to the next one, also inside double quotes.
+    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
+        assert_eq!(
+            decode_shell_word(shell, "\"a\\\nb\""),
+            "ab",
+            "shell {shell:?}"
+        );
+    }
+    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
+        for value in ["é", "日本語", "a é b", "😀"] {
+            assert_eq!(
+                decode_shell_word(shell, &quote_value(shell, value)),
+                value,
+                "shell {shell:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_typed_variable_stays_as_typed() {
     let rule: String = String::from(
         "{\"rules\":[{\"name\":\"set-foo\",\"when\":\"^printenv\\\\s+FOO(?:\\\\s|$)\",\"env\":{\"FOO\":\"from-rule\"}}]}",

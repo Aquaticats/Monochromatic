@@ -35,106 +35,206 @@ pub fn decode_shell_word(
     if shell == Shell::Fish {
         return decode_fish_word(raw);
     }
-    return decode_posix_word(raw);
+    return decode_posix_word(shell, raw);
 }
 
 /// What:
-/// Decodes bash and zsh quoting:
+/// Reads a word of bash or zsh:
 /// single quotes,
 /// double quotes,
-/// `$'...'` and backslash escapes.
+/// `$'...'` and backslashes,
+/// also mixed in one word.
 /// Why:
-/// Values written by the program use `$'...'`;
-/// a person may type any of the four forms.
-fn decode_posix_word(raw: &str) -> String {
+/// This program writes values as `$'...'`,
+/// and a person may type any of the four.
+fn decode_posix_word(
+    shell: Shell,
+    raw: &str,
+) -> String {
+    // What:
+    // `as_bytes` shows the same text as bytes,
+    // and `&[u8]` is a lent list of them.
+    // Why:
+    // Every quote and backslash is a single byte,
+    // so the next step can be chosen by looking at one or two bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes: Uint8Array = new TextEncoder().encode(raw);
+    // ```
     let bytes: &[u8] = raw.as_bytes();
+    // What:
+    // `String::new()` is an empty text that can grow;
+    // its sibling `&str` is lent and cannot.
+    // Why:
+    // The value is put together here piece by piece.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let out = '';
+    // ```
     let mut out: String = String::new();
     let mut index: usize = 0;
     while index < bytes.len() {
-        let byte: u8 = bytes[index];
-        if byte == b'\'' {
+        // What:
+        // `Option<&u8>` is a lent byte,
+        // or `None` at the end of the word.
+        // Why:
+        // `$` and a backslash mean something only together with the byte behind them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next: number | undefined = bytes[index + 1];
+        // ```
+        let next: Option<&u8> = bytes.get(index + 1);
+        if bytes[index] == b'\'' {
             index += 1;
-            while index < bytes.len() && bytes[index] != b'\'' {
-                let character: char = next_char(raw, &mut index);
-                out.push(character);
-            }
-            if index < bytes.len() {
-                index += 1;
-            }
+            // What:
+            // `&mut index` lends the position so that the function can move it on,
+            // and `&mut out` lets it add to the value.
+            // `b""` is an empty list of bytes.
+            // Why:
+            // Nothing is escaped in single quotes,
+            // so the list of bytes a backslash protects is empty.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // ({ index, out } = copyQuoted({ raw, index, closing: "'", protectedBytes: '', out }));
+            // ```
+            copy_quoted(raw, &mut index, b'\'', b"", &mut out);
             continue;
         }
-        if byte == b'"' {
+        if bytes[index] == b'"' {
             index += 1;
-            while index < bytes.len() && bytes[index] != b'"' {
-                if bytes[index] == b'\\' && index + 1 < bytes.len() {
-                    let next: u8 = bytes[index + 1];
-                    if matches!(next, b'"' | b'$' | b'`' | b'\\' | b'\n') {
-                        index += 2;
-                        if next != b'\n' {
-                            out.push(next as char);
-                        }
-                        continue;
-                    }
-                }
-                let character: char = next_char(raw, &mut index);
-                out.push(character);
-            }
-            if index < bytes.len() {
-                index += 1;
-            }
+            // In double quotes a backslash protects only these five;
+            // before anything else it is an ordinary character.
+            copy_quoted(raw, &mut index, b'"', b"\"$`\\\n", &mut out);
             continue;
         }
-        if byte == b'$' && index + 1 < bytes.len() && bytes[index + 1] == b'\'' {
+        if bytes[index] == b'$' && next == Some(&b'\'') {
             index += 2;
-            decode_ansi_c_body(raw, bytes, &mut index, &mut out);
+            decode_ansi_c_body(shell, raw, &mut index, &mut out);
             continue;
         }
-        if byte == b'\\' {
+        if bytes[index] == b'\\' {
             index += 1;
-            if index < bytes.len() {
-                if bytes[index] == b'\n' {
-                    index += 1;
-                    continue;
-                }
-                let character: char = next_char(raw, &mut index);
-                out.push(character);
+            if next == Some(&b'\n') {
+                // A backslash at the end of a line joins it to the next one.
+                index += 1;
+            } else if next.is_some() {
+                out.push(next_char(raw, &mut index));
             }
             continue;
         }
-        let character: char = next_char(raw, &mut index);
-        out.push(character);
+        out.push(next_char(raw, &mut index));
     }
     return out;
 }
 
 /// What:
-/// Reads the body of a bash `$'...'` string,
-/// stopping after its closing quote.
+/// Copies a quoted part up to its closing quote and steps over that.
+/// `protectable` lists the bytes that lose a backslash in front of them.
 /// Why:
-/// This is the one form the program itself writes for bash and zsh values.
-fn decode_ansi_c_body(
+/// The quotes of all three shells work this way and differ only in that list.
+fn copy_quoted(
     raw: &str,
-    bytes: &[u8],
+    index: &mut usize,
+    closing: u8,
+    protectable: &[u8],
+    out: &mut String,
+) {
+    let bytes: &[u8] = raw.as_bytes();
+    // What:
+    // `*index` is the number behind the loan.
+    // Why:
+    // `index` belongs to the caller,
+    // who goes on from wherever this function stops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (state.index < bytes.length && bytes[state.index] !== closing) {
+    // ```
+    while *index < bytes.len() && bytes[*index] != closing {
+        // What:
+        // `let Some(escaped) = ...` inside `if` is true when there is a next byte,
+        // and names it.
+        // Why:
+        // A backslash is dropped only before a byte from the list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const escaped = bytes[index + 1];
+        // if (bytes[index] === backslash && escaped !== undefined && protectable.includes(escaped)) {
+        // ```
+        if bytes[*index] == b'\\'
+            && let Some(escaped) = bytes.get(*index + 1)
+            && protectable.contains(escaped)
+        {
+            *index += 2;
+            // An escaped line end joins two lines and leaves nothing behind.
+            if *escaped != b'\n' {
+                out.push(char::from(*escaped));
+            }
+            continue;
+        }
+        out.push(next_char(raw, index));
+    }
+    // The closing quote is missing when the line is not finished.
+    if *index < bytes.len() {
+        *index += 1;
+    }
+}
+
+/// What:
+/// Reads what stands between `$'` and its closing quote,
+/// and steps over that quote.
+/// Why:
+/// Here a backslash starts a code,
+/// such as `\n` for a line end,
+/// and this is the form the program itself writes.
+fn decode_ansi_c_body(
+    shell: Shell,
+    raw: &str,
     index: &mut usize,
     out: &mut String,
 ) {
+    let bytes: &[u8] = raw.as_bytes();
     while *index < bytes.len() {
         if bytes[*index] == b'\'' {
             *index += 1;
             return;
         }
         if bytes[*index] != b'\\' {
-            let character: char = next_char(raw, index);
-            out.push(character);
+            out.push(next_char(raw, index));
             continue;
         }
         *index += 1;
-        if *index >= bytes.len() {
+        // What:
+        // `let Some(...) = ... else` takes the byte out when there is one,
+        // and runs the block when there is none.
+        // Why:
+        // A backslash at the very end protects nothing and is kept.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const escape = bytes[index];
+        // if (escape === undefined) { out += '\\'; return; }
+        // ```
+        let Some(escape) = bytes.get(*index) else {
             out.push('\\');
             return;
-        }
-        let escape: u8 = bytes[*index];
+        };
         *index += 1;
+        // What:
+        // `match` picks the first line whose left side fits,
+        // and `b'0'..=b'7'` fits every byte from `0` to `7`.
+        // Why:
+        // Each letter behind the backslash stands for one character or starts a number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (escape) { case 'n': out += '\n'; break; /* ... */ }
+        // ```
         match escape {
             b'n' => out.push('\n'),
             b't' => out.push('\t'),
@@ -144,154 +244,178 @@ fn decode_ansi_c_body(
             b'e' | b'E' => out.push('\x1b'),
             b'f' => out.push('\x0c'),
             b'v' => out.push('\x0b'),
-            b'\\' => out.push('\\'),
-            b'\'' => out.push('\''),
-            b'"' => out.push('"'),
-            b'?' => out.push('?'),
-            b'x' => {
-                let value: Option<char> = read_hex_escape(bytes, index, 2);
-                out.push(value.unwrap_or('x'));
+            b'\\' | b'\'' | b'"' | b'?' => out.push(char::from(*escape)),
+            // The three differ only in how many digits may follow.
+            b'x' => push_hex_escape(shell, raw, index, 2, out),
+            b'u' => push_hex_escape(shell, raw, index, 4, out),
+            b'U' => push_hex_escape(shell, raw, index, 8, out),
+            b'0'..=b'7' => {
+                // The first digit is part of the number,
+                // so the reading starts one byte back.
+                *index -= 1;
+                let code: u32 = read_number(raw, index, 3, 8).unwrap_or(0);
+                out.push(char::from_u32(code).unwrap_or('\u{fffd}'));
             }
-            b'u' => {
-                let value: Option<char> = read_hex_escape(bytes, index, 4);
-                out.push(value.unwrap_or('u'));
-            }
-            b'U' => {
-                let value: Option<char> = read_hex_escape(bytes, index, 8);
-                out.push(value.unwrap_or('U'));
-            }
-            digit if (b'0'..=b'7').contains(&digit) => {
-                let mut value: u32 = u32::from(digit - b'0');
-                let mut count: usize = 1;
-                while count < 3 && *index < bytes.len() {
-                    let next: u8 = bytes[*index];
-                    if !(b'0'..=b'7').contains(&next) {
-                        break;
-                    }
-                    value = value * 8 + u32::from(next - b'0');
-                    *index += 1;
-                    count += 1;
+            _ => {
+                // bash keeps a backslash it has no use for,
+                // and zsh drops it.
+                if shell == Shell::Bash {
+                    out.push('\\');
                 }
-                out.push(char::from_u32(value).unwrap_or('\u{fffd}'));
+                // The byte may be the first of a longer character,
+                // so the step over it is taken back and the whole character is read.
+                *index -= 1;
+                out.push(next_char(raw, index));
             }
-            other => out.push(other as char),
         }
     }
 }
 
 /// What:
-/// Reads up to `limit` hexadecimal digits as a character.
+/// Adds the character whose number follows `\x`,
+/// `\u` or `\U`.
+/// `limit` is how many digits may follow.
 /// Why:
-/// `\x`,
-/// `\u` and `\U` escapes in `$'...'` share this parse.
-fn read_hex_escape(
-    bytes: &[u8],
+/// Without a digit there is no number,
+/// and then the letter itself is all that is left to add.
+fn push_hex_escape(
+    shell: Shell,
+    raw: &str,
     index: &mut usize,
     limit: usize,
-) -> Option<char> {
-    let start: usize = *index;
-    let mut count: usize = 0;
-    while count < limit && *index < bytes.len() {
-        let byte: u8 = bytes[*index];
-        let digit: u8 = match byte {
-            b'0'..=b'9' => byte - b'0',
-            b'a'..=b'f' => byte - b'a' + 10,
-            b'A'..=b'F' => byte - b'A' + 10,
-            _ => break,
-        };
-        let _ = digit;
-        *index += 1;
-        count += 1;
+    out: &mut String,
+) {
+    // The letter stands right before the digits.
+    let letter: char = char::from(raw.as_bytes()[*index - 1]);
+    // What:
+    // `and_then` goes on only when there is a number,
+    // and `char::from_u32` gives `None` for a number that is no character.
+    // Why:
+    // Both ways to fail end in the same place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const code = readNumber(raw, index, limit, 16);
+    // const character = code === undefined ? undefined : String.fromCodePoint(code);
+    // ```
+    let character: Option<char> = read_number(raw, index, limit, 16).and_then(char::from_u32);
+    if let Some(found) = character {
+        out.push(found);
+        return;
     }
-    if *index == start {
-        return None;
+    // bash keeps the backslash here too.
+    if shell == Shell::Bash {
+        out.push('\\');
     }
-    let text: &str = std::str::from_utf8(&bytes[start..*index]).ok()?;
-    let value: u32 = u32::from_str_radix(text, 16).ok()?;
-    return char::from_u32(value);
+    out.push(letter);
 }
 
 /// What:
-/// Reads one UTF-8 character at a byte index and advances past it.
+/// Reads a number of at most `limit` digits and steps over them.
+/// `base` is 16 for hexadecimal and 8 for octal digits.
 /// Why:
-/// Values may hold any Unicode character;
-/// byte slicing must stay on a character boundary.
+/// The codes for characters are written in both.
+fn read_number(
+    raw: &str,
+    index: &mut usize,
+    limit: usize,
+    base: u32,
+) -> Option<u32> {
+    let start: usize = *index;
+    while *index - start < limit
+        && raw
+            .as_bytes()
+            .get(*index)
+            .is_some_and(|byte| return char::from(*byte).is_digit(base))
+    {
+        *index += 1;
+    }
+    // What:
+    // `from_str_radix` reads digits of a base and fails when there are none;
+    // `.ok()` turns that failure into `None`.
+    // Why:
+    // The caller decides what stands there instead of a number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value = Number.parseInt(raw.slice(start, index), base);
+    // return Number.isNaN(value) ? undefined : value;
+    // ```
+    return u32::from_str_radix(&raw[start..*index], base).ok();
+}
+
+/// What:
+/// Reads the character at a position and moves the position behind it.
+/// Why:
+/// A character can be up to four bytes long,
+/// and a position inside one ends the program at the next look.
 fn next_char(
     raw: &str,
     index: &mut usize,
 ) -> char {
+    // What:
+    // `chars().next()` is the first character of what is left,
+    // and `unwrap_or` gives `\u{fffd}`,
+    // the sign for a broken character,
+    // when nothing is left.
+    // Why:
+    // Callers look before they call,
+    // so that sign never shows up in a value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const character = String.fromCodePoint(raw.codePointAt(index) ?? 0xfffd);
+    // ```
     let character: char = raw[*index..].chars().next().unwrap_or('\u{fffd}');
     *index += character.len_utf8();
     return character;
 }
 
 /// What:
-/// Decodes fish quoting:
+/// Reads a word of fish:
 /// single quotes,
-/// double quotes and unquoted backslash escapes.
+/// double quotes and backslashes,
+/// also mixed in one word.
 /// Why:
-/// Fish reads `\n` unquoted as a newline but inside double quotes as two characters,
-/// as measured.
+/// fish reads `\n` as a line end outside quotes and as two characters inside them,
+/// which bash and zsh do not.
 fn decode_fish_word(raw: &str) -> String {
     let bytes: &[u8] = raw.as_bytes();
     let mut out: String = String::new();
     let mut index: usize = 0;
     while index < bytes.len() {
-        let byte: u8 = bytes[index];
-        if byte == b'\'' {
+        if bytes[index] == b'\'' {
             index += 1;
-            while index < bytes.len() && bytes[index] != b'\'' {
-                if bytes[index] == b'\\' && index + 1 < bytes.len() {
-                    let next: u8 = bytes[index + 1];
-                    if next == b'\\' || next == b'\'' {
-                        index += 2;
-                        out.push(next as char);
-                        continue;
-                    }
-                }
-                let character: char = next_char(raw, &mut index);
-                out.push(character);
-            }
-            if index < bytes.len() {
-                index += 1;
-            }
+            // In fish a single quote can be protected inside single quotes.
+            copy_quoted(raw, &mut index, b'\'', b"\\'", &mut out);
             continue;
         }
-        if byte == b'"' {
+        if bytes[index] == b'"' {
             index += 1;
-            while index < bytes.len() && bytes[index] != b'"' {
-                if bytes[index] == b'\\' && index + 1 < bytes.len() {
-                    let next: u8 = bytes[index + 1];
-                    if matches!(next, b'\\' | b'$' | b'"') {
-                        index += 2;
-                        out.push(next as char);
-                        continue;
-                    }
-                }
-                let character: char = next_char(raw, &mut index);
-                out.push(character);
-            }
-            if index < bytes.len() {
-                index += 1;
-            }
+            copy_quoted(raw, &mut index, b'"', b"\\$\"\n", &mut out);
             continue;
         }
-        if byte == b'\\' {
-            index += 1;
-            if index < bytes.len() {
-                let escape: u8 = bytes[index];
-                index += 1;
-                match escape {
-                    b'n' => out.push('\n'),
-                    b't' => out.push('\t'),
-                    b'r' => out.push('\r'),
-                    other => out.push(other as char),
-                }
-            }
+        if bytes[index] != b'\\' {
+            out.push(next_char(raw, &mut index));
             continue;
         }
-        let character: char = next_char(raw, &mut index);
-        out.push(character);
+        index += 1;
+        match bytes.get(index) {
+            Some(b'n') => out.push('\n'),
+            Some(b't') => out.push('\t'),
+            Some(b'r') => out.push('\r'),
+            // Anything else stands for itself,
+            // and it may be longer than one byte.
+            Some(_) => {
+                out.push(next_char(raw, &mut index));
+                continue;
+            }
+            // Nothing follows the last backslash of an unfinished line.
+            None => continue,
+        }
+        // The letters `n`,
+        // `t` and `r` were only looked at so far.
+        index += 1;
     }
     return out;
 }

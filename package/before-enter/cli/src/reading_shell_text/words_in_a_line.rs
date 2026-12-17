@@ -44,115 +44,207 @@ pub struct WordToken {
 }
 
 /// What:
-/// Splits text into shell words while keeping quoted and backslash-escaped spaces inside a word.
+/// Splits text into words.
+/// A space inside quotes,
+/// inside brackets or behind a backslash stays in its word.
 /// Why:
-/// The grammar does not mark fish assignments and `sudo` options have values that may be quoted.
+/// The options of `sudo` can have quoted values,
+/// and the grammar gives a command only as one piece.
 pub fn tokenize_words(
     shell: Shell,
     text: &str,
 ) -> Vec<WordToken> {
+    // What:
+    // `as_bytes` shows the same text as bytes.
+    // `&[u8]` is a list of bytes that is only lent;
+    // its sibling `Vec<u8>` owns its bytes.
+    // Why:
+    // Everything that ends a word or keeps it going is a single byte,
+    // and a byte can be reached by its position.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes: Uint8Array = new TextEncoder().encode(text);
+    // ```
     let bytes: &[u8] = text.as_bytes();
+    // What:
+    // `Vec::new()` makes an empty list that can grow,
+    // and `mut` says that the variable will change.
+    // Why:
+    // The words are added to it one by one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tokens: WordToken[] = [];
+    // ```
     let mut tokens: Vec<WordToken> = Vec::new();
+    // What:
+    // `usize` is the whole number that positions and lengths use;
+    // its siblings `u32` and `u64` would have to be converted at every use.
+    // Why:
+    // It is the position of the byte that is looked at next.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let index = 0;
+    // ```
     let mut index: usize = 0;
     while index < bytes.len() {
-        while index < bytes.len() && is_blank(bytes[index]) {
+        // A blank between two words belongs to neither.
+        if is_blank(bytes[index]) {
             index += 1;
-        }
-        if index >= bytes.len() {
-            break;
+            continue;
         }
         let start: usize = index;
+        // The word goes on until a blank that nothing protects.
         while index < bytes.len() && !is_blank(bytes[index]) {
-            let byte: u8 = bytes[index];
-            if byte == b'\\' {
-                index += 1;
-                if index < bytes.len() {
-                    index += 1;
-                }
-                continue;
-            }
-            if byte == b'\'' {
-                index += 1;
-                while index < bytes.len() && bytes[index] != b'\'' {
-                    index += 1;
-                }
-                if index < bytes.len() {
-                    index += 1;
-                }
-                continue;
-            }
-            if byte == b'"' {
-                index += 1;
-                while index < bytes.len() && bytes[index] != b'"' {
-                    if bytes[index] == b'\\' && index + 1 < bytes.len() {
-                        index += 1;
-                    }
-                    index += 1;
-                }
-                if index < bytes.len() {
-                    index += 1;
-                }
-                continue;
-            }
-            if byte == b'$' && index + 1 < bytes.len() && bytes[index + 1] == b'\'' {
-                index += 2;
-                while index < bytes.len() {
-                    if bytes[index] == b'\\' && index + 1 < bytes.len() {
-                        index += 2;
-                        continue;
-                    }
-                    if bytes[index] == b'\'' {
-                        index += 1;
-                        break;
-                    }
-                    index += 1;
-                }
-                continue;
-            }
-            if byte == b'$' && index + 1 < bytes.len() && bytes[index + 1] == b'(' {
-                index += 2;
-                let mut depth: usize = 1;
-                while index < bytes.len() && depth > 0 {
-                    if bytes[index] == b'(' {
-                        depth += 1;
-                    } else if bytes[index] == b')' {
-                        depth -= 1;
-                    }
-                    index += 1;
-                }
-                continue;
-            }
-            if shell == Shell::Fish && byte == b'{' {
-                index += 1;
-                let mut depth: usize = 1;
-                while index < bytes.len() && depth > 0 {
-                    if bytes[index] == b'{' {
-                        depth += 1;
-                    } else if bytes[index] == b'}' {
-                        depth -= 1;
-                    }
-                    index += 1;
-                }
-                continue;
-            }
-            index += 1;
+            index = after_one_piece(shell, bytes, index);
         }
-        if index > start {
-            tokens.push(WordToken {
-                start,
-                end: index,
-                raw: text[start..index].to_string(),
-            });
-        }
+        // What:
+        // `text[start..index]` lends the text from `start` up to `index`,
+        // and `to_string` copies it.
+        // Why:
+        // The word is kept longer than the text it was cut from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // tokens.push({ start, end: index, raw: text.slice(start, index) });
+        // ```
+        tokens.push(WordToken {
+            start,
+            end: index,
+            raw: text[start..index].to_string(),
+        });
     }
     return tokens;
 }
 
 /// What:
+/// Gives the position after one piece of a word:
+/// a quoted part,
+/// a bracketed part,
+/// an escaped byte or a single byte.
+/// Why:
+/// A blank inside such a piece is skipped along with it,
+/// so it never ends the word.
+fn after_one_piece(
+    shell: Shell,
+    bytes: &[u8],
+    index: usize,
+) -> usize {
+    let byte: u8 = bytes[index];
+    // What:
+    // `get` asks for a byte that may not be there,
+    // and `copied` takes the byte itself instead of a loan of it.
+    // `Option<u8>` is a byte or `None`.
+    // Why:
+    // `$` only matters together with what follows it,
+    // and nothing may follow it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const next: number | undefined = bytes[index + 1];
+    // ```
+    let next: Option<u8> = bytes.get(index + 1).copied();
+    // What:
+    // `b'\\'` is the number of one byte,
+    // written as its character.
+    // Why:
+    // A backslash protects the byte behind it;
+    // `min` keeps the position inside the text when there is none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (byte === '\\'.charCodeAt(0)) return Math.min(index + 2, bytes.length);
+    // ```
+    if byte == b'\\' {
+        return (index + 2).min(bytes.len());
+    }
+    // In plain single quotes a backslash protects nothing.
+    if byte == b'\'' {
+        return after_quotes(bytes, index + 1, b'\'', false);
+    }
+    if byte == b'"' {
+        return after_quotes(bytes, index + 1, b'"', true);
+    }
+    // What:
+    // `Some(b'\'')` is "there is a next byte, and it is a quote".
+    // Why:
+    // `$'...'` looks like single quotes,
+    // but a backslash does protect a quote in it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (byte === dollar && next === quote) return afterQuotes(bytes, index + 2, quote, true);
+    // ```
+    if byte == b'$' && next == Some(b'\'') {
+        return after_quotes(bytes, index + 2, b'\'', true);
+    }
+    // `$(...)` runs a command of its own,
+    // and the blanks between its words are not ours.
+    if byte == b'$' && next == Some(b'(') {
+        return after_brackets(bytes, index + 2, b'(', b')');
+    }
+    // Only fish keeps a blank between curly brackets in one word.
+    if shell == Shell::Fish && byte == b'{' {
+        return after_brackets(bytes, index + 1, b'{', b'}');
+    }
+    return index + 1;
+}
+
+/// What:
+/// Gives the position after the closing quote,
+/// or the end of the text when there is none.
+/// Why:
+/// All three kinds of quotes differ only in the closing byte
+/// and in whether a backslash protects it.
+fn after_quotes(
+    bytes: &[u8],
+    first_inside: usize,
+    closing: u8,
+    backslash_protects: bool,
+) -> usize {
+    let mut index: usize = first_inside;
+    while index < bytes.len() && bytes[index] != closing {
+        // A protected byte is stepped over with its backslash,
+        // so a protected quote does not end the part.
+        let protects: bool = backslash_protects && bytes[index] == b'\\' && index + 1 < bytes.len();
+        index += if protects { 2 } else { 1 };
+    }
+    return (index + 1).min(bytes.len());
+}
+
+/// What:
+/// Gives the position after the bracket that closes the first one,
+/// or the end of the text when there is none.
+/// Why:
+/// Brackets can hold further brackets,
+/// so the first closing one may belong to an inner pair.
+fn after_brackets(
+    bytes: &[u8],
+    first_inside: usize,
+    opening: u8,
+    closing: u8,
+) -> usize {
+    let mut index: usize = first_inside;
+    // How many brackets are open at this point.
+    let mut depth: usize = 1;
+    while index < bytes.len() && depth > 0 {
+        if bytes[index] == opening {
+            depth += 1;
+        } else if bytes[index] == closing {
+            depth -= 1;
+        }
+        index += 1;
+    }
+    return index;
+}
+
+/// What:
 /// Whether a byte separates words.
 /// Why:
-/// A typed line never carries its final Enter,
-/// so only horizontal blanks separate words here.
+/// The final Enter is taken off a line before it gets here,
+/// so only a space and a tab are left to do that.
 fn is_blank(byte: u8) -> bool {
     return byte == b' ' || byte == b'\t';
 }
