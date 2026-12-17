@@ -306,39 +306,13 @@ pub struct AudioSpec {
     pub duration_secs: f64,
 }
 
-/// What:
-///      `pub trait Source: Send {
-    /// Use a single sequential pass for peak analysis if each seek would start another decoder.
-    /// This does not disable interactive seeks during playback.
-    fn prefers_sequential_analysis(&self) -> bool {
-        return false;
-    }
-
- ... }` declares an interface (`trait`) that any decode source must implement.
-///  `: Send` is a SUPERTRAIT bound meaning "values of this type are safe to move to another thread".
-///  Sibling bound:
-///  `Sync` ("safe to share by reference across threads") which we do NOT require,
-///  because only one thread (the engine) ever touches a `Source`.
-/// Why:
-///       The engine runs on its own thread and owns the active source,
-///  so the source must be `Send`.
-///  The trait lets symphonia and Opus sources be used interchangeably behind `Box<dyn Source>`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface Source {
-///   spec(): AudioSpec;
-///   nextChunk(): number[];   // empty array means EOF
-///   seek(secs: number): void;
-/// }
-/// ```
+/// A decoder belongs to one worker thread. Its samples feed playback and the peak meter.
 pub trait Source: Send {
     /// Use a single sequential pass for peak analysis if each seek would start another decoder.
     /// This does not disable interactive seeks during playback.
     fn prefers_sequential_analysis(&self) -> bool {
         return false;
     }
-
 
     /// What:
     ///      `fn spec(&self) -> AudioSpec;` a method signature (no body,
