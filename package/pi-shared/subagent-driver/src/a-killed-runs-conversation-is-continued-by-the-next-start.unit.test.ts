@@ -232,7 +232,6 @@ async function writeStandIns({ folder }: { readonly folder: ATestFolder },): Pro
   await writeMise({
     folder: folder.bins,
     sessionPath,
-    node: process.execPath,
   },);
   await writeProgram({
     folder: folder.bins,

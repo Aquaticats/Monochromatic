@@ -11,6 +11,7 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 import {
   ABSENT,
+  CHECK_START_ARGUMENT,
   INTERVAL_MS,
 } from './constants.ts';
 import { desktopNotifier, } from './desktop-notification.ts';
@@ -152,16 +153,25 @@ export async function stopOnSigterm({
 }
 
 /**
- Starts the watcher: resolves paths and sensors, logs the start line and runs the loop until SIGTERM.
+ Starts the watcher: resolves paths, sensors, limits and inputs, logs the start line and either exits after the start check or
+ runs the loop until SIGTERM.
 
  @param env - environment with optional `CPU_WATCH_*` overrides
 
+ @param checkStart - when true, return after the start line and its flush instead of running the loop
+
  @example
  ```ts
- await main(process.env,);
+ await main({ env: process.env, checkStart: false, },);
  ```
  */
-export async function main(env: Readonly<NodeJS.ProcessEnv>,): Promise<void> {
+export async function main({
+  env,
+  checkStart,
+}: Readonly<{
+  env: Readonly<NodeJS.ProcessEnv>;
+  checkStart: boolean;
+}>): Promise<void> {
   /**
    Logger tagged with this function.
    */
@@ -190,39 +200,56 @@ export async function main(env: Readonly<NodeJS.ProcessEnv>,): Promise<void> {
    */
   const hookRunMode = resolveHookRunMode(env,);
   /**
-   Ends the watch loop when SIGTERM arrives.
+   Every constant input one pass reads, built before the start check returns so an invalid override fails there too.
    */
-  const controller = new AbortController();
+  const inputs: PassInputs = {
+    paths,
+    sensors,
+    limits,
+    ...resolveThermalTuning(env,),
+    totalThreads: cpus()
+      .length,
+    sessionLimits,
+    ending: hookRunEnding({
+      mode: hookRunMode,
+      l,
+    },),
+    notify: desktopNotifier({ l, },),
+    l,
+  };
   l.info(
     `WATCHER-STARTED limits ${JSON.stringify(limits,)} session limits ${JSON.stringify(sessionLimits,)} hook runs ${
       hookRunMode === 'end' ? 'ENDED when nothing of a run moves across two intervals' : 'REPORTED, never ended'
     } temperature ${sensors.temperatureFile === ABSENT ? 'unavailable' : sensors.temperatureFile}`,
   );
+  if (checkStart) {
+    await l.flush();
+    return;
+  }
+  /**
+   Ends the watch loop when SIGTERM arrives.
+   */
+  const controller = new AbortController();
   await Promise.all([
     stopOnSigterm({
       l,
       controller,
     },),
     watchLoop({
-      inputs: {
-        paths,
-        sensors,
-        limits,
-        ...resolveThermalTuning(env,),
-        totalThreads: cpus()
-          .length,
-        sessionLimits,
-        ending: hookRunEnding({
-          mode: hookRunMode,
-          l,
-        },),
-        notify: desktopNotifier({ l, },),
-        l,
-      },
+      inputs,
       l,
       signal: controller.signal,
     },),
   ],);
 }
 
-await main(process.env,);
+if (import.meta.main) {
+  /**
+   Arguments the process was started with.
+   */
+  const { argv: processArguments } = process;
+  await main({
+    env: process.env,
+    checkStart: processArguments.includes(CHECK_START_ARGUMENT,),
+  },);
+}

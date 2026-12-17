@@ -52,6 +52,9 @@ export const UPDATED_DATE_SKIP_HASHES: readonly string[] = [
   // The tagline quiz's four explanations replace em-dashes with commas in
   // `guess-the-tagline.mdx`, and one rewords its closing phrase.
   'c705464b3c413760a639c3f4b4853e408eb5514f',
+  // Two line breaks of the tagline quiz moved from before a closing quotation
+  // mark to after it, so a space changed its place between two characters.
+  'eaa7e388421ec58c0cc362394be163e1a39a60e5',
 ];
 
 /**

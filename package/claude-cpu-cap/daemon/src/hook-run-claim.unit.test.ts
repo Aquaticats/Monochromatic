@@ -22,7 +22,7 @@ import {
   hookRunClaimPath,
   NO_HOOK_RUN_CLAIM,
   readHookRunClaim,
-} from './hook-run-claim.ts';
+} from '../dist/final/node/index.mjs';
 
 /**
  Process id the controls claim a run for.

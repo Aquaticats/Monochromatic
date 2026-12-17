@@ -87,6 +87,8 @@ fn wait_for_len(
 //           spinning a ~500ms loop that made every page-tab selection bounce to the first tab.
 #[test]
 fn idle_root_emits_no_extra_queue_updates() {
+    // Dropping the engine sends Quit and writes a session even with the peak cache disabled.
+    crate::session::disposable_session_path();
     // What:     Build a unique suffix for the throwaway directory.
     // Why:      Isolate this run's scratch root (THR: verify on a throwaway).
     let nanos = SystemTime::now()
@@ -200,6 +202,11 @@ fn idle_root_emits_no_extra_queue_updates() {
     //           remove the scratch root.
     // Why:      Tear down cleanly and leave no test droppings.
     drop(engine);
+    assert_eq!(
+        crate::session::Session::load().source_root.as_ref(),
+        Some(&dir),
+        "the worker's shutdown saves into the test process's session",
+    );
     std::fs::remove_dir_all(&dir).ok();
 }
 

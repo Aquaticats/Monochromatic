@@ -143,6 +143,7 @@ pub const CONFIG_APPLICATION: &str = "musicplayer";
 ///   return dirs ? dirs.configDir : null;
 /// }
 /// ```
+#[cfg(not(test))]
 pub(crate) fn config_dir() -> Option<PathBuf> {
     // What:     `directories::ProjectDirs::from(CONFIG_QUALIFIER, CONFIG_ORGANIZATION,
     //           CONFIG_APPLICATION)`. Ask the `directories` crate for the standard
@@ -158,6 +159,23 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
     let dirs =
         directories::ProjectDirs::from(CONFIG_QUALIFIER, CONFIG_ORGANIZATION, CONFIG_APPLICATION)?;
     return Some(dirs.config_dir().to_path_buf());
+}
+
+/// A nextest process and all its worker threads share a fresh profile under the build directory.
+/// Even an engine using an in-memory peak cache still saves a session when its worker receives Quit.
+#[cfg(test)]
+pub(crate) fn config_dir() -> Option<PathBuf> {
+    static PROFILE: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock is after the epoch")
+            .as_nanos();
+        let directory = crate::test_scratch::scratch_root()
+            .join(format!("player-config-{}-{stamp}", std::process::id()));
+        std::fs::create_dir(&directory).expect("create a fresh test profile");
+        return directory;
+    });
+    return Some(PROFILE.clone());
 }
 
 /// What:

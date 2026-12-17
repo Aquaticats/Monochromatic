@@ -22,7 +22,6 @@
 //! ```
 
 use super::the_refusal_for_a_slot_pointer;
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::GitPointerRefusal;
 use std::path::PathBuf;
 
 /// The exit code of a caller's mistake.
@@ -149,6 +148,16 @@ pub enum CancelRefusal {
         recorded_guid: String,
         /// The live GUID.
         live_guid: String,
+    },
+    /// The removal's plan says its destruction is owed until the last copy of its mount is gone,
+    /// so this removal cannot be cancelled.
+    AnOwedRemovalCannotBeCancelled {
+        /// The slot whose removal is owed.
+        slot: String,
+        /// The clone dataset whose destruction is owed.
+        clone: String,
+        /// The plan file that records it.
+        path: PathBuf,
     },
     /// The clone's head is gone,
     /// so nothing can attach it again.
@@ -355,6 +364,14 @@ impl CancelRefusal {
             } => format!(
                 "the removal cannot be reversed: the recorded snapshot name `{name}` now carries GUID `{live_guid}`, and the plan recorded GUID `{recorded_guid}`, so the name was reused for another object and the recorded outcome cannot be settled. Nothing was mounted and nothing was changed. Ways forward: compare the two identities with `zfs get -H -p -o value guid,createtxg <name>`; no wrapper command settles a reused name."
             ),
+            CancelRefusal::AnOwedRemovalCannotBeCancelled {
+                slot,
+                clone,
+                path,
+            } => format!(
+                "the removal of `{slot}` cannot be cancelled: `{clone}` is unmounted and its destruction is owed until no process holds a copy of its mount. The plan at {} records it, and a later command or the commit service destroys the clone once the last copy is gone.",
+                path.display()
+            ),
             CancelRefusal::TheHeadIsGone {
                 slot,
                 dataset,
@@ -423,40 +440,6 @@ impl CancelRefusal {
             ),
         };
     }
-}
-
-/// What:
-///  The pointer refusal as this command's,
-///  with the slot it named.
-/// Why:
-///  The reader's own arms carry the details a person needs,
-///  and this command's exit code follows the design's split:
-///  another registration is the caller's mistake,
-///  and a damaged pointer is the operation failing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = ofPointer(slot, pointerRefusal);
-/// ```
-pub fn of_pointer(
-    slot: &str,
-    refusal: &GitPointerRefusal,
-) -> CancelRefusal {
-    return match refusal {
-        GitPointerRefusal::AnotherRegistration {
-            points_at,
-            wanted,
-            ..
-        } => CancelRefusal::ASlotOfAnotherRepository {
-            slot: String::from(slot),
-            points_at: points_at.display().to_string(),
-            this_repository: wanted.display().to_string(),
-        },
-        other => CancelRefusal::ThePointerIsNotOneGitdirLine {
-            slot: String::from(slot),
-            said: other.message(),
-        },
-    };
 }
 
 /// Controls stay out of the release executable.

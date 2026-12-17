@@ -45,10 +45,6 @@
 //! - `the_plans_folder.rs`:
 //!   the one look at the plan folder,
 //!   and the empty folder's removal.
-//! - `the_pass_seams.rs`:
-//!   the folder look,
-//!   the gate,
-//!   the pool reader and the settle the pass runs through.
 //! - `the_plans_registration.rs`:
 //!   which registration the plan's own name holds,
 //!   and the settle of it under the destruction proof.
@@ -56,6 +52,22 @@
 //!   the per-slot claim,
 //!   taken under the slot the plan's `targetHex` names,
 //!   and given back last.
+//! - `the_owed_clone_destroyer.rs`:
+//!   the act that destroys an owed clone behind one seam.
+//! - `the_pass_seams.rs`:
+//!   the folder look,
+//!   the gate,
+//!   the pool reader and the settle the pass runs through.
+//! - `the_oweds_watched_plans.rs`:
+//!   the plans one process is already watching for a holder's end.
+//! - `destroying_an_owed_clone.rs`:
+//!   that seam's live answer over this machine's ZFS device,
+//!   and the pidfd waiter on a holder the scan saw.
+//! - `owed_plan_done_lines.rs`:
+//!   the line for an owed clone the pool refused to destroy.
+//! - `finishing_a_plan_under_its_claim.rs`:
+//!   one plan finished under the slot's claim,
+//!   and the owed path that waits for its holders.
 //! - `pass_on_one_plan.rs`:
 //!   one plan through the pass,
 //!   in the design's order.
@@ -78,13 +90,24 @@ pub mod pass_over_the_plans;
 pub mod pass_refusal_lines;
 pub mod the_live_pass;
 pub mod the_pass_seams;
+
+/// The act that destroys an owed clone behind one seam.
+pub mod the_owed_clone_destroyer;
+
+mod destroying_an_owed_clone;
+mod finishing_a_plan_under_its_claim;
+mod owed_plan_done_lines;
+mod the_oweds_watched_plans;
 pub mod the_plans_binding;
 pub mod the_plans_file;
 pub mod the_plans_folder;
 pub mod the_plans_registration;
 pub mod the_slots_claim;
 
-pub use the_live_pass::finish_the_removal_plans_live;
+pub use the_live_pass::{
+    finish_the_removal_plans_live,
+    finish_the_removal_plans_live_and_watch,
+};
 pub use the_pass_seams::FinishPass;
 
 /// The repository,

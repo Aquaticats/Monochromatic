@@ -50,6 +50,13 @@ The live provider tests call the paid Voyage and Gemini embedding APIs and need
 mise run //package/llm/image-diff:test:live
 ```
 
+A maintainer holding both API keys runs this suite by hand before a change to the
+provider clients or their request shapes lands,
+and when a provider announces a
+new API version;
+no push check runs it,
+because every run spends money.
+
 ## Usage
 
 ### Compare using all providers (default)

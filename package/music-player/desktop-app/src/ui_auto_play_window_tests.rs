@@ -819,7 +819,8 @@ fn the_keyboard_ring_hugs_the_switch_row_with_the_group_corners() {
 
 //endregion
 
-/// The switch resolves the opposite scheme, including when the system changes while Settings is open.
+/// The switch resolves the opposite scheme,
+/// including when the system changes while Settings is open.
 #[test]
 fn invert_theme_follows_the_opposite_scheme_and_leaves_playback_alone() {
     let app = open_settings_at(900.0);

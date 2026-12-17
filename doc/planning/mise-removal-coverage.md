@@ -10,10 +10,26 @@ and releases publish them as `monochromatic-file-enforcer` 0.1.2 (`f86710023d`) 
 The rest of the replacement,
 the Mise removal itself,
 has no code yet.
-Full removal is the endpoint,
-and it happens only when meow supports the full platform matrix,
-at which point Mise is removed entirely rather than kept for provisioning.
-Keeping Mise only for tool provisioning and locking is a transitional checkpoint,
+
+Correction 2026-12-17,
+unapproved and non-final,
+written by a Pi run from the tracked tree and the installed Mise,
+not yet reviewed by the owner:
+the paragraphs below still name the original MPM and TypeScript file-enforcer design;
+the current state differs in four ways.
+CI has been Mise-free since 2026-10-25 ([`mise-free-ci.md`](../decision/mise-free-ci.md)).
+Tool provisioning moved to `chromapm` on 2026-12-14
+([`chromapm-adoption.md`](../decision/chromapm-adoption.md)),
+with `chromapm.lock.json` replacing `toolchain.lock.json`,
+which replaced `mise.lock`.
+The task slice is decided for Pants 2.33.x
+([the Pants decision][pants-decision] and [`task-slice-pants-migration.md`](task-slice-pants-migration.md)),
+with meow as the later hop.
+The remaining duties beside running tasks are planned in
+[`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md).
+Full removal is still the endpoint,
+and Mise now has no provisioning duty left to keep it for.
+Keeping Mise only for tool provisioning and locking was a transitional checkpoint,
 not the target state.
 Earlier drafts made TypeScript the canonical authored format for replacement configuration.
 On 2026-09-16 the user stated that the monorepo manager's configuration does not have to be TypeScript,
@@ -37,13 +53,18 @@ and the replacement owners were chosen on 2026-09-17:
    ([`doc/decision/monorepo-manager-cache-key-hash.md`](../decision/monorepo-manager-cache-key-hash.md)).
 - The root `mise.toml` stays generated from `mise.no-env.toml` until Mise is removed,
    and meow never generates it.
+   Note added 2026-12-17T10:38:51-05:00:
+   `mise.no-env.toml` became the hand-written `mise.toml` in `7bbe5719d5` (2026-10-31),
+   and nothing generates it.
 - Every line meow writes is a JSON object,
    so consumers of these tasks parse rather than scrape.
 
 Sections that name file-enforcer the canonical TypeScript configuration compiler,
 or that require provisioning Node before file-enforcer can execute,
-describe today's TypeScript implementation,
-which keeps running until meow replaces it.
+described the TypeScript implementation until 2026-10-31.
+It was deleted in `e7b5130459`;
+the Rust `package/file-enforcer/core-rust` and `package/file-enforcer/cli`
+with `file-enforcer.config.jsonc` are the current generator.
 
 ## Motivation
 
@@ -120,27 +141,45 @@ It is not a technology selection or adoption decision.
 ## Measured scope
 
 Measurements used tracked files plus `mise tasks --all --hidden --json` from the repository root.
+Re-measured on 2026-12-17T10:38:51-05:00:
 
-- 178 active Mise configuration files contain 9,422 newline-delimited lines.
-- Root `mise.toml` declares 37 tools;
-  `mise.lock` contains 38 tool entries that must be reconciled during a provisioning audit.
-- Mise reports 1,811 effective tasks from 169 source files.
+- 262 active Mise configuration files contain 23,963 newline-delimited lines:
+  the root `mise.toml`,
+  260 active `package/**/mise.toml` files,
+  and `.config/mise/conf.d/20-env.toml`.
+  This leaves out 51 paused and 2 deprecated package files and 4 files under `doc/`.
+- Root `mise.toml` declares no `[tools]` and no package `mise.toml` does either.
+  `chromapm.lock.json` is the pinned-tool record;
+  `mise.lock` and `toolchain.lock.json` are deleted.
+- Mise reports 3,368 effective tasks from 252 configuration sources.
   This count includes inherited templates and is configuration-surface evidence,
   not a count of independent migration units.
-- 9 of 14 tracked GitHub workflow files reference Mise.
-- 160 active `package.json` files contain one script entry,
-  the placeholder in `package/figma/to-penpot/package.json`.
-- Effective task metadata contains 39 tasks with declared dependencies,
-  133 with usage specifications,
-  and no tasks with sources,
+- 0 of 15 tracked GitHub workflow files invoke Mise.
+  Four name Mise only in comments or a generated-file path.
+- 225 active `package.json` files exist;
+  1 contains a `scripts` block (`package/ssg/aquati.cat/fastly-serve/package.json`),
+  and `package/figma/to-penpot/package.json` has none.
+- Effective task metadata contains 237 tasks with declared dependencies (256 edges),
+  333 with non-empty usage specifications,
+  and none with sources,
   outputs,
   post-dependencies,
   wait-for dependencies,
   or task-local tools.
 - Task metadata reports no `raw` or `interactive` task properties,
   but `mise run --raw secrets:edit` is a documented CLI override and remains an interactive contract.
+- 161 active packages have a `task.ts`;
+  99 active packages with a `mise.toml` have none.
 
 ## Existing TypeScript configuration compiler
+
+Historical,
+before 2026-10-31:
+`file-enforcer.config.ts` and `@monochromatic-dev/file-enforcer-core` were the TypeScript compiler in this plan.
+They are deleted (`e7b5130459`);
+today `file-enforcer.config.jsonc` configures the Rust generator,
+which writes `.config/mise/conf.d/10-bin.local.toml` through its `mise-path-list` rule.
+The paragraphs below describe the former TypeScript implementation.
 
 `file-enforcer.config.ts` and `@monochromatic-dev/file-enforcer-core` already provide the canonical TypeScript
 configuration layer proposed by this plan.
@@ -205,6 +244,11 @@ Update 2026-10-28:
 the session resolves pnpm 12.14.0 from a Mise-managed install,
 and `toolchain.lock.json` records 12.16.1 for its `pnpm` entry with `track: latest`,
 so the 12.4 additions are locally established.
+Note added 2026-12-17:
+pnpm is now a `chromapm.lock.json` row (`12.29.0`),
+`toolchain.lock.json` is deleted,
+and the pnpm task-runner candidate was not adopted:
+Pants owns the task slice and `chromapm` owns tools.
 `pnpm pipeline --help`,
 `pnpm tasks --help`,
 and `pnpm run --help` on 12.14.0 show pipeline runs,
@@ -272,7 +316,8 @@ stateful parsing,
 and arbitrary provider logic when contributed to or carried with MPM.
 The TOML path is intentionally bounded,
 and stable MPM has no separately installed Python entry-point plugin loader.
-`doc/troubleshooting/previous-tool-manager-manager-extensibility.md` records the source path and disposable runtime fixture.
+`doc/troubleshooting/previous-tool-manager-manager-extensibility.md` records the source path
+and disposable runtime fixture.
 
 These constraints do not make staged composition impossible,
 but they keep the architecture unselected until a declaration-level mapping and disposable pilot pass.
@@ -286,30 +331,41 @@ and conditional fit result.
 ### Tool acquisition, versions, and bootstrap prerequisite
 
 Current owner:
-Mise `[tools]`,
-backends,
-shims,
-`mise.lock`,
-`mise install`,
-and `mise upgrade` until the cutover in `doc/planning/previous-tool-manager-toolchain-migration.md` removes them;
-the `Owner, selected 2026-10-26` field describes the owner after cutover.
+`chromapm` owns the project and account tool plans,
+locks,
+exposure folder and updates
+([`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md),
+current decision of 2026-12-14).
+The active files are `chromapm.plan.jsonc` and `chromapm.lock.json`.
+Mise declares no `[tools]` in the root or any active package `mise.toml`,
+has no `mise.lock`,
+installs no tool and creates no shim on this host.
+One duty remains for Mise here:
+`chromapm install` still writes the tool environment into the Mise fragment
+`.config/mise/conf.d/30-toolchain-env.local.toml`,
+which the environment duty below still has to move.
 
 Evidence:
-`mise.toml:27-211`,
-`mise.lock`,
-`.github/workflows/npm-release.yml`,
-and package Containerfiles.
-The declarations span runtime toolchains,
-language-package backends,
-release artifacts,
-Rust components,
-JDK and Android tooling,
-and platform-specific binaries.
+`chromapm.plan.jsonc`,
+`chromapm.lock.json`,
+`package/chromapm/cli/README.md`,
+and `.config/mise/conf.d/30-toolchain-env.local.toml`.
+The lock records the four Linux platforms only;
+its `install` refuses on macOS,
+and macOS and Windows provisioning parity stays unverified.
 
-Owner,
-selected 2026-10-26
+Historical route,
+superseded on 2026-12-14 by `chromapm`
 ([`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md)):
-Meta Package Manager owns the restore manifest (`mpm.packages.toml`),
+the owner had selected Meta Package Manager on 2026-10-26.
+`mpm.packages.toml`,
+`mpm.managers.toml`,
+`toolchain.lock.json`,
+the `toolchain:sync` and `toolchain:status` tasks,
+and the TypeScript `package/file-enforcer/core` toolchain plan are all deleted.
+The paragraphs below describe that superseded route.
+
+Meta Package Manager was to own the restore manifest (`mpm.packages.toml`),
 machine inventory (`mpm installed`),
 outdated detection (`mpm outdated`),
 upgrade coordination (`mpm upgrade`),
@@ -371,14 +427,10 @@ SHA-256 checked against PyPI's published digest,
 installed with `uv tool install`) before the other tools.
 
 Selection status:
-selected 2026-10-26 on the maintainer's direct instruction,
-with the disposable provisioning verification in `doc/planning/previous-tool-manager-toolchain-migration.md` as the adoption pilot.
-The maintainer confirmed the per-family routes on 2026-10-26
-(`doc/decision/chromapm-adoption.md`,
-section `Maintainer confirmations (2026-10-26)`).
-`mpm restore` covers only the managers whose adapters honor the recorded version;
-the sync installs the rest from `toolchain.lock.json`
-(`doc/troubleshooting/previous-tool-manager-manager-extensibility.md`).
+the tool manager is selected and cut over to `chromapm`
+(current decision 2026-12-14 in [`doc/decision/chromapm-adoption.md`](../decision/chromapm-adoption.md)).
+The repository and account plans and locks are active;
+`chromapm install` converges the project tools and `chromapm bin --json` reports the exposure paths for the IDE.
 macOS and Windows provisioning parity stays unverified.
 
 Parity gate:
@@ -398,6 +450,10 @@ section `Maintainer confirmations (2026-10-26)`.
 ### Task discovery and execution
 
 Current owner:
+Pants 2.33.x owns the task slice by the owner's decision of 2026-12-16
+([the Pants decision][pants-decision]).
+Meow remains the later hop.
+Until a task moves,
 Mise monorepo discovery,
 task templates,
 target-path names,
@@ -405,19 +461,23 @@ arguments,
 aliases,
 working directories,
 dependency execution,
-and output handling.
+and output handling still run today's tasks.
 
 Evidence:
-`mise.no-env.toml`,
+`mise.toml`,
 active package `mise.toml` files,
 and `doc/decision/mise-task-node-invocations.md`.
-`mise.no-env.toml:282-343` already implements repository-owned discovery filtering,
+`mise.no-env.toml` became the hand-written `mise.toml` in `7bbe5719d5` (2026-10-31).
+The root fanout and discovery scripts in `mise.toml` implement repository-owned discovery filtering,
 bounded fanout,
 and failure collection inside Node scripts that invoke Mise recursively.
 
 Owner,
 selected 2026-09-17:
 meow.
+Note added 2026-12-17:
+Pants 2.33.x is the current task-slice owner by the 2026-12-16 decision;
+the meow design below is the later hop.
 Tasks are declared in one root `meow.hcl`,
 packages are selected by tags meow infers from manifests and `package` blocks adjust,
 specialization is most-specific-tag-wins with mandatory `overridden` and `override` markers,
@@ -583,9 +643,12 @@ The reopened vet for Pants opens at
 adoption waits on that vet
 and on explicit acceptance,
 which unlocks the `doc/decision/` record
-and the migration of 1,811 task names,
-603 edges,
-and the `//package/<path>:<task>` call sites.
+and the migration of the task names,
+edges,
+and `//package/<path>:<task>` call sites.
+At 2026-12-17 the corpus measured 3,368 effective tasks,
+237 tasks with declared dependencies (256 edges),
+and 260 active package `mise.toml` files.
 
 Capability catalog:
 address one task of one package,
@@ -624,15 +687,21 @@ vetted in [`tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-o
 
 Current owner:
 several different paths.
-Some packages invoke `mise watch`,
+Five active packages invoke `mise watch`
+(`package/done/app/mise.toml`,
+`package/done/variant-postcss/mise.toml`,
+`package/kwin/key-helper/mise.toml`,
+`package/rss/app/mise.toml`,
+`package/ssg/aquati.cat/mise.toml`),
 root `watch:*` tasks fan out through Mise,
+several package `watch:build` bodies run `rolldown --watch`,
 and file-enforcer owns its own `--watch` mode.
+Watching is part of the Pants task slice's parity gate.
 
 Evidence:
-`package/kwin/key-helper/mise.toml`,
-`package/ssg/aquati.cat/mise.toml`,
-`package/done/app/mise.toml`,
-and root watch templates.
+the five package `mise.toml` files,
+root `mise.toml` watch tasks and templates,
+and [`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md).
 
 Proposed owner:
 direct watcher processes or a focused task runner,
@@ -661,13 +730,24 @@ root and package `[env]` sections,
 `[vars]`,
 configuration precedence,
 and optional shell activation.
-`file-enforcer.config.ts:652-720` generates root PATH entries from installed workspace bins.
+`.config/mise/conf.d/20-env.toml` sets the root `PATH` entries and variables;
+`.config/mise/conf.d/10-bin.local.toml` is generated by the Rust `file-enforcer` from `file-enforcer.config.jsonc`,
+and `.config/mise/conf.d/30-toolchain-env.local.toml` is generated by `chromapm install`.
+The root `mise.toml` is hand-written.
 
 Evidence:
-`mise.toml:1241-1325` and package environment sections.
-The active project has four top-level `[env]` sections and six `[vars]` sections.
+`.config/mise/conf.d/20-env.toml`,
+`.config/mise/conf.d/10-bin.local.toml`,
+`.config/mise/conf.d/30-toolchain-env.local.toml`,
+`mise.toml`,
+and 5 active package `[env]` sections.
+The active project has 8 package `[vars]` sections.
 The root enter hook is commented out,
 so its bootstrap-on-entry description does not prove current automatic execution.
+`~/.bashrc` calls `mise activate`;
+the owner's fish configuration has no Mise line.
+The duties and options are worked out in
+[`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md).
 
 Proposed owner:
 unselected explicit environment launcher for tasks and CI.
@@ -705,8 +785,8 @@ and the identity chain.
 SOPS and age own editing and cryptographic primitives.
 
 Evidence:
-`mise.no-env.toml:1212-1233` for the `secrets:edit` and `secrets:migrate` tasks,
-`file-enforcer.config.ts:652-668` for the generated `[env]` `_.file` loader,
+`mise.toml:2071-2090` for the `secrets:edit` and `secrets:migrate` tasks,
+`.config/mise/conf.d/20-env.toml` for the `[env]` `_.file` loader,
 and `package/env-local-json/core/src/` for the direct reader,
 identity resolver,
 atomic writer,
@@ -729,7 +809,9 @@ decryption,
 identity resolution,
 and interactive editing are selected and implemented in the module
 (2026-10-18).
-Child-only injection and output redaction for task commands remain in Mise and are unselected.
+Child-only injection and output redaction for task commands remain in Mise and are unselected;
+[`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md)
+offers the child-launcher options.
 The identity location is decided:
 it stays at `~/.config/mise/age.txt`,
 and the shared chain also honors `MISE_CONFIG_DIR` and `XDG_CONFIG_HOME`.
@@ -761,37 +843,30 @@ none selected.
 ### CI integration
 
 Current owner:
-`jdx/mise-action`,
-Mise caches,
-job-scoped `mise install`,
-`mise exec`,
-and `mise run`.
-Six workflows disable automatic installation to prevent unrelated root tools from being installed.
+none.
+CI has been Mise-free since 2026-10-25 ([`mise-free-ci.md`](../decision/mise-free-ci.md)).
+No tracked workflow installs,
+configures or invokes Mise;
+15 workflow files exist,
+0 invoke Mise,
+and 4 mention it only in comments or the generated-file path `.config/mise/conf.d/30-toolchain-env.local.toml`
+(`music-player-release.yml`).
+Each job installs its own tools through `.github/actions` and runs tasks through `task-run`.
 
 Evidence:
-`.github/workflows/npm-release.yml:35-83` and the other Mise-using workflows.
-The npm release workflow also writes resolved Node and pnpm directories to `$GITHUB_PATH` for later third-party actions.
-
-Proposed owner:
-the selected tool provisioner plus the selected task and environment interfaces.
-CI should request only each job's tools.
-
-Selection status:
-blocked by those selections.
+`.github/actions/task-cli-setup/action.yml`,
+`.github/workflows/music-player-release.yml`,
+and the workflow tree.
 
 Pin source:
-`toolchain.lock.json`
-(generated by file-enforcer from the typed tool plan)
-replaces `mise.lock` as the pinned-version record every workflow and container build reads.
-The cutover repoints `.github/actions/task-cli-setup/action.yml`,
-the `awk` Rust scrapers in `.github/workflows/music-player-release.yml`,
-`.github/workflows/kotlin-linter-publish.yml`,
-and `package/music-player/desktop-app/Containerfile.windows-gnu`
-(`doc/planning/previous-tool-manager-toolchain-migration.md`,
-section `Cutover`).
+`chromapm.lock.json` is the pinned-tool record workflows read
+(`doc/decision/chromapm-adoption.md`,
+current decision 2026-12-14).
+`toolchain.lock.json`,
+`mise.lock` and `mise.no-env.toml` are deleted.
 
 Parity gate:
-all nine workflows preserve cache keys,
+all workflows preserve cache keys,
 release-age policy,
 locked versions,
 PATH across steps,
@@ -800,12 +875,18 @@ secret masking,
 and the same user-facing task behavior as local execution.
 
 Intentionally retired behavior:
-none selected.
+Mise in CI is retired;
+`jdx/mise-action`,
+Mise caches and `MISE_AUTO_INSTALL` guards are gone.
 
 ### Repository-root discovery
 
 Current owner:
 `MISE_MONOREPO` in `@monochromatic-dev/fs-path-core` and its consumers.
+Today 10 production callers use it,
+including `package/env-local-json/core/src/discovery-paths.ts`,
+`package/ssg/aquati.cat/src/lib/git-dates-*.ts`,
+and `package/vm-builder/cli/src/`.
 
 Evidence:
 `package/fs-path/core/src/root-marker.ts` plus consumers in application,
@@ -821,7 +902,9 @@ select the marker separately for each caller's domain.
 A package-workspace boundary and a Git-checkout boundary are not interchangeable.
 
 Selection status:
-caller classification pending.
+caller classification pending;
+[`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md)
+lists the callers and recommends `GIT_REPOSITORY` or `PNPM_WORKSPACE` per caller.
 
 Parity gate:
 cover nested workspaces,
@@ -837,14 +920,15 @@ the Mise-specific marker can retire only after every caller has a semantically c
 ### Editors, VM images, and containers
 
 Current owner:
-Mise shims and install paths appear in IntelliJ configuration;
-the development VM installs Mise and seeds its global configuration;
-Containerfiles use Mise for selected runtime setup.
+Mise appears in the IntelliJ plugin setting and JSON schema mapping;
+the development VM installs Mise 2026.12.10 and seeds no global Mise configuration;
+Containerfiles mention Mise mostly in comments about their package's tasks.
 
 Evidence:
-`.idea/dprintProjectConfig.xml`,
-`.idea/opentofu_settings.xml`,
-`.idea/misc.xml`,
+`.idea/mise.xml` (sets `useMiseInAllCommandLines=true`),
+`.idea/jsonSchemas.xml` (maps `mise.toml` and the `conf.d` files to Mise's schema),
+`.idea/dprintProjectConfig.xml` and `.idea/opentofu_settings.xml`
+(already point at `$PROJECT_DIR$/.cache/toolchain-bin/dprint` and `tofu`),
 `package/config/dotfiles/`,
 `package/vm-builder/cli/Containerfile`,
 and `package/mutation-test/cli/runtime/Containerfile`.
@@ -855,16 +939,19 @@ Existing Containerfiles and VM-builder code remain machine-setup owners,
 not a new task runner.
 
 Selection status:
-the tool provider is selected:
-the toolchain system of `doc/decision/chromapm-adoption.md` (2026-10-26),
-which installs into manager-native homes plus the toolchain root and exposes
-executables through `.cache/toolchain-bin`.
-The `.idea/` path repoints and the Containerfile pin repoints land with the
-consumer migration in `doc/planning/previous-tool-manager-toolchain-migration.md`,
-section `Consumers`.
-The user-global `~/.config/mise/config.toml` `[tools]` slice moved to the same system on 2026-10-28
+the tool provider is `chromapm`
+(`doc/decision/chromapm-adoption.md`,
+current decision 2026-12-14),
+which exposes executables through `.cache/toolchain-bin` and `chromapm bin --json`.
+The user-global `~/.config/mise/config.toml` `[tools]` slice moved on 2026-10-28
 (`doc/planning/chromapm-account-history.md`);
-the VM-builder and Containerfile seeding of a global Mise config still needs to follow that shape.
+this account has no global Mise config file,
+only the age identity at `~/.config/mise/age.txt`.
+`package/vm-builder/cli/Containerfile` still installs Mise 2026.12.10 from a checksummed archive
+and uses it only to run repository tasks;
+it seeds no global Mise configuration.
+The `.idea/` Mise plugin setting and Mise schema mapping still need to move with the caller migration in
+[`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md).
 
 Parity gate:
 editor linting,
@@ -880,65 +967,47 @@ Mise schema and IDE-plugin configuration may retire after all `mise.toml` files 
 ### File-enforcer provisioning policy
 
 Current owner:
-file-enforcer generates root `mise.toml`,
+the Rust `file-enforcer`
+(`package/file-enforcer/core-rust` and `package/file-enforcer/cli`)
+generates the managed files listed in `file-enforcer.config.jsonc`.
+Its `mise-path-list` rule is the only remaining Mise-named output:
+it writes `.config/mise/conf.d/10-bin.local.toml` with the existing non-empty
+`package/*/*/node_modules/.bin` directories.
+It no longer generates root `mise.toml`,
 queries `mise registry`,
-and excludes Mise-installable tools from other package-manager provisioning paths.
+or filters Mise-installable tools;
+those TypeScript sources are deleted.
+Toolchain policy,
+lock and provisioning belong to `chromapm`
+(`chromapm.plan.jsonc`,
+`chromapm.lock.json`).
 
 Evidence:
-`file-enforcer.config.ts`,
-`package/file-enforcer/core/src/package/manager-defs.ts`,
-and `package/file-enforcer/core/src/package/mise.generate-index.ts`.
-
-Proposed owner:
-file-enforcer is the canonical TypeScript configuration compiler
-and toolchain-convergence orchestrator for the replacement architecture.
-It should generate the selected provisioning,
-workspace-task,
-manifest,
-CI,
-and editor adapters from typed domain modules.
-Focused providers retain artifact resolution and installation mechanics;
-file-enforcer should not become the task or secret runtime.
-
-Selection status:
-existing generation,
-structured editing,
-staleness,
-watch protection,
-Cargo enforcement,
-JetBrains integration,
-and platform package dispatch are implemented.
-New pnpm and replacement-tool plans remain undesigned and unverified.
-
-Parity gate:
-generated files remain deterministic,
-required system packages are not filtered out accidentally,
-and no tool is omitted because a retired registry formerly claimed ownership.
+`file-enforcer.config.jsonc`,
+`package/file-enforcer/core-rust/src/kind_mise_path_list.rs`,
+`package/file-enforcer/core-rust/README.md`,
+and `chromapm.plan.jsonc`.
 
 Intentionally retired behavior:
-Mise-registry filtering retires with the `[tools]` cutover.
-The replacement classification rule is the `route` field of `toolchain.lock.json`
-(`bin-sourced`,
-`archive`,
-`cargo-binstall`,
-`mpm-pnpm`,
-`mpm-uvx`,
-`rustup-toolchain`,
-`rustup-components`,
-`android-sdk`),
-selected in `doc/decision/chromapm-adoption.md` (2026-10-26).
+Mise-registry filtering and root `mise.toml` generation retired with the TypeScript file-enforcer on 2026-10-31;
+the `mise-path-list` output and rule name retire with the environment duty
+in [`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md).
 
 ### Agent policy, guardrails, filters, tests, and documentation
 
 Current owner:
-repository policy requires `mise run`;
-agent guardrails recognize its command form;
+repository policy sends package tasks to `task-run` and root tasks to `mise run`;
+agent guardrails recognize the command form;
 output filters classify Mise warnings;
 fixtures require a Mise executable;
 README and troubleshooting documents teach Mise commands.
 
 Evidence:
-`AGENTS.md` rule `CM3` (the `mise run` policy),
+`AGENTS.md` rules `CM3`,
+`CM5`,
+`CM6` and `CM7`
+(`CM3` sends package tasks to `task-run` and root tasks to `mise run`),
+and `CLAUDE.md` mirrors them;
 `package/agent-harness-shared/shell-command-analyzer/`,
 `package/pi-plugin/guardrail/`,
 `package/claude-code-plugin/source/src/handler/bash-output-filter/`,
@@ -969,8 +1038,10 @@ Searches of tracked root and package configuration and source found no active `[
 Mise MCP,
 Mise OCI,
 or Mise dependency-management invocation.
-The root task named `bootstrap` is a project task that runs `mise install` and `mise upgrade`,
+The root task named `bootstrap` is a project task that runs `mise run chromapm:install`,
 not Mise's machine-bootstrap subsystem.
+The user-global configuration has only the age identity at `~/.config/mise/age.txt`;
+`mise config ls` lists no user-global Mise config file.
 
 Proposed owner:
 none.
@@ -986,8 +1057,45 @@ these unconsumed project capabilities may remain absent.
 
 ## Safe migration sequence
 
-1.  Validate file-enforcer as the canonical TypeScript compiler and pilot pnpm 12.4+ in a disposable workspace while Mise
-remains installed.
+Corrected 2026-12-17:
+the original sequence below this list named a pnpm pilot and the TypeScript compiler.
+The current order is:
+
+1.  Tool provisioning and managed-file generation:
+    done for the repository and account;
+    `chromapm` owns tools and the Rust `file-enforcer` owns managed files.
+2.  Task slice:
+    Pants 2.33.x,
+    decided on 2026-12-16,
+    with the waves and carry-ins in [`task-slice-pants-migration.md`](task-slice-pants-migration.md).
+3.  Remaining duties beside tasks:
+    environment and shell activation,
+    secret child injection and redaction,
+    trust,
+    hooks,
+    shims,
+    the Pi driver's and units' `mise exec` calls,
+    the root marker and watchers.
+    Their options and independently reversible order are in
+    [`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md).
+4.  Run representative TypeScript,
+    Rust,
+    Android,
+    desktop,
+    watch,
+    deployment,
+    and secret paths through both interfaces in disposable fixtures.
+5.  Migrate editor paths,
+    root discovery,
+    agent tooling,
+    and documentation only after their new owners pass their parity gates.
+    CI and tool provisioning are already Mise-free.
+6.  Remove Mise configuration and installation only after a clean-machine exercise passes without it.
+
+The historical sequence that stood here before 2026-12-17 was:
+
+1.  Validate file-enforcer as the canonical TypeScript compiler and pilot pnpm 12.4+ in a disposable workspace
+while Mise remains installed.
 2.  Select the remaining task,
 tool,
 and environment boundaries from the pilot evidence.
@@ -1013,9 +1121,6 @@ but cut it over after task and environment consumers no longer require Mise sema
 7.  Remove Mise configuration and installation only after a clean-machine exercise passes without it.
 
 Every step is an independently useful checkpoint.
-Keeping Mise solely for tool acquisition,
-version selection,
-and locking is an acceptable transition state while the final provisioning replacement is validated.
 
 ## Removal gates
 
@@ -1042,22 +1147,31 @@ and source-level consumers no longer depend on active Mise behavior.
 
 The following user choices can change the architecture and candidate set:
 
+Current open choices,
+with options and rankings in
+[`what-mise-still-does-once-the-tasks-have-moved.md`](what-mise-still-does-once-the-tasks-have-moved.md):
+
 - Keep or retire automatic directory-entry environment activation.
-- Accept pnpm's package,
-runtime,
-shim,
-and pipeline breadth as one workspace boundary,
-or treat it as the same scope-concentration problem motivating Mise removal.
-- Prefer one focused cross-language tool manager
-  or several ecosystem-native installers
-  for capabilities pnpm does not cover.
-- Accept generated TOML,
-  YAML,
-  JSON,
-  or other tool-native adapters from canonical TypeScript,
-  or require every replacement tool to consume TypeScript directly.
-  For the monorepo manager this is settled:
-  its configuration does not have to be TypeScript.
-- Preserve floating tool requests or replace them with reviewed update automation and exact locks.
+- Who owns the repository environment:
+  `chromapm`,
+  generated `file-enforcer` shell files,
+  or Mise until later.
+- How secrets reach children and output:
+  an `env-local-json-core` child launcher,
+  per-consumer reads,
+  or a Mise wrapper.
+- Whether the age identity stays at `~/.config/mise/age.txt`.
+- Whether the owner's Mac keeps Mise until `chromapm` records macOS tool rows.
+- Whether the published guest-driver commands switch to the secret launcher before the tasks move.
+
+Superseded choices:
+- pnpm breadth as a workspace boundary was settled against;
+  `chromapm` owns tools and Pants owns the task slice.
+- Generated tool-native adapters from canonical TypeScript were settled for the replaced TypeScript compiler;
+  the Rust file-enforcer's JSONC configuration is the current form.
+- Floating tool requests with committed resolutions keep today's semantics
+  (confirmed 2026-10-26 in `doc/decision/chromapm-adoption.md`).
 
 Full removal of the Mise binary is the accepted endpoint assumption for candidate discovery.
+
+[pants-decision]: ../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md

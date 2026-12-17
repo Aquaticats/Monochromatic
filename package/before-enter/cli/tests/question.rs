@@ -138,7 +138,7 @@ fn both_lines_stand_below_the_message() {
             "  be careful",
             "> 1  claude --long   rule",
             "  0  claude --yolo   as you typed it",
-            "  Enter or number run   Up/Down choose   Tab edit   Esc drop",
+            "  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop",
         ]
     );
 }
@@ -196,7 +196,7 @@ fn a_command_of_several_lines_is_shown_whole() {
             "     two",
             "  0  one   as you typed it",
             "     2",
-            "  Enter or number run   Up/Down choose   Tab edit   Esc drop",
+            "  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop",
         ]
     );
 }
@@ -216,7 +216,7 @@ fn a_long_command_shows_the_rows_that_differ() {
             "     end",
             "  0  old   as you typed it, rows 31 to 32 of 32",
             "     end",
-            "  Enter or number run   Up/Down choose   Tab edit   Esc drop",
+            "  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop",
         ]
     );
 }
@@ -230,7 +230,7 @@ fn a_tiny_screen_keeps_the_lines_and_drops_messages() {
         [
             "> 1  b   rule",
             "  0  a   as you typed it",
-            "  Enter or number run   Up/Down choose   Tab edit   Esc drop",
+            "  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop",
         ]
     );
 }
@@ -259,7 +259,7 @@ fn a_line_that_is_wider_than_the_screen_is_wrapped() {
             "        as you typed it",
             "  Enter or number run",
             "  Up/Down choose   Tab edit",
-            "  Esc drop",
+            "  Esc/Ctrl+C drop",
         ]
     );
 }
@@ -324,7 +324,7 @@ fn many_lines_on_a_small_screen_follow_the_mark() {
             "> 1  a   rule",
             "  2  b   rule",
             "  3  c   rule",
-            "  Enter or number run   Up/Down 6 more   Tab edit   Esc drop",
+            "  Enter or number run   Up/Down 6 more   Tab edit   Esc/Ctrl+C drop",
         ]
     );
     let end: Vec<String> = plain(&about(&lines, "typed"), 8, 6, 80);

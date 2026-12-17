@@ -73,6 +73,32 @@ The subtitle spanned x [350,
 centered within one pixel of the 540 px axis.
 The screen capture stays private.
 
+## Reproduction and change on the emulator (2026-12-17T10:40:47-05:00)
+
+The owner said "Do it, release."
+Codex repeated the interaction in the public 0.1.17 app on a 1080 by 2424 cover display at 356 dpi.
+Use a short folder called Music and alternate a short title with a long mixed Japanese and Latin title.
+Also try a folder long enough to wrap.
+Compare each pair at the same system text scale.
+The visible folder, slash and title have separate centers.
+
+In `2980760c8a3` and `71a27d5e544`,
+`TransportDeck.kt:878` to `897` switches to `titleSmall` at 150%,
+gives the folder and title a common two-line limit and reserves the measured height on the row.
+Reserving the nominal line height alone moved the subtitle by 25 px in the Compose test.
+`rememberTextMeasurer()` measures the paragraph using the same style as the text.
+The two independent 48 dp reveal targets remain.
+
+In the dark emulator captures Codex measured the midpoint of the first and last rows
+with green above 146 in each of the visible folder, slash and title regions.
+At 150% the folder and slash centers were 40 px apart in 0.1.17 and 1 px apart after the change.
+At 200% they went from 49.5 px to 2 px.
+The 130% comparison remained 2 px apart.
+At all three scales the subtitle and slider kept their vertical positions across track changes.
+The [Shuffle label check](music-player-android-shuffle-cjk-alignment.md) covers different text in the same deck.
+These checks used a debug build beside the public APK.
+This record cites no owner acceptance of the new build.
+
 ## What does not work
 
 Centering the existing row leaves the reserved empty lines in place.

@@ -15,6 +15,10 @@ the upstream comment draft in section `Oxlint 1.97.0 --rules walks every uses/ s
 no fix prototype was built because this work compiles nothing,
 and no reproduction repository was created.
 
+Since 2026-12-17 the file `.eslintignore` at the top of this repository keeps every run of Oxlint from this walk
+(section `Keep a file .eslintignore at the top of the repository`).
+What follows describes a checkout without that file.
+
 ## Symptom
 
 The incident that opened this investigation,
@@ -45,6 +49,32 @@ A second ten-second sample,
 of ordinary lint of `package/git-policy/cli/src`,
 recorded 61,464 `openat` calls,
 of which 61,386 contained that folder path and 41,577 contained two or more `uses/` segments.
+
+### The same with --print-config
+
+`oxlint --print-config` without a path does the same in this checkout.
+On 2026-12-17 an agent's run of it had printed nothing after 22 minutes and was ended by process number.
+Measured the same day with the installed Oxlint 1.98.0:
+
+- in the checkout,
+  no path:
+  no output in 20 seconds,
+  status 124 at the bound;
+- in an empty folder:
+  status 0,
+  0.361 s,
+  160 lines;
+- in the checkout with one source file as the path:
+  status 0,
+  1.753 s,
+  963 lines;
+- in the checkout with `--ignore-pattern '**/uses'`:
+  status 0,
+  3.399 s,
+  963 lines.
+
+So the workarounds of section `Verified workarounds` hold for it too,
+and naming one file keeps the repository's own settings in what it prints.
 
 ## Root cause
 
@@ -496,8 +526,52 @@ Every result here is status 137 at the 20-second bound with empty stdout and std
 
 ## Verified workarounds
 
-Each was run as written on 2026-12-15.
+Each was run as written,
+the first on 2026-12-17 and the others on 2026-12-15.
 None changes a linter setting of this repository.
+
+### Keep a file .eslintignore at the top of the repository
+
+```text
+**/uses
+```
+
+Oxlint hands the walker an ignore file by name,
+`--ignore-path`,
+which is `.eslintignore` when nobody names one
+(`inner.add_custom_ignore_filename(&options.ignore_path)`,
+quoted in section `Why the config's ignorePatterns cannot stop this walk`).
+The walker reads it in each folder and in the folders over the start,
+so the links are left out before they are followed,
+whoever starts Oxlint and with whatever arguments.
+
+Measured on 2026-12-17 with Oxlint 1.98.0:
+
+- at the top of the checkout,
+  `--print-config`:
+  no output in 20 seconds without the file,
+  1.7 s and 963 lines with it;
+- `--rules` there:
+  1.8 s and 897 lines;
+- the same two from `package/git-policy/cli` and its `src`:
+  1.1 s and 1.4 s;
+- an ordinary lint of `package/watch-restart/cli/src`:
+  the same findings before and after;
+- in a small tree with the same kind of links,
+  a lint of the whole folder ended in 0.2 s with every file found once,
+  and did not end in 8 s without the file.
+
+A file `.ignore` with the same pattern does not help.
+Tradeoffs:
+
+- the name is ESLint's,
+  which this repository does not use,
+  so the file says in its first lines who reads it;
+- a real source folder called `uses` would be skipped,
+  as with the settings' own entry;
+- `--ignore-path` with another file,
+  and `--no-ignore`,
+  switch it off.
 
 ### Pass `--ignore-pattern '**/uses'` to the invocation
 

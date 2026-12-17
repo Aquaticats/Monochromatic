@@ -3,13 +3,15 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { DEFAULT_BOOST_OFF_MHZ, DEFAULT_BURST_STEP_WATTS, DEFAULT_THERMAL_TARGET_CELSIUS, } from './constants.ts';
 import {
+  DEFAULT_BOOST_OFF_MHZ,
+  DEFAULT_BURST_STEP_WATTS,
+  DEFAULT_THERMAL_TARGET_CELSIUS,
   limitFromEnv,
   resolveLimits,
   resolvePaths,
   resolveThermalTuning,
-} from './paths.ts';
+} from '../dist/final/node/index.mjs';
 
 await describe({
   name: 'paths',

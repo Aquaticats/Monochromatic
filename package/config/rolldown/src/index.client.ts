@@ -114,7 +114,7 @@ export function clientConfig(
         canvg: join(
           import.meta.dirname,
           'stub',
-          'canvg.ts',
+          'canvg.mjs',
         ),
       },
     },

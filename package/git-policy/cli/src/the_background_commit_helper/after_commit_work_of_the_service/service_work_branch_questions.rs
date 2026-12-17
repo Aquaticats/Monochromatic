@@ -14,6 +14,16 @@
 //! ```
 
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
+/// What:
+///  The failure of a Git query that could not be run to an answer.
+/// Why:
+///  Both questions hand it to their caller instead of reading it as a branch answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SingleFlightError } from './one_push_attempt_and_its_failure';
+/// ```
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 
 /// What:
 ///  The same question,
@@ -22,6 +32,9 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 ///   The question starts Git,
 /// and the synchronous query enters the runtime and is refused from there.
 /// The arguments and the reading of the exit status are the synchronous face's.
+/// `Ok(Some(true))` and `Ok(Some(false))` are Git's answers,
+/// `Ok(None)` is a status the question does not read as either,
+/// and `Err` carries the failure of the query itself so the caller can say Git could not be asked and why.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,7 +43,7 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 pub(crate) async fn branch_exists_awaiting(
     git: &PushGit,
     branch_ref: &str,
-) -> Option<bool> {
+) -> Result<Option<bool>, SingleFlightError> {
     let asked = crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query_awaiting(
         git,
         &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv(&[
@@ -40,12 +53,11 @@ pub(crate) async fn branch_exists_awaiting(
             branch_ref,
         ]),
     )
-    .await
-    .ok()?;
+    .await?;
     return match asked.code {
-        Some(0) => Some(true),
-        Some(1) => Some(false),
-        _ => None,
+        Some(0) => Ok(Some(true)),
+        Some(1) => Ok(Some(false)),
+        _ => Ok(None),
     };
 }
 
@@ -55,8 +67,9 @@ pub(crate) async fn branch_exists_awaiting(
 /// Why:
 ///   The question starts Git,
 /// and the synchronous query enters the runtime and is refused from there.
-/// A reference that names no commit is the answer "nothing",
-/// which is what a branch that was deleted reads as.
+/// A reference that names no commit is the answer `Ok(None)`,
+/// which is what a branch that was deleted reads as,
+/// and `Err` carries the failure of the query itself so the caller can say Git could not be asked and why.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,7 +78,7 @@ pub(crate) async fn branch_exists_awaiting(
 pub(crate) async fn branch_tip_awaiting(
     git: &PushGit,
     branch_ref: &str,
-) -> Option<String> {
+) -> Result<Option<String>, SingleFlightError> {
     let asked: String = format!("{branch_ref}^{{commit}}");
     let answer = crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query_awaiting(
         git,
@@ -76,13 +89,12 @@ pub(crate) async fn branch_tip_awaiting(
             asked.as_str(),
         ]),
     )
-    .await
-    .ok()?;
+    .await?;
     if answer.code != Some(0) {
-        return None;
+        return Ok(None);
     }
     let named: String = String::from_utf8_lossy(answer.stdout.as_slice())
         .trim()
         .to_owned();
-    return (!named.is_empty()).then_some(named);
+    return Ok((!named.is_empty()).then_some(named));
 }

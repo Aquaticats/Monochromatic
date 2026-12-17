@@ -8,7 +8,7 @@ import {
   DEFAULT_DAYS_BACK,
   DaysBackArgumentError,
   parseDaysBack,
-} from './days-back-argument.ts';
+} from '../dist/final/node/index.mjs';
 
 await describe({
   name: parseDaysBack.name,

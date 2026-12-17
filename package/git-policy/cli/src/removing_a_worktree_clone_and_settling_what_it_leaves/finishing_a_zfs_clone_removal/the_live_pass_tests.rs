@@ -69,6 +69,7 @@ fn a_repository_with_no_plan_folder_prints_nothing_and_asks_no_reader() {
     let said: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
         common_dir: common.as_path(),
         reader: &reader,
+        watch_owed: false,
     });
     assert!(
         !reader.asked.get(),
@@ -95,6 +96,7 @@ fn the_look_reads_the_configured_plan_folder_and_no_other() {
     let said: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
         common_dir: configured.as_path(),
         reader: &asked,
+        watch_owed: false,
     });
     assert!(
         asked.asked.get(),
@@ -118,6 +120,7 @@ fn the_look_reads_the_configured_plan_folder_and_no_other() {
     let quiet: Vec<String> = finish_the_removal_plans_over(&TheLivePassOneCommandRuns {
         common_dir: elsewhere.as_path(),
         reader: &unasked,
+        watch_owed: false,
     });
     assert!(
         !unasked.asked.get(),

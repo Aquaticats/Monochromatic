@@ -278,6 +278,10 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     if let Some(own) = settings.own_git_dir.as_deref() {
         started_watch.remember(own);
     }
+    let watched: Vec<PathBuf> = started_watch.directories();
+    crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::requeue_landed_sweeps_at_start(
+        watched.as_slice(),
+    );
     start_the_after_commit_work_or_exit(
         work_receiver,
         handlers,

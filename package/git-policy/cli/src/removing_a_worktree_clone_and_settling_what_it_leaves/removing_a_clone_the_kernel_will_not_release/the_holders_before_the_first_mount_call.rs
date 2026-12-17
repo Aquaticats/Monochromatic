@@ -58,6 +58,7 @@
 /// The holders the removal still stops for.
 use super::the_holders_before_the_first_mount_call_holders::{
     every_copy_follows,
+    holders_that_stop_an_ordinary_removal,
     holders_that_stop_the_unmount,
 };
 use super::holder_preflight::{
@@ -256,12 +257,21 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         }
         // Read every forced refusal before the generic holder report. The plan is read-only.
         // Even a task with no open path can keep a private mount after a successful preflight.
-        if at.forced
-            && let Some(refusal) = self.the_preflight_of(&remaining, at)
-        {
-            return Some(refusal);
+        if at.forced {
+            if let Some(refusal) = self.the_preflight_of(&remaining, at) {
+                return Some(refusal);
+            }
+            return the_mounts_the_preflight_still_sees(&remaining, at, self.proc_root.as_path());
         }
-        return the_mounts_the_preflight_still_sees(&remaining, at, self.proc_root.as_path());
+        let stopped: HolderScan = holders_that_stop_an_ordinary_removal(
+            remaining,
+            self.proc_root.as_path(),
+            self.namespaces,
+        );
+        if stopped.holders.is_empty() {
+            return None;
+        }
+        return the_mounts_the_preflight_still_sees(&stopped, at, self.proc_root.as_path());
     }
 
     /// What:

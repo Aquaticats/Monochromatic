@@ -585,6 +585,14 @@ The root `mise run test:browser` runs every active package's browser tests.
    retention bounds and environment overrides
 - `src/sink/file-retention-sweep.ts`:
    throttled age-window sweep over one destination
+- `src/sink/buffered-sink.ts`:
+   shared buffered-sink helper (record serialization and admission,
+   shared completed write,
+   pending-write set lifecycle,
+   flush) used by the IndexedDB,
+   OPFS,
+   sessionStorage,
+   and localStorage sinks
 - `src/sink/indexed-db.ts`:
    `createIndexedDbSink()`,
    default persistent-browser sink (one transaction per batch,
@@ -611,7 +619,7 @@ The root `mise run test:browser` runs every active package's browser tests.
    persistence engine behind it (run identity,
    prior-run adoption,
    footprint accounting,
-   quota eviction)
+   quota eviction through the shared eviction walk)
 - `src/sink/local-storage.ts`:
    `createLocalStorageSink()`,
    cross-runtime persistent web storage sink (same buffering,
@@ -619,7 +627,7 @@ The root `mise run test:browser` runs every active package's browser tests.
 - `src/sink/local-storage-store.ts`:
    persistence engine behind it (run identity,
    prior-run adoption,
-   cross-run oldest-first eviction)
+   cross-run oldest-first eviction through the shared eviction walk)
 - `src/sink/local-storage-key.ts`:
    shared web storage run-scoped key building,
    strict parsing,
@@ -630,6 +638,9 @@ The root `mise run test:browser` runs every active package's browser tests.
    unique per-probe web storage key building
 - `src/sink/web-storage-runtime.ts` and `src/sink/web-storage-quota-error.ts`:
    host-runtime detection and quota-overflow recognition shared by both web storage engines
+- `src/sink/web-storage-eviction.ts`:
+   oldest-first eviction walk shared by both web storage engines,
+   parameterised by the storage object and each engine's own-key builder
 - `src/sink/noop.ts`:
    `createNoopSink()`,
    discards all records
