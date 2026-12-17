@@ -12,9 +12,12 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import spawn from 'nano-spawn';
 
 import {
   describe,
@@ -22,10 +25,15 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   createRuntimeImageContext,
   runtimeImageBuildArguments,
+  stageRuntimeImageContext,
 } from '../../dist/final/node/index.mjs';
 
 /**
@@ -60,6 +68,19 @@ async function makeCheckout(): Promise<{
       scratchRoot(),
       'mutation-image-source-',
     ),
+  );
+  await spawn(
+    standingGitProgram,
+    [
+      '-C',
+      root.path,
+      'init',
+      '--quiet',
+    ],
+    {
+      cwd: root.path,
+      env: fixtureGitEnvironment(),
+    },
   );
   await mkdir(
     join(
@@ -266,6 +287,122 @@ await describe({
           false,
           false,
         ],);
+      },
+    },),
+    it({
+      name: 'ignores a temporary file that vanishes before it is copied',
+      fn: async () => {
+        await using source = await makeCheckout();
+        await writeFile(
+          join(
+            source.path,
+            '.gitignore',
+          ),
+          '*.partial\n',
+        );
+        await writeFile(
+          join(
+            source.path,
+            'job.partial',
+          ),
+          'temporary\n',
+        );
+        /**
+         Disposable parent for the staged context.
+         */
+        await using contexts = await mkdtempDisposable(
+          join(
+            scratchRoot(),
+            'mutation-image-vanished-temp-contexts-',
+          ),
+        );
+        /**
+         Context directory receiving the stage.
+         */
+        await using context = await mkdtempDisposable(
+          join(
+            contexts.path,
+            'context-',
+          ),
+        );
+        await stageRuntimeImageContext({
+          repoRoot: source.path,
+          contextDirectory: context.path,
+          beforeCopy: async function removeTemporaryFile(): Promise<void> {
+            await rm(
+              join(
+                source.path,
+                'job.partial',
+              ),
+            );
+          },
+        },);
+        /**
+         Whether the vanished temporary file reached the context.
+         */
+        const temporaryPresent = await exists(
+          join(
+            context.path,
+            'job.partial',
+          ),
+        );
+        expect(temporaryPresent,).toBe(false,);
+        /**
+         Staged copy of a real source file.
+         */
+        const keepText = await readFile(
+          join(
+            context.path,
+            'keep.txt',
+          ),
+          'utf8',
+        );
+        expect(keepText,).toBe('kept\n',);
+      },
+    },),
+    it({
+      name: 'fails when a repository source file vanishes before it is copied',
+      fn: async () => {
+        await using source = await makeCheckout();
+        /**
+         Disposable parent for the staged context.
+         */
+        await using contexts = await mkdtempDisposable(
+          join(
+            scratchRoot(),
+            'mutation-image-vanished-source-contexts-',
+          ),
+        );
+        /**
+         Context directory receiving the stage.
+         */
+        await using context = await mkdtempDisposable(
+          join(
+            contexts.path,
+            'context-',
+          ),
+        );
+        let caught: unknown;
+        try {
+          await stageRuntimeImageContext({
+            repoRoot: source.path,
+            contextDirectory: context.path,
+            beforeCopy: async function removeSourceFile(): Promise<void> {
+              await rm(
+                join(
+                  source.path,
+                  'package/a/keep.ts',
+                ),
+              );
+            },
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('package/a/keep.ts',);
+        expect((caught as Error).message,).toContain('vanished',);
       },
     },),
     it({

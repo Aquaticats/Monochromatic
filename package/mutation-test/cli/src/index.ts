@@ -118,7 +118,10 @@ export {
 
  @internal
  */
-export { createRuntimeImageContext, } from './host/image-context.ts';
+export {
+  createRuntimeImageContext,
+  stageRuntimeImageContext,
+} from './host/image-context.ts';
 export {
   selectSources,
   selectTests,
