@@ -34,7 +34,7 @@ import {
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { spawnSync, } from 'node:child_process';
-import { existsSync, } from 'node:fs';
+import { existsSync, realpathSync, } from 'node:fs';
 import {
   mkdir,
   mkdtempDisposable,
@@ -94,6 +94,11 @@ const forwardedMarkerVariable = 'forwarded_arguments_marker';
  The root variable the fetch body interpolates to parse the words mise parsed into `usage_*` variables.
  */
 const parserVariable = 'parse_usage_args';
+
+/**
+ The root variable the fetch body interpolates to dispatch the workspace node module.
+ */
+const dispatchVariable = 'dispatch_workspace_node';
 
 /**
  Name of the shared parser function the root variable declares, which every parser reader calls.
@@ -335,6 +340,7 @@ function fixtureConfiguration(): string {
     varsHeader,
     variableDeclaration(forwardedMarkerVariable,),
     variableDeclaration(parserVariable,),
+    variableDeclaration(dispatchVariable,),
     '',
     fetchTask,
     '',
@@ -579,6 +585,8 @@ async function createFixture({
   const environment: NodeJS.ProcessEnv = {
     ...base,
     PATH: [programs, dirname(process.execPath,),].join(delimiter,),
+    MISE_MONOREPO_ROOT: realpathSync(new URL('../../../..', import.meta.url),),
+    CARGO_HOME: join(root, 'cargo-home',),
     [cargoRecordsVariable]: records,
     [cargoSettingsVariable]: JSON.stringify(settings,),
     [inFlightDirectoryVariable]: inFlight,
