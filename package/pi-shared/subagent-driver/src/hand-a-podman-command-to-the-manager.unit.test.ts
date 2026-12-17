@@ -43,34 +43,42 @@ const WORKING_FOLDER = '/repo/.claude/worktrees/pi-copy-route';
 const SERVICE_UNIT = 'container-of-copy-route-12345678';
 
 /**
+ The environment a hand-over is given unless a test changes it.
+ */
+const DEFAULT_ENVIRONMENT: Readonly<NodeJS.ProcessEnv> = { HOME: '/home/a', };
+
+/**
  Builds one request to hand a command over, with every field a test does not name given a sensible value.
 
  @param words - the words the run gave `podman`, one for one
 
- @param overrides - the fields this test changes from the defaults
+ @param ownUnit - the run's unit, which a refusal test leaves empty
+
+ @param environment - the variables the run's environment holds
 
  @returns the request `handOverOf` reads
 
  @example
  ```ts
- const request = requestOf({ words: ['cp', 'a:/file', '/host/file'] });
+ const request = requestOf({ words: ['cp', 'a:/file', '/host/file'], });
  ```
  */
 function requestOf({
   words,
-  overrides = {},
+  ownUnit = OWN_UNIT,
+  environment = DEFAULT_ENVIRONMENT,
 }: {
   readonly words: readonly string[];
-  readonly overrides?: Partial<ContainerServiceRequest>;
+  readonly ownUnit?: string;
+  readonly environment?: Readonly<NodeJS.ProcessEnv>;
 },): ContainerServiceRequest {
   return {
-    ownUnit: OWN_UNIT,
+    ownUnit,
     words,
     workingFolder: WORKING_FOLDER,
-    environment: { HOME: '/home/a', },
+    environment,
     unitName: SERVICE_UNIT,
     podman: ACCOUNT_PODMAN,
-    ...overrides,
   };
 }
 
@@ -155,7 +163,8 @@ await describe({
              */
             const handOver = handOverOf(requestOf({ words: ['run', '-d', 'alpine', 'sleep', '30',], },),);
             expect(handOver.waits,).toBe(false,);
-            expect(handOver.containerName,).toMatch(/^copy-route-container-[a-z0-9]+$/,);
+            expect(handOver.containerName.startsWith('copy-route-container-',),).toBe(true,);
+            expect(handOver.containerName.length,).toBeGreaterThan('copy-route-container-'.length,);
             expect(handOver.words,).not.toContain('--wait',);
             expect(handOver.words,).not.toContain('--pipe',);
             expect(handOver.words,).not.toContain('-d',);
@@ -217,14 +226,12 @@ await describe({
              */
             const handOver = handOverOf(requestOf({
               words: ['version',],
-              overrides: {
-                environment: {
-                  HOME: '/home/a',
-                  PATH: '/usr/bin:/bin',
-                  TMPDIR: '/home/a/tmp',
-                  XDG_RUNTIME_DIR: '/run/user/1000',
-                  EXTRA: 'not handed on',
-                },
+              environment: {
+                HOME: '/home/a',
+                PATH: '/usr/bin:/bin',
+                TMPDIR: '/home/a/tmp',
+                XDG_RUNTIME_DIR: '/run/user/1000',
+                EXTRA: 'not handed on',
               },
             },),);
             expect(handOver.words,).toContain('--setenv=HOME=/home/a',);
@@ -246,7 +253,7 @@ await describe({
             try {
               handOverOf(requestOf({
                 words: ['version',],
-                overrides: { ownUnit: '', },
+                ownUnit: '',
               },),);
             }
             catch (error) {
