@@ -5,8 +5,71 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function questionRows(question: Question, marked: number, height: number): string[];
+//! function questionAbout(messages: string[], changed: [string, string[]][], typed: string): Question;
+//! function questionRows(question: Question, marked: number, size: ScreenSize): string[];
 //! ```
+
+/// Import the width of characters.
+/// Import the width of texts.
+/// What:
+/// `UnicodeWidthStr` adds the same to whole texts.
+/// Why:
+/// A note stands beside its line only when both fit into one row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import stringWidth from 'string-width';
+/// ```
+use unicode_width::UnicodeWidthStr;
+
+/// What:
+/// Cuts a text into pieces that fit into a row.
+/// Why:
+/// A command is shown whole,
+/// also when it is wider than the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { cut_into_rows } from './fitting_text_into_rows.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::cut_into_rows;
+
+/// What:
+/// Puts whole words or other pieces into rows that fit.
+/// Why:
+/// Messages are wrapped between words and the last row between two keys.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rows_of_pieces } from './fitting_text_into_rows.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::rows_of_pieces;
+
+/// What:
+/// Replaces characters that cannot be seen or that a terminal obeys by a name.
+/// Why:
+/// The person has to see what will really run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { visible } from './fitting_text_into_rows.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::visible;
+
+/// What:
+/// How many columns stand in front of each line:
+/// the mark,
+/// the number and the blanks around them.
+/// Why:
+/// Further rows of the same line begin below its first one.
+const FRONT: usize = 5;
+
+/// What:
+/// The blanks between a line and its note,
+/// and between two keys in the last row.
+/// Why:
+/// A single blank would look like a part of the command.
+const GAP: &str = "   ";
 
 /// What:
 /// One line a person can choose.
@@ -37,6 +100,18 @@ pub struct Question {
     pub messages: Vec<String>,
     /// The lines to choose from.
     pub choices: Vec<Choice>,
+}
+
+/// What:
+/// How much a terminal can show.
+/// Why:
+/// The question is laid out again for every size.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ScreenSize {
+    /// How many rows it has.
+    pub rows: usize,
+    /// How many columns it has.
+    pub columns: usize,
 }
 
 /// What:
@@ -80,53 +155,146 @@ pub fn question_about(
 }
 
 /// What:
-/// Writes the question as rows for a terminal with `height` rows.
+/// Writes the question as rows for a terminal.
 /// `marked` is the place of the choice that Enter runs.
 /// Why:
 /// The row with the prompt has to stay visible,
 /// so there is one row less than the terminal has.
-/// When that is not enough,
-/// long lines are cut first and then the messages,
-/// because a choice that cannot be seen is none.
 pub fn question_rows(
     question: &Question,
     marked: usize,
-    height: usize,
+    size: ScreenSize,
 ) -> Vec<String> {
+    let room: usize = size.rows.saturating_sub(1).max(1);
     let messages: Vec<String> = question
         .messages
         .iter()
         .flat_map(|message| return message.split('\n'))
-        .map(|row| return format!("  {}", visible(row)))
+        .flat_map(|row| {
+            let words: Vec<String> = visible(row).split(' ').map(String::from).collect();
+            return rows_of_pieces(&words, " ", size.columns.saturating_sub(2));
+        })
+        .map(|row| return format!("  {row}"))
         .collect();
-    let room: usize = height.saturating_sub(1);
-    // The keys take the last row.
-    let room_for_lines: usize = room.saturating_sub(messages.len() + 1);
-    let rows_for_each: usize = (room_for_lines / question.choices.len().max(1)).max(1);
-    let first_row: usize = first_row_that_differs(question);
-    let mut rows: Vec<String> = messages;
+    let keys: Vec<String> = key_rows(size.columns, 0);
+    let mut rows: Vec<String> = messages.clone();
     for (place, choice) in question.choices.iter().enumerate() {
+        // `usize::MAX` is the largest number there is,
+        // which is no limit.
         rows.extend(choice_rows(
             choice,
             place == marked,
-            rows_for_each,
-            first_row,
+            size.columns,
+            usize::MAX,
+            0,
         ));
     }
-    rows.push(dim(
-        "  Enter or number run   Up/Down choose   Tab edit   Esc drop",
-    ));
-    let too_many: usize = rows.len().saturating_sub(room);
-    return rows.split_off(too_many);
+    rows.extend(keys.clone());
+    if rows.len() <= room {
+        return rows;
+    }
+    return rows_for_little_room(question, marked, size.columns, room, &messages, &keys);
+}
+
+/// What:
+/// Writes the question when not all of it fits.
+/// Why:
+/// A choice that cannot be seen is none,
+/// so the marked line comes first,
+/// then the keys,
+/// then the messages and the other lines.
+fn rows_for_little_room(
+    question: &Question,
+    marked: usize,
+    columns: usize,
+    room: usize,
+    messages: &[String],
+    keys: &[String],
+) -> Vec<String> {
+    let count: usize = question.choices.len();
+    // Two rows are the least that says something about a line:
+    // the line and its note.
+    let has_keys: bool = room >= keys.len() + 2;
+    let without_keys: usize = if has_keys { room - keys.len() } else { room };
+    // The messages get half of what is not needed for that.
+    let for_messages: usize = messages.len().min(without_keys.saturating_sub(2) / 2);
+    let for_lines: usize = without_keys - for_messages;
+    let limit: usize = (for_lines / count).max(2).min(for_lines);
+    let first_row: usize = first_row_that_differs(question, columns);
+    let choices: Vec<Vec<String>> = question
+        .choices
+        .iter()
+        .enumerate()
+        .map(|(place, choice)| {
+            return choice_rows(choice, place == marked, columns, limit, first_row);
+        })
+        .collect();
+    // The lines around the marked one are added as long as there is room,
+    // first those below it.
+    let mut first: usize = marked;
+    let mut behind: usize = marked + 1;
+    let mut used: usize = choices[marked].len();
+    loop {
+        if behind < count && used + choices[behind].len() <= for_lines {
+            used += choices[behind].len();
+            behind += 1;
+        } else if first > 0 && used + choices[first - 1].len() <= for_lines {
+            first -= 1;
+            used += choices[first].len();
+        } else {
+            break;
+        }
+    }
+    let mut rows: Vec<String> = messages[..for_messages].to_vec();
+    if for_messages < messages.len()
+        && let Some(last) = rows.last_mut()
+    {
+        *last = String::from("  ...");
+    }
+    rows.extend(choices[first..behind].concat());
+    if has_keys {
+        let hidden: usize = count - (behind - first);
+        rows.extend(key_rows(columns, hidden).into_iter().take(keys.len()));
+    }
+    return rows;
+}
+
+/// What:
+/// Writes the keys a person can press.
+/// `hidden` is how many lines are not shown.
+/// Why:
+/// Nobody looks for a line they do not know of.
+fn key_rows(
+    columns: usize,
+    hidden: usize,
+) -> Vec<String> {
+    let arrows: String = if hidden == 0 {
+        String::from("Up/Down choose")
+    } else {
+        format!("Up/Down {hidden} more")
+    };
+    let keys: [String; 4] = [
+        String::from("Enter or number run"),
+        arrows,
+        String::from("Tab edit"),
+        String::from("Esc drop"),
+    ];
+    return rows_of_pieces(&keys, GAP, columns.saturating_sub(2))
+        .iter()
+        .map(|row| return dim(&format!("  {row}")))
+        .collect();
 }
 
 /// What:
 /// The first row in which a changed line differs from the typed one,
 /// counted from 0.
 /// Why:
-/// In a long pasted command the change can be far down,
+/// In a long command the change can be far behind its start,
 /// and a piece that looks the same everywhere helps nobody to choose.
-fn first_row_that_differs(question: &Question) -> usize {
+fn first_row_that_differs(
+    question: &Question,
+    columns: usize,
+) -> usize {
     // What:
     // `split_last` gives the last entry and a loan of the others.
     // Why:
@@ -140,13 +308,13 @@ fn first_row_that_differs(question: &Question) -> usize {
     let Some((typed, changed)) = question.choices.split_last() else {
         return 0;
     };
+    let typed_rows: Vec<String> = rows_of_command(&typed.line, columns);
     return changed
         .iter()
         .map(|choice| {
-            return choice
-                .line
-                .split('\n')
-                .zip(typed.line.split('\n'))
+            return rows_of_command(&choice.line, columns)
+                .iter()
+                .zip(&typed_rows)
                 .take_while(|(one, other)| return one == other)
                 .count();
         })
@@ -162,86 +330,92 @@ fn first_row_that_differs(question: &Question) -> usize {
 fn choice_rows(
     choice: &Choice,
     is_marked: bool,
+    columns: usize,
     limit: usize,
     first_row: usize,
 ) -> Vec<String> {
-    let lines: Vec<&str> = choice.line.split('\n').collect();
-    let fits: bool = lines.len() <= limit;
-    let skipped: usize = if fits {
-        0
-    } else {
-        first_row.min(lines.len() - 1)
-    };
-    let last: usize = lines.len().min(skipped + limit);
-    let shown: &[&str] = &lines[skipped..last];
-    let number: String = choice.number.map_or(String::from(" "), String::from);
-    let mut note: String = choice.note.clone();
-    if shown.len() < lines.len() {
-        note.push_str(&format!(
-            ", rows {} to {} of {}",
-            skipped + 1,
-            skipped + shown.len(),
-            lines.len()
-        ));
+    let all: Vec<String> = rows_of_command(&choice.line, columns);
+    let note: String = visible(&choice.note);
+    let (mut first, mut behind): (usize, usize) = part_that_fits(all.len(), first_row, limit);
+    let note_beside: String = with_place(&note, first, behind, all.len());
+    let is_beside: bool = FRONT + all[first].width() + GAP.len() + note_beside.width() <= columns;
+    let is_below: bool = !is_beside && limit > 1;
+    if is_below {
+        (first, behind) = part_that_fits(all.len(), first_row, limit - 1);
     }
+    let number: String = choice.number.map_or(String::from(" "), String::from);
     let mut rows: Vec<String> = Vec::new();
-    for (place, line) in shown.iter().enumerate() {
-        // Further rows of the same line stand below its first one.
+    for (place, row) in all[first..behind].iter().enumerate() {
         let front: String = match (place, is_marked) {
             (0, true) => format!("> {number}  "),
             (0, false) => format!("  {number}  "),
-            _ => String::from("     "),
+            _ => " ".repeat(FRONT),
         };
-        let plain: String = format!("{front}{}", visible(line));
-        let text: String = if is_marked { bold(&plain) } else { plain };
-        let behind: String = if place == 0 {
-            format!("   {}", dim(&visible(&note)))
-        } else {
-            String::new()
-        };
-        rows.push(format!("{text}{behind}"));
+        let plain: String = format!("{front}{row}");
+        rows.push(if is_marked { bold(&plain) } else { plain });
+    }
+    if is_beside {
+        rows[0].push_str(GAP);
+        rows[0].push_str(&dim(&note_beside));
+    }
+    if is_below {
+        // Further in than the command,
+        // so that nobody takes it for a part of it.
+        let front: String = format!("{}{GAP}", " ".repeat(FRONT));
+        let width: usize = columns.saturating_sub(front.len()).max(1);
+        let text: String = with_place(&note, first, behind, all.len());
+        let first_piece: String = cut_into_rows(&text, width).swap_remove(0);
+        rows.push(format!("{front}{}", dim(&first_piece)));
     }
     return rows;
 }
 
 /// What:
-/// Replaces characters that a terminal would obey or hide by a name for them,
-/// such as `^[` for Escape.
+/// Chooses which rows of a command are shown when there is room for `limit`.
+/// It gives the first of them and the one behind the last.
 /// Why:
-/// A pasted line can hold codes that move the cursor or turn the direction of writing around,
-/// and then the person would agree to something else than what they see.
-fn visible(text: &str) -> String {
-    let mut out: String = String::with_capacity(text.len());
-    for character in text.chars() {
-        let code: u32 = character as u32;
-        match character {
-            // What:
-            // `'\u{0}'..='\u{1f}'` is every character from the first to the last one.
-            // `char::from_u32` gives the character with a number.
-            // Why:
-            // The name of such a key is the letter 64 places further on:
-            // Escape is 27,
-            // and `[` is 91.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (code < 32) out += `^${String.fromCharCode(code + 64)}`;
-            // ```
-            '\u{0}'..='\u{1f}' => {
-                out.push('^');
-                out.extend(char::from_u32(code + 64));
-            }
-            '\u{7f}' => out.push_str("^?"),
-            '\u{80}'..='\u{9f}'
-            | '\u{61c}'
-            | '\u{200b}'..='\u{200f}'
-            | '\u{202a}'..='\u{202e}'
-            | '\u{2060}'..='\u{2069}'
-            | '\u{feff}' => out.push_str(&format!("<U+{code:04X}>")),
-            _ => out.push(character),
-        }
+/// The rows should begin with the difference,
+/// but no room stays empty when that is near the end.
+fn part_that_fits(
+    count: usize,
+    first_row: usize,
+    limit: usize,
+) -> (usize, usize) {
+    let first: usize = first_row.min(count.saturating_sub(limit));
+    return (first, count.min(first.saturating_add(limit)));
+}
+
+/// What:
+/// Adds to a note which rows of the command are shown,
+/// unless all of them are.
+/// Why:
+/// A person must not take a part for the whole command.
+fn with_place(
+    note: &str,
+    first: usize,
+    behind: usize,
+    count: usize,
+) -> String {
+    if behind - first == count {
+        return note.to_string();
     }
-    return out;
+    return format!("{note}, rows {} to {behind} of {count}", first + 1);
+}
+
+/// What:
+/// Writes a command as rows that fit beside the number.
+/// Why:
+/// Everything that will run has to be readable,
+/// also what is further right than the terminal is wide.
+fn rows_of_command(
+    line: &str,
+    columns: usize,
+) -> Vec<String> {
+    let width: usize = columns.saturating_sub(FRONT).max(1);
+    return line
+        .split('\n')
+        .flat_map(|row| return cut_into_rows(&visible(row), width))
+        .collect();
 }
 
 /// Makes a text bold.

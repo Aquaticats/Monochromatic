@@ -47,30 +47,38 @@ __before_enter_ask() {
   # `(f)` splits at line ends,
   # and `(@)` keeps empty lines.
   lines=("${(@f)out}")
-  # Something from outside has ended the program:
-  # Ctrl+C,
-  # a closed terminal,
-  # or a system without memory.
-  # It may have been asking,
-  # so nobody has agreed to the line and it stays at the prompt.
-  # The codes show the cursor and wrap long rows again,
-  # which the question had changed.
-  case $out in
-    ''|*'|129'|*'|130'|*'|137'|*'|143')
-      print -u2 -n '\e[?25h\e[?7h'
-      return 1
-      ;;
-  esac
+  # `ask` comes before the answer when the program asks the person.
+  local asked=
+  if [[ ${lines[1]} == ask ]]; then
+    asked=1
+    shift lines
+  fi
   # A whole answer is `run`, `edit` or `drop` with the number of messages,
   # these messages,
   # the text to use and the exit code in a line of its own.
-  # Anything else is no answer,
-  # and the line runs as it was typed.
+  local is_whole=
   count=${lines[1]#* }
-  if [[ ${lines[-1]} != '|0' || ( ${lines[1]} != "run $count" && ${lines[1]} != "edit $count" && ${lines[1]} != "drop $count" ) ]]; then
-    return 0
+  if [[ ${lines[-1]} == '|0' && ( ${lines[1]} == "run $count" || ${lines[1]} == "edit $count" || ${lines[1]} == "drop $count" ) ]]; then
+    if [[ -n $count && $count != *[!0-9]* && ${#count} -le 4 ]] && (( ${#lines} >= count + ${#earlier} + 3 )); then
+      is_whole=1
+    fi
   fi
-  if [[ -z $count || $count == *[!0-9]* || ${#count} -gt 4 ]] || (( ${#lines} < count + ${#earlier} + 3 )); then
+  if [[ -z $is_whole ]]; then
+    # The program ended without an answer.
+    # When it had asked,
+    # nobody has agreed to the line,
+    # and Ctrl+C says that it is not to run.
+    # What the question has changed is put back:
+    # its rows go,
+    # the cursor is shown,
+    # long rows are wrapped,
+    # and Ctrl+C works again.
+    if [[ -n $asked || -z $out || ${lines[-1]} == *'|130' ]]; then
+      print -u2 -n '\e7\r\n\e[J\e8\e[?25h\e[?7h'
+      stty isig iexten opost < /dev/tty 2> /dev/null
+      return 1
+    fi
+    # In any other case the line runs as it was typed.
     return 0
   fi
   if (( count )); then

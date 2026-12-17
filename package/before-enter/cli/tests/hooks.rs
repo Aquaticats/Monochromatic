@@ -1314,6 +1314,11 @@ fn keys_typed_ahead_answer_nothing() {
                 session.output()
             );
         }
+        assert!(
+            session.output().contains("was thrown away"),
+            "shell {shell:?}: {}",
+            session.output()
+        );
         session.answer("\r");
         let changed: PathBuf = session.home().join("changed");
         assert!(
@@ -1363,10 +1368,13 @@ fn the_question_starts_below_the_whole_text_in_fish() {
     session.wait_quiet(Duration::from_millis(300));
     session.write_text("\x1b[A\x1b[A");
     session.wait_quiet(Duration::from_millis(300));
+    // Behind the prompt of 3 columns and the 11 letters of the first line.
+    session.put_cursor_in_column(15);
     let before: usize = session.output_len();
     session.write_text("\r");
     assert!(
-        session.wait_for_output_after(before, "\x1b7\x1b[2B\r\n", Duration::from_secs(3)),
+        session.wait_for_output_after(before, "\x1b[6n", Duration::from_secs(3))
+            && session.wait_for_output_after(before, "\x1b7\x1b[2B\r\n", Duration::from_secs(3)),
         "{:?}",
         &session.output()[before..]
     );
@@ -1379,32 +1387,135 @@ fn the_question_starts_below_the_whole_text_in_fish() {
     );
 }
 
-/// The program can be ended from outside while it asks,
-/// for example when the system runs out of memory.
-/// Nobody has agreed to the line then.
+/// Whatever ends the program while it asks,
+/// nobody has agreed to the line then.
+/// The shell has to work as before,
+/// and that includes Ctrl+C.
 #[test]
-fn a_line_does_not_run_because_the_program_was_killed() {
-    for shell in installed_shells("a_line_does_not_run_because_the_program_was_killed") {
-        for signal in ["KILL", "TERM", "HUP"] {
+fn a_line_does_not_run_when_the_program_dies_while_asking() {
+    for shell in installed_shells("a_line_does_not_run_when_the_program_dies_while_asking") {
+        for signal in ["KILL", "TERM", "QUIT", "SEGV"] {
             let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
-            session.replace_program(&format!("#!/bin/sh\ncat > /dev/null\nkill -{signal} $$\n"));
+            session.replace_program(&format!(
+                "#!/bin/sh\nulimit -c 0\ncat > /dev/null\necho ask\nstty raw -echo < /dev/tty\nkill -{signal} $$\n"
+            ));
             session.type_line("touch typed");
-            session.wait_quiet(Duration::from_millis(300));
+            session.wait_quiet(Duration::from_millis(400));
             let typed: PathBuf = session.home().join("typed");
             assert!(
                 !typed.exists(),
                 "shell {shell:?} signal {signal}: {}",
                 session.output()
             );
-            // The line is still there and is asked about again.
+            // Ctrl+C drops the line that is still there.
+            session.write_text("\x03");
+            session.wait_quiet(Duration::from_millis(300));
             session.restore_program();
-            session.write_text("\r");
-            session.answer("0");
+            let next: PathBuf = session.home().join("next");
             assert!(
-                session.wait_for_file(&typed, Duration::from_secs(3)),
+                session.type_line_until_file("touch next", &next),
                 "shell {shell:?} signal {signal}: {}",
                 session.output()
             );
+            assert!(!typed.exists(), "shell {shell:?} signal {signal}");
+        }
+    }
+}
+
+/// A program that does not work must not keep anyone from working,
+/// so a line nobody was asked about runs.
+#[test]
+fn a_line_runs_when_the_program_dies_without_asking() {
+    for shell in installed_shells("a_line_runs_when_the_program_dies_without_asking") {
+        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        session.replace_program("#!/bin/sh\nulimit -c 0\ncat > /dev/null\nkill -SEGV $$\n");
+        let typed: PathBuf = session.home().join("typed");
+        assert!(
+            session.type_line_until_file("touch typed", &typed),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+    }
+}
+
+/// Enter is the key that was pressed last,
+/// so a person who is impatient or holds it down presses it again without having read anything.
+#[test]
+fn a_second_enter_out_of_impatience_does_not_answer() {
+    for shell in installed_shells("a_second_enter_out_of_impatience_does_not_answer") {
+        for pause in [100_u64, 300, 500] {
+            let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+            session.write_text("touch typed\r");
+            assert!(
+                session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+                "shell {shell:?}: {}",
+                session.output()
+            );
+            std::thread::sleep(Duration::from_millis(pause));
+            session.write_text("\r");
+            session.wait_quiet(Duration::from_millis(500));
+            for name in ["typed", "changed"] {
+                assert!(
+                    !session.home().join(name).exists(),
+                    "shell {shell:?} pause {pause} made {name}: {}",
+                    session.output()
+                );
+            }
+            session.answer("\r");
+            let changed: PathBuf = session.home().join("changed");
+            assert!(
+                session.wait_for_file(&changed, Duration::from_secs(3)),
+                "shell {shell:?} pause {pause}: {}",
+                session.output()
+            );
+        }
+    }
+}
+
+/// With vi keys Enter goes back to the mode for typing.
+/// When that is lost,
+/// the first letters of the next command move the cursor or delete something.
+#[test]
+fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
+    for shell in installed_shells("the_next_command_can_be_typed_after_enter_in_a_vi_mode") {
+        let vi_keys: String = String::from(match shell {
+            Shell::Bash => "set -o vi",
+            Shell::Zsh => "bindkey -v",
+            Shell::Fish => "fish_vi_key_bindings",
+        });
+        // Escape goes to the mode for commands,
+        // and `R` from there to the one that replaces.
+        for keys in ["\x1b", "\x1bR"] {
+            // bash runs the line in its mode for replacing without looking at any binding.
+            if shell == Shell::Bash && keys.ends_with('R') {
+                continue;
+            }
+            let mut session =
+                Session::start(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
+            for (line, is_held) in [
+                ("touch first", false),
+                ("touch typed", true),
+                ("touch last", false),
+            ] {
+                session.write_text(line);
+                session.wait_quiet(Duration::from_millis(300));
+                for key in keys.chars() {
+                    session.write_text(&key.to_string());
+                    // Escape and a letter right behind it would be Alt with that letter.
+                    session.wait_quiet(Duration::from_millis(700));
+                }
+                session.write_text("\r");
+                if is_held {
+                    session.answer("0");
+                }
+                let made: PathBuf = session.home().join(line.trim_start_matches("touch "));
+                assert!(
+                    session.wait_for_file(&made, Duration::from_secs(5)),
+                    "shell {shell:?} keys {keys:?} line {line:?}: {}",
+                    session.output()
+                );
+                session.wait_quiet(Duration::from_millis(300));
+            }
         }
     }
 }
