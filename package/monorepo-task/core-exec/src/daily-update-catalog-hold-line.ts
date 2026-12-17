@@ -6,6 +6,8 @@
 
 import { indentOf, } from './daily-update-peer-conflict.ts';
 
+//region Reading a line of YAML
+
 /**
  What separates a key from its value on one line of YAML.
  */
@@ -194,3 +196,5 @@ function valueColumns({
       valueEnd: close,
     };
 }
+
+//endregion Reading a line of YAML
