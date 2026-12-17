@@ -1,5 +1,19 @@
 # Translation repair provider concurrency on 2026-08-30
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/corpus-pass/src/corpus-run/pass-overlap.ts` is now `package-paused/translation-repair/corpus-pass/src/corpus-run/pass-overlap.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/hyper-client.ts` is now `package-paused/translation-repair/provider/src/hyper-client.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/provider-router.ts` is now `package-paused/translation-repair/provider/src/provider-router.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/synthetic-client.ts` is now `package-paused/translation-repair/provider/src/synthetic-client.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/run/src/corpus-run/run-config.ts` is now `package-paused/translation-repair/run/src/corpus-run/run-config.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/slice-cache/src/corpus-run/entry-attempt-queue.ts` is now `package-paused/translation-repair/slice-cache/src/corpus-run/entry-attempt-queue.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Resolution
 
 The owner accepted the measured settings as production safe and authorized their application.

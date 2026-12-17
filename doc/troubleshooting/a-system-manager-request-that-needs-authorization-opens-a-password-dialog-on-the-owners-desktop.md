@@ -1,5 +1,10 @@
 # A system manager request that needs authorization opens a password dialog on the owners desktop
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
+`package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run.ts` is now `package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts`,
+moved 2026-11-30 in `24dc9f48aa`.
+
 ## Status
 
 Moved on 2026-11-23 from the old handover,

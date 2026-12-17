@@ -433,7 +433,8 @@ fn a_slave_checkout_and_an_unbindable_one_are_reported_and_left() {
 #[test]
 fn a_refused_set_refuses_with_its_number_and_changes_nothing() {
     let places: PropagationPlaces = places();
-    let mut calls: Scripted = Scripted::answering(vec![facts(private(), None)], vec![row(private())]);
+    let mut calls: Scripted =
+        Scripted::answering(vec![facts(private(), None)], vec![row(private())]);
     calls.refuse_set = Some(libc::EPERM);
     let refusal: PropagationRefusal =
         run_the_step(&places, &at(), &calls).expect_err("the kernel's refusal");

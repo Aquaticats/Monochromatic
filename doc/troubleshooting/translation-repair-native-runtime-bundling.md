@@ -1,5 +1,8 @@
 # Rolldown 1.2.3 inlining Satteri 0.9.5 relocates its native binding lookup
 
+Note 2026-12-16T23:25:58-05:00:
+`package/module/translation-repair/src/corpus-run/producer-input-file.ts` left the tree on 2026-09-15 in `cbedea3574`.
+
 Note 2026-11-09T16:54:06-05:00:
 these citations in this record name paths that no longer exist.
 `package/module/translation-repair/` was split into packages under

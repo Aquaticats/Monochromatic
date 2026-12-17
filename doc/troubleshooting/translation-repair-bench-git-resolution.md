@@ -1,5 +1,11 @@
 # Node 26.7.0 exhausts its heap when corpus bench reads repeatedly resolve Git
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/bench/src/corpus-run/bench-sample.ts` is now `package-paused/translation-repair/bench/src/corpus-run/bench-sample.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/corpus-source/src/corpus-source.ts` is now `package-paused/translation-repair/corpus-source/src/corpus-source.ts`,
+moved 2026-12-15 in `7626767621`.
+
 Note 2026-11-09T16:56:27-05:00:
 `package/git-policy/cli/src/resolve-git.ts` left the tree on 2026-08-28 in `2aef2d409a`.
 

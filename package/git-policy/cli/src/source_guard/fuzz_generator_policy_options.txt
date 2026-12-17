@@ -1,0 +1,11 @@
+# The option keys the fuzz configuration generator knows.
+# Each line is `<policy name> <option key>`.
+# package/git-policy/cli.fuzz/src/configuration.rs reads this list, and the control
+# `the_fuzz_configuration_generator_knows_every_policy_option` in
+# package/git-policy/cli/src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/config_parse_value_tests.rs
+# holds it to the option keys the wrapper's own configuration reader accepts.
+security/forbidden-strings builtinRules
+security/forbidden-strings rulesFile
+markdown/autofix rules
+markdown/autofix exclude
+worktree-place place

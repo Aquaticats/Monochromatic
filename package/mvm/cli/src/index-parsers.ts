@@ -23,6 +23,7 @@ import {
   destroyCmd,
   rmCmd,
 } from './index-parsers-destroy.ts';
+import { runCommitCmd, } from './index-parsers-run-commit.ts';
 import {
   leftoversCmd,
   updateCmd,
@@ -94,6 +95,17 @@ export type MvmArgs =
       words: readonly string[];
     }
     | {
+      cmd: 'runCommit';
+      name?: string;
+      prefix?: string;
+      vcpus?: number;
+      memoryGiB?: number;
+      /**
+       Words the caller gave after `--`, read as `run` reads its own.
+       */
+      words: readonly string[];
+    }
+    | {
       cmd: 'sizes';
       image?: string;
       memoryGiB?: number;
@@ -151,6 +163,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
   rmCmd,
   execCmd,
   runCmd,
+  runCommitCmd,
   sizesCmd,
   pushCmd,
   pullCmd,

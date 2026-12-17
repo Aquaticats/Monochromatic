@@ -151,15 +151,12 @@ async function readWorkspaceYaml(path: string,): Promise<string> {
 }
 
 /**
- Raw content of pnpm-workspace.yaml, preserved for minimal-diff rewriting.
+ Raw pnpm-workspace.yaml content and the effective modules directory, read together.
  */
-const workspaceYamlContent = await readWorkspaceYaml(workspaceYamlPath,);
-
-/**
- Per-importer modules directory (the effective `modulesDir` setting; usually `node_modules`).
- Queried through pnpm so env and global config apply, then used by the install guard and resolver.
- */
-const modulesDir = await readModulesDir(monorepoRoot,);
+const [workspaceYamlContent, modulesDir,] = await Promise.all([
+  readWorkspaceYaml(workspaceYamlPath,),
+  readModulesDir(monorepoRoot,),
+]);
 
 /**
  Reports whether `path` exists on disk, async (the repo bans sync fs).

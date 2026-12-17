@@ -213,18 +213,14 @@ impl StagingCalls for LiveStagingCalls {
         parent: &std::fs::File,
         slot: &str,
     ) -> Result<(), StagingCallRefusal> {
-        let named: CString = CString::new(format!(
-            "/proc/self/fd/{}/{}",
-            parent.as_raw_fd(),
-            slot
-        ))
-        .map_err(|_nul| {
-            return StagingCallRefusal {
-                call: StagingCall::Unmount,
-                errno: libc::EINVAL,
-                detail: String::from("the slot's name holds a NUL"),
-            };
-        })?;
+        let named: CString = CString::new(format!("/proc/self/fd/{}/{}", parent.as_raw_fd(), slot))
+            .map_err(|_nul| {
+                return StagingCallRefusal {
+                    call: StagingCall::Unmount,
+                    errno: libc::EINVAL,
+                    detail: String::from("the slot's name holds a NUL"),
+                };
+            })?;
         // SAFETY: `named` outlives the call, and no flag asks for force or lazy detach.
         let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), 0) };
         return if taken == 0 {

@@ -50,6 +50,8 @@ both from the `lowest_disk_weight` variable of `mise.toml`,
 which a test checks against the shared `@monochromatic-dev/container-limit-core` constant;
 these rootful containers sit outside the task's unit,
 so the launcher's `IOWeight` never reaches them).
+The converter's own arguments ask the shared helper for the rootful hierarchy,
+and on a machine whose control groups offer no `io.weight` the helper leaves the weight out and says so on standard error.
 It prints the version,
 effective OdyTTY preferences,
 KDE/XDG defaults,

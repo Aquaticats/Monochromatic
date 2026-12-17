@@ -12,7 +12,7 @@
  ```
  */
 
-import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test';
+import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
 
 /**
  Environment variable consumed by the Electron app's main process.

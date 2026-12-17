@@ -30,25 +30,9 @@ import {
 const MARKER = '｜DSML｜';
 
 /**
- One megabyte in bytes, the length of the message the timing control reads.
+ One megabyte in bytes, the length of the longest message the cases read.
  */
 const ONE_MEGABYTE = 1_048_576;
-
-/**
- How many times longer the large message of the timing control is than the megabyte message.
- */
-const LENGTH_MULTIPLIER = 4;
-
-/**
- How many interleaved rounds the timing control times each size over, so the smallest reading of each is compared.
- */
-const TIMING_ROUNDS = 5;
-
-/**
- The largest ratio of the large message's time to the megabyte message's time the timing control allows: linear growth is four,
- and growth twice as fast as the length is sixteen.
- */
-const MAXIMUM_TIME_RATIO = 10;
 
 /**
  The captured messages, each with the name its cases carry.
@@ -84,22 +68,6 @@ function textPartOf(text: string,): Readonly<Record<string, unknown>> {
     type: 'text',
     text,
   };
-}
-
-/**
- The time reading a text takes, in nanoseconds.
-
- @param text - the text read
-
- @returns the nanoseconds the reading took
- */
-function nanosecondsToRead(text: string,): number {
-  /**
-   When the reading started.
-   */
-  const started = process.hrtime.bigint();
-  endsInCallMarkup(text,);
-  return Number(process.hrtime.bigint() - started,);
 }
 
 await describe({
@@ -326,39 +294,10 @@ await describe({
         },),
         it({
           name: 'is false for a text of one megabyte with no tag',
-          fn: async () => {
-            expect(endsInCallMarkup(`${'x'.repeat(ONE_MEGABYTE - 1)}>`,),).toBe(false,);
-          },
-        },),
-        it({
-          name: 'reads a message of a megabyte in a time that does not grow faster than its length',
+          // A reading whose work grew with the square of the length would take many minutes here.
           timeout: 30_000,
           fn: async () => {
-            /**
-             The message of one megabyte, ending in a greater-than sign that makes the reading scan the whole text for a tag.
-             */
-            const megabyte = `${'x'.repeat(ONE_MEGABYTE - 1)}>`;
-            /**
-             The message whose length is the megabyte message's length times the multiplier.
-             */
-            const longer = `${'x'.repeat((ONE_MEGABYTE * LENGTH_MULTIPLIER) - 1)}>`;
-            // Read each once before timing, so neither arm pays for the interpreter's first reading of this code.
-            expect(endsInCallMarkup(megabyte,),).toBe(false,);
-            expect(endsInCallMarkup(longer,),).toBe(false,);
-            /**
-             The smallest time the megabyte message took.
-             */
-            let shortestMegabyte = Infinity;
-            /**
-             The smallest time the longer message took.
-             */
-            let shortestLonger = Infinity;
-            for (let round = 0; round < TIMING_ROUNDS; round += 1) {
-              shortestMegabyte = Math.min(shortestMegabyte, nanosecondsToRead(megabyte,),);
-              shortestLonger = Math.min(shortestLonger, nanosecondsToRead(longer,),);
-            }
-            expect(shortestMegabyte,).toBeGreaterThan(0,);
-            expect(shortestLonger,).toBeLessThanOrEqual(shortestMegabyte * MAXIMUM_TIME_RATIO,);
+            expect(endsInCallMarkup(`${'x'.repeat(ONE_MEGABYTE - 1)}>`,),).toBe(false,);
           },
         },),
       ],

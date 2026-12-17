@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { isProcessNumberName } from './process-number-name.ts';
 
 /**
  Milliseconds a compositor gets to end after its quit request before a check stops it by force.
@@ -198,7 +199,7 @@ export function sweepSessionLeftovers({
   const canonicalProject = project === undefined ? undefined : (existsSync(project) ? realpathSync(project) : resolve(project));
   const found: string[] = [];
   for (const entry of readdirSync('/proc')) {
-    if (!/^\d+$/.test(entry)) continue;
+    if (!isProcessNumberName(entry)) continue;
     // A process may end between the listing and these reads; that is not a leftover.
     let exe: string;
     let command: string[];

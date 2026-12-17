@@ -43,6 +43,13 @@ only the tasks `task.ts` names are cheaper.
 A test of `package/monorepo-task/core-exec` compares the tasks both lists name and fails when they drift apart;
 it does not ask for a task that only `mise.toml` names.
 
+`task-run` is dropped as soon as Pants runs the tasks.
+After that fault the owner wrote on 2026-12-16,
+recorded 2026-12-16T22:53:16-05:00:
+"Yeah I know our task-run is pretty bad,
+and that's why we're migrating to Pants and dropping it asap."
+So no work goes into `task-run` beyond what keeps today's tasks starting.
+
 ## Why
 
 Each `mise run` reads the tasks of the whole repository before it starts its own.

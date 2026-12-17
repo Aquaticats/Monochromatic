@@ -655,3 +655,16 @@ mod tests;
 #[cfg(test)]
 #[path = "bench_scroll_tests.rs"]
 mod bench_scroll_tests;
+
+/// What:
+///  tests for the mise task environment this package inherits.
+/// Why:
+///  machine-specific Qt and session settings must not stop other hosts' tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('mise task environment', () => { ... });
+/// ```
+#[cfg(test)]
+#[path = "task_file_tests.rs"]
+mod task_file_tests;

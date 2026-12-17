@@ -1,5 +1,9 @@
 # A run armed before the system-manager guard became a shell misreads every `systemctl` and `systemd-run` call
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run.ts` is now `package/pi-shared/subagent-driver/src/arming-the-stand-ins-of-a-run-from-the-copy-in-its-folder.ts`,
+moved 2026-11-30 in `24dc9f48aa`.
+
 Unapproved and non-final.
 Found 2026-11-30T07:16-05:00 by the round working on `package/cargo-shadow/cli`'s stop of a scope,
 while it ran the crate's own commands in its worktree.

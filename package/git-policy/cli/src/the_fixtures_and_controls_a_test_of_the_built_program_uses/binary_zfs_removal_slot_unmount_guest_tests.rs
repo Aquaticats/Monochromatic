@@ -100,8 +100,7 @@ impl Follower {
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
-        let child: Child =
-            spawn_owned(&mut command).expect("the follower namespace starts");
+        let child: Child = spawn_owned(&mut command).expect("the follower namespace starts");
         let pid: u32 = child.id();
         let follower: Follower = Follower {
             child: Some(child),
@@ -128,7 +127,10 @@ impl Follower {
     }
 
     /// Whether this follower's table still lists a mount at the slot.
-    fn has_copy_at(&self, slot: &std::path::Path) -> bool {
+    fn has_copy_at(
+        &self,
+        slot: &std::path::Path,
+    ) -> bool {
         let slot_text: String = slot.display().to_string();
         let Ok(text) = std::fs::read_to_string(format!("/proc/{}/mountinfo", self.pid)) else {
             return false;
@@ -144,12 +146,7 @@ impl Follower {
         slot: &std::path::Path,
         name: &str,
     ) -> std::fs::File {
-        let path: String = format!(
-            "/proc/{}/root{}/{}",
-            self.pid,
-            slot.display(),
-            name
-        );
+        let path: String = format!("/proc/{}/root{}/{}", self.pid, slot.display(), name);
         return std::fs::File::open(path.as_str())
             .unwrap_or_else(|error| panic!("the file {path} opens through the copy: {error}"));
     }
@@ -220,10 +217,7 @@ fn old_private_arm(number: usize) -> Arm {
         &observed.parent_identity,
     )
     .expect("the slot identity record is published");
-    command_ok(
-        "mount",
-        &["--make-private", shown(arm.checkout.as_path())],
-    );
+    command_ok("mount", &["--make-private", shown(arm.checkout.as_path())]);
     command_ok(
         "mount",
         &[
@@ -256,7 +250,7 @@ fn zfs_removal_slot_unmount_guest() {
 
 /// One scenario of the slot-unmount guest arm.
 fn empty_scenario() {
-// Scenario 1: nobody holds a copy.
+    // Scenario 1: nobody holds a copy.
     let arm: Arm = Arm::make(201);
     arm.attach_at_the_slot();
     assert_eq!(
@@ -271,10 +265,17 @@ fn empty_scenario() {
         Some(0),
         "the removal with no holder finishes: {said}"
     );
-    assert!(!arm.exists(arm.clone.as_str()), "the clone dataset is gone: {said}");
+    assert!(
+        !arm.exists(arm.clone.as_str()),
+        "the clone dataset is gone: {said}"
+    );
     assert!(!arm.place.slot.exists(), "the slot is gone: {said}");
     assert!(
-        !arm.place.common.join("worktrees").join(super::zfs_removal_force_guest_fixture::SLOT).exists(),
+        !arm.place
+            .common
+            .join("worktrees")
+            .join(super::zfs_removal_force_guest_fixture::SLOT)
+            .exists(),
         "the Git registration is gone: {said}"
     );
     println!("SLOT-UNMOUNT arm=empty clone=gone worktree=gone");
@@ -283,7 +284,7 @@ fn empty_scenario() {
 
 /// One scenario of the slot-unmount guest arm.
 fn follower_idle_scenario() {
-// Scenario 2: a namespace made after the clone holds an idle copy, as Steam and a container do.
+    // Scenario 2: a namespace made after the clone holds an idle copy, as Steam and a container do.
     let arm: Arm = Arm::make(202);
     arm.attach_at_the_slot();
     let follower: Follower = Follower::start(&arm);
@@ -314,7 +315,7 @@ fn follower_idle_scenario() {
 
 /// One scenario of the slot-unmount guest arm.
 fn follower_open_scenario() {
-// Scenario 3: that namespace has a file open in its copy.
+    // Scenario 3: that namespace has a file open in its copy.
     let arm: Arm = Arm::make(203);
     arm.attach_at_the_slot();
     arm.snapshot("arm-own-open");
@@ -350,11 +351,17 @@ fn follower_open_scenario() {
     drop(held);
     assert!(!read.is_empty(), "the open file was readable");
     assert!(
-        arm.place.common.join("worktrees").join(super::zfs_removal_force_guest_fixture::SLOT).exists(),
+        arm.place
+            .common
+            .join("worktrees")
+            .join(super::zfs_removal_force_guest_fixture::SLOT)
+            .exists(),
         "the Git registration stands after the cancel"
     );
     assert!(
-        arm.mounts_of_the_clone().iter().any(|row| return row.contains(shown(arm.place.slot.as_path()))),
+        arm.mounts_of_the_clone()
+            .iter()
+            .any(|row| return row.contains(shown(arm.place.slot.as_path()))),
         "the clone stays mounted at its slot after the cancel: {:?}",
         arm.mounts_of_the_clone()
     );
@@ -365,7 +372,7 @@ fn follower_open_scenario() {
 
 /// One scenario of the slot-unmount guest arm.
 fn old_private_scenario() {
-// Scenario 4: a checkout still private from an older boot, with a clone mounted before the change.
+    // Scenario 4: a checkout still private from an older boot, with a clone mounted before the change.
     // Before the runbook command, the handler's own propagation step makes the checkout shared.
     let arm: Arm = old_private_arm(204);
     assert_eq!(
@@ -392,12 +399,9 @@ fn old_private_scenario() {
 
 /// One scenario of the slot-unmount guest arm.
 fn old_private_command_scenario() {
-// Scenario 4b: the same old checkout with the one runbook command before the removal.
+    // Scenario 4b: the same old checkout with the one runbook command before the removal.
     let arm: Arm = old_private_arm(205);
-    command_ok(
-        "mount",
-        &["--make-rshared", shown(arm.checkout.as_path())],
-    );
+    command_ok("mount", &["--make-rshared", shown(arm.checkout.as_path())]);
     assert_eq!(
         propagation_of(arm.checkout.as_path()),
         "shared",
@@ -417,7 +421,7 @@ fn old_private_command_scenario() {
 
 /// One scenario of the slot-unmount guest arm.
 fn cut_after_unmount_scenario() {
-// Scenario 5: a removal cut off between the unmount and the destroy, then tried again.
+    // Scenario 5: a removal cut off between the unmount and the destroy, then tried again.
     let arm: Arm = Arm::make(206);
     arm.attach_at_the_slot();
     arm.snapshot("arm-own-cut");
@@ -445,7 +449,9 @@ fn cut_after_unmount_scenario() {
     );
     let _left: std::io::Result<()> = std::fs::remove_dir(staging.as_path());
     assert!(
-        !arm.mounts_of_the_clone().iter().any(|row| return row.contains(shown(arm.place.slot.as_path()))),
+        !arm.mounts_of_the_clone()
+            .iter()
+            .any(|row| return row.contains(shown(arm.place.slot.as_path()))),
         "the clone is unmounted from its slot before the cut: {:?}",
         arm.mounts_of_the_clone()
     );
@@ -468,7 +474,10 @@ fn cut_after_unmount_scenario() {
         !arm.exists(format!("{}@arm-own-cut", arm.clone).as_str()),
         "the clone's own snapshot is gone after the retry: {said}"
     );
-    assert!(!arm.place.slot.exists(), "the slot is gone after the retry: {said}");
+    assert!(
+        !arm.place.slot.exists(),
+        "the slot is gone after the retry: {said}"
+    );
     println!("SLOT-UNMOUNT arm=cut-after-unmount unmounted=yes retry=destroyed");
     arm.tear_down();
 
