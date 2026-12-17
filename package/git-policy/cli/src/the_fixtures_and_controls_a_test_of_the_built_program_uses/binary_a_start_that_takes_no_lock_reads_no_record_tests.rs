@@ -505,7 +505,9 @@ fn fixture_holding_records_and_a_rerere_cache(
 ///  Plant `references` reference files under `.git/refs/heads/walked` and `worktrees` administrative folders
 ///  under `.git/worktrees`,
 ///  all of which a full lock walk used to descend,
-///  each registration holding the `HEAD`, `refs/worktree`, `monochromatic-git-policy-cli/notices`,
+///  each registration holding the `HEAD`,
+///  `refs/worktree`,
+///  `monochromatic-git-policy-cli/notices`,
 ///  `-scratch` and `-merges` folders a real registration holds.
 /// Why:
 ///  A start that needs no other worktree must open no more of the Git directory when a repository holds many
@@ -959,7 +961,8 @@ fn a_status_start_does_not_grow_with_references_worktrees_or_records() {
 ///  about 2,500 paths with 200 worktrees.
 ///  A command that needs nothing of another worktree opens none of its files,
 ///  so the count cannot grow with the number of registrations.
-///  The command is `git ls-files`, the read-only command the issue measured;
+///  The command is `git ls-files`,
+///  the read-only command the issue measured;
 ///  the wrapper sends it through the full pass because it is not in the list of answers that take no lock,
 ///  and the trace's own record write and record-folder listing show that the pass ran.
 ///

@@ -66,8 +66,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 /// the number a PID file names,
 /// and where that file sits.
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::{
-    LOCK_SUFFIX,
-    PID_LOCK_SUFFIX,
+    is_a_lock_name,
     pid_file_beside,
     pid_named_by,
 };
@@ -321,19 +320,6 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
         locks: found,
         complete,
     };
-}
-
-/// What:
-///  Whether a file name is a lock file's rather than the PID file Git writes beside one.
-/// Why:
-///  A PID file is the evidence about a lock and never a lock itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// name.endsWith('.lock') && !name.endsWith('~pid.lock')
-/// ```
-fn is_a_lock_name(name: &str) -> bool {
-    return name.ends_with(LOCK_SUFFIX) && !name.ends_with(PID_LOCK_SUFFIX);
 }
 
 /// What:

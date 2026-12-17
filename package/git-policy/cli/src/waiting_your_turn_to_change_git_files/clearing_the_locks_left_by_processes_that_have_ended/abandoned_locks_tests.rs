@@ -127,7 +127,8 @@ fn a_linked_worktrees_command_meets_its_own_administrative_directory_and_the_sha
 ///  and no sibling's.
 /// Why:
 ///  Issue 7028 measured the lock pass opening every registration under `.git/worktrees` on every command
-///  that needs a lock, which grows with the count of other worktrees.
+///  that needs a lock,
+///  which grows with the count of other worktrees.
 ///  A command that needs nothing of another worktree reads none of its files,
 ///  and a command in a linked worktree reads its own registration and no sibling's.
 ///
