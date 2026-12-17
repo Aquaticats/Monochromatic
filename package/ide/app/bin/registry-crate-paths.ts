@@ -11,10 +11,14 @@ import {
   isLowercaseHexadecimalDigit
 } from './scan-characters.ts';
 
-/// The path segment every registry crate source sits below, hash folder included up to its separating hyphen.
+/**
+ The path segment every registry crate source sits below, hash folder included up to its separating hyphen.
+ */
 const REGISTRY_SOURCE_PREFIX = '/registry/src/index.crates.io-';
 
-/// The character that separates a crate name from its version in the registry folder's directory name.
+/**
+ The character that separates a crate name from its version in the registry folder's directory name.
+ */
 const NAME_VERSION_SEPARATOR = '-';
 
 /**
@@ -30,6 +34,9 @@ const NAME_VERSION_SEPARATOR = '-';
  @returns whether the character is an ASCII letter, a digit, or one of `.`, `+`, `-`
  */
 function isVersionSuffixCharacter(character: string): boolean {
+  /**
+   The code unit value.
+   */
   const codeUnit = character.charCodeAt(0);
   return ((codeUnit >= 0x30) && (codeUnit <= 0x39))
     || ((codeUnit >= 0x41) && (codeUnit <= 0x5A))
@@ -70,6 +77,9 @@ function runEnd({
   from: number;
   accepts: (character: string) => boolean
 }): number {
+  /**
+   The end value.
+   */
   let end = from;
   while ((end < text.length) && accepts(text[end] ?? '')) end += 1;
   return end;
@@ -96,12 +106,18 @@ function releaseEnd({
   text: string;
   from: number
 }): number {
+  /**
+   The end value.
+   */
   let end = runEnd({
     text,
     from,
     accepts: isAsciiDigit
   });
   if ((end === from) || (text[end] !== '.')) return -1;
+  /**
+   The minor start value.
+   */
   const minorStart = end + 1;
   end = runEnd({
     text,
@@ -109,6 +125,9 @@ function releaseEnd({
     accepts: isAsciiDigit
   });
   if ((end === minorStart) || (text[end] !== '.')) return -1;
+  /**
+   The patch start value.
+   */
   const patchStart = end + 1;
   end = runEnd({
     text,
@@ -116,6 +135,9 @@ function releaseEnd({
     accepts: isAsciiDigit
   });
   if (end === patchStart) return -1;
+  /**
+   The suffix value.
+   */
   const suffix = text.charCodeAt(end);
   if ((suffix === 0x2B) || (suffix === 0x2D)) end = runEnd({
     text,
@@ -149,18 +171,30 @@ function crateAt({
   version: string;
   end: number
 } | undefined {
+  /**
+   The hash end value.
+   */
   const hashEnd = runEnd({
     text,
     from: hashStart,
     accepts: isLowercaseHexadecimalDigit
   });
   if ((hashEnd === hashStart) || (text[hashEnd] !== '/')) return undefined;
+  /**
+   The directory start value.
+   */
   const directoryStart = hashEnd + 1;
   if (!isNameCharacter(text[directoryStart] ?? '')) return undefined;
   for (let hyphen = directoryStart + 1; hyphen < text.length; hyphen += 1) {
     if (!isNameCharacter(text[hyphen] ?? '')) return undefined;
     if (text[hyphen] !== NAME_VERSION_SEPARATOR) continue;
+    /**
+     The version start value.
+     */
     const versionStart = hyphen + 1;
+    /**
+     The version end value.
+     */
     const versionEnd = releaseEnd({
       text,
       from: versionStart
@@ -198,17 +232,29 @@ export function registryCratesNamedIn(text: string): {
   name: string;
   version: string
 }[] {
+  /**
+   The crates value.
+   */
   const crates: {
     name: string;
     version: string
   }[] = [];
+  /**
+   The search value.
+   */
   let search = 0;
   while (search < text.length) {
+    /**
+     The prefix start value.
+     */
     const prefixStart = text.indexOf(
       REGISTRY_SOURCE_PREFIX,
       search
     );
     if (prefixStart === -1) break;
+    /**
+     The crate value.
+     */
     const crate = crateAt({
       text,
       hashStart: prefixStart + REGISTRY_SOURCE_PREFIX.length

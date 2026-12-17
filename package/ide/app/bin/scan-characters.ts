@@ -30,6 +30,9 @@ const highestDigitCodeUnit = '9'.charCodeAt(0);
  */
 export function isAsciiDigit(character: string): boolean {
   if (character.length !== 1) return false;
+  /**
+   The code value.
+   */
   const code = character.charCodeAt(0);
   return (code >= lowestDigitCodeUnit) && (code <= highestDigitCodeUnit);
 }
@@ -69,6 +72,9 @@ const paragraphSeparatorCodeUnit = 0x20_29;
  */
 export function isLineTerminator(character: string): boolean {
   if (character.length !== 1) return false;
+  /**
+   The code value.
+   */
   const code = character.charCodeAt(0);
   return (code === lineFeedCodeUnit)
     || (code === carriageReturnCodeUnit)
@@ -173,6 +179,9 @@ const byteOrderMarkCodeUnit = 0xFE_FF;
  */
 export function isWhitespace(character: string): boolean {
   if (character.length !== 1) return false;
+  /**
+   The code value.
+   */
   const code = character.charCodeAt(0);
   return (code === tabCodeUnit)
     || (code === verticalTabCodeUnit)
@@ -228,6 +237,9 @@ const lastUppercaseLetterCodeUnit = 0x5A;
  */
 export function isWordCharacter(character: string): boolean {
   if (character.length !== 1) return false;
+  /**
+   The code value.
+   */
   const code = character.charCodeAt(0);
   return isAsciiDigit(character)
     || (code === underscoreCodeUnit)
@@ -260,6 +272,9 @@ const lastHexadecimalLetterCodeUnit = 0x66;
  */
 export function isLowercaseHexadecimalDigit(character: string): boolean {
   if (character.length !== 1) return false;
+  /**
+   The code value.
+   */
   const code = character.charCodeAt(0);
   return isAsciiDigit(character) || ((code >= firstHexadecimalLetterCodeUnit) && (code <= lastHexadecimalLetterCodeUnit));
 }

@@ -29,7 +29,13 @@ import {
 import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
+/**
+ The binary value.
+ */
 const binary = resolve('target/debug/ide-language-inspect');
+/**
+ The store value.
+ */
 const store = join(
   execFileSync('pnpm', [
     'store',
@@ -38,8 +44,13 @@ const store = join(
     .trim(),
   'links'
 );
+/**
+ The typescript value.
+ */
 const typescript = typescriptInStore({ store });
-// The private agent scratch root, not /tmp: the sandbox replaces /tmp, so a project there is refused.
+/**
+ The private agent scratch root, not /tmp: the sandbox replaces /tmp, so a project there is refused.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -48,13 +59,18 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
-// Language servers report resolved paths, so the fixture root is resolved up front.
+/**
+ Language servers report resolved paths, so the fixture root is resolved up front.
+ */
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
     'ide-language-inspect-'
   )),
 );
+/**
+ The results value.
+ */
 const results = join(
   base,
   'results'
@@ -62,6 +78,9 @@ const results = join(
 mkdirSync(results);
 console.log(`LANGUAGE_INSPECT_ARTIFACT=${  base}`);
 
+/**
+ The write function.
+ */
 function write({
   root,
   relative,
@@ -71,6 +90,9 @@ function write({
   relative: string;
   text: string
 }): void {
+  /**
+   The target value.
+   */
   const target = join(
     root,
     relative
@@ -84,7 +106,9 @@ function write({
     text
   );
 }
-// Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
+/**
+ Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
+ */
 function offsetOf({
   text,
   needle,
@@ -94,6 +118,9 @@ function offsetOf({
   needle: string;
   within?: number
 }): number {
+  /**
+   The index value.
+   */
   const index = text.indexOf(needle);
   if (index === -1) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
@@ -102,8 +129,10 @@ function offsetOf({
   )].length + within;
 }
 
-// TypeScript project. An accented letter and an astral character precede the call on its line,
-// so UTF-8, UTF-16, and character columns all differ.
+/**
+ TypeScript project. An accented letter and an astral character precede the call on its line,
+ so UTF-8, UTF-16, and character columns all differ.
+ */
 const ts = join(
   base,
   'ts-project'
@@ -140,6 +169,9 @@ write({
     ''
   ].join('\n')
 });
+/**
+ The ts main value.
+ */
 const tsMain = [
   'import { greet } from "./greet";',
   '',
@@ -165,7 +197,9 @@ cpSync(
   { recursive: true }
 );
 
-// Dependency-free Rust project of the same shape: a cross-file definition, a type error, a standard-library type.
+/**
+ Dependency-free Rust project of the same shape: a cross-file definition, a type error, a standard-library type.
+ */
 const rust = join(
   base,
   'rust-project'
@@ -210,6 +244,9 @@ write({
     ''
   ].join('\n')
 });
+/**
+ The rust main value.
+ */
 const rustMain = [
   'mod shape;',
   '',
@@ -229,17 +266,27 @@ write({
   text: rustMain
 });
 
-// One plan per language. `fixed` removes the type error and shifts every later position by one line.
+/**
+ One plan per language. `fixed` removes the type error and shifts every later position by one line.
+ */
 type PlanStep = {
   label: string;
   do: string;
   file?: string;
   [field: string]: unknown;
 }
+/**
+ The LanguagePlan type.
+ */
 type LanguagePlan = {
   project: string;
   steps: PlanStep[];
 }
+/**
+ The plan function.
+
+ @returns The plan result.
+ */
 function plan({
   project,
   file,
@@ -261,10 +308,16 @@ function plan({
   warm: number;
   settle: number;
 }): LanguagePlan {
+  /**
+   The fixed value.
+   */
   const fixed = `// reloaded\n${  text.replace(
     wrong,
     right
   )}`;
+  /**
+   The broken value.
+   */
   const broken = `// reloaded twice\n${  text}`;
   return {
     project,
@@ -405,6 +458,9 @@ function plan({
     ],
   };
 }
+/**
+ The LanguageCase type.
+ */
 type LanguageCase = {
   name: string;
   plan: LanguagePlan;
@@ -415,6 +471,9 @@ type LanguageCase = {
   diagnostic: string;
   compilerSource?: string;
 }
+/**
+ The cases value.
+ */
 const cases: LanguageCase[] = [
   {
     name: 'typescript',
@@ -437,11 +496,16 @@ const cases: LanguageCase[] = [
   },
 ];
 
-// Processes whose working directory is inside the fixture, read from /proc.
+/**
+ Processes whose working directory is inside the fixture, read from /proc.
+ */
 function leftovers() { return readdirSync('/proc')
   .filter(function filterName(name) { return isProcessNumberName(name); })
   .flatMap(function flatMapPid(pid) {
     try {
+      /**
+       The cwd value.
+       */
       const cwd = readlinkSync(join(
         '/proc',
         pid,
@@ -454,6 +518,11 @@ function leftovers() { return readdirSync('/proc')
     } catch { return []; }
   }) }
 
+/**
+ The version function.
+
+ @returns The version result.
+ */
 function version({
   command,
   args
@@ -467,6 +536,9 @@ function version({
 )
   .stdout
   ?? '').trim() }
+/**
+ The summary value.
+ */
 const summary: {
   base: string;
   versions: Record<string, string>;
@@ -490,8 +562,10 @@ const summary: {
   },
   cases: [],
 };
-// The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.
-// No cargo redirect is set here: the launch policy sets them inside the sandbox.
+/**
+ The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.
+ No cargo redirect is set here: the launch policy sets them inside the sandbox.
+ */
 const env: NodeJS.ProcessEnv = {
   ...process.env,
   XDG_CACHE_HOME: join(
@@ -501,7 +575,9 @@ const env: NodeJS.ProcessEnv = {
 };
 delete env.CARGO_TARGET_DIR;
 delete env.CARGO_BUILD_BUILD_DIR;
-// Every path with type, size, mode, times, link count, inode, content hash, and link target.
+/**
+ Every path with type, size, mode, times, link count, inode, content hash, and link target.
+ */
 type SnapshotEntry = {
   mode: number;
   size: number;
@@ -512,19 +588,41 @@ type SnapshotEntry = {
   target?: string;
   sha256?: string;
 }
+/**
+ The snapshot function.
+
+ @param root - The root argument.
+
+ @returns The snapshot result.
+ */
 function snapshot(root: string): Record<string, SnapshotEntry> {
+  /**
+   The entries value.
+   */
   const entries: Record<string, SnapshotEntry> = {};
+  /**
+   The walk value.
+   */
   const walk = function directoryCallback(directory: string): void {
     for (const name of readdirSync(directory)
       .sort()) {
+      /**
+       The path value.
+       */
       const path = join(
         directory,
         name
       );
+      /**
+       The stat value.
+       */
       const stat = lstatSync(
         path,
         { bigint: true }
       );
+      /**
+       The entry value.
+       */
       const entry: SnapshotEntry = {
         mode: Number(stat.mode),
         size: Number(stat.size),
@@ -544,21 +642,32 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   walk(root);
   return entries;
 }
-// The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+/**
+ The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+ */
 type LanguageTarget = {
   path?: string;
   outsideProject?: boolean;
   range?: unknown;
   sameDocument?: boolean
 }
+/**
+ The LanguageReply type.
+ */
 type LanguageReply = { outcome: {
   targets?: LanguageTarget[];
   text?: string
 } }
+/**
+ The DiagnosticItem type.
+ */
 type DiagnosticItem = {
   source?: string;
   code?: unknown
 }
+/**
+ The StepResult type.
+ */
 type StepResult = {
   ready?: boolean;
   matched?: boolean;
@@ -566,6 +675,9 @@ type StepResult = {
   within?: boolean;
   delivered?: boolean
 }
+/**
+ The LanguageEvent type.
+ */
 type LanguageEvent = {
   step?: unknown;
   result?: StepResult;
@@ -578,8 +690,14 @@ type LanguageEvent = {
   done?: unknown;
   fence?: unknown;
 }
+/**
+ The failed value.
+ */
 let failed = false;
 for (const item of cases) {
+  /**
+   The plan path value.
+   */
   const planPath = join(
     results,
     `${item.name  }.plan.json`
@@ -588,9 +706,14 @@ for (const item of cases) {
     planPath,
     JSON.stringify(item.plan, null, 2)
   );
-  // node_modules is a read-only copy for the TypeScript server; its tree is compared too.
+/**
+   node_modules is a read-only copy for the TypeScript server; its tree is compared too.
+   */
   const before = snapshot(item.plan
     .project);
+  /**
+   The run value.
+   */
   const run = spawnSync(
     binary,
     [planPath],
@@ -601,8 +724,14 @@ for (const item of cases) {
         * 1_024
     }
   );
+  /**
+   The after value.
+   */
   const after = snapshot(item.plan
     .project);
+  /**
+   The tree value.
+   */
   const tree = {
     added: Object.keys(after)
       .filter(function filterKey(key) { return !(key in before); }),
@@ -620,22 +749,59 @@ for (const item of cases) {
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
+  /**
+   The events value.
+   */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
     .map(function mapLine(line): LanguageEvent { return JSON.parse(line); });
+  /**
+   The steps value.
+   */
   const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  /**
+   The indexOf function.
+  
+   @param label - The label argument.
+  
+   @returns The indexOf result.
+   */
   function indexOf(label: string): number { return item.plan
     .steps
     .findIndex(function findIndexStep(step) { return step.label === label; }) }
+  /**
+   The result function.
+  
+   @param label - The label argument.
+  
+   @returns The result result.
+   */
   function result(label: string): StepResult { return steps[indexOf(label)]
     ?.result
     ?? {} }
-  // Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
+/**
+   Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
+   */
   function positionOf(event: LanguageEvent | undefined): number { return event === undefined ? -1 : events.indexOf(event) }
+  /**
+   The repliesOf function.
+  
+   @param label - The label argument.
+  
+   @returns The repliesOf result.
+   */
   function repliesOf(label: string): LanguageReply[] {
-    // Replies recorded between the previous step record and this one belong to this step.
+/**
+     Replies recorded between the previous step record and this one belong to this step.
+     */
     const index = indexOf(label);
+    /**
+     The end value.
+     */
     const end = positionOf(steps[index]);
+    /**
+     The start value.
+     */
     const start = index === 0 ? 0 : positionOf(steps[index - 1]);
     return events.slice(
       start,
@@ -643,6 +809,11 @@ for (const item of cases) {
     )
       .flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply] : []); });
   }
+  /**
+   The lastOf function.
+  
+   @returns The lastOf result.
+   */
   function lastOf<Key extends 'hints' | 'diagnostics'>({
     label,
     key
@@ -650,6 +821,9 @@ for (const item of cases) {
     label: string;
     key: Key
   }): LanguageEvent[Key] | undefined {
+    /**
+     The end value.
+     */
     const end = positionOf(steps[indexOf(label)]);
     return events.slice(
       0,
@@ -658,11 +832,28 @@ for (const item of cases) {
       .filter(function filterEvent(event) { return event[key]; })
       .at(-1)?.[key];
   }
+  /**
+   The targets function.
+  
+   @param label - The label argument.
+  
+   @returns The targets result.
+   */
   function targets(label: string): LanguageTarget[] { return repliesOf(label)
     .flatMap(function flatMapReply(reply) { return reply.outcome.targets ?? []; }) }
+  /**
+   The hoverText function.
+  
+   @param label - The label argument.
+  
+   @returns The hoverText result.
+   */
   function hoverText(label: string): string { return repliesOf(label)
     .map(function mapReply(reply) { return reply.outcome.text ?? ''; })
     .join('\n') }
+  /**
+   The checks value.
+   */
   const checks: [
     string,
     boolean
@@ -778,6 +969,9 @@ for (const item of cases) {
           .includes(item.diagnostic)
     ],
   ];
+  /**
+   The left value.
+   */
   const left = leftovers();
   checks.push([
     'no process is left in the fixture',
@@ -792,8 +986,10 @@ for (const item of cases) {
     tree.changed
       .every(function everyPath(path) { return path === item.plan.steps[0]?.file; })
   ]);
-  // Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).
-  // Each record is a full snapshot, so the largest one counts, not the sum over records.
+/**
+   Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).
+   Each record is a full snapshot, so the largest one counts, not the sum over records.
+   */
   const compilerItems = events.flatMap(function flatMapEvent(event) { return (event.diagnostics ? [event.diagnostics] : []); })
     .map(function mapDiagnostics(diagnostics) { return (diagnostics.items ?? []).filter(function filterDiagnostic(diagnostic) { return diagnostic.source === item.compilerSource; }); })
     .reduce<DiagnosticItem[]>(
@@ -807,6 +1003,9 @@ for (const item of cases) {
     `compiler diagnostics arrived from ${  item.compilerSource}`,
     compilerItems.length > 0
   ]);
+  /**
+   The record value.
+   */
   const record = {
     compilerDiagnosticItems: compilerItems.length,
     compilerCodes: [...new Set(compilerItems.map(function mapDiagnostic(diagnostic) { return diagnostic.code; }))],
@@ -833,6 +1032,9 @@ for (const item of cases) {
        name}`);
   }
 }
+/**
+ The results path value.
+ */
 const resultsPath = join(
   results,
   'results.json'

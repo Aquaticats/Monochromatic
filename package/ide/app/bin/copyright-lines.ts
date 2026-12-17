@@ -8,13 +8,19 @@
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 import { isLineTerminator } from './scan-characters.ts';
 
-/// The phrase a notice mentions, in whatever case it spells it.
+/**
+ The phrase a notice mentions, in whatever case it spells it.
+ */
 const copyrightWord = 'copyright';
 
-/// The word a copyright line of a project-held notice puts before the holders: "The Inter Project Authors".
+/**
+ The word a copyright line of a project-held notice puts before the holders: "The Inter Project Authors".
+ */
 const projectAuthors = 'Project Authors';
 
-/// The label a copyright line opens with, followed by the year and the holders.
+/**
+ The label a copyright line opens with, followed by the year and the holders.
+ */
 const copyrightLabel = 'Copyright ';
 
 /**
@@ -52,7 +58,13 @@ export function hasProjectAuthorsCopyrightLine(text: string): boolean {
       copyrightLabel,
       at
     )) continue;
+    /**
+     The after label value.
+     */
     const afterLabel = at + copyrightLabel.length;
+    /**
+     The line end value.
+     */
     let lineEnd = afterLabel;
     while ((lineEnd < text.length) && (!isLineTerminator(text[lineEnd] ?? ''))) lineEnd++;
     if (text.slice(

@@ -20,9 +20,14 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -33,11 +38,16 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
-// A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+/**
+ A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+ */
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
@@ -46,14 +56,23 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-sidebar-guard-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 cpSync(
   origin,
@@ -81,10 +100,25 @@ mkdirSync(
 );
 console.log(`SIDEBAR_GUARD_ARTIFACT=${  artifact}`);
 
+/**
+ The drag value.
+ */
 const drag = 'divider_drag_resizes_and_stops_at_both_bounds';
+/**
+ The resize value.
+ */
 const resize = 'window_resize_shrinks_the_sidebar_and_restores_the_request';
+/**
+ The zone value.
+ */
 const zone = 'divider_zone_takes_drags_on_five_columns_only';
+/**
+ The states value.
+ */
 const states = 'divider_states_change_line_weight_and_ink';
+/**
+ The stored value.
+ */
 const stored = 'root.sidebar-requested-width = clamp(width, root.sidebar-minimum-width, root.sidebar-maximum-width);';
 
 /**
@@ -110,6 +144,9 @@ type RunResult = {
   accepted: boolean;
 }
 
+/**
+ The cases value.
+ */
 const cases: Guard[] = [
   // The stored request: drag and keys cannot keep a width that cannot be shown now.
   {
@@ -267,15 +304,26 @@ const cases: Guard[] = [
     failure: 'reached the divider of a hidden project'
   },
 ];
-// An optional comma-separated list reruns only the named guards, for example after adding one.
+/**
+ An optional comma-separated list reruns only the named guards, for example after adding one.
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
+/**
+ The selected value.
+ */
 const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${  process.env
   .usage_only}`);
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
+/**
+ The baselined value.
+ */
 const baselined = new Set();
 
 /**
@@ -294,6 +342,9 @@ function run({
   item: Guard;
   phase: string;
 }): void {
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -334,6 +385,9 @@ function run({
         * 1_024
     }
   );
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   writeFileSync(
     join(
@@ -345,10 +399,19 @@ function run({
     output
   );
   if (result.error) throw result.error;
+  /**
+   The failed as expected value.
+   */
   const failedAsExpected = (result.status !== 0) && output.includes(item.test)
     && output.includes(item.failure);
+  /**
+   The passed as expected value.
+   */
   const passedAsExpected = (result.status === 0) && output.includes(item.test)
     && ranOneTest(output);
+  /**
+   The accepted value.
+   */
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
   results.push({
     name: item.name,
@@ -382,15 +445,24 @@ for (const item of selected) {
     });
     baselined.add(item.test);
   }
+  /**
+   The path value.
+   */
   const path = join(
     source,
     item.file
   );
+  /**
+   The original value.
+   */
   const original = readFileSync(
     path,
     'utf8'
   );
   try {
+    /**
+     The start value.
+     */
     const start = original.indexOf(item.before);
     if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  item.before}`);
     if (original.includes(

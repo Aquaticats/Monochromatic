@@ -35,6 +35,9 @@ export function bringWhatTheBuildEmbeds({
     ),
     'crate-licenses.json'
   ]) {
+    /**
+     The prepared value.
+     */
     const prepared = join(
       origin,
       'target',

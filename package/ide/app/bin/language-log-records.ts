@@ -9,13 +9,19 @@
 
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 
-/// The escape character that starts a colour sequence.
+/**
+ The escape character that starts a colour sequence.
+ */
 const ESCAPE = '\u001B';
 
-/// The control sequence introducer that follows the escape character.
+/**
+ The control sequence introducer that follows the escape character.
+ */
 const CONTROL_SEQUENCE_INTRODUCER = '[';
 
-/// The select-graphic-rendition command, the only control command a colour sequence ends with.
+/**
+ The select-graphic-rendition command, the only control command a colour sequence ends with.
+ */
 const SELECT_GRAPHIC_RENDITION = 'm';
 
 /**
@@ -50,14 +56,26 @@ function isGraphicRenditionParameter(codeUnit: number): boolean {
  */
 export function withoutColourSequences(text: string): string {
   if (!text.includes(ESCAPE)) return text;
+  /**
+   The kept value.
+   */
   const kept: string[] = [];
+  /**
+   The kept from value.
+   */
   let keptFrom = 0;
+  /**
+   The index value.
+   */
   let index = 0;
   while (index < text.length) {
     if ((text[index] !== ESCAPE) || (text[index + 1] !== CONTROL_SEQUENCE_INTRODUCER)) {
       index += 1;
       continue;
     }
+    /**
+     The end value.
+     */
     let end = index + 2;
     while ((end < text.length) && isGraphicRenditionParameter(text.charCodeAt(end))) end += 1;
     if (text[end] !== SELECT_GRAPHIC_RENDITION) {
@@ -104,7 +122,9 @@ function isPatternWhitespace(codeUnit: number): boolean {
     || (codeUnit === 0xFE_FF);
 }
 
-/// The level names a record states, the five `tracing` writes.
+/**
+ The level names a record states, the five `tracing` writes.
+ */
 const LEVELS = [
   'TRACE',
   'DEBUG',
@@ -127,7 +147,13 @@ const LEVELS = [
  @returns the level name the record states, or `undefined`
  */
 export function levelOf(line: string): string | undefined {
+  /**
+   The index value.
+   */
   let index = 0;
+  /**
+   The field start value.
+   */
   const fieldStart = index;
   while ((index < line.length) && (!isPatternWhitespace(line.charCodeAt(index)))) index += 1;
   // A field is one or more non-whitespace characters, and the level follows one or more whitespace characters.
@@ -138,13 +164,18 @@ export function levelOf(line: string): string | undefined {
       level,
       index
     )) continue;
+    /**
+     The after value.
+     */
     const after = index + level.length;
     if ((after < line.length) && isPatternWhitespace(line.charCodeAt(after))) return level;
   }
   return undefined;
 }
 
-/// The phrases a process prints when it reports its own shutdown as a failure, in lower case.
+/**
+ The phrases a process prints when it reports its own shutdown as a failure, in lower case.
+ */
 const BARE_SHUTDOWN_PHRASES = [
   'context canceled',
   'streamclosed',
@@ -172,10 +203,14 @@ export function isBareShutdownError(text: string): boolean {
   ); });
 }
 
-/// The module path helix-lsp writes at the start of a record about one server's transport.
+/**
+ The module path helix-lsp writes at the start of a record about one server's transport.
+ */
 const HELIX_TRANSPORT_PREFIX = 'helix_lsp::transport: ';
 
-/// The wording a server's standard error line carries after the server's name.
+/**
+ The wording a server's standard error line carries after the server's name.
+ */
 const SERVER_STANDARD_ERROR = ' err <- "';
 
 /**
@@ -217,6 +252,9 @@ function someHelixTransportTail(
   line: string,
   answers: (tail: string) => boolean
 ): boolean {
+  /**
+   The search from value.
+   */
   let searchFrom = 0;
   for (;;) {
     const prefixAt = line.indexOf(
@@ -224,7 +262,13 @@ function someHelixTransportTail(
       searchFrom
     );
     if (prefixAt === -1) return false;
+    /**
+     The index value.
+     */
     let index = prefixAt + HELIX_TRANSPORT_PREFIX.length;
+    /**
+     The name start value.
+     */
     const nameStart = index;
     while ((index < line.length) && (!isPatternWhitespace(line.charCodeAt(index)))) index += 1;
     // A server's name is one or more non-whitespace characters, and every shape continues past one.
@@ -251,6 +295,9 @@ export function isServerStandardErrorLine(line: string): boolean {
     line,
     function tailCallback(tail) {
       if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
+      /**
+       The quoted value.
+       */
       const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
       if (!quoted.endsWith('"')) return false;
       for (let index = 0; index < (quoted.length - 1); index += 1) {
@@ -261,7 +308,9 @@ export function isServerStandardErrorLine(line: string): boolean {
   );
 }
 
-/// The wording a record carries when a server's standard error ends.
+/**
+ The wording a record carries when a server's standard error ends.
+ */
 const STANDARD_ERROR_END = ' err: <- StreamClosed';
 
 /**
@@ -284,10 +333,14 @@ export function isServerStandardErrorEnd(line: string): boolean {
   );
 }
 
-/// The wording an answer carries after the server's name, up to the digits of its code.
+/**
+ The wording an answer carries after the server's name, up to the digits of its code.
+ */
 const MOOT_ERROR_ANSWER = ' <- ServerError(-3280';
 
-/// The wording that follows the code of an answer the application treats as moot.
+/**
+ The wording that follows the code of an answer the application treats as moot.
+ */
 const MOOT_ERROR_ANSWER_REST = '): ';
 
 /**
@@ -309,7 +362,13 @@ export function isMootErrorAnswer(line: string): boolean {
     line,
     function tailCallback(tail) {
       if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
+      /**
+       The after wording value.
+       */
       const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
+      /**
+       The digit value.
+       */
       const digit = afterWording.slice(0, 1);
       if ((digit !== '0') && (digit !== '1')) return false;
       return afterWording.slice(1)

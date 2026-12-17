@@ -35,9 +35,14 @@ import {
   reportedLeftoverChildren
 } from './language-reap-records.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -46,6 +51,11 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The disposable function.
+
+ @returns The disposable result.
+ */
 function disposable({
   value,
   what
@@ -53,6 +63,9 @@ function disposable({
   value: string;
   what: string
 }): string {
+  /**
+   The resolved value.
+   */
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${
@@ -61,23 +74,38 @@ function disposable({
 }
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = disposable({
   value: process.env
     .usage_cache,
   what: 'Target cache'
 });
+/**
+ The cargo home value.
+ */
 const cargoHome = process.env
   .usage_cargo ? disposable({
     value: process.env
       .usage_cargo,
     what: 'Cargo home copy'
   }) : 'ide-cargo';
+/**
+ The runs value.
+ */
 const runs = Number(process.env
   .usage_runs
   ?? 600);
+/**
+ The parallel value.
+ */
 const parallel = Number(process.env
   .usage_parallel
   ?? 16);
+/**
+ The rounds value.
+ */
 const rounds = Number(process.env
   .usage_rounds
   ?? 2);
@@ -86,14 +114,23 @@ if (![
   parallel,
   rounds
 ].every(function everyValue(value) { return Number.isInteger(value) && (value >= 1); })) throw new Error('runs, parallel, and rounds must be positive whole numbers');
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-language-reap-rate-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 cpSync(
   origin,
@@ -115,6 +152,11 @@ mkdirSync(
 );
 console.log(`LANGUAGE_REAP_RATE_ARTIFACT=${  artifact}`);
 
+/**
+ The bounded function.
+
+ @returns The bounded result.
+ */
 function bounded({
   volumes,
   command
@@ -149,11 +191,16 @@ function bounded({
       * 1_024
   }
 ) }
-// The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
+/**
+ The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
+ */
 const tests = [
   'lifecycle::shutdown::dropping_the_worker_leaves_no_child_process',
   'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'
 ];
+/**
+ The ReapResult type.
+ */
 type ReapResult = {
   label: string;
   test: string;
@@ -164,8 +211,19 @@ type ReapResult = {
   other: number;
   ioPressure: string
 }
+/**
+ The results value.
+ */
 const results: ReapResult[] = [];
+/**
+ The measure function.
+
+ @param label - The label argument.
+ */
 function measure(label: string): void {
+  /**
+   The build value.
+   */
   const build = bounded({
     volumes: [
       '--volume',
@@ -188,10 +246,15 @@ function measure(label: string): void {
   if (build.status !== 0) throw new Error(`The test binary did not build for ${  label
      }; inspect ${
      artifact}`);
-  // Cargo names the executable it just built in its last "Executable" line.
+/**
+   Cargo names the executable it just built in its last "Executable" line.
+   */
   const binary = cargoLanguageTestExecutable(build.stderr ?? '');
   if (!binary) throw new Error(`Cargo did not name the language test executable for ${  label}`);
   for (const test of tests) {
+    /**
+     The out value.
+     */
     const out = join(
       artifact,
       `${label  }-${
@@ -201,11 +264,16 @@ function measure(label: string): void {
       join(out, 'runs'),
       { recursive: true }
     );
-    // xargs replaces {} with the run number; a failed run leaves a marker beside its log.
+/**
+     xargs replaces {} with the run number; a failed run leaves a marker beside its log.
+     */
     const one = `/work/${  binary
        } ${
        test
        } --exact --nocapture > /out/runs/{}.log 2>&1 || touch /out/runs/{}.failed`;
+    /**
+     The loop value.
+     */
     const loop = bounded({
       volumes: [
         '--volume',
@@ -223,6 +291,9 @@ function measure(label: string): void {
       ]
     });
     if (loop.error) throw loop.error;
+    /**
+     The failed value.
+     */
     const failed = readdirSync(join(
       out,
       'runs'
@@ -232,23 +303,30 @@ function measure(label: string): void {
         0,
         -7
       ); });
-    // What a failed run left behind decides who can do something about it:
-    // - zombie: the process ended and nobody collected it, which is the worker's reaping;
-    // - running: the kernel had not ended the killed process when the test stopped waiting (state D or R);
-    // - other: no leftover child, for example a server that was not ready in time under the load.
+/**
+     What a failed run left behind decides who can do something about it:
+     - zombie: the process ended and nobody collected it, which is the worker's reaping;
+     - running: the kernel had not ended the killed process when the test stopped waiting (state D or R);
+     - other: no leftover child, for example a server that was not ready in time under the load.
+     */
     const kinds = {
       zombie: 0,
       running: 0,
       other: 0
     };
     for (const run of failed) {
+      /**
+       The left value.
+       */
       const left = reportedLeftoverChildren(readFileSync(
         join(out, 'runs', `${run  }.log`),
         'utf8'
       ));
       kinds[left === undefined ? 'other' : (left.includes("'Z'") ? 'zombie' : 'running')] += 1;
     }
-    // Machine-wide I/O pressure when the loop ended: stalls there keep a killed process from ending.
+/**
+     Machine-wide I/O pressure when the loop ended: stalls there keep a killed process from ending.
+     */
     const pressure = existsSync('/proc/pressure/io') ? readFileSync(
       '/proc/pressure/io',
       'utf8'
@@ -272,6 +350,11 @@ function measure(label: string): void {
     );
   }
 }
+/**
+ The replaceOne function.
+
+ @returns The replaceOne result.
+ */
 function replaceOne({
   text,
   before,
@@ -281,6 +364,9 @@ function replaceOne({
   before: string;
   after: string
 }): string {
+  /**
+   The start value.
+   */
   const start = text.indexOf(before);
   if (start === -1) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.includes(
@@ -293,15 +379,23 @@ function replaceOne({
   ) + after
     + text.slice(start + before.length);
 }
-// The shutdown as it was: a fixed 50 ms pause inside the worker's runtime, and no reaping after it.
+/**
+ The shutdown as it was: a fixed 50 ms pause inside the worker's runtime, and no reaping after it.
+ */
 const worker = join(
   source,
   'src/language/worker.rs'
 );
+/**
+ The current value.
+ */
 const current = readFileSync(
   worker,
   'utf8'
 );
+/**
+ The former value.
+ */
 const former = replaceOne({
   text: replaceOne({
     text: current,
@@ -328,6 +422,11 @@ try {
   worker,
   current
 ); }
+/**
+ The total function.
+
+ @returns The total result.
+ */
 function total({
   prefix,
   test,

@@ -47,9 +47,14 @@ import { listedDirectoryPath } from './directory-snapshot-path.ts';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -60,10 +65,16 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
+/**
+ The cargo home value.
+ */
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
@@ -72,6 +83,11 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
+/**
+ The positive function.
+
+ @returns The positive result.
+ */
 function positive({
   name,
   fallback
@@ -79,18 +95,30 @@ function positive({
   name: string;
   fallback: string
 }): number {
+  /**
+   The value value.
+   */
   const value = Number(process.env[`usage_${  name}`] ?? fallback);
   if ((!Number.isInteger(value)) || (value < 1)) throw new Error(`${name  } must be a positive integer`);
   return value;
 }
+/**
+ The folders value.
+ */
 const folders = positive({
   name: 'folders',
   fallback: '12'
 });
+/**
+ The limit value.
+ */
 const limit = positive({
   name: 'limit',
   fallback: '4'
 });
+/**
+ The seconds value.
+ */
 const seconds = positive({
   name: 'seconds',
   fallback: '60'
@@ -98,8 +126,13 @@ const seconds = positive({
 if (limit >= (folders
   + 1)) throw new Error('limit must be below the number of shown directories (folders + 1)');
 
-// The IDE logs from the UI thread; a live log on a busy disk would stall it, so it goes to memory-backed storage.
+/**
+ The IDE logs from the UI thread; a live log on a busy disk would stall it, so it goes to memory-backed storage.
+ */
 const TMPFS_MAGIC = 0x01_02_19_94;
+/**
+ The live root value.
+ */
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
 if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
@@ -118,12 +151,21 @@ for (const tool of [
     !== 0) throw new Error(`This control needs ${  tool}`);
 }
 
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 demandCurrentCompositor();
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-watch-limit-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
@@ -152,6 +194,9 @@ bringWhatTheBuildEmbeds({
   profile: 'debug'
 });
 console.log(`WATCH_LIMIT_ARTIFACT=${  artifact}`);
+/**
+ The built value.
+ */
 const built = spawnSync(
   'podman',
   [
@@ -194,6 +239,9 @@ if (built.status !== 0) throw new Error(`Build failed; inspect ${  join(
   artifact,
   'build.log'
 )}`);
+/**
+ The binary value.
+ */
 const binary = join(
   artifact,
   'monochromatic-ide'
@@ -203,12 +251,17 @@ copyFileSync(
   binary
 );
 
-// Sibling folders of eight files each beside the displayed file, as in the idle-cost measurement.
+/**
+ Sibling folders of eight files each beside the displayed file, as in the idle-cost measurement.
+ */
 const project = join(
   artifact,
   'project'
 );
 for (let index = 0; index < folders; index++) {
+  /**
+   The folder value.
+   */
   const folder = join(
     project,
     `folder-${
@@ -225,6 +278,9 @@ for (let index = 0; index < folders; index++) {
     'limit fixture\n'
   );
 }
+/**
+ The displayed value.
+ */
 const displayed = join(
   project,
   'view.txt'
@@ -233,6 +289,9 @@ writeFileSync(
   displayed,
   'I am a big cat.\n'
 );
+/**
+ The font config value.
+ */
 const fontConfig = join(
   artifact,
   'fonts.conf'
@@ -249,7 +308,9 @@ for (const name of [
   artifact,
   name
 ));
-// The measurement reads the IDE's debug lines; a build that logs warnings by default shows more when RUST_LOG asks.
+/**
+ The measurement reads the IDE's debug lines; a build that logs warnings by default shows more when RUST_LOG asks.
+ */
 const environment: NodeJS.ProcessEnv = {
   ...process.env,
   RUST_LOG: 'ide_app=debug,monochromatic_ide=debug',
@@ -269,6 +330,11 @@ const environment: NodeJS.ProcessEnv = {
   )
 };
 
+/**
+ The control function.
+
+ @returns The control result.
+ */
 async function control({
   socketPath,
   line
@@ -276,12 +342,18 @@ async function control({
   socketPath: string;
   line: string
 }): Promise<string> {
+  /**
+   The socket value.
+   */
   const socket = createConnection(socketPath);
   await once(
     socket,
     'connect'
   );
   socket.write(`${line  }\n`);
+  /**
+   The anonymous value.
+   */
   const [response] = await once(
     socket,
     'data'
@@ -290,8 +362,10 @@ async function control({
   return String(response)
     .trim();
 }
-// Keys are paced: a burst faster than the IDE reads its events overflows the compositor's 4096-byte
-// buffer for the client, and libwayland then disconnects the IDE (measured: 'Data too big for buffer').
+/**
+ Keys are paced: a burst faster than the IDE reads its events overflows the compositor's 4096-byte
+ buffer for the client, and libwayland then disconnects the IDE (measured: 'Data too big for buffer').
+ */
 async function key({
   socketPath,
   name
@@ -299,6 +373,9 @@ async function key({
   socketPath: string;
   name: string
 }): Promise<void> {
+  /**
+   The response value.
+   */
   const response = await control({
     socketPath,
     line: `key ${  name}`
@@ -308,37 +385,71 @@ async function key({
      response}`);
   await wait(8);
 }
+/**
+ The live value.
+ */
 const live = mkdtempSync(join(
   liveRoot,
   'ide-watch-limit-'
 ));
+/**
+ The live path value.
+ */
 const livePath = join(
   live,
   'ide.log'
 );
+/**
+ The lines function.
+
+ @returns The lines result.
+ */
 function lines(): string[] { return withoutColourSequences(readFileSync(
   livePath,
   'utf8'
 ))
   .split('\n')
   .filter(Boolean) }
+/**
+ The own function.
+
+ @returns The own result.
+ */
 function own(): string[] { return lines()
   .filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); }) }
+/**
+ The stampOf function.
+
+ @param line - The line argument.
+
+ @returns The stampOf result.
+ */
 function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
   23
 )  }Z`) }
+/**
+ The socket path value.
+ */
 const socketPath = join(
   artifact,
   'control.sock'
 );
+/**
+ The log value.
+ */
 const log = openSync(
   livePath,
   'w'
 );
-// The namespace's root writes the namespace's own limit, then becomes the IDE; the host limit is not touched.
+/**
+ The namespace's root writes the namespace's own limit, then becomes the IDE; the host limit is not touched.
+ */
 const inner = `echo ${  limit
    } > /proc/sys/user/max_inotify_watches && exec "$0" "$@"`;
+/**
+ The host value.
+ */
 const host = spawn(
   compositor,
   [
@@ -369,11 +480,16 @@ const host = spawn(
     ]
   }
 );
+/**
+ The exited value.
+ */
 const exited = once(
   host,
   'exit'
 );
-// The numbers the control collects; each is set once its measurement has run, and the verdict reads them at the end.
+/**
+ The numbers the control collects; each is set once its measurement has run, and the verdict reads them at the end.
+ */
 type WatchLimitResults = {
   folders: number;
   limit: number;
@@ -395,22 +511,38 @@ type WatchLimitResults = {
   available_again_after_ms?: number | null;
   available_again_lines?: number;
 }
+/**
+ The results value.
+ */
 const results: WatchLimitResults = {
   folders,
   limit,
   seconds
 };
+/**
+ The save function.
+
+ @returns The save result.
+ */
 function save() {  writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
 ) }
 try {
-  // The IDE is the child whose program is the IDE binary after `sh` replaced itself.
+/**
+   The IDE is the child whose program is the IDE binary after `sh` replaced itself.
+   */
   const deadline = performance.now() + 120_000;
+  /**
+   The pid value.
+   */
   let pid: string | undefined;
   while (!pid) {
     if (host.exitCode !== null) throw new Error(`The compositor exited early; inspect ${  livePath}`);
     if (performance.now() > deadline) throw new Error('The IDE did not start in 120 s');
+    /**
+     The children value.
+     */
     const children = spawnSync(
       'pgrep',
       [
@@ -443,7 +575,9 @@ try {
     await wait(200);
   }
   await wait(1_500);
-  // Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
+/**
+   Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
+   */
   function listed() { return new Set(own()
     .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
     .map(function mapLine(line) { return listedDirectoryPath(line); })).size }
@@ -474,11 +608,16 @@ try {
      } folders were expanded; inspect ${
      livePath}`);
   await wait(2_000);
+  /**
+   The trace path value.
+   */
   const tracePath = join(
     artifact,
     'strace.txt'
   );
-  // Every thread of the IDE, so the watch thread's calls are seen; only the watch calls are recorded.
+/**
+   Every thread of the IDE, so the watch thread's calls are seen; only the watch calls are recorded.
+   */
   const tracer = spawn(
     'strace',
     [
@@ -489,23 +628,37 @@ try {
     ],
     { stdio: 'ignore' }
   );
+  /**
+   The traced value.
+   */
   const traced = once(
     tracer,
     'exit'
   );
+  /**
+   The observed from value.
+   */
   const observedFrom = Date.now();
+  /**
+   The start lines value.
+   */
   const startLines = own()
     .length;
   // A file created in the last folder, which sorts last and so waits on the limit.
   await wait(3_000);
-  // The IDE logs canonical paths and the scratch root can be a symlink (the agent scratch lives on another drive),
-  // so the log is searched by the canonical folder path.
+/**
+   The IDE logs canonical paths and the scratch root can be a symlink (the agent scratch lives on another drive),
+   so the log is searched by the canonical folder path.
+   */
   const unwatched = join(
     realpathSync(project),
     `folder-${
        String(folders - 1)
         .padStart(3, '0')}`
   );
+  /**
+   The created at value.
+   */
   const createdAt = Date.now();
   writeFileSync(
     join(unwatched, 'created-under-limit.txt'),
@@ -515,12 +668,24 @@ try {
     - 3_000);
   tracer.kill('SIGINT');
   await traced;
+  /**
+   The window value.
+   */
   const window = own()
     .slice(startLines);
+  /**
+   The all value.
+   */
   const all = own();
+  /**
+   The listing value.
+   */
   const listing = all.find(function findLine(line) { return line.includes('read directory snapshot') && line.includes(unwatched)
     && line.includes('entries=9')
     && (stampOf(line) >= createdAt); });
+  /**
+   The trace value.
+   */
   const trace = readFileSync(
     tracePath,
     'utf8'
@@ -546,12 +711,17 @@ try {
     .length;
   results.created_file_listed_after_ms = listing ? stampOf(listing) - createdAt : null;
   save();
-  // Scrolling retries the watches at once: by now the backoff waits at least 16 s, so a call within a second
-  // of the key comes from the scroll. The expansion left the selection on the last row, so Home scrolls.
+/**
+   Scrolling retries the watches at once: by now the backoff waits at least 16 s, so a call within a second
+   of the key comes from the scroll. The expansion left the selection on the last row, so Home scrolls.
+   */
   const scrollTrace = join(
     artifact,
     'strace-scroll.txt'
   );
+  /**
+   The scroll tracer value.
+   */
   const scrollTracer = spawn(
     'strace',
     [
@@ -563,11 +733,17 @@ try {
     ],
     { stdio: 'ignore' }
   );
+  /**
+   The scroll traced value.
+   */
   const scrollTraced = once(
     scrollTracer,
     'exit'
   );
   await wait(1_500);
+  /**
+   The scrolled at value.
+   */
   const scrolledAt = Date.now();
   await key({
     socketPath,
@@ -576,6 +752,9 @@ try {
   await wait(1_500);
   scrollTracer.kill('SIGINT');
   await scrollTraced;
+  /**
+   The scroll calls value.
+   */
   const scrollCalls = readFileSync(
     scrollTrace,
     'utf8'
@@ -592,7 +771,9 @@ try {
     .map(function mapAt(at) { return at - scrolledAt; })[0]
     ?? null;
   save();
-  // Raise the namespace's limit from inside the namespace, then wait for a retry to watch everything.
+/**
+   Raise the namespace's limit from inside the namespace, then wait for a retry to watch everything.
+   */
   const raised = spawnSync(
     'nsenter',
     [
@@ -608,12 +789,20 @@ try {
   );
   results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
+  /**
+   The raised at value.
+   */
   const raisedAt = Date.now();
-  // What the IDE logs when a watch was really added again (update_limit in src/change_watch/reconcile.rs).
+/**
+   What the IDE logs when a watch was really added again (update_limit in src/change_watch/reconcile.rs).
+   */
   const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
   while ((Date.now() - raisedAt) < 70_000 && (!own()
     .some(function someLine(line) { return line.includes(limitEndedLine); }))) await wait(500);
+  /**
+   The back value.
+   */
   const back = own()
     .find(function findLine(line) { return line.includes(limitEndedLine); });
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
@@ -622,6 +811,9 @@ try {
     .length;
   save();
 } finally {
+  /**
+   The leftovers value.
+   */
   const leftovers = {
     compositorProcess: host.pid,
     application: binary,
@@ -655,6 +847,9 @@ console.log(JSON.stringify(
   null,
   2
 ));
+/**
+ The failures value.
+ */
 const failures: string[] = [];
 if (results.limit_warnings !== 1) failures.push(`expected one limit warning, saw ${  results.limit_warnings}`);
 if (results.directory_failure_warnings !== 0) failures.push(`per-directory failure warnings: ${  results.directory_failure_warnings}`);

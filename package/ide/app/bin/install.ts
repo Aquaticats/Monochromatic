@@ -20,20 +20,34 @@ import {
   resolve
 } from 'node:path';
 
+/**
+ The home value.
+ */
 const home = process.env
   .HOME
   ?? '';
 if (!isAbsolute(home)) throw new Error(`HOME must name an absolute folder to install into; it is ${  JSON.stringify(home)}`);
-// The XDG base directory specification ignores a relative XDG_DATA_HOME and falls back to ~/.local/share.
+/**
+ The XDG base directory specification ignores a relative XDG_DATA_HOME and falls back to ~/.local/share.
+ */
 const configuredDataHome = process.env
   .XDG_DATA_HOME
   ?? '';
+/**
+ The data home value.
+ */
 const dataHome = isAbsolute(configuredDataHome) ? configuredDataHome : join(
   home,
   '.local',
   'share'
 );
+/**
+ The executable value.
+ */
 const executable = resolve(process.argv[2] ?? 'dist/monochromatic-ide');
+/**
+ The entry value.
+ */
 const entry = resolve('share/applications/monochromatic.ide.desktop');
 if ((!existsSync(executable)) || (!statSync(executable)
   .isFile())) throw new Error(`Missing ${  executable  }; run the bundle task first`);
@@ -69,10 +83,16 @@ function place({
     directory,
     { recursive: true }
   );
+  /**
+   The destination value.
+   */
   const destination = join(
     directory,
     name
   );
+  /**
+   The partial value.
+   */
   const partial = join(
     directory,
     `.${  name  }.${  process.pid  }.partial`
@@ -104,6 +124,9 @@ function place({
   return destination;
 }
 
+/**
+ The bin directory value.
+ */
 const binDirectory = join(
   home,
   '.local',
@@ -115,6 +138,9 @@ place({
   name: 'monochromatic-ide',
   mode: 0o755
 });
+/**
+ The applications value.
+ */
 const applications = join(
   dataHome,
   'applications'
@@ -126,8 +152,10 @@ place({
   mode: 0o644
 });
 
-// GLib-based launchers read a folder's mimeinfo.cache when one exists; refresh it so "Open with" for
-// folders (MimeType=inode/directory) sees the new entry. KDE rebuilds its own cache when the folder changes.
+/**
+ GLib-based launchers read a folder's mimeinfo.cache when one exists; refresh it so "Open with" for
+ folders (MimeType=inode/directory) sees the new entry. KDE rebuilds its own cache when the folder changes.
+ */
 const refresh = spawnSync(
   'update-desktop-database',
   [applications],
@@ -141,6 +169,9 @@ else if (refresh.status !== 0) throw new Error(`update-desktop-database ${  appl
     ?.message}`);
 else console.log(`Refreshed the MIME cache of ${  applications}`);
 
+/**
+ The on path value.
+ */
 const onPath = (process.env
   .PATH
   ?? '').split(':')

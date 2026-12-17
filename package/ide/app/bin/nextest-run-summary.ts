@@ -5,10 +5,14 @@
 // reads `Summary [ 0.039s] 1 test run: 1 passed, 0 skipped`, so both phrases the pattern this replaced looked for are
 // present there.
 
-/// The phrase a nextest summary carries when it counted one test.
+/**
+ The phrase a nextest summary carries when it counted one test.
+ */
 const ONE_TEST = '1 test';
 
-/// The phrase it carries when it counted one passing test.
+/**
+ The phrase it carries when it counted one passing test.
+ */
 const ONE_PASS = '1 passed';
 
 /**

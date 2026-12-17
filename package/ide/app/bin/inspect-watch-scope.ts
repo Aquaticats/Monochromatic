@@ -24,9 +24,14 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { median } from './median.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -35,6 +40,11 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The disposable function.
+
+ @returns The disposable result.
+ */
 function disposable({
   name,
   value
@@ -43,12 +53,18 @@ function disposable({
   value: string | undefined
 }): string {
   if (!value) throw new Error(`Provide ${  name}`);
+  /**
+   The path value.
+   */
   const path = realpathSync(value);
   if ((!path.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(path)
     .isDirectory())) throw new Error(`${name  } must be a disposable directory below ${
        privateRoot}`);
   return path;
 }
+/**
+ The caches value.
+ */
 const caches = {
   shipped: disposable({ name: 'the shipped-scope target cache', value: process.env
     .usage_cache }),
@@ -56,24 +72,46 @@ const caches = {
     .usage_viewport_cache })
 };
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
+/**
+ The cargo home value.
+ */
 const cargoHome = process.env
   .usage_cargo ? disposable({
     name: 'the Cargo home copy',
     value: process.env
       .usage_cargo
   }) : 'ide-cargo';
+/**
+ The runs value.
+ */
 const runs = Number(process.env
   .usage_runs
   ?? '3');
 if ((!Number.isInteger(runs)) || (runs < 1)) throw new Error('runs must be a positive integer');
 
+/**
+ The origin value.
+ */
 const origin = process.cwd();
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-watch-scope-'
 ));
 console.log(`WATCH_SCOPE_ARTIFACT=${  artifact}`);
+/**
+ The copy function.
+
+ @param name - The name argument.
+
+ @returns The copy result.
+ */
 function copy(name: string): string {
+  /**
+   The target value.
+   */
   const target = join(
     artifact,
     name
@@ -98,10 +136,16 @@ function copy(name: string): string {
   );
   return target;
 }
+/**
+ The sources value.
+ */
 const sources = {
   shipped: copy('shipped'),
   viewport: copy('viewport')
 };
+/**
+ The replaceOne function.
+ */
 function replaceOne({
   path,
   before,
@@ -111,10 +155,16 @@ function replaceOne({
   before: string;
   after: string
 }): void {
+  /**
+   The text value.
+   */
   const text = readFileSync(
     path,
     'utf8'
   );
+  /**
+   The start value.
+   */
   const start = text.indexOf(before);
   if ((start === -1) || (text.includes(
     before,
@@ -128,9 +178,11 @@ function replaceOne({
       + text.slice(start + before.length)
   );
 }
-// The viewport scope: the tree sends no watch set when rows change; every tick sends the root and the
-// expanded folders whose rows, children included, meet the viewport (48 px rows), and marks the other
-// expanded folders as covered so the unwatched timer does not poll them; the safety sweep still lists them.
+/**
+ The viewport scope: the tree sends no watch set when rows change; every tick sends the root and the
+ expanded folders whose rows, children included, meet the viewport (48 px rows), and marks the other
+ expanded folders as covered so the unwatched timer does not poll them; the safety sweep still lists them.
+ */
 const watchFile = join(
   sources.viewport,
   'src/native/navigation/watch.rs'
@@ -182,19 +234,27 @@ replaceOne({
   after: '    watch::update(source, &mut navigation);\n    watch::scope(window, source, &mut navigation);\n'
 });
 
-// What the ignored native measurement prints on one line.
+/**
+ What the ignored native measurement prints on one line.
+ */
 type WatchScopeMeasurement = {
   stale_ms: number[];
   kernel_watches: number;
   fresh_at_reveal: number;
   trials: number
 }
+/**
+ The results value.
+ */
 const results: unknown[] = [];
 for (let run = 1; run <= runs; run++) {
   for (const scope of [
     'shipped',
     'viewport'
   ] as const) {
+    /**
+     The load value.
+     */
     const load = readFileSync(
       '/proc/loadavg',
       'utf8'
@@ -205,6 +265,9 @@ for (let run = 1; run <= runs; run++) {
       3
       )
       .join(' ');
+    /**
+     The result value.
+     */
     const result = spawnSync(
       'podman',
       [
@@ -247,6 +310,9 @@ for (let run = 1; run <= runs; run++) {
           * 1_024
       }
     );
+    /**
+     The output value.
+     */
     const output = (result.stdout ?? '') + (result.stderr ?? '');
     writeFileSync(
       join(artifact, `${scope  }-run-${
@@ -263,6 +329,9 @@ for (let run = 1; run <= runs; run++) {
         artifact,
         scope + '-run-' + run + '.log'
       )}`);
+    /**
+     The line value.
+     */
     const line = output.split('\n')
       .find(function findText(text) { return text.startsWith('{"case":"watch-scope"'); });
     if (line === undefined) throw new Error(`Run ${  run
@@ -273,13 +342,22 @@ for (let run = 1; run <= runs; run++) {
         artifact,
         scope + '-run-' + run + '.log'
       )}`);
+    /**
+     The measured value.
+     */
     const measured: WatchScopeMeasurement = JSON.parse(line);
+    /**
+     The stale value.
+     */
     const stale = measured.stale_ms
       .filter(function filterValue(value) { return value > 0; })
       .sort(function sortLeft(
         left,
         right
       ) { return left - right; });
+    /**
+     The stale median value.
+     */
     const staleMedian = median(stale) ?? 0;
     results.push({
       run,

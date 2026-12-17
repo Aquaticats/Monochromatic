@@ -7,10 +7,14 @@
 // Tested in application-version-line.test.ts.
 import { isAsciiDigit } from './scan-characters.ts';
 
-/// The label the application's version line opens with.
+/**
+ The label the application's version line opens with.
+ */
 const applicationLabel = 'monochromatic-ide ';
 
-/// The parts a release number states, divided by dots.
+/**
+ The parts a release number states, divided by dots.
+ */
 const releaseParts = 3;
 
 /**
@@ -30,8 +34,14 @@ const releaseParts = 3;
  */
 export function namesApplicationVersion(text: string): boolean {
   if (!text.startsWith(applicationLabel)) return false;
+  /**
+   The at value.
+   */
   let at = applicationLabel.length;
   for (let part = 0; part < releaseParts; part++) {
+    /**
+     The part start value.
+     */
     const partStart = at;
     while (isAsciiDigit(text[at] ?? '')) at++;
     if (at === partStart) return false;

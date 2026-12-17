@@ -6,7 +6,9 @@
 // Tested in logged-elapsed-time.test.ts.
 import { isAsciiDigit } from './scan-characters.ts';
 
-/// The field a record states its microseconds with.
+/**
+ The field a record states its microseconds with.
+ */
 const elapsedField = 'elapsed_us=';
 
 /**
@@ -27,7 +29,13 @@ export function loggedElapsedMicroseconds(line: string): number | undefined {
     elapsedField,
     field + 1
   )) {
+    /**
+     The digits start value.
+     */
     const digitsStart = field + elapsedField.length;
+    /**
+     The digits end value.
+     */
     let digitsEnd = digitsStart;
     while ((digitsEnd < line.length) && isAsciiDigit(line[digitsEnd] ?? '')) digitsEnd++;
     if (digitsEnd > digitsStart) return Number(line.slice(

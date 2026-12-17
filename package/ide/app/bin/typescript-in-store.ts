@@ -57,7 +57,9 @@ function packageInStore({
   store: string;
   name: string
 }): string {
-  // An unscoped package sits below the store's own `@` folder; a scoped one below its scope.
+/**
+   An unscoped package sits below the store's own `@` folder; a scoped one below its scope.
+   */
   const holder = name.startsWith('@') ? join(
     store,
     name
@@ -66,12 +68,18 @@ function packageInStore({
     '@',
     name
   );
+  /**
+   The versions value.
+   */
   const versions = entriesOf({
     directory: holder,
     store,
     name,
     step: 'version'
   });
+  /**
+   The contents value.
+   */
   const contents = entriesOf({
     directory: join(
       holder,
@@ -112,6 +120,9 @@ function entriesOf({
   name: string;
   step: string
 }): string[] {
+  /**
+   The held value.
+   */
   let held: string[] = [];
   try {
     held = readdirSync(directory)
@@ -123,7 +134,13 @@ function entriesOf({
     held = [];
   }
   if (held.length !== 1) {
+    /**
+     The found value.
+     */
     const found = held.length === 0 ? 'no ' : `${held.length} `;
+    /**
+     The shown value.
+     */
     const shown = held.length === 0 ? '' : `: ${held.join(', ')}`;
     throw new Error(`the store ${store} holds ${found}${step}s of ${name}${shown}`);
   }

@@ -55,9 +55,14 @@ import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -66,6 +71,11 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The disposable function.
+
+ @returns The disposable result.
+ */
 function disposable({
   value,
   what
@@ -73,6 +83,9 @@ function disposable({
   value: string;
   what: string
 }): string {
+  /**
+   The resolved value.
+   */
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${
@@ -81,30 +94,53 @@ function disposable({
 }
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = disposable({
   value: process.env
     .usage_cache,
   what: 'Target cache'
 });
+/**
+ The cargo home value.
+ */
 const cargoHome = process.env
   .usage_cargo ? disposable({
     value: process.env
       .usage_cargo,
     what: 'Cargo home copy'
   }) : 'ide-cargo';
+/**
+ The seconds value.
+ */
 const seconds = Number(process.env
   .usage_seconds
   ?? 30);
 if ((!Number.isInteger(seconds)) || (seconds < 5)) throw new Error('seconds must be a whole number of at least 5');
+/**
+ The origin value.
+ */
 const origin = process.cwd();
-// Memory-backed storage for the live session files (see `session`).
+/**
+ Memory-backed storage for the live session files (see `session`).
+ */
 const TMPFS_MAGIC = 0x01_02_19_94;
+/**
+ The configured live root value.
+ */
 const configuredLiveRoot = process.env
   .XDG_RUNTIME_DIR;
 if ((!configuredLiveRoot) || ((statSync(configuredLiveRoot).mode & 0o077) !== 0)
   || (statfsSync(configuredLiveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
+/**
+ The live root value.
+ */
 const liveRoot: string = configuredLiveRoot;
 demandCurrentCompositor();
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-log-stall-'
@@ -117,6 +153,9 @@ if (!existsSync(join(
   join(origin, 'target/crate-licenses.json'),
   join(cache, 'crate-licenses.json')
 );
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
@@ -153,8 +192,13 @@ console.log(`LOG_STALL_ARTIFACT=${
   )
     .trim()}`);
 
-// region builds
+/**
+ region builds
+ */
 function build(label: string): string {
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -197,6 +241,9 @@ function build(label: string): string {
   if (result.status !== 0) throw new Error(`Build ${  label
      } failed; inspect ${
      artifact}`);
+  /**
+   The binary value.
+   */
   const binary = join(
     artifact,
     `ide-${  label}`
@@ -207,6 +254,11 @@ function build(label: string): string {
   );
   return binary;
 }
+/**
+ The replaceOne function.
+
+ @returns The replaceOne result.
+ */
 function replaceOne({
   text,
   before,
@@ -216,6 +268,9 @@ function replaceOne({
   before: string;
   after: string
 }): string {
+  /**
+   The start value.
+   */
   const start = text.indexOf(before);
   if (start === -1) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.includes(
@@ -228,15 +283,23 @@ function replaceOne({
   ) + after
     + text.slice(start + before.length);
 }
+/**
+ The native path value.
+ */
 const nativePath = join(
   source,
   'src/native/start.rs'
 );
+/**
+ The native value.
+ */
 const native = readFileSync(
   nativePath,
   'utf8'
 );
-// One build of the IDE and what the session measured about it; the session fills the measured fields in.
+/**
+ One build of the IDE and what the session measured about it; the session fills the measured fields in.
+ */
 type Variant = {
   name: string;
   binary: string;
@@ -267,6 +330,9 @@ type Variant = {
   pictureChanges?: number;
   longestStillMs?: number | null;
 }
+/**
+ The variants value.
+ */
 const variants: Variant[] = [{
   name: 'background-writer',
   binary: build('background-writer')
@@ -290,12 +356,17 @@ try {
 ); }
 // endregion
 
-// region session
+/**
+ region session
+ */
 const project = join(
   artifact,
   'project'
 );
 mkdirSync(project);
+/**
+ The file value.
+ */
 const file = join(
   project,
   'view.txt'
@@ -309,6 +380,9 @@ writeFileSync(
     .join('\n')
      }\n`
 );
+/**
+ The font config value.
+ */
 const fontConfig = join(
   artifact,
   'fonts.conf'
@@ -325,6 +399,9 @@ for (const name of [
   artifact,
   name
 ));
+/**
+ The runtime value.
+ */
 const runtime = [
   join(
     origin,
@@ -335,8 +412,10 @@ const runtime = [
     'debug/runtime'
   )
 ].find(existsSync);
-// The private font cache is built once before the first session; otherwise the first window waits for it
-// (38 s once at a load average of 90) and the two variants would start under different conditions.
+/**
+ The private font cache is built once before the first session; otherwise the first window waits for it
+ (38 s once at a load average of 90) and the two variants would start under different conditions.
+ */
 const fontWarmup = spawnSync(
   'fc-list',
   [],
@@ -351,8 +430,10 @@ const fontWarmup = spawnSync(
   }
 );
 if (fontWarmup.status !== 0) throw new Error(`fc-list failed while building the private font cache: ${  fontWarmup.stderr}`);
-// One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
-// come in 10 s is a failure of the compositor, not a stall of the IDE.
+/**
+ One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
+ come in 10 s is a failure of the compositor, not a stall of the IDE.
+ */
 async function control({
   socketPath,
   line
@@ -360,7 +441,13 @@ async function control({
   socketPath: string;
   line: string
 }): Promise<string> {
+  /**
+   The socket value.
+   */
   const socket = createConnection(socketPath);
+  /**
+   The bound value.
+   */
   const bound = { signal: AbortSignal.timeout(10_000) };
   try {
     await once(
@@ -369,6 +456,9 @@ async function control({
       bound
     );
     socket.write(`${line  }\n`);
+    /**
+     The anonymous value.
+     */
     const [response] = await once(
       socket,
       'data',
@@ -380,7 +470,9 @@ async function control({
     socket.destroy();
   }
 }
-// The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
+/**
+ The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
+ */
 async function pictureHash({
   socketPath,
   path
@@ -388,6 +480,9 @@ async function pictureHash({
   socketPath: string;
   path: string
 }): Promise<string> {
+  /**
+   The response value.
+   */
   const response = await control({
     socketPath,
     line: `screenshot ${  path}`
@@ -398,26 +493,43 @@ async function pictureHash({
     .digest('hex');
 }
 
-// The longest distance between two neighbouring edges, or null when there are fewer than two.
+/**
+ The longest distance between two neighbouring edges, or null when there are fewer than two.
+ */
 function longestGap(edges: number[]): number | null { return edges.length > 1 ? Math.max(...edges.slice(1)
   .map(function mapAt(
     at,
     index
   ) { return at - (edges[index] ?? at); })) : null }
 
+/**
+ The session function.
+
+ @param variant - The variant argument.
+
+ @returns The session result.
+ */
 async function session(variant: Variant): Promise<Variant> {
+  /**
+   The directory value.
+   */
   const directory = join(
     artifact,
     variant.name
   );
   mkdirSync(directory);
-  // Live files go to memory-backed storage: an append to a busy disk can block for many seconds, which
-  // would stall the compositor's own logging and blur what is measured. They are copied to the artifact after.
+/**
+   Live files go to memory-backed storage: an append to a busy disk can block for many seconds, which
+   would stall the compositor's own logging and blur what is measured. They are copied to the artifact after.
+   */
   const live = mkdtempSync(join(
     liveRoot,
     `ide-log-stall-${  variant.name
        }-`
   ));
+  /**
+   The fifo value.
+   */
   const fifo = join(
     live,
     'stdout.fifo'
@@ -431,23 +543,37 @@ async function session(variant: Variant): Promise<Variant> {
   )
     .status
     !== 0) throw new Error(`mkfifo failed for ${  fifo}`);
-  // Opened for reading and writing so the open does not wait for a writer; nothing is read until the drain.
+/**
+   Opened for reading and writing so the open does not wait for a writer; nothing is read until the drain.
+   */
   const unread = openSync(
     fifo,
     'r+'
   );
+  /**
+   The socket path value.
+   */
   const socketPath = join(
     live,
     'control.sock'
   );
+  /**
+   The compositor log path value.
+   */
   const compositorLogPath = join(
     live,
     'compositor.log'
   );
+  /**
+   The compositor log value.
+   */
   const compositorLog = openSync(
     compositorLogPath,
     'w'
   );
+  /**
+   The environment value.
+   */
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     SLINT_BACKEND: 'winit',
@@ -469,9 +595,11 @@ async function session(variant: Variant): Promise<Variant> {
   };
   if (runtime) environment.HELIX_RUNTIME = runtime;
   delete environment.RUST_LOG;
-  // Only the IDE's standard output goes to the FIFO, and only the IDE gets RUST_LOG; the compositor logs to a file.
-  // The compositor hands its own standard streams to the program it hosts, so the redirection happens in a shell
-  // that then becomes the IDE (`exec`); redirecting the compositor itself would stall the compositor too.
+/**
+   Only the IDE's standard output goes to the FIFO, and only the IDE gets RUST_LOG; the compositor logs to a file.
+   The compositor hands its own standard streams to the program it hosts, so the redirection happens in a shell
+   that then becomes the IDE (`exec`); redirecting the compositor itself would stall the compositor too.
+   */
   const launcher = [
     '/bin/sh',
     '-c',
@@ -481,6 +609,9 @@ async function session(variant: Variant): Promise<Variant> {
     '--file',
     file
   ];
+  /**
+   The host value.
+   */
   const host = spawn(
     compositor,
     [
@@ -502,6 +633,9 @@ async function session(variant: Variant): Promise<Variant> {
       ]
     }
   );
+  /**
+   The exited value.
+   */
   const exited = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null
@@ -515,29 +649,54 @@ async function session(variant: Variant): Promise<Variant> {
       signal
     }); }
   ); });
-  // [milliseconds into the measurement, picture hash] for each photograph, and the times the picture changed.
+/**
+   [milliseconds into the measurement, picture hash] for each photograph, and the times the picture changed.
+   */
   const probes: [
     number,
     string
   ][] = [];
+  /**
+   The changes value.
+   */
   const changes: number[] = [];
+  /**
+   The picture path value.
+   */
   const picturePath = join(
     live,
     'picture.png'
   );
+  /**
+   The keys value.
+   */
   let keys = 0;
+  /**
+   The measured from value.
+   */
   let measuredFrom: number | undefined;
+  /**
+   The measured to value.
+   */
   let measuredTo: number | undefined;
+  /**
+   The started value.
+   */
   const started = performance.now();
   try {
-    // The compositor lists the IDE's window once the IDE has committed its first frame. A loop that is blocked
-    // before that never maps a window, which counts as a window that never showed, not as a setup failure.
+/**
+     The compositor lists the IDE's window once the IDE has committed its first frame. A loop that is blocked
+     before that never maps a window, which counts as a window that never showed, not as a setup failure.
+     */
     const ready = performance.now() + 120_000;
     variant.windowShown = false;
     while (performance.now() < ready) {
       if (host.exitCode !== null) throw new Error(`${variant.name  }: the compositor exited early; inspect ${
          directory}`);
       try {
+        /**
+         The windows value.
+         */
         const windows = await control({
           socketPath,
           line: 'windows'
@@ -556,13 +715,24 @@ async function session(variant: Variant): Promise<Variant> {
       await wait(200);
     }
     variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
-    // Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
+/**
+     Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
+     */
     const end = performance.now() + (seconds
       * 1_000);
     measuredFrom = Date.now();
+    /**
+     The down value.
+     */
     let down = true;
+    /**
+     The typing value.
+     */
     const typing = (async function valueCallback() {
       while (variant.windowShown && (performance.now() < end)) {
+        /**
+         The response value.
+         */
         const response = await control({
           socketPath,
           line: `key ${  down ? 'down' : 'up'}`
@@ -573,7 +743,9 @@ async function session(variant: Variant): Promise<Variant> {
         await wait(50);
       }
     })();
-    // The first photograph opens the measurement, so a picture that never changes shows as no change at all.
+/**
+     The first photograph opens the measurement, so a picture that never changes shows as no change at all.
+     */
     let lastHash = variant.windowShown ? await pictureHash({
       socketPath,
       path: picturePath
@@ -587,7 +759,13 @@ async function session(variant: Variant): Promise<Variant> {
     ]);
     while (variant.windowShown && (performance.now() < end)) {
       await wait(200);
+      /**
+       The at value.
+       */
       const at = Date.now() - measuredFrom;
+      /**
+       The hash value.
+       */
       const hash = await pictureHash({
         socketPath,
         path: picturePath
@@ -605,15 +783,26 @@ async function session(variant: Variant): Promise<Variant> {
     await typing;
     measuredTo = Date.now();
   } finally {
-    // Drain the FIFO so the IDE can write again, then quit it; the drained text holds any gap warning.
-    // A non-blocking descriptor is read in a timer: a blocking read of a FIFO that this script also holds open
-    // for writing would never return and keep the script alive after its work.
+/**
+     Drain the FIFO so the IDE can write again, then quit it; the drained text holds any gap warning.
+     A non-blocking descriptor is read in a timer: a blocking read of a FIFO that this script also holds open
+     for writing would never return and keep the script alive after its work.
+     */
     const drained: Buffer[] = [];
+    /**
+     The drain fd value.
+     */
     const drainFd = openSync(
       fifo,
       constants.O_RDONLY | constants.O_NONBLOCK
     );
+    /**
+     The drain once value.
+     */
     const drainOnce = function valueCallback() {
+      /**
+       The buffer value.
+       */
       const buffer = Buffer.alloc(65_536);
       for (;;) {
         let count: number;
@@ -634,11 +823,17 @@ async function session(variant: Variant): Promise<Variant> {
         );
       }
     };
+    /**
+     The draining value.
+     */
     const draining = setInterval(
       drainOnce,
       20
     );
     await wait(500);
+    /**
+     The quit at value.
+     */
     const quitAt = performance.now();
     try {
       await control({
@@ -690,6 +885,9 @@ async function session(variant: Variant): Promise<Variant> {
       'kill',
       [pid]
     );
+    /**
+     The text value.
+     */
     const text = withoutColourSequences(Buffer.concat(drained)
       .toString());
     writeFileSync(
@@ -714,8 +912,10 @@ async function session(variant: Variant): Promise<Variant> {
       'utf8'
     )
       .includes('forcing shutdown');
-    // The IDE stamps each key it handles on the window's thread; the longest pause between two of them inside
-    // the measured interval is the window's own account of how long it could not handle input.
+/**
+     The IDE stamps each key it handles on the window's thread; the longest pause between two of them inside
+     the measured interval is the window's own account of how long it could not handle input.
+     */
     const handled = text.split('\n')
       .filter(function filterLine(line) { return line.includes('monochromatic_ide::native::input:'); })
       .map(function mapLine(line) { return Date.parse(line.slice(
@@ -728,7 +928,9 @@ async function session(variant: Variant): Promise<Variant> {
       from: new Date(measuredFrom).toISOString(),
       to: new Date(measuredTo).toISOString()
     };
-    // The interval's start and end count as edges, so a window that stops handling keys for good shows that pause too.
+/**
+     The interval's start and end count as edges, so a window that stops handling keys for good shows that pause too.
+     */
     const edges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [
       measuredFrom,
       ...handled,
@@ -743,8 +945,10 @@ async function session(variant: Variant): Promise<Variant> {
         220
       ); });
   }
-  // The longest time the picture stood still, counted from the start of the measurement and to its end, so a picture
-  // that stops changing for good shows that stillness too. The resolution is one photograph, about 200 ms.
+/**
+   The longest time the picture stood still, counted from the start of the measurement and to its end, so a picture
+   that stops changing for good shows that stillness too. The resolution is one photograph, about 200 ms.
+   */
   const stillEdges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [
     0,
     ...changes,
@@ -763,6 +967,9 @@ async function session(variant: Variant): Promise<Variant> {
 }
 // endregion
 
+/**
+ The results value.
+ */
 const results: Variant[] = [];
 for (const variant of variants) {
   results.push(await session(variant));
@@ -774,25 +981,54 @@ for (const variant of variants) {
     JSON.stringify(results.at(-1)),
   );
 }
+/**
+ The anonymous value.
+ */
 const [current, synchronous] = results;
 if ((current === undefined) || (synchronous === undefined)) throw new Error('The check measures two builds; a build is missing from the results');
-// Two accounts of the window's thread: the longest pause between two keys it handled (its own records,
-// stamped when handled), and the longest time the compositor's picture of the window stood still while the caret
-// moved. A pause or a still picture of 5 s counts as a stall. A busy host can delay single redraws by seconds,
-// so a stall needs 5 s, and slower answers are recorded in results.json but do not decide the check.
+/**
+ Two accounts of the window's thread: the longest pause between two keys it handled (its own records,
+ stamped when handled), and the longest time the compositor's picture of the window stood still while the caret
+ moved. A pause or a still picture of 5 s counts as a stall. A busy host can delay single redraws by seconds,
+ so a stall needs 5 s, and slower answers are recorded in results.json but do not decide the check.
+ */
 function describe(item: Variant): string { return `${item.keysHandled  } keys handled, longest pause ${
    item.longestInputPauseMs
    } ms; window shown: ${
    item.windowShown}` }
+/**
+ The describePicture function.
+
+ @param item - The item argument.
+
+ @returns The describePicture result.
+ */
 function describePicture(item: Variant): string { return !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : `${item.pictureChanges  } picture changes in ${
    item.photographs
    } photographs, longest still ${
    item.longestStillMs
    } ms` }
+/**
+ The stalled function.
+
+ @param item - The item argument.
+
+ @returns The stalled result.
+ */
 function stalled(item: Variant): boolean { return (!item.windowShown) || (item.keysHandled === 0)
   || ((item.longestInputPauseMs ?? 0) >= 5_000) }
+/**
+ The stillPicture function.
+
+ @param item - The item argument.
+
+ @returns The stillPicture result.
+ */
 function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
   || ((item.longestStillMs ?? 0) >= 5_000) }
+/**
+ The checks value.
+ */
 const checks: [
   string,
   boolean
@@ -825,6 +1061,9 @@ const checks: [
   ],
 ];
 for (const [check, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + check);
+/**
+ The results path value.
+ */
 const resultsPath = join(
   artifact,
   'results.json'

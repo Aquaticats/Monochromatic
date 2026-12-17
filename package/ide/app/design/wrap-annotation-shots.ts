@@ -22,6 +22,9 @@ import {
   wait
 } from './capture-shared.ts';
 
+/**
+ The anonymous value.
+ */
 const [application, output, runtime, compositorArg] = process.argv
   .slice(2);
 if ((application === undefined) || (output === undefined)
@@ -32,6 +35,9 @@ mkdirSync(
   output,
   { recursive: true }
 );
+/**
+ The lines value.
+ */
 const lines = [
   '// A comment line with a hint and a message that both wrap, to show where blocks stand over a wrapped line.',
   'fn main() {',
@@ -42,9 +48,17 @@ const lines = [
   '}',
   '',
 ];
+/**
+ The sample value.
+ */
 const sample = lines.join('\n');
-// Character offsets of the injected places, from the sample itself.
+/**
+ Character offsets of the injected places, from the sample itself.
+ */
 function at(needle: string): number {
+  /**
+   The index value.
+   */
   const index = sample.indexOf(needle);
   if (index === -1) throw new Error(`missing ${  needle}`);
   return [...sample.slice(
@@ -52,7 +66,13 @@ function at(needle: string): number {
     index
   )].length;
 }
+/**
+ The long message value.
+ */
 const longMessage = 'expected `String`, found `&str`: the argument named second_value is a string slice here, so it has to be converted with `to_string` before it can be formatted into the message of the macro';
+/**
+ The injected value.
+ */
 const injected = {
   hints: [
     {
@@ -113,6 +133,9 @@ const injected = {
     },
   ],
 };
+/**
+ The sizes value.
+ */
 const sizes = [
   ['wide', '1100x660'],
   ['narrow', '760x660']
@@ -122,16 +145,25 @@ for (const scheme of [
   'dark'
 ]) {
   for (const [name, size] of sizes) {
+    /**
+     The directory value.
+     */
     const directory = join(
       output,
       `work-${  scheme
          }-${
          name}`
     );
+    /**
+     The project value.
+     */
     const project = disposableProject({
       directory,
       sample
     });
+    /**
+     The inspection value.
+     */
     const inspection = join(
       directory,
       'annotations.json'
@@ -140,6 +172,9 @@ for (const scheme of [
       inspection,
       JSON.stringify(injected, null, 2)
     );
+    /**
+     The env value.
+     */
     const env = {
       ...sessionEnvironment({ directory, helixRuntime: resolve(runtime) }),
       IDE_INSPECT_ANNOTATIONS: inspection

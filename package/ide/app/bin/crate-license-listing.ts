@@ -5,7 +5,9 @@
 // Tested in crate-license-listing.test.ts.
 import { isWhitespace } from './scan-characters.ts';
 
-/// The label that starts a section's crate list; every continuation line holds spaces of the same length instead.
+/**
+ The label that starts a section's crate list; every continuation line holds spaces of the same length instead.
+ */
 const USED_BY_PREFIX = 'Used by: ';
 
 /**
@@ -39,7 +41,13 @@ export function withoutUsedByPrefix(usedBy: string): string {
  @returns its words, in order
  */
 export function whitespaceSeparatedTokens(text: string): string[] {
+  /**
+   The tokens value.
+   */
   const tokens: string[] = [];
+  /**
+   The start value.
+   */
   let start = -1;
   for (let index = 0; index < text.length; index += 1) {
     if (isWhitespace(text[index] ?? '')) {

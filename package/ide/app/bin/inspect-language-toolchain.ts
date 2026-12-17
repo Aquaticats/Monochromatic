@@ -33,9 +33,14 @@ import {
   resolve
 } from 'node:path';
 
+/**
+ The binary value.
+ */
 const binary = resolve('target/debug/ide-language-inspect');
-// The private agent scratch root: its ancestors may hold other sessions' toolchain files, so the project without the
-// toolchain lives below the system temporary directory instead (the sandbox binds a project below /tmp again).
+/**
+ The private agent scratch root: its ancestors may hold other sessions' toolchain files, so the project without the
+ toolchain lives below the system temporary directory instead (the sandbox binds a project below /tmp again).
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -44,18 +49,27 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The base value.
+ */
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
     'ide-language-toolchain-'
   )),
 );
+/**
+ The outside value.
+ */
 const outside = realpathSync(
   mkdtempSync(join(
     tmpdir(),
     'ide-language-toolchain-'
   )),
 );
+/**
+ The results value.
+ */
 const results = join(
   base,
   'results'
@@ -63,6 +77,9 @@ const results = join(
 mkdirSync(results);
 console.log(`LANGUAGE_TOOLCHAIN_ARTIFACT=${  base}`);
 
+/**
+ The write function.
+ */
 function write({
   root,
   relative,
@@ -72,6 +89,9 @@ function write({
   relative: string;
   text: string
 }): void {
+  /**
+   The target value.
+   */
   const target = join(
     root,
     relative
@@ -85,6 +105,11 @@ function write({
     text
   );
 }
+/**
+ The offsetOf function.
+
+ @returns The offsetOf result.
+ */
 function offsetOf({
   text,
   needle,
@@ -94,6 +119,9 @@ function offsetOf({
   needle: string;
   within?: number
 }): number {
+  /**
+   The index value.
+   */
   const index = text.indexOf(needle);
   if (index === -1) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
@@ -102,12 +130,17 @@ function offsetOf({
   )].length + within;
 }
 
-// The worktree's own toolchain layout. This file lives at package/ide/app/bin, so the repository root is four
-// directories up.
+/**
+ The worktree's own toolchain layout. This file lives at package/ide/app/bin, so the repository root is four
+ directories up.
+ */
 const repoRoot = resolve(
   import.meta.dirname,
   '../../../..'
 );
+/**
+ The names value.
+ */
 const names = {
   plan: 'chromapm.plan.jsonc',
   lock: 'chromapm.lock.json',
@@ -115,9 +148,11 @@ const names = {
   command: 'chromapm bin --json',
   install: 'chromapm:install'
 };
-// The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is
-// run by the link path itself, as the IDE does, because the launcher behind the link learns the tree from the path it was
-// started under.
+/**
+ The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is
+ run by the link path itself, as the IDE does, because the launcher behind the link learns the tree from the path it was
+ started under.
+ */
 const programGiven = join(
   repoRoot,
   '.cache/toolchain-bin',
@@ -129,15 +164,28 @@ if (!existsSync(programGiven)) throw new Error(`This check needs the installed $
    }; run \`mise run ${
    names.install
    }\` first`);
+/**
+ The plan text value.
+ */
 const planText = readFileSync(
   join(repoRoot, names.plan),
   'utf8'
 );
+/**
+ The answerOf function.
+
+ @param program - The program argument.
+
+ @returns The answerOf result.
+ */
 function answerOf(program: string): {
   exposureDir: string;
   pathDirs: string[];
   bins: Record<string, string>
 } {
+  /**
+   The run value.
+   */
   const run = spawnSync(
     program,
     [
@@ -152,8 +200,14 @@ function answerOf(program: string): {
   if (run.status !== 0) throw new Error(`the bin lookup failed: ${  run.stderr || run.stdout}`);
   return JSON.parse(run.stdout);
 }
+/**
+ The provisioned value.
+ */
 const provisioned = answerOf(programGiven)
   .bins;
+/**
+ The wanted value.
+ */
 const wanted = [
   'node',
   'taplo',
@@ -167,8 +221,13 @@ for (const name of wanted) {
      }\` first; this check never installs anything`);
 }
 
-// What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
+/**
+ What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
+ */
 const sessionPath = (function valueCallback() {
+  /**
+   The shown value.
+   */
   const shown = spawnSync(
     'systemctl',
     [
@@ -177,8 +236,14 @@ const sessionPath = (function valueCallback() {
     ],
     { encoding: 'utf8' }
   );
+  /**
+   The line value.
+   */
   const line = (shown.stdout ?? '').split('\n')
     .find(function findText(text) { return text.startsWith('PATH='); });
+  /**
+   The found value.
+   */
   const found = line ? line.slice('PATH='.length) : process.env
     .PATH;
   if (found === undefined) throw new Error('Neither the systemd user session nor this process has a PATH');
@@ -188,6 +253,9 @@ console.log(`launcher-like PATH entries: ${
    sessionPath.split(':')
     .length}`);
 
+/**
+ The script value.
+ */
 const script = [
   '#!/bin/sh',
   '# Greet one name.',
@@ -198,12 +266,18 @@ const script = [
   'greet "world"',
   '',
 ].join('\n');
+/**
+ The notes value.
+ */
 const notes = [
   '# Notes',
   '',
   'See [[other]] and [the other note](other.md).',
   ''
 ].join('\n');
+/**
+ The data toml value.
+ */
 const dataToml = [
   '[package]',
   'name = "example"',
@@ -211,8 +285,10 @@ const dataToml = [
   ''
 ].join('\n');
 
-// A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
-// tool links of one exposure directory, plus the sample files the servers need.
+/**
+ A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
+ tool links of one exposure directory, plus the sample files the servers need.
+ */
 function worktree({
   root,
   tools = wanted,
@@ -232,6 +308,9 @@ function worktree({
     { recursive: true }
   );
   for (const name of tools) {
+    /**
+     The target value.
+     */
     const target = provisioned[name];
     if (target === undefined) throw new Error(`the provisioned toolchain has no ${  name}`);
     symlinkSync(
@@ -239,6 +318,9 @@ function worktree({
       join(root, '.cache/toolchain-bin', name)
     );
   }
+  /**
+   The link value.
+   */
   const link = join(
     root,
     '.cache/toolchain-bin',
@@ -286,12 +368,17 @@ function worktree({
     text: '# Other note\n\nSome text.\n'
   });
 }
+/**
+ The with toolchain value.
+ */
 const withToolchain = join(
   base,
   'toolchain-project'
 );
 worktree({ root: withToolchain });
-// A worktree whose lookup program is damaged: it fails and the notice quotes the lookup.
+/**
+ A worktree whose lookup program is damaged: it fails and the notice quotes the lookup.
+ */
 const broken = join(
   base,
   'broken-project'
@@ -303,6 +390,9 @@ worktree({
      names.lock
      } is unreadable" >&2\nexit 1\n` }
 });
+/**
+ The hung value.
+ */
 const hung = join(
   base,
   'hung-project'
@@ -311,7 +401,9 @@ worktree({
   root: hung,
   program: { text: '#!/bin/sh\nexec sleep 600\n' }
 });
-// A worktree that has the plan and no program link: nothing is installed yet.
+/**
+ A worktree that has the plan and no program link: nothing is installed yet.
+ */
 const uninstalled = join(
   base,
   'uninstalled-project'
@@ -326,11 +418,19 @@ write({
   text: 'local value = 1\nprint(value)\n'
 });
 
+/**
+ The PlanStep type.
+ */
 type PlanStep = {
   label: string;
   do: string;
   [field: string]: unknown;
 }
+/**
+ The plan function.
+
+ @returns The plan result.
+ */
 function plan({
   root,
   steps
@@ -344,6 +444,13 @@ function plan({
   project: root,
   steps
 } }
+/**
+ The bashHover function.
+
+ @param at - The at argument.
+
+ @returns The bashHover result.
+ */
 function bashHover(at: number): PlanStep { return {
   label: 'hover',
   do: 'request',
@@ -352,6 +459,9 @@ function bashHover(at: number): PlanStep { return {
   until: 'hover',
   seconds: 60
 } }
+/**
+ The LookupCase type.
+ */
 type LookupCase = {
   name: string;
   root: string;
@@ -361,6 +471,9 @@ type LookupCase = {
     steps: PlanStep[]
   };
 }
+/**
+ The cases value.
+ */
 const cases: LookupCase[] = [
   {
     name: 'toolchain-project-node-server',
@@ -463,7 +576,9 @@ const cases: LookupCase[] = [
   },
 ];
 
-// Every path with type, size, mode, times, link count, inode, content hash, and link target.
+/**
+ Every path with type, size, mode, times, link count, inode, content hash, and link target.
+ */
 type SnapshotEntry = {
   mode: number;
   size: number;
@@ -474,19 +589,41 @@ type SnapshotEntry = {
   target?: string;
   sha256?: string;
 }
+/**
+ The snapshot function.
+
+ @param root - The root argument.
+
+ @returns The snapshot result.
+ */
 function snapshot(root: string): Record<string, SnapshotEntry> {
+  /**
+   The entries value.
+   */
   const entries: Record<string, SnapshotEntry> = {};
+  /**
+   The walk value.
+   */
   const walk = function directoryCallback(directory: string): void {
     for (const name of readdirSync(directory)
       .sort()) {
+      /**
+       The path value.
+       */
       const path = join(
         directory,
         name
       );
+      /**
+       The stat value.
+       */
       const stat = lstatSync(
         path,
         { bigint: true }
       );
+      /**
+       The entry value.
+       */
       const entry: SnapshotEntry = {
         mode: Number(stat.mode),
         size: Number(stat.size),
@@ -506,11 +643,19 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   walk(root);
   return entries;
 }
+/**
+ The TreeDifference type.
+ */
 type TreeDifference = {
   added: string[];
   removed: string[];
   changed: string[]
 }
+/**
+ The difference function.
+
+ @returns The difference result.
+ */
 function difference({
   before,
   after
@@ -525,28 +670,49 @@ function difference({
   changed: Object.keys(after)
     .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
 } }
+/**
+ The unchanged function.
+
+ @param tree - The tree argument.
+
+ @returns The unchanged result.
+ */
 function unchanged(tree: TreeDifference): boolean { return (tree.added.length === 0) && (tree.removed.length === 0)
   && (tree.changed.length === 0) }
 
-// Processes of the fixtures: a working directory inside a fixture.
+/**
+ Processes of the fixtures: a working directory inside a fixture.
+ */
 function leftovers() { return readdirSync('/proc')
   .filter(function filterName(name) { return /^\d+$/.test(name); })
   .flatMap(function flatMapPid(pid) {
     try {
+      /**
+       The cwd value.
+       */
       const cwd = readlinkSync(join(
         '/proc',
         pid,
         'cwd'
       ));
+      /**
+       The command value.
+       */
       const command = readFileSync(
         join('/proc', pid, 'cmdline'),
         'utf8'
       ).split('\0').join(' ').trim();
+      /**
+       The inside value.
+       */
       const inside = cwd.startsWith(base) || cwd.startsWith(outside);
       return inside ? [`${pid  } ${  cwd  } ${  command}`] : [];
     } catch { return []; }
   }) }
 
+/**
+ The summary value.
+ */
 const summary: {
   base: string;
   outside: string;
@@ -558,7 +724,13 @@ const summary: {
   tools: wanted,
   cases: []
 };
+/**
+ The failed value.
+ */
 let failed = false;
+/**
+ The report function.
+ */
 function report({
   name,
   passed
@@ -569,7 +741,9 @@ function report({
   if (!passed) failed = true;
   console.log((passed ? 'PASS ' : 'FAIL ') + name);
 }
-// The application's private state goes below the fixture. The launcher-like PATH replaces the shell's.
+/**
+ The application's private state goes below the fixture. The launcher-like PATH replaces the shell's.
+ */
 function environment(path: string): NodeJS.ProcessEnv { return {
   ...process.env,
   PATH: path,
@@ -578,7 +752,9 @@ function environment(path: string): NodeJS.ProcessEnv { return {
     'app-cache'
   )
 } }
-// The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+/**
+ The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+ */
 type LookupEvent = {
   step?: unknown;
   result?: {
@@ -591,6 +767,13 @@ type LookupEvent = {
     message?: string
   }[] };
 }
+/**
+ The noticeText function.
+
+ @param events - The events argument.
+
+ @returns The noticeText result.
+ */
 function noticeText(events: LookupEvent[]): string { return events.flatMap(function flatMapEvent(event) { return (event.diagnostics ? [event.diagnostics] : []); })
   .flatMap(function flatMapDiagnostics(diagnostics) { return diagnostics.items ?? []; })
   .filter(function filterItem(item) { return item.source === 'language support'; })
@@ -598,6 +781,9 @@ function noticeText(events: LookupEvent[]): string { return events.flatMap(funct
   .join('\n') }
 
 for (const item of cases) {
+  /**
+   The plan path value.
+   */
   const planPath = join(
     results,
     `${item.name  }.plan.json`
@@ -606,8 +792,17 @@ for (const item of cases) {
     planPath,
     JSON.stringify(item.plan, null, 2)
   );
+  /**
+   The before value.
+   */
   const before = snapshot(item.root);
+  /**
+   The started value.
+   */
   const started = Date.now();
+  /**
+   The run value.
+   */
   const run = spawnSync(
     binary,
     [planPath],
@@ -618,7 +813,13 @@ for (const item of cases) {
         * 1_024
     }
   );
+  /**
+   The seconds value.
+   */
   const seconds = (Date.now() - started) / 1_000;
+  /**
+   The tree value.
+   */
   const tree = difference({
     before,
     after: snapshot(item.root)
@@ -632,25 +833,56 @@ for (const item of cases) {
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
+  /**
+   The events value.
+   */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
     .map(function mapLine(line): LookupEvent { return JSON.parse(line); });
+  /**
+   The steps value.
+   */
   const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  /**
+   The result function.
+  
+   @param label - The label argument.
+  
+   @returns The result result.
+   */
   function result(label: string): {
     ready?: boolean;
     matched?: boolean
   } { return steps[item.plan.steps.findIndex(function findIndexStep(step) { return step.label === label; })]
     ?.result
     ?? {} }
+  /**
+   The replies value.
+   */
   const replies = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply] : []); });
+  /**
+   The hover value.
+   */
   const hover = replies.map(function mapReply(reply) { return reply.outcome.text ?? ''; })
     .join('\n');
+  /**
+   The notice value.
+   */
   const notice = noticeText(events);
+  /**
+   The stderr value.
+   */
   const stderr = (run.stderr ?? '').replaceAll(
     /\u001B\[[0-9;]*m/g,
     ''
   );
+  /**
+   The elapsed value.
+   */
   const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(function mapFound(found) { return Number(found[1]); });
+  /**
+   The checks value.
+   */
   const checks: [
     string,
     boolean
@@ -750,6 +982,9 @@ for (const item of cases) {
     'the project tree is unchanged',
     unchanged(tree)
   ]);
+  /**
+   The left value.
+   */
   const left = leftovers();
   checks.push([
     'no process is left in the fixtures',
@@ -776,7 +1011,9 @@ for (const item of cases) {
   });
 }
 
-// Positive control: the comparison sees a created file.
+/**
+ Positive control: the comparison sees a created file.
+ */
 const control = join(
   base,
   'control-project'
@@ -786,12 +1023,18 @@ cpSync(
   control,
   { recursive: true }
 );
+/**
+ The control before value.
+ */
 const controlBefore = snapshot(control);
 write({
   root: control,
   relative: 'scratch-note.txt',
   text: '# written by the control\n'
 });
+/**
+ The control tree value.
+ */
 const controlTree = difference({
   before: controlBefore,
   after: snapshot(control)
@@ -822,6 +1065,9 @@ report({
   )); })
 });
 
+/**
+ The results path value.
+ */
 const resultsPath = join(
   results,
   'results.json'

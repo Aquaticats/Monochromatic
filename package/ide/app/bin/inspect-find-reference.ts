@@ -13,7 +13,9 @@ import {
 } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Scratch lives in the package's gitignored node_modules/.monochromatic, never the system temporary directory.
+/**
+ Scratch lives in the package's gitignored node_modules/.monochromatic, never the system temporary directory.
+ */
 const scratchBase = join(
   import.meta.dirname,
   '..',
@@ -25,18 +27,30 @@ mkdirSync(
   scratchBase,
   { recursive: true }
 );
+/**
+ The directory value.
+ */
 const directory = mkdtempSync(join(
   scratchBase,
   'ide-find-reference-'
 ));
+/**
+ The config value.
+ */
 const config = join(
   directory,
   'agent-browser.json'
 );
+/**
+ The profile value.
+ */
 const profile = join(
   directory,
   'profile'
 );
+/**
+ The fixture value.
+ */
 const fixture = join(
   directory,
   'fixture.html'
@@ -50,8 +64,14 @@ writeFileSync(
   fixture,
   '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Disposable find reference</title><pre id="sample"></pre>'
 );
+/**
+ The environment value.
+ */
 const environment = Object.fromEntries(Object.entries(process.env)
   .filter(function filterKey([key]) { return !key.startsWith('AGENT_BROWSER_'); }));
+/**
+ The options value.
+ */
 const options = [
   '--config',
   config,
@@ -68,7 +88,9 @@ const options = [
   'chrome',
   '--json'
 ];
-// What the browser reports for one case: whether Window.find found the query, and what it selected.
+/**
+ What the browser reports for one case: whether Window.find found the query, and what it selected.
+ */
 type FindRow = {
   name: string;
   text: string;
@@ -78,11 +100,24 @@ type FindRow = {
   startUtf16: number;
   endUtf16: number
 }
+/**
+ The FindOutput type.
+ */
 type FindOutput = {
   userAgent: string;
   results: FindRow[]
 }
+/**
+ The call function.
+
+ @param args - The args argument.
+
+ @returns The call result.
+ */
 function call(args: readonly string[]): { result?: FindOutput } {
+  /**
+   The output value.
+   */
   const output = execFileSync(
     'agent-browser',
     [
@@ -96,10 +131,16 @@ function call(args: readonly string[]): { result?: FindOutput } {
         * 1_024
     }
   );
+  /**
+   The result value.
+   */
   const result = JSON.parse(output);
   if (!result.success) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
   return result.data;
 }
+/**
+ The cases value.
+ */
 const cases = [
   {
     name: 'positive-literal',
@@ -253,6 +294,9 @@ try {
     pathToFileURL(fixture)
       .href
   ]);
+  /**
+   The script value.
+   */
   const script = `(() => {
     if (typeof window.find !== 'function') throw new Error('This browser does not expose Window.find');
     const sample = document.querySelector('#sample');
@@ -270,6 +314,9 @@ try {
     }
     return { userAgent: navigator.userAgent, results };
   })()`;
+  /**
+   The output value.
+   */
   const output = call([
     'eval',
     script
@@ -278,8 +325,21 @@ try {
     join(directory, 'results.json'),
     JSON.stringify(output, null, 2)
   );
+  /**
+   The result value.
+   */
   const result = (output.result ?? output) as FindOutput;
+  /**
+   The rowNamed function.
+  
+   @param name - The name argument.
+  
+   @returns The rowNamed result.
+   */
   function rowNamed(name: string): FindRow {
+    /**
+     The row value.
+     */
     const row = result.results
       .find(function findItem(item) { return item.name === name; });
     if (row === undefined) throw new Error(`The browser reported no result for ${  name}`);

@@ -44,10 +44,19 @@ export type SafetySweepDeclaration = {
  ```
  */
 export function safetySweepDeclaration(policyText: string): SafetySweepDeclaration | undefined {
+  /**
+   The start value.
+   */
   let start = policyText.indexOf(declarationStart);
   // A declaration without a number is not one a build can be measured with, so the search resumes at the next.
   while (start >= 0) {
+    /**
+     The cursor value.
+     */
     let cursor = start + declarationStart.length;
+    /**
+     The seconds start value.
+     */
     const secondsStart = cursor;
     while (isAsciiDigit(policyText[cursor] ?? '')) cursor++;
     if ((cursor > secondsStart) && policyText.startsWith(

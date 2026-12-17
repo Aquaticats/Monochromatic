@@ -82,6 +82,9 @@ export const variableNames = {
  What a caller sees when a variable is malformed.
  */
 export class ContainerBoundError extends Error {
+  /**
+   The name property.
+   */
   override name = 'ContainerBoundError';
 }
 
@@ -165,8 +168,17 @@ export function pidsFor(cpus: number): number { return Math.max(
   Math.floor(cpus) * pidsPerCpu
 ); }
 
+/**
+ The whole number value.
+ */
 const wholeNumber = /^[1-9][0-9]{0,8}$/;
+/**
+ The cpu form value.
+ */
 const cpuForm = /^(?:[1-9][0-9]{0,3}|0)(?:\.[0-9]{1,2})?$/;
+/**
+ The memory form value.
+ */
 const memoryForm = /^[1-9][0-9]{0,8}[kmgKMG]$/;
 
 /**
@@ -185,6 +197,9 @@ function readVariable({
   form: RegExp;
   accepted: string;
 }): string | undefined {
+  /**
+   The value value.
+   */
   const value = environment[name];
   if ((value === undefined) || (value === '')) {
     return undefined;
@@ -215,11 +230,20 @@ export function containerBounds(
     host?: Host
   } = {},
 ): ContainerBounds {
+  /**
+   The anonymous value.
+   */
   const {
     environment = process.env,
     host = currentHost()
   } = options;
+  /**
+   The share value.
+   */
   const share = hostBound(host);
+  /**
+   The cpus value.
+   */
   const cpus = readVariable({
     environment,
     name: variableNames.cpus,
@@ -229,16 +253,27 @@ export function containerBounds(
   if (!(Number(cpus) > 0)) {
     throw new ContainerBoundError(`${variableNames.cpus} is "${cpus}", which is not accepted. Use a number above zero, or leave it unset.`);
   }
+  /**
+   The memory value.
+   */
   const memory = readVariable({
     environment,
     name: variableNames.memory,
     form: memoryForm,
     accepted: 'a whole number with the unit k, m, or g, such as 512m or 8g',
   }) ?? `${share.memoryGiB}g`;
+  /**
+   The whole cpus value.
+   */
   const wholeCpus = Math.max(
     1,
     Math.floor(Number(cpus))
   );
+  /**
+   The count function.
+  
+   @returns The count result.
+   */
   function count({
     name,
     fallback
@@ -251,18 +286,30 @@ export function containerBounds(
     form: wholeNumber,
     accepted: 'a positive whole number',
   }) ?? String(fallback); }
+  /**
+   The pids value.
+   */
   const pids = count({
     name: variableNames.pids,
     fallback: pidsFor(wholeCpus)
   });
+  /**
+   The open files value.
+   */
   const openFiles = count({
     name: variableNames.openFiles,
     fallback: defaultOpenFiles
   });
+  /**
+   The jobs value.
+   */
   const jobs = count({
     name: variableNames.jobs,
     fallback: wholeCpus
   });
+  /**
+   The test threads value.
+   */
   const testThreads = count({
     name: variableNames.testThreads,
     fallback: wholeCpus

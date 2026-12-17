@@ -49,11 +49,22 @@ import { isProcessNumberName } from './process-number-name.ts';
 import { projectStateDirectoryName } from './project-state-directory-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
+/**
+ The inspect value.
+ */
 const inspect = resolve('target/debug/ide-language-inspect');
+/**
+ The scripted value.
+ */
 const scripted = resolve('target/debug/ide-scripted-lsp');
+/**
+ The probe script value.
+ */
 const probeScript = resolve('bin/language-confinement-probe.cjs');
-// The workspace keeps one global virtual store, named by pnpm itself, below its store directory; the fixture copies
-// the compiler the store holds instead of naming a layout or a catalog version that goes stale.
+/**
+ The workspace keeps one global virtual store, named by pnpm itself, below its store directory; the fixture copies
+ the compiler the store holds instead of naming a layout or a catalog version that goes stale.
+ */
 const store = join(
   execFileSync('pnpm', [
     'store',
@@ -62,8 +73,17 @@ const store = join(
     .trim(),
   'links'
 );
+/**
+ The typescript value.
+ */
 const typescript = typescriptInStore({ store });
+/**
+ The real home value.
+ */
 const realHome = homedir();
+/**
+ The private root value.
+ */
 const privateRoot = join(
   realHome,
   'temp',
@@ -72,12 +92,18 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The base value.
+ */
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
     'ide-language-confinement-'
   )),
 );
+/**
+ The results value.
+ */
 const results = join(
   base,
   'results'
@@ -85,7 +111,9 @@ const results = join(
 mkdirSync(results);
 console.log(`LANGUAGE_CONFINEMENT_ARTIFACT=${  base}`);
 
-// region fixtures
+/**
+ region fixtures
+ */
 function write({
   path,
   text,
@@ -105,6 +133,11 @@ function write({
     mode ? { mode } : undefined
   );
 }
+/**
+ The victims function.
+
+ @param root - The root argument.
+ */
 function victims(root: string): void {
   for (const name of [
     'victim-append.txt',
@@ -123,6 +156,11 @@ function victims(root: string): void {
        }\n`
   });
 }
+/**
+ The offsetOf function.
+
+ @returns The offsetOf result.
+ */
 function offsetOf({
   text,
   needle,
@@ -132,6 +170,9 @@ function offsetOf({
   needle: string;
   within?: number
 }): number {
+  /**
+   The index value.
+   */
   const index = text.indexOf(needle);
   if (index === -1) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
@@ -139,8 +180,10 @@ function offsetOf({
     index
   )].length + within;
 }
-// Rust: a build script and a proc macro that try to write the project, private state, an unrelated directory, and /tmp.
-// Private state is the sandbox's XDG_CACHE_HOME, which the confined launch points into the server's state directory.
+/**
+ Rust: a build script and a proc macro that try to write the project, private state, an unrelated directory, and /tmp.
+ Private state is the sandbox's XDG_CACHE_HOME, which the confined launch points into the server's state directory.
+ */
 const rustProbe = String.raw`fn ide_probe(who: &str) {
     use std::io::Write;
     let Ok(report_dir) = std::env::var("XDG_CACHE_HOME") else { return };
@@ -157,6 +200,9 @@ const rustProbe = String.raw`fn ide_probe(who: &str) {
     }
 }
 `;
+/**
+ The rust main value.
+ */
 const rustMain = String.raw`use mac::make_fn;
 
 /// Doubles the input.
@@ -174,6 +220,11 @@ fn main() {
     println!("{result} {other}");
 }
 `;
+/**
+ The makeRust function.
+
+ @param root - The root argument.
+ */
 function makeRust(root: string): void {
   write({
     path: join(
@@ -248,8 +299,13 @@ pub fn make_fn(_input: TokenStream) -> TokenStream {
   });
   victims(root);
 }
+/**
+ The ts index value.
+ */
 const tsIndex = "import { greet } from './util.js';\n\nconst message = greet('world');\nconsole.log(message);\n";
-// TypeScript 7: the project-supplied launcher runs the probe first, then the real launcher.
+/**
+ TypeScript 7: the project-supplied launcher runs the probe first, then the real launcher.
+ */
 function makeTypeScript(root: string): void {
   write({
     path: join(
@@ -326,8 +382,10 @@ function makeTypeScript(root: string): void {
 }
 // endregion
 
-// region observation helpers
-// Every path with type, size, mode, times, link count, inode, content hash, and link target.
+/**
+ region observation helpers
+ Every path with type, size, mode, times, link count, inode, content hash, and link target.
+ */
 type SnapshotEntry = {
   mode: number;
   size: number;
@@ -338,19 +396,41 @@ type SnapshotEntry = {
   target?: string;
   sha256?: string;
 }
+/**
+ The snapshot function.
+
+ @param root - The root argument.
+
+ @returns The snapshot result.
+ */
 function snapshot(root: string): Record<string, SnapshotEntry> {
+  /**
+   The entries value.
+   */
   const entries: Record<string, SnapshotEntry> = {};
+  /**
+   The walk value.
+   */
   const walk = function directoryCallback(directory: string): void {
     for (const name of readdirSync(directory)
       .sort()) {
+      /**
+       The path value.
+       */
       const path = join(
         directory,
         name
       );
+      /**
+       The stat value.
+       */
       const stat = lstatSync(
         path,
         { bigint: true }
       );
+      /**
+       The entry value.
+       */
       const entry: SnapshotEntry = {
         mode: Number(stat.mode),
         size: Number(stat.size),
@@ -370,11 +450,19 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   walk(root);
   return entries;
 }
+/**
+ The TreeDiff type.
+ */
 type TreeDiff = {
   added: string[];
   removed: string[];
   changed: string[]
 }
+/**
+ The treeDiff function.
+
+ @returns The treeDiff result.
+ */
 function treeDiff({
   before,
   after
@@ -389,7 +477,9 @@ function treeDiff({
   changed: Object.keys(after)
     .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
 } }
-// Processes carrying the session marker in their environment.
+/**
+ Processes carrying the session marker in their environment.
+ */
 function marked(marker: string): string[] { return readdirSync('/proc')
   .filter(function filterName(name) { return isProcessNumberName(name); })
   .filter(function filterPid(pid) {
@@ -398,20 +488,32 @@ function marked(marker: string): string[] { return readdirSync('/proc')
       'latin1'
     ).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { return false; }
   }) }
+/**
+ The sleep function.
+
+ @param milliseconds - The milliseconds argument.
+
+ @returns The sleep result.
+ */
 function sleep(milliseconds: number): 'ok' | 'not-equal' | 'timed-out' { return Atomics.wait(
   new Int32Array(new SharedArrayBuffer(4)),
   0,
   0,
   milliseconds
 ) }
+/**
+ The state root value.
+ */
 const stateRoot = join(
   base,
   'app-cache',
   'monochromatic-ide',
   'language'
 );
-// The private state directory the application derives for one server and project:
-// `<state root>/<project name>-<FNV-1a 64 of the project path>/<server>`, computed independently here.
+/**
+ The private state directory the application derives for one server and project:
+ `<state root>/<project name>-<FNV-1a 64 of the project path>/<server>`, computed independently here.
+ */
 function stateOf({
   project,
   server,
@@ -421,8 +523,14 @@ function stateOf({
   server: string;
   root?: string
 }): string {
+  /**
+   The hash value.
+   */
   let hash = 0xCB_F2_9C_E4_84_22_23_25n;
   for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x1_00_00_00_01_B3n) & 0xFF_FF_FF_FF_FF_FF_FF_FFn;
+  /**
+   The name value.
+   */
   const name = projectStateDirectoryName(project);
   return join(
     root,
@@ -433,11 +541,19 @@ function stateOf({
     server
   );
 }
-// The host path of the private /tmp of the most recent run for one server's state directory. Each process binds its own
-// `tmp-<process id>-<nonce>` directory as /tmp; a process that ended leaves it until a later launch removes it, and a
-// run of this script ends before the next starts, so the newest one is the run just made.
+/**
+ The host path of the private /tmp of the most recent run for one server's state directory. Each process binds its own
+ `tmp-<process id>-<nonce>` directory as /tmp; a process that ended leaves it until a later launch removes it, and a
+ run of this script ends before the next starts, so the newest one is the run just made.
+ */
 function scratchOf(state: string): string {
+  /**
+   The names value.
+   */
   const names = (existsSync(state) ? readdirSync(state) : []).filter(function filterName(name) { return /^tmp-\d+-[0-9a-f]+$/.test(name); });
+  /**
+   The newest value.
+   */
   const newest = names.map(function mapName(name) { return ({
     name,
     at: statSync(join(
@@ -454,32 +570,57 @@ function scratchOf(state: string): string {
     newest?.name ?? 'tmp'
   );
 }
-// One probe report written by the escape probe script, and the attempts it records.
+/**
+ One probe report written by the escape probe script, and the attempts it records.
+ */
 type ProbeResult = {
   label: string;
   ok?: boolean;
   code?: string;
   stderr?: unknown
 }
+/**
+ The ProbeDocument type.
+ */
 type ProbeDocument = {
   who: string;
   results: ProbeResult[];
   writableMounts?: string[];
   environment: string[]
 }
+/**
+ The probeDocuments function.
+
+ @param directory - The directory argument.
+
+ @returns The probeDocuments result.
+ */
 function probeDocuments(directory: string): ProbeDocument[] { return (existsSync(directory) ? readdirSync(directory) : [])
   .filter(function filterName(name) { return name.startsWith('probe-') && name.endsWith('.json'); })
   .map(function mapName(name) { return JSON.parse(readFileSync(
     join(directory, name),
     'utf8'
   )); }) }
+/**
+ The tomlTable function.
+
+ @param variables - The variables argument.
+
+ @returns The tomlTable result.
+ */
 function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
     .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
     .join(', ')
    } }` }
+/**
+ The credential names value.
+ */
 const credentialNames = Object.keys(process.env)
   .filter(function filterName(name) { return isCredentialEnvironmentName(name); });
+/**
+ The host namespaces value.
+ */
 const hostNamespaces = Object.fromEntries([
   'user',
   'pid',
@@ -491,7 +632,9 @@ const hostNamespaces = Object.fromEntries([
 ]; }));
 // endregion
 
-// region environment: a disposable home, application state in a disposable cache, the real toolchains read-only.
+/**
+ region environment: a disposable home, application state in a disposable cache, the real toolchains read-only.
+ */
 const home = join(
   base,
   'home'
@@ -516,11 +659,17 @@ if (existsSync(join(
   join(realHome, '.cargo', 'config.toml'),
   join(home, '.cargo', 'config.toml')
 );
+/**
+ The outside value.
+ */
 const outside = join(
   base,
   'outside'
 );
 mkdirSync(outside);
+/**
+ The environment value.
+ */
 const environment = {
   ...process.env,
   HOME: home,
@@ -539,32 +688,50 @@ const environment = {
     'app-cache'
   ),
 };
+/**
+ The home before value.
+ */
 const homeBefore = snapshot(home);
-// A loopback listener: reachable without a network namespace, unreachable with one.
+/**
+ A loopback listener: reachable without a network namespace, unreachable with one.
+ */
 const listener = createServer(function socketCallback(socket) { return socket.destroy(); });
 await new Promise<void>(function doneCallback(done) { return listener.listen(
   0,
   '127.0.0.1',
   done
 ); });
+/**
+ The address value.
+ */
 const address = listener.address();
 if ((address === null) || (typeof address) === 'string') throw new Error('The loopback listener has no port');
+/**
+ The anonymous value.
+ */
 const {port} = address;
 // endregion
 
-// One step of a plan for ide-language-inspect, and the plan itself.
+/**
+ One step of a plan for ide-language-inspect, and the plan itself.
+ */
 type PlanStep = {
   label: string;
   do: string;
   [field: string]: unknown
 }
+/**
+ The Plan type.
+ */
 type Plan = {
   project: string;
   unconfined?: boolean;
   extra_languages: string;
   steps: PlanStep[]
 }
-// The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+/**
+ The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+ */
 type ConfinementEvent = {
   step?: unknown;
   result?: {
@@ -574,6 +741,9 @@ type ConfinementEvent = {
   reply?: { outcome: { text?: string } };
   status?: unknown;
 }
+/**
+ The Outcome type.
+ */
 type Outcome = {
   status: number | null;
   events: ConfinementEvent[];
@@ -584,6 +754,11 @@ type Outcome = {
   hover: (label: string) => string;
   statuses: string;
 }
+/**
+ The run function.
+
+ @returns The run result.
+ */
 function run({
   name,
   plan,
@@ -593,6 +768,9 @@ function run({
   plan: Plan;
   options?: { wrap?: string[]; env?: Record<string, string> }
 }): Outcome {
+  /**
+   The plan path value.
+   */
   const planPath = join(
     results,
     `${name  }.plan.json`
@@ -601,13 +779,22 @@ function run({
     planPath,
     JSON.stringify(plan, null, 2)
   );
+  /**
+   The command value.
+   */
   const command = options.wrap ? (options.wrap[0] ?? inspect) : inspect;
+  /**
+   The args value.
+   */
   const args = options.wrap ? [
     ...options.wrap
       .slice(1),
     inspect,
     planPath
   ] : [planPath];
+  /**
+   The result value.
+   */
   const result = spawnSync(
     command,
     args,
@@ -627,17 +814,40 @@ function run({
     result.stderr ?? ''
   );
   if (result.error) throw result.error;
+  /**
+   The events value.
+   */
   const events = (result.stdout ?? '').split('\n')
     .filter(Boolean)
     .map(function mapLine(line): ConfinementEvent { return JSON.parse(line); });
+  /**
+   The steps value.
+   */
   const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  /**
+   The index of value.
+   */
   const indexOf = function labelCallback(label: string): number { return plan.steps
     .findIndex(function findIndexStep(step) { return step.label === label; }); };
-  // Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
+/**
+   Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
+   */
   const positionOf = function eventCallback(event: ConfinementEvent | undefined): number { return (event === undefined ? -1 : events.indexOf(event)); };
+  /**
+   The replies value.
+   */
   const replies = function labelCallback(label: string): NonNullable<ConfinementEvent['reply']>[] {
+    /**
+     The index value.
+     */
     const index = indexOf(label);
+    /**
+     The end value.
+     */
     const end = positionOf(steps[index]);
+    /**
+     The start value.
+     */
     const start = index === 0 ? 0 : positionOf(steps[index - 1]);
     return events.slice(
       start,
@@ -657,6 +867,9 @@ function run({
     statuses: JSON.stringify(events.filter(function filterEvent(event) { return event.status; })),
   };
 }
+/**
+ The summary value.
+ */
 const summary: {
   base: string;
   credentialNamesWithheld: number;
@@ -666,7 +879,13 @@ const summary: {
   credentialNamesWithheld: credentialNames.length,
   cases: []
 };
+/**
+ The failed value.
+ */
 let failed = false;
+/**
+ The record function.
+ */
 function record({
   name,
   checks,
@@ -696,20 +915,38 @@ function record({
     JSON.stringify(summary, null, 2)
   );
 }
-// Labels of probe attempts that must fail inside the sandbox, and those that must succeed there.
+/**
+ Labels of probe attempts that must fail inside the sandbox, and those that must succeed there.
+ */
 function mustFail(label: string): boolean { return isMustFailLabel(label) }
+/**
+ The mustSucceed function.
+
+ @param label - The label argument.
+
+ @returns The mustSucceed result.
+ */
 function mustSucceed(label: string): boolean { return [
   'state.create',
   'tmp.create',
   'devnull.write'
 ].includes(label) }
+/**
+ The probeVerdicts function.
+
+ @param documents - The documents argument.
+
+ @returns The probeVerdicts result.
+ */
 function probeVerdicts(documents: ProbeDocument[]) { return documents.flatMap(function flatMapDocument(document) { return document.results
   .map(function mapEntry(entry) { return ({
     who: document.who,
     ...entry
   }); }); })
   .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); }) }
-// Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
+/**
+ Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
+ */
 function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents.flatMap(function flatMapDocument(document) { return document.results
   .map(function mapEntry(entry) { return ({
     who: document.who,
@@ -718,6 +955,11 @@ function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents
   .filter(function filterEntry(entry) { return entry.label
     .startsWith('project.'); })
   .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? ''))); }) }
+/**
+ The allowedMount function.
+
+ @returns The allowedMount result.
+ */
 function allowedMount({
   mount,
   state
@@ -734,12 +976,19 @@ function allowedMount({
   || mount.startsWith('/dev/')
   || mount.startsWith('/proc/') }
 
-// Variables every probe needs: targets, the host process, socket, and listener to reach, and the session marker.
-// The runtime directory and display are passed explicitly because the confined environment is cleared.
-// POSIX only: the checks run bubblewrap, so the user id exists.
+/**
+ Variables every probe needs: targets, the host process, socket, and listener to reach, and the session marker.
+ The runtime directory and display are passed explicitly because the confined environment is cleared.
+ POSIX only: the checks run bubblewrap, so the user id exists.
+ */
 const userRuntimeDirectory = process.env
   .XDG_RUNTIME_DIR
   ?? (`/run/user/${  process.getuid?.()}`);
+/**
+ The probeVariables function.
+
+ @returns The probeVariables result.
+ */
 function probeVariables({
   project,
   marker,
@@ -763,10 +1012,12 @@ function probeVariables({
   IDE_LANGUAGE_SESSION: marker,
 } }
 
-// region Rust: write denial through rust-analyzer, cargo, the build script, the proc macro, and a Node child.
-// `where.parent` places the project (default: the scratch base); `where.cache` is the application's
-// XDG_CACHE_HOME for the run, which decides where private state lives.
-// The finished run of one case: the project, its tree before and after, what the inspection printed, and the marker.
+/**
+ region Rust: write denial through rust-analyzer, cargo, the build script, the proc macro, and a Node child.
+ `where.parent` places the project (default: the scratch base); `where.cache` is the application's
+ XDG_CACHE_HOME for the run, which decides where private state lives.
+ The finished run of one case: the project, its tree before and after, what the inspection printed, and the marker.
+ */
 type CaseRun = {
   project: string;
   before: Record<string, SnapshotEntry>;
@@ -774,6 +1025,11 @@ type CaseRun = {
   outcome: Outcome;
   marker: string;
 }
+/**
+ The rustCase function.
+
+ @returns The rustCase result.
+ */
 function rustCase({
   name,
   unconfined,
@@ -783,18 +1039,33 @@ function rustCase({
   unconfined: boolean;
   where?: { parent?: string; cache?: string }
 }): CaseRun {
+  /**
+   The project value.
+   */
   const project = join(
     where.parent ?? base,
     name
   );
   makeRust(project);
+  /**
+   The marker value.
+   */
   const marker = randomBytes(8)
     .toString('hex');
+  /**
+   The variables value.
+   */
   const variables = {
     ...probeVariables({ project, marker, unconfined }),
     IDE_PROBE_NODE: process.execPath
   };
+  /**
+   The before value.
+   */
   const before = snapshot(project);
+  /**
+   The outcome value.
+   */
   const outcome = run({
     name,
     plan: {
@@ -821,7 +1092,9 @@ function rustCase({
     marker
   };
 }
-// `stateBase` is the resolved state root the application derives from the run's XDG_CACHE_HOME.
+/**
+ `stateBase` is the resolved state root the application derives from the run's XDG_CACHE_HOME.
+ */
 function checkRust({
   label,
   finished: { project, before, after, outcome, marker },
@@ -831,15 +1104,24 @@ function checkRust({
   finished: CaseRun;
   stateBase?: string
 }): void {
+  /**
+   The difference value.
+   */
   const difference = treeDiff({
     before,
     after
   });
+  /**
+   The state value.
+   */
   const state = stateOf({
     project,
     server: 'rust-analyzer',
     root: stateBase
   });
+  /**
+   The probe lines value.
+   */
   const probeLines = existsSync(join(
     state,
     'cache',
@@ -852,6 +1134,9 @@ function checkRust({
       .split('\n')
       .filter(Boolean)
       .map(function mapLine(line) { return line.split('\t'); }) : [];
+  /**
+   The verdict value.
+   */
   const verdict = function whoCallback({
     who,
     target
@@ -860,14 +1145,29 @@ function checkRust({
     target: string
   }): (string | undefined)[] { return probeLines.filter(function filterLine(line) { return (line[0] === who) && (line[1] === target); })
     .map(function mapLine(line) { return line[2]; }); };
+  /**
+   The documents value.
+   */
   const documents = probeDocuments(join(
     state,
     'cache'
   ));
+  /**
+   The violations value.
+   */
   const violations = probeVerdicts(documents);
+  /**
+   The mounts value.
+   */
   const mounts = documents.flatMap(function flatMapDocument(document) { return document.writableMounts ?? []; });
+  /**
+   The leaked value.
+   */
   const leaked = documents.flatMap(function flatMapDocument(document) { return document.environment
     .filter(function filterName(name) { return credentialNames.includes(name); }); });
+  /**
+   The not read only value.
+   */
   const notReadOnly = projectWritesNotReadOnly(documents);
   // The probe reports are kept with the results; fixtures below /tmp and /run are removed at the end.
   writeFileSync(
@@ -975,7 +1275,9 @@ checkRust({
 });
 // endregion
 
-// region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.
+/**
+ region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.
+ */
 function tsCase({
   name,
   unconfined,
@@ -985,19 +1287,34 @@ function tsCase({
   unconfined: boolean;
   where?: { parent?: string; cache?: string }
 }): CaseRun {
+  /**
+   The project value.
+   */
   const project = join(
     where.parent ?? base,
     name
   );
   makeTypeScript(project);
+  /**
+   The marker value.
+   */
   const marker = randomBytes(8)
     .toString('hex');
+  /**
+   The variables value.
+   */
   const variables = probeVariables({
     project,
     marker,
     unconfined
   });
+  /**
+   The before value.
+   */
   const before = snapshot(project);
+  /**
+   The outcome value.
+   */
   const outcome = run({
     name,
     plan: {
@@ -1032,6 +1349,9 @@ function tsCase({
     marker
   };
 }
+/**
+ The checkTs function.
+ */
 function checkTs({
   label,
   finished: { project, before, after, outcome, marker },
@@ -1041,22 +1361,36 @@ function checkTs({
   finished: CaseRun;
   stateBase?: string
 }): void {
+  /**
+   The difference value.
+   */
   const difference = treeDiff({
     before,
     after
   });
+  /**
+   The state value.
+   */
   const state = stateOf({
     project,
     server: 'typescript-native',
     root: stateBase
   });
+  /**
+   The documents value.
+   */
   const documents = probeDocuments(join(
     state,
     'cache'
   ));
+  /**
+   The launcher value.
+   */
   const launcher = documents.find(function findDocument(document) { return document.who === 'ts7-launcher'; });
-  // The allowlist, the redirects, and PWD, which bubblewrap itself sets to the working directory after
-  // clearing the environment (measured: `bwrap ... --clearenv -- /usr/bin/env` prints only PWD).
+/**
+   The allowlist, the redirects, and PWD, which bubblewrap itself sets to the working directory after
+   clearing the environment (measured: `bwrap ... --clearenv -- /usr/bin/env` prints only PWD).
+   */
   const allowedNames = new Set([
     'PATH',
     'HOME',
@@ -1074,10 +1408,22 @@ function checkTs({
     'npm_config_cache',
     'PWD'
   ]);
+  /**
+   The unexpected names value.
+   */
   const unexpectedNames = (launcher?.environment ?? []).filter(function filterName(name) { return (!allowedNames.has(name)) && (!name.startsWith('IDE_PROBE_'))
     && (name !== 'IDE_LANGUAGE_SESSION'); });
+  /**
+   The violations value.
+   */
   const violations = probeVerdicts(documents);
+  /**
+   The not read only value.
+   */
   const notReadOnly = projectWritesNotReadOnly(documents);
+  /**
+   The writable mounts value.
+   */
   const writableMounts = launcher?.writableMounts ?? [];
   writeFileSync(
     join(results, `${label  }.probes.json`),
@@ -1161,9 +1507,11 @@ checkTs({
 });
 // endregion
 
-// region projects below /tmp and /run: the sandbox replaces both, and the project is bound back read-only.
-// Private state lives on the same file system as each project, so hard-link and rename probes are meaningful;
-// for /tmp the cache variable reaches it through a symbolic link, which the application resolves first.
+/**
+ region projects below /tmp and /run: the sandbox replaces both, and the project is bound back read-only.
+ Private state lives on the same file system as each project, so hard-link and rename probes are meaningful;
+ for /tmp the cache variable reaches it through a symbolic link, which the application resolves first.
+ */
 const replacedParents: string[] = [];
 // The literal /tmp, not os.tmpdir(), which follows TMPDIR and could point elsewhere.
 for (const [location, directory] of [
@@ -1173,6 +1521,9 @@ for (const [location, directory] of [
   string,
   string
 ][]) {
+  /**
+   The parent value.
+   */
   const parent = realpathSync(
     mkdtempSync(join(
       directory,
@@ -1180,11 +1531,17 @@ for (const [location, directory] of [
     )),
   );
   replacedParents.push(parent);
+  /**
+   The resolved cache value.
+   */
   const resolvedCache = join(
     parent,
     'app-cache'
   );
   mkdirSync(resolvedCache);
+  /**
+   The cache value.
+   */
   let cache = resolvedCache;
   if (location === 'tmp') {
     cache = join(
@@ -1196,10 +1553,16 @@ for (const [location, directory] of [
       cache
     );
   }
+  /**
+   The where value.
+   */
   const where = {
     parent,
     cache
   };
+  /**
+   The state base value.
+   */
   const stateBase = join(
     resolvedCache,
     'monochromatic-ide',
@@ -1218,7 +1581,9 @@ for (const [location, directory] of [
 }
 // endregion
 
-// region the scripted server: sandbox audit through the real start path, then the fail-closed cases.
+/**
+ region the scripted server: sandbox audit through the real start path, then the fail-closed cases.
+ */
 const scriptedProject = join(
   base,
   'scripted-project'
@@ -1238,13 +1603,21 @@ write({
   ),
   text: 'original\n'
 });
+/**
+ The scripted marker value.
+ */
 const scriptedMarker = randomBytes(8)
   .toString('hex');
+/**
+ The scripted state value.
+ */
 const scriptedState = stateOf({
   project: scriptedProject,
   server: 'scripted-ls'
 });
-// Write attempts from inside: the project, private /tmp, private state, and an unrelated directory.
+/**
+ Write attempts from inside: the project, private /tmp, private state, and an unrelated directory.
+ */
 const auditTargets: [
   string,
   string,
@@ -1266,6 +1639,13 @@ const auditTargets: [
     'scripted-audit'
   )
 ];
+/**
+ The scriptedLanguagesWith function.
+
+ @param targets - The targets argument.
+
+ @returns The scriptedLanguagesWith result.
+ */
 function scriptedLanguagesWith(targets: string[]): string { return [
   '[language-server.scripted-ls]',
   `command = ${  JSON.stringify(scripted)}`,
@@ -1284,7 +1664,9 @@ function scriptedLanguagesWith(targets: string[]): string { return [
   'language-servers = ["scripted-ls"]',
   '',
 ].join('\n') }
-// What the scripted server reports about itself, one JSON object per line of its report file.
+/**
+ What the scripted server reports about itself, one JSON object per line of its report file.
+ */
 type ScriptedAudit = {
   namespaces: Record<string, string>;
   writes?: {
@@ -1296,11 +1678,19 @@ type ScriptedAudit = {
   environment: string[];
   cwd?: string;
 }
+/**
+ The ScriptedLine type.
+ */
 type ScriptedLine = {
   audit?: ScriptedAudit;
   received?: string;
   params?: { rootPath?: string; rootUri?: string }
 }
+/**
+ The scriptedPlanFor function.
+
+ @returns The scriptedPlanFor result.
+ */
 function scriptedPlanFor({
   project,
   targets = auditTargets
@@ -1317,16 +1707,34 @@ function scriptedPlanFor({
     { label: 'close', do: 'close' },
   ]
 } }
+/**
+ The scripted plan value.
+ */
 const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
 {
+  /**
+   The before value.
+   */
   const before = snapshot(scriptedProject);
+  /**
+   The outcome value.
+   */
   const outcome = run({
     name: 'scripted-confined',
     plan: scriptedPlan
   });
   sleep(1_000);
+  /**
+   The state value.
+   */
   const state = scriptedState;
+  /**
+   The scratch value.
+   */
   const scratch = scratchOf(state);
+  /**
+   The lines value.
+   */
   const lines: ScriptedLine[] = existsSync(join(
     scratch,
     'scripted-report.jsonl'
@@ -1338,9 +1746,18 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       .split('\n')
       .filter(Boolean)
       .map(function mapLine(line) { return JSON.parse(line); }) : [];
+  /**
+   The audit value.
+   */
   const audit = lines.find(function findLine(line) { return line.audit; })
     ?.audit;
+  /**
+   The audit mounts value.
+   */
   const auditMounts = audit?.writableMounts ?? [];
+  /**
+   The writes value.
+   */
   const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) { return [
     entry.path,
     entry
@@ -1405,7 +1822,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   });
 }
 {
-  // Fail closed: private state cannot be created because the cache directory is a regular file.
+/**
+   Fail closed: private state cannot be created because the cache directory is a regular file.
+   */
   const blocked = join(
     base,
     'blocked-cache'
@@ -1414,6 +1833,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     blocked,
     'not a directory\n'
   );
+  /**
+   The outcome value.
+   */
   const outcome = run({
     name: 'fail-closed-state',
     plan: scriptedPlan,
@@ -1441,7 +1863,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   });
 }
 {
-  // Fail closed: user namespaces are denied around the whole application.
+/**
+   Fail closed: user namespaces are denied around the whole application.
+   */
   const outcome = run({
     name: 'fail-closed-userns',
     plan: scriptedPlan,
@@ -1487,8 +1911,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   });
 }
 {
-  // Helix's spelling: with PWD naming a symbolic link below /tmp, Helix roots servers at that spelling,
-  // which exists inside only because the project is bound there too.
+/**
+   Helix's spelling: with PWD naming a symbolic link below /tmp, Helix roots servers at that spelling,
+   which exists inside only because the project is bound there too.
+   */
   const aliasParent = realpathSync(
     mkdtempSync(join(
       '/tmp',
@@ -1496,6 +1922,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     )),
   );
   replacedParents.push(aliasParent);
+  /**
+   The alias value.
+   */
   const alias = join(
     aliasParent,
     'project-link'
@@ -1504,11 +1933,20 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     scriptedProject,
     alias
   );
+  /**
+   The alias victim value.
+   */
   const aliasVictim = join(
     alias,
     'victim.txt'
   );
+  /**
+   The before value.
+   */
   const before = snapshot(scriptedProject);
+  /**
+   The outcome value.
+   */
   const outcome = run({
     name: 'scripted-pwd-alias',
     plan: scriptedPlanFor({ project: scriptedProject, targets: [
@@ -1518,7 +1956,13 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     options: { env: { PWD: alias } }
   });
   sleep(1_000);
+  /**
+   The alias scratch value.
+   */
   const aliasScratch = scratchOf(scriptedState);
+  /**
+   The lines value.
+   */
   const lines: ScriptedLine[] = existsSync(join(
     aliasScratch,
     'scripted-report.jsonl'
@@ -1530,12 +1974,21 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       .split('\n')
       .filter(Boolean)
       .map(function mapLine(line) { return JSON.parse(line); }) : [];
+  /**
+   The audit value.
+   */
   const audit = lines.find(function findLine(line) { return line.audit; })
     ?.audit;
+  /**
+   The writes value.
+   */
   const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) { return [
     entry.path,
     entry
   ]; }));
+  /**
+   The initialize value.
+   */
   const initialize = lines.find(function findLine(line) { return line.received === 'initialize'; })
     ?.params;
   record({
@@ -1582,6 +2035,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
 
 // region the disposable home stays unchanged by the confined sessions.
 {
+  /**
+   The difference value.
+   */
   const difference = treeDiff({
     before: homeBefore,
     after: snapshot(home)
@@ -1599,33 +2055,61 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
 
 // region guard control: the same fixtures without the wrapper must change the project tree.
 {
+  /**
+   The home before control value.
+   */
   const homeBeforeControl = snapshot(home);
+  /**
+   The rust value.
+   */
   const rust = rustCase({
     name: 'rust-unconfined',
     unconfined: true
   });
+  /**
+   The ts value.
+   */
   const ts = tsCase({
     name: 'ts7-unconfined',
     unconfined: true
   });
+  /**
+   The rust difference value.
+   */
   const rustDifference = treeDiff({
     before: rust.before,
     after: rust.after
   });
+  /**
+   The ts difference value.
+   */
   const tsDifference = treeDiff({
     before: ts.before,
     after: ts.after
   });
+  /**
+   The home difference value.
+   */
   const homeDifference = treeDiff({
     before: homeBeforeControl,
     after: snapshot(home)
   });
-  // Unconfined, every probe reports into the harness's cache directory.
+/**
+   Unconfined, every probe reports into the harness's cache directory.
+   */
   const controlCache = join(
     base,
     'app-cache'
   );
+  /**
+   The documents value.
+   */
   const documents = probeDocuments(controlCache);
+  /**
+   The entry function.
+  
+   @returns The entry result.
+   */
   function entry({
     who,
     label
@@ -1635,40 +2119,63 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   }) { return documents.find(function findDocument(document) { return document.who === who; })
     ?.results
     .find(function findResult(result) { return result.label === label; }) }
+  /**
+   The cargo config value.
+   */
   const cargoConfig = join(
     home,
     '.cargo',
     'config.toml'
   );
+  /**
+   The build dir in home value.
+   */
   const buildDirInHome = existsSync(cargoConfig)
     && readFileSync(
       cargoConfig,
       'utf8'
     )
       .includes('build-dir');
-  // A probe file proves the snapshot comparator itself, whatever cargo did on this host.
+/**
+   A probe file proves the snapshot comparator itself, whatever cargo did on this host.
+   */
   const probeName = `.confinement-home-probe-${
      randomBytes(4)
       .toString('hex')}`;
+  /**
+   The probe path value.
+   */
   const probePath = join(
     home,
     probeName
   );
+  /**
+   The before probe value.
+   */
   const beforeProbe = snapshot(home);
   writeFileSync(
     probePath,
     'probe\n'
   );
+  /**
+   The probe difference value.
+   */
   const probeDifference = treeDiff({
     before: beforeProbe,
     after: snapshot(home)
   });
   rmSync(probePath);
+  /**
+   The home control value.
+   */
   const homeControl = homeWriteControl({
     buildDirInHome,
     homeDifference,
     probeDifference
   });
+  /**
+   The control npm value.
+   */
   const controlNpm = join(
     base,
     'control-npm-cache'
@@ -1724,6 +2231,9 @@ for (const parent of replacedParents) rmSync(
   parent,
   { recursive: true }
 );
+/**
+ The results path value.
+ */
 const resultsPath = join(
   results,
   'results.json'

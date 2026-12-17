@@ -13,6 +13,9 @@ import {
   wait
 } from './capture-shared.ts';
 
+/**
+ The anonymous value.
+ */
 const [application, output, compositorArg] = process.argv
   .slice(2);
 if ((application === undefined) || (output === undefined)) throw new Error('Usage: node design/soft-wrap-shots.ts <application> <output directory> [compositor]');
@@ -20,6 +23,9 @@ mkdirSync(
   output,
   { recursive: true }
 );
+/**
+ The sample value.
+ */
 const sample = [
   '// A long comment line that goes on and on to show how the text wraps at the right edge of the text area, with the number only on its first row.',
   'fn main() {',
@@ -36,14 +42,23 @@ for (const scheme of [
   'light',
   'dark'
 ]) {
+  /**
+   The directory value.
+   */
   const directory = join(
     output,
     `work-${  scheme}`
   );
+  /**
+   The project value.
+   */
   const project = disposableProject({
     directory,
     sample
   });
+  /**
+   The env value.
+   */
   const env = sessionEnvironment({ directory });
   await captureSession(
     {

@@ -48,7 +48,13 @@ import {
 import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
+/**
+ The binary value.
+ */
 const binary = resolve('target/debug/ide-language-inspect');
+/**
+ The store value.
+ */
 const store = join(
   execFileSync('pnpm', [
     'store',
@@ -57,7 +63,13 @@ const store = join(
     .trim(),
   'links'
 );
+/**
+ The typescript value.
+ */
 const typescript = typescriptInStore({ store });
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -66,29 +78,42 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The base value.
+ */
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
     'ide-server-watches-'
   )),
 );
+/**
+ The results value.
+ */
 const results = join(
   base,
   'results'
 );
 mkdirSync(results);
 console.log(`SERVER_WATCHES_ARTIFACT=${  base}`);
-// Production cases wait for the servers to register watchers and for the baseline diagnostics before this
-// pause, so it only has to cover the scan and the watches; an older build's rust-analyzer adds its own
-// watches only after loading and building compile-time dependencies, which took up to 60 s on a loaded host.
+/**
+ Production cases wait for the servers to register watchers and for the baseline diagnostics before this
+ pause, so it only has to cover the scan and the watches; an older build's rust-analyzer adds its own
+ watches only after loading and building compile-time dependencies, which took up to 60 s on a loaded host.
+ */
 const sampleSeconds = Number(process.env
   .SERVER_WATCH_SECONDS
   ?? '20');
-// An older build's cases only open, wait, and close; its rust-analyzer needs the long wait to add its watches.
+/**
+ An older build's cases only open, wait, and close; its rust-analyzer needs the long wait to add its watches.
+ */
 const beforeSeconds = Number(process.env
   .SERVER_WATCH_BEFORE_SECONDS
   ?? '150');
 
+/**
+ The write function.
+ */
 function write({
   root,
   relative,
@@ -98,6 +123,9 @@ function write({
   relative: string;
   text: string
 }): void {
+  /**
+   The target value.
+   */
   const target = join(
     root,
     relative
@@ -111,7 +139,13 @@ function write({
     text
   );
 }
+/**
+ The directories value.
+ */
 let directories = 0;
+/**
+ The folder function.
+ */
 function folder({
   root,
   relative
@@ -125,7 +159,9 @@ function folder({
   );
   directories++;
 }
-// Directories that should not affect results: a build tree and a git directory of realistic shape.
+/**
+ Directories that should not affect results: a build tree and a git directory of realistic shape.
+ */
 function filler(root: string): void {
   for (let index = 0; index < 3_000; index++) folder({
     root,
@@ -152,13 +188,21 @@ function filler(root: string): void {
   });
 }
 
-// Rust: forty member crates of twenty-five module directories each, no dependencies, with a lockfile.
+/**
+ Rust: forty member crates of twenty-five module directories each, no dependencies, with a lockfile.
+ */
 const rust = join(
   base,
   'rust-workspace'
 );
+/**
+ The crates value.
+ */
 const crates: string[] = [];
 for (let crate = 0; crate < 40; crate++) {
+  /**
+   The name value.
+   */
   const name = `c${
      String(crate)
       .padStart(
@@ -179,8 +223,14 @@ for (let crate = 0; crate < 40; crate++) {
       ''
     ].join('\n')
   });
+  /**
+   The modules value.
+   */
   const modules: string[] = [];
   for (let module = 0; module < 25; module++) {
+    /**
+     The module name value.
+     */
     const moduleName = `m${
        String(module)
         .padStart(
@@ -251,7 +301,9 @@ write({
 });
 filler(rust);
 
-// TypeScript: forty source directories of twenty-five files that import from generated packages.
+/**
+ TypeScript: forty source directories of twenty-five files that import from generated packages.
+ */
 const ts = join(
   base,
   'ts-project'
@@ -275,6 +327,9 @@ write({
   )  }\n`
 });
 for (let pkg = 0; pkg < 3_000; pkg++) {
+  /**
+   The name value.
+   */
   const name = `pkg-${
      String(pkg)
       .padStart(
@@ -301,6 +356,9 @@ for (let pkg = 0; pkg < 3_000; pkg++) {
 }
 for (let group = 0; group < 40; group++) {
   for (let file = 0; file < 25; file++) {
+    /**
+     The pkg value.
+     */
     const pkg = `pkg-${
        String((group * 25) + file)
         .padStart(
@@ -350,8 +408,21 @@ cpSync(
   { recursive: true }
 );
 filler(ts);
+/**
+ The countDirectories function.
+
+ @param root - The root argument.
+
+ @returns The countDirectories result.
+ */
 function countDirectories(root: string): number {
+  /**
+   The count value.
+   */
   let count = 0;
+  /**
+   The walk value.
+   */
   const walk = function directoryCallback(directory: string): void {
     for (const entry of readdirSync(
       directory,
@@ -370,20 +441,35 @@ function countDirectories(root: string): number {
   return count;
 }
 
-// Every process below `root` (by parent links in /proc/<pid>/stat), with its inotify watch count.
+/**
+ Every process below `root` (by parent links in /proc/<pid>/stat), with its inotify watch count.
+ */
 type WatchRow = {
   pid: number;
   comm: string;
   instances: number;
   watches: number
 }
+/**
+ The descendants function.
+
+ @param root - The root argument.
+
+ @returns The descendants result.
+ */
 function descendants(root: number | undefined): WatchRow[] {
   // A process that did not start has no descendants.
   if (root === undefined) return [];
+  /**
+   The parents value.
+   */
   const parents = new Map<number, number>();
   for (const pid of readdirSync('/proc')
     .filter(function filterName(name) { return isProcessNumberName(name); })) {
     try {
+      /**
+       The stat value.
+       */
       const stat = readFileSync(
         `/proc/${  pid
            }/stat`,
@@ -396,7 +482,13 @@ function descendants(root: number | undefined): WatchRow[] {
       );
     } catch { /* exited */ }
   }
+  /**
+   The found value.
+   */
   const found = new Set<number>([root]);
+  /**
+   The grew value.
+   */
   let grew = true;
   while (grew) {
     grew = false;
@@ -407,9 +499,18 @@ function descendants(root: number | undefined): WatchRow[] {
       }
     }
   }
+  /**
+   The rows value.
+   */
   const rows: WatchRow[] = [];
   for (const pid of found) {
+    /**
+     The comm value.
+     */
     let comm: string;
+    /**
+     The fds value.
+     */
     let fds: string[];
     try {
       comm = readFileSync(
@@ -420,9 +521,18 @@ function descendants(root: number | undefined): WatchRow[] {
       fds = readdirSync(`/proc/${  pid
          }/fd`);
     } catch { continue; }
+    /**
+     The instances value.
+     */
     let instances = 0;
+    /**
+     The watches value.
+     */
     let watches = 0;
     for (const fd of fds) {
+      /**
+       The target value.
+       */
       let target: string;
       try { target = readlinkSync(`/proc/${  pid
          }/fd/${
@@ -446,6 +556,9 @@ function descendants(root: number | undefined): WatchRow[] {
   return rows;
 }
 
+/**
+ The env value.
+ */
 const env: NodeJS.ProcessEnv = {
   ...process.env,
   XDG_CACHE_HOME: join(
@@ -455,24 +568,38 @@ const env: NodeJS.ProcessEnv = {
 };
 delete env.CARGO_TARGET_DIR;
 delete env.CARGO_BUILD_BUILD_DIR;
+/**
+ The selected value.
+ */
 const selected = process.env
   .SERVER_WATCH_CASES ? new Set(process.env
     .SERVER_WATCH_CASES
     .split(',')) : undefined;
-// Each change replaces the imported file's content; the next case writes the original back first.
-// rust-analyzer's own analysis reports a call with the wrong number of arguments (mismatched-arg-count);
-// `cargo check` runs only on save, so it is turned off here and cannot report the change by coincidence.
+/**
+ Each change replaces the imported file's content; the next case writes the original back first.
+ rust-analyzer's own analysis reports a call with the wrong number of arguments (mismatched-arg-count);
+ `cargo check` runs only on save, so it is turned off here and cannot report the change by coincidence.
+ */
 const rustChange = {
   file: 'crates/c000/src/m00/mod.rs',
   original: 'pub fn value() -> u32 { 0 }\n',
   changed: 'pub fn value(extra: u32) -> u32 { extra }\n'
 };
+/**
+ The rust native only value.
+ */
 const rustNativeOnly = '[language-server.rust-analyzer.config]\ncheckOnSave = false\n';
+/**
+ The ts change value.
+ */
 const tsChange = {
   file: 'src/g00/dep.ts',
   original: 'export const local: number = 1;\n',
   changed: 'export const other: number = 1;\n'
 };
+/**
+ The WatchCase type.
+ */
 type WatchCase = {
   name: string;
   project: string;
@@ -486,6 +613,9 @@ type WatchCase = {
   extra_languages?: string;
   binary?: string;
 }
+/**
+ The all cases value.
+ */
 const allCases: WatchCase[] = [
   {
     name: 'rust-production',
@@ -535,11 +665,19 @@ const allCases: WatchCase[] = [
       },
     ] : []),
 ];
-// SERVER_WATCH_ROUNDS repeats the selected cases in order, so two cases alternate and runs of one case can be compared.
+/**
+ SERVER_WATCH_ROUNDS repeats the selected cases in order, so two cases alternate and runs of one case can be compared.
+ */
 const rounds = Number(process.env
   .SERVER_WATCH_ROUNDS
   ?? '1');
+/**
+ The chosen value.
+ */
 const chosen = allCases.filter(function filterItem(item) { return (!selected) || selected.has(item.name); });
+/**
+ The cases value.
+ */
 const cases = Array.from(
   { length: rounds },
   function _Callback(
@@ -551,9 +689,17 @@ const cases = Array.from(
   }); }); }
 )
   .flat();
-// Directory inodes of each project, classified, so watched inodes can be named.
+/**
+ Directory inodes of each project, classified, so watched inodes can be named.
+ */
 function classify(root: string): Map<number, string> {
+  /**
+   The kinds value.
+   */
   const kinds = new Map<number, string>();
+  /**
+   The walk value.
+   */
   const walk = function directoryCallback({
     directory,
     kind
@@ -566,10 +712,16 @@ function classify(root: string): Map<number, string> {
       { withFileTypes: true }
     )) {
       if ((!entry.isDirectory()) || entry.isSymbolicLink()) continue;
+      /**
+       The child value.
+       */
       const child = join(
         directory,
         entry.name
       );
+      /**
+       The child kind value.
+       */
       const childKind = kind !== 'source' ? kind : entry.name === 'target' ? 'target' : entry.name === '.git' ? 'git' : entry.name === 'node_modules' ? 'node_modules' : 'source';
       kinds.set(
         statSync(child)
@@ -593,22 +745,39 @@ function classify(root: string): Map<number, string> {
   });
   return kinds;
 }
+/**
+ The inodes value.
+ */
 const inodes = new Map<string, Map<number, string>>([
   [rust, classify(rust)],
   [ts, classify(ts)]
 ]);
-// Watched inodes of one process, read from its inotify descriptors.
+/**
+ Watched inodes of one process, read from its inotify descriptors.
+ */
 function watchedInodes(pid: number): number[] {
+  /**
+   The found value.
+   */
   const found: number[] = [];
+  /**
+   The fds value.
+   */
   let fds: string[] = [];
   try { fds = readdirSync(`/proc/${  pid
      }/fd`); } catch { return found; }
   for (const fd of fds) {
+    /**
+     The target value.
+     */
     let target: string;
     try { target = readlinkSync(`/proc/${  pid
        }/fd/${
        fd}`); } catch { continue; }
     if (target !== 'anon_inode:inotify') continue;
+    /**
+     The info value.
+     */
     let info = '';
     try { info = readFileSync(
       `/proc/${  pid
@@ -620,6 +789,9 @@ function watchedInodes(pid: number): number[] {
   }
   return found;
 }
+/**
+ The summary value.
+ */
 const summary: {
   base: string;
   directories: Record<string, number>;
@@ -634,7 +806,9 @@ const summary: {
   sample_seconds: sampleSeconds,
   cases: [],
 };
-// The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+/**
+ The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+ */
 type PlanStepWithAction = {
   do: string;
   [field: string]: unknown
@@ -647,6 +821,9 @@ for (const item of cases) {
     item.change
       .original
   );
+  /**
+   The steps value.
+   */
   const steps: PlanStepWithAction[] = item.change
     ? [
       {
@@ -719,12 +896,18 @@ for (const item of cases) {
         do: 'close'
       },
     ];
+  /**
+   The plan value.
+   */
   const plan = {
     project: item.project,
     ...(item.extra_languages ? { extra_languages: item.extra_languages } : {}),
     ...(item.change ? { forward_file_changes: item.forward } : {}),
     steps
   };
+  /**
+   The plan path value.
+   */
   const planPath = join(
     results,
     `${item.name  }.plan.json`
@@ -733,6 +916,9 @@ for (const item of cases) {
     planPath,
     JSON.stringify(plan, null, 2)
   );
+  /**
+   The run value.
+   */
   const run = spawn(
     item.binary ?? binary,
     [planPath],
@@ -745,7 +931,13 @@ for (const item of cases) {
       ]
     }
   );
+  /**
+   The stdout value.
+   */
   let stdout = '';
+  /**
+   The stderr value.
+   */
   let stderr = '';
   run.stdout
     .on(
@@ -757,22 +949,43 @@ for (const item of cases) {
     'data',
     function chunkCallback(chunk) { stderr += chunk; }
     );
+  /**
+   The done value.
+   */
   const done = once(
     run,
     'exit'
   );
+  /**
+   The peaks value.
+   */
   const peaks = new Map<string, {
     comm: string;
     instances: number;
     watches: number
   }>();
+  /**
+   The sample start value.
+   */
   const sampleStart = performance.now();
+  /**
+   The first watch seconds value.
+   */
   let firstWatchSeconds: number | null = null;
+  /**
+   The kinds value.
+   */
   const kinds: Record<string, Record<string, number>> = {};
   // The session's own process is the loop condition: its exit is what ends the sampling.
   while ((run.exitCode === null) && (run.signalCode === null)) {
     for (const row of descendants(run.pid)) {
+      /**
+       The key value.
+       */
       const key = row.comm;
+      /**
+       The previous value.
+       */
       const previous = peaks.get(key) ?? {
         comm: row.comm,
         instances: 0,
@@ -788,8 +1001,14 @@ for (const item of cases) {
       );
       if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1_000);
       if ((row.watches > 0) && (row.watches >= previous.watches)) {
+        /**
+         The counted value.
+         */
         const counted: Record<string, number> = {};
         for (const inode of watchedInodes(row.pid)) {
+          /**
+           The kind value.
+           */
           const kind = inodes.get(item.project)
             ?.get(inode)
             ?? 'outside the project';
@@ -800,6 +1019,9 @@ for (const item of cases) {
     }
     await wait(500);
   }
+  /**
+   The anonymous value.
+   */
   const [status] = await done;
   writeFileSync(
     join(results, `${item.name  }.events.jsonl`),
@@ -809,37 +1031,59 @@ for (const item of cases) {
     join(results, `${item.name  }.stderr.txt`),
     stderr
   );
+  /**
+   The events value.
+   */
   const events = stdout.split('\n')
     .filter(Boolean)
     .map(function mapLine(line): ServerEvent { return JSON.parse(line); });
+  /**
+   The ready value.
+   */
   const ready = readyFromEvents({
     events,
     steps
   });
-  // What each labelled step returned: `within` for waits, `folders` for the folder count.
+/**
+   What each labelled step returned: `within` for waits, `folders` for the folder count.
+   */
   function outcome(label: string): ServerEvent['result'] { return stepOutcome({
     events,
     steps,
     label
   }) }
-  // The change step records when the file was written; the updated step records when the wait ended.
+/**
+   The change step records when the file was written; the updated step records when the wait ended.
+   */
   const updated = stepEvent({
     events,
     steps,
     label: 'updated'
   });
+  /**
+   The changed value.
+   */
   const changed = stepEvent({
     events,
     steps,
     label: 'change'
   });
+  /**
+   The updated after value.
+   */
   const updatedAfter = updated?.result
     ?.within
     && changed ? updated.ms - changed.ms : null;
+  /**
+   The processes value.
+   */
   const processes = [...peaks.values()].sort(function sortLeft(
     left,
     right
   ) { return right.watches - left.watches; });
+  /**
+   The total watches value.
+   */
   const totalWatches = processes.reduce(
     function reduceSum(
       sum,
@@ -847,6 +1091,9 @@ for (const item of cases) {
     ) { return sum + row.watches; },
     0
   );
+  /**
+   The record value.
+   */
   const record = {
     name: item.name,
     exit: status,

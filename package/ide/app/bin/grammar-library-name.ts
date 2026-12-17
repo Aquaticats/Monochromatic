@@ -30,10 +30,16 @@ const hyphen = '-';
  */
 export function isGrammarLibraryName(name: string): boolean {
   if (!name.endsWith(librarySuffix)) return false;
+  /**
+   The stem length value.
+   */
   const stemLength = name.length - librarySuffix.length;
   // A name with no stem before the suffix names no library.
   if (stemLength === 0) return false;
   for (let index = 0; index < stemLength; index++) {
+    /**
+     The character value.
+     */
     const character = name[index] ?? '';
     if ((!isWordCharacter(character)) && (character !== hyphen)) return false;
   }

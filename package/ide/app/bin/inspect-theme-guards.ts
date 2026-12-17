@@ -20,9 +20,14 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -33,11 +38,16 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
-// A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+/**
+ A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+ */
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
@@ -46,14 +56,23 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-theme-guard-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 cpSync(
   origin,
@@ -81,9 +100,21 @@ mkdirSync(
 );
 console.log(`THEME_GUARD_ARTIFACT=${  artifact}`);
 
+/**
+ The scheme value.
+ */
 const scheme = 'live_color_scheme_repaints_source_overlays_tree_find_bar_and_divider';
+/**
+ The accent value.
+ */
 const accent = 'accent_color_change_keeps_the_source_image_current';
+/**
+ The rows value.
+ */
 const rows = 'selected_rows_use_the_ink_chosen_from_the_fill_with_measured_contrast';
+/**
+ The stale value.
+ */
 const stale = 'the live source image differs from a cold render';
 
 /**
@@ -118,6 +149,9 @@ type RunResult = {
   accepted: boolean;
 }
 
+/**
+ The cases value.
+ */
 const cases: Guard[] = [
   // The markup notices a scheme flip; without it nothing asks native code to repaint the source image.
   {
@@ -183,14 +217,22 @@ const cases: Guard[] = [
     failure: stale
   },
 ];
-// An optional comma-separated list reruns only the named guards, for example after adding one.
+/**
+ An optional comma-separated list reruns only the named guards, for example after adding one.
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
+/**
+ The selected value.
+ */
 const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${  process.env
   .usage_only}`);
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
 
 /**
@@ -209,7 +251,13 @@ function run({
   item: RunItem;
   phase: string;
 }): void {
+  /**
+   The anonymous value.
+   */
   const {test} = item;
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -249,6 +297,9 @@ function run({
         * 1_024
     }
   );
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   writeFileSync(
     join(
@@ -258,10 +309,19 @@ function run({
     output
   );
   if (result.error) throw result.error;
+  /**
+   The failed as expected value.
+   */
   const failedAsExpected = (result.status !== 0) && output.includes(test)
     && output.includes(item.failure ?? '');
+  /**
+   The passed as expected value.
+   */
   const passedAsExpected = (result.status === 0) && output.includes(test)
     && ranOneTest(output);
+  /**
+   The accepted value.
+   */
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
   results.push({
     name: item.name,
@@ -299,15 +359,24 @@ for (const test of new Set(selected.map(function mapItem(item) { return item.tes
   phase: 'baseline'
 });
 for (const item of selected) {
+  /**
+   The path value.
+   */
   const path = join(
     source,
     item.file
   );
+  /**
+   The original value.
+   */
   const original = readFileSync(
     path,
     'utf8'
   );
   try {
+    /**
+     The start value.
+     */
     const start = original.indexOf(item.before);
     if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  item.before}`);
     if (original.includes(

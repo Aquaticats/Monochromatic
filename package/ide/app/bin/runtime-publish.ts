@@ -43,6 +43,11 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
 export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
     .toString('hex')}.new` }
 
+/**
+ The isSameFile function.
+
+ @returns The isSameFile result.
+ */
 function isSameFile({
   left,
   right
@@ -81,6 +86,9 @@ export function publishBytes({
   })) {
     return;
   }
+  /**
+   The staging value.
+   */
   const staging = stagingPathFor({ output });
   try {
     writeFileSync(
@@ -113,6 +121,9 @@ export function publishFile({
   source: string;
   output: string
 }): void {
+  /**
+   The bytes value.
+   */
   const bytes = readFileSync(source);
   if (isSameFile({
     left: bytes,
@@ -120,6 +131,9 @@ export function publishFile({
   })) {
     return;
   }
+  /**
+   The staging value.
+   */
   const staging = stagingPathFor({ output });
   try {
     copyFileSync(
@@ -153,6 +167,9 @@ export function publishTree({
   source: string;
   destination: string
 }): void {
+  /**
+   The kind value.
+   */
   const kind = lstatSync(source);
   if (kind.isFile()) {
     publishFile({
@@ -211,6 +228,9 @@ export function removeStaging({ root }: { root: string }): void {
     root,
     { withFileTypes: true }
   )) {
+    /**
+     The path value.
+     */
     const path = join(
       root,
       entry.name
@@ -248,6 +268,9 @@ export async function withExclusiveLock<Result>(
     work: () => Result | Promise<Result>
   },
 ): Promise<Result> {
+  /**
+   The holder value.
+   */
   const holder = spawn(
     'flock',
     [
@@ -269,13 +292,22 @@ export async function withExclusiveLock<Result>(
     'error',
     function valueCallback() {}
     );
+  /**
+   The failed to start value.
+   */
   const failedToStart = async function valueCallback(): Promise<never> {
+    /**
+     The anonymous value.
+     */
     const [error] = await once(
       holder,
       'error'
     );
     throw error;
   };
+  /**
+   The reports held value.
+   */
   const reportsHeld = async function valueCallback(): Promise<void> {
     for await (const chunk of holder.stdout) {
       if (String(chunk)
@@ -285,6 +317,9 @@ export async function withExclusiveLock<Result>(
     }
     throw new Error(`flock ended before it held ${lockFile}`);
   };
+  /**
+   The waiting value.
+   */
   const waiting = setTimeout(
     function valueCallback() {
       console.error(`Waiting for another runtime preparation to release ${lockFile}`);
@@ -302,8 +337,13 @@ export async function withExclusiveLock<Result>(
   try {
     return await work();
   } finally {
-    // The holder may already be gone (it was killed); waiting for a close that has happened would never end.
+/**
+     The holder may already be gone (it was killed); waiting for a close that has happened would never end.
+     */
     const alreadyGone = (holder.exitCode !== null) || (holder.signalCode !== null);
+    /**
+     The closed value.
+     */
     const closed = alreadyGone ? undefined : once(
       holder,
       'close'

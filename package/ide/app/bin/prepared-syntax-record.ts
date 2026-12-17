@@ -10,13 +10,19 @@ import {
   isWhitespace
 } from './scan-characters.ts';
 
-/// The words that open the record.
+/**
+ The words that open the record.
+ */
 const recordPrefix = 'source syntax prepared path=';
 
-/// The file the bundle checks open, which the record names at the end of its path.
+/**
+ The file the bundle checks open, which the record names at the end of its path.
+ */
 const openedFile = 'fixture.sql';
 
-/// The words between the file name and the count.
+/**
+ The words between the file name and the count.
+ */
 const countPrefix = ' spans=';
 
 /**
@@ -38,7 +44,13 @@ export function preparedSyntaxSpanCount(output: string): number | undefined {
     recordPrefix,
     at + 1
   )) {
+    /**
+     The path start value.
+     */
     const pathStart = at + recordPrefix.length;
+    /**
+     The path end value.
+     */
     let pathEnd = pathStart;
     while ((pathEnd < output.length) && (!isWhitespace(output[pathEnd] ?? ''))) pathEnd++;
     if ((!output.startsWith(
@@ -49,7 +61,13 @@ export function preparedSyntaxSpanCount(output: string): number | undefined {
       countPrefix,
       pathEnd
     )) continue;
+    /**
+     The count start value.
+     */
     const countStart = pathEnd + countPrefix.length;
+    /**
+     The count end value.
+     */
     let countEnd = countStart;
     while ((countEnd < output.length) && isAsciiDigit(output[countEnd] ?? '')) countEnd++;
     if (countEnd === countStart) continue;

@@ -66,6 +66,9 @@ type Options = {
   readonly deadlineMinutes: number;
 };
 
+/**
+ The usage value.
+ */
 const usage = `Usage: node bin/stress-native.ts --filter <nextest filter expression> [--count 20] [--copies 4] [--retries 0] [--threads 2] [--deadline-minutes 60]
   --filter    nextest filter expression, for example 'test(rows_arriving_in_view)'; every selected test runs in each copy
   --count     iterations per copy, run one after the other
@@ -85,9 +88,18 @@ The run never uses more than 2 CPUs and 2 GiB of memory, apart from the one buil
  @throws {Error} When an option is unknown, repeated without a value, or not a whole number where one is required.
  */
 function parse(argv: readonly string[]): Options {
+  /**
+   The values value.
+   */
   const values = new Map<string, string>();
   for (let index = 0; index < argv.length; index += 2) {
+    /**
+     The name value.
+     */
     const name = argv[index];
+    /**
+     The value value.
+     */
     const value = argv[index + 1];
     if ((!name?.startsWith('--')) || (value === undefined)) {
       throw new Error(`Unreadable argument ${name ?? ''}.\n${usage}`);
@@ -97,6 +109,9 @@ function parse(argv: readonly string[]): Options {
       value
     );
   }
+  /**
+   The known value.
+   */
   const known = new Set([
     'filter',
     'count',
@@ -110,10 +125,22 @@ function parse(argv: readonly string[]): Options {
       throw new Error(`Unknown option --${name}.\n${usage}`);
     }
   }
+  /**
+   The whole function.
+  
+   @param name - The name argument.
+  
+   @param fallback - The fallback argument.
+  
+   @returns The whole result.
+   */
   function whole(
     name: string,
     fallback: number
   ): number {
+    /**
+     The text value.
+     */
     const text = values.get(name);
     if (text === undefined) {
       return fallback;
@@ -123,6 +150,9 @@ function parse(argv: readonly string[]): Options {
     }
     return Number(text);
   }
+  /**
+   The filter value.
+   */
   const filter = values.get('filter');
   if ((filter === undefined) || (filter === '')) {
     throw new Error(`--filter is required.\n${usage}`);
@@ -164,10 +194,19 @@ function parse(argv: readonly string[]): Options {
   };
 }
 
+/**
+ The options value.
+ */
 const options = parse(process.argv
   .slice(2));
+/**
+ The limits value.
+ */
 const limits = containerBounds();
 console.error(limits.summary);
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -185,11 +224,20 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) {
   throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 }
+/**
+ The logs value.
+ */
 const logs = mkdtempSync(join(
   privateRoot,
   'stress-'
 ));
+/**
+ The name value.
+ */
 const name = `ide-stress-${  process.pid}`;
+/**
+ The build name value.
+ */
 const buildName = `ide-stress-build-${  process.pid}`;
 /**
  Bound of the container that runs the tests: starving the tests themselves is the only load the tool makes.
@@ -202,13 +250,31 @@ const runBound = [
   'nofile=4096:4096',
   ...diskWeightArguments()
 ];
+/**
+ The image value.
+ */
 const image = 'localhost/monochromatic/ide';
+/**
+ The package directory value.
+ */
 const packageDirectory = resolve('.');
+/**
+ The root clippy config value.
+ */
 const rootClippyConfig = resolve(
   packageDirectory,
   '../../../clippy.toml'
 );
 
+/**
+ The podman function.
+
+ @param args - The args argument.
+
+ @param inherit - The inherit argument.
+
+ @returns The podman result.
+ */
 function podman(
   args: readonly string[],
   inherit = false
@@ -255,6 +321,9 @@ function videoMemory(): {
   used: number;
   total: number
 } | undefined {
+  /**
+   The best value.
+   */
   let best: {
     used: number;
     total: number
@@ -262,10 +331,16 @@ function videoMemory(): {
   for (const card of readdirSync('/sys/class/drm')
     .filter(function filterEntry(entry) { return /^card[0-9]+$/.test(entry); })) {
     try {
+      /**
+       The total value.
+       */
       const total = Number(readFileSync(
         `/sys/class/drm/${card}/device/mem_info_vram_total`,
         'utf8'
       ));
+      /**
+       The used value.
+       */
       const used = Number(readFileSync(
         `/sys/class/drm/${card}/device/mem_info_vram_used`,
         'utf8'
@@ -292,7 +367,13 @@ const pressure = {
   loadPeak: 0,
   samples: 0
 };
+/**
+ The sample function.
+ */
 function sample(): void {
+  /**
+   The memory value.
+   */
   const memory = videoMemory();
   if (memory !== undefined) {
     pressure.vramPeak = Math.max(
@@ -316,6 +397,9 @@ function execute(
   command: readonly string[],
   logFile: string
 ): Promise<number> { return new Promise(function doneCallback(done) {
+  /**
+   The child value.
+   */
   const child = spawn(
     'podman',
     [
@@ -330,7 +414,9 @@ function execute(
       'pipe'
     ] }
   );
-    // The log grows while the run goes on, so its progress can be read from outside.
+/**
+   The log grows while the run goes on, so its progress can be read from outside.
+   */
   const log = createWriteStream(logFile);
   child.stdout
     .pipe(
@@ -357,6 +443,9 @@ function startContainer(
   container: string,
   bound: readonly string[]
 ): void {
+  /**
+   The started value.
+   */
   const started = podman([
     'run',
     '--detach',
@@ -415,6 +504,9 @@ try {
       '--no-run'
     ]
   ]) {
+    /**
+     The status value.
+     */
     const status = await execute(
       buildName,
       build,
@@ -444,12 +536,21 @@ try {
     runBound
   );
   console.error('Run bound: 2 CPUs, 2g memory, 2048 processes; tests contend with each other, nothing else loads the host');
+  /**
+   The began value.
+   */
   const began = Date.now();
   sample();
+  /**
+   The sampler value.
+   */
   const sampler = setInterval(
     sample,
     5_000
   );
+  /**
+   The runs value.
+   */
   const runs = Array.from(
     { length: options.copies },
     function _Callback(
@@ -488,6 +589,9 @@ try {
   await Promise.all(runs);
   clearInterval(sampler);
   sample();
+  /**
+   The tally value.
+   */
   const tally: Tally = summarize(Array.from(
     { length: options.copies },
     function _Callback(

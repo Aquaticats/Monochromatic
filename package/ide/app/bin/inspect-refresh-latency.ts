@@ -23,9 +23,14 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { isLowercaseTestNamePart } from './test-name-part.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -36,10 +41,16 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
+/**
+ The cargo home value.
+ */
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
@@ -48,11 +59,16 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
+/**
+ The runs value.
+ */
 const runs = Number(process.env
   .usage_runs
   ?? '3');
 if ((!Number.isInteger(runs)) || (runs < 1)) throw new Error('runs must be a positive integer');
-// Another package directory, for example `git archive` of an older commit, measured with this checkout's test.
+/**
+ Another package directory, for example `git archive` of an older commit, measured with this checkout's test.
+ */
 const other = process.env
   .usage_package ? realpathSync(process.env
     .usage_package) : undefined;
@@ -60,20 +76,34 @@ if (other && ((!other.startsWith(realpathSync(privateRoot) + sep)) || (!existsSy
   other,
   'Cargo.toml'
 ))))) throw new Error(`Package copy must be a crate directory below ${  privateRoot}`);
-// Name part of the ignored native measurement tests to run; other measurements print their own JSON lines.
+/**
+ Name part of the ignored native measurement tests to run; other measurements print their own JSON lines.
+ */
 const filter = process.env
   .usage_filter
   ?? 'refresh_latency';
 if (!isLowercaseTestNamePart(filter)) throw new Error('filter must be a test name part of lowercase letters and underscores');
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-refresh-latency-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
+/**
+ The test file value.
+ */
 const testFile = 'src/native/refresh_latency_tests.rs';
 if (other) {
   cpSync(
@@ -103,15 +133,24 @@ if (other) {
       testFile
     )
   );
+  /**
+   The native path value.
+   */
   const nativePath = join(
     source,
     'src/native.rs'
   );
+  /**
+   The native value.
+   */
   const native = readFileSync(
     nativePath,
     'utf8'
   );
   if (!native.includes('mod refresh_latency_tests;')) {
+    /**
+     The anchor value.
+     */
     const anchor = '#[cfg(test)]\nmod pointer_tests;\n';
     if (!native.includes(anchor)) throw new Error(`Cannot find the test-module anchor in ${  nativePath}`);
     writeFileSync(
@@ -151,8 +190,14 @@ mkdirSync(
 console.log(`REFRESH_LATENCY_ARTIFACT=${  artifact
    }${other ? ` (package ${  other  })` : ' (working tree)'}`);
 
+/**
+ The results value.
+ */
 const results = [];
 for (let run = 1; run <= runs; run++) {
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -195,6 +240,9 @@ for (let run = 1; run <= runs; run++) {
         * 1_024
     }
   );
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   writeFileSync(
     join(

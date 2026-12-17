@@ -28,7 +28,13 @@ const watchLineStart = 'inotify wd:';
  ```
  */
 export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
+  /**
+   The watches value.
+   */
   let watches = 0;
+  /**
+   The line start value.
+   */
   let lineStart = 0;
   // Each line start is visited once, so the text is read in one pass whatever it holds.
   while (lineStart <= fdinfo.length) {
@@ -38,6 +44,9 @@ export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
     )) {
       watches++;
     }
+    /**
+     The cursor value.
+     */
     let cursor = lineStart;
     while ((cursor < fdinfo.length) && (!isLineTerminator(fdinfo[cursor] ?? ''))) {
       cursor++;
@@ -47,10 +56,14 @@ export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
   return watches;
 }
 
-/// The words that open the fdinfo line of one inotify watch with an inode.
+/**
+ The words that open the fdinfo line of one inotify watch with an inode.
+ */
 const watchInodePrefix = 'inotify wd:';
 
-/// The field name that carries the watched inode after the watch descriptor.
+/**
+ The field name that carries the watched inode after the watch descriptor.
+ */
 const inodeField = ' ino:';
 
 /**
@@ -73,21 +86,39 @@ const inodeField = ' ino:';
  ```
  */
 export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
+  /**
+   The inodes value.
+   */
   const inodes: number[] = [];
+  /**
+   The line start value.
+   */
   let lineStart = 0;
   while (lineStart <= fdinfo.length) {
     if (fdinfo.startsWith(
       watchInodePrefix,
       lineStart
     )) {
+      /**
+       The cursor value.
+       */
       let cursor = lineStart + watchInodePrefix.length;
+      /**
+       The descriptor start value.
+       */
       const descriptorStart = cursor;
       while ((cursor < fdinfo.length) && (!isWhitespace(fdinfo[cursor] ?? ''))) cursor++;
       if ((cursor > descriptorStart) && fdinfo.startsWith(
         inodeField,
         cursor
       )) {
+        /**
+         The digits start value.
+         */
         const digitsStart = cursor + inodeField.length;
+        /**
+         The digits end value.
+         */
         let digitsEnd = digitsStart;
         while ((digitsEnd < fdinfo.length) && isLowercaseHexadecimalDigit(fdinfo[digitsEnd] ?? '')) digitsEnd++;
         if (digitsEnd > digitsStart) inodes.push(Number.parseInt(
@@ -96,6 +127,9 @@ export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
         ));
       }
     }
+    /**
+     The cursor value.
+     */
     let cursor = lineStart;
     while ((cursor < fdinfo.length) && (!isLineTerminator(fdinfo[cursor] ?? ''))) cursor++;
     lineStart = cursor + 1;

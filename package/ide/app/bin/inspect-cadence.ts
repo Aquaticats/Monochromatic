@@ -45,22 +45,44 @@ import {
   recordFps
 } from './cadence.ts';
 
-// region arguments
-// The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
+/**
+ region arguments
+ The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
+ */
 const scenario = process.env
   .usage_scenario;
 if ((scenario !== 'scroll') && (scenario !== 'drag')) throw new Error(`scenario must be scroll or drag, not ${  String(scenario)}`);
+/**
+ The profile value.
+ */
 const profile = process.env
   .usage_profile
   ?? 'debug';
 if ((profile !== 'debug') && (profile !== 'release')) throw new Error(`profile must be debug or release, not ${  profile}`);
+/**
+ The size value.
+ */
 const size = process.env
   .usage_size
   ?? '1100x660';
 if (!/^[1-9][0-9]*x[1-9][0-9]*$/.test(size)) throw new Error('size must be WIDTHxHEIGHT');
+/**
+ The anonymous value.
+ */
 const [widthText = '', heightText = ''] = size.split('x');
+/**
+ The width value.
+ */
 const width = Number(widthText);
+/**
+ The height value.
+ */
 const height = Number(heightText);
+/**
+ The whole function.
+
+ @returns The whole result.
+ */
 function whole({
   name,
   text,
@@ -70,6 +92,9 @@ function whole({
   text: string;
   minimum?: number
 }): number {
+  /**
+   The value value.
+   */
   const value = Number(text);
   if ((!Number.isInteger(value)) || (value < minimum)) throw new Error(`${name  } must be a whole number of at least ${
      String(minimum)
@@ -77,18 +102,27 @@ function whole({
      String(text)}`);
   return value;
 }
+/**
+ The steps value.
+ */
 const steps = whole({
   name: 'steps',
   text: process.env
     .usage_steps
     ?? '120'
 });
+/**
+ The step ms value.
+ */
 const stepMs = whole({
   name: 'IDE_CADENCE_STEP_MS',
   text: process.env
     .IDE_CADENCE_STEP_MS
     ?? '16'
 });
+/**
+ The settle ms value.
+ */
 const settleMs = whole({
   name: 'IDE_CADENCE_SETTLE',
   text: process.env
@@ -96,7 +130,9 @@ const settleMs = whole({
     ?? '10000',
   minimum: 0
 });
-// The pointer grabs the minimap viewport box 55 pixels from the right edge, inside the strip the minimap fills.
+/**
+ The pointer grabs the minimap viewport box 55 pixels from the right edge, inside the strip the minimap fills.
+ */
 const grab = whole({
   name: 'IDE_CADENCE_GRAB',
   text: process.env
@@ -104,6 +140,9 @@ const grab = whole({
     ?? '60',
   minimum: 0
 });
+/**
+ The drag end value.
+ */
 const dragEnd = Math.min(
   grab + whole({
     name: 'IDE_CADENCE_DISTANCE',
@@ -113,6 +152,9 @@ const dragEnd = Math.min(
   }),
   height - 1
 );
+/**
+ The scroll delta value.
+ */
 const scrollDelta = whole({
   name: 'IDE_CADENCE_SCROLL',
   text: process.env
@@ -124,9 +166,11 @@ if ((!process.env
     .usage_file)) throw new Error('Name the project directory and the file in it');
 // endregion
 
-// region disposable inputs
-// As inspect:native: language servers run confined and cannot write into the project, and a directory below the
-// agent scratch root is required so that a session never points real servers at a real project.
+/**
+ region disposable inputs
+ As inspect:native: language servers run confined and cannot write into the project, and a directory below the
+ agent scratch root is required so that a session never points real servers at a real project.
+ */
 const disposableRoot = join(
   homedir(),
   'temp',
@@ -136,15 +180,24 @@ mkdirSync(
   disposableRoot,
   { recursive: true }
 );
+/**
+ The project value.
+ */
 const project = realpathSync(process.env
   .usage_project);
 if (!project.startsWith(realpathSync(disposableRoot) + sep)) throw new Error(`The project must be a disposable directory below ${  disposableRoot}`);
+/**
+ The source file value.
+ */
 const sourceFile = realpathSync(resolve(
   project,
   process.env
     .usage_file
 ));
 if (!sourceFile.startsWith(project + sep)) throw new Error('The file must be inside the project');
+/**
+ The binary value.
+ */
 const binary = resolve(
   'target',
   profile,
@@ -153,6 +206,9 @@ const binary = resolve(
 if (!existsSync(binary)) throw new Error(`Missing ${  binary
    }; the inspect:cadence task builds it`);
 demandCurrentCompositor();
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -168,6 +224,9 @@ mkdirSync(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-cadence-'
@@ -180,6 +239,9 @@ for (const name of [
   artifact,
   name
 ));
+/**
+ The font config value.
+ */
 const fontConfig = join(
   artifact,
   'fonts.conf'
@@ -188,22 +250,36 @@ writeFileSync(
   fontConfig,
   '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
 );
+/**
+ The socket value.
+ */
 const socket = join(
   artifact,
   'nws.sock'
 );
+/**
+ The frames directory value.
+ */
 const framesDirectory = join(
   artifact,
   'frames'
 );
 // endregion
 
-// region session
+/**
+ region session
+ */
 function control(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
   resolveReply,
   reject
 ) {
+  /**
+   The connection value.
+   */
   const connection = createConnection(socket);
+  /**
+   The reply value.
+   */
   let reply = '';
   connection.on(
     'error',
@@ -225,10 +301,16 @@ function control(line: string): Promise<string> { return new Promise(function re
   );
   connection.write(`${line  }\n`);
 }) }
+/**
+ The log value.
+ */
 const log = openSync(
   join(artifact, 'run.log'),
   'w'
 );
+/**
+ The environment value.
+ */
 const environment = {
   ...process.env,
   HELIX_RUNTIME: resolve(
@@ -254,6 +336,9 @@ const environment = {
     'data'
   ),
 };
+/**
+ The host value.
+ */
 const host = spawn(
   compositor,
   [
@@ -280,11 +365,16 @@ const host = spawn(
     ]
   }
 );
+/**
+ The exited value.
+ */
 const exited = new Promise(function doneCallback(done) { return host.on(
   'exit',
   done
 ); });
-// What the compositor reported and when, collected while the input runs and read by the report.
+/**
+ What the compositor reported and when, collected while the input runs and read by the report.
+ */
 type CadenceRun = {
   record: string;
   command: string;
@@ -293,9 +383,18 @@ type CadenceRun = {
   offsetMs: number;
   recordStop: string;
 }
+/**
+ The run value.
+ */
 let run: CadenceRun | undefined;
 try {
+  /**
+   The deadline value.
+   */
   const deadline = Date.now() + 120_000;
+  /**
+   The failure value.
+   */
   let failure = 'the control socket has not answered yet';
   while (true) {
     if (existsSync(socket)) {
@@ -319,12 +418,21 @@ try {
     artifact,
     'before.png'
   )}`);
+  /**
+   The record value.
+   */
   const record = await control(`record ${  framesDirectory
      } ${
      String(recordFps)
      } bmp`);
+  /**
+   The record started at value.
+   */
   const recordStartedAt = Date.now();
   await wait(500);
+  /**
+   The command value.
+   */
   const command = scenario === 'scroll'
     ? `scroll ${  String(Math.round(width / 3))
        } ${
@@ -346,11 +454,26 @@ try {
        String(steps)
        } step-ms=${
        String(stepMs)}`;
+  /**
+   The sent at value.
+   */
   const sentAt = Date.now();
+  /**
+   The command reply value.
+   */
   const commandReply = await control(command);
+  /**
+   The input ms value.
+   */
   const inputMs = Date.now() - sentAt;
+  /**
+   The offset ms value.
+   */
   const offsetMs = sentAt - recordStartedAt;
   await wait(700);
+  /**
+   The record stop value.
+   */
   const recordStop = await control('record stop');
   run = {
     record,
@@ -382,19 +505,31 @@ try {
 // region report
 // The try block above assigns the run; a failure inside it ends the script before this point.
 if (run === undefined) throw new Error('The compositor session ended without a recorded run');
+/**
+ The names value.
+ */
 const names = readdirSync(framesDirectory)
   .filter(function filterName(name) { return name.endsWith('.bmp'); })
   .sort();
+/**
+ The hashes value.
+ */
 const hashes = names.map(function mapName(name) { return frameHash(
   readFileSync(join(
     framesDirectory,
     name
   )),
 ); });
+/**
+ The window value.
+ */
 const window = inputWindow({
   offsetMs: run.offsetMs,
   inputMs: run.inputMs
 });
+/**
+ The cadence value.
+ */
 const cadence = analyzeCadence({
   hashes,
   window
@@ -411,6 +546,9 @@ writeFileSync(
   join(artifact, 'hashes.json'),
   JSON.stringify(hashes)
 );
+/**
+ The report value.
+ */
 const report = formatCadenceReport({
   hashes,
   cadence,

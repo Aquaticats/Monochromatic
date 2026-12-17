@@ -58,8 +58,21 @@ const failureWords = new Set([
  @returns The number of failing final results and the report text, one block per test, ordered by name.
  */
 export function summarize(logs: readonly string[]): Tally {
+  /**
+   The counts value.
+   */
   const counts = new Map<string, Counts>();
+  /**
+   The entry function.
+  
+   @param test - The test argument.
+  
+   @returns The entry result.
+   */
   function entry(test: string): Counts {
+    /**
+     The found value.
+     */
     let found = counts.get(test);
     if (found === undefined) {
       found = {
@@ -77,26 +90,54 @@ export function summarize(logs: readonly string[]): Tally {
     return found;
   }
   for (const log of logs) {
+    /**
+     The lines value.
+     */
     const lines = log.split('\n');
     for (let index = 0; index < lines.length; index += 1) {
+      /**
+       The match value.
+       */
       const match = statusLine.exec(lines[index] ?? '');
       if (match === null) {
         continue;
       }
+      /**
+       The words value.
+       */
       const words = (match[1] ?? '').split(' ');
+      /**
+       The word value.
+       */
       const word = words[0] === 'TRY' ? (words[2] ?? '') : (words[0] ?? '');
+      /**
+       The attempt value.
+       */
       const attempt = words[0] === 'TRY' ? Number(words[1]) : 1;
-      // An attempt that a retry follows carries no test counter (`───`); the last attempt of a run does.
+/**
+       An attempt that a retry follows carries no test counter (`───`); the last attempt of a run does.
+       */
       const final = /^\d+\/\d+$/.test((match[2] ?? '').trim());
+      /**
+       The counted value.
+       */
       const counted = entry(match[3] ?? '');
+      /**
+       The failed value.
+       */
       const failed = failureWords.has(word) || word.startsWith('SIG');
       if (failed) {
         counted.failedAttempts += 1;
         if (counted.first === undefined) {
-          // The failure output follows the status line, up to the next status line or the stress marker.
-          // The first failing attempt is kept even when a retry then passes: it is the evidence of the flake.
+/**
+           The failure output follows the status line, up to the next status line or the stress marker.
+           The first failing attempt is kept even when a retry then passes: it is the evidence of the flake.
+           */
           const block: string[] = [lines[index] ?? ''];
           for (let next = index + 1; (next < lines.length) && (block.length < keptLines); next += 1) {
+            /**
+             The line value.
+             */
             const line = lines[next] ?? '';
             if (statusLine.test(line) || line.startsWith(' Stress test')
               || line.startsWith('────')) {
@@ -119,15 +160,36 @@ export function summarize(logs: readonly string[]): Tally {
       }
     }
   }
+  /**
+   The failures value.
+   */
   let failures = 0;
+  /**
+   The blocks value.
+   */
   const blocks: string[] = [];
+  /**
+   The clean value.
+   */
   const clean: string[] = [];
+  /**
+   The tests value.
+   */
   const tests = [...counts.keys()].sort();
   for (const test of tests) {
+    /**
+     The counted value.
+     */
     const counted = counts.get(test) as Counts;
     failures += counted.fail;
+    /**
+     The runs value.
+     */
     const runs = counted.pass + counted.flaky
       + counted.fail;
+    /**
+     The head value.
+     */
     const head = `${test}: ${counted.fail} failed, ${counted.flaky} passed after a retry (FLAKY), ${counted.pass} passed, of ${runs} runs (${counted.failedAttempts} failed attempts including retries)`;
     if ((counted.failedAttempts === 0) && (tests.length > listedCleanTests)) {
       clean.push(test);

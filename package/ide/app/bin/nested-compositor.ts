@@ -66,23 +66,58 @@ export function readVersion(text: string): [
   number,
   number
 ] | null {
+  /**
+   The isDigit function.
+  
+   @param index - The index argument.
+  
+   @returns The isDigit result.
+   */
   function isDigit(index: number): boolean { return (index < text.length) && (text.charCodeAt(index) >= 48)
     && (text.charCodeAt(index) <= 57) }
+  /**
+   The runEnd function.
+  
+   @param from - The from argument.
+  
+   @returns The runEnd result.
+   */
   function runEnd(from: number): number {
+    /**
+     The end value.
+     */
     let end = from;
     while (isDigit(end)) end += 1;
     return end;
   }
+  /**
+   The start value.
+   */
   let start = 0;
   while (start < text.length) {
     if (!isDigit(start)) {
       start += 1;
       continue;
     }
+    /**
+     The major end value.
+     */
     const majorEnd = runEnd(start);
+    /**
+     The minor start value.
+     */
     const minorStart = majorEnd + 1;
+    /**
+     The minor end value.
+     */
     const minorEnd = runEnd(minorStart);
+    /**
+     The patch start value.
+     */
     const patchStart = minorEnd + 1;
+    /**
+     The patch end value.
+     */
     const patchEnd = runEnd(patchStart);
     if ((text[majorEnd] === '.') && (minorEnd > minorStart)
       && (text[minorEnd] === '.')
@@ -113,6 +148,9 @@ export function readVersion(text: string): [
  @throws {Error} when no compositor is on PATH or the one found is older than `oldestCompositor`
  */
 export function demandCurrentCompositor(): void {
+  /**
+   The result value.
+   */
   const result = spawnSync(
     compositor,
     ['--version'],
@@ -125,6 +163,9 @@ export function demandCurrentCompositor(): void {
        }). Run \`mise run chromapm:install\``
       + ` so the cargo:monochromatic-nested-wayland-session tool is installed, and start the check through \`mise run\`.`);
   }
+  /**
+   The version value.
+   */
   const version = readVersion(result.stdout);
   if (version === null) throw new Error(`Could not read a version from \`${  compositor
      } --version\` (status ${
@@ -132,6 +173,9 @@ export function demandCurrentCompositor(): void {
      }): ${
      result.stdout
      }${result.stderr}`);
+  /**
+   The older value.
+   */
   const older = oldestCompositor.reduce<boolean | null>(
     function verdictCallback(
       verdict,
@@ -268,8 +312,14 @@ export function sweepSessionLeftovers({
     .XDG_RUNTIME_DIR,
 }: SessionLeftovers): string[] {
   if ((runtimeDirectory === undefined) || (runtimeDirectory === '')) throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
+  /**
+   The prefix value.
+   */
   const prefix = compositorProcess === undefined ? undefined : `monochromatic-nested-wayland-session-${  String(compositorProcess)
      }-`;
+  /**
+   The directories value.
+   */
   const directories = (prefix === undefined) || (!existsSync(runtimeDirectory))
     ? []
     : readdirSync(runtimeDirectory)
@@ -278,13 +328,27 @@ export function sweepSessionLeftovers({
         runtimeDirectory,
         name
       ); });
+  /**
+   The canonical application value.
+   */
   const canonicalApplication = existsSync(application) ? realpathSync(application) : application;
+  /**
+   The canonical project value.
+   */
   const canonicalProject = project === undefined ? undefined : (existsSync(project) ? realpathSync(project) : resolve(project));
+  /**
+   The found value.
+   */
   const found: string[] = [];
   for (const entry of readdirSync('/proc')) {
     if (!isProcessNumberName(entry)) continue;
-    // A process may end between the listing and these reads; that is not a leftover.
+/**
+     A process may end between the listing and these reads; that is not a leftover.
+     */
     let exe: string;
+    /**
+     The command value.
+     */
     let command: string[];
     try {
       exe = readlinkSync(`/proc/${  entry
@@ -295,8 +359,17 @@ export function sweepSessionLeftovers({
       )
         .split('\0');
     } catch { continue; }
+    /**
+     The parts value.
+     */
     const parts = command.filter(Boolean);
+    /**
+     The bus process value.
+     */
     const busProcess = directories.some(function someDirectory(directory) { return parts.some(function somePart(part) { return part.includes(directory + sep); }); });
+    /**
+     The hosted application value.
+     */
     const hostedApplication = (exe === canonicalApplication)
       && ((canonicalProject === undefined) || parts.some(function somePart(part) { return (part === canonicalProject) || part.startsWith(canonicalProject + sep); }));
     if ((!busProcess) && (!hostedApplication)) continue;

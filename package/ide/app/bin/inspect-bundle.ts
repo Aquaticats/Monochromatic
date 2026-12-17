@@ -59,6 +59,9 @@ import {
   isRuntimeCacheLastUsedMarker
 } from './runtime-cache-key.ts';
 
+/**
+ The names value.
+ */
 const names = [
   'inventory',
   'license-texts',
@@ -71,6 +74,9 @@ const names = [
   'old-cache-folders-removed',
   'crate-licenses'
 ];
+/**
+ The only value.
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
@@ -78,28 +84,48 @@ const only = process.env
 for (const name of only ?? []) if (!names.includes(name)) throw new Error(`Unknown check name ${  name
    }; the checks are ${
    names.join(', ')}`);
+/**
+ The executable value.
+ */
 const executable = realpathSync(resolve(process.env
   .usage_file
   || 'dist/monochromatic-ide'));
+/**
+ The runtime value.
+ */
 const runtime = realpathSync(resolve(process.env
   .usage_runtime
   || 'target/release/runtime'));
+/**
+ The source value.
+ */
 const source = realpathSync(process.cwd());
-// The notices task writes the crate license list and the linked-crates task the linked crate list beside the
-// profile folders, so both sit two levels above the runtime directory.
+/**
+ The notices task writes the crate license list and the linked-crates task the linked crate list beside the
+ profile folders, so both sit two levels above the runtime directory.
+ */
 const targetDirectory = resolve(
   runtime,
   '..',
   '..'
 );
+/**
+ The crate licenses file value.
+ */
 const crateLicensesFile = join(
   targetDirectory,
   'crate-licenses.json'
 );
+/**
+ The linked crates file value.
+ */
 const linkedCratesFile = join(
   targetDirectory,
   'linked-crates.txt'
 );
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -108,6 +134,9 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The artifact value.
+ */
 const artifact = realpathSync(
   mkdtempSync(join(
     privateRoot,
@@ -118,8 +147,13 @@ console.log(`BUNDLE_CHECK_ARTIFACT=${  artifact}`);
 console.log(`BUNDLE_CHECK_FILE=${  executable}`);
 console.log(`BUNDLE_CHECK_RUNTIME=${  runtime}`);
 
-// A git commit id is 40 lowercase hexadecimal characters, which is the only shape a Helix revision takes.
+/**
+ A git commit id is 40 lowercase hexadecimal characters, which is the only shape a Helix revision takes.
+ */
 const helixRevisionLength = 40;
+/**
+ The demand function.
+ */
 function demand({
   condition,
   message
@@ -127,11 +161,27 @@ function demand({
   condition: unknown;
   message: string | undefined
 }): void { if (!condition) throw new Error(message); }
+/**
+ The isFile function.
+
+ @param path - The path argument.
+
+ @returns The isFile result.
+ */
 function isFile(path: string): boolean { try { return lstatSync(path)
   .isFile(); } catch { return false; } }
+/**
+ The isDirectory function.
+
+ @param path - The path argument.
+
+ @returns The isDirectory result.
+ */
 function isDirectory(path: string): boolean { try { return lstatSync(path)
   .isDirectory(); } catch { return false; } }
-// Every regular file below a directory, as paths relative to it, sorted.
+/**
+ Every regular file below a directory, as paths relative to it, sorted.
+ */
 function filesBelow(directory: string): string[] { return readdirSync(
   directory,
   {
@@ -145,11 +195,16 @@ function filesBelow(directory: string): string[] { return readdirSync(
     entry.name
   ).slice(directory.length + 1); })
   .sort() }
-// The grammar library names the manifest lists, validated the way the build script reads them.
+/**
+ The grammar library names the manifest lists, validated the way the build script reads them.
+ */
 function listedGrammars(): {
   revision: unknown;
   libraries: string[]
 } {
+  /**
+   The manifest value.
+   */
   const manifest = JSON.parse(readFileSync(
     join(runtime, 'manifest.json'),
     'utf8'
@@ -167,12 +222,20 @@ function listedGrammars(): {
     libraries: manifest.grammars
   };
 }
-// Every file the build script embeds, as [path in the embedded layout, file on disk]: the same list as build.rs.
+/**
+ Every file the build script embeds, as [path in the embedded layout, file on disk]: the same list as build.rs.
+ */
 function expectedFiles(): [
   string,
   string
 ][] {
+  /**
+   The anonymous value.
+   */
   const { libraries } = listedGrammars();
+  /**
+   The files value.
+   */
   const files: [
     string,
     string
@@ -198,6 +261,9 @@ function expectedFiles(): [
     )
   ]);
   for (const library of libraries) {
+    /**
+     The name value.
+     */
     const name = library.slice(
       0,
       -3
@@ -255,21 +321,45 @@ function expectedFiles(): [
   ]);
   return files;
 }
+/**
+ The binary bytes value.
+ */
 let binaryBytes: Buffer | undefined;
+/**
+ The binary function.
+
+ @returns The binary result.
+ */
 function binary(): Buffer { return binaryBytes ??= readFileSync(executable) }
-// The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.
+/**
+ The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.
+ */
 function notEmbedded(paths: string[]): string[] {
+  /**
+   The expected value.
+   */
   const expected = new Map(expectedFiles());
   return paths.filter(function filterPath(path) {
+    /**
+     The file value.
+     */
     const file = expected.get(path);
     if (file === undefined) throw new Error(`No build input is expected for the embedded path ${  path}`);
+    /**
+     The bytes value.
+     */
     const bytes = readFileSync(file);
     return (bytes.length > 0) && (binary().indexOf(bytes) < 0);
   });
 }
 
-// One check returns the numbers it measured, or throws what was wrong.
+/**
+ One check returns the numbers it measured, or throws what was wrong.
+ */
 type Check = () => Promise<Record<string, unknown>>;
+/**
+ The checks value.
+ */
 const checks: Record<string, Check> = {
   // A regular ELF executable that carries every runtime file and license text byte for byte.
   inventory: async function inventoryValue() {
@@ -297,6 +387,9 @@ const checks: Record<string, Check> = {
         ])),
       message: `${executable  } is not an ELF executable`
     });
+    /**
+     The anonymous value.
+     */
     const {
       revision,
       libraries
@@ -305,7 +398,13 @@ const checks: Record<string, Check> = {
       condition: (typeof revision) === 'string' && isHexadecimalText({ text: revision, length: helixRevisionLength }),
       message: 'runtime/manifest.json does not name the Helix revision'
     });
+    /**
+     The files value.
+     */
     const files = expectedFiles();
+    /**
+     The missing value.
+     */
     const missing = notEmbedded(files.map(function mapPath([path]) { return path; }));
     demand({
       condition: missing.length === 0,
@@ -320,6 +419,9 @@ const checks: Record<string, Check> = {
         )
           .join(', ')}`
     });
+    /**
+     The embedded bytes value.
+     */
     const embeddedBytes = files.reduce(
       function reduceSum(
         sum,
@@ -329,6 +431,9 @@ const checks: Record<string, Check> = {
           .size; },
       0
     );
+    /**
+     The highlight rules value.
+     */
     const highlightRules = files.filter(function filterPath([path]) { return path.endsWith('/highlights.scm'); })
       .length;
     return {
@@ -343,6 +448,9 @@ const checks: Record<string, Check> = {
   },
   // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
   'license-texts': async function valueCallback() {
+    /**
+     The expected value.
+     */
     const expected: [
       string,
       string
@@ -368,9 +476,17 @@ const checks: Record<string, Check> = {
         'Mozilla Public License Version 2.0'
       ],
     ];
+    /**
+     The files value.
+     */
     const files = new Map(expectedFiles());
-    // The build input file behind an embedded path; a path the build does not list is as good as a missing file.
+/**
+     The build input file behind an embedded path; a path the build does not list is as good as a missing file.
+     */
     function inputFile(relative: string): string {
+      /**
+       The file value.
+       */
       const file = files.get(relative);
       if (file === undefined) throw new Error(`${relative  } is missing from the build inputs`);
       return file;
@@ -403,13 +519,25 @@ const checks: Record<string, Check> = {
         message: `${relative  } lacks its copyright line`
       });
     }
+    /**
+     The anonymous value.
+     */
     const { libraries } = listedGrammars();
+    /**
+     The notices value.
+     */
     const notices: string[] = [];
     for (const library of libraries) {
+      /**
+       The name value.
+       */
       const name = library.slice(
         0,
         -3
       );
+      /**
+       The directory value.
+       */
       const directory = join(
         runtime,
         'licenses',
@@ -420,6 +548,9 @@ const checks: Record<string, Check> = {
         message: `runtime/licenses/${  name
            } is missing`
       });
+      /**
+       The texts value.
+       */
       const texts = filesBelow(directory)
         .filter(function filterFile(file) { return statSync(join(
           directory,
@@ -443,6 +574,9 @@ const checks: Record<string, Check> = {
         directory,
         'LICENSES'
       ))) {
+        /**
+         The headers value.
+         */
         const headers = join(
           directory,
           'REUSE-headers.txt'
@@ -462,9 +596,14 @@ const checks: Record<string, Check> = {
          }/${
          file}`; }));
     }
-    // `--licenses` with an empty environment (no display, no home) prints every license and notice text in full:
-    // the files below LICENSES/ and runtime/licenses/, and every other embedded file named like a license.
+/**
+     `--licenses` with an empty environment (no display, no home) prints every license and notice text in full:
+     the files below LICENSES/ and runtime/licenses/, and every other embedded file named like a license.
+     */
     function licenseNamed(relative: string): boolean {
+      /**
+       The name value.
+       */
       const name = (relative.split('/')
         .at(-1)
         ?? '').toUpperCase();
@@ -472,10 +611,15 @@ const checks: Record<string, Check> = {
         || name.startsWith('COPYING')
         || name.startsWith('NOTICE');
     }
-    // The crate license list is printed entry by entry; the crate-licenses check reads those entries.
+/**
+     The crate license list is printed entry by entry; the crate-licenses check reads those entries.
+     */
     const listed = expectedFiles()
       .filter(function filterRelative([relative]) { return relative !== 'LICENSES/crates.json'; })
       .filter(function filterRelative([relative]) { return relative.startsWith('LICENSES/') || relative.startsWith('runtime/licenses/') || licenseNamed(relative); });
+    /**
+     The listing value.
+     */
     const listing = spawnSync(
       executable,
       ['--licenses'],
@@ -521,8 +665,14 @@ const checks: Record<string, Check> = {
           600
           )}`
     });
+    /**
+     The printed value.
+     */
     const printed = listing.stdout
       .toString('utf8');
+    /**
+     The headings value.
+     */
     const headings = printed.split('\n')
       .filter(function filterLine(line) { return line.startsWith('Embedded as '); })
       .length;
@@ -532,7 +682,13 @@ const checks: Record<string, Check> = {
          } texts, expected ${
          listed.length}`
     });
+    /**
+     The rule value.
+     */
     const rule = '='.repeat(78);
+    /**
+     The unprinted value.
+     */
     const unprinted = listed.filter(function filterRelative([relative, file]) { return !printed.includes(`\nEmbedded as ${  relative
        }\n${
        rule
@@ -547,6 +703,9 @@ const checks: Record<string, Check> = {
          unprinted.map(function mapRelative([relative]) { return relative; })
           .join(', ')}`
     });
+    /**
+     The missing value.
+     */
     const missing = notEmbedded([
       ...expected.map(function mapRelative([relative]) { return relative; }),
       ...notices
@@ -565,14 +724,22 @@ const checks: Record<string, Check> = {
   },
 };
 
-// One nested-compositor session of an application copy on the disposable project.
-// Returns the combined compositor and application output once `settled` accepts it, a screenshot, the time from
-// start to the settled output, and what was wrong with the way the session ended, if anything: the caller judges
-// the output first, so a damaged file is reported by its damage and not by a slow exit.
-// Distinct colors among every 61st pixel of the compositor's RGBA PNG: a window not yet drawn is one flat color.
+/**
+ One nested-compositor session of an application copy on the disposable project.
+ Returns the combined compositor and application output once `settled` accepts it, a screenshot, the time from
+ start to the settled output, and what was wrong with the way the session ended, if anything: the caller judges
+ the output first, so a damaged file is reported by its damage and not by a slow exit.
+ Distinct colors among every 61st pixel of the compositor's RGBA PNG: a window not yet drawn is one flat color.
+ */
 function sampledColors(png: Buffer): number {
+  /**
+   The chunks value.
+   */
   const chunks: Buffer[] = [];
   for (let offset = 8; offset < png.length;) {
+    /**
+     The length value.
+     */
     const length = png.readUInt32BE(offset);
     if (png.toString(
       'latin1',
@@ -585,10 +752,22 @@ function sampledColors(png: Buffer): number {
     ));
     offset += 12 + length;
   }
+  /**
+   The width value.
+   */
   const width = png.readUInt32BE(16);
+  /**
+   The rows value.
+   */
   const rows = inflateSync(Buffer.concat(chunks));
+  /**
+   The stride value.
+   */
   const stride = 1 + (width
     * 4);
+  /**
+   The colors value.
+   */
   const colors = new Set<number>();
   for (let row = 0; (row * stride)
     < rows.length; row++) {
@@ -599,6 +778,11 @@ function sampledColors(png: Buffer): number {
   }
   return colors.size;
 }
+/**
+ The sweep function.
+
+ @returns The sweep result.
+ */
 function sweep({
   compositorProcess,
   application,
@@ -612,15 +796,32 @@ function sweep({
   application,
   project
 }) }
+/**
+ The unavailable value.
+ */
 const unavailable = 'highlighting unavailable; retaining readable source';
+/**
+ The settledOnSyntax function.
+
+ @param text - The text argument.
+
+ @returns The settledOnSyntax result.
+ */
 function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable) }
-// `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
+/**
+ `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
+ */
 type SessionResult = {
   output: string;
   frame: string;
   settledAfter: number;
   ending: string | undefined
 }
+/**
+ The session function.
+
+ @returns The session result.
+ */
 async function session({
   name,
   application,
@@ -640,10 +841,16 @@ async function session({
     message: 'a Wayland session is needed to host the nested compositor'
   });
   demandCurrentCompositor();
+  /**
+   The directory value.
+   */
   const directory = join(
     artifact,
     name
   );
+  /**
+   The project value.
+   */
   const project = join(
     directory,
     'project'
@@ -672,7 +879,9 @@ async function session({
       ''
     ].join('\n')
   );
-  // Nothing may point at the source tree: no runtime variable, no Cargo variable, private XDG homes.
+/**
+   Nothing may point at the source tree: no runtime variable, no Cargo variable, private XDG homes.
+   */
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     XDG_CONFIG_HOME: config,
@@ -689,13 +898,21 @@ async function session({
     'SLINT_SCALE_FACTOR',
     'RUST_LOG'
   ]) delete env[key];
+  /**
+   The socket value.
+   */
   const socket = join(
     directory,
     'control.sock'
   );
+  /**
+   The started value.
+   */
   const started = performance.now();
-  // RUST_LOG asks the application for the debug records these checks read (a build whose default level is lower
-  // shows them only through it); it is set for the application alone, because the compositor reads it too.
+/**
+   RUST_LOG asks the application for the debug records these checks read (a build whose default level is lower
+   shows them only through it); it is set for the application alone, because the compositor reads it too.
+   */
   const hosted = [
     '/usr/bin/env',
     'RUST_LOG=ide_app=debug,monochromatic_ide=debug',
@@ -704,6 +921,9 @@ async function session({
     '--file',
     'fixture.sql'
   ];
+  /**
+   The child value.
+   */
   const child = spawn(
     compositor,
     [
@@ -726,6 +946,9 @@ async function session({
       ]
     }
   );
+  /**
+   The chunks value.
+   */
   const chunks: Buffer[] = [];
   child.stdout
     .on(
@@ -737,17 +960,32 @@ async function session({
     'data',
     function chunkCallback(chunk) { return chunks.push(chunk); }
     );
+  /**
+   The output value.
+   */
   const output = function valueCallback() { return withoutColourSequences(Buffer.concat(chunks)
     .toString()); };
+  /**
+   The exited value.
+   */
   const exited = once(
     child,
     'exit'
   );
+  /**
+   The control value.
+   */
   const control = function lineCallback(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
     resolveReply,
     reject
   ) {
+    /**
+     The connection value.
+     */
     const connection = createConnection(socket);
+    /**
+     The reply value.
+     */
     let reply = '';
     connection.on(
       'error',
@@ -764,14 +1002,22 @@ async function session({
     );
     connection.write(`${line  }\n`);
   }); };
+  /**
+   The log value.
+   */
   const log = join(
     directory,
     'session.log'
   );
   try {
-    // The compositor's own start (its EGL setup) took 37 s at a host load of 77 on 2026-10-06, and it starts the
-    // application only after that; the application's 60 s count from the compositor's first control reply.
+/**
+     The compositor's own start (its EGL setup) took 37 s at a host load of 77 on 2026-10-06, and it starts the
+     application only after that; the application's 60 s count from the compositor's first control reply.
+     */
     const compositorDeadline = performance.now() + 120_000;
+    /**
+     The failure value.
+     */
     let failure: string | undefined;
     while (true) {
       try {
@@ -794,6 +1040,9 @@ async function session({
       });
       await wait(100);
     }
+    /**
+     The deadline value.
+     */
     const deadline = performance.now() + 60_000;
     while (!settled(output())) {
       demand({
@@ -808,20 +1057,34 @@ async function session({
       });
       await wait(50);
     }
+    /**
+     The settled after value.
+     */
     const settledAfter = Math.round(performance.now() - started);
-    // A frame counts once the window is drawn (more than eight sampled colors) and two screenshots 250 ms apart
-    // are identical. The rows are filtered per line, but these screenshots use no filter, so pixels read directly.
+/**
+     A frame counts once the window is drawn (more than eight sampled colors) and two screenshots 250 ms apart
+     are identical. The rows are filtered per line, but these screenshots use no filter, so pixels read directly.
+     */
     const frame = join(
       directory,
       'frame.png'
     );
+    /**
+     The previous value.
+     */
     let previous: Buffer | undefined;
+    /**
+     The colors value.
+     */
     let colors = 0;
     for (let attempt = 0; attempt < 240; attempt++) {
       demand({
         condition: await control(`screenshot ${  frame}`) === 'ok',
         message: 'the compositor refused a screenshot'
       });
+      /**
+       The bytes value.
+       */
       const bytes = readFileSync(frame);
       colors = sampledColors(bytes);
       if ((colors > 8) && previous?.equals(bytes)) break;
@@ -836,7 +1099,13 @@ async function session({
       condition: await control('quit') === 'ok',
       message: 'the compositor refused quit'
     });
+    /**
+     The anonymous value.
+     */
     const [code, signal] = await exited;
+    /**
+     The ending value.
+     */
     let ending: string | undefined;
     // The compositor reports a client it had to kill as exit status 0, so the forced case is checked first.
     if (output()
@@ -850,6 +1119,9 @@ async function session({
       .includes('hosted client exited with code 0')) ending = `the application did not exit with status 0; see ${  log}`;
     // The application's process may outlive the compositor's report by a moment; a real leftover outlives this wait.
     await wait(300);
+    /**
+     The left value.
+     */
     const left = sweep({
       compositorProcess: child.pid,
       application,
@@ -867,11 +1139,16 @@ async function session({
   } finally {
     // A failed session is asked to quit first and stopped by a signal only when that does not end it.
     if ((child.exitCode === null) && (child.signalCode === null)) {
-      // A compositor already going away may close its socket instead of replying, so the reply is bounded too.
+/**
+       A compositor already going away may close its socket instead of replying, so the reply is bounded too.
+       */
       const asked = await Promise.race([
         quietReply(function valueCallback() { return control('quit'); }),
         silentFor(2_000)
       ]);
+      /**
+       The force value.
+       */
       const force = setTimeout(
         function valueCallback() { return child.kill('SIGKILL'); },
         asked === 'ok' ? 5_000 : 0
@@ -883,6 +1160,9 @@ async function session({
       log,
       output()
     );
+    /**
+     The left value.
+     */
     const left = sweep({
       compositorProcess: child.pid,
       application,
@@ -891,13 +1171,21 @@ async function session({
     if (left.length > 0) console.error(`Removed what the session left behind: ${  left.join('; ')}`);
   }
 }
-// A copy of the executable alone in its own folder below the scratch root, so nothing can lie beside it.
+/**
+ A copy of the executable alone in its own folder below the scratch root, so nothing can lie beside it.
+ */
 function loneCopy(name: string): string {
+  /**
+   The directory value.
+   */
   const directory = join(
     artifact,
     name
   );
   mkdirSync(directory);
+  /**
+   The copy value.
+   */
   const copy = join(
     directory,
     'monochromatic-ide'
@@ -922,6 +1210,11 @@ function loneCopy(name: string): string {
   });
   return copy;
 }
+/**
+ The spansOf function.
+
+ @returns The spansOf result.
+ */
 function spansOf({
   output,
   what
@@ -936,6 +1229,9 @@ function spansOf({
        output.split('\n')
         .find(function findLine(line) { return line.includes(unavailable); })}`
   });
+  /**
+   The spans value.
+   */
   const spans = preparedSyntaxSpanCount(output);
   if (spans === undefined) throw new Error(`${what  } printed no record of prepared syntax for fixture.sql`);
   demand({
@@ -944,8 +1240,13 @@ function spansOf({
   });
   return spans;
 }
-// The one cache folder of this executable's embedded runtime, below a cache home.
+/**
+ The one cache folder of this executable's embedded runtime, below a cache home.
+ */
 function keyFolder(cache: string): string {
+  /**
+   The root value.
+   */
   const root = join(
     cache,
     'monochromatic-ide',
@@ -955,7 +1256,13 @@ function keyFolder(cache: string): string {
     condition: isDirectory(root),
     message: `no unpacked runtime below ${  root}`
   });
+  /**
+   The keys value.
+   */
   const keys = readdirSync(root);
+  /**
+   The key value.
+   */
   const key = keys[0];
   if ((keys.length !== 1) || (key === undefined)
     || (!isRuntimeCacheKeyFolderName(key))) throw new Error(`expected one runtime key folder below ${  root
@@ -966,22 +1273,43 @@ function keyFolder(cache: string): string {
     key
   );
 }
+/**
+ The cachedSql function.
+
+ @param cache - The cache argument.
+
+ @returns The cachedSql result.
+ */
 function cachedSql(cache: string): string { return join(
   keyFolder(cache),
   'grammars',
   'sql.so'
 ) }
+/**
+ The sqlLibrary function.
+
+ @returns The sqlLibrary result.
+ */
 function sqlLibrary(): Buffer { return readFileSync(join(
   runtime,
   'grammars',
   'sql.so'
 )) }
+/**
+ The partials function.
+
+ @param cache - The cache argument.
+
+ @returns The partials result.
+ */
 function partials(cache: string): string[] { return readdirSync(join(
   keyFolder(cache),
   'grammars'
 ))
   .filter(function filterName(name) { return !name.endsWith('.so'); }) }
-// The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
+/**
+ The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
+ */
 function elapsed({
   output,
   phrase
@@ -989,19 +1317,40 @@ function elapsed({
   output: string;
   phrase: string
 }): number {
+  /**
+   The line value.
+   */
   const line = output.split('\n')
     .find(function findCandidate(candidate) { return candidate.includes(phrase); });
+  /**
+   The microseconds value.
+   */
   const microseconds = line === undefined ? undefined : loggedElapsedMicroseconds(line);
   return microseconds ?? Number.NaN;
 }
+/**
+ The unpacked phrase value.
+ */
 const unpackedPhrase = 'language parser unpacked into the private cache';
+/**
+ The reused phrase value.
+ */
 const reusedPhrase = 'cached language parser matches the embedded one';
+/**
+ The rewritten phrase value.
+ */
 const rewrittenPhrase = 'cached language parser differs from the embedded one; writing it again';
 
 // A lone copy reports its version with no environment at all, then highlights from what it carries, unpacking only
 // the parser it needs into an empty private cache.
 checks['lone-copy-highlights'] = async function valueCallback() {
+  /**
+   The application value.
+   */
   const application = loneCopy('lone');
+  /**
+   The version value.
+   */
   const version = spawnSync(
     application,
     ['--version'],
@@ -1019,11 +1368,17 @@ checks['lone-copy-highlights'] = async function valueCallback() {
       version.stderr
     ])}`
   });
+  /**
+   The cache value.
+   */
   const cache = join(
     artifact,
     'lone-home',
     'cache'
   );
+  /**
+   The anonymous value.
+   */
   const {
     output,
     frame,
@@ -1039,6 +1394,9 @@ checks['lone-copy-highlights'] = async function valueCallback() {
       'config'
     )
   });
+  /**
+   The spans value.
+   */
   const spans = spansOf({
     output,
     what: 'the lone copy'
@@ -1079,15 +1437,27 @@ checks['lone-copy-highlights'] = async function valueCallback() {
 };
 // A second start with the same cache compares the cached parser and reuses it without writing.
 checks['later-start-reuses-cache'] = async function valueCallback() {
+  /**
+   The application value.
+   */
   const application = loneCopy('later');
+  /**
+   The home value.
+   */
   const home = join(
     artifact,
     'later-home'
   );
+  /**
+   The cache value.
+   */
   const cache = join(
     home,
     'cache'
   );
+  /**
+   The first value.
+   */
   const first = await session({
     name: 'later-first',
     application,
@@ -1101,7 +1471,13 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
     output: first.output,
     what: 'the first start'
   });
+  /**
+   The before value.
+   */
   const before = statSync(cachedSql(cache));
+  /**
+   The second value.
+   */
   const second = await session({
     name: 'later-second',
     application,
@@ -1111,6 +1487,9 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
       'config'
     )
   });
+  /**
+   The spans value.
+   */
   const spans = spansOf({
     output: second.output,
     what: 'the later start'
@@ -1125,6 +1504,9 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
       .includes(unpackedPhrase),
     message: 'the later start unpacked the parser again'
   });
+  /**
+   The after value.
+   */
   const after = statSync(cachedSql(cache));
   demand({
     condition: (after.mtimeMs === before.mtimeMs) && (after.ino === before.ino),
@@ -1149,15 +1531,27 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
 };
 // A cached parser with one changed byte is detected, written again from the embedded copy, and highlighting works.
 checks['damaged-cache-rebuilt'] = async function valueCallback() {
+  /**
+   The application value.
+   */
   const application = loneCopy('damaged-cache');
+  /**
+   The home value.
+   */
   const home = join(
     artifact,
     'damaged-cache-home'
   );
+  /**
+   The cache value.
+   */
   const cache = join(
     home,
     'cache'
   );
+  /**
+   The first value.
+   */
   const first = await session({
     name: 'damaged-cache-first',
     application,
@@ -1171,13 +1565,22 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
     output: first.output,
     what: 'the first start'
   });
+  /**
+   The damaged value.
+   */
   const damaged = readFileSync(cachedSql(cache));
+  /**
+   The middle value.
+   */
   const middle = Math.floor(damaged.length / 2);
   damaged[middle] = (damaged[middle] ?? 0) ^ 0x01;
   writeFileSync(
     cachedSql(cache),
     damaged
   );
+  /**
+   The second value.
+   */
   const second = await session({
     name: 'damaged-cache-second',
     application,
@@ -1187,6 +1590,9 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
       'config'
     )
   });
+  /**
+   The spans value.
+   */
   const spans = spansOf({
     output: second.output,
     what: 'the start after the damage'
@@ -1227,11 +1633,20 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
 };
 // An empty highlights.scm below $XDG_CONFIG_HOME/helix/runtime, which Helix's own lookup prefers, changes nothing.
 checks['shadowing-query-ignored'] = async function valueCallback() {
+  /**
+   The application value.
+   */
   const application = loneCopy('shadowing');
+  /**
+   The home value.
+   */
   const home = join(
     artifact,
     'shadowing-home'
   );
+  /**
+   The plain run value.
+   */
   const plainRun = await session({
     name: 'shadowing-without',
     application,
@@ -1244,10 +1659,16 @@ checks['shadowing-query-ignored'] = async function valueCallback() {
       'config-empty'
     )
   });
+  /**
+   The without value.
+   */
   const without = spansOf({
     output: plainRun.output,
     what: 'the start without a user query'
   });
+  /**
+   The queries value.
+   */
   const queries = join(
     home,
     'config-shadowing',
@@ -1264,6 +1685,9 @@ checks['shadowing-query-ignored'] = async function valueCallback() {
     join(queries, 'highlights.scm'),
     ''
   );
+  /**
+   The shadowed value.
+   */
   const shadowed = await session({
     name: 'shadowing-with',
     application,
@@ -1276,6 +1700,9 @@ checks['shadowing-query-ignored'] = async function valueCallback() {
       'config-shadowing'
     )
   });
+  /**
+   The with query value.
+   */
   const withQuery = spansOf({
     output: shadowed.output,
     what: 'the start with an empty user query'
@@ -1304,14 +1731,27 @@ checks['shadowing-query-ignored'] = async function valueCallback() {
 // Two first starts at the same moment, sharing one empty cache, both highlight and leave one intact parser.
 // Each runs its own identical copy, so the leftover sweep of one session cannot stop the other's application.
 checks['concurrent-first-starts'] = async function valueCallback() {
+  /**
+   The home value.
+   */
   const home = join(
     artifact,
     'concurrent-home'
   );
+  /**
+   The cache value.
+   */
   const cache = join(
     home,
     'cache'
   );
+  /**
+   The start function.
+  
+   @param name - The name argument.
+  
+   @returns The start result.
+   */
   function start(name: string): Promise<SessionResult> { return session({
     name,
     application: loneCopy(`${name  }-copy`),
@@ -1321,10 +1761,16 @@ checks['concurrent-first-starts'] = async function valueCallback() {
       'config'
     )
   }) }
+  /**
+   The anonymous value.
+   */
   const [left, right] = await Promise.all([
     start('concurrent-left'),
     start('concurrent-right')
   ]);
+  /**
+   The spans value.
+   */
   const spans = [
     spansOf({
       output: left.output,
@@ -1356,6 +1802,9 @@ checks['concurrent-first-starts'] = async function valueCallback() {
     condition: right.ending === undefined,
     message: right.ending
   });
+  /**
+   The writers value.
+   */
   const writers = [
     left,
     right
@@ -1370,9 +1819,21 @@ checks['concurrent-first-starts'] = async function valueCallback() {
 // One changed byte inside the embedded sql.so: the copy keeps the source readable and names the damaged part and
 // the remedy, and unpacks nothing for it.
 checks['damaged-embedded-part-reported'] = async function valueCallback() {
+  /**
+   The application value.
+   */
   const application = loneCopy('damaged-embedded');
+  /**
+   The bytes value.
+   */
   const bytes = readFileSync(application);
+  /**
+   The library value.
+   */
   const library = sqlLibrary();
+  /**
+   The at value.
+   */
   const at = bytes.indexOf(library);
   demand({
     condition: at !== -1,
@@ -1385,16 +1846,25 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
     ) < 0,
     message: 'sql.so occurs twice in the executable, so the damaged copy would be ambiguous'
   });
+  /**
+   The middle value.
+   */
   const middle = at + Math.floor(library.length / 2);
   bytes[middle] = (bytes[middle] ?? 0) ^ 0x01;
   writeFileSync(
     application,
     bytes
   );
+  /**
+   The home value.
+   */
   const home = join(
     artifact,
     'damaged-embedded-home'
   );
+  /**
+   The anonymous value.
+   */
   const {
     output,
     frame,
@@ -1411,6 +1881,9 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
       'config'
     )
   });
+  /**
+   The report value.
+   */
   const report = output.split('\n')
     .find(function findLine(line) { return line.includes(unavailable); });
   if (report === undefined) throw new Error('the damaged copy reported nothing; it would load or silently skip a damaged parser');
@@ -1423,13 +1896,18 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
     condition: report.includes('Replace the executable'),
     message: `the report does not give the remedy: ${  report}`
   });
+  /**
+   The unpacked root value.
+   */
   const unpackedRoot = join(
     home,
     'cache',
     'monochromatic-ide',
     'runtime'
   );
-  // Every start renews its key folder's `last-used` marker; anything else below the runtime cache was unpacked.
+/**
+   Every start renews its key folder's `last-used` marker; anything else below the runtime cache was unpacked.
+   */
   const unpacked = isDirectory(unpackedRoot) ? filesBelow(unpackedRoot)
     .filter(function filterFile(file) { return !isRuntimeCacheLastUsedMarker(file); }) : [];
   demand({
@@ -1454,10 +1932,16 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
 // short, keeps a folder used a day ago, and renews its own folder's marker, all before any window: the display
 // connection of this start fails on purpose, so no compositor is needed.
 checks['old-cache-folders-removed'] = async function valueCallback() {
+  /**
+   The base value.
+   */
   const base = mkdtempSync(join(
     artifact,
     'old-cache-'
   ));
+  /**
+   The project value.
+   */
   const project = join(
     base,
     'project'
@@ -1467,13 +1951,22 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     join(project, 'fixture.sql'),
     'select 1;\n'
   );
+  /**
+   The runtime cache value.
+   */
   const runtimeCache = join(
     base,
     'cache',
     'monochromatic-ide',
     'runtime'
   );
+  /**
+   The now value.
+   */
   const now = Date.now();
+  /**
+   The seed function.
+   */
   function seed({
     name,
     daysAgo
@@ -1496,6 +1989,9 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
       join(runtimeCache, name, 'last-used'),
       ''
     );
+    /**
+     The time value.
+     */
     const time = new Date(now - (daysAgo
       * 86_400_000));
     utimesSync(
@@ -1516,6 +2012,9 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     join(runtimeCache, '.00000000000000aa.removing-1-0', 'grammars'),
     { recursive: true }
   );
+  /**
+   The started value.
+   */
   const started = spawnSync(
     executable,
     [project],
@@ -1528,6 +2027,9 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
       env: { PATH: '/usr/bin', HOME: join(base, 'home'), XDG_CACHE_HOME: join(base, 'cache'), XDG_CONFIG_HOME: join(base, 'config'), XDG_DATA_HOME: join(base, 'data'), XDG_RUNTIME_DIR: base, WAYLAND_DISPLAY: join(base, 'absent-wayland.socket'), SLINT_BACKEND: 'winit', RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' },
     }
   );
+  /**
+   The output value.
+   */
   const output = withoutColourSequences((started.stdout ?? '') + (started.stderr ?? ''));
   writeFileSync(
     join(base, 'start.log'),
@@ -1541,6 +2043,9 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
        started.error
         ?.message}`
   });
+  /**
+   The left value.
+   */
   const left = readdirSync(runtimeCache)
     .sort();
   demand({
@@ -1560,10 +2065,19 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     )),
     message: `the folder used a day ago was removed: ${  JSON.stringify(left)}`
   });
+  /**
+   The own value.
+   */
   const own = left.filter(function filterName(name) { return name !== '0000000000000001'; });
+  /**
+   The own folder value.
+   */
   const ownFolder = own[0];
   if ((own.length !== 1) || (ownFolder === undefined)
     || (!isRuntimeCacheKeyFolderName(ownFolder))) throw new Error(`expected this build's key folder besides the kept one: ${  JSON.stringify(left)}`);
+  /**
+   The renewed value.
+   */
   const renewed = lstatSync(join(
     runtimeCache,
     ownFolder,
@@ -1595,6 +2109,9 @@ checks['crate-licenses'] = async function valueCallback() {
     condition: isFile(linkedCratesFile),
     message: `${linkedCratesFile  } is missing; run the linked-crates task`
   });
+  /**
+   The list value.
+   */
   const list: { licenses: {
     name: string;
     id: string;
@@ -1608,6 +2125,9 @@ checks['crate-licenses'] = async function valueCallback() {
     condition: Array.isArray(list.licenses) && (list.licenses.length > 0),
     message: `${crateLicensesFile  } lists no license text`
   });
+  /**
+   The listing value.
+   */
   const listing = spawnSync(
     executable,
     ['--licenses'],
@@ -1640,9 +2160,18 @@ checks['crate-licenses'] = async function valueCallback() {
         600
         )}`
   });
+  /**
+   The printed value.
+   */
   const printed = listing.stdout
     .toString('utf8');
+  /**
+   The rule value.
+   */
   const rule = '='.repeat(78);
+  /**
+   The sections value.
+   */
   const sections = crateLicenseSections(printed);
   demand({
     condition: sections.length
@@ -1654,12 +2183,21 @@ checks['crate-licenses'] = async function valueCallback() {
        list.licenses
         .length}`
   });
+  /**
+   The covered value.
+   */
   const covered = new Set<string>();
   for (const [index, license] of list.licenses
     .entries()) {
+    /**
+     The found value.
+     */
     const found = sections[index];
     if (found === undefined) throw new Error(`crate license section ${  index
        } was not printed`);
+    /**
+     The anonymous value.
+     */
     const {
       whole,
       name,
@@ -1680,15 +2218,24 @@ checks['crate-licenses'] = async function valueCallback() {
          license.id
          })`
     });
+    /**
+     The tokens value.
+     */
     const tokens = whitespaceSeparatedTokens(withoutUsedByPrefix(usedBy)
       .replaceAll(
       ',',
       ' '
       ));
+    /**
+     The crates value.
+     */
     const crates: string[] = [];
     for (let at = 0; (at + 1)
       < tokens.length; at += 2) crates.push(`${tokens[at]  } ${
          tokens[at + 1]}`);
+    /**
+     The expected value.
+     */
     const expected = license.crates
       .map(function mapItem(item) { return `${item.name  } ${  item.version}`; });
     demand({
@@ -1710,6 +2257,9 @@ checks['crate-licenses'] = async function valueCallback() {
     });
     for (const item of crates) covered.add(item);
   }
+  /**
+   The linked value.
+   */
   const linked = readFileSync(
     linkedCratesFile,
     'utf8'
@@ -1717,6 +2267,9 @@ checks['crate-licenses'] = async function valueCallback() {
     .split('\n')
     .filter(Boolean)
     .filter(function filterLine(line) { return !line.startsWith('ide '); });
+  /**
+   The uncovered value.
+   */
   const uncovered = linked.filter(function filterItem(item) { return !covered.has(item); });
   demand({
     condition: uncovered.length === 0,
@@ -1730,8 +2283,14 @@ checks['crate-licenses'] = async function valueCallback() {
       )
         .join(', ')}`
   });
+  /**
+   The named value.
+   */
   const named = new Set<string>(registryCratesNamedIn(binary().toString('latin1'))
     .map(function mapCrate(crate) { return `${crate.name  } ${  crate.version}`; }));
+  /**
+   The unnamed value.
+   */
   const unnamed = [...named].filter(function filterItem(item) { return !covered.has(item); });
   demand({
     condition: unnamed.length === 0,
@@ -1746,6 +2305,9 @@ checks['crate-licenses'] = async function valueCallback() {
   };
 };
 
+/**
+ The results value.
+ */
 const results: {
   name: string;
   passed: boolean;
@@ -1754,6 +2316,9 @@ const results: {
 for (const name of names) {
   if (only && (!only.has(name))) continue;
   try {
+    /**
+     The check value.
+     */
     const check = checks[name];
     if (check === undefined) throw new Error(`No check is defined under the name ${  name}`);
     results.push({
@@ -1776,6 +2341,9 @@ for (const name of names) {
     JSON.stringify(results.at(-1)),
   );
 }
+/**
+ The failed value.
+ */
 const failed = results.filter(function filterResult(result) { return !result.passed; })
   .map(function mapResult(result) { return result.name; });
 if (failed.length > 0) throw new Error(`Bundle checks failed for ${  executable

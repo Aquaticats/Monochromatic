@@ -25,9 +25,14 @@ import {
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -55,6 +60,9 @@ function disposable({
   value: string;
   what: string;
 }): string {
+  /**
+   The resolved value.
+   */
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${  privateRoot}`);
@@ -62,31 +70,47 @@ function disposable({
 }
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = disposable({
   value: process.env
     .usage_cache,
   what: 'Target cache'
 });
-// A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+/**
+ A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+ */
 const cargoHome = process.env
   .usage_cargo ? disposable({
     value: process.env
       .usage_cargo,
     what: 'Cargo home copy'
   }) : 'ide-cargo';
-// An optional comma-separated list reruns only the named cases (their baselines always run).
+/**
+ An optional comma-separated list reruns only the named cases (their baselines always run).
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-language-lifecycle-guard-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 cpSync(
   origin,
@@ -136,6 +160,9 @@ function replaceOne({
   before: string;
   after: string;
 }): string {
+  /**
+   The start value.
+   */
   const start = text.indexOf(before);
   if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.includes(
@@ -148,11 +175,29 @@ function replaceOne({
   ) + after
     + text.slice(start + before.length);
 }
+/**
+ The strict value.
+ */
 const strict = 'quiet::clean_lifetime_logs_no_error_level_record';
+/**
+ The unknown value.
+ */
 const unknown = 'quiet::unknown_helix_error_records_keep_their_level';
+/**
+ The killed value.
+ */
 const killed = 'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns';
+/**
+ The stalled value.
+ */
 const stalled = 'logging::background::tests::a_blocked_output_never_delays_the_logging_thread';
+/**
+ The crashed value.
+ */
 const crashed = 'quiet::a_crashed_server_is_logged_with_its_last_stderr_lines';
+/**
+ The settled value.
+ */
 const settled = 'language::attach::report::tests::an_end_waits_for_lines_that_arrive_after_it';
 
 /**
@@ -178,6 +223,9 @@ type Guard = {
   failure: string[];
 }
 
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
 
 /**
@@ -201,10 +249,16 @@ function run({
   test: string;
   expect: 'pass' | string[];
 }): void {
+  /**
+   The target value.
+   */
   const target = test.startsWith('logging::') || test.startsWith('language::') ? ['--lib'] : [
     '--test',
     'language'
   ];
+  /**
+   The command value.
+   */
   const command = [
     'cargo',
     'test',
@@ -217,6 +271,9 @@ function run({
     '--nocapture',
     '--include-ignored'
   ];
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -246,6 +303,9 @@ function run({
         * 1_024
     }
   );
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   writeFileSync(
     join(
@@ -255,6 +315,9 @@ function run({
     output
   );
   if (result.error) throw result.error;
+  /**
+   The accepted value.
+   */
   const accepted = expect === 'pass'
     ? (result.status === 0) && output.includes(test)
       && output.includes('test result: ok. 1 passed')
@@ -310,6 +373,9 @@ function mutated({
   after: string;
   body: () => void;
 }): void {
+  /**
+   The original value.
+   */
   const original = readFileSync(
     path,
     'utf8'
@@ -330,7 +396,13 @@ function mutated({
   ); }
 }
 
+/**
+ The relabel value.
+ */
 const relabel = 'src/logging/relabel.rs';
+/**
+ The cases value.
+ */
 const cases: Guard[] = [
   // A server's standard-error line, as TypeScript 7's server writes `context canceled`, reaches ERROR again.
   {
@@ -455,6 +527,9 @@ const cases: Guard[] = [
   },
 ];
 for (const name of only ?? []) if (!cases.some(function someItem(item) { return item.name === name; })) throw new Error(`Unknown case: ${  name}`);
+/**
+ The selected value.
+ */
 const selected = cases.filter(function filterItem(item) { return (!only) || only.has(item.name); });
 // Unmodified sources: every test a selected case relies on passes.
 for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) run({

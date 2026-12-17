@@ -24,18 +24,36 @@ import {
  @returns The stated time in milliseconds, or NaN when the line states none.
  */
 export function straceLineMilliseconds(line: string): number {
+  /**
+   The cursor value.
+   */
   let cursor = 0;
+  /**
+   The digit end value.
+   */
   let digitEnd = 0;
   while ((digitEnd < line.length) && isAsciiDigit(line[digitEnd] ?? '')) digitEnd++;
   if (digitEnd > 0) {
+    /**
+     The space end value.
+     */
     let spaceEnd = digitEnd;
     while ((spaceEnd < line.length) && isWhitespace(line[spaceEnd] ?? '')) spaceEnd++;
     if (spaceEnd > digitEnd) cursor = spaceEnd;
   }
+  /**
+   The seconds start value.
+   */
   const secondsStart = cursor;
+  /**
+   The end value.
+   */
   let end = cursor;
   while ((end < line.length) && isAsciiDigit(line[end] ?? '')) end++;
   if ((end === secondsStart) || (line[end] !== '.')) return Number.NaN;
+  /**
+   The fraction start value.
+   */
   const fractionStart = end + 1;
   end = fractionStart;
   while ((end < line.length) && isAsciiDigit(line[end] ?? '')) end++;

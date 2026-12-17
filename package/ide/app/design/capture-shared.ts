@@ -86,8 +86,14 @@ export function wait(ms: number): Promise<void> { return new Promise<void>(funct
  @returns true when the sampled pixels hold at most eight distinct colors
  */
 export function flat(png: Buffer): boolean {
+  /**
+   The chunks value.
+   */
   const chunks: Buffer[] = [];
   for (let offset = 8; offset < png.length;) {
+    /**
+     The length value.
+     */
     const length = png.readUInt32BE(offset);
     if (png.toString(
       'latin1',
@@ -100,10 +106,22 @@ export function flat(png: Buffer): boolean {
     ));
     offset += 12 + length;
   }
+  /**
+   The width value.
+   */
   const width = png.readUInt32BE(16);
+  /**
+   The rows value.
+   */
   const rows = inflateSync(Buffer.concat(chunks));
+  /**
+   The stride value.
+   */
   const stride = 1 + (width
     * 4);
+  /**
+   The colors value.
+   */
   const colors = new Set<number>();
   for (let row = 0; (row * stride)
     < rows.length; row++) {
@@ -128,7 +146,13 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
     resolveReply,
     reject
   ) {
+    /**
+     The connection value.
+     */
     const connection = createConnection(socket);
+    /**
+     The reply value.
+     */
     let reply = '';
     connection.on(
       'error',
@@ -161,6 +185,9 @@ export async function waitForCompositor(
   control: (line: string) => Promise<string>,
   deadline: number = Date.now() + READY_DEADLINE_MS
 ): Promise<void> {
+  /**
+   The failure value.
+   */
   let failure = 'the control socket has not answered yet';
   while (true) {
     try {
@@ -202,9 +229,15 @@ export async function settleScreenshot({
   attempts?: number;
   intervalMs?: number;
 }): Promise<void> {
+  /**
+   The previous value.
+   */
   let previous: Buffer | undefined;
   for (let attempt = 0; attempt < attempts; attempt++) {
     await control(`screenshot ${  path}`);
+    /**
+     The bytes value.
+     */
     const bytes = readFileSync(path);
     if ((previous?.equals(bytes) === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
       && (!flat(bytes))) return;
@@ -231,6 +264,9 @@ export function disposableProject({
   directory: string;
   sample: string
 }): string {
+  /**
+   The project value.
+   */
   const project = join(
     directory,
     'project'
@@ -268,6 +304,9 @@ export function sessionEnvironment({
   directory: string;
   helixRuntime?: string
 }): NodeJS.ProcessEnv {
+  /**
+   The env value.
+   */
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     XDG_CONFIG_HOME: join(
@@ -329,10 +368,16 @@ export async function captureSession(
   },
   body: (control: (line: string) => Promise<string>) => Promise<void>
 ): Promise<void> {
+  /**
+   The socket value.
+   */
   const socket = join(
     directory,
     'control.sock'
   );
+  /**
+   The child value.
+   */
   const child = spawn(
     compositor,
     [
@@ -358,6 +403,9 @@ export async function captureSession(
       ]
     }
   );
+  /**
+   The chunks value.
+   */
   const chunks: Buffer[] = [];
   child.stdout
     .on(
@@ -369,11 +417,20 @@ export async function captureSession(
     'data',
     function chunkCallback(chunk) { return chunks.push(chunk); }
     );
+  /**
+   The exited value.
+   */
   const exited = once(
     child,
     'exit'
   );
+  /**
+   The control value.
+   */
   const control = controlTo(socket);
+  /**
+   The leftovers value.
+   */
   const leftovers = {
     compositorProcess: child.pid,
     application,

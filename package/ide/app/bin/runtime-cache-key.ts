@@ -8,13 +8,19 @@
 // The predicate is the shared lowercase hexadecimal reader, tested in runtime-cache-key.test.ts.
 import { isHexadecimalText } from './hexadecimal-text.ts';
 
-/// The number of hexadecimal digits a key folder's name is made of.
+/**
+ The number of hexadecimal digits a key folder's name is made of.
+ */
 const runtimeCacheKeyLength = 16;
 
-/// The name of the marker file each key folder carries, whose modification time is the folder's last use.
+/**
+ The name of the marker file each key folder carries, whose modification time is the folder's last use.
+ */
 const lastUsedMarkerName = 'last-used';
 
-/// The character a key folder's name and the files inside it are divided by.
+/**
+ The character a key folder's name and the files inside it are divided by.
+ */
 const pathSeparator = '/';
 
 /**
@@ -45,8 +51,14 @@ export function isRuntimeCacheKeyFolderName(name: string): boolean {
  @returns whether the path is the marker of a key folder
  */
 export function isRuntimeCacheLastUsedMarker(relativePath: string): boolean {
+  /**
+   The marker value.
+   */
   const marker = pathSeparator + lastUsedMarkerName;
   if (!relativePath.endsWith(marker)) return false;
+  /**
+   The folder value.
+   */
   const folder = relativePath.slice(
     0,
     -marker.length

@@ -41,8 +41,14 @@ export function holdsIgnoringAsciiCase(
   text: string,
   phrase: string
 ): boolean {
+  /**
+   The last start value.
+   */
   const lastStart = text.length - phrase.length;
   for (let start = 0; start <= lastStart; start += 1) {
+    /**
+     The offset value.
+     */
     let offset = 0;
     while ((offset < phrase.length)
       && (asciiLowerCase(text.charCodeAt(start + offset)) === phrase.charCodeAt(offset))) offset += 1;

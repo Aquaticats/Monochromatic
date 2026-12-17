@@ -22,6 +22,9 @@
 export function isProcessNumberName(name: string): boolean {
   if (name === '') return false;
   for (let index = 0; index < name.length; index += 1) {
+    /**
+     The code unit value.
+     */
     const codeUnit = name.charCodeAt(index);
     if ((codeUnit < 0x30) || (codeUnit > 0x39)) return false;
   }

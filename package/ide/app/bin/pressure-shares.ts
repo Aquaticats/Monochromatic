@@ -43,9 +43,15 @@ export function pressureShares({
   resource: string;
   text: string
 }): Record<string, number> {
+  /**
+   The shares value.
+   */
   const shares: Record<string, number> = {};
   for (const line of text.trim()
     .split('\n')) {
+    /**
+     The average value.
+     */
     const average = tenSecondAverage(line);
     if (average === undefined) throw new PressureLineError(`The pressure line has no avg10 value: ${  line}`);
     shares[`${resource  }_${
@@ -62,10 +68,19 @@ export function pressureShares({
  @returns The average as a number, or undefined when the line states none.
  */
 function tenSecondAverage(line: string): number | undefined {
+  /**
+   The start value.
+   */
   let start = line.indexOf(averageLabel);
   // A label followed by no number is not an average, so the search resumes at the next label.
   while (start >= 0) {
+    /**
+     The cursor value.
+     */
     let cursor = start + averageLabel.length;
+    /**
+     The number start value.
+     */
     const numberStart = cursor;
     while (isDecimalNumberCharacter(line[cursor] ?? '')) cursor++;
     if (cursor > numberStart) return Number(line.slice(

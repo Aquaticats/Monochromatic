@@ -10,25 +10,39 @@ import {
   isLineTerminator
 } from './scan-characters.ts';
 
-/// The words that open a crate license section.
+/**
+ The words that open a crate license section.
+ */
 const SECTION_PREFIX = 'Rust crates under ';
 
-/// The words that open a crate list, followed by the first crate entry.
+/**
+ The words that open a crate list, followed by the first crate entry.
+ */
 const USED_BY_PREFIX = 'Used by: ';
 
-/// The nine spaces that indent a continuation line of a crate list, and the length of both line openers.
+/**
+ The nine spaces that indent a continuation line of a crate list, and the length of both line openers.
+ */
 const CONTINUATION_INDENT = '         ';
 
-/// The text line prefix of a license text the executable embeds from a crate's file.
+/**
+ The text line prefix of a license text the executable embeds from a crate's file.
+ */
 const TEXT_FROM_FILE_PREFIX = 'Text from the crate file ';
 
-/// The text line of a license whose standard text is printed instead of a crate file.
+/**
+ The text line of a license whose standard text is printed instead of a crate file.
+ */
 const STANDARD_TEXT_LINE = 'Text: the standard text of this license (no crate file was recognized)';
 
-/// The count of `=` characters the rule line after a section's text line holds.
+/**
+ The count of `=` characters the rule line after a section's text line holds.
+ */
 const SECTION_RULE_LENGTH = 78;
 
-/// The rule line that closes a section's text line.
+/**
+ The rule line that closes a section's text line.
+ */
 const SECTION_RULE = '='.repeat(SECTION_RULE_LENGTH);
 
 /**
@@ -80,6 +94,9 @@ function lineTerminatorAt(
   text: string,
   from: number
 ): number {
+  /**
+   The at value.
+   */
   let at = from;
   while ((at < text.length) && (!isLineTerminator(text[at] ?? ''))) at += 1;
   return at;
@@ -100,6 +117,9 @@ function endOfDotStarNewline(
   text: string,
   from: number
 ): number | undefined {
+  /**
+   The line terminator value.
+   */
   const lineTerminator = lineTerminatorAt(
     text,
     from
@@ -124,6 +144,9 @@ function readHeader(
   text: string,
   from: number
 ): HeaderRead | undefined {
+  /**
+   The name line end value.
+   */
   const nameLineEnd = lineTerminatorAt(
     text,
     from
@@ -134,6 +157,9 @@ function readHeader(
       ' (',
       split
     )) continue;
+    /**
+     The id end value.
+     */
     let idEnd = split + 2;
     while ((idEnd < text.length) && (text[idEnd] !== '(')
       && (text[idEnd] !== ')')
@@ -144,13 +170,22 @@ function readHeader(
       '): ',
       idEnd
     )) continue;
+    /**
+     The count start value.
+     */
     const countStart = idEnd + 3;
+    /**
+     The count end value.
+     */
     let countEnd = countStart;
     while ((countEnd < text.length) && isAsciiDigit(text[countEnd] ?? '')) countEnd += 1;
     if ((countEnd === countStart) || (!text.startsWith(
       ' crate',
       countEnd
     ))) continue;
+    /**
+     The after value.
+     */
     let after = countEnd + ' crate'.length;
     if (text[after] === 's') after += 1;
     if (text[after] !== '\n') continue;
@@ -192,6 +227,9 @@ function readUsedBy(
   block: string;
   next: number
 } | undefined {
+  /**
+   The cursor value.
+   */
   let cursor: number;
   if (text.startsWith(
     USED_BY_PREFIX,
@@ -202,6 +240,9 @@ function readUsedBy(
     from
   )) cursor = from + CONTINUATION_INDENT.length;
   else return undefined;
+  /**
+   The first end value.
+   */
   const firstEnd = endOfDotStarNewline(
     text,
     cursor
@@ -212,6 +253,9 @@ function readUsedBy(
     CONTINUATION_INDENT,
     cursor
   )) {
+    /**
+     The next end value.
+     */
     const nextEnd = endOfDotStarNewline(
       text,
       cursor + CONTINUATION_INDENT.length
@@ -248,7 +292,13 @@ function readTextLine(
     TEXT_FROM_FILE_PREFIX,
     from
   )) {
+    /**
+     The content start value.
+     */
     const contentStart = from + TEXT_FROM_FILE_PREFIX.length;
+    /**
+     The line end value.
+     */
     const lineEnd = lineTerminatorAt(
       text,
       contentStart
@@ -260,6 +310,9 @@ function readTextLine(
     STANDARD_TEXT_LINE,
     from
   )) {
+    /**
+     The after value.
+     */
     const after = from + STANDARD_TEXT_LINE.length;
     return text[after] === '\n' ? after + 1 : undefined;
   }
@@ -283,16 +336,25 @@ function readSection(
     SECTION_PREFIX,
     at
   )) return undefined;
+  /**
+   The header value.
+   */
   const header = readHeader(
     printed,
     at + SECTION_PREFIX.length
   );
   if (header === undefined) return undefined;
+  /**
+   The used by value.
+   */
   const usedBy = readUsedBy(
     printed,
     header.next
   );
   if (usedBy === undefined) return undefined;
+  /**
+   The after text line value.
+   */
   const afterTextLine = readTextLine(
     printed,
     usedBy.next
@@ -302,6 +364,9 @@ function readSection(
     `${SECTION_RULE  }\n\n`,
     afterTextLine
   )) return undefined;
+  /**
+   The end value.
+   */
   const end = afterTextLine + SECTION_RULE_LENGTH
     + 2;
   return {
@@ -331,9 +396,18 @@ function readSection(
  @returns the printed sections, each with its whole matched text and fields
  */
 export function crateLicenseSections(printed: string): CrateLicenseSection[] {
+  /**
+   The sections value.
+   */
   const sections: CrateLicenseSection[] = [];
+  /**
+   The search value.
+   */
   let search = 0;
   while (search < printed.length) {
+    /**
+     The at value.
+     */
     const at = printed.indexOf(
       SECTION_PREFIX,
       search
@@ -343,6 +417,9 @@ export function crateLicenseSections(printed: string): CrateLicenseSection[] {
       search = at + 1;
       continue;
     }
+    /**
+     The section value.
+     */
     const section = readSection(
       printed,
       at

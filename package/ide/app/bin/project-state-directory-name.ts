@@ -10,10 +10,14 @@
 
 import { basename } from 'node:path';
 
-/// The longest name the application keeps, from `take(40)` in src/language/confine.rs.
+/**
+ The longest name the application keeps, from `take(40)` in src/language/confine.rs.
+ */
 const NAME_LENGTH_LIMIT = 40;
 
-/// The character a name holds for one the directory cannot carry.
+/**
+ The character a name holds for one the directory cannot carry.
+ */
 const REPLACEMENT = '_';
 
 /**
@@ -53,8 +57,17 @@ function isKeptInStateName(codeUnit: number): boolean {
  @returns the shortened name of the project
  */
 export function projectStateDirectoryName(projectPath: string): string {
+  /**
+   The name value.
+   */
   const name = basename(projectPath);
+  /**
+   The kept value.
+   */
   const kept: string[] = [];
+  /**
+   The kept from value.
+   */
   let keptFrom = 0;
   for (let index = 0; index < name.length; index += 1) {
     if (isKeptInStateName(name.charCodeAt(index))) continue;

@@ -44,7 +44,13 @@ import {
 } from './language-log-records.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 
+/**
+ The binary value.
+ */
 const binary = resolve('target/debug/ide-language-inspect');
+/**
+ The store value.
+ */
 const store = join(
   execFileSync('pnpm', [
     'store',
@@ -53,8 +59,13 @@ const store = join(
     .trim(),
   'links'
 );
+/**
+ The typescript value.
+ */
 const typescript = typescriptInStore({ store });
-// The private agent scratch root, on the same file system as real projects.
+/**
+ The private agent scratch root, on the same file system as real projects.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -63,12 +74,18 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The base value.
+ */
 const base = realpathSync(
   mkdtempSync(join(
     privateRoot,
     'ide-language-lifecycle-'
   )),
 );
+/**
+ The results value.
+ */
 const results = join(
   base,
   'results'
@@ -76,7 +93,9 @@ const results = join(
 mkdirSync(results);
 console.log(`LANGUAGE_LIFECYCLE_ARTIFACT=${  base}`);
 
-// region fixtures
+/**
+ region fixtures
+ */
 function write({
   root,
   relative,
@@ -86,6 +105,9 @@ function write({
   relative: string;
   text: string
 }): void {
+  /**
+   The target value.
+   */
   const target = join(
     root,
     relative
@@ -99,7 +121,9 @@ function write({
     text
   );
 }
-// Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
+/**
+ Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
+ */
 function offsetOf({
   text,
   needle,
@@ -109,6 +133,9 @@ function offsetOf({
   needle: string;
   within?: number
 }): number {
+  /**
+   The index value.
+   */
   const index = text.indexOf(needle);
   if (index === -1) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
@@ -116,6 +143,9 @@ function offsetOf({
     index
   )].length + within;
 }
+/**
+ The ts value.
+ */
 const ts = join(
   base,
   'ts-project'
@@ -149,6 +179,9 @@ write({
     ''
   ].join('\n')
 });
+/**
+ The ts main value.
+ */
 const tsMain = [
   'import { greet } from "./greet";',
   '',
@@ -171,6 +204,9 @@ cpSync(
   join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
   { recursive: true }
 );
+/**
+ The rust value.
+ */
 const rust = join(
   base,
   'rust-project'
@@ -214,6 +250,9 @@ write({
     ''
   ].join('\n')
 });
+/**
+ The rust main value.
+ */
 const rustMain = [
   'mod shape;',
   '',
@@ -230,23 +269,36 @@ write({
 });
 // endregion
 
-// region observation helpers
-// Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
+/**
+ region observation helpers
+ Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
+ */
 type ProcessInfo = {
   pid: number;
   parent: number;
   start: string | undefined;
   name: string
 }
+/**
+ The processes function.
+
+ @returns The processes result.
+ */
 function processes(): ProcessInfo[] { return readdirSync('/proc')
   .filter(function filterName(name) { return isProcessNumberName(name); })
   .flatMap(function flatMapPid(pid) {
     try {
+      /**
+       The stat value.
+       */
       const stat = readFileSync(
         join('/proc', pid, 'stat'),
         'utf8'
       );
     // The command name is in parentheses and may contain spaces; fields follow the last `)`.
+      /**
+       The fields value.
+       */
       const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
       return [{
         pid: Number(pid),
@@ -259,27 +311,51 @@ function processes(): ProcessInfo[] { return readdirSync('/proc')
       }];
     } catch { return []; }
   }) }
-// Every descendant of `root`, found before the application process is ended.
+/**
+ Every descendant of `root`, found before the application process is ended.
+ */
 function descendants(root: number | undefined): ProcessInfo[] {
+  /**
+   The all value.
+   */
   const all = processes();
+  /**
+   The found value.
+   */
   const found: ProcessInfo[] = [];
+  /**
+   The frontier value.
+   */
   let frontier: (number | undefined)[] = [root];
   while (frontier.length > 0) {
+    /**
+     The next value.
+     */
     const next = all.filter(function filterItem(item) { return frontier.includes(item.parent); });
     found.push(...next);
     frontier = next.map(function mapItem(item) { return item.pid; });
   }
   return found;
 }
-// Which of the recorded processes still exist (same process number and same start time).
+/**
+ Which of the recorded processes still exist (same process number and same start time).
+ */
 function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
+  /**
+   The now value.
+   */
   const now = processes();
   return recorded.filter(function filterItem(item) { return now.some(function someCurrent(current) { return (current.pid === item.pid) && (current.start === item.start); }); });
 }
-// Processes carrying the session marker in their environment, or working inside the fixture.
+/**
+ Processes carrying the session marker in their environment, or working inside the fixture.
+ */
 function marked(marker: string): string[] { return readdirSync('/proc')
   .filter(function filterName(name) { return isProcessNumberName(name); })
   .flatMap(function flatMapPid(pid) {
+    /**
+     The found value.
+     */
     let found = false;
     try { found = readFileSync(
       join('/proc', pid, 'environ'),
@@ -295,18 +371,24 @@ function marked(marker: string): string[] { return readdirSync('/proc')
       'utf8'
     ).trim()}`] : []; } catch { return []; }
   }) }
-// One record of the application log per line; ANSI color sequences removed.
+/**
+ One record of the application log per line; ANSI color sequences removed.
+ */
 function logRecords(text: string): string[] { return withoutColourSequences(text)
   .split('\n')
   .filter(Boolean) }
-// A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
-// the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
+/**
+ A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
+ the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
+ */
 const bareLevels = new Set<string | undefined>([
   'WARN',
   'ERROR',
   undefined
 ]);
-// The three helix-lsp record shapes for a healthy server, worded as helix-lsp words them.
+/**
+ The three helix-lsp record shapes for a healthy server, worded as helix-lsp words them.
+ */
 const helixShapes: [
   string,
   (line: string) => boolean
@@ -324,6 +406,13 @@ const helixShapes: [
     isMootErrorAnswer
   ],
 ];
+/**
+ The tomlTable function.
+
+ @param variables - The variables argument.
+
+ @returns The tomlTable result.
+ */
 function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
     .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
@@ -331,8 +420,10 @@ function tomlTable(variables: Record<string, string>): string { return `{ ${
    } }` }
 // endregion
 
-// The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.
-// RUST_LOG adds every helix-lsp record, protocol messages included, to the worker's debug records.
+/**
+ The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.
+ RUST_LOG adds every helix-lsp record, protocol messages included, to the worker's debug records.
+ */
 const environment: NodeJS.ProcessEnv = {
   ...process.env,
   XDG_CACHE_HOME: join(
@@ -343,6 +434,9 @@ const environment: NodeJS.ProcessEnv = {
 };
 delete environment.CARGO_TARGET_DIR;
 delete environment.CARGO_BUILD_BUILD_DIR;
+/**
+ The LifecycleCase type.
+ */
 type LifecycleCase = {
   name: string;
   server: string;
@@ -353,6 +447,9 @@ type LifecycleCase = {
   hover: string;
   definition: (marker: string) => string;
 }
+/**
+ The cases value.
+ */
 const cases: LifecycleCase[] = [
   {
     name: 'typescript',
@@ -377,6 +474,9 @@ const cases: LifecycleCase[] = [
        }\n`; }
   },
 ];
+/**
+ The summary value.
+ */
 const summary: {
   base: string;
   cases: unknown[]
@@ -384,7 +484,13 @@ const summary: {
   base,
   cases: []
 };
+/**
+ The failed value.
+ */
 let failed = false;
+/**
+ The record function.
+ */
 function record({
   name,
   checks,
@@ -415,17 +521,25 @@ function record({
   );
 }
 
-// region part 1: open, one request, close, and the worker's own shutdown.
-// The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+/**
+ region part 1: open, one request, close, and the worker's own shutdown.
+ The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
+ */
 type LifecycleEvent = {
   step?: unknown;
   result?: { matched?: boolean };
   reply?: { outcome: { text?: string } };
 }
 for (const item of cases) {
+  /**
+   The marker value.
+   */
   const marker = `quiet-${  item.name
      }-${
      process.pid}`;
+  /**
+   The plan value.
+   */
   const plan = {
     project: item.project,
     extra_languages: item.definition(marker),
@@ -436,6 +550,9 @@ for (const item of cases) {
       { label: 'close', do: 'close' },
     ]
   };
+  /**
+   The plan path value.
+   */
   const planPath = join(
     results,
     `${item.name  }.quiet.plan.json`
@@ -444,6 +561,9 @@ for (const item of cases) {
     planPath,
     JSON.stringify(plan, null, 2)
   );
+  /**
+   The run value.
+   */
   const run = spawnSync(
     binary,
     [planPath],
@@ -463,37 +583,69 @@ for (const item of cases) {
     run.stderr ?? ''
   );
   if (run.error) throw run.error;
+  /**
+   The events value.
+   */
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
     .map(function mapLine(line): LifecycleEvent { return JSON.parse(line); });
+  /**
+   The steps value.
+   */
   const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  /**
+   The hover text value.
+   */
   const hoverText = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply.outcome.text ?? ''] : []); })
     .join('\n');
+  /**
+   The lines value.
+   */
   const lines = logRecords(run.stderr ?? '');
+  /**
+   The errors value.
+   */
   const errors = lines.filter(function filterLine(line) { return levelOf(line) === 'ERROR'; });
+  /**
+   The bare value.
+   */
   const bare = lines.filter(function filterLine(line) { return isBareShutdownError(line) && bareLevels.has(levelOf(line)); });
-  // Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
+/**
+   Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
+   */
   const relabelled = lines.flatMap(function flatMapLine(line) { return helixShapes.filter(function filterValue([, matches]) { return matches(line); })
     .map(function mapShape([shape]) { return ({
       shape,
       level: levelOf(line),
       line
     }); }); });
+  /**
+   The loud value.
+   */
   const loud = relabelled.filter(function filterEntry(entry) { return !([
     'INFO',
     'DEBUG'
   ] as (string | undefined)[]).includes(entry.level); });
+  /**
+   The shapes value.
+   */
   const shapes = Object.fromEntries(helixShapes.map(function mapShape([shape]) { return [
     shape,
     relabelled.filter(function filterEntry(entry) { return entry.shape === shape; })
       .map(function mapEntry(entry) { return entry.level; })
   ]; }));
+  /**
+   The state value.
+   */
   const state = join(
     base,
     'app-cache',
     'monochromatic-ide',
     'language'
   );
+  /**
+   The confined value.
+   */
   const confined = existsSync(state)
     && readdirSync(
       state,
@@ -503,6 +655,9 @@ for (const item of cases) {
       }
     )
       .some(function somePath(path) { return path.endsWith(item.server); });
+  /**
+   The left value.
+   */
   const left = marked(marker);
   record({
     name: `${item.name  } quiet shutdown`,
@@ -567,9 +722,15 @@ for (const item of cases) {
 
 // region part 2: SIGKILL of the application process while a server is ready and has answered.
 for (const item of cases) {
+  /**
+   The marker value.
+   */
   const marker = `killed-${  item.name
      }-${
      process.pid}`;
+  /**
+   The plan value.
+   */
   const plan = {
     project: item.project,
     extra_languages: item.definition(marker),
@@ -581,6 +742,9 @@ for (const item of cases) {
       { label: 'idle', do: 'sleep', milliseconds: 600_000 },
     ]
   };
+  /**
+   The plan path value.
+   */
   const planPath = join(
     results,
     `${item.name  }.killed.plan.json`
@@ -589,6 +753,9 @@ for (const item of cases) {
     planPath,
     JSON.stringify(plan, null, 2)
   );
+  /**
+   The child value.
+   */
   const child = spawn(
     binary,
     [planPath],
@@ -601,7 +768,13 @@ for (const item of cases) {
       ]
     }
   );
+  /**
+   The output value.
+   */
   let output = '';
+  /**
+   The log value.
+   */
   let log = '';
   child.stdout
     .on(
@@ -613,6 +786,9 @@ for (const item of cases) {
     'data',
     function chunkCallback(chunk) { log += chunk; }
     );
+  /**
+   The ended value.
+   */
   const ended = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null
@@ -626,25 +802,62 @@ for (const item of cases) {
       signal
     }); }
   ); });
+  /**
+   The answered function.
+  
+   @returns The answered result.
+   */
   function answered() { return output.split('\n')
     .filter(Boolean)
-    .some(function someLine(line) { try { const event = JSON.parse(line); return (event.step === 2) && (event.result.matched === true); } catch { return false; } }) }
+    .some(function someLine(line) {
+      try {
+        /**
+         The parsed event record of this line.
+         */
+        const event = JSON.parse(line);
+        return (event.step === 2) && (event.result.matched === true);
+      }
+      catch (error) {
+        return false;
+      }
+    }) }
+  /**
+   The deadline value.
+   */
   const deadline = Date.now() + ((item.warm * 2 + 30)
     * 1_000);
   while ((!answered()) && (child.exitCode === null)
     && (Date.now() < deadline)) await wait(100);
+  /**
+   The hover answered value.
+   */
   const hoverAnswered = answered();
   // Let background work that follows the first answer (cargo check, project loading) get under way.
   await wait(2_000);
+  /**
+   The before value.
+   */
   const before = descendants(child.pid);
+  /**
+   The marked before value.
+   */
   const markedBefore = marked(marker);
   child.kill('SIGKILL');
+  /**
+   The outcome value.
+   */
   const outcome = await ended;
+  /**
+   The ticks value.
+   */
   const ticks: {
     second: number;
     descendants: string[];
     marked: string[]
   }[] = [];
+  /**
+   The started value.
+   */
   const started = Date.now();
   for (const second of [
     0,
@@ -672,8 +885,14 @@ for (const item of cases) {
     join(results, `${item.name  }.killed.log.txt`),
     log
   );
+  /**
+   The last value.
+   */
   const last = ticks.at(-1);
   if (last === undefined) throw new Error('No tick was recorded after the application was ended');
+  /**
+   The first empty value.
+   */
   const firstEmpty = ticks.find(function findTick(tick) { return (tick.descendants.length === 0) && (tick.marked.length === 0); })
     ?.second;
   record({
@@ -719,6 +938,9 @@ for (const item of cases) {
 }
 // endregion
 
+/**
+ The results path value.
+ */
 const resultsPath = join(
   results,
   'results.json'

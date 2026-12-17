@@ -23,6 +23,9 @@ export const bmpFileHeaderBytes = 14;
  What a caller sees when a recorded file is not a BMP.
  */
 export class FrameFormatError extends Error {
+  /**
+   The name property.
+   */
   override name = 'FrameFormatError';
 }
 
@@ -42,6 +45,9 @@ export function frameHash(bytes: Uint8Array): string {
     || (bytes[1] !== 0x4D)) {
     throw new FrameFormatError('A recorded frame must start with the BMP signature BM and hold a 14 byte file header');
   }
+  /**
+   The offset value.
+   */
   const offset = new DataView(
     bytes.buffer,
     bytes.byteOffset,
@@ -144,15 +150,36 @@ export function analyzeCadence({
   readonly hashes: readonly string[];
   readonly window: InputWindow
 }): Cadence {
+  /**
+   The changed value.
+   */
   let changed = 0;
+  /**
+   The identical value.
+   */
   let identical = 0;
+  /**
+   The run value.
+   */
   let run = 0;
+  /**
+   The longest identical run value.
+   */
   let longestIdenticalRun = 0;
+  /**
+   The identical runs value.
+   */
   const identicalRuns: IdenticalRun[] = [];
+  /**
+   The first value.
+   */
   const first = Math.max(
     window.firstSlot + 1,
     1
   );
+  /**
+   The last value.
+   */
   const last = Math.min(
     window.lastSlot,
     hashes.length - 1
@@ -178,6 +205,9 @@ export function analyzeCadence({
     start: (last + 1) - run,
     length: run
   });
+  /**
+   The pattern value.
+   */
   const pattern = hashes.map(function mapHash(
     hash,
     slot
@@ -203,6 +233,9 @@ export function analyzeCadence({
  @returns the summary lines; the pattern marks the window by brackets so that the quiet frames around it stand apart
  */
 export function formatCadence(cadence: Cadence): readonly string[] {
+  /**
+   The marked value.
+   */
   const marked = cadence.pattern
     .split('')
     .map(function mapMark(

@@ -5,6 +5,9 @@
 
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 
+/**
+ The tasks value.
+ */
 const tasks: PackageTaskFile = {
   "image": {
     description: "Rebuild the bounded native IDE toolchain image",

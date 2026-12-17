@@ -24,9 +24,14 @@ import {
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -37,11 +42,16 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
-// A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+/**
+ A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+ */
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
@@ -50,14 +60,23 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-ignored-guard-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 cpSync(
   origin,
@@ -162,6 +181,9 @@ function replaceOne({
   before: string;
   after: string;
 }): string {
+  /**
+   The start value.
+   */
   const start = text.indexOf(before);
   if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.includes(
@@ -174,11 +196,29 @@ function replaceOne({
   ) + after
     + text.slice(start + before.length);
 }
+/**
+ The equality value.
+ */
 const equality = 'assertion `left == right` failed';
+/**
+ The matcher value.
+ */
 const matcher = 'git_ignore::tests::';
+/**
+ The tree value.
+ */
 const tree = 'file_tree_ignored';
+/**
+ The worker value.
+ */
 const worker = 'directory_worker_ignored';
+/**
+ The rows value.
+ */
 const rows = 'native::ignored_row_tests::';
+/**
+ The cases value.
+ */
 const cases: Guard[] = [
   // The dimmed name: present, at 0.8, and on the name only.
   {
@@ -441,11 +481,16 @@ const cases: Guard[] = [
     failure: 'is flagged'
   },
 ];
-// An optional comma-separated list reruns only the named guards, for example after adding one.
+/**
+ An optional comma-separated list reruns only the named guards, for example after adding one.
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
+/**
+ The selected value.
+ */
 const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
@@ -462,7 +507,13 @@ for (const item of cases) replaceOne({
   before: item.before,
   after: item.after
 });
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
+/**
+ The baselined value.
+ */
 const baselined = new Set();
 
 /**
@@ -481,7 +532,9 @@ function run({
   item: Guard;
   phase: string;
 }): void {
-  // What each kind of case runs: a native window test, a library unit test, or an integration test.
+/**
+   What each kind of case runs: a native window test, a library unit test, or an integration test.
+   */
   const command = item.native
     ? [
       'cargo',
@@ -515,6 +568,11 @@ function run({
         '--',
         '--nocapture'
       ];
+  /**
+   The start function.
+  
+   @returns The start result.
+   */
   function start() { return spawnSync(
     'podman',
     [
@@ -547,6 +605,9 @@ function run({
         * 1_024
     }
   ); }
+  /**
+   The result value.
+   */
   let result = start();
   // Concurrent podman sessions can briefly lock podman's own storage database before the container exists;
   // that is not a test outcome, so the identical command is started again.
@@ -560,6 +621,9 @@ function run({
        })`);
     result = start();
   }
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   writeFileSync(
     join(
@@ -569,17 +633,29 @@ function run({
     output
   );
   if (result.error) throw result.error;
+  /**
+   The failed as expected value.
+   */
   const failedAsExpected = (result.status !== 0) && output.includes(item.test
     .split('::')
     .at(-1)
     ?? '')
     && output.includes(item.failure);
+  /**
+   The passed as expected value.
+   */
   const passedAsExpected = (result.status === 0) && output.includes(item.test
     .split('::')
     .at(-1)
     ?? '')
     && /1 (?:test|passed)/.test(output);
+  /**
+   The accepted value.
+   */
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
+  /**
+   The line value.
+   */
   const line = output.split('\n')
     .find(function findText(text) { return (item.failure !== '') && text.includes(item.failure); });
   results.push({
@@ -623,15 +699,24 @@ for (const item of selected) {
     });
     baselined.add(item.test);
   }
+  /**
+   The path value.
+   */
   const path = join(
     source,
     item.file
   );
+  /**
+   The original value.
+   */
   const original = readFileSync(
     path,
     'utf8'
   );
   try {
+    /**
+     The changed value.
+     */
     const changed = replaceOne({
       text: original,
       before: item.before,

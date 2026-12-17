@@ -20,6 +20,9 @@ import {
   resolve
 } from 'node:path';
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -28,12 +31,21 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The executable value.
+ */
 const executable = realpathSync(resolve(process.env
   .usage_file
   || 'dist/monochromatic-ide'));
+/**
+ The runtime value.
+ */
 const runtime = realpathSync(resolve(process.env
   .usage_runtime
   || 'target/release/runtime'));
+/**
+ The artifact value.
+ */
 const artifact = realpathSync(
   mkdtempSync(join(
     privateRoot,
@@ -42,10 +54,21 @@ const artifact = realpathSync(
 );
 console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
 
-// Change one byte in the middle of an embedded file's only occurrence in the copy.
+/**
+ Change one byte in the middle of an embedded file's only occurrence in the copy.
+ */
 function flipInside(sourceFile: string) { return function copyCallback(copy: string): void {
+  /**
+   The bytes value.
+   */
   const bytes = readFileSync(copy);
+  /**
+   The needle value.
+   */
   const needle = readFileSync(sourceFile);
+  /**
+   The at value.
+   */
   const at = bytes.indexOf(needle);
   if (at === -1) throw new Error(`${sourceFile  } is not embedded in ${
      copy}`);
@@ -55,6 +78,9 @@ function flipInside(sourceFile: string) { return function copyCallback(copy: str
   ) >= 0) throw new Error(`${sourceFile  } occurs twice in ${
      copy
      }; damaging one occurrence would be ambiguous`);
+  /**
+   The middle value.
+   */
   const middle = at + Math.floor(needle.length / 2);
   bytes[middle] = (bytes[middle] ?? 0) ^ 0x01;
   writeFileSync(
@@ -62,14 +88,19 @@ function flipInside(sourceFile: string) { return function copyCallback(copy: str
     bytes
   );
 } }
-// `checks` are the checks run on the damaged copy; `fails` maps each check expected to fail to a phrase of its message.
-// Checks named in `checks` but not in `fails` must still pass, which shows a failure is specific to its damage.
+/**
+ `checks` are the checks run on the damaged copy; `fails` maps each check expected to fail to a phrase of its message.
+ Checks named in `checks` but not in `fails` must still pass, which shows a failure is specific to its damage.
+ */
 type GuardCase = {
   name: string;
   damage: (copy: string) => void;
   checks: string[];
   fails: Record<string, string>;
 }
+/**
+ The cases value.
+ */
 const cases: GuardCase[] = [
   {
     name: 'executable-bit-cleared',
@@ -167,21 +198,38 @@ const cases: GuardCase[] = [
     fails: { inventory: 'LICENSES/crates.json', 'license-texts': 'LICENSES/crates.json', 'crate-licenses': 'LICENSES/crates.json' }
   },
 ];
+/**
+ The only value.
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
+/**
+ The selected value.
+ */
 const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
     .usage_only}`);
 
+/**
+ The CheckRecord type.
+ */
 type CheckRecord = {
   name: string;
   passed: boolean;
   detail?: unknown
 }
+/**
+ The results value.
+ */
 const results: unknown[] = [];
+/**
+ The inspect function.
+
+ @returns The inspect result.
+ */
 function inspect({
   name,
   file,
@@ -194,6 +242,9 @@ function inspect({
   status: number | null;
   records: CheckRecord[]
 } {
+  /**
+   The run value.
+   */
   const run = spawnSync(
     process.execPath,
     ['bin/inspect-bundle.ts'],
@@ -204,12 +255,18 @@ function inspect({
       env: { ...process.env, usage_file: file, usage_runtime: runtime, usage_only: checks.join(',') }
     }
   );
+  /**
+   The output value.
+   */
   const output = (run.stdout ?? '') + (run.stderr ?? '');
   writeFileSync(
     join(artifact, `${name  }.log`),
     output
   );
   if (run.error) throw run.error;
+  /**
+   The records value.
+   */
   const records = output.split('\n')
     .filter(function filterLine(line) { return line.startsWith('{"name":'); })
     .map(function mapLine(line) { return JSON.parse(line); });
@@ -225,18 +282,31 @@ function inspect({
     records
   };
 }
+/**
+ The note function.
+
+ @param entry - The entry argument.
+ */
 function note(entry: unknown): void { results.push(entry); writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
 ); console.log(JSON.stringify(entry)); }
 
-// The undamaged executable passes every check any case runs; this is the baseline for all of them.
+/**
+ The undamaged executable passes every check any case runs; this is the baseline for all of them.
+ */
 const used = [...new Set(selected.flatMap(function flatMapItem(item) { return item.checks; }))];
+/**
+ The baseline value.
+ */
 const baseline = inspect({
   name: 'baseline',
   file: executable,
   checks: used
 });
+/**
+ The baseline passed value.
+ */
 const baselinePassed = (baseline.status === 0)
   && baseline.records
     .every(function everyRecord(record) { return record.passed; });
@@ -249,6 +319,9 @@ note({
 if (!baselinePassed) throw new Error(`The intact executable does not pass its checks; inspect ${  artifact}`);
 
 for (const item of selected) {
+  /**
+   The copy value.
+   */
   const copy = join(
     artifact,
     `${item.name  }-monochromatic-ide`
@@ -262,6 +335,9 @@ for (const item of selected) {
     0o755
   );
   item.damage(copy);
+  /**
+   The anonymous value.
+   */
   const {
     status,
     records
@@ -270,8 +346,17 @@ for (const item of selected) {
     file: copy,
     checks: item.checks
   });
+  /**
+   The verdicts value.
+   */
   const verdicts = records.map(function mapRecord(record) {
+    /**
+     The phrase value.
+     */
     const phrase = item.fails[record.name];
+    /**
+     The as expected value.
+     */
     const asExpected = phrase === undefined ? record.passed : (!record.passed)
       && String(record.detail)
         .includes(phrase);
@@ -287,6 +372,9 @@ for (const item of selected) {
         )
     };
   });
+  /**
+   The accepted value.
+   */
   const accepted = (status !== 0) && verdicts.every(function everyVerdict(verdict) { return verdict.asExpected; });
   note({
     name: item.name,

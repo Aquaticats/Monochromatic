@@ -27,10 +27,19 @@ import {
  ```
  */
 export function reportedColumns(line: string): string[] {
+  /**
+   The columns value.
+   */
   const columns: string[] = [];
+  /**
+   The cursor value.
+   */
   let cursor = 0;
   while (cursor < line.length) {
     while ((cursor < line.length) && isWhitespace(line[cursor] ?? '')) cursor++;
+    /**
+     The column start value.
+     */
     const columnStart = cursor;
     while ((cursor < line.length) && (!isWhitespace(line[cursor] ?? ''))) cursor++;
     if (cursor > columnStart) columns.push(line.slice(

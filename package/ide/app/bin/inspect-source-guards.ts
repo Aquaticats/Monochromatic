@@ -20,9 +20,14 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -33,11 +38,16 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
-// A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+/**
+ A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+ */
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
@@ -46,14 +56,23 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-source-guard-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 cpSync(
   origin,
@@ -142,7 +161,13 @@ function replaceOne({
   after: string;
   occurrence?: number | undefined;
 }): string {
+  /**
+   The offset value.
+   */
   let offset = 0;
+  /**
+   The start value.
+   */
   let start = -1;
   for (let index = 0; index <= occurrence; index++) {
     start = text.indexOf(
@@ -158,7 +183,13 @@ function replaceOne({
   ) + after
     + text.slice(start + before.length);
 }
+/**
+ The equality value.
+ */
 const equality = 'assertion `left == right` failed';
+/**
+ The cases value.
+ */
 const cases: Guard[] = [
   // A line past the raster limit is painted in a clip that follows the view, in a raster within the limit.
   {
@@ -2678,16 +2709,27 @@ const cases: Guard[] = [
     failure: 'the release wrote no record of the line it went up on'
   },
 ];
-// An optional comma-separated list reruns only the named guards, for example after adding one.
+/**
+ An optional comma-separated list reruns only the named guards, for example after adding one.
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
+/**
+ The selected value.
+ */
 const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
      .usage_only}`);
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
+/**
+ The baselined value.
+ */
 const baselined = new Set<string>();
 
 /**
@@ -2708,7 +2750,9 @@ function run({
 }): void {
   if ((!item.native) && (!item.lib)
     && (item.integration === undefined)) throw new Error(`Guard ${item.name} names no native, library, or integration test`);
-  // A case names a native test, a unit test of the library (`lib`), or an integration test file.
+/**
+   A case names a native test, a unit test of the library (`lib`), or an integration test file.
+   */
   let command = [
     'cargo',
     'test',
@@ -2741,6 +2785,9 @@ function run({
     '--',
     '--nocapture'
   ];
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -2773,6 +2820,9 @@ function run({
         * 1_024
     }
   );
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   writeFileSync(
     join(
@@ -2784,12 +2834,21 @@ function run({
     output
   );
   if (result.error) throw result.error;
+  /**
+   The failed as expected value.
+   */
   const failedAsExpected = (result.status !== 0)
     && output.includes(item.test)
     && [item.failure].flat()
       .some(function someExpected(expected) { return output.includes(expected); });
+  /**
+   The passed as expected value.
+   */
   const passedAsExpected = (result.status === 0) && output.includes(item.test)
     && ranOneTest(output);
+  /**
+   The accepted value.
+   */
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
   results.push({
     name: item.name,
@@ -2823,7 +2882,9 @@ for (const item of selected) {
     });
     baselined.add(item.test);
   }
-  // A guard whose rule is enforced at two places names the second place in `also`, and both are removed together.
+/**
+   A guard whose rule is enforced at two places names the second place in `also`, and both are removed together.
+   */
   const edits = [
     item,
     ...(item.also ?? [])
@@ -2846,10 +2907,16 @@ for (const item of selected) {
       path,
       edit
     } of edits) {
+      /**
+       The current value.
+       */
       const current = readFileSync(
         path,
         'utf8'
       );
+      /**
+       The changed value.
+       */
       const changed = replaceOne({
         text: current,
         before: edit.before,

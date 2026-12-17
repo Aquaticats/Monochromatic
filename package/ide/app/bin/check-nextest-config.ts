@@ -22,8 +22,14 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 
+/**
+ The container limits value.
+ */
 const containerLimits = containerBounds();
 console.log(containerLimits.summary);
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -32,6 +38,9 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The config value.
+ */
 const config = readFileSync(
   '.config/nextest.toml',
   'utf8'
@@ -43,6 +52,9 @@ if (!/^\[profile\.config-probe\]\nslow-timeout = \{ period = "2s", terminate-aft
   throw new Error('.config/nextest.toml has no config-probe profile with a two second timeout');
 }
 
+/**
+ The scratch value.
+ */
 const scratch = mkdtempSync(join(
   privateRoot,
   'ide-nextest-config-'
@@ -68,7 +80,13 @@ function run({
   output: string;
   seconds: number
 } {
+  /**
+   The started value.
+   */
   const started = Date.now();
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -108,8 +126,13 @@ function run({
   };
 }
 try {
+  /**
+   The package directory value.
+   */
   const packageDirectory = realpathSync(process.cwd());
-  // No test is named like this, so a run that finds the profile selects nothing and passes.
+/**
+   No test is named like this, so a run that finds the profile selects nothing and passes.
+   */
   const selectNothing = [
     'cargo',
     'nextest',
@@ -122,6 +145,9 @@ try {
     '--filter-expr',
     'test(no_such_test_name_exists)'
   ];
+  /**
+   The with file value.
+   */
   const withFile = run({
     volumes: [`${packageDirectory  }:/work`],
     command: selectNothing
@@ -131,11 +157,17 @@ try {
     status: withFile.status
   }));
   if (withFile.status !== 0) throw new Error(`nextest refused the config-probe profile although the file is present:\n${  withFile.output}`);
+  /**
+   The hidden value.
+   */
   const hidden = join(
     scratch,
     'empty-config'
   );
   mkdirSync(hidden);
+  /**
+   The without file value.
+   */
   const withoutFile = run({
     volumes: [
       `${packageDirectory  }:/work`,
@@ -151,7 +183,9 @@ try {
     .includes('config-probe'))) {
     throw new Error(`nextest accepted the config-probe profile without the file, so the file is not what supplies it:\n${  withoutFile.output}`);
   }
-  // A disposable crate, its own workspace root like the package, with the shipped file and a test that would run a minute.
+/**
+   A disposable crate, its own workspace root like the package, with the shipped file and a test that would run a minute.
+   */
   const crate = join(
     scratch,
     'crate'
@@ -190,6 +224,9 @@ try {
       'nextest.toml'
     )
   );
+  /**
+   The killed value.
+   */
   const killed = run({
     volumes: [`${crate  }:/work`],
     command: [

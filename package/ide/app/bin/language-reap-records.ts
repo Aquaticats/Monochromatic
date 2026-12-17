@@ -9,16 +9,24 @@ import {
   isLowercaseHexadecimalDigit
 } from './scan-characters.ts';
 
-/// The words cargo prints before the test executable's path.
+/**
+ The words cargo prints before the test executable's path.
+ */
 const executablePrefix = 'Executable tests/language.rs (';
 
-/// The folder and file-name prefix inside the executable's path.
+/**
+ The folder and file-name prefix inside the executable's path.
+ */
 const executableTargetPrefix = 'target/debug/deps/language-';
 
-/// The words a failed run uses when the worker was dropped with children left.
+/**
+ The words a failed run uses when the worker was dropped with children left.
+ */
 const droppedWithChildren = 'child process';
 
-/// The two wordings that follow the subject and lead into the bracket list.
+/**
+ The two wordings that follow the subject and lead into the bracket list.
+ */
 const listOpeners = [
   'es remain after the worker was dropped: [',
   ' was left when the drop returned: [',
@@ -43,12 +51,21 @@ export function cargoLanguageTestExecutable(stderr: string): string | undefined 
     executablePrefix,
     at + 1
   )) {
+    /**
+     The path start value.
+     */
     const pathStart = at + executablePrefix.length;
     if (!stderr.startsWith(
       executableTargetPrefix,
       pathStart
     )) continue;
+    /**
+     The digits start value.
+     */
     const digitsStart = pathStart + executableTargetPrefix.length;
+    /**
+     The digits end value.
+     */
     let digitsEnd = digitsStart;
     while ((digitsEnd < stderr.length) && isLowercaseHexadecimalDigit(stderr[digitsEnd] ?? '')) digitsEnd++;
     if ((digitsEnd === digitsStart) || (stderr[digitsEnd] !== ')')) continue;
@@ -80,13 +97,25 @@ export function reportedLeftoverChildren(log: string): string | undefined {
     droppedWithChildren,
     at + 1
   )) {
+    /**
+     The rest value.
+     */
     const rest = at + droppedWithChildren.length;
+    /**
+     The opener value.
+     */
     const opener = listOpeners.find(function findCandidate(candidate) { return log.startsWith(
       candidate,
       rest
     ); });
     if (opener === undefined) continue;
+    /**
+     The capture start value.
+     */
     const captureStart = rest + opener.length;
+    /**
+     The line end value.
+     */
     let lineEnd = captureStart;
     while ((lineEnd < log.length) && (!isLineTerminator(log[lineEnd] ?? ''))) lineEnd++;
     for (let close = lineEnd - 1; close >= captureStart; close--) {

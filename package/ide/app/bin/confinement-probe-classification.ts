@@ -5,7 +5,9 @@
 // the two read-only wordings in one place instead of a pattern at the call site.
 // Tested in confinement-probe-classification.test.ts.
 
-/// The labels, each with its trailing dot, of the attempts the sandbox must refuse.
+/**
+ The labels, each with its trailing dot, of the attempts the sandbox must refuse.
+ */
 const MUST_FAIL_PREFIXES = [
   'project.',
   'escape.',
@@ -17,7 +19,9 @@ const MUST_FAIL_PREFIXES = [
   'outside.',
 ] as const;
 
-/// The two wordings a read-only file system failure carries.
+/**
+ The two wordings a read-only file system failure carries.
+ */
 const READ_ONLY_WORDINGS = [
   'Read-only file system',
   'Errno 30'

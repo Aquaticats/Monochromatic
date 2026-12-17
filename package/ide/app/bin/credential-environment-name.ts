@@ -5,7 +5,9 @@
 
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 
-/// The words a credential's variable name holds, in lower case, as the pattern that named them spelled them.
+/**
+ The words a credential's variable name holds, in lower case, as the pattern that named them spelled them.
+ */
 const CREDENTIAL_WORDS = [
   'token',
   'key',

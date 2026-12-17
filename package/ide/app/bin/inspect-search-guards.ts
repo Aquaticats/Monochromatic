@@ -20,9 +20,14 @@ import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
 
-// The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+/**
+ The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
+ */
 const containerLimits = containerBounds();
 
+/**
+ The private root value.
+ */
 const privateRoot = join(
   homedir(),
   'temp',
@@ -33,11 +38,16 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
+/**
+ The cache value.
+ */
 const cache = realpathSync(process.env
   .usage_cache);
 if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
-// A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+/**
+ A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
+ */
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
@@ -46,14 +56,23 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
+/**
+ The artifact value.
+ */
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-search-guard-'
 ));
+/**
+ The source value.
+ */
 const source = join(
   artifact,
   'package'
 );
+/**
+ The origin value.
+ */
 const origin = process.cwd();
 cpSync(
   origin,
@@ -163,7 +182,13 @@ function replaceOne({
   after: string;
   occurrence?: number | undefined;
 }): string {
+  /**
+   The offset value.
+   */
   let offset = 0;
+  /**
+   The start value.
+   */
   let start = -1;
   for (let index = 0; index <= occurrence; index++) {
     start = text.indexOf(
@@ -179,6 +204,9 @@ function replaceOne({
   ) + after
     + text.slice(start + before.length);
 }
+/**
+ The cases value.
+ */
 const cases: Guard[] = [
   {
     name: 'reply-generation',
@@ -218,7 +246,13 @@ const cases: Guard[] = [
     name: 'eof-cancellation',
     file: 'src/search_process.rs',
     alter: function alterText(text) {
+      /**
+       The start value.
+       */
       const start = text.indexOf('        let waited = tokio::select! {');
+      /**
+       The end value.
+       */
       const end = text.indexOf(
         '        if let Some(status) = waited {',
         start
@@ -346,14 +380,22 @@ const cases: Guard[] = [
     failure: 'same-file request stole query focus'
   },
 ];
-// An optional comma-separated list reruns only the named guards, for example after adding one.
+/**
+ An optional comma-separated list reruns only the named guards, for example after adding one.
+ */
 const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
+/**
+ The selected value.
+ */
 const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${  process.env
   .usage_only}`);
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
 
 /**
@@ -372,6 +414,9 @@ function run({
   item: Guard;
   phase: string;
 }): void {
+  /**
+   The command value.
+   */
   const command = item.native
     ? [
       'cargo',
@@ -396,6 +441,9 @@ function run({
       '--',
       '--nocapture'
     ];
+  /**
+   The result value.
+   */
   const result = spawnSync(
     'podman',
     [
@@ -428,6 +476,9 @@ function run({
         * 1_024
     }
   );
+  /**
+   The output value.
+   */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
   writeFileSync(
     join(
@@ -437,10 +488,19 @@ function run({
     output
   );
   if (result.error) throw result.error;
+  /**
+   The failed as expected value.
+   */
   const failedAsExpected = (result.status !== 0) && output.includes(item.test)
     && output.includes(item.failure ?? '');
+  /**
+   The passed as expected value.
+   */
   const passedAsExpected = (result.status === 0) && output.includes(item.test)
     && ranOneTest(output);
+  /**
+   The accepted value.
+   */
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
   results.push({
     name: item.name,
@@ -470,15 +530,24 @@ for (const item of selected) {
     phase: 'baseline'
   });
   if (item.control) continue;
+  /**
+   The path value.
+   */
   const path = join(
     source,
     item.file
   );
+  /**
+   The original value.
+   */
   const original = readFileSync(
     path,
     'utf8'
   );
   try {
+    /**
+     The changed value.
+     */
     const changed = item.alter ? item.alter(original) : replaceOne({
       text: original,
       before: item.before,
