@@ -8,11 +8,47 @@
 
 mod common;
 
+/// What:
+/// A file path that this code owns;
+/// its sibling `Path` is only lent.
+/// Why:
+/// The rule files the owner asked for are kept beside the tests,
+/// and this leads to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PathBuf } from 'std/path';
+/// ```
 use std::path::PathBuf;
 
+/// What:
+/// A function that applies all rules to a line.
+/// Why:
+/// Every line of the owner's examples goes through it.
 use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
+
+/// What:
+/// What came out of applying all rules to a line.
+/// Why:
+/// The tests compare its line,
+/// its hold and its warnings with what the owner asked for.
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
+
+/// What:
+/// All rules,
+/// ready to run,
+/// with the files they came from.
+/// Why:
+/// All of the owner's rules are loaded together,
+/// as they are in daily use.
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
+
+/// What:
+/// Which shell a line belongs to:
+/// bash,
+/// zsh or fish.
+/// Why:
+/// The owner uses these rules in all three.
 use before_enter::reading_shell_text::shell_names::Shell;
 
 fn owner_rules() -> CompiledProgram {

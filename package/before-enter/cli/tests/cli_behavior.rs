@@ -8,11 +8,53 @@
 
 mod common;
 
+/// What:
+/// The part of the standard library that reads and writes files.
+/// Why:
+/// The tests write rule files,
+/// change them,
+/// and read what a stand-in program left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fs } from 'std';
+/// ```
 use std::fs;
+
+/// What:
+/// A trait,
+/// which is a set of methods a type can offer;
+/// this one adds Unix file modes to file permissions.
+/// Why:
+/// The stand-in for `notify-send` has to be made executable.
 use std::os::unix::fs::PermissionsExt;
+
+/// What:
+/// A file path that this code owns;
+/// its sibling `Path` is only lent.
+/// Why:
+/// The paths of rule folders and stand-in programs are put together here.
 use std::path::PathBuf;
+
+/// What:
+/// What a finished program printed,
+/// and its exit code.
+/// Why:
+/// Every test compares the exact answer and the exit code of the program.
 use std::process::Output;
+
+/// What:
+/// A length of time.
+/// Why:
+/// The notification is started without waiting,
+/// so the test gives it a limited time to show up.
 use std::time::Duration;
+
+/// What:
+/// A moment,
+/// for measuring how long something took.
+/// Why:
+/// Says when that time is over.
 use std::time::Instant;
 
 fn owner_warn_rule() -> &'static str {

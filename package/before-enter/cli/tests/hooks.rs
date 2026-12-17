@@ -7,17 +7,81 @@
 
 mod common;
 
+/// What:
+/// The part of the standard library that reads and writes files.
+/// Why:
+/// A command that ran leaves a line in a file,
+/// and the tests read those files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fs } from 'std';
+/// ```
 use std::fs;
+
+/// What:
+/// A file path lent by someone else;
+/// its sibling `PathBuf` is owned.
+/// Why:
+/// The small helpers here only look at a path,
+/// so they are lent one.
 use std::path::Path;
+
+/// What:
+/// A file path that this code owns;
+/// its sibling `Path` is only lent.
+/// Why:
+/// Each test keeps the path of the file its command writes to.
 use std::path::PathBuf;
+
+/// What:
+/// A length of time.
+/// Why:
+/// A shell answers in its own time,
+/// so every wait has a limit.
 use std::time::Duration;
 
+/// What:
+/// Which shell a line belongs to:
+/// bash,
+/// zsh or fish.
+/// Why:
+/// Each hook is different code,
+/// so every test runs in all three.
 use before_enter::reading_shell_text::shell_names::Shell;
 
+/// What:
+/// A real shell in a pretend terminal,
+/// with a home folder of its own.
+/// Why:
+/// Whether a hook works can only be seen by typing into a real shell.
 use crate::common::hooks::Session;
+
+/// What:
+/// A function that gives the path of the program under test.
+/// Why:
+/// A slow stand-in program starts the real one after a pause,
+/// for the test of Ctrl+C.
 use crate::common::hooks::before_enter_binary;
+
+/// What:
+/// A function that writes a shell function in the language of a shell.
+/// Why:
+/// The tests need commands that record that they ran,
+/// in the language of each shell.
 use crate::common::hooks::function_line;
+
+/// What:
+/// A function that finds an installed shell.
+/// Why:
+/// A shell that is not installed cannot be tested.
 use crate::common::hooks::shell_path;
+
+/// What:
+/// A function that words why a test did nothing.
+/// Why:
+/// A test that did nothing has to say so,
+/// or it would look like one that passed.
 use crate::common::hooks::skip_message;
 
 /// The three shells the hooks cover.

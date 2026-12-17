@@ -10,11 +10,46 @@
 
 mod common;
 
+/// What:
+/// The part of the standard library that reads and writes files.
+/// Why:
+/// The tests make folders that the program must not look into,
+/// and files it cannot use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fs } from 'std';
+/// ```
 use std::fs;
+
+/// What:
+/// A file path that this code owns;
+/// its sibling `Path` is only lent.
+/// Why:
+/// The path of each rule folder is kept while its files are changed.
 use std::path::PathBuf;
 
+/// What:
+/// What came out of applying all rules to a line.
+/// Why:
+/// Shows that the rules without a mistake still work.
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
+
+/// What:
+/// All rules,
+/// ready to run,
+/// with the files they came from.
+/// Why:
+/// Its list of mistakes is what most tests here compare.
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
+
+/// What:
+/// Which shell a line belongs to:
+/// bash,
+/// zsh or fish.
+/// Why:
+/// Mistakes do not depend on the shell,
+/// so bash stands for all.
 use before_enter::reading_shell_text::shell_names::Shell;
 
 fn messages(files: &[(&str, &str)]) -> (tempfile::TempDir, CompiledProgram) {

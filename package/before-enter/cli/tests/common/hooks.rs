@@ -6,25 +6,153 @@
 //! answer fish's terminal questions at startup,
 //! and count files a command created instead of reading the screen.
 
+/// What:
+/// The part of the standard library that reads and writes files.
+/// Why:
+/// Each shell gets a home folder with a start file,
+/// rules and a history of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fs } from 'std';
+/// ```
 use std::fs;
+
+/// What:
+/// A trait,
+/// which is a set of methods a type can offer;
+/// this one reads bytes from an input.
+/// Why:
+/// What the shell shows is read from the pretend terminal,
+/// which needs this trait.
 use std::io::Read;
+
+/// What:
+/// A trait,
+/// which is a set of methods a type can offer;
+/// this one writes bytes to an output.
+/// Why:
+/// Keys are typed by writing to the pretend terminal,
+/// which needs this trait.
 use std::io::Write;
+
+/// What:
+/// A trait,
+/// which is a set of methods a type can offer;
+/// this one adds Unix file modes to file permissions.
+/// Why:
+/// A stand-in for the program has to be made executable,
+/// and a shell is only usable when it is.
 use std::os::unix::fs::PermissionsExt;
+
+/// What:
+/// A function that makes a link to a file.
+/// Why:
+/// The shell finds the program by its name,
+/// so a link with that name stands in a folder on its `PATH`.
 use std::os::unix::fs::symlink;
+
+/// What:
+/// A file path lent by someone else;
+/// its sibling `PathBuf` is owned.
+/// Why:
+/// Most helpers only look at a path,
+/// so they are lent one.
 use std::path::Path;
+
+/// What:
+/// A file path that this code owns;
+/// its sibling `Path` is only lent.
+/// Why:
+/// The session keeps the paths of its home folder and its files.
 use std::path::PathBuf;
+
+/// What:
+/// A channel,
+/// which carries values from one thread to another.
+/// Why:
+/// Reading from a terminal waits until something comes,
+/// so a thread reads and passes on what it got.
 use std::sync::mpsc;
+
+/// What:
+/// The end of a channel where values come out.
+/// Why:
+/// The test takes the output from here when it wants to look.
 use std::sync::mpsc::Receiver;
+
+/// What:
+/// Why nothing came out of a channel in time:
+/// nothing was sent,
+/// or the other end is gone.
+/// Why:
+/// Silence for a while is normal,
+/// and it must not be taken for a shell that ended.
 use std::sync::mpsc::RecvTimeoutError;
+
+/// What:
+/// The part of the standard library that runs code beside other code.
+/// Why:
+/// The reading has to go on while the test types.
 use std::thread;
+
+/// What:
+/// A length of time.
+/// Why:
+/// Every wait for a shell has a limit,
+/// so a broken hook fails a test instead of blocking it.
 use std::time::Duration;
+
+/// What:
+/// A moment,
+/// for measuring how long something took.
+/// Why:
+/// Says when such a limit is reached.
 use std::time::Instant;
 
+/// What:
+/// Which shell a line belongs to:
+/// bash,
+/// zsh or fish.
+/// Why:
+/// Start files,
+/// history and the order to load the hook differ between the three.
 use before_enter::reading_shell_text::shell_names::Shell;
+
+/// What:
+/// A program running in a pretend terminal,
+/// from the `portable_pty` library.
+/// Why:
+/// The shell has to be ended when the test is over.
 use portable_pty::Child;
+
+/// What:
+/// A description of a program to start in a pretend terminal,
+/// from the `portable_pty` library.
+/// Why:
+/// Starts the shell with only the environment variables the test gives it.
 use portable_pty::CommandBuilder;
+
+/// What:
+/// The side of a pretend terminal where a person would sit,
+/// from the `portable_pty` library.
+/// Why:
+/// Closing it is how the shell notices that its terminal is gone.
 use portable_pty::MasterPty;
+
+/// What:
+/// How many rows and columns a pretend terminal has,
+/// from the `portable_pty` library.
+/// Why:
+/// A shell wraps long lines by the width of its terminal,
+/// so the width is fixed.
 use portable_pty::PtySize;
+
+/// What:
+/// A function that gives the pretend terminals of this operating system,
+/// from the `portable_pty` library.
+/// Why:
+/// A shell only runs its line editor when it believes it is in a terminal.
 use portable_pty::native_pty_system;
 
 /// The prompt marker every test shell prints.

@@ -10,15 +10,71 @@
 
 mod common;
 
+/// What:
+/// A description of another program to start.
+/// Why:
+/// Only a real shell can show that a value comes through its quoting unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Command } from 'std/process';
+/// ```
 use std::process::Command;
+
+/// What:
+/// What a finished program printed,
+/// and its exit code.
+/// Why:
+/// What the shell printed is compared with the value byte for byte.
 use std::process::Output;
 
+/// What:
+/// A function that applies all rules to a line.
+/// Why:
+/// The line given to the shell has to be the one a person would get.
 use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
+
+/// What:
+/// What came out of applying all rules to a line.
+/// Why:
+/// Its line is what the shell runs,
+/// and its warnings show whether a condition saw the value.
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
+
+/// What:
+/// All rules,
+/// ready to run,
+/// with the files they came from.
+/// Why:
+/// The rule is made ready once for each shell and then applied.
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
+
+/// What:
+/// A function that turns a typed word into the value the shell passes on.
+/// Why:
+/// A value that was written has to be read back as the same value.
 use before_enter::reading_shell_text::reading_a_quoted_word::decode_shell_word;
+
+/// What:
+/// Which shell a line belongs to:
+/// bash,
+/// zsh or fish.
+/// Why:
+/// Each test goes through all three,
+/// because each quotes in its own way.
 use before_enter::reading_shell_text::shell_names::Shell;
+
+/// What:
+/// A function that reads `NAME=value`.
+/// Why:
+/// The same has to hold for a whole `NAME=value`,
+/// also when the value is empty.
 use before_enter::reading_shell_text::variable_assignments::parse_assignment;
+
+/// What:
+/// A function that writes any value as one word of a shell.
+/// Why:
+/// This is the function whose result the shells have to agree with.
 use before_enter::reading_shell_text::writing_a_quoted_word::quote_value;
 
 fn tricky_value() -> String {

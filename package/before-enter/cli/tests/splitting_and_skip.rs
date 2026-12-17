@@ -9,6 +9,18 @@
 
 mod common;
 
+/// What:
+/// Which shell a line belongs to:
+/// bash,
+/// zsh or fish.
+/// Why:
+/// Finding commands in a line is different for each shell,
+/// so the tests go through all three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from 'before-enter/reading_shell_text/shell_names';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
 fn rewrite_npm_rules() -> &'static str {
