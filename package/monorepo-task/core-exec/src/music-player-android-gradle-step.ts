@@ -129,9 +129,15 @@ await runStep(async function androidReleaseTask() {
     return;
   // A second process in the same job reused the failing runner in run 49976778274.
   // A replacement job must propagate any failure. A signal or an unrelated error must never request a retry.
-  if ((child.exitCode === null) || (!(stdout || stderr)) || (process.env.GITHUB_JOB !== 'build-android'))
+  if ((child.exitCode === null) || (!(stdout || stderr))
+    || (process.env
+      .GITHUB_JOB
+      !== 'build-android'))
     throw new StepExitError(child.exitCode ?? 1,);
-  await appendToRunnerFile({ variable: 'GITHUB_OUTPUT', text: 'fresh_runner=true\n', },);
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: 'fresh_runner=true\n',
+  },);
   sayOnStandardError(`::warning::Gradle could not fetch a dependency during ${task}. Requesting a fresh Android runner.`,);
 },);
 
