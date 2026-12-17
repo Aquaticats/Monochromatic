@@ -12,6 +12,7 @@ import type {
   Context,
   Span,
 } from '@oxlint/plugins';
+import { isTsdocBlock, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
 import { splitDocComment, } from './tsdoc-blocks.ts';
@@ -72,24 +73,6 @@ const PARSED_COMMENT_FACTS_BY_TEXT = new Map<string, ParsedCommentFacts>();
  ```
  */
 export const NO_TSDOC: unique symbol = Symbol('node has no TSDoc comment',);
-
-/**
- Checks whether a block comment is a TSDoc comment (starts with `*`).
- 
- @param comment - AST comment node
- 
- @returns true for `/** ... *\/` style comments
- 
- @example
- ```ts
- isTsdocBlock(commentNode);
- ```
- */
-export function isTsdocBlock(comment: ReadonlyDeep<Comment>,): boolean {
-  return (comment.type === 'Block')
-    && comment.value
-      .startsWith('*',);
-}
 
 //endregion Absence and shape predicates
 

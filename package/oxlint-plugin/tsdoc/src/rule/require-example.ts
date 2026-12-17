@@ -213,6 +213,51 @@ export const requireExample: CreateOnceRule = {
     }
 
     /**
+     Reports a directly exported documented node, or defers it for a later
+     specifier-list export.
+     
+     @param node - function-like or variable declaration node
+     
+     @param comment - attached TSDoc comment
+     */
+    function recordDocumentedFunction({
+      node,
+      comment,
+    }: {
+      /**
+       Documented declaration node.
+       */
+      readonly node: ForeignBorrowed<Span>;
+      /**
+       Attached TSDoc comment for the declaration.
+       */
+      readonly comment: Comment;
+    },): void {
+      if (isDirectlyExported(node,)) {
+        reportMissingExample({
+          node,
+          comment,
+        },);
+        return;
+      }
+
+      // Defer: might be exported via `export { name }` seen later
+      /**
+       Declaration name used to match later `export { name }` specifiers.
+       */
+      const name = extractNodeName(node,);
+      if (name !== 'anonymous') {
+        functionNodes.set(
+          name,
+          {
+            node,
+            comment,
+          },
+        );
+      }
+    }
+
+    /**
      Checks a function-like node: reports immediately for direct exports,
      or defers to after-pass for specifier-list exports.
      
@@ -229,28 +274,10 @@ export const requireExample: CreateOnceRule = {
       if (comment === NO_TSDOC)
         return;
 
-      if (isDirectlyExported(node,)) {
-        reportMissingExample({
-          node,
-          comment,
-        },);
-        return;
-      }
-
-      // Defer: might be exported via `export { name }` seen later
-      /**
-       Identifier of the function, used to match later `export { name }` specifiers.
-       */
-      const name = extractNodeName(node,);
-      if (name !== 'anonymous') {
-        functionNodes.set(
-          name,
-          {
-            node,
-            comment,
-          },
-        );
-      }
+      recordDocumentedFunction({
+        node,
+        comment,
+      },);
     }
 
     /**
@@ -310,28 +337,10 @@ export const requireExample: CreateOnceRule = {
       if (comment === NO_TSDOC)
         return;
 
-      if (isDirectlyExported(node,)) {
-        reportMissingExample({
-          node,
-          comment,
-        },);
-        return;
-      }
-
-      // Defer for specifier-list exports
-      /**
-       Declared variable name, used to match later `export { name }` specifiers.
-       */
-      const name = extractNodeName(node,);
-      if (name !== 'anonymous') {
-        functionNodes.set(
-          name,
-          {
-            node,
-            comment,
-          },
-        );
-      }
+      recordDocumentedFunction({
+        node,
+        comment,
+      },);
     }
 
     return {

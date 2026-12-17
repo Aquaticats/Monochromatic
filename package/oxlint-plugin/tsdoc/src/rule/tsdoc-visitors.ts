@@ -9,6 +9,7 @@
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import type {
+  BeforeHook,
   Comment,
   Context,
   ESTree,
@@ -21,9 +22,9 @@ import type { ReadonlyDeep, } from 'type-fest';
 import type { ReadonlyRecord, } from '../ast-access.ts';
 import {
   findTsdocComment,
-  NO_TSDOC,
   parseTsdocForNode,
   shouldIgnoreFile,
+  type NO_TSDOC,
   type TsdocParseResult,
 } from '../tsdoc-utils.ts';
 
@@ -102,6 +103,28 @@ export function shouldSkipIgnoredFile(params: ForeignBorrowed<IgnoredFileBeforeH
    */
   const { context, } = params;
   return shouldIgnoreFile(context.filename,);
+}
+
+/**
+ Builds the before hook that stops a visitor for files the TSDoc rules ignore.
+ 
+ @param context - rule context carrying current filename
+ 
+ @returns visitor fragment carrying the ignored-file before hook
+ 
+ @example
+ ```ts
+ const hooks = ignoredFileBeforeHooks(context);
+ ```
+ */
+function ignoredFileBeforeHooks(context: Context,): { readonly before: BeforeHook; } {
+  return {
+    before(): boolean {
+      if (shouldSkipIgnoredFile({ context, }))
+        return false;
+      return true;
+    },
+  };
 }
 
 //endregion File exclusion
@@ -212,11 +235,7 @@ function createDocumentableVisitor(params: ForeignBorrowed<CreateDocumentableVis
     check,
   } = params;
   return {
-    before() {
-      if (shouldSkipIgnoredFile({ context, }))
-        return false;
-      return undefined;
-    },
+    ...ignoredFileBeforeHooks(context,),
     FunctionDeclaration: check,
     FunctionExpression: check,
     ArrowFunctionExpression: check,
@@ -247,6 +266,60 @@ function createDocumentableVisitor(params: ForeignBorrowed<CreateDocumentableVis
 //region Rule visitors
 // Constructors for the visitors the rules use: raw nodes, nodes with parsed
 // TSDoc, and function-like nodes with parsed TSDoc.
+
+/**
+ Builds a node check that locates TSDoc for the node and calls the handler only
+ when TSDoc is present.
+ 
+ @param context - rule context passed to the TSDoc lookup
+ 
+ @param handler - called with the node and located TSDoc facts
+ 
+ @param locate - TSDoc lookup step returning facts or the absence marker
+ 
+ @returns node check that skips nodes without TSDoc
+ 
+ @example
+ ```ts
+ const check = createTsdocCheck({ context, handler, locate: findTsdocComment });
+ ```
+ */
+function createTsdocCheck<
+  Node extends Span,
+  Located extends object,
+  >({
+    context,
+    handler,
+    locate,
+  }: {
+    readonly context: Context;
+    readonly handler: (
+      node: ForeignBorrowed<Node>,
+      located: Located,
+    ) => void;
+    readonly locate: (
+      params: ForeignBorrowed<{
+        readonly node: Span;
+        readonly context: Context;
+      }>,
+    ) => Located | typeof NO_TSDOC;
+  },): (node: ForeignBorrowed<Node>) => void {
+  return function check(node: ForeignBorrowed<Node>,): void {
+    /**
+     TSDoc facts located for this node, or the absence marker.
+     */
+    const located = locate({
+      node,
+      context,
+    },);
+    if ((typeof located) === 'symbol')
+      return;
+    handler(
+      node,
+      located,
+    );
+  };
+}
 
 /**
  Parameters for {@link createTsdocVisitor}.
@@ -287,30 +360,13 @@ export function createTsdocVisitor(params: ForeignBorrowed<CreateTsdocVisitorPar
     context,
     handler,
   } = params;
-  /**
-   Checks node and fires handler when TSDoc exists.
-   
-   @param node - AST node to check
-   */
-  function check(node: ForeignBorrowed<Span>,): void {
-    /**
-     Located TSDoc comment for the node; only when present does the handler fire.
-     */
-    const comment = findTsdocComment({
-      node,
-      context,
-    },);
-    if (comment !== NO_TSDOC) {
-      handler(
-        node,
-        comment,
-      );
-    }
-  }
-
   return createDocumentableVisitor({
     context,
-    check,
+    check: createTsdocCheck({
+      context,
+      handler,
+      locate: findTsdocComment,
+    },),
   },);
 }
 
@@ -352,30 +408,13 @@ export function createParsedTsdocVisitor(params: ForeignBorrowed<CreateParsedTsd
     context,
     handler,
   } = params;
-  /**
-   Checks node and fires handler when parsed TSDoc exists.
-   
-   @param node - AST node to check
-   */
-  function check(node: ForeignBorrowed<Span>,): void {
-    /**
-     Parsed TSDoc bundle for the node; absent means no TSDoc and the handler is skipped.
-     */
-    const result = parseTsdocForNode({
-      node,
-      context,
-    },);
-    if (result === NO_TSDOC)
-      return;
-    handler(
-      node,
-      result,
-    );
-  }
-
   return createDocumentableVisitor({
     context,
-    check,
+    check: createTsdocCheck({
+      context,
+      handler,
+      locate: parseTsdocForNode,
+    },),
   },);
 }
 
@@ -434,40 +473,31 @@ export function createFunctionTsdocVisitor(
     handler,
   } = params;
   /**
-   Checks a function-like node for TSDoc and invokes handler.
-   
-   @param node - AST node to check
+   Checks a function-like node for TSDoc and invokes the handler with parsed facts.
    */
-  function check(node: ForeignBorrowed<Span>,): void {
-    /**
-     Parsed TSDoc bundle for the node; absent means no TSDoc and the handler is skipped.
-     */
-    const result = parseTsdocForNode({
-      node,
-      context,
-    },);
-    if (result === NO_TSDOC)
-      return;
-    /**
-     Narrowed view that exposes the host AST's untyped extra properties to the handler.
-     */
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oxlint plugin API is untyped
-    const typedNode = node as Span & Record<string, unknown>;
-    handler(
-      typedNode,
-      result,
-    );
-  }
-
+  const check = createTsdocCheck({
+    context,
+    handler: function handleParsedFunctionNode(
+      node: ForeignBorrowed<Span>,
+      result: TsdocParseResult,
+    ): void {
+      /**
+       Narrowed view that exposes the host AST's untyped extra properties to the handler.
+       */
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oxlint plugin API is untyped
+      const typedNode = node as Span & Record<string, unknown>;
+      handler(
+        typedNode,
+        result,
+      );
+    },
+    locate: parseTsdocForNode,
+  },);
   /**
-   Visitor object built before the unsafe cast that satisfies the host's index-signature type.
+   Visitor object whose properties satisfy the host's index-signature type.
    */
   const visitor = {
-    before() {
-      if (shouldSkipIgnoredFile({ context, }))
-        return false;
-      return undefined;
-    },
+    ...ignoredFileBeforeHooks(context,),
     FunctionDeclaration: check,
     FunctionExpression: check,
     ...includeArrowFunctions

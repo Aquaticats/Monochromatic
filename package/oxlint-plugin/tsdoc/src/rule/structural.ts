@@ -15,7 +15,7 @@ import type {
 } from '@oxlint/plugins';
 import type { ReadonlyDeep, } from 'type-fest';
 
-import { isTsdocBlock, } from '../tsdoc-comments.ts';
+import { isTsdocBlock, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
 import {
   commentLineReportLoc,
   commentReportLoc,

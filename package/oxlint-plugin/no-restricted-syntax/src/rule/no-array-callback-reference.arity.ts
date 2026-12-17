@@ -9,6 +9,7 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 import {
   NO_STATIC_MEMBER_NAME,
   staticMemberName,
+  unwrapExpression,
 } from '@monochromatic-dev/oxlint-plugin-shared/ts';
 
 import { NO_VARIABLE, } from './no-sync.constants.ts';
@@ -47,36 +48,6 @@ type ObjectPropertyNameSource = {
 //endregion Constants and types
 
 //region Syntax helpers
-
-/**
- Returns expression with transparent wrappers removed.
- 
- @param expression - Expression that may be wrapped by parentheses or TS-only casts.
- 
- @returns Runtime expression inside transparent wrappers.
- 
- @example
- ```ts
- unwrapExpression({ expression: callback });
- ```
- */
-function unwrapExpression(
-  { expression, }: ForeignBorrowed<{ readonly expression: ESTree.Expression; }>,
-): ESTree.Expression {
-  if (expression.type === 'ParenthesizedExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSAsExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSSatisfiesExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSTypeAssertion')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSNonNullExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSInstantiationExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  return expression;
-}
 
 /**
  Returns static object property name when available.
