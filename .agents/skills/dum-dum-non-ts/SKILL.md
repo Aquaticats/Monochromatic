@@ -27,7 +27,7 @@ Scala,
 F#,
 or any other.
 
-The skill encodes two rules (idiomatic constructs, then the simplest;
+The skill encodes its rules (idiomatic constructs, then the simplest;
 comments on every concept-introducing line) and a comment template (What,
 Why,
 optional Gotcha) with a TypeScript pseudocode equivalent above every concept-introducing line.
@@ -43,21 +43,18 @@ not for an experienced practitioner of the target language.
 The compiler does not read the comments;
 the user does.
 
-## Two rules
+## Rules
 
-### Rule 1 — Idiomatic first, then the simplest
+### Idiomatic first, then the simplest
 
 Write the language the way its own community writes it.
-The owner,
-2026-12-16:
-"I'm exempting using idiomatic lang conventions/constructs."
-So an idiomatic construct needs no permission,
+An idiomatic construct needs no permission,
 also when it is on the list below:
 `#[derive(...)]` and iterator chains in Rust,
 comprehensions and decorators in Python,
 `defer` in Go,
 scope functions in Kotlin.
-Rule 2 then explains it,
+A comment then explains it,
 because the reader is fluent in TypeScript and not in the idiom.
 
 Where the idiom leaves a choice,
@@ -91,7 +88,7 @@ explicit type annotations where the language allows them,
 `for` loops,
 early `return`s,
 one statement per line.
-**If two idiomatic ways exist,
+**If there are several idiomatic ways,
 pick the one whose translation to TS is mechanical.
 **
 
@@ -104,7 +101,7 @@ stop and ask the user whether to (a) proceed with a verbose comment that admits 
 (b) wrap the gnarly bit in a tiny helper and only use the helper from then on,
 or (c) pick a different language for this piece.
 
-### Rule 2 — Comments on every concept-introducing line
+### Comments on every concept-introducing line
 
 A line is **concept-introducing** if it is any of:
 
@@ -250,9 +247,9 @@ and not per crate.
 A new file starts over at full density,
 because a reader may open it first and has no obligation to have read any sibling.
 
-Two concepts are **the same** when the explanation would be the same sentence.
+Concepts are **the same** when the explanation would be the same sentence.
 `Ok(...)` and `Err(...)` are one concept.
-`.to_string()` and `.clone()` are two,
+`.to_string()` and `.clone()` are different ones,
 because one converts a type and the other duplicates ownership.
 When in doubt,
 treat them as different and write the full block.
@@ -304,7 +301,7 @@ The block's fields are the same whichever comment form carries it:
    If jargon is unavoidable (e.g. "preprocessor",
    "namespace"),
    define it in the same sentence.
-   Two or three lines is fine — exhaustively name every symbol on the line and what each one means.
+   A few lines are fine — exhaustively name every symbol on the line and what each one means.
   - **When the line introduces a type from a family of siblings,
     ** the What field must explicitly **list the siblings the reader might have expected**.
      Examples:
@@ -354,12 +351,9 @@ the `T` is freed automatically".
 Every import,
 in every file that has it,
 gets the whole block,
-with one name per line.
-The owner,
-2026-12-16:
-"you're supposed to justify each import on each use."
-This is the form,
-after the owner's own example:
+with one name per line,
+because each name needs a reason of its own.
+This is the form:
 
 ```rust
 //! A program that takes options and the library that reads them
@@ -373,7 +367,7 @@ after the owner's own example:
 ///     written above a type as `#[derive(Parser)]`,
 ///     makes the options out of the fields of that type while the program is built.
 /// Why:
-///     Three shell hooks and a person call this program,
+///     Shell hooks and a person call this program,
 ///     and a mistyped option needs an answer that says what to type.
 ///     The options are the fields of one type,
 ///     so the help text,
@@ -401,8 +395,8 @@ use clap::Parser;
   where it stands among others of its kind and what it aims at,
   then what the imported name is in it.
   Look a claim up before you write it:
-  "most used" came from the download counts,
-  the aim from the library's own documentation.
+  the download counts for "most used",
+  the library's own documentation for what it aims at.
 - **Why**:
   what this file needs it for,
   and why in this form when the library offers another.
@@ -498,10 +492,9 @@ the answer is to make the file smaller
 more files),
 **not** to thin out the comments.
 
-## Anti-patterns drawn from real failures
+## Bad and good examples
 
-These cases are taken from a real session where the skill was followed loosely.
-Each shows the **bad** output the agent produced and the **good** output the skill demands.
+Each case shows a **bad** output and the **good** one that replaces it.
 Internalise the pattern,
 not just the specific construct.
 
@@ -548,8 +541,8 @@ because a doc comment there is a compile error.
 ### A sentence that fits any line (the `Imports a dependency` case)
 
 Bad — true of every import and every field,
-so it says nothing about this one.
-One crate held 372 comments like these and passed every lint:
+so it says nothing about this one,
+and a lint accepts it:
 
 ```rust monochromatic-lint-skip-rustdoc
 /// Imports a dependency this module uses.
@@ -745,7 +738,7 @@ Good:
 ````rust
 //! A record type whose field choices are explained on the fields
 /// What:
-///     `struct Rule { ... }` declares a record type with three OWNED fields
+///     `struct Rule { ... }` declares a record type with OWNED fields
 ///     and holds one rule per forbidden-string entry.
 /// Why:
 ///     Each field below says why its type beats the siblings a reader might expect.
@@ -782,8 +775,7 @@ struct Rule {
 
 ## Anti-patterns
 
-- Writing around an idiom to spare the reader (a command line put together from 45 lines of builder calls,
-   to avoid `#[derive(Parser)]`).
+- Writing around an idiom to spare the reader (builder calls in place of `#[derive(Parser)]`).
    Use the idiom and explain it where it stands.
 - Dropping the **pseudocode** block because "the code is obvious".
    It is not obvious to this user,
@@ -833,40 +825,37 @@ struct Rule {
 - Removing comments later to "tidy up".
    The comments **are** the deliverable.
 - Leaving function bodies bare because the lint passes.
-   The lint reads declarations only:
-   a crate passed it with about 3,900 lines inside functions and no comment among them.
+   The lint reads declarations only,
+   so it cannot tell a bare body from an explained one.
    Write a body's comments in the same edit as its code,
    and open each function once more before you call the file done.
 - Explaining code that should be simpler first.
-   One 100-line function held the same skip-to-the-closing-quote loop five times.
-   Give a repeated step a name and a function of its own,
+   Give a repeated step,
+   such as skipping to the closing quote,
+   a name and a function of its own,
    then explain it there once.
 - Quieting an unused name with `let _ = text;`.
    Remove the parameter or the variable,
    so nobody looks for what it is for.
 - Moving code and keeping the old top comment.
-   A file of plain types still said that "parsing records every mistake".
    After a move or a split,
    write the top comment again from what the file holds now.
-- Writing another language inside a string (three shell hooks in one Rust file).
+- Writing another language inside a string (a shell hook in a Rust file).
    Give it a file with its own extension and load that at build time (`include_str!`),
    so an editor and the language's own checker (`bash -n`) can read it.
-- Spelling folders in file names (`rule_compile_cycles.rs` beside `rule_compile_rules.rs`,
-   27 files in one folder).
+- Spelling folders in file names (`rule_compile_cycles.rs` beside `rule_compile_rules.rs`).
    Make the shared prefix a folder,
    and put types that several files use in a file of their own,
    which is also what ends loops between files.
 - Taking one byte for a character (`next as char`).
    A TS string never shows its bytes,
    so the reader cannot see the trap:
-   cut inside `é`,
-   the program stopped with "byte index 2 is not a char boundary".
+   text cut inside `é` ends the program.
    Read a whole character,
    and test text code with `é`.
 - Handling a case the real program refuses.
-   One file hid here-document bodies in fish,
-   which has no here-documents.
-   Run the case once (`fish --command 'cat <<EOF'`) before you write code for it.
+   Run the case once before you write code for it:
+   `fish --command 'cat <<EOF'` shows that fish has no here-documents.
 - Padding **Why** with a restatement of **What**.
    If `Why:` does not say what the program gains,
    delete it and write a real one.

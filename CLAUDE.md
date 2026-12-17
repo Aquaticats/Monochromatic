@@ -2068,6 +2068,16 @@ PLK:
 A rule or fact about one package goes in that package's docs,
 never `AGENTS.md` or a repo-wide doc.
 
+HZH:
+Read hotspots (`AGENTS.md`,
+skills,
+briefs,
+READMEs,
+top docs) say only what holds now.
+History (who decided,
+when,
+what went wrong) goes in `doc/decision/` or `doc/troubleshooting/`.
+
 DL1:
 Repo-wide doc paths:
 `doc/<family>/<kebab-topic>.md`;

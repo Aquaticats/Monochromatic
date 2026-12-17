@@ -1013,6 +1013,26 @@ Its successor got the hooks of three shells and their tests as one task and was 
 A shorter task commits sooner,
 reports sooner and can be looked at before the next one builds on it.
 
+#### When documenting: why history stays out of what is read often (HZH)
+
+The owner,
+recorded 2026-12-16T23:35:48-05:00:
+"History doesn't belong in the skill itself.
+Add an AGENTS.md rule to say history doesn't belong in read hotspots."
+
+A skill,
+`AGENTS.md` or a brief is read whole by every agent that loads it.
+A sentence about who decided something and when,
+or how often something went wrong,
+costs every one of them attention and changes nothing in what they do.
+The same sentence is worth keeping for whoever asks why a rule exists,
+so it goes where that question is answered:
+`doc/decision/`,
+`doc/troubleshooting/`,
+or this page for rules of `AGENTS.md`.
+The first case was `.agents/skills/dum-dum-non-ts/SKILL.md`,
+whose history is now `doc/decision/comments-and-constructs-in-non-typescript-code.md`.
+
 #### Before briefing an agent: why BRQ quotes sources and demotes derivations
 
 On 2026-10-31 (issue #1819) three instructions reached workers in the coordinating session's own wording:
