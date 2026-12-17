@@ -6,6 +6,34 @@ written 2026-10-29 and revised the same day after two corrections.
 No `doc/decision/` record yet,
 no task file changed.
 
+## Where the plan stands on 2026-12-16
+
+The owner chose on 2026-12-16,
+recorded 2026-12-16T20:59:21-05:00:
+"Pilot now (Recommended)".
+Wave 0 starts;
+the migration itself is decided with its numbers,
+and nothing on `main` switches over before that.
+
+What moved since this plan was written:
+
+- The call sites grew from 2,422 to 4,511 matches of `mise run //...`,
+  and the `task.ts` mirrors from 21 to 158.
+- Pants 2.33.2 is the newest stable release of its line,
+  and 2.34.0 is a release candidate.
+- `mise run` costs about a third of the processor time it did
+  ([decision](../decision/mise-searches-for-packages-until-its-own-fault-is-mended.md)).
+
+What this plan and its comparison do not say:
+Pants keeps a background process,
+`pantsd`,
+that may use up to 4 GiB by its default
+(`src/python/pants/option/bootstrap_options.py`,
+`pantsd_max_memory_usage`).
+Many worktrees are in use at once here and memory is scarce,
+so the pilot measures that first:
+it can end the plan.
+
 ## Corrections applied 2026-10-29
 
 Two corrections from the user re-derived the decisions in this document.
