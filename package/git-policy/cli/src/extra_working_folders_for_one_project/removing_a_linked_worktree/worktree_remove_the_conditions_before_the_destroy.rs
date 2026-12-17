@@ -539,7 +539,8 @@ pub(super) fn the_names_and_the_lock_still_hold(
 ///  The refusal that keeps a worktree whose folder was the cut-off shape when the destroy is decided,
 ///  or nothing when the shape still holds or was never that shape.
 /// Why:
-///  A file beside the pointer, a live add claim or a recorded merge or rebase that arrived while the removal ran
+///  A file beside the pointer,
+///  a live add claim or a recorded merge or rebase that arrived while the removal ran
 ///  keeps the folder exactly as the destroy-moment question for hidden edits and commits does.
 ///
 /// In TS you'd write (pseudocode):

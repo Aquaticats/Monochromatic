@@ -4,8 +4,11 @@
 //!  or real Git's own removal with the force a cut-short earlier attempt needs.
 //! Why:
 //!  Git's own removal compares every tracked file of the branch with a missing index and refuses the worktree
-//!  (issue 7002), so the exact cut-off state is removed here by the same steps the person's own removal takes.
-//!  Everything else is Git's to remove, as before, and a command killed in the middle of that removal is finished by
+//!  (issue 7002),
+//!  so the exact cut-off state is removed here by the same steps the person's own removal takes.
+//!  Everything else is Git's to remove,
+//!  as before,
+//!  and a command killed in the middle of that removal is finished by
 //!  the next attempt with the one force that deletion needs.
 //!  It is its own file because `worktree_remove_hand_over_service_removal.rs` is at the crate's code-line limit.
 //!
@@ -47,7 +50,9 @@ use std::path::{
 /// What:
 ///  What the service's last removal step reads and where its answer goes.
 /// Why:
-///  The service already resolved Git, the registration, the kept commits and the branch,
+///  The service already resolved Git,
+///  the registration,
+///  the kept commits and the branch,
 ///  and this step answers the verdict the service returns for the record.
 ///
 /// In TS you'd write (pseudocode):
@@ -63,9 +68,11 @@ pub(super) struct TheGitRemoval<'a> {
     pub(super) target: &'a Path,
     /// The registration of the worktree in the repository.
     pub(super) registration: &'a Registration,
-    /// The pool path read before the removal, and its administrative path.
+    /// The pool path read before the removal,
+    /// and its administrative path.
     pub(super) pool: Option<(PathBuf, PathBuf)>,
-    /// The branch the worktree held, for the finished-removal verdict.
+    /// The branch the worktree held,
+    /// for the finished-removal verdict.
     pub(super) branch: &'a str,
     /// The sentences about kept commits the service reports when it keeps the worktree.
     pub(super) kept_said: &'a [String],
@@ -73,11 +80,14 @@ pub(super) struct TheGitRemoval<'a> {
 
 /// What:
 ///  Remove the worktree by this program when its add was cut off before its index,
-///  and by real Git otherwise, answering the verdict for the record.
+///  and by real Git otherwise,
+///  answering the verdict for the record.
 /// Why:
 ///  A cut-off add has no index and Git's own removal refuses it as if every tracked file were deleted,
 ///  so the exact state takes the same removal steps as the person's own command.
-///  A worktree with an index, or one whose cut-off shape a guard refuses, keeps its words and Git's own removal.
+///  A worktree with an index,
+///  or one whose cut-off shape a guard refuses,
+///  keeps its words and Git's own removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1188,7 +1188,8 @@ fn a_live_ordinary_add_claim_keeps_a_cut_off_adds_worktree_untouched() {
 ///  A merge recorded in the registration of a worktree whose add was cut off keeps the worktree,
 ///  and the refusal names the marker.
 /// Why:
-///  A recorded merge means work is unfinished there, and an unforced removal keeps the folder until that operation ends.
+///  A recorded merge means work is unfinished there,
+///  and an unforced removal keeps the folder until that operation ends.
 #[test]
 fn a_merge_recorded_in_a_cut_off_adds_registration_keeps_the_worktree() {
     let made: ACutOffAddOfARepoWithACommittedFile =
@@ -1225,7 +1226,8 @@ fn a_merge_recorded_in_a_cut_off_adds_registration_keeps_the_worktree() {
 ///  A rebase recorded in the registration of a worktree whose add was cut off keeps the worktree,
 ///  and the refusal names the marker.
 /// Why:
-///  A recorded rebase means work is unfinished there, and an unforced removal keeps the folder until that operation ends.
+///  A recorded rebase means work is unfinished there,
+///  and an unforced removal keeps the folder until that operation ends.
 #[test]
 fn a_rebase_recorded_in_a_cut_off_adds_registration_keeps_the_worktree() {
     let made: ACutOffAddOfARepoWithACommittedFile = a_cut_off_add_of_a_repo_with_a_committed_file(

@@ -1,13 +1,17 @@
 //! What:
 //!  Remove the folder of a registered worktree whose add was cut off before its index,
-//!  and its registration, through the descriptors the removal already holds.
+//!  and its registration,
+//!  through the descriptors the removal already holds.
 //! Why:
 //!  Git's own removal compares every tracked file of the branch with the missing index and refuses the worktree as if
-//!  every file were deleted (issue 7002), so this exact state is removed here, entry by entry.
+//!  every file were deleted (issue 7002),
+//!  so this exact state is removed here,
+//!  entry by entry.
 //!  The folder is emptied through its held descriptor and the root removed by name from the held parent,
 //!  so no path is resolved again and a link or a volume put at its name cannot redirect the removal.
 //!  The destroy is recorded before the entries go and marked once they are gone,
-//!  so a command killed between them leaves a record the next command finishes, as a subvolume destroy does.
+//!  so a command killed between them leaves a record the next command finishes,
+//!  as a subvolume destroy does.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -103,12 +107,16 @@ use std::path::Path;
 
 /// What:
 ///  Remove the held folder of a worktree whose add was cut off before its index,
-///  mark its destroy record, remove its registration, and answer how that ended.
+///  mark its destroy record,
+///  remove its registration,
+///  and answer how that ended.
 /// Why:
 ///  Every guard already passed and the destroy is decided:
-///  the entries go one by one through the held descriptor, the empty root goes by name from the held parent,
+///  the entries go one by one through the held descriptor,
+///  the empty root goes by name from the held parent,
 ///  and the registration is cleared the same way a destroy clears it.
-///  A folder that could not be verified, emptied or removed keeps the registration and says what stopped it.
+///  A folder that could not be verified,
+///  emptied or removed keeps the registration and says what stopped it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

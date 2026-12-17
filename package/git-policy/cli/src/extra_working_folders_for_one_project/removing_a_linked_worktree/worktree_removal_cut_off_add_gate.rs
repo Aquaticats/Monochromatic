@@ -57,7 +57,8 @@ use std::path::Path;
 ///  Whether this registered worktree is an add cut off before its index was written,
 ///  or the sentence naming the guard that keeps it.
 /// Why:
-///  `Ok(false)` is every other state, including a worktree that already has an index and one whose folder is gone,
+///  `Ok(false)` is every other state,
+///  including a worktree that already has an index and one whose folder is gone,
 ///  so the removal keeps its ordinary route for those.
 ///  `Err` is a state a guard keeps:
 ///  an unreadable index or folder,

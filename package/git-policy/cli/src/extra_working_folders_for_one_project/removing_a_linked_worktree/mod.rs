@@ -265,7 +265,8 @@
 //! - `worktree_remove_hand_over_managed_clone.rs`:
 //!   recheck a newly proven clone under its removal claim and refuse an ordinary deletion on failure.
 //! - `worktree_remove_hand_over_git_or_cut_off_add_removal.rs`:
-//!   the last step of a service removal: the removal of a cut-off add's folder by this program,
+//!   the last step of a service removal:
+//!   the removal of a cut-off add's folder by this program,
 //!   or real Git's own removal with the force a cut-short earlier attempt needs.
 //!
 //! - `worktree_remove_hand_over_service_removal.rs`:
