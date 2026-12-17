@@ -20,7 +20,7 @@ import {
   splitParagraphs,
   splitSentences,
   splitWords,
-} from './tokenize.ts';
+} from '../../dist/final/node/index.mjs';
 
 await describe({
   name: countBytes.name,

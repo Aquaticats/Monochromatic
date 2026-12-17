@@ -13,23 +13,36 @@
 import { constants } from 'node:fs';
 import {
   access,
-  open,
   readdir,
   readFile,
 } from 'node:fs/promises';
 import type { Readable, } from 'node:stream';
 
-import { wait, } from '@monochromatic-dev/async-time-core';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import { parseBitmap, } from './evdev-parse.ts';
 import {
-  INITIAL_SHIFT_STATE,
-  parseBitmap,
-  reduceShiftEvent,
-  type ShiftState,
-} from './evdev-parse.ts';
+  DEVICE_RESCAN_MS,
+  type Device,
+  type DeviceMonitor,
+  type DeviceMonitorStarter,
+  INPUT_DIR,
+  KEY_LEFTSHIFT,
+  KEY_RIGHTSHIFT,
+  SYS_INPUT_DIR,
+} from './evdev-device-definitions.ts';
+import { startEvdevMonitor, } from './evdev-monitor.ts';
+
+export type {
+  Device,
+  DeviceHandle,
+  DeviceMonitor,
+  DeviceMonitorStarter,
+  DeviceOpener,
+} from './evdev-device-definitions.ts';
+export { startEvdevMonitor, } from './evdev-monitor.ts';
 
 //region Logging
 
@@ -40,188 +53,6 @@ import {
 const evdevLogger = tagged({ tag: 'kwin-key-helper-evdev', },);
 
 //endregion Logging
-
-//region Constants
-
-/**
- evdev `type` value for a key event.
- */
-const EV_KEY = 1;
-
-/**
- evdev code for the left Shift key.
- */
-const KEY_LEFTSHIFT = 42;
-
-/**
- evdev code for the right Shift key.
- */
-const KEY_RIGHTSHIFT = 54;
-
-/**
- Size of one `struct input_event` on 64-bit Linux: `timeval`(16) + type(2) +
- code(2) + value(4).
- */
-const EVENT_SIZE = 24;
-
-/**
- Byte offset of the `type` field within an event record.
- */
-const TYPE_OFFSET = 16;
-
-/**
- Byte offset of the `code` field within an event record.
- */
-const CODE_OFFSET = 18;
-
-/**
- Byte offset of the `value` field within an event record.
- */
-const VALUE_OFFSET = 20;
-
-/**
- Directory of evdev character devices.
- */
-const INPUT_DIR = '/dev/input';
-
-/**
- sysfs directory describing each input device.
- */
-const SYS_INPUT_DIR = '/sys/class/input';
-
-/**
- Milliseconds between device scans, in the daemon.
-
- A scan is one directory listing plus a few small sysfs reads, so five seconds
- keeps its cost negligible while a keyboard that comes back after a suspend or a
- replug is monitored again within five seconds.
- */
-const DEVICE_RESCAN_MS = 5_000;
-
-//endregion Constants
-
-//region Types
-
-/**
- A monitorable input device.
- 
- @example
- ```ts
- const [first] = await findShiftDevices();
- ```
- */
-export type Device = {
-  /**
-   Absolute path of the evdev character device.
-   */
-  readonly path: string;
-  /**
-   Human-readable device name from sysfs.
-   */
-  readonly name: string;
-};
-
-/**
- Decoded fields of one evdev event record.
- */
-type DecodedEvent = {
-  /**
-   evdev event type.
-   */
-  readonly type: number;
-  /**
-   evdev key code.
-   */
-  readonly code: number;
-  /**
-   evdev value: 1 press, 0 release, 2 autorepeat.
-   */
-  readonly value: number;
-};
-
-/**
- An open device's byte stream and the way to release it.
- 
- @example
- ```ts
- const device: DeviceHandle = { stream, close: async () => {} };
- ```
- */
-export type DeviceHandle = {
-  /**
-   Stream of raw evdev records.
-   */
-  readonly stream: Readable;
-  /**
-   Release the device.
-   */
-  readonly close: () => Promise<void>;
-};
-
-/**
- Opens one device for reading, so a test can supply a stream instead of a real
- `/dev/input` character device.
- 
- @example
- ```ts
- const openDevice: DeviceOpener = async (devicePath) => openDeviceStream(devicePath);
- ```
- */
-export type DeviceOpener = (devicePath: string) => Promise<DeviceHandle>;
-
-/**
- One running device monitor.
- 
- @example
- ```ts
- const monitor: DeviceMonitor = await startEvdevMonitor({ devicePath, onDoubleShift });
- ```
- */
-export type DeviceMonitor = {
-  /**
-   Absolute path of the device being read.
-   */
-  readonly devicePath: string;
-  /**
-   Resolves when the stream ended, failed, or the monitor was stopped; never
-   rejects.
-   */
-  readonly settled: Promise<void>;
-  /**
-   Stop reading and release the device.
-   */
-  readonly stop: () => Promise<void>;
-};
-
-/**
- Starts one device's monitor.
- 
- @example
- ```ts
- const pair: DeviceMonitorStarter = async ({ devicePath, onDoubleShift }) => startEvdevMonitor({ devicePath, onDoubleShift });
- ```
- */
-export type DeviceMonitorStarter = (request: {
-  readonly devicePath: string;
-  readonly onDoubleShift: () => void;
-}) => Promise<DeviceMonitor>;
-
-/**
- Mutable reassembly state for one device's byte stream, a `const` holder rather
- than function-root `let` bindings.
- */
-type MonitorState = {
-  /**
-   Detector state carried across events.
-   */
-  state: ShiftState;
-  /**
-   Bytes currently buffered in the record.
-   */
-  filled: number;
-};
-
-//endregion Types
 
 //region Devices
 
@@ -307,252 +138,6 @@ export async function findShiftDevices(): Promise<readonly Device[]> {
     }),
   );
   return probed.flat();
-}
-
-/**
- Extract the evdev `type`, `code`, and `value` from one raw event record.
- 
- @param record - Exactly {@link EVENT_SIZE} bytes of one `input_event`
- 
- @returns Decoded fields needed by the double-shift detector
- 
- @example
- ```ts
- const { type, code, value } = decodeEvent(buf);
- ```
- */
-function decodeEvent(record: Buffer): DecodedEvent {
-  return {
-    type: record.readUInt16LE(TYPE_OFFSET),
-    code: record.readUInt16LE(CODE_OFFSET),
-    value: record.readInt32LE(VALUE_OFFSET),
-  };
-}
-
-/**
- Open one device for reading, keeping the socket-like byte stream alive until
- the monitor closes it.
- 
- @param devicePath - Absolute path of the evdev character device
- 
- @returns The device's byte stream and the way to release it
- 
- @example
- ```ts
- await openDeviceStream('/dev/input/event3');
- ```
- */
-async function openDeviceStream(devicePath: string): Promise<DeviceHandle> {
-  /**
-   Open handle for the device.
-   */
-  const handle = await open(
-    devicePath,
-    'r'
-  );
-  return {
-    stream: handle.createReadStream({ autoClose: false, },),
-    close: async function closeDevice(): Promise<void> {
-      await handle.close();
-    },
-  };
-}
-
-/**
- Monitor one device for double-shift, invoking `onDoubleShift` each time two
- clean Shift taps land within the detection window.
-
- The returned monitor reports when its stream ends or fails, so a supervisor can
- restart it, and closing it releases the device: a monitor whose read failed used
- to leave its handle open and its device unmonitored for the rest of the daemon's
- life.
- 
- @param devicePath - Absolute path of the evdev device to read
- 
- @param onDoubleShift - Called (fire-and-forget) when a double-shift completes
- 
- @param openDevice - How to open the device, the real one by default
- 
- @returns The running monitor
- 
- @example
- ```ts
- await startEvdevMonitor({ devicePath: '/dev/input/event3', onDoubleShift() {} });
- ```
- */
-export async function startEvdevMonitor({
-  devicePath,
-  onDoubleShift,
-  openDevice = openDeviceStream,
-}: {
-  readonly devicePath: string;
-  readonly onDoubleShift: () => void;
-  readonly openDevice?: DeviceOpener;
-}): Promise<DeviceMonitor> {
-  /**
-   Opened device, streamed below.
-   */
-  const device = await openDevice(devicePath);
-  /**
-   Resolves when this monitor has stopped, whatever ended it.
-   */
-  const {
-    promise: settled,
-    resolve: settle,
-  } = Promise.withResolvers<void>();
-  /**
-   Whether a stop is already running, so the three end paths below stop once.
-   */
-  const stopping: { started: boolean; } = { started: false };
-  /**
-   Reassembly buffer for one event straddling chunk boundaries.
-   */
-  const record = Buffer.alloc(EVENT_SIZE);
-  /**
-   Mutable reassembly and detector state carried across chunks.
-   */
-  const monitor: MonitorState = {
-    state: INITIAL_SHIFT_STATE,
-    filled: 0
-  };
-
-  /**
-   Stop reading and release the device.
-   
-   @example
-   ```ts
-   await stop();
-   ```
-   */
-  async function stop(): Promise<void> {
-    if (stopping.started) {
-      await settled;
-      return;
-    }
-    stopping.started = true;
-    device.stream
-      .destroy();
-    try {
-      await device.close();
-    } catch (error) {
-      /**
-       Message for a close that failed, which happens when the stream closed the
-       handle first.
-       */
-      const message = caughtValueText(error,);
-      tagged({
-        tag: stop.name,
-        l: evdevLogger,
-      },)
-        .debug(`closing ${devicePath} failed: ${message}`,);
-    }
-    settle(undefined,);
-  }
-
-  device.stream
-    .on(
-    'data',
-    function onData(chunk: Buffer): void {
-      for (let offset = 0; offset < chunk.length;) {
-        /**
-         Bytes copied from this chunk into the record on this step.
-         */
-        const copied = Math.min(
-          EVENT_SIZE - monitor.filled,
-          chunk.length - offset
-        );
-        chunk.copy(
-          record,
-          monitor.filled,
-          offset,
-          offset + copied
-        );
-        monitor.filled += copied;
-        offset += copied;
-        if (monitor.filled !== EVENT_SIZE) {
-          continue;
-        }
-        monitor.filled = 0;
-        /**
-         Decoded fields of the completed record.
-         */
-        const {
-          type,
-          code,
-          value
-        } = decodeEvent(record);
-        if (type !== EV_KEY) {
-          continue;
-        }
-        /**
-         Result of folding this key event into the detector.
-         */
-        const {
-          state: nextState,
-          doubleShift
-        } = reduceShiftEvent({
-          state: monitor.state,
-          event: (code === KEY_LEFTSHIFT) || (code === KEY_RIGHTSHIFT)
-            ? {
-              type: 'shift',
-              key: code === KEY_LEFTSHIFT ? 'left' : 'right',
-              value,
-              now: performance.now()
-            }
-            : {
-              type: 'other',
-              value
-            },
-        });
-        monitor.state = nextState;
-        if (doubleShift) {
-          onDoubleShift();
-        }
-      }
-    }
-    );
-
-  device.stream
-    .on(
-    'error',
-    function onError(error: ForeignBorrowed<Error>): void {
-      tagged({
-        tag: startEvdevMonitor.name,
-        l: evdevLogger,
-      },)
-        .error(`evdev read error on ${devicePath}: ${error.message}`);
-      // A failed read leaves the device unreadable until it is reopened, so
-      // this monitor ends and the watcher starts a fresh one on its next scan.
-      void stop();
-    }
-    );
-
-  device.stream
-    .on(
-    'end',
-    function onEnd(): void {
-      tagged({
-        tag: startEvdevMonitor.name,
-        l: evdevLogger,
-      },)
-        .debug(`${devicePath} stopped returning events`,);
-      void stop();
-    }
-    );
-
-  device.stream
-    .on(
-    'close',
-    function onClose(): void {
-      void stop();
-    }
-    );
-
-  return {
-    devicePath,
-    settled,
-    stop,
-  };
 }
 
 /**

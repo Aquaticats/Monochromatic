@@ -11,9 +11,33 @@ export {
   type ExitListener,
   type ExitResult,
   NO_CHILD,
+  type ProcessSignalFn,
   type SpawnedChildHandle,
   type SpawnFn,
+  type WriteClearFn,
 } from './child.ts';
+/**
+ CLI helpers used by the built-artifact tests.
+
+ @internal
+ */
+export {
+  compileRegex,
+  FLAG_UNSET,
+  parseKillSignal,
+  parseTypeToken,
+  resolveBoolPair,
+} from './cli-helpers.ts';
+/**
+ CLI argument parsing and option mapping, exposed for built-artifact tests.
+
+ @internal
+ */
+export {
+  argsToOptions,
+  parseArgs,
+} from './cli.ts';
+export type { ParsedArgs, } from './cli-types.ts';
 export {
   anyFilter,
   composeFilters,
@@ -27,6 +51,7 @@ export { regexFilter, } from './filter/regex.ts';
 export { typeFilter, } from './filter/type.ts';
 export {
   DEFAULT_MAX_HASH_SIZE_BYTES,
+  DEFAULT_MAX_HASH_SIZE_MIB,
   HashCache,
   type HashCacheOptions,
   OVERSIZED,

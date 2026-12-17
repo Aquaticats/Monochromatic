@@ -14,9 +14,9 @@ import {
   buildSnapshot,
   computePending,
   type Signals,
-} from './assemble.ts';
-import type { Source, } from './source.ts';
-import type { FusionState, } from './types.ts';
+  type Source,
+  type FusionState,
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  A minimal fused state for snapshot tests.

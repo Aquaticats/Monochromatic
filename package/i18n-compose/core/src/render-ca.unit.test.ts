@@ -16,7 +16,7 @@ import {
   caNouns,
   caSubjects,
   caVerbs,
-} from './test-vocab/index.ts';
+} from './test-vocab/fixture.index.ts';
 
 /** Catalan spec used by every test in this file. */
 const ca = defineCatalanLocale({ labels: caLabels, subjects: caSubjects, nouns: caNouns,

@@ -18,7 +18,6 @@ import {
 } from 'node:child_process';
 import { promisify, } from 'node:util';
 import {
-  access,
   mkdir,
   mkdtempDisposable,
   open,
@@ -41,6 +40,11 @@ import {
   STAND_IN_TEXT,
   startStandIn,
 } from './hook-deadline-probe-stand-in.ts';
+import {
+  NOT_A_RECORD,
+  parseJsonObject,
+  pathExists,
+} from './guardrail-hook-deadline-probe-readings.ts';
 
 /**
  Longest the whole host probe may take before its process is killed.
@@ -80,61 +84,9 @@ const PROBE_COMMAND = 'touch guardrail-ran';
 const MARKER_NAME = 'guardrail-ran';
 
 /**
- Sentinel returned when a line is not one JSON object.
- */
-const NOT_A_RECORD = Symbol('guardrail-hook-deadline-probe/line-is-not-a-json-object',);
-
-/**
  Promisified `execFile`, typed through Node's own adapter contract, for `mkfifo`.
  */
 const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-
-/**
- Parses one JSON line into an object, or returns {@link NOT_A_RECORD}.
-
- @param line - line to parse
-
- @returns the parsed object, or the sentinel
-
- @example
- ```ts
- parseJsonObject('{"type":"result"}');
- ```
- */
-function parseJsonObject(line: string,): Readonly<Record<string, unknown>> | typeof NOT_A_RECORD {
-  try {
-    /**
-     Parsed JSON value before its shape is checked.
-     */
-    const parsed: unknown = JSON.parse(line,);
-    if (((typeof parsed) !== 'object') || (parsed === null)) return NOT_A_RECORD;
-    return Object.fromEntries(Object.entries(parsed,),);
-  } catch (error) {
-    if (error instanceof SyntaxError) return NOT_A_RECORD;
-    throw error;
-  }
-}
-
-/**
- Reports whether a path exists.
-
- @param path - absolute path to check
-
- @returns whether access succeeded
- */
-async function pathExists(path: string,): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  } catch (error) {
-    if (((typeof error) === 'object') && (error !== null)
-      && ('code' in error)
-      && (error.code === 'ENOENT')) {
-      return false;
-    }
-    throw error;
-  }
-}
 
 /**
  Runs the guardrail control and asserts the refusal and the absent marker.

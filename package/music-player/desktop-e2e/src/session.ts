@@ -11,10 +11,7 @@
  @packageDocumentation
  */
 
-import {
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
+import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -41,8 +38,10 @@ import {
   startStageOf,
 } from './log-scan.ts';
 import { pollUntil, } from './poll.ts';
+import { restoredOnExit, } from './restore-on-exit.ts';
+import { findAppPidInUnit, } from './session-app-process.ts';
+import { stopSessionUnit, } from './stop-session-unit.ts';
 import {
-  cgroupBelongsToUnit,
   type DisplayMode,
   hostEnvironment,
   type SessionOptions,
@@ -197,6 +196,9 @@ async function seedAutoPlayOff(xdg: string,): Promise<void> {
  
  @param runId - process id of the runner, which makes the unit name unique
  
+ @param socketPoll - how often and how many times the compositor socket is looked for; the full cold-start bound when
+ absent
+ 
  @returns the running session; disposing it stops the unit
  
  @throws CheckFailureError when `systemd-run` fails or the compositor socket never appears
@@ -214,6 +216,7 @@ export async function startSession(
     display,
     sinkName,
     runId,
+    socketPoll = SOCKET_POLL,
   }: {
     readonly base: string;
     readonly config: RunConfig;
@@ -221,6 +224,10 @@ export async function startSession(
     readonly options: SessionOptions;
     readonly runId: number;
     readonly sinkName: string;
+    readonly socketPoll?: {
+      readonly attempts: number;
+      readonly intervalMs: number;
+    };
   },
 ): Promise<Session> {
   /**
@@ -346,11 +353,26 @@ export async function startSession(
   rl.info(`started unit ${unit}`,);
 
   /**
+   Whether the start reached the returned session, so leaving the function keeps the unit running.
+   */
+  const started = { kept: false, };
+
+  /**
+   Stops the transient unit when the start fails after `systemd-run` already started it.
+   */
+  await using _unitStoppedOnFailure = restoredOnExit(async function stopFailedStart(): Promise<void> {
+    if (started.kept)
+      return;
+    rl.warn(`the session unit ${unit} did not start: stopping it`,);
+    await stopSessionUnit(unit,);
+  },);
+
+  /**
    Whether the control socket appeared.
    */
   const appeared = await pollUntil({
-    attempts: SOCKET_POLL.attempts,
-    intervalMs: SOCKET_POLL.intervalMs,
+    attempts: socketPoll.attempts,
+    intervalMs: socketPoll.intervalMs,
     order: 'check-then-wait',
     check: function socketExists(): Promise<boolean> {
       return pathExists(socket,);
@@ -374,45 +396,31 @@ export async function startSession(
   const found = { appPid: '', };
 
   /**
-   Looks for the app process in this session's own unit. Other `music-player` processes, such as the user's own player,
-   are not looked at beyond their control group and are never signaled.
+   Writes one debug message through the session start logger.
+   
+   @param message - debug message to write
+   */
+  function debug(message: string,): void {
+    rl.debug(message,);
+  }
+
+  /**
+   Looks for the app process in this session's own unit and remembers it.
    
    @returns the process id, or the empty string
    */
   async function findAppPid(): Promise<string> {
     /**
-     Process ids of every process named `music-player`.
+     The process id found in this unit, or the empty string.
      */
-    const { stdout, } = await runCommand({
-      command: 'pgrep',
-      args: [
-        '--exact',
-        'music-player',
-      ],
+    const pid = await findAppPidInUnit({
+      unit,
+      logDebug: debug,
     },);
-    for (const pid of stdout.trim()
-      .split('\n',)
-      .filter(function isPid(entry,): boolean {
-        return entry !== '';
-      },))
-      try {
-        if (cgroupBelongsToUnit({
-          cgroup: await readFile(
-            `/proc/${pid}/cgroup`,
-            'utf8',
-          ),
-          unit,
-        },)) {
-          found.appPid = pid;
-          return pid;
-        }
-      }
-      catch (error: unknown) {
-        rl.debug(`process ${pid} ended before its cgroup was read: ${String(error,)}`,);
-      }
-    return '';
+    if (pid !== '')
+      found.appPid = pid;
+    return pid;
   }
-
   /**
    Tells whether the unit left the live states.
 
@@ -444,17 +452,11 @@ export async function startSession(
     },);
     if (!settled) {
       rl.warn(`unit ${unit} did not quit by itself: stopping it`,);
-      await runCommand({
-        command: 'systemctl',
-        args: [
-          '--user',
-          'stop',
-          `${unit}.service`,
-        ],
-      },);
+      await stopSessionUnit(unit,);
     }
   }
 
+  started.kept = true;
   return {
     ...control,
     ...log,

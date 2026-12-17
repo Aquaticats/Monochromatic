@@ -10,7 +10,8 @@ rgffplay <name...>
 
 Positional arguments form the search query.
 Each word's first letter is converted to a case-insensitive bracket expression,
-then joined with `*` wildcards to produce a ripgrep glob.
+any glob metacharacter in the word is escaped so it matches literally,
+then the words are joined with `*` wildcards to produce a ripgrep glob.
 
 ```sh
 rgffplay sweet devil

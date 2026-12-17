@@ -186,7 +186,8 @@ await pipedAsync({
 
 - Defense in depth at runtime.
    Callers that bypass the types (plain JavaScript,
-   or an `as` cast) and pass a gapped or overflowing object get a thrown error rather than silently dropped steps.
+   or an `as` cast) and pass a gapped or overflowing object get a thrown error rather than silently dropped steps;
+   an overflow error names any step key beyond `fn9`.
 
 ## Source escape hatch
 

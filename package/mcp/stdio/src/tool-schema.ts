@@ -261,8 +261,9 @@ export function toolInputSchema(
  
  Each issue is prefixed with the path it failed at, since a bare "expected string" gives
  no way to tell which argument is wrong when several share a type. A root-level union
- failure carries the branch issues underneath it, which are described instead of the
- union's own "Expected Object but received Object" text.
+ failure carries the branch issues underneath it, which are described after the rule the
+ tool states for itself, or after a general one where it states none, since valibot's own
+ "Expected Object but received Object" text says nothing to a caller.
  
  @param issues - Issues valibot reported for one parse
  
@@ -288,8 +289,17 @@ function describeIssues(
       const path = v.getDotPath(issue,);
       if (path !== null)
         return `${path}: ${issue.message}`;
-      if (issue.issues !== undefined)
-        return `arguments do not match any allowed shape: ${describeIssues(issue.issues,)}`;
+      if (issue.issues !== undefined) {
+        /**
+         The text valibot writes when the schema names none of its own.
+         */
+        const standardMessage = `Invalid type: Expected ${String(issue.expected,)} but received ${issue.received}`;
+        /**
+         What the caller reads first: the tool's own rule where it states one.
+         */
+        const rule = issue.message === standardMessage ? 'arguments do not match any allowed shape' : issue.message;
+        return `${rule}: ${describeIssues(issue.issues,)}`;
+      }
       return `arguments: ${issue.message}`;
     },)
     .join('; ',);

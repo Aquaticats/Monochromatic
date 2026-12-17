@@ -23,8 +23,6 @@ import {
   anyState,
   chordKeys,
   focusIs,
-  holdKey,
-  releaseKey,
   tapKey,
 } from './actions.ts';
 import {
@@ -47,6 +45,7 @@ import {
 } from './layout.ts';
 import { numbersBelow, } from './numbers-below.ts';
 import { press, } from './press.ts';
+import { restoredOnExit, } from './restore-on-exit.ts';
 import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
 
@@ -172,20 +171,25 @@ function isUnfolded(state: UiState,): boolean {
 async function settledState(session: Session,): Promise<UiState> {
   await wait(SCROLL_SETTLE_MS,);
   /**
+   Sequence number before Control goes down.
+   */
+  const after = await session.seq();
+  await session.down('ctrl',);
+  /**
+   Releases Control when the scope ends, even by a thrown failure.
+   */
+  await using _ctrl = restoredOnExit(async function releaseControl(): Promise<void> {
+    await session.up('ctrl',);
+  },);
+  /**
    The line written when Control goes down and the key hint badges appear.
    */
-  const state = await press({
-    session,
-    act: holdKey('ctrl',),
-    until: anyState,
+  const state = await session.waitState({
+    predicate: anyState,
     what: 'a state line after the scroll settled',
+    after,
   },);
-  await press({
-    session,
-    act: releaseKey('ctrl',),
-    until: anyState,
-    what: 'Control released',
-  },);
+  await _ctrl.restore();
   return state;
 }
 
@@ -363,6 +367,13 @@ export async function checkLists(
     body: async function pickerFollowsSearchResult(): Promise<string> {
       // A short window makes the picker too short for the library's folders, so it has a position to follow.
       await session.ok(`resize ${WIDE_WINDOW.width} ${SHORT_WINDOW_HEIGHT}`,);
+      /**
+       Restores the wide window when the scope ends, even by a thrown failure.
+       */
+      await using _wideWindow = restoredOnExit(async function restoreWideWindow(): Promise<void> {
+        await session.ok(`resize ${WIDE_WINDOW.width} ${WIDE_WINDOW.height}`,);
+        await wait(SCROLL_SETTLE_MS,);
+      },);
       await wait(SCROLL_SETTLE_MS,);
       await press({
         session,
@@ -433,8 +444,6 @@ export async function checkLists(
         condition: after.folder_scroll < (atBottom.folder_scroll - MIN_PICKER_SCROLL_PX),
         message: `the picker stayed at offset ${after.folder_scroll} (it was ${atBottom.folder_scroll}) although ${after.folder} is selected`,
       },);
-      await session.ok(`resize ${WIDE_WINDOW.width} ${WIDE_WINDOW.height}`,);
-      await wait(SCROLL_SETTLE_MS,);
       return `${atBottom.folder} at offset ${atBottom.folder_scroll}, then ${after.folder} at offset ${after.folder_scroll}`;
     },
   },);
@@ -447,6 +456,13 @@ export async function checkLists(
        */
       const scrolled = await scrollTrackListDown(session,);
       await session.ok(`resize ${NARROW_WINDOW.width} ${WIDE_WINDOW.height}`,);
+      /**
+       Restores the wide window when the scope ends, even by a thrown failure.
+       */
+      await using _wideWindow = restoredOnExit(async function restoreWideWindow(): Promise<void> {
+        await session.ok(`resize ${WIDE_WINDOW.width} ${WIDE_WINDOW.height}`,);
+        await wait(SCROLL_SETTLE_MS,);
+      },);
       await session.waitState({
         predicate: isFolded,
         what: 'the folded layout',
@@ -461,7 +477,7 @@ export async function checkLists(
         condition: Math.abs(narrow.track_scroll - scrolled.track_scroll) <= SCROLL_TOLERANCE_PX,
         message: `the folded layout shows offset ${narrow.track_scroll}, the two-pane layout had ${scrolled.track_scroll}`,
       },);
-      await session.ok(`resize ${WIDE_WINDOW.width} ${WIDE_WINDOW.height}`,);
+      await _wideWindow.restore();
       await session.waitState({
         predicate: isUnfolded,
         what: 'the two-pane layout',

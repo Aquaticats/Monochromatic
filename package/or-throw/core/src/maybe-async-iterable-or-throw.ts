@@ -13,10 +13,10 @@ import { formatUnknownValue, } from './format-unknown-value.ts';
  
  The runtime check accepts:
  - strings (always sync-iterable)
- - objects with `Symbol.iterator` or `Symbol.asyncIterator`
+ - objects and functions with `Symbol.iterator` or `Symbol.asyncIterator`
  
- Primitives other than strings, `null`, and `undefined` throw. Objects with
- neither symbol throw.
+ Primitives other than strings, `null`, and `undefined` throw. Objects and
+ functions with neither symbol throw.
  
  Use this when a consumer iterates with `for await`, which works on both
  sync iterables (each value is awaited as-is) and async iterables; this
@@ -45,7 +45,7 @@ export function maybeAsyncIterableOrThrow<T,>(
     return value as T & (Iterable<unknown> | AsyncIterable<unknown>);
   }
   if ((value === null) || (value === undefined)
-    || ((typeof value) !== 'object')) {
+    || (((typeof value) !== 'object') && ((typeof value) !== 'function'))) {
     throw new Error(
       `Expected iterable or async iterable, got ${typeof value} ${formatUnknownValue(value,)}`,
     );

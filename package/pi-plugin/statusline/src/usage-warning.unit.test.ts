@@ -9,6 +9,7 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
+  expectTypeOf,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
@@ -832,9 +833,9 @@ await describe({
               tokenHeaders({ limit: 100, remaining: 80, resetOffsetMs: 70 * SECOND_MS, },),
             );
 
-            expect(projectUsagePercent({ snapshot: lowUsage, nowMs: NOW_MS, },),)
+            expect(projectUsagePercent({ snapshot: lowUsage, },),)
               .toBe(0,);
-            expect(projectUsagePercent({ snapshot: futureReset, nowMs: NOW_MS, },),)
+            expect(projectUsagePercent({ snapshot: futureReset, },),)
               .toBe(0,);
           },
         },),
@@ -845,8 +846,15 @@ await describe({
               tokenHeaders({ limit: 100, remaining: 60, resetOffsetMs: 40 * SECOND_MS, },),
             );
 
-            expect(projectUsagePercent({ snapshot, nowMs: NOW_MS, },),)
+            expect(projectUsagePercent({ snapshot, },),)
               .toBe(120,);
+          },
+        },),
+        it({
+          name: 'accepts only the snapshot, so no caller can pass a render timestamp it would ignore',
+          fn: async function testProjectionParameterShape() {
+            expectTypeOf<Parameters<typeof projectUsagePercent>[0]>()
+              .toEqualTypeOf<Readonly<{ snapshot: RateLimitSnapshot }>>();
           },
         },),
       ],

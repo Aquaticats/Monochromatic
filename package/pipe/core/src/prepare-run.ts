@@ -51,7 +51,7 @@ export type PrepareRunArgs = {
 
  @throws {@link PipeStepGapError} when step keys are not contiguous
 
- @throws {@link PipeStepOverflowError} when `fn10` is present
+ @throws {@link PipeStepOverflowError} when any step key beyond `fn9` is present
 
  @example
  ```ts
@@ -104,7 +104,7 @@ export function prepareRun({
   ] as const;
 
   try {
-    assertNoOverflowStep(prepared.fn10,);
+    assertNoOverflowStep(prepared,);
     assertContiguousSteps(steps,);
   }
   catch (error) {

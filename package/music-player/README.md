@@ -624,6 +624,8 @@ so it shows a folder name whole when it fits and shortens a longer one with an e
 Where it shares a line with the transport buttons it hugs its content.
 Every segment keeps room for the check mark,
 so a label keeps its width whichever mode is selected.
+The selected button centers its check and label together.
+The others center their labels alone.
 
 The deck shows a play control while the track is paused,
 and the playing row stays selected.

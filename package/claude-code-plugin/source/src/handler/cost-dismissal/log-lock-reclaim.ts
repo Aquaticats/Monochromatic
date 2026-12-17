@@ -64,6 +64,8 @@ type LockInspection =
 
  @param staleMs - age bound for an ownerless legacy directory
 
+ @returns stat result with the lock's kind, inode, device and age fields, or the sentinel
+
  @example
  ```ts
  await lockStatOrAbsent('/state/shadow.jsonl.lock');

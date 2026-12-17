@@ -957,10 +957,14 @@ class PlaybackService : MediaSessionService() {
              * Defines result value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
-            val result = if (final != null) {
-                controller.finishBuilt(final.built, session, feedSearch = false).also { outcome.ingest.complete(final) }
-            } else {
-                controller.finishLoad(tracks, session)
+            val result = try {
+                if (final != null) {
+                    controller.finishBuilt(final.built, session, feedSearch = false).also { outcome.complete() }
+                } else {
+                    controller.finishLoad(tracks, session)
+                }
+            } finally {
+                outcome.close()
             }
             // What:     `sessionRestored = true` flips the save gate AFTER `finishLoad` returns.
             // Why:      Until now `saveSession` was a no-op (protecting the saved session). On the
@@ -1112,11 +1116,15 @@ class PlaybackService : MediaSessionService() {
             // ```
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
-            if (final != null) {
-                controller.openBuilt(final.built, feedSearch = false)
-                outcome.ingest.complete(final)
-            } else {
-                controller.openLibrary(tracks)
+            try {
+                if (final != null) {
+                    controller.openBuilt(final.built, feedSearch = false)
+                    outcome.complete()
+                } else {
+                    controller.openLibrary(tracks)
+                }
+            } finally {
+                outcome.close()
             }
             // What:     `Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder")`
             //           logs the picked-folder load count.

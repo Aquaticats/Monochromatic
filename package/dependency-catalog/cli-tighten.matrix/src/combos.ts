@@ -11,6 +11,14 @@
  declares two consumer packages so "only some node_modules missing" is testable.
  */
 
+import {
+  join,
+} from 'node:path';
+
+import {
+  WORK_DIR,
+} from './container-paths.ts';
+
 //region Fixture constants
 
 /**
@@ -62,6 +70,23 @@ export const CONSUMER_DIRS: readonly [
  Expected catalog line after a successful tighten, asserted by the in-container run.
  */
 export const EXPECTED_TIGHTENED: string = `${FIXTURE_PACKAGE}: >=${FIXTURE_FLOOR} -> >=${FIXTURE_ACTIVE}`;
+
+/**
+ Clear error line catalog-tighten reports for the missing-all-node_modules scenario,
+ copied from `package/dependency-catalog/cli-tighten/src/index.ts:216-217`.
+ */
+export const MISSING_NODE_MODULES_ERROR: string = 'No install found (node_modules and .pnp.cjs both absent). Run `pnpm install` before catalog-tighten.';
+
+/**
+ Clear error line catalog-tighten reports for the missing-workspace-yaml scenario,
+ built from `package/dependency-catalog/cli-tighten/src/index.ts:146-147`.
+ */
+export const MISSING_WORKSPACE_YAML_ERROR: string = `pnpm-workspace.yaml not found at ${
+  join(
+    WORK_DIR,
+    'pnpm-workspace.yaml',
+  )
+}; run catalog-tighten from a pnpm workspace root.`;
 
 //endregion Fixture constants
 
@@ -138,6 +163,10 @@ export type Scenario = {
    Expected tool behaviour.
    */
   readonly expect: Expectation;
+  /**
+   Exact `Error:` message line the tool must print for an `error` scenario.
+   */
+  readonly expectedError?: string;
 };
 
 /**
@@ -268,6 +297,7 @@ export const SCENARIOS: readonly Scenario[] = [
     hoist: false,
     mutation: 'remove-all-modules',
     expect: 'error',
+    expectedError: MISSING_NODE_MODULES_ERROR,
   },
   {
     label: 'missing workspace yaml',
@@ -275,6 +305,7 @@ export const SCENARIOS: readonly Scenario[] = [
     hoist: false,
     mutation: 'remove-workspace-yaml',
     expect: 'error',
+    expectedError: MISSING_WORKSPACE_YAML_ERROR,
   },
   {
     label: 'missing pnp cjs',

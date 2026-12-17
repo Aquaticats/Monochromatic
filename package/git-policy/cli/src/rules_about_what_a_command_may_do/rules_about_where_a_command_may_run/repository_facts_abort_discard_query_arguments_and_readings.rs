@@ -240,7 +240,7 @@ pub fn merge_result_queries(global_prefix: &[OsString]) -> [Vec<OsString>; 2] {
 /// ```ts
 /// const args = ['--no-optional-locks', 'diff', '--name-only', '-z', 'HEAD', 'AUTO_MERGE'];
 /// ```
-pub fn merge_changed_paths_query(global_prefix: &[OsString]) -> Vec<OsString> {
+pub(crate) fn merge_changed_paths_query(global_prefix: &[OsString]) -> Vec<OsString> {
     let mut arguments: Vec<OsString> = global_prefix.to_vec();
     for token in [
         "--no-optional-locks",

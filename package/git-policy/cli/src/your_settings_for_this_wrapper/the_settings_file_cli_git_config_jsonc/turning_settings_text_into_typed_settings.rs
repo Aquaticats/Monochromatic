@@ -37,6 +37,10 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     SECTION,
     parse_discarded_copies,
 };
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::built_files_settings::{
+    SECTION as BUILT_FILES_SECTION,
+    parse_built_files,
+};
 /// What:
 ///  Import the repository's JSONC parser and its value type.
 /// Why:
@@ -63,8 +67,7 @@ use monochromatic_jsonc_edit::{
 /// ```ts
 /// const ACCEPTED_KEYS = 'policies, hooks, indexLock, landing, discardedCopies, keepOrphanedOwedIndexRecords';
 /// ```
-const ACCEPTED_KEYS: &str =
-    "policies, hooks, indexLock, landing, discardedCopies, keepOrphanedOwedIndexRecords";
+const ACCEPTED_KEYS: &str = "policies, hooks, indexLock, landing, discardedCopies, keepOrphanedOwedIndexRecords, builtFiles";
 
 /// What:
 ///  The one top-level key that is a plain boolean rather than a section.
@@ -251,6 +254,8 @@ pub fn parse_config(source: &str) -> Result<CliGitConfig, ConfigError> {
             config.concurrency = apply_concurrency(config.concurrency, key.as_str(), value)?;
         } else if key == SECTION {
             config.discarded = parse_discarded_copies(value)?;
+        } else if key == BUILT_FILES_SECTION {
+            config.built_files = parse_built_files(value)?;
         } else if key == KEEP_ORPHANED_OWED_INDEX_RECORDS {
             config.keep_orphaned_owed_index_records = boolean(value, key.as_str())?;
         } else {

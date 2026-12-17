@@ -12,25 +12,25 @@ export type {
   TestNoun,
   TestSubject,
   TestVerb,
-} from './types.ts';
+} from './fixture.types.ts';
 
 export {
   enLabels,
   enNouns,
   enSubjects,
   enVerbs,
-} from './en.ts';
+} from './fixture.en.ts';
 
 export {
   zhLabels,
   zhNouns,
   zhSubjects,
   zhVerbs,
-} from './zh.ts';
+} from './fixture.zh.ts';
 
 export {
   caLabels,
   caNouns,
   caSubjects,
   caVerbs,
-} from './ca.ts';
+} from './fixture.ca.ts';

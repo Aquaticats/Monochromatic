@@ -33,7 +33,6 @@
     "valibot": "catalog:"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

@@ -678,7 +678,7 @@ await describe({
           ownerName: 'Map',
           hits: propertyHits,
         },);
-        void (receiver as ReadonlyMap<unknown, unknown>).size;
+        expect((receiver as ReadonlyMap<unknown, unknown>).size,).toBe(2,);
         expect(propertyHits,).toEqual(['property-read',],);
       },
     },),

@@ -20,14 +20,15 @@ description = "cargo check for the shared generator library and artifact decoder
 run = "cargo check --lib --bin decode_artifact"
 
 [tasks.test]
-description = "cargo nextest run --lib (unit tests for the generator and the RegexSet agreement invariant)"
-# Scoped to `--lib`: the library target hosts the unit tests (src/is_match_matches_tests.rs).
+description = "cargo nextest run over the library and artifact decoder unit tests"
+# Scoped to `--lib --bin decode_artifact`: the library hosts the RegexSet agreement unit tests
+# (src/is_match_matches_tests.rs) and the decoder helper owns its own selection tests.
 # The fuzz_targets/* bins are libFuzzer harnesses that only link under cargo-fuzz's
 # injected sanitizer-coverage RUSTFLAGS, so a plain `cargo nextest run` over all targets
 # would fail to build them. nextest comes from chromapm.plan.jsonc and
 # chromapm.lock.json; the locked nightly toolchain applies, which nextest runs
 # under without issue.
-run = "cargo nextest run --lib --release"
+run = "cargo nextest run --lib --bin decode_artifact --release"
 
 [tasks.build]
 description = "Build all fuzz targets (AddressSanitizer instrumented)"

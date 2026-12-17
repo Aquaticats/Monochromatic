@@ -12,6 +12,7 @@ import type {
   Variable,
   VisitorWithHooks,
 } from '@oxlint/plugins';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 import {
@@ -28,6 +29,11 @@ import {
  Imported source text cache keyed by resolved absolute path.
  */
 const sourceTextByPath = new Map<string, string>();
+
+/**
+ Module logger for imported source reads.
+ */
+const l = tagged({ tag: 'no-restricted-syntax/prefer-describe-function-ref-name', },);
 
 //endregion Imported source cache
 
@@ -76,7 +82,11 @@ function readSourceTextOrEmpty(sourcePath: string,): string {
     return content;
   }
   catch (readError: unknown) {
-    void readError;
+    tagged({
+      tag: readSourceTextOrEmpty.name,
+      l,
+    },)
+      .debug(`could not read imported source ${sourcePath}: ${String(readError,)}`,);
     sourceTextByPath.set(
       sourcePath,
       '',
