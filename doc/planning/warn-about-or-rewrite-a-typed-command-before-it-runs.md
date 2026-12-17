@@ -6,6 +6,16 @@ then warns about it,
 rewrites it,
 or both.
 
+## Why it exists
+
+The owner has one hand-written warning,
+for `codex`,
+and wants many more rules.
+In the owner's words (2026-12-16T20:53:05-05:00):
+"I only have that one rule now because it's too hard to write and keep track of all the rules I really want."
+So the number of rules in use today says nothing about how many are wanted,
+and the tool succeeds when a new rule is easy to write and the whole set is easy to keep track of.
+
 ## Status
 
 Design written 2026-12-16T20:19:38-05:00.
