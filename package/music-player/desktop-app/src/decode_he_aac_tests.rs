@@ -18,6 +18,7 @@ fn he_aac_plays_seeks_and_measures_through_the_desktop_source() {
         return;
     }
     let mut source = result.expect("FFmpeg can read the HE-AAC fixture");
+    assert!(source.prefers_sequential_analysis());
     let spec = source.spec();
     assert_eq!((spec.rate, spec.channels), (44_100, 2));
     let frames = 43 * 2048;

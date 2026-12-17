@@ -307,7 +307,14 @@ pub struct AudioSpec {
 }
 
 /// What:
-///      `pub trait Source: Send { ... }` declares an interface (`trait`) that any decode source must implement.
+///      `pub trait Source: Send {
+    /// Use a single sequential pass for peak analysis if each seek would start another decoder.
+    /// This does not disable interactive seeks during playback.
+    fn prefers_sequential_analysis(&self) -> bool {
+        return false;
+    }
+
+ ... }` declares an interface (`trait`) that any decode source must implement.
 ///  `: Send` is a SUPERTRAIT bound meaning "values of this type are safe to move to another thread".
 ///  Sibling bound:
 ///  `Sync` ("safe to share by reference across threads") which we do NOT require,
@@ -326,6 +333,13 @@ pub struct AudioSpec {
 /// }
 /// ```
 pub trait Source: Send {
+    /// Use a single sequential pass for peak analysis if each seek would start another decoder.
+    /// This does not disable interactive seeks during playback.
+    fn prefers_sequential_analysis(&self) -> bool {
+        return false;
+    }
+
+
     /// What:
     ///      `fn spec(&self) -> AudioSpec;` a method signature (no body,
     ///  the implementor provides it).
@@ -578,8 +592,8 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     if is_opus {
         return Ok(Box::new(OpusSource::new(format, track, track_id)?));
     }
-    let candidate = he_aac::Candidate::from_track(format.format_info().format, &track);
-    return match (SymphoniaSource::new(format, track, track_id), candidate) {
+    let fallback = he_aac::Candidate::from_track(format.format_info().format, &track);
+    return match (SymphoniaSource::new(format, track, track_id), fallback) {
         (Ok(source), _) => Ok(Box::new(source)),
         (Err(error @ PlayerError::Decode(Error::Unsupported(_))), Some(candidate)) => {
             candidate.open(path, error)

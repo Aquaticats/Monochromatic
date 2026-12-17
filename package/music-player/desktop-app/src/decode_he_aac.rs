@@ -120,6 +120,7 @@ struct Input {
 impl Input {
     /// An accurate input seek restarts the decoder at the requested position without buffering the track.
     fn start(&self, secs: f64) -> Result<Stream, PlayerError> {
+        tracing::debug!(secs, track = self.track.id, "starting FFmpeg audio stream");
         let mut command = Command::new(&self.program);
         #[cfg(windows)]
         {
@@ -192,6 +193,10 @@ struct FfmpegSource {
 }
 
 impl Source for FfmpegSource {
+    fn prefers_sequential_analysis(&self) -> bool {
+        return true;
+    }
+
     fn spec(&self) -> AudioSpec {
         return self.spec;
     }

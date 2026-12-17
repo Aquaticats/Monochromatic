@@ -6,7 +6,7 @@
 // Why:      Keep the test beside the code without inflating `truepeak.rs` or its max-lines
 //           budget (sibling `*_tests.rs` files are exempt from the linter).
 //
-// Only the end-to-end fixture decode test remains here. The gain math
+// Desktop integration tests exercise the source. The gain math
 // (`normalization_gain`) and the Catmull-Rom spline are now owned by the shared
 // `truepeak-core` crate and tested there (its `gain_tests.rs` and `meter_tests.rs`), so the
 // former desktop copies of those tests were removed rather than duplicated.
@@ -50,4 +50,41 @@ fn resolve_full_of_fixture_is_sane() {
     //           attenuate-only gain is unity.
     // Why:      A quiet track must pass through unchanged.
     assert_eq!(decision.gain, 1.0);
+}
+
+/// A long track normally enters the random access probe. A streaming decoder must never be
+/// restarted for those windows. Advertise a long duration and return a short real tone to check both.
+#[test]
+fn a_long_sequential_source_is_measured_in_one_pass_without_seeking() {
+    struct Sequential(Box<dyn decode::Source>);
+
+    impl decode::Source for Sequential {
+        fn prefers_sequential_analysis(&self) -> bool {
+            return true;
+        }
+
+        fn spec(&self) -> decode::AudioSpec {
+            let mut spec = self.0.spec();
+            spec.duration_secs = default_policy().short_scan_max_secs + 1.0;
+            return spec;
+        }
+
+        fn next_chunk(&mut self) -> Result<Vec<f32>, crate::error::PlayerError> {
+            return self.0.next_chunk();
+        }
+
+        fn seek(&mut self, _secs: f64) -> Result<(), crate::error::PlayerError> {
+            panic!("measuring this source must not start another decoder");
+        }
+    }
+
+    let path = Path::new("fixture/tone.flac");
+    let mut source = DesktopSource {
+        inner: Box::new(Sequential(decode::open(path).expect("tone"))),
+    };
+    let measured = measure_selected(path, &mut source).expect("linear scan");
+    assert_eq!(measured.kind, DecisionKind::FullScanExact);
+    let expected = resolve_full(path).expect("reference");
+    assert_eq!(measured.measured_peak, expected.measured_peak);
+    assert_eq!(measured.duration_secs, expected.duration_secs);
 }

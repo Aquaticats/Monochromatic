@@ -305,55 +305,25 @@ fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
     });
 }
 
-/// What:
-///      `pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError>`.
-///           Resolve the foreground gain decision under the shipped policy:
-///  full-scan a short track,
-///  probe a long one.
-///  `pub(crate)` so `peak_swap` calls it.
-/// Why:
-///       The current-track path wants a usable gain quickly;
-///  the probe yields one for a long track without decoding the whole file.
-/// Gotcha:
-///    This BLOCKS on decode;
-///  call it on a worker thread,
-///  never on the audio callback.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function resolveCurrent(path: string): Decision { const policy = defaultPolicy(); const [provenance, bones] = probeInputsFromFile(path, policy); return resolveDecisionFor(policy, openAdapter(path), provenance, bones); }
-/// ```
+/// Measure the selected track on a worker. In-process decoders keep their normal sampling policy.
 pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
-    // What:     `let policy = default_policy();` then `let (provenance, bones) =
-    //           probe_inputs_from_file(path, &policy);`. The shipped policy and the
-    //           file-derived bucket inputs (FLAC sniff -> lossless + bones seeds; any
-    //           failure degrades to the bare bucket by the library's contract).
-    // Why:      The bucket table only pays off when the resolver knows the provenance;
-    //           the library owns that file-format knowledge.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const policy = defaultPolicy(); const [provenance, bones] = probeInputsFromFile(path, policy);
-    // ```
-    let policy = default_policy();
-    let (provenance, bones) = probe_inputs_from_file(path, &policy);
-    // What:     `let mut source = open_adapter(path)?;`. Open and wrap the decoder.
-    // Why:      The resolver needs a `&mut dyn TruePeakSource`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const source = openAdapter(path);
-    // ```
     let mut source = open_adapter(path)?;
-    // What:     `resolve_decision_for(&policy, &mut source, provenance, bones.as_deref())`.
-    //           Drive the source through the bucket-zoom policy. Tail -> return.
-    // Why:      The one shared foreground measurement, under the track's bucket.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return resolveDecisionFor(policy, source, provenance, bones);
-    // ```
-    return resolve_decision_for(&policy, &mut source, provenance, bones.as_deref());
+    return measure_selected(path, &mut source);
+}
+
+/// Repeatedly restarting a decoder for individual windows can cost more than reading the entire
+/// track. A pipe delivers the same samples for an exact, streaming scan with no intermediate file.
+fn measure_selected(
+    path: &Path,
+    source: &mut DesktopSource,
+) -> Result<Decision, TruePeakError> {
+    let policy = default_policy();
+    if source.inner.prefers_sequential_analysis() {
+        tracing::debug!("measuring a sequential source in one pass");
+        return resolve_full_scan(&policy, source);
+    }
+    let (provenance, bones) = probe_inputs_from_file(path, &policy);
+    return resolve_decision_for(&policy, source, provenance, bones.as_deref());
 }
 
 /// What:
