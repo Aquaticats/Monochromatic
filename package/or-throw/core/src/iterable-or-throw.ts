@@ -12,8 +12,8 @@ import { formatUnknownValue, } from './format-unknown-value.ts';
  
  The runtime check accepts:
  - strings (`typeof === 'string'`, always iterable in JS)
- - objects with a `Symbol.iterator` method (`Symbol.iterator in value`
-   where `value` is a non-null object)
+ - objects and functions with a `Symbol.iterator` method (`Symbol.iterator in value`
+   where `value` is a non-null object or function)
  
  Primitives other than strings, `null`, and `undefined` throw.
  
@@ -42,7 +42,7 @@ export function iterableOrThrow<T,>(value: T,): T & Iterable<unknown> {
     return value as T & Iterable<unknown>;
   }
   if ((value === null) || (value === undefined)
-    || ((typeof value) !== 'object'))
+    || (((typeof value) !== 'object') && ((typeof value) !== 'function')))
     throw new Error(`Expected iterable, got ${typeof value} ${formatUnknownValue(value,)}`,);
   if (!(Symbol.iterator
     in value))
