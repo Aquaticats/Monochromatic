@@ -238,30 +238,6 @@ fn open_pidfds_or_refusal(
     });
 }
 
-/// What:
-///  Whether every holder process a scan saw has ended.
-/// Why:
-///  An empty pid list proves nothing ended; a nonempty list with every pid
-///  ended lets the destroyer try the pool once more, and a descriptor the
-///  kernel refused for a live process proves nothing either.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const gone = everyScannedHolderEnded(holderTasks);
-/// ```
-pub(crate) fn every_scanned_holder_ended(
-    tasks: &[PathBuf],
-) -> bool {
-    let pids: Vec<u32> = holder_process_numbers(tasks);
-    if pids.is_empty() {
-        return false;
-    }
-    return match open_pidfds_or_refusal(tasks) {
-        Ok(opened) => opened.all_have_ended(),
-        Err(()) => pids.iter().all(|pid| return a_holder_process_ended(*pid)),
-    };
-}
-
 #[cfg(test)]
 #[path = "holder_pidfd_tests.rs"]
 mod tests;

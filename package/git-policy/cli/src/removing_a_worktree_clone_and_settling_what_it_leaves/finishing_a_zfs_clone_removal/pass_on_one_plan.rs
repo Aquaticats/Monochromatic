@@ -366,11 +366,7 @@ fn finish_owed_plan_under_the_claim(
         .iter()
         .map(|holder| return holder.task.clone())
         .collect();
-    let holders_ended: bool = !scan.holders.is_empty()
-        && crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_pidfd::every_scanned_holder_ended(
-            holder_tasks.as_slice(),
-        );
-    if !scan.holders.is_empty() && !holders_ended {
+    if !scan.holders.is_empty() {
         pass.owed
             .watch_the_owed_holders(pass.common_dir, plan, holder_tasks.as_slice());
         debug(

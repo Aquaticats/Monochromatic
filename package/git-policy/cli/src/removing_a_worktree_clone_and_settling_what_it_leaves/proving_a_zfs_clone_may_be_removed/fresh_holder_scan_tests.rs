@@ -253,8 +253,23 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
         .expect("the test account owns the result folder");
     let shown = refusal(&answer, &source);
     let report = check(&source).expect_err("another mount prevents a delete");
+    let without_start_times = |text: &str| {
+        let mut kept = String::new();
+        for line in text.lines() {
+            match line.find(", which has run since ") {
+                Some(at) => {
+                    kept.push_str(&line[..at]);
+                    kept.push_str(", which has run since <start>");
+                }
+                None => kept.push_str(line),
+            }
+            kept.push('\n');
+        }
+        return kept;
+    };
     assert!(
-        shown.contains(report.as_str()) && report.contains(&task),
+        without_start_times(shown.as_str()).contains(without_start_times(report.as_str()).as_str())
+            && report.contains(&task),
         "{report}"
     );
     for word in [&task, &holder.namespace, &scan.time, &source] {

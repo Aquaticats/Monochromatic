@@ -1,7 +1,6 @@
 //! Controls for the pidfd check a holder process's end is learned from.
 use super::{
     a_holder_process_ended,
-    every_scanned_holder_ended,
     holder_process_numbers,
     open_the_holder_pidfds,
 };
@@ -34,10 +33,6 @@ fn holder_task_paths_give_the_process_numbers_after_proc() {
         PathBuf::from("/proc/1234/task/1240"),
     ];
     assert_eq!(holder_process_numbers(tasks.as_slice()), vec![99, 1234]);
-    assert!(
-        !every_scanned_holder_ended(&[]),
-        "an empty list proves nothing ended"
-    );
 }
 
 /// The blocking wait on a seen holder's pidfd wakes when that process ends.
