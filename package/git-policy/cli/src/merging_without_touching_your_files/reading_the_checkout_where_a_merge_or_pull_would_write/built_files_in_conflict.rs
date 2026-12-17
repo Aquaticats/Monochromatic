@@ -188,7 +188,7 @@ pub(crate) async fn resolve_built_file_conflicts(
     };
     say_timing(all_started, "settings-and-selection");
     let materialize_started = Instant::now();
-    let folder = match materialize_build_folder(environment, tree, &runner, root).await {
+    let mut folder = match materialize_build_folder(environment, tree, &runner, root).await {
         Ok(found) => found,
         Err(error) => return failed(format!("its build folder could not be made: {error}")),
     };
@@ -348,6 +348,7 @@ pub(crate) async fn resolve_built_file_conflicts(
     {
         Ok(resolved) => {
             say_timing(tree_started, "tree-with-files");
+            folder.remove_root_now().await;
             say_timing(all_started, "resolve-total-before-drop");
             return BuiltFilesOutcome::Resolved {
                 tree: resolved,

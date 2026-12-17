@@ -72,7 +72,7 @@ pub(crate) const BUILT_FILE_LIMIT: u64 = 64 * 1024 * 1024;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class BuildFolder { root: string; index: string; state: string; [Symbol.dispose]() { rmSync(this.root, { recursive: true }); unlinkSync(this.index); rmSync(this.state, { recursive: true }); } }
+/// class BuildFolder { root: string; index: string; state: string; rootGone: boolean; [Symbol.dispose]() { if (!this.rootGone) rmSync(this.root, { recursive: true }); unlinkSync(this.index); rmSync(this.state, { recursive: true }); } }
 /// ```
 pub(crate) struct BuildFolder {
     /// The folder the task runs in,
@@ -84,12 +84,39 @@ pub(crate) struct BuildFolder {
     /// Where mise keeps its state for this build,
     ///  removed with the folder instead of writing into the person's trusted-configs list.
     pub(crate) state: PathBuf,
+    /// Whether the build tree was already removed by its parallel removal.
+    root_gone: bool,
+}
+
+impl BuildFolder {
+    /// Remove the build tree in parallel on the runtime,
+    /// as the last step of a rebuild that has finished its work.
+    pub(crate) async fn remove_root_now(&mut self) {
+        let started = Instant::now();
+        match crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_removal::remove_tree_split_awaiting(
+            self.root.as_path(),
+        )
+        .await
+        {
+            Ok(()) => self.root_gone = true,
+            Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                "builtFilesConflict",
+                format!(
+                    "the build folder's tree stayed for the ordinary removal: {error}"
+                )
+                .as_str(),
+            ),
+        }
+        say_timing(started, "parallel-remove-root");
+    }
 }
 
 impl Drop for BuildFolder {
     fn drop(&mut self) {
         let drop_started = Instant::now();
-        let _root_removed = std::fs::remove_dir_all(self.root.as_path());
+        if !self.root_gone {
+            let _root_removed = std::fs::remove_dir_all(self.root.as_path());
+        }
         let _index_removed = std::fs::remove_file(self.index.as_path());
         let _state_removed = std::fs::remove_dir_all(self.state.as_path());
         say_timing(drop_started, "drop-removal");
@@ -322,6 +349,7 @@ pub(crate) async fn materialize_build_folder(
         root: scratch.join(format!("built-files-{name}")),
         index: scratch.join(format!("built-files-{name}.index")),
         state: scratch.join(format!("built-files-{name}-mise-state")),
+        root_gone: false,
     };
     let root: PathBuf = folder.root.clone();
     match run_blocking_job_within_the_budget(move || return make_private_folder(root.as_path()))
