@@ -18,7 +18,7 @@
    need one: the script runs `pnpm install --frozen-lockfile` from the tree's own lockfile. The same release's tarball is
    what both uses take, and the lock names it.
  - **the repository linter.** Three of the package's TypeScript unit test files read the tree through `monochromatic-lint`,
-   which they start by name, and this workstation resolves that name through the gitignored `.cache/toolchain-bin` a
+   which they start by name, and this workstation resolves that name through the gitignored `.cache/chromapm-bin` a
    rented machine does not carry. The release the lock names is installed here, and both of the gate's scripts hand the
    checks a search path that holds it.
 
@@ -310,7 +310,7 @@ function workspacePnpmLinesOf({ pins, }: { readonly pins: RentedMachinePins; },)
  The lines that install the repository linter the checks start by name, and put it where that name resolves.
 
  Three of this package's TypeScript unit test files read the tree through the linter (`bin/the-crate-split-rounds-left-linter-reading.ts`), which they start by the name `monochromatic-lint`. This workstation resolves that name through the
- gitignored `.cache/toolchain-bin` its mise environment puts first on the search path, which a rented machine does not
+ gitignored `.cache/chromapm-bin` its mise environment puts first on the search path, which a rented machine does not
  carry either, and the post-split checks run of 2026-12-10 answered each of those files with `spawn monochromatic-lint
  ENOENT`.
 

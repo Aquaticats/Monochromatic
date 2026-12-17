@@ -4829,7 +4829,7 @@ so in a worktree at another depth they are dead,
 and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
 Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
 build script output).
-The toolchain launchers copied into `.cache/toolchain-launchers` name the lock the source holds
+The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
 (`chromapm.lock.json`).
 After the ladder (or Git's checkout) and the ignored-file copy,
 the wrapper repairs each tool's own state in the new worktree.
@@ -4887,7 +4887,7 @@ and the add's own when none does:
   `chromapm install --frozen-lockfile`,
   written into the same `relink` record as pnpm when the worktree's launcher records still name another checkout's lock.
   The wrapper looks for `chromapm` on PATH,
-  then at `.cache/toolchain-bin/chromapm` in that worktree.
+  then at `.cache/chromapm-bin/chromapm` in that worktree.
   If the link is missing,
   the worktree's launcher record can still identify the installed program.
   The command repairs links and downloads missing tools at the versions in `chromapm.lock.json`.
