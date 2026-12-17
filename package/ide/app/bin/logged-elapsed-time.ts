@@ -28,7 +28,7 @@ export function loggedElapsedMicroseconds(line: string): number | undefined {
   )) {
     const digitsStart = field + elapsedField.length;
     let digitsEnd = digitsStart;
-    while (digitsEnd < line.length && isAsciiDigit(line[digitsEnd] ?? '')) digitsEnd++;
+    while ((digitsEnd < line.length) && isAsciiDigit(line[digitsEnd] ?? '')) digitsEnd++;
     if (digitsEnd > digitsStart) return Number(line.slice(
       digitsStart,
       digitsEnd

@@ -33,7 +33,7 @@ export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
       watches++;
     }
     let cursor = lineStart;
-    while (cursor < fdinfo.length && !isLineTerminator(fdinfo[cursor] ?? '')) {
+    while ((cursor < fdinfo.length) && (!isLineTerminator(fdinfo[cursor] ?? ''))) {
       cursor++;
     }
     lineStart = cursor + 1;
@@ -76,14 +76,14 @@ export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
     )) {
       let cursor = lineStart + watchInodePrefix.length;
       const descriptorStart = cursor;
-      while (cursor < fdinfo.length && !isWhitespace(fdinfo[cursor] ?? '')) cursor++;
-      if (cursor > descriptorStart && fdinfo.startsWith(
+      while ((cursor < fdinfo.length) && (!isWhitespace(fdinfo[cursor] ?? ''))) cursor++;
+      if ((cursor > descriptorStart) && fdinfo.startsWith(
         inodeField,
         cursor
       )) {
         const digitsStart = cursor + inodeField.length;
         let digitsEnd = digitsStart;
-        while (digitsEnd < fdinfo.length && isLowercaseHexadecimalDigit(fdinfo[digitsEnd] ?? '')) digitsEnd++;
+        while ((digitsEnd < fdinfo.length) && isLowercaseHexadecimalDigit(fdinfo[digitsEnd] ?? '')) digitsEnd++;
         if (digitsEnd > digitsStart) inodes.push(parseInt(
           fdinfo.slice(digitsStart, digitsEnd),
           16
@@ -91,7 +91,7 @@ export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
       }
     }
     let cursor = lineStart;
-    while (cursor < fdinfo.length && !isLineTerminator(fdinfo[cursor] ?? '')) cursor++;
+    while ((cursor < fdinfo.length) && (!isLineTerminator(fdinfo[cursor] ?? ''))) cursor++;
     lineStart = cursor + 1;
   }
   return inodes;

@@ -46,8 +46,8 @@ export function cargoLanguageTestExecutable(stderr: string): string | undefined 
     )) continue;
     const digitsStart = pathStart + executableTargetPrefix.length;
     let digitsEnd = digitsStart;
-    while (digitsEnd < stderr.length && isLowercaseHexadecimalDigit(stderr[digitsEnd] ?? '')) digitsEnd++;
-    if (digitsEnd === digitsStart || stderr[digitsEnd] !== ')') continue;
+    while ((digitsEnd < stderr.length) && isLowercaseHexadecimalDigit(stderr[digitsEnd] ?? '')) digitsEnd++;
+    if ((digitsEnd === digitsStart) || (stderr[digitsEnd] !== ')')) continue;
     return stderr.slice(
       pathStart,
       digitsEnd
@@ -83,7 +83,7 @@ export function reportedLeftoverChildren(log: string): string | undefined {
     if (opener === undefined) continue;
     const captureStart = rest + opener.length;
     let lineEnd = captureStart;
-    while (lineEnd < log.length && !isLineTerminator(log[lineEnd] ?? '')) lineEnd++;
+    while ((lineEnd < log.length) && (!isLineTerminator(log[lineEnd] ?? ''))) lineEnd++;
     for (let close = lineEnd - 1; close >= captureStart; close--) {
       if (log[close] === ']') return log.slice(
         captureStart,

@@ -9,7 +9,7 @@ import { captureSession, disposableProject, settleScreenshot, sessionEnvironment
 
 const [application, output, compositorArg] = process.argv
   .slice(2);
-if (application === undefined || output === undefined) throw new Error('Usage: node design/soft-wrap-shots.ts <application> <output directory> [compositor]');
+if ((application === undefined) || (output === undefined)) throw new Error('Usage: node design/soft-wrap-shots.ts <application> <output directory> [compositor]');
 mkdirSync(
   output,
   { recursive: true }

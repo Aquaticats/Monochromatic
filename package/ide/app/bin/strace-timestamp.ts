@@ -23,19 +23,19 @@ import { isAsciiDigit, isWhitespace } from './scan-characters.ts';
 export function straceLineMilliseconds(line: string): number {
   let cursor = 0;
   let digitEnd = 0;
-  while (digitEnd < line.length && isAsciiDigit(line[digitEnd] ?? '')) digitEnd++;
+  while ((digitEnd < line.length) && isAsciiDigit(line[digitEnd] ?? '')) digitEnd++;
   if (digitEnd > 0) {
     let spaceEnd = digitEnd;
-    while (spaceEnd < line.length && isWhitespace(line[spaceEnd] ?? '')) spaceEnd++;
+    while ((spaceEnd < line.length) && isWhitespace(line[spaceEnd] ?? '')) spaceEnd++;
     if (spaceEnd > digitEnd) cursor = spaceEnd;
   }
   const secondsStart = cursor;
   let end = cursor;
-  while (end < line.length && isAsciiDigit(line[end] ?? '')) end++;
-  if (end === secondsStart || line[end] !== '.') return Number.NaN;
+  while ((end < line.length) && isAsciiDigit(line[end] ?? '')) end++;
+  if ((end === secondsStart) || (line[end] !== '.')) return Number.NaN;
   const fractionStart = end + 1;
   end = fractionStart;
-  while (end < line.length && isAsciiDigit(line[end] ?? '')) end++;
+  while ((end < line.length) && isAsciiDigit(line[end] ?? '')) end++;
   if (end === fractionStart) return Number.NaN;
   return Math.round(Number(line.slice(
     secondsStart,

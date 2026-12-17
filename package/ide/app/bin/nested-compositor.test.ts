@@ -237,7 +237,7 @@ const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> 
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      Promise.all(children.map(child => child.exitCode === null && child.signalCode === null ? once(child, 'exit') : Promise.resolve())),
+      Promise.all(children.map(child => (child.exitCode === null) && (child.signalCode === null) ? once(child, 'exit') : Promise.resolve())),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5000); }),
     ]);
   } finally {
@@ -258,7 +258,7 @@ test('the session sweep removes the bus directory and stops the hosted applicati
     await exitsWithin([session.application, session.bus]);
     assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
   } finally {
-    for (const child of [session.application, session.bus]) if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
     rmSync(session.root, { recursive: true, force: true });
   }
 });
@@ -280,7 +280,7 @@ test('ending a session sweeps the leftovers it leaves when a signal had to stop 
     await exitsWithin([session.application, session.bus]);
     assert.equal(existsSync(session.busDirectory), false, 'the private bus directory is removed');
   } finally {
-    for (const child of [session.application, session.bus]) if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
     rmSync(session.root, { recursive: true, force: true });
   }
 });

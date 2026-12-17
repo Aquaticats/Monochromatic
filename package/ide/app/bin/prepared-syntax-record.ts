@@ -36,18 +36,18 @@ export function preparedSyntaxSpanCount(output: string): number | undefined {
   )) {
     const pathStart = at + recordPrefix.length;
     let pathEnd = pathStart;
-    while (pathEnd < output.length && !isWhitespace(output[pathEnd] ?? '')) pathEnd++;
-    if (!output.startsWith(
+    while ((pathEnd < output.length) && (!isWhitespace(output[pathEnd] ?? ''))) pathEnd++;
+    if ((!output.startsWith(
       openedFile,
       pathEnd - openedFile.length
-    ) || pathEnd - openedFile.length < pathStart) continue;
+    )) || (pathEnd - openedFile.length) < pathStart) continue;
     if (!output.startsWith(
       countPrefix,
       pathEnd
     )) continue;
     const countStart = pathEnd + countPrefix.length;
     let countEnd = countStart;
-    while (countEnd < output.length && isAsciiDigit(output[countEnd] ?? '')) countEnd++;
+    while ((countEnd < output.length) && isAsciiDigit(output[countEnd] ?? '')) countEnd++;
     if (countEnd === countStart) continue;
     return Number(output.slice(
       countStart,

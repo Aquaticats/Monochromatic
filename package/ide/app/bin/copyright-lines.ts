@@ -45,14 +45,14 @@ export function mentionsCopyright(text: string): boolean {
 export function hasProjectAuthorsCopyrightLine(text: string): boolean {
   // A match began only at the start of the text or right after a line terminator, so those are the only candidates.
   for (let at = 0; at < text.length; at++) {
-    if (at > 0 && !isLineTerminator(text[at - 1] ?? '')) continue;
+    if ((at > 0) && (!isLineTerminator(text[at - 1] ?? ''))) continue;
     if (!text.startsWith(
       copyrightLabel,
       at
     )) continue;
     const afterLabel = at + copyrightLabel.length;
     let lineEnd = afterLabel;
-    while (lineEnd < text.length && !isLineTerminator(text[lineEnd] ?? '')) lineEnd++;
+    while ((lineEnd < text.length) && (!isLineTerminator(text[lineEnd] ?? ''))) lineEnd++;
     if (text.slice(
       afterLabel,
       lineEnd

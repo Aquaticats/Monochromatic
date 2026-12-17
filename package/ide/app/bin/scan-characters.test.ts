@@ -41,7 +41,7 @@ test('rejects the characters a printed number never holds', () => {
 });
 
 test('accepts every code unit whitespace names', () => {
-  const printing = Array.from({ length: 0x200a - 0x2000 + 1 }, (_, offset) => String.fromCharCode(0x2000 + offset));
+  const printing = Array.from({ length: (0x200a - 0x2000) + 1 }, (_, offset) => String.fromCharCode(0x2000 + offset));
   const named = ['\u0009', '\u000b', '\u000c', '\u0020', '\u00a0', '\u1680', '\u202f', '\u205f', '\u3000', '\ufeff', ...printing];
   for (const character of named) assert.equal(isWhitespace(character), true, JSON.stringify(character));
   // The line terminators are whitespace as well, and they are checked on their own above.

@@ -26,9 +26,9 @@ export function reportedColumns(line: string): string[] {
   const columns: string[] = [];
   let cursor = 0;
   while (cursor < line.length) {
-    while (cursor < line.length && isWhitespace(line[cursor] ?? '')) cursor++;
+    while ((cursor < line.length) && isWhitespace(line[cursor] ?? '')) cursor++;
     const columnStart = cursor;
-    while (cursor < line.length && !isWhitespace(line[cursor] ?? '')) cursor++;
+    while ((cursor < line.length) && (!isWhitespace(line[cursor] ?? ''))) cursor++;
     if (cursor > columnStart) columns.push(line.slice(
       columnStart,
       cursor

@@ -98,11 +98,11 @@ const listedGrammars = (): { revision: unknown; libraries: string[] } => {
     'utf8'
   ));
   demand({
-    condition: Array.isArray(manifest.grammars) && manifest.grammars.length > 0,
+    condition: Array.isArray(manifest.grammars) && (manifest.grammars.length > 0),
     message: 'runtime/manifest.json lists no grammar'
   });
   for (const library of manifest.grammars) demand({
-    condition: typeof library === 'string' && isGrammarLibraryName(library),
+    condition: (typeof library) === 'string' && isGrammarLibraryName(library),
     message: 'runtime/manifest.json entry is not a grammar library name: ' + library
   });
   return {
@@ -177,7 +177,7 @@ const notEmbedded = (paths: string[]): string[] => {
     const file = expected.get(path);
     if (file === undefined) throw new Error('No build input is expected for the embedded path ' + path);
     const bytes = readFileSync(file);
-    return bytes.length > 0 && binary().indexOf(bytes) < 0;
+    return (bytes.length > 0) && (binary().indexOf(bytes) < 0);
   });
 };
 
@@ -207,7 +207,7 @@ const checks: Record<string, Check> = {
     });
     const { revision, libraries } = listedGrammars();
     demand({
-      condition: typeof revision === 'string' && isHexadecimalText({ text: revision, length: helixRevisionLength }),
+      condition: (typeof revision) === 'string' && isHexadecimalText({ text: revision, length: helixRevisionLength }),
       message: 'runtime/manifest.json does not name the Helix revision'
     });
     const files = expectedFiles();
@@ -465,15 +465,15 @@ const sampledColors = (png: Buffer): number => {
   }
   const width = png.readUInt32BE(16);
   const rows = inflateSync(Buffer.concat(chunks));
-  const stride = 1 + width
-    * 4;
+  const stride = 1 + (width
+    * 4);
   const colors = new Set<number>();
-  for (let row = 0; row * stride
+  for (let row = 0; (row * stride)
     < rows.length; row++) {
-    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE(row * stride
+    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE((row * stride)
       + 1
-      + column
-        * 4));
+      + (column
+        * 4)));
   }
   return colors.size;
 };
@@ -483,7 +483,7 @@ const sweep = ({ compositorProcess, application, project }: { compositorProcess:
   project
 });
 const unavailable = 'highlighting unavailable; retaining readable source';
-const settledOnSyntax = (text: string): boolean => preparedSyntaxSpanCount(text) !== undefined || text.includes(unavailable);
+const settledOnSyntax = (text: string): boolean => (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable);
 // `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
 interface SessionResult { output: string; frame: string; settledAfter: number; ending: string | undefined }
 const session = async ({ name, application, cache, config, settled = settledOnSyntax }: {
@@ -605,7 +605,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
         failure = error instanceof Error ? error.message : String(error);
       }
       demand({
-        condition: child.exitCode === null && child.signalCode === null,
+        condition: (child.exitCode === null) && (child.signalCode === null),
         message: 'the session ended early with status ' + child.exitCode
           + '; see '
           + log
@@ -620,7 +620,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     const deadline = performance.now() + 60000;
     while (!settled(output())) {
       demand({
-        condition: child.exitCode === null && child.signalCode === null,
+        condition: (child.exitCode === null) && (child.signalCode === null),
         message: 'the session ended early with status ' + child.exitCode
           + '; see '
           + log
@@ -647,7 +647,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
       });
       const bytes = readFileSync(frame);
       colors = sampledColors(bytes);
-      if (colors > 8 && previous?.equals(bytes)) break;
+      if ((colors > 8) && previous?.equals(bytes)) break;
       previous = bytes;
       await wait(250);
     }
@@ -664,7 +664,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     // The compositor reports a client it had to kill as exit status 0, so the forced case is checked first.
     if (output()
       .includes('forcing shutdown')) ending = 'the application did not exit within the compositor\'s 2 s after the close request and was stopped by force; see ' + log;
-    else if (code !== 0 || signal !== null) ending = 'the session ended with status ' + code
+    else if ((code !== 0) || (signal !== null)) ending = 'the session ended with status ' + code
       + ' and signal '
       + signal
       + '; see '
@@ -678,7 +678,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
       application,
       project
     });
-    if (ending === undefined && left.length > 0) ending = 'the session left behind: ' + left.join('; ')
+    if ((ending === undefined) && (left.length > 0)) ending = 'the session left behind: ' + left.join('; ')
       + '; see '
       + log;
     return {
@@ -689,7 +689,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     };
   } finally {
     // A failed session is asked to quit first and stopped by a signal only when that does not end it.
-    if (child.exitCode === null && child.signalCode === null) {
+    if ((child.exitCode === null) && (child.signalCode === null)) {
       // A compositor already going away may close its socket instead of replying, so the reply is bounded too.
       const asked = await Promise.race([quietReply(() => control('quit')), silentFor(2000)]);
       const force = setTimeout(
@@ -771,8 +771,8 @@ const keyFolder = (cache: string): string => {
   });
   const keys = readdirSync(root);
   const key = keys[0];
-  if (keys.length !== 1 || key === undefined
-    || !isRuntimeCacheKeyFolderName(key)) throw new Error('expected one runtime key folder below ' + root
+  if ((keys.length !== 1) || (key === undefined)
+    || (!isRuntimeCacheKeyFolderName(key))) throw new Error('expected one runtime key folder below ' + root
     + ', found '
     + JSON.stringify(keys));
   return join(
@@ -820,7 +820,7 @@ checks['lone-copy-highlights'] = async () => {
     }
   );
   demand({
-    condition: version.status === 0 && namesApplicationVersion(version.stdout),
+    condition: (version.status === 0) && namesApplicationVersion(version.stdout),
     message: 'the copy did not report its version: ' + JSON.stringify([version.status, version.stdout, version.stderr])
   });
   const cache = join(
@@ -926,7 +926,7 @@ checks['later-start-reuses-cache'] = async () => {
   });
   const after = statSync(cachedSql(cache));
   demand({
-    condition: after.mtimeMs === before.mtimeMs && after.ino === before.ino,
+    condition: (after.mtimeMs === before.mtimeMs) && (after.ino === before.ino),
     message: 'the later start rewrote the cached parser'
   });
   demand({
@@ -1276,8 +1276,8 @@ checks['old-cache-folders-removed'] = async () => {
       join(runtimeCache, name, 'last-used'),
       ''
     );
-    const time = new Date(now - daysAgo
-      * 86_400_000);
+    const time = new Date(now - (daysAgo
+      * 86_400_000));
     utimesSync(
       join(runtimeCache, name, 'last-used'),
       time,
@@ -1342,8 +1342,8 @@ checks['old-cache-folders-removed'] = async () => {
   });
   const own = left.filter(name => name !== '0000000000000001');
   const ownFolder = own[0];
-  if (own.length !== 1 || ownFolder === undefined
-    || !isRuntimeCacheKeyFolderName(ownFolder)) throw new Error('expected this build\'s key folder besides the kept one: ' + JSON.stringify(left));
+  if ((own.length !== 1) || (ownFolder === undefined)
+    || (!isRuntimeCacheKeyFolderName(ownFolder))) throw new Error('expected this build\'s key folder besides the kept one: ' + JSON.stringify(left));
   const renewed = lstatSync(join(
     runtimeCache,
     ownFolder,
@@ -1351,8 +1351,8 @@ checks['old-cache-folders-removed'] = async () => {
   ))
     .mtimeMs;
   demand({
-    condition: renewed >= now
-      - 1000,
+    condition: renewed >= (now
+      - 1000),
     message: 'this build\'s marker was not renewed at start'
   });
   return {
@@ -1380,7 +1380,7 @@ checks['crate-licenses'] = async () => {
     'utf8'
   ));
   demand({
-    condition: Array.isArray(list.licenses) && list.licenses.length > 0,
+    condition: Array.isArray(list.licenses) && (list.licenses.length > 0),
     message: crateLicensesFile + ' lists no license text'
   });
   const listing = spawnSync(
@@ -1437,7 +1437,7 @@ checks['crate-licenses'] = async () => {
       + ' was not printed');
     const { whole, name, id, count, usedBy } = found;
     demand({
-      condition: name === license.name && id === license.id,
+      condition: (name === license.name) && (id === license.id),
       message: 'crate license section ' + index
         + ' names '
         + name
@@ -1455,13 +1455,13 @@ checks['crate-licenses'] = async () => {
       ' '
     ));
     const crates: string[] = [];
-    for (let at = 0; at + 1
+    for (let at = 0; (at + 1)
       < tokens.length; at += 2) crates.push(tokens[at] + ' '
       + tokens[at + 1]);
     const expected = license.crates
       .map(item => item.name + ' ' + item.version);
     demand({
-      condition: Number(count) === expected.length && crates.join(',') === expected.join(','),
+      condition: (Number(count) === expected.length) && (crates.join(',') === expected.join(',')),
       message: 'crate license section ' + index
         + ' ('
         + id
@@ -1517,7 +1517,7 @@ checks['crate-licenses'] = async () => {
 
 const results: { name: string; passed: boolean; detail: unknown }[] = [];
 for (const name of names) {
-  if (only && !only.has(name)) continue;
+  if (only && (!only.has(name))) continue;
   try {
     const check = checks[name];
     if (check === undefined) throw new Error('No check is defined under the name ' + name);

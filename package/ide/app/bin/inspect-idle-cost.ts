@@ -36,23 +36,23 @@ if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = realpathSync(process.env
   .usage_cache);
-if (!cache.startsWith(realpathSync(privateRoot) + sep) || !statSync(cache)
-  .isDirectory()) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
+if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+  .isDirectory())) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
   cargoHome = realpathSync(process.env
     .usage_cargo);
-  if (!cargoHome.startsWith(realpathSync(privateRoot) + sep) || !statSync(cargoHome)
-    .isDirectory()) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
+  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+    .isDirectory())) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
 }
 const profile = process.env
   .usage_profile
   ?? 'debug';
-if (profile !== 'debug' && profile !== 'release') throw new Error('profile must be debug or release');
+if ((profile !== 'debug') && (profile !== 'release')) throw new Error('profile must be debug or release');
 const positive = ({ name, fallback }: { name: string; fallback: string }): number => {
   const value = Number(process.env['usage_' + name] ?? fallback);
-  if (!Number.isInteger(value) || value < 1) throw new Error(name + ' must be a positive integer');
+  if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
   return value;
 };
 const compare = positive({
@@ -69,16 +69,16 @@ const runs = positive({
 });
 const folderCounts = (process.env.usage_folders ?? '1,12,100').split(',')
   .map(Number);
-if (folderCounts.some(count => !Number.isInteger(count) || count < 1
-  || count > 200)) throw new Error('folders must be whole numbers from 1 to 200');
+if (folderCounts.some(count => (!Number.isInteger(count)) || (count < 1)
+  || (count > 200))) throw new Error('folders must be whole numbers from 1 to 200');
 
 // The IDE writes its log from a writer thread, but a log on a busy disk still delays the records this
 // measurement times. The live log therefore goes to memory-backed storage and is copied to the artifact after.
 const TMPFS_MAGIC = 0x01021994;
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
-if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0
-  || statfsSync(liveRoot).type !== TMPFS_MAGIC) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs');
+if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
+  || (statfsSync(liveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session logs');
 
 const origin = process.cwd();
 demandCurrentCompositor();
@@ -132,11 +132,11 @@ const policy = readFileSync(
 );
 const shipped = safetySweepDeclaration(policy);
 if (!shipped) throw new Error('Cannot find the SAFETY_SWEEP constant in ' + policyPath);
-if (seconds < 3
+if (seconds < (3
   * Math.max(
   shipped.seconds,
   compare
-)) throw new Error('seconds must cover at least three safety sweeps of the slower build');
+))) throw new Error('seconds must cover at least three safety sweeps of the slower build');
 const build = (label: string): string => {
   const result = spawnSync(
     'podman',
@@ -370,19 +370,19 @@ const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; l
     .split('\n')
     .filter(line => line.includes('watching directory'))
     .length;
-  for (let attempt = 0; attempt < 6 && watching() < count + 1; attempt++) {
+  for (let attempt = 0; (attempt < 6) && (watching() < count + 1); attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
     await key('home');
-    for (let step = 0; step < 2 * (9 * count
-      + 12) && watching() < count + 1; step++) {
+    for (let step = 0; (step < 2 * (9 * count
+      + 12)) && (watching() < count + 1); step++) {
       await key('right');
       await key('down');
     }
     await wait(500);
   }
-  if (watching() < count
-    + 1) throw new Error('Only ' + watching()
+  if (watching() < (count
+    + 1)) throw new Error('Only ' + watching()
     + ' of '
     + (count + 1)
     + ' folders became watched; inspect '
@@ -459,7 +459,7 @@ const session = async <Value>({ variant, count, tag, measure }: {
             ).split('\0')[0] === variant.binary;
           } catch (error) {
             // A helper can exit between the listing and this read; anything else is a real failure.
-            if (!(error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ESRCH'))) throw error;
+            if (!((error instanceof Error) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
             return false;
           }
         });
@@ -470,7 +470,7 @@ const session = async <Value>({ variant, count, tag, measure }: {
         .split('\n')
         .filter(line => line.includes('watching directory'))
         .length;
-      if (pid && watching >= 1) break;
+      if (pid && (watching >= 1)) break;
       await wait(200);
     }
     await wait(1000);
@@ -579,7 +579,7 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
   return {
     inotify_watches: inotifyWatches(pid),
     cpu_ms_per_s: round({
-      value: ((after.ticks - before.ticks) * 1000
+      value: (((after.ticks - before.ticks) * 1000)
         / ticksPerSecond) / elapsed,
       digits: 2
     }),
@@ -616,8 +616,8 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
     host_load: Number(before.load),
     pressure_before: before.pressure,
     pressure_after: after.pressure,
-    ...(silence > sweep
-      + 1 ? { rejected: 'the IDE logged nothing for ' + round({
+    ...(silence > (sweep
+      + 1) ? { rejected: 'the IDE logged nothing for ' + round({
       value: silence,
       digits: 1
     })
@@ -673,7 +673,7 @@ try {
             ...value,
             forced_close
           };
-          if (forced_close && !row.rejected) row.rejected = 'the IDE did not close when asked, so it had stalled';
+          if (forced_close && (!row.rejected)) row.rejected = 'the IDE did not close when asked, so it had stalled';
           results.push(row);
           save();
           console.log(JSON.stringify(row));
@@ -720,7 +720,7 @@ try {
           const seconds = row[0] ?? '';
           const calls = row[3] ?? '';
           const name = row.at(-1) ?? '';
-          if (row.length >= 5 && isPrintedDecimal(seconds)
+          if ((row.length >= 5) && isPrintedDecimal(seconds)
             && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
         }
         return counted;
@@ -761,8 +761,8 @@ const spread = (values: number[]): string => {
 };
 for (const count of folderCounts) {
   for (const variant of variants) {
-    const all = results.filter(row => row.folders === count && row.sweep_s === variant.sweep
-      && row.run !== 'strace');
+    const all = results.filter(row => (row.folders === count) && (row.sweep_s === variant.sweep)
+      && (row.run !== 'strace'));
     const kept = all.filter(row => !row.rejected);
     console.log(['SUMMARY', 'folders=' + count, 'sweep=' + variant.sweep
       + 's', 'accepted=' + kept.length, 'rejected=' + (all.length - kept.length),

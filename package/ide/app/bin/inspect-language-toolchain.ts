@@ -426,10 +426,10 @@ const difference = ({ before, after }: { before: Record<string, SnapshotEntry>; 
   removed: Object.keys(before)
     .filter(key => !(key in after)),
   changed: Object.keys(after)
-    .filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
+    .filter(key => (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key]))),
 });
-const unchanged = (tree: TreeDifference): boolean => tree.added.length === 0 && tree.removed.length === 0
-  && tree.changed.length === 0;
+const unchanged = (tree: TreeDifference): boolean => (tree.added.length === 0) && (tree.removed.length === 0)
+  && (tree.changed.length === 0);
 
 // Processes of the fixtures: a working directory inside a fixture.
 const leftovers = () => readdirSync('/proc')
@@ -543,21 +543,21 @@ for (const item of cases) {
     checks.push(['the Node server became ready through the toolchain', result('ready')
       .ready
       === true]);
-    checks.push(['hover names the function', result('hover').matched === true && hover.includes('greet')]);
+    checks.push(['hover names the function', (result('hover').matched === true) && hover.includes('greet')]);
     checks.push(['the notice does not mention the toolchain', !/toolchain/i.test(notice)]);
   }
   if (item.name === 'toolchain-project-markdown-server') {
     checks.push(['the Markdown server became ready through the toolchain', result('ready')
       .ready
       === true]);
-    checks.push(['hover on a wiki link shows the linked note', result('hover').matched === true && hover.includes('Other note')]);
+    checks.push(['hover on a wiki link shows the linked note', (result('hover').matched === true) && hover.includes('Other note')]);
   }
   if (item.name === 'toolchain-project-binary-server') {
     checks.push(['the binary server became ready through the toolchain', result('ready')
       .ready
       === true]);
-    checks.push(['taplo is not reported missing and the lookup has nothing to say', !notice.includes('taplo is not available') && !notice.includes('toolchain lookup said')
-      && !notice.includes('toolchain lookup reported')]);
+    checks.push(['taplo is not reported missing and the lookup has nothing to say', (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
+      && (!notice.includes('toolchain lookup reported'))]);
   }
   if (item.name === 'broken-project') {
     checks.push(['the notice quotes the lookup', notice.includes('the toolchain lookup said:')]);

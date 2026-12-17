@@ -42,7 +42,7 @@ function isVersionSuffixCharacter(character: string): boolean {
  @returns whether the character is an ASCII letter, a digit, or one of `.`, `+`, `-`, `_`
  */
 function isNameCharacter(character: string): boolean {
-  return isVersionSuffixCharacter(character) || character === '_';
+  return isVersionSuffixCharacter(character) || (character === '_');
 }
 
 /**
@@ -55,7 +55,7 @@ function isNameCharacter(character: string): boolean {
  */
 function runEnd({ text, from, accepts }: { text: string; from: number; accepts: (character: string) => boolean }): number {
   let end = from;
-  while (end < text.length && accepts(text[end] ?? '')) end += 1;
+  while ((end < text.length) && accepts(text[end] ?? '')) end += 1;
   return end;
 }
 
@@ -77,14 +77,14 @@ function releaseEnd({ text, from }: { text: string; from: number }): number {
     from,
     accepts: isAsciiDigit
   });
-  if (end === from || text[end] !== '.') return -1;
+  if ((end === from) || (text[end] !== '.')) return -1;
   const minorStart = end + 1;
   end = runEnd({
     text,
     from: minorStart,
     accepts: isAsciiDigit
   });
-  if (end === minorStart || text[end] !== '.') return -1;
+  if ((end === minorStart) || (text[end] !== '.')) return -1;
   const patchStart = end + 1;
   end = runEnd({
     text,
@@ -93,7 +93,7 @@ function releaseEnd({ text, from }: { text: string; from: number }): number {
   });
   if (end === patchStart) return -1;
   const suffix = text.charCodeAt(end);
-  if (suffix === 0x2b || suffix === 0x2d) end = runEnd({
+  if ((suffix === 0x2b) || (suffix === 0x2d)) end = runEnd({
     text,
     from: end + 1,
     accepts: isVersionSuffixCharacter
@@ -118,7 +118,7 @@ function crateAt({ text, hashStart }: { text: string; hashStart: number }): { na
     from: hashStart,
     accepts: isLowercaseHexadecimalDigit
   });
-  if (hashEnd === hashStart || text[hashEnd] !== '/') return undefined;
+  if ((hashEnd === hashStart) || (text[hashEnd] !== '/')) return undefined;
   const directoryStart = hashEnd + 1;
   if (!isNameCharacter(text[directoryStart] ?? '')) return undefined;
   for (let hyphen = directoryStart + 1; hyphen < text.length; hyphen += 1) {
@@ -129,7 +129,7 @@ function crateAt({ text, hashStart }: { text: string; hashStart: number }): { na
       text,
       from: versionStart
     });
-    if (versionEnd < 0 || text[versionEnd] !== '/') continue;
+    if ((versionEnd < 0) || (text[versionEnd] !== '/')) continue;
     return {
       name: text.slice(
       directoryStart,

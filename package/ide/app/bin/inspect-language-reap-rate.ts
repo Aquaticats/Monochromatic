@@ -28,8 +28,8 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const disposable = ({ value, what }: { value: string; what: string }): string => {
   const resolved = realpathSync(value);
-  if (!resolved.startsWith(realpathSync(privateRoot) + sep) || !statSync(resolved)
-    .isDirectory()) throw new Error(what + ' must be a disposable directory below '
+  if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
+    .isDirectory())) throw new Error(what + ' must be a disposable directory below '
     + privateRoot);
   return resolved;
 };
@@ -55,7 +55,7 @@ const parallel = Number(process.env
 const rounds = Number(process.env
   .usage_rounds
   ?? 2);
-if (![runs, parallel, rounds].every(value => Number.isInteger(value) && value >= 1)) throw new Error('runs, parallel, and rounds must be positive whole numbers');
+if (![runs, parallel, rounds].every(value => Number.isInteger(value) && (value >= 1))) throw new Error('runs, parallel, and rounds must be positive whole numbers');
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-language-reap-rate-'
@@ -235,7 +235,7 @@ try {
   worker,
   current
 ); }
-const total = ({ prefix, test, kind }: { prefix: string; test: string; kind: 'zombie' | 'running' | 'other' }): number => results.filter(item => item.label.startsWith(prefix) && item.test === test)
+const total = ({ prefix, test, kind }: { prefix: string; test: string; kind: 'zombie' | 'running' | 'other' }): number => results.filter(item => item.label.startsWith(prefix) && (item.test === test))
   .reduce(
   (sum, item) => sum + item[kind],
   0
@@ -245,8 +245,8 @@ for (const test of tests) {
     + ' with '
     + variant
     + ', of '
-    + runs
-      * rounds
+    + (runs
+      * rounds)
     + ' runs: '
     + (['zombie', 'running', 'other'] as const).map(kind => total({
     prefix: variant,

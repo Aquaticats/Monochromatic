@@ -93,8 +93,8 @@ function entriesOf({ directory, store, name, step }: { directory: string; store:
       .toSorted();
   } catch (error) {
     // A missing step is the store not holding the package; anything else is a real failure.
-    if (!(error instanceof Error && 'code' in error
-      && error.code === 'ENOENT')) throw error;
+    if (!((error instanceof Error) && ('code' in error)
+      && (error.code === 'ENOENT'))) throw error;
     held = [];
   }
   if (held.length !== 1) {

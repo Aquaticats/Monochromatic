@@ -241,7 +241,7 @@ for (let pkg = 0; pkg < 3000; pkg++) {
 for (let group = 0; group < 40; group++) {
   for (let file = 0; file < 25; file++) {
     const pkg = 'pkg-'
-      + String(group * 25 + file)
+      + String((group * 25) + file)
         .padStart(
       4,
       '0'
@@ -296,7 +296,7 @@ const countDirectories = (root: string): number => {
       directory,
       { withFileTypes: true }
     )) {
-      if (entry.isDirectory() && !entry.isSymbolicLink()) {
+      if (entry.isDirectory() && (!entry.isSymbolicLink())) {
         count++;
         walk(join(
           directory,
@@ -335,7 +335,7 @@ const descendants = (root: number | undefined): WatchRow[] => {
   while (grew) {
     grew = false;
     for (const [pid, parent] of parents) {
-      if (found.has(parent) && !found.has(pid)) {
+      if (found.has(parent) && (!found.has(pid))) {
         found.add(pid);
         grew = true;
       }
@@ -469,7 +469,7 @@ const allCases: WatchCase[] = [
 const rounds = Number(process.env
   .SERVER_WATCH_ROUNDS
   ?? '1');
-const chosen = allCases.filter(item => !selected || selected.has(item.name));
+const chosen = allCases.filter(item => (!selected) || selected.has(item.name));
 const cases = Array.from(
   { length: rounds },
   (_, round) => chosen.map(item => ({
@@ -486,7 +486,7 @@ const classify = (root: string): Map<number, string> => {
       directory,
       { withFileTypes: true }
     )) {
-      if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+      if ((!entry.isDirectory()) || entry.isSymbolicLink()) continue;
       const child = join(
         directory,
         entry.name
@@ -672,7 +672,7 @@ for (const item of cases) {
   let firstWatchSeconds: number | null = null;
   const kinds: Record<string, Record<string, number>> = {};
   // The session's own process is the loop condition: its exit is what ends the sampling.
-  while (run.exitCode === null && run.signalCode === null) {
+  while ((run.exitCode === null) && (run.signalCode === null)) {
     for (const row of descendants(run.pid)) {
       const key = row.comm;
       const previous = peaks.get(key) ?? {
@@ -688,8 +688,8 @@ for (const item of cases) {
           watches: Math.max(previous.watches, row.watches)
         }
       );
-      if (row.watches > 0 && firstWatchSeconds === null) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1000);
-      if (row.watches > 0 && row.watches >= previous.watches) {
+      if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1000);
+      if ((row.watches > 0) && (row.watches >= previous.watches)) {
         const counted: Record<string, number> = {};
         for (const inode of watchedInodes(row.pid)) {
           const kind = inodes.get(item.project)

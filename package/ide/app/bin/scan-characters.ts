@@ -27,7 +27,7 @@ const highestDigitCodeUnit = '9'.charCodeAt(0);
 export function isAsciiDigit(character: string): boolean {
   if (character.length !== 1) return false;
   const code = character.charCodeAt(0);
-  return code >= lowestDigitCodeUnit && code <= highestDigitCodeUnit;
+  return (code >= lowestDigitCodeUnit) && (code <= highestDigitCodeUnit);
 }
 
 /** Code unit of the line feed, which ends a line and starts the next. */
@@ -58,10 +58,10 @@ const paragraphSeparatorCodeUnit = 0x2029;
 export function isLineTerminator(character: string): boolean {
   if (character.length !== 1) return false;
   const code = character.charCodeAt(0);
-  return code === lineFeedCodeUnit
-    || code === carriageReturnCodeUnit
-    || code === lineSeparatorCodeUnit
-    || code === paragraphSeparatorCodeUnit;
+  return (code === lineFeedCodeUnit)
+    || (code === carriageReturnCodeUnit)
+    || (code === lineSeparatorCodeUnit)
+    || (code === paragraphSeparatorCodeUnit);
 }
 
 /** The decimal point that stands inside a number a report prints as a plain decimal. */
@@ -81,7 +81,7 @@ const decimalPoint = '.';
  ```
  */
 export function isDecimalNumberCharacter(character: string): boolean {
-  return isAsciiDigit(character) || character === decimalPoint;
+  return isAsciiDigit(character) || (character === decimalPoint);
 }
 
 /** Code unit of the tab, the ASCII whitespace a log line separates fields with as well. */
@@ -136,17 +136,17 @@ const byteOrderMarkCodeUnit = 0xfeff;
 export function isWhitespace(character: string): boolean {
   if (character.length !== 1) return false;
   const code = character.charCodeAt(0);
-  return code === tabCodeUnit
-    || code === verticalTabCodeUnit
-    || code === formFeedCodeUnit
-    || code === spaceCodeUnit
-    || code === noBreakSpaceCodeUnit
-    || code === oghamSpaceMarkCodeUnit
-    || (code >= firstPrintingSpaceCodeUnit && code <= lastPrintingSpaceCodeUnit)
-    || code === narrowNoBreakSpaceCodeUnit
-    || code === mediumMathematicalSpaceCodeUnit
-    || code === ideographicSpaceCodeUnit
-    || code === byteOrderMarkCodeUnit
+  return (code === tabCodeUnit)
+    || (code === verticalTabCodeUnit)
+    || (code === formFeedCodeUnit)
+    || (code === spaceCodeUnit)
+    || (code === noBreakSpaceCodeUnit)
+    || (code === oghamSpaceMarkCodeUnit)
+    || ((code >= firstPrintingSpaceCodeUnit) && (code <= lastPrintingSpaceCodeUnit))
+    || (code === narrowNoBreakSpaceCodeUnit)
+    || (code === mediumMathematicalSpaceCodeUnit)
+    || (code === ideographicSpaceCodeUnit)
+    || (code === byteOrderMarkCodeUnit)
     || isLineTerminator(character);
 }
 
@@ -182,9 +182,9 @@ export function isWordCharacter(character: string): boolean {
   if (character.length !== 1) return false;
   const code = character.charCodeAt(0);
   return isAsciiDigit(character)
-    || code === underscoreCodeUnit
-    || (code >= firstLowercaseLetterCodeUnit && code <= lastLowercaseLetterCodeUnit)
-    || (code >= firstUppercaseLetterCodeUnit && code <= lastUppercaseLetterCodeUnit);
+    || (code === underscoreCodeUnit)
+    || ((code >= firstLowercaseLetterCodeUnit) && (code <= lastLowercaseLetterCodeUnit))
+    || ((code >= firstUppercaseLetterCodeUnit) && (code <= lastUppercaseLetterCodeUnit));
 }
 
 /** Code unit of the lowercase a, the first hexadecimal letter. */
@@ -209,5 +209,5 @@ const lastHexadecimalLetterCodeUnit = 0x66;
 export function isLowercaseHexadecimalDigit(character: string): boolean {
   if (character.length !== 1) return false;
   const code = character.charCodeAt(0);
-  return isAsciiDigit(character) || (code >= firstHexadecimalLetterCodeUnit && code <= lastHexadecimalLetterCodeUnit);
+  return isAsciiDigit(character) || ((code >= firstHexadecimalLetterCodeUnit) && (code <= lastHexadecimalLetterCodeUnit));
 }

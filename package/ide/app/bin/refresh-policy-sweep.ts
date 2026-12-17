@@ -40,7 +40,7 @@ export function safetySweepDeclaration(policyText: string): SafetySweepDeclarati
     let cursor = start + declarationStart.length;
     const secondsStart = cursor;
     while (isAsciiDigit(policyText[cursor] ?? '')) cursor++;
-    if (cursor > secondsStart && policyText.startsWith(
+    if ((cursor > secondsStart) && policyText.startsWith(
       declarationEnd,
       cursor
     )) {

@@ -12,8 +12,8 @@ import { captureSession, disposableProject, settleScreenshot, sessionEnvironment
 
 const [application, output, runtime, compositorArg] = process.argv
   .slice(2);
-if (application === undefined || output === undefined
-  || runtime === undefined) {
+if ((application === undefined) || (output === undefined)
+  || (runtime === undefined)) {
   throw new Error('Usage: node design/wrap-annotation-shots.ts <debug application> <output directory> <runtime directory> [compositor]');
 }
 mkdirSync(

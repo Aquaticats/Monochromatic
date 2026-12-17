@@ -26,8 +26,8 @@ if ((statSync(privateRoot)
 const disposable = ({ name, value }: { name: string; value: string | undefined }): string => {
   if (!value) throw new Error('Provide ' + name);
   const path = realpathSync(value);
-  if (!path.startsWith(realpathSync(privateRoot) + sep) || !statSync(path)
-    .isDirectory()) throw new Error(name + ' must be a disposable directory below '
+  if ((!path.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(path)
+    .isDirectory())) throw new Error(name + ' must be a disposable directory below '
     + privateRoot);
   return path;
 };
@@ -47,7 +47,7 @@ const cargoHome = process.env
 const runs = Number(process.env
   .usage_runs
   ?? '3');
-if (!Number.isInteger(runs) || runs < 1) throw new Error('runs must be a positive integer');
+if ((!Number.isInteger(runs)) || (runs < 1)) throw new Error('runs must be a positive integer');
 
 const origin = process.cwd();
 const artifact = mkdtempSync(join(
@@ -86,10 +86,10 @@ const replaceOne = ({ path, before, after }: { path: string; before: string; aft
     'utf8'
   );
   const start = text.indexOf(before);
-  if (start < 0 || text.indexOf(
+  if ((start < 0) || (text.indexOf(
     before,
     start + before.length
-  ) >= 0) throw new Error('Patch anchor missing or ambiguous in ' + path
+  ) >= 0)) throw new Error('Patch anchor missing or ambiguous in ' + path
     + ': '
     + before);
   writeFileSync(

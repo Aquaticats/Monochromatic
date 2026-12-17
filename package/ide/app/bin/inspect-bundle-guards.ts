@@ -132,7 +132,7 @@ const only = process.env
   .usage_only
   .split(',')) : undefined;
 const selected = only ? cases.filter(item => only.has(item.name)) : cases;
-if (only && selected.length !== only.size) throw new Error('Unknown guard name in: '
+if (only && (selected.length !== only.size)) throw new Error('Unknown guard name in: '
   + process.env
     .usage_only);
 
@@ -182,7 +182,7 @@ const baseline = inspect({
   file: executable,
   checks: used
 });
-const baselinePassed = baseline.status === 0
+const baselinePassed = (baseline.status === 0)
   && baseline.records
     .every(record => record.passed);
 note({
@@ -214,7 +214,7 @@ for (const item of selected) {
   });
   const verdicts = records.map(record => {
     const phrase = item.fails[record.name];
-    const asExpected = phrase === undefined ? record.passed : !record.passed
+    const asExpected = phrase === undefined ? record.passed : (!record.passed)
       && String(record.detail)
         .includes(phrase);
     return {
@@ -229,7 +229,7 @@ for (const item of selected) {
     )
     };
   });
-  const accepted = status !== 0 && verdicts.every(verdict => verdict.asExpected);
+  const accepted = (status !== 0) && verdicts.every(verdict => verdict.asExpected);
   note({
     name: item.name,
     phase: 'damaged',

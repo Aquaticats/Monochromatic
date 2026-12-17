@@ -180,7 +180,7 @@ const descendants = (root: number | undefined): ProcessInfo[] => {
 // Which of the recorded processes still exist (same process number and same start time).
 const surviving = (recorded: ProcessInfo[]): ProcessInfo[] => {
   const now = processes();
-  return recorded.filter(item => now.some(current => current.pid === item.pid && current.start === item.start));
+  return recorded.filter(item => now.some(current => (current.pid === item.pid) && (current.start === item.start)));
 };
 // Processes carrying the session marker in their environment, or working inside the fixture.
 const marked = (marker: string): string[] => readdirSync('/proc')
@@ -381,7 +381,7 @@ for (const item of cases) {
     ['every step was recorded', steps.length
       === plan.steps
         .length],
-    ['hover names the called function', steps[2]?.result?.matched === true && hoverText.includes(item.hover)],
+    ['hover names the called function', (steps[2]?.result?.matched === true) && hoverText.includes(item.hover)],
     ['the server ran with private sandbox state', confined],
     ['the log has no ERROR-level record (' + errors.length
       + ' found)', errors.length === 0],
@@ -390,7 +390,7 @@ for (const item of cases) {
     ['helix-lsp\'s healthy-server records are in the log below WARN (' + relabelled.length
       + ' found, '
       + loud.length
-      + ' at WARN or above)', relabelled.length > 0 && loud.length === 0],
+      + ' at WARN or above)', (relabelled.length > 0) && (loud.length === 0)],
     ['no server or sandbox process is left', left.length === 0],
   ],
     extra: { errors, bare, warnings: lines.filter(line => levelOf(line) === 'WARN'), left, records: lines.length, shapes, relabelled: relabelled.map(entry => entry.line
@@ -460,11 +460,11 @@ for (const item of cases) {
   ));
   const answered = () => output.split('\n')
     .filter(Boolean)
-    .some(line => { try { const event = JSON.parse(line); return event.step === 2 && event.result.matched === true; } catch { return false; } });
-  const deadline = Date.now() + (item.warm * 2 + 30)
-    * 1000;
-  while (!answered() && child.exitCode === null
-    && Date.now() < deadline) await wait(100);
+    .some(line => { try { const event = JSON.parse(line); return (event.step === 2) && (event.result.matched === true); } catch { return false; } });
+  const deadline = Date.now() + ((item.warm * 2 + 30)
+    * 1000);
+  while ((!answered()) && (child.exitCode === null)
+    && (Date.now() < deadline)) await wait(100);
   const hoverAnswered = answered();
   // Let background work that follows the first answer (cargo check, project loading) get under way.
   await wait(2000);
@@ -477,7 +477,7 @@ for (const item of cases) {
   for (const second of [0, 1, 5, 10]) {
     await wait(Math.max(
       0,
-      second * 1000
+      (second * 1000)
         - (Date.now() - started)
     ));
     ticks.push({
@@ -497,15 +497,15 @@ for (const item of cases) {
   );
   const last = ticks.at(-1);
   if (last === undefined) throw new Error('No tick was recorded after the application was ended');
-  const firstEmpty = ticks.find(tick => tick.descendants.length === 0 && tick.marked.length === 0)
+  const firstEmpty = ticks.find(tick => (tick.descendants.length === 0) && (tick.marked.length === 0))
     ?.second;
   record({
     name: item.name + ' SIGKILL of the application',
     checks: [
     ['the server answered a hover before the application was ended', hoverAnswered],
     ['the application was ended by SIGKILL', outcome.signal === 'SIGKILL'],
-    ['a bubblewrap process and a server process were running', before.some(entry => entry.name === 'bwrap') && before.length >= 2
-      && markedBefore.length > 0],
+    ['a bubblewrap process and a server process were running', before.some(entry => entry.name === 'bwrap') && (before.length >= 2)
+      && (markedBefore.length > 0)],
     ['no descendant of the application is left after 10 s', last.descendants
       .length
       === 0],

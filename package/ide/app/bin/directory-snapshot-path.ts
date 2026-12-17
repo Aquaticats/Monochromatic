@@ -26,7 +26,7 @@ export function listedDirectoryPath(line: string): string | undefined {
   while (start >= 0) {
     let cursor = start + pathLabel.length;
     const pathStart = cursor;
-    while (cursor < line.length && !isWhitespace(line[cursor] ?? '')) {
+    while ((cursor < line.length) && (!isWhitespace(line[cursor] ?? ''))) {
       cursor++;
     }
     if (cursor > pathStart) return line.slice(

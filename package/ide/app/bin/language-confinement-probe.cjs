@@ -39,15 +39,15 @@ const isPatternWhitespace = (character) => {
 const statusField = (status, name) => {
   const label = name + ':';
   for (let start = 0; start <= status.length; start++) {
-    if (start > 0 && !isLineTerminator(status[start - 1])) continue;
+    if ((start > 0) && (!isLineTerminator(status[start - 1]))) continue;
     if (!status.startsWith(
       label,
       start
     )) continue;
     let at = start + label.length;
-    while (at < status.length && isPatternWhitespace(status[at])) at++;
+    while ((at < status.length) && isPatternWhitespace(status[at])) at++;
     let end = at;
-    while (end < status.length && !isLineTerminator(status[end])) end++;
+    while ((end < status.length) && (!isLineTerminator(status[end]))) end++;
     return status.slice(
       at,
       end
@@ -421,7 +421,7 @@ async function runProbe(who) {
   const writableMounts = attempt(
     'mounts',
     () => fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n')
-    .map(line => line.split(' ')).filter(fields => fields.length > 5 && fields[5].split(',').includes('rw')).map(fields => fields[4])
+    .map(line => line.split(' ')).filter(fields => (fields.length > 5) && fields[5].split(',').includes('rw')).map(fields => fields[4])
   )
     .value
     ?? null;

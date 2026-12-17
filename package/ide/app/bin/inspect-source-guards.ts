@@ -2703,8 +2703,8 @@ function run({
   item: Guard;
   phase: string;
 }): void {
-  if (!item.native && !item.lib
-    && item.integration === undefined) throw new Error(`Guard ${item.name} names no native, library, or integration test`);
+  if ((!item.native) && (!item.lib)
+    && (item.integration === undefined)) throw new Error(`Guard ${item.name} names no native, library, or integration test`);
   // A case names a native test, a unit test of the library (`lib`), or an integration test file.
   let command = [
     'cargo',

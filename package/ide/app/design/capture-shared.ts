@@ -90,15 +90,15 @@ export const flat = (png: Buffer): boolean => {
   }
   const width = png.readUInt32BE(16);
   const rows = inflateSync(Buffer.concat(chunks));
-  const stride = 1 + width
-    * 4;
+  const stride = 1 + (width
+    * 4);
   const colors = new Set<number>();
-  for (let row = 0; row * stride
+  for (let row = 0; (row * stride)
     < rows.length; row++) {
-    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE(row * stride
+    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE((row * stride)
       + 1
-      + column
-        * 4));
+      + (column
+        * 4)));
   }
   return colors.size <= 8;
 };
@@ -176,8 +176,8 @@ export async function settleScreenshot({ control, path, attempts = SETTLE_ATTEMP
   for (let attempt = 0; attempt < attempts; attempt++) {
     await control('screenshot ' + path);
     const bytes = readFileSync(path);
-    if (previous?.equals(bytes) === true && attempt > SETTLE_DRAWN_ATTEMPTS
-      && !flat(bytes)) return;
+    if ((previous?.equals(bytes) === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
+      && (!flat(bytes))) return;
     previous = bytes;
     await wait(intervalMs);
   }

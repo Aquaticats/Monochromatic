@@ -23,11 +23,11 @@ import { analyzeCadence, formatCadenceReport, frameHash, inputWindow, recordFps 
 // The task passes its arguments as usage_* variables; optional tuning comes from IDE_CADENCE_* variables.
 const scenario = process.env
   .usage_scenario;
-if (scenario !== 'scroll' && scenario !== 'drag') throw new Error('scenario must be scroll or drag, not ' + String(scenario));
+if ((scenario !== 'scroll') && (scenario !== 'drag')) throw new Error('scenario must be scroll or drag, not ' + String(scenario));
 const profile = process.env
   .usage_profile
   ?? 'debug';
-if (profile !== 'debug' && profile !== 'release') throw new Error('profile must be debug or release, not ' + profile);
+if ((profile !== 'debug') && (profile !== 'release')) throw new Error('profile must be debug or release, not ' + profile);
 const size = process.env
   .usage_size
   ?? '1100x660';
@@ -37,7 +37,7 @@ const width = Number(widthText);
 const height = Number(heightText);
 const whole = ({ name, text, minimum = 1 }: { name: string; text: string; minimum?: number }): number => {
   const value = Number(text);
-  if (!Number.isInteger(value) || value < minimum) throw new Error(name + ' must be a whole number of at least '
+  if ((!Number.isInteger(value)) || (value < minimum)) throw new Error(name + ' must be a whole number of at least '
     + String(minimum)
     + ', not '
     + String(text));
@@ -85,9 +85,9 @@ const scrollDelta = whole({
     .IDE_CADENCE_SCROLL
     ?? '3000'
 });
-if (!process.env
-  .usage_project || !process.env
-  .usage_file) throw new Error('Name the project directory and the file in it');
+if ((!process.env
+  .usage_project) || (!process.env
+  .usage_file)) throw new Error('Name the project directory and the file in it');
 // endregion
 
 // region disposable inputs

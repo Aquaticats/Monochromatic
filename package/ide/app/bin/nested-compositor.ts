@@ -42,8 +42,8 @@ export const oldestCompositor: readonly [number, number, number] = [0, 4, 0];
  @returns the three numbers, or null when the text holds no such run
  */
 export function readVersion(text: string): [number, number, number] | null {
-  const isDigit = (index: number): boolean => index < text.length && text.charCodeAt(index) >= 48
-    && text.charCodeAt(index) <= 57;
+  const isDigit = (index: number): boolean => (index < text.length) && (text.charCodeAt(index) >= 48)
+    && (text.charCodeAt(index) <= 57);
   const runEnd = (from: number): number => {
     let end = from;
     while (isDigit(end)) end += 1;
@@ -60,9 +60,9 @@ export function readVersion(text: string): [number, number, number] | null {
     const minorEnd = runEnd(minorStart);
     const patchStart = minorEnd + 1;
     const patchEnd = runEnd(patchStart);
-    if (text[majorEnd] === '.' && minorEnd > minorStart
-      && text[minorEnd] === '.'
-      && patchEnd > patchStart) {
+    if ((text[majorEnd] === '.') && (minorEnd > minorStart)
+      && (text[minorEnd] === '.')
+      && (patchEnd > patchStart)) {
       return [Number(text.slice(
         start,
         majorEnd
@@ -219,10 +219,10 @@ export function sweepSessionLeftovers({
   runtimeDirectory = process.env
     .XDG_RUNTIME_DIR,
 }: SessionLeftovers): string[] {
-  if (runtimeDirectory === undefined || runtimeDirectory === '') throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
+  if ((runtimeDirectory === undefined) || (runtimeDirectory === '')) throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
   const prefix = compositorProcess === undefined ? undefined : 'monochromatic-nested-wayland-session-' + String(compositorProcess)
     + '-';
-  const directories = prefix === undefined || !existsSync(runtimeDirectory)
+  const directories = (prefix === undefined) || (!existsSync(runtimeDirectory))
     ? []
     : readdirSync(runtimeDirectory)
       .filter(name => name.startsWith(prefix))
@@ -249,9 +249,9 @@ export function sweepSessionLeftovers({
     } catch { continue; }
     const parts = command.filter(Boolean);
     const busProcess = directories.some(directory => parts.some(part => part.includes(directory + sep)));
-    const hostedApplication = exe === canonicalApplication
-      && (canonicalProject === undefined || parts.some(part => part === canonicalProject || part.startsWith(canonicalProject + sep)));
-    if (!busProcess && !hostedApplication) continue;
+    const hostedApplication = (exe === canonicalApplication)
+      && ((canonicalProject === undefined) || parts.some(part => (part === canonicalProject) || part.startsWith(canonicalProject + sep)));
+    if ((!busProcess) && (!hostedApplication)) continue;
     found.push(parts.join(' ')
       .slice(
       0,

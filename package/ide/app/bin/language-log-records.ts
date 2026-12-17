@@ -57,7 +57,7 @@ export function withoutColourSequences(text: string): string {
       continue;
     }
     let end = index + 2;
-    while (end < text.length && isGraphicRenditionParameter(text.charCodeAt(end))) end += 1;
+    while ((end < text.length) && isGraphicRenditionParameter(text.charCodeAt(end))) end += 1;
     if (text[end] !== SELECT_GRAPHIC_RENDITION) {
       // Not this command: the scan resumes one character on, so an escape inside the rejected text still matches.
       index += 1;
@@ -119,7 +119,7 @@ const LEVELS = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR'] as const;
 export function levelOf(line: string): string | undefined {
   let index = 0;
   const fieldStart = index;
-  while ((index < line.length) && !isPatternWhitespace(line.charCodeAt(index))) index += 1;
+  while ((index < line.length) && (!isPatternWhitespace(line.charCodeAt(index)))) index += 1;
   // A field is one or more non-whitespace characters, and the level follows one or more whitespace characters.
   if ((index === fieldStart) || (index === line.length)) return undefined;
   while ((index < line.length) && isPatternWhitespace(line.charCodeAt(index))) index += 1;
@@ -205,7 +205,7 @@ function someHelixTransportTail(line: string, answers: (tail: string) => boolean
     if (prefixAt < 0) return false;
     let index = prefixAt + HELIX_TRANSPORT_PREFIX.length;
     const nameStart = index;
-    while ((index < line.length) && !isPatternWhitespace(line.charCodeAt(index))) index += 1;
+    while ((index < line.length) && (!isPatternWhitespace(line.charCodeAt(index)))) index += 1;
     // A server's name is one or more non-whitespace characters, and every shape continues past one.
     if ((index !== nameStart) && answers(line.slice(index))) return true;
     searchFrom = prefixAt + 1;

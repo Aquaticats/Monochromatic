@@ -44,8 +44,8 @@ export const stagingPathFor = ({ output }: { output: string }): string =>
     .toString('hex')}.new`;
 
 const isSameFile = ({ left, right }: { left: Buffer; right: string }): boolean => {
-  if (!existsSync(right) || !lstatSync(right)
-    .isFile()) {
+  if ((!existsSync(right)) || (!lstatSync(right)
+    .isFile())) {
     return false;
   }
   return left.equals(readFileSync(right));
@@ -261,7 +261,7 @@ export const withExclusiveLock = async <Result>(
     return await work();
   } finally {
     // The holder may already be gone (it was killed); waiting for a close that has happened would never end.
-    const alreadyGone = holder.exitCode !== null || holder.signalCode !== null;
+    const alreadyGone = (holder.exitCode !== null) || (holder.signalCode !== null);
     const closed = alreadyGone ? undefined : once(
       holder,
       'close'

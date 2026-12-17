@@ -34,8 +34,8 @@ export function namesApplicationVersion(text: string): boolean {
     const partStart = at;
     while (isAsciiDigit(text[at] ?? '')) at++;
     if (at === partStart) return false;
-    if (part === releaseParts
-      - 1) continue;
+    if (part === (releaseParts
+      - 1)) continue;
     if (text[at] !== '.') return false;
     at++;
   }

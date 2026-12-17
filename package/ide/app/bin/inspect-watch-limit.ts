@@ -35,19 +35,19 @@ if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = realpathSync(process.env
   .usage_cache);
-if (!cache.startsWith(realpathSync(privateRoot) + sep) || !statSync(cache)
-  .isDirectory()) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
+if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+  .isDirectory())) throw new Error('Target cache must be a disposable directory below ' + privateRoot);
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
   cargoHome = realpathSync(process.env
     .usage_cargo);
-  if (!cargoHome.startsWith(realpathSync(privateRoot) + sep) || !statSync(cargoHome)
-    .isDirectory()) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
+  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+    .isDirectory())) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
 }
 const positive = ({ name, fallback }: { name: string; fallback: string }): number => {
   const value = Number(process.env['usage_' + name] ?? fallback);
-  if (!Number.isInteger(value) || value < 1) throw new Error(name + ' must be a positive integer');
+  if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
   return value;
 };
 const folders = positive({
@@ -62,15 +62,15 @@ const seconds = positive({
   name: 'seconds',
   fallback: '60'
 });
-if (limit >= folders
-  + 1) throw new Error('limit must be below the number of shown directories (folders + 1)');
+if (limit >= (folders
+  + 1)) throw new Error('limit must be below the number of shown directories (folders + 1)');
 
 // The IDE logs from the UI thread; a live log on a busy disk would stall it, so it goes to memory-backed storage.
 const TMPFS_MAGIC = 0x01021994;
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
-if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0
-  || statfsSync(liveRoot).type !== TMPFS_MAGIC) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log');
+if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
+  || (statfsSync(liveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log');
 for (const tool of ['unshare', 'nsenter', 'strace']) {
   if (spawnSync(
     tool,
@@ -331,8 +331,8 @@ try {
       )
         .split('\0')[0]
         === binary; } catch (error) {
-        if (!(error instanceof Error && 'code' in error
-          && (error.code === 'ENOENT' || error.code === 'ESRCH'))) throw error;
+        if (!((error instanceof Error) && ('code' in error)
+          && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
         return false;
       }
     });
@@ -348,13 +348,13 @@ try {
   const listed = () => new Set(own()
     .filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-'))
     .map(line => listedDirectoryPath(line))).size;
-  for (let attempt = 0; attempt < 6 && listed() < folders; attempt++) {
+  for (let attempt = 0; (attempt < 6) && (listed() < folders); attempt++) {
     for (const name of ['tab', 'home']) await key({
       socketPath,
       name
     });
-    for (let step = 0; step < 2 * (9 * folders
-      + 2) && listed() < folders; step++) {
+    for (let step = 0; (step < 2 * (9 * folders
+      + 2)) && (listed() < folders); step++) {
       await key({
         socketPath,
         name: 'right'
@@ -404,7 +404,7 @@ try {
     join(unwatched, 'created-under-limit.txt'),
     'seen through the sweep\n'
   );
-  await wait(seconds * 1000
+  await wait((seconds * 1000)
     - 3000);
   tracer.kill('SIGINT');
   await traced;
@@ -413,7 +413,7 @@ try {
   const all = own();
   const listing = all.find(line => line.includes('read directory snapshot') && line.includes(unwatched)
     && line.includes('entries=9')
-    && stampOf(line) >= createdAt);
+    && (stampOf(line) >= createdAt));
   const trace = readFileSync(
     tracePath,
     'utf8'
@@ -471,7 +471,7 @@ try {
     .filter(line => line.includes('inotify_add_watch('))
     .map(line => straceLineMilliseconds(line));
   results.scroll_retry_lines = own()
-    .filter(line => line.includes('the tree scrolled while shown folders lack a watch') && stampOf(line) >= scrolledAt)
+    .filter(line => line.includes('the tree scrolled while shown folders lack a watch') && (stampOf(line) >= scrolledAt))
     .length;
   results.watch_calls_before_scroll = scrollCalls.filter(at => at < scrolledAt)
     .length;
@@ -491,8 +491,8 @@ try {
   // What the IDE logs when a watch was really added again (update_limit in src/change_watch/reconcile.rs).
   const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while (Date.now() - raisedAt < 70000 && !own()
-    .some(line => line.includes(limitEndedLine))) await wait(500);
+  while ((Date.now() - raisedAt) < 70000 && (!own()
+    .some(line => line.includes(limitEndedLine)))) await wait(500);
   const back = own()
     .find(line => line.includes(limitEndedLine));
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
@@ -537,10 +537,10 @@ console.log(JSON.stringify(
 const failures: string[] = [];
 if (results.limit_warnings !== 1) failures.push('expected one limit warning, saw ' + results.limit_warnings);
 if (results.directory_failure_warnings !== 0) failures.push('per-directory failure warnings: ' + results.directory_failure_warnings);
-if (results.created_file_listed_after_ms === null || (results.created_file_listed_after_ms ?? 0) > 2500) failures.push('the file in an unwatched folder was not listed within 2.5 s');
+if ((results.created_file_listed_after_ms === null) || ((results.created_file_listed_after_ms ?? 0) > 2500)) failures.push('the file in an unwatched folder was not listed within 2.5 s');
 if ((results.failed_watch_calls_in_window ?? 0) > 10) failures.push('too many failing watch calls: ' + results.failed_watch_calls_in_window);
-if ((results.scroll_retry_lines ?? 0) < 1 || results.first_watch_call_after_scroll_ms === null
-  || (results.first_watch_call_after_scroll_ms ?? 0) > 1000) failures.push('scrolling did not retry the watches within a second');
+if (((results.scroll_retry_lines ?? 0) < 1) || (results.first_watch_call_after_scroll_ms === null)
+  || ((results.first_watch_call_after_scroll_ms ?? 0) > 1000)) failures.push('scrolling did not retry the watches within a second');
 if (results.watch_calls_before_scroll !== 0) failures.push('watch calls in the 1.5 s before the scroll: ' + results.watch_calls_before_scroll);
 if (results.available_again_lines !== 1) failures.push('expected one line when watches became available, saw ' + results.available_again_lines);
 if (failures.length) throw new Error('Watch-limit control failed: ' + failures.join('; ')

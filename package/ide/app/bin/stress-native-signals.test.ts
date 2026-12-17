@@ -22,7 +22,7 @@ test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure', ()
       }
       assert.equal(cleaned, signal === 'SIGINT' ? 1 : 2, `${signal} runs the cleanup`);
       assert.equal(process.exitCode, code, `${signal} sets the signal exit code`);
-      assert.ok(caught instanceof Error && caught.message.includes(signal), `${signal} throws an error naming it`);
+      assert.ok((caught instanceof Error) && caught.message.includes(signal), `${signal} throws an error naming it`);
     }
   } finally {
     process.exitCode = previous;
@@ -55,6 +55,6 @@ test('a process receiving SIGTERM runs cleanup and exits through the thrown erro
     assert.ok(stdout.includes('CLEANED'), 'cleanup ran before the error ended the process');
     assert.ok(stderr.includes('stopped by SIGTERM'), 'the failure names the signal');
   } finally {
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
   }
 });

@@ -63,7 +63,7 @@ interface HeaderRead {
  */
 function lineTerminatorAt(text: string, from: number): number {
   let at = from;
-  while (at < text.length && !isLineTerminator(text[at] ?? '')) at += 1;
+  while ((at < text.length) && (!isLineTerminator(text[at] ?? ''))) at += 1;
   return at;
 }
 
@@ -100,29 +100,29 @@ function readHeader(text: string, from: number): HeaderRead | undefined {
     text,
     from
   );
-  for (let split = nameLineEnd; split >= from
-    + 1; split -= 1) {
+  for (let split = nameLineEnd; split >= (from
+    + 1); split -= 1) {
     if (!text.startsWith(
       ' (',
       split
     )) continue;
     let idEnd = split + 2;
-    while (idEnd < text.length && text[idEnd] !== '('
-      && text[idEnd] !== ')'
-      && text[idEnd] !== '\n') idEnd += 1;
-    if (idEnd === split
-      + 2) continue;
+    while ((idEnd < text.length) && (text[idEnd] !== '(')
+      && (text[idEnd] !== ')')
+      && (text[idEnd] !== '\n')) idEnd += 1;
+    if (idEnd === (split
+      + 2)) continue;
     if (!text.startsWith(
       '): ',
       idEnd
     )) continue;
     const countStart = idEnd + 3;
     let countEnd = countStart;
-    while (countEnd < text.length && isAsciiDigit(text[countEnd] ?? '')) countEnd += 1;
-    if (countEnd === countStart || !text.startsWith(
+    while ((countEnd < text.length) && isAsciiDigit(text[countEnd] ?? '')) countEnd += 1;
+    if ((countEnd === countStart) || (!text.startsWith(
       ' crate',
       countEnd
-    )) continue;
+    ))) continue;
     let after = countEnd + ' crate'.length;
     if (text[after] === 's') after += 1;
     if (text[after] !== '\n') continue;
@@ -212,7 +212,7 @@ function readTextLine(text: string, from: number): number | undefined {
       text,
       contentStart
     );
-    if (lineEnd === contentStart || text[lineEnd] !== '\n') return undefined;
+    if ((lineEnd === contentStart) || (text[lineEnd] !== '\n')) return undefined;
     return lineEnd + 1;
   }
   if (text.startsWith(
@@ -292,7 +292,7 @@ export function crateLicenseSections(printed: string): CrateLicenseSection[] {
       search
     );
     if (at < 0) break;
-    if (at > 0 && !isLineTerminator(printed[at - 1] ?? '')) {
+    if ((at > 0) && (!isLineTerminator(printed[at - 1] ?? ''))) {
       search = at + 1;
       continue;
     }

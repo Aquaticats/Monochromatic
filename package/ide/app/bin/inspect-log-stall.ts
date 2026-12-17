@@ -40,8 +40,8 @@ if ((statSync(privateRoot)
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const disposable = ({ value, what }: { value: string; what: string }): string => {
   const resolved = realpathSync(value);
-  if (!resolved.startsWith(realpathSync(privateRoot) + sep) || !statSync(resolved)
-    .isDirectory()) throw new Error(what + ' must be a disposable directory below '
+  if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
+    .isDirectory())) throw new Error(what + ' must be a disposable directory below '
     + privateRoot);
   return resolved;
 };
@@ -61,14 +61,14 @@ const cargoHome = process.env
 const seconds = Number(process.env
   .usage_seconds
   ?? 30);
-if (!Number.isInteger(seconds) || seconds < 5) throw new Error('seconds must be a whole number of at least 5');
+if ((!Number.isInteger(seconds)) || (seconds < 5)) throw new Error('seconds must be a whole number of at least 5');
 const origin = process.cwd();
 // Memory-backed storage for the live session files (see `session`).
 const TMPFS_MAGIC = 0x01021994;
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
-if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0
-  || statfsSync(liveRoot).type !== TMPFS_MAGIC) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
+if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
+  || (statfsSync(liveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
 demandCurrentCompositor();
 const artifact = mkdtempSync(join(
   privateRoot,
@@ -406,7 +406,7 @@ const session = async (variant: Variant): Promise<Variant> => {
           socketPath,
           line: 'windows'
         });
-        if (windows.startsWith('ok') && !/^ok 0\b/.test(windows)) {
+        if (windows.startsWith('ok') && (!/^ok 0\b/.test(windows))) {
           variant.windowShown = true;
           break;
         }
@@ -421,18 +421,18 @@ const session = async (variant: Variant): Promise<Variant> => {
     }
     variant.windowAfterMs = variant.windowShown ? Math.round(performance.now() - started) : null;
     // Keys come at a steady pace whether or not the IDE answers; each caret move logs debug records.
-    const end = performance.now() + seconds
-      * 1000;
+    const end = performance.now() + (seconds
+      * 1000);
     measuredFrom = Date.now();
     let down = true;
     const typing = (async () => {
-      while (variant.windowShown && performance.now() < end) {
+      while (variant.windowShown && (performance.now() < end)) {
         const response = await control({
           socketPath,
           line: 'key ' + (down ? 'down' : 'up')
         });
         if (response.startsWith('ok')) keys += 1;
-        if (keys % 40
+        if ((keys % 40)
           === 0) down = !down;
         await wait(50);
       }
@@ -446,7 +446,7 @@ const session = async (variant: Variant): Promise<Variant> => {
       0,
       12
     )]);
-    while (variant.windowShown && performance.now() < end) {
+    while (variant.windowShown && (performance.now() < end)) {
       await wait(200);
       const at = Date.now() - measuredFrom;
       const hash = await pictureHash({
@@ -481,8 +481,8 @@ const session = async (variant: Variant): Promise<Variant> => {
           0,
           buffer.length,
           null
-        ); } catch (error) { if (error instanceof Error && 'code' in error
-          && error.code === 'EAGAIN') return; throw error; }
+        ); } catch (error) { if ((error instanceof Error) && ('code' in error)
+          && (error.code === 'EAGAIN')) return; throw error; }
         if (count === 0) return;
         drained.push(Buffer.from(buffer.subarray(
           0,
@@ -575,14 +575,14 @@ const session = async (variant: Variant): Promise<Variant> => {
       0,
       27
     )))
-      .filter(at => at >= (measuredFrom ?? Infinity) && at <= (measuredTo ?? -Infinity));
+      .filter(at => (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? -Infinity)));
     variant.keysHandled = handled.length;
-    variant.measured = measuredFrom === undefined || measuredTo === undefined ? null : {
+    variant.measured = (measuredFrom === undefined) || (measuredTo === undefined) ? null : {
       from: new Date(measuredFrom).toISOString(),
       to: new Date(measuredTo).toISOString()
     };
     // The interval's start and end count as edges, so a window that stops handling keys for good shows that pause too.
-    const edges = measuredFrom === undefined || measuredTo === undefined ? [] : [measuredFrom, ...handled, measuredTo];
+    const edges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [measuredFrom, ...handled, measuredTo];
     variant.longestInputPauseMs = longestGap(edges);
     variant.probes = probes;
     variant.gapWarnings = text.split('\n')
@@ -594,7 +594,7 @@ const session = async (variant: Variant): Promise<Variant> => {
   }
   // The longest time the picture stood still, counted from the start of the measurement and to its end, so a picture
   // that stops changing for good shows that stillness too. The resolution is one photograph, about 200 ms.
-  const stillEdges = measuredFrom === undefined || measuredTo === undefined ? [] : [0, ...changes, measuredTo - measuredFrom];
+  const stillEdges = (measuredFrom === undefined) || (measuredTo === undefined) ? [] : [0, ...changes, measuredTo - measuredFrom];
   Object.assign(
     variant,
     {
@@ -618,7 +618,7 @@ for (const variant of variants) {
   console.log(JSON.stringify(results.at(-1)));
 }
 const [current, synchronous] = results;
-if (current === undefined || synchronous === undefined) throw new Error('The check measures two builds; a build is missing from the results');
+if ((current === undefined) || (synchronous === undefined)) throw new Error('The check measures two builds; a build is missing from the results');
 // Two accounts of the window's thread: the longest pause between two keys it handled (its own records,
 // stamped when handled), and the longest time the compositor's picture of the window stood still while the caret
 // moved. A pause or a still picture of 5 s counts as a stall. A busy host can delay single redraws by seconds,
@@ -632,10 +632,10 @@ const describePicture = (item: Variant): string => !item.windowShown ? 'no windo
   + ' photographs, longest still '
   + item.longestStillMs
   + ' ms';
-const stalled = (item: Variant): boolean => !item.windowShown || item.keysHandled === 0
-  || (item.longestInputPauseMs ?? 0) >= 5000;
-const stillPicture = (item: Variant): boolean => !item.windowShown || item.longestStillMs === null
-  || (item.longestStillMs ?? 0) >= 5000;
+const stalled = (item: Variant): boolean => (!item.windowShown) || (item.keysHandled === 0)
+  || ((item.longestInputPauseMs ?? 0) >= 5000);
+const stillPicture = (item: Variant): boolean => (!item.windowShown) || (item.longestStillMs === null)
+  || ((item.longestStillMs ?? 0) >= 5000);
 const checks: [string, boolean][] = [
   ['with the background writer, the window kept handling input (' + describe(current)
     + ')', !stalled(current)],

@@ -31,7 +31,7 @@ export function isGrammarLibraryName(name: string): boolean {
   if (stemLength === 0) return false;
   for (let index = 0; index < stemLength; index++) {
     const character = name[index] ?? '';
-    if (!isWordCharacter(character) && character !== hyphen) return false;
+    if ((!isWordCharacter(character)) && (character !== hyphen)) return false;
   }
   return true;
 }

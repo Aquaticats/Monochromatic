@@ -24,7 +24,7 @@ export function isLowercaseTestNamePart(word: string): boolean {
   if (word.length === 0) return false;
   for (let index = 0; index < word.length; index++) {
     const codeUnit = word.charCodeAt(index);
-    if (!((codeUnit >= 0x61 && codeUnit <= 0x7a) || codeUnit === underscoreCodeUnit)) return false;
+    if (!(((codeUnit >= 0x61) && (codeUnit <= 0x7a)) || (codeUnit === underscoreCodeUnit))) return false;
   }
   return true;
 }
