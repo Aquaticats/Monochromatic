@@ -203,6 +203,7 @@ for (const [name, value] of malformed) {
   void test(`${name}="${value}" is refused with the variable named`, () => {
     assert.throws(
       () => containerBounds({ environment: { [name]: value }, host: ownerHost }),
+      // oxlint-disable-next-line promise/prefer-await-to-callbacks -- assert.throws takes a synchronous predicate.
       error => (error instanceof ContainerBoundError) && error.message.includes(name) && error.message.includes(`"${value}"`) && error.message.includes('Use '),
     );
   });
