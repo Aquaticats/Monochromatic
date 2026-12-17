@@ -892,6 +892,143 @@ records of a past moment may quote one.
 No longer says:
 nothing.
 
+### Plainer wording for rules that were otherwise fine
+
+Added 2026-12-17T02:00:55-05:00,
+after the user read "target workload" in `RBE` and answered "what?".
+These make the file easier to read and not smaller.
+
+#### OCG
+
+```text
+OCG:
+CLI options:
+how many results a command prints says nothing about how an option takes several values.
+Write example commands before choosing repeats,
+a separated list,
+or many values after one flag.
+```
+
+No longer says:
+nothing.
+
+#### XNC
+
+```text
+XNC:
+Name an extracted function or constant for what it does where it is used,
+so the name shows any special return value or fallback;
+start simple,
+refactor only when needed.
+```
+
+No longer says:
+nothing.
+
+#### XIC
+
+```text
+XIC:
+Similar or simultaneous symptoms are separate incidents until what users see matches.
+Removing a part,
+a quiet log (its retention and source unchecked) or a later recovery proves no cause or fix.
+```
+
+No longer says:
+"concurrent" becomes "simultaneous";
+otherwise nothing.
+
+#### QGR
+
+```text
+QGR:
+Settled decisions leaving one answer:
+adopt and record it unasked,
+even while grilling.
+Open questions,
+and adoptions the user may veto,
+on the stated priority:
+ask the same turn,
+with options.
+```
+
+No longer says:
+nothing.
+
+#### QSP
+
+```text
+QSP:
+Ask separate decisions separately,
+and never offer things that go together as alternatives:
+"both, in this order" must be an answer the user can pick.
+```
+
+No longer says:
+nothing.
+
+#### JCH
+
+```text
+JCH:
+`@mutates` names what code may change at run time,
+never what the linter failed to prove.
+No such effect:
+move the work to where ownership is known,
+pass its primitive result,
+or improve the proof.
+```
+
+No longer says:
+nothing.
+
+#### AD3
+
+```text
+AD3:
+Run async work directly;
+never build objects that describe it for other code to run.
+```
+
+No longer says:
+nothing.
+
+#### CXD
+
+```text
+CXD:
+Any UI or state output:
+show each state,
+and which action matters most,
+in two visible ways (color,
+weight,
+icon,
+label,
+boundary,
+position),
+never color or shape alone;
+preserve content space.
+```
+
+No longer says:
+nothing.
+
+#### SYB
+
+```text
+SYB:
+Escape text put into another language (shell,
+HTML,
+JSON) by that language's rules,
+at the final interpolation.
+Never invent comment syntax for relations the types or the AST can express or infer.
+```
+
+No longer says:
+"DSL";
+names shell,
+HTML and JSON as examples.
+
 ## Answers of round 3: 2026-12-17T01:57:18-05:00
 
 - The proposed text:
