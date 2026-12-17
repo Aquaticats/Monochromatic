@@ -567,7 +567,8 @@ $ claude --yolo
   then the text to use.
   With `--ask` it asks on the terminal when a line is held.
   Without it nobody can be asked,
-  and the line runs with its messages.
+  and the line runs as it was typed,
+  after its messages.
   The messages are part of the answer because zsh and fish draw over anything
   that is printed while their line editor is active,
   so only the hook can show them in the right place.
@@ -599,6 +600,10 @@ $ claude --yolo
   which the hook sets to accept the line or to keep it.
   `PROMPT_COMMAND` marks that a prompt is showing and `PS0` clears the mark,
   beside whatever the person already has there.
+- None of them remembers a line.
+  Until the question came to the program,
+  each hook kept the held text and compared it at the next Enter,
+  and most faults that were found in the hooks came from that.
 - fish binds Enter and Ctrl+J in its insert and default modes.
   Messages about a line that runs are printed at its `fish_preexec` event,
   because a repaint at Enter would mix up lines that were typed ahead.
