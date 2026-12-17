@@ -250,14 +250,14 @@ private const val FOLDER_MAX_WIDTH_FRACTION: Float = 0.4f
 /** Largest share of the heading width the folder part may take at large text sizes. */
 private const val LARGE_TEXT_FOLDER_FRACTION: Float = 0.5f
 
-// What:     `private val HEADING_PART_TEXT_PADDING: Dp = 4.dp` keeps a tappable part's text off its focus ring.
-// Why:      The focus ring is drawn on the edge of the 48dp cell, and text that touches the cell edge touches the ring.
+// What:     Extra breathing room beside the slash inside a heading button.
+// Why:      The focus ring is drawn outside the cell. The outer edge of the text belongs on the clock edge.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const HEADING_PART_TEXT_PADDING = 4;
 // ```
-/** Horizontal padding between a tappable heading part's text and its cell edge. */
+/** Space inside a tappable heading part on the separator side only. */
 private val HEADING_PART_TEXT_PADDING: Dp = 4.dp
 
 // What:     `private val HEADING_SEPARATOR_PADDING: Dp = 4.dp` is the space on each side of the heading's slash.
@@ -967,11 +967,12 @@ private fun deckHeadingPart(
     Box(modifier = partModifier, contentAlignment = alignment) {
         Text(
             text = text,
-            // A heading part keeps its padding; its heading group moves whole when the band would cut it (E3).
-            modifier = if (onClick == null) {
-                Modifier
-            } else {
-                Modifier.padding(horizontal = HEADING_PART_TEXT_PADDING)
+            // On a full line keep the visible outer edges on the clocks, including when the parts are clickable.
+            modifier = when {
+                onClick == null -> Modifier
+                textAlign == TextAlign.End -> Modifier.padding(end = HEADING_PART_TEXT_PADDING)
+                textAlign == TextAlign.Start -> Modifier.padding(start = HEADING_PART_TEXT_PADDING)
+                else -> Modifier
             },
             color = color,
             style = style,

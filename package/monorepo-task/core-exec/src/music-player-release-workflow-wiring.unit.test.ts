@@ -345,9 +345,23 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, notices, build-desktop, build-desktop-musl, build-android, test-alpine, test-windows]',);
+            expect(checksums,).toContain('needs: [detect, notices, build-desktop, build-desktop-musl, build-android, android-fresh-runner, test-alpine, test-windows]',);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
+          },
+        },),
+        it({
+          name: 'only uploads a verified Android build and reuses every step on a fresh runner',
+          fn: async function freshRunner() {
+            const primary = flattened('build-android',);
+            const replacement = flattened('android-fresh-runner',);
+            expect(primary,).toContain('steps: &android-steps',);
+            expect(primary,).toContain('steps.notices.outputs.fresh_runner || steps.assemble.outputs.fresh_runner',);
+            expect(primary,).toContain("steps.notices.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.assemble.outcome == 'success' && steps.assemble.outputs.fresh_runner != 'true'",);
+            expect(primary,).toContain("steps.pkg.outcome == 'success' }} uses: actions/upload-artifact@",);
+            expect(replacement,).toContain("needs.build-android.outputs.fresh_runner == 'true'",);
+            expect(replacement,).toContain('steps: *android-steps',);
           },
         },),
         it({
@@ -368,6 +382,18 @@ await describe({
             expect(create,).toBeGreaterThan(-1,);
             expect(check,).toBeLessThan(create,);
             expect(lines,).toContain('needs.checksums.result == \'success\'',);
+          },
+        },),
+        it({
+          name: 'requires both platform test jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, checksums, test-alpine, test-windows]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.test-alpine.result == 'success' && needs.test-windows.result == 'success')",
+            );
           },
         },),
         it({
