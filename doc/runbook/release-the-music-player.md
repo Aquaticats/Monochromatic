@@ -795,23 +795,28 @@ Use [the default path](#default-release-path) for subsequent versions.
 
 The owner said "Publish."
 Codex updated both manifests and refreshed both workspace locks offline.
-Only the product version changed. Both locked metadata checks passed.
+Only the product version changed.
+Both locked metadata checks passed.
 Claude Sonnet reviewed the version change and found no blocker.
 [Production run 50012094810](https://github.com/Aquaticats/Monochromatic/actions/runs/50012094810)
 published [the immutable pre-release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.17)
 from merge `872a70681ff` on its first attempt.
-The [grouped release checks](../decision/music-player-releases.md#first-grouped-release-2026-12-17t042631-0500)
-passed.
+The [grouped release checks](../decision/music-player-releases.md#first-grouped-release-2026-12-17t042631-0500) passed.
 
-Codex checked the tag target and public download list, downloaded all 13 files without signing in,
+Codex checked the tag target and public download list,
+downloaded all 13 files without signing in,
 verified the GitHub digests and all 12 entries in `SHA256SUMS`,
 and verified every file's attestation against the merge and the release workflow.
-Both APKs reported version 0.1.17, code 117, the expected ABI and the production signing certificate.
-The notice files matched the copies in both APKs, all Linux archives and the macOS app.
+Both APKs reported version 0.1.17,
+code 117,
+the expected ABI and the production signing certificate.
+The notice files matched the copies in both APKs,
+all Linux archives and the macOS app.
 The downloaded Linux x64 executable reported 0.1.17 and printed the exact desktop notices.
 In an isolated 1280 by 900 desktop window its Licenses row showed the notices on the right.
 Invert theme and the expanded Text size controls worked and saved their values.
-This check left installed copies untouched. No user confirmation of use is recorded here.
+This check left installed copies untouched.
+No user confirmation of use is recorded here.
 
 ## Platforms that are not tested
 

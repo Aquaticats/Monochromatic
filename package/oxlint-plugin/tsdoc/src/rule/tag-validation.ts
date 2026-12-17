@@ -12,6 +12,7 @@ import type {
 } from '@oxlint/plugins';
 
 import { isWhitespaceChar, } from '../comment-text.ts';
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import {
   commentReportLoc,
   createTsdocVisitor,
@@ -137,6 +138,7 @@ export const checkAccess: CreateOnceRule = {
 
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function checkAccessHandler(
         _node,
         comment,

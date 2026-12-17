@@ -16,11 +16,18 @@ export type ReadonlyRecord = Readonly<Record<string, unknown>>;
 export { BLOCK_TAG_NAMES, } from './block-tag-names.ts';
 
 export {
+  isTsdocBlock,
+  type TsdocCommentShape,
+} from './is-tsdoc-block.ts';
+
+export {
   isWhitespaceChar,
   isWordChar,
 } from './text-character.ts';
 
 export { tokenEnd, } from './token-end.ts';
+
+export { unwrapExpression, } from './unwrap-expression.ts';
 
 export {
   NO_STATIC_MEMBER_NAME,

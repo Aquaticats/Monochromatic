@@ -43,6 +43,11 @@ const asyncDeclaration = 'export async function runPipeAsync(';
 const handWrittenMarker = 'hand-written';
 
 /**
+ Decision the arrangement statement must point at.
+ */
+const parallelDecisionMarker = 'doc/decision/memoize-sync-async-parallel-impls.md';
+
+/**
  Function both ladders call for the prologue they share.
  */
 const sharedPrologue = 'prepareRun';
@@ -192,7 +197,7 @@ await describe({
       name: 'runPipe and runPipeAsync twin arrangement',
       children: [
         it({
-          name: 'states in each declaration documentation that both ladders are hand-written',
+          name: 'states in each declaration documentation that both ladders are hand-written and follow the parallel-impl decision',
           fn: async () => {
             const source = runModuleSource();
             const syncDocumentation = declarationDocumentation(source, syncDeclaration,);
@@ -200,9 +205,11 @@ await describe({
 
             expect(syncDocumentation,).toContain(handWrittenMarker,);
             expect(syncDocumentation,).toContain('runPipeAsync',);
+            expect(syncDocumentation,).toContain(parallelDecisionMarker,);
 
             expect(asyncDocumentation,).toContain(handWrittenMarker,);
             expect(asyncDocumentation,).toContain('runPipe',);
+            expect(asyncDocumentation,).toContain(parallelDecisionMarker,);
           },
         },),
 

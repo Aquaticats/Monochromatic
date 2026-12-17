@@ -12,6 +12,7 @@ import {
   getMemberName,
   getSingleStringArgument,
   getVariableDeclarator,
+  isUnshadowedGlobalIdentifier,
 } from './no-sync.syntax.ts';
 
 //region Seen-variable tracking
@@ -123,46 +124,7 @@ function isNodeBuiltinSourceLoadCall(
     },)
     && isNodeBuiltinSource({ source, },);
 }
-
-/**
- Returns whether identifier is not shadowed by a local declaration,
- resolved via {@link findVariable}.
  
- @param context - Oxlint rule context.
- 
- @param identifier - Identifier reference to classify.
- 
- @returns Whether identifier is unresolved or a global variable without local definitions.
- 
- @example
- ```ts
- isUnshadowedGlobalIdentifier({ context, identifier: requireIdentifier });
- ```
- */
-function isUnshadowedGlobalIdentifier(
-  {
-    context,
-    identifier,
-  }: ForeignBorrowed<{
-    readonly context: Context;
-    readonly identifier: ESTree.IdentifierReference;
-  }>,
-): boolean {
-  /**
-   Scope variable behind the identifier, if oxlint scope metadata has one.
-   */
-  const variable = findVariable({
-    context,
-    node: identifier,
-    name: identifier.name,
-  },);
-  if ((typeof variable) === 'symbol')
-    return true;
-  return variable.defs
-    .length
-    === 0;
-}
-
 //endregion Node builtin loader calls
 
 //region Node builtin source provenance

@@ -5,17 +5,18 @@ categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/forbidden-strings/cli"
 include = [
-  "src/**/*.rs",
+  "/src/**/*.rs",
   # The embedded baseline: lib.rs include_str!s it at compile time and build.rs
   # compiles it into a serialized RegexSet embedded via include_bytes!, so the
   # published crate cannot build without it.
-  "data/builtin-rules.txt",
+  "/data/builtin-rules.txt",
   # The build script precompiles the baseline at build time.
-  "build.rs",
-  "Cargo.toml",
-  "Cargo.lock",
-  "README.md",
-  "LICENSES/*.txt",
+  "/build.rs",
+  "/Cargo.toml",
+  "/Cargo.lock",
+  "/README.md",
+  "/CHANGELOG.md",
+  "/LICENSES/*.txt",
 ]
 keywords = ["security", "secrets", "scanner", "deny-list", "ci"]
 license = "LGPL-3.0-or-later"

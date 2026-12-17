@@ -17,6 +17,7 @@ import {
   whitespaceRunEnd,
   wordRunEnd,
 } from '../comment-text.ts';
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import {
   commentLineReportLoc,
   createTsdocVisitor,
@@ -172,6 +173,7 @@ export const emptyTags: CreateOnceRule = {
 
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function emptyTagsHandler(
         _node,
         comment,

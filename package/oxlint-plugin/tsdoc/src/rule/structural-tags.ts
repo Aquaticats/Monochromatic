@@ -15,6 +15,7 @@ import type {
 } from '@oxlint/plugins';
 
 import { wordRunEnd, } from '../comment-text.ts';
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import {
   commentLineReportLoc,
   createTsdocVisitor,
@@ -112,6 +113,7 @@ export const tagLines: CreateOnceRule = {
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function tagLinesHandler(
         _node,
         comment,

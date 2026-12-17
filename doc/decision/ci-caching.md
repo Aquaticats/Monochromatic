@@ -26,7 +26,8 @@ The replacement runner skipped.
 Codex verified the matching production restore for the 0.1.17 build in
 [the Android job](https://github.com/Aquaticats/Monochromatic/actions/runs/50012094810/job/154165421425).
 At 2026-12-17T03:41:44-05:00 the runner restored the 473,944,339 bytes and reported `gradle exact_hit=true`.
-The notices and signed build passed on that runner. The replacement job skipped.
+The notices and signed build passed on that runner.
+The replacement job skipped.
 The owner requested "Avoid wasting compute,
 even if free for us for now."
 A dedicated build for a cache hit would repeat the Android work.
