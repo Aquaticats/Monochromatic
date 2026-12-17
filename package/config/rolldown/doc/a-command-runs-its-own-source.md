@@ -55,8 +55,7 @@ Every one is `"private": true`.
 Its manifest names TypeScript source in `bin` for a checkout,
 and names a built program in `publishConfig.bin` for a packed archive.
 pnpm hoists `bin` from `publishConfig` onto the packed manifest root:
-pnpm 12.29.0 lists `"bin"` in `PUBLISH_CONFIG_WHITELIST` in
-`pnpm/crates/exportable-manifest/src/create.rs`,
+pnpm 12.29.0 lists `"bin"` in `PUBLISH_CONFIG_WHITELIST` in `pnpm/crates/exportable-manifest/src/create.rs`,
 and a packed tarball made with the repository's pnpm names the built file in its `bin`.
 The generated pnpr config therefore keeps all eleven packages,
 because the packed manifest offers a built file;
@@ -70,8 +69,7 @@ When `publishConfig.bin` names a built target,
 entry chunk stays a launcher.
 The published copy carries neither the launcher marker nor the stale-copy guard,
 so a registry install runs the bundled program without source beside it.
-Each of the eleven archives was installed in an empty npm project outside the repository and its
-command started there;
+Each of the eleven archives was installed in an empty npm project outside the repository and its command started there;
 neither the launcher marker nor the stale-copy warning appeared in the output.
 
 Direct-launch guards in these entries accept both the source entry and the built launcher an older shim names,

@@ -34,8 +34,7 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 ## Source in this repository, built files on the registry
 
 Workspace imports of `./.ts`,
-`./.node.ts` and `./.client.ts` resolve to the TypeScript sources
-in `src/`,
+`./.node.ts` and `./.client.ts` resolve to the TypeScript sources in `src/`,
 so a package here builds with this package's source and needs no build of it first.
 The published tarball carries the same three subpaths from `publishConfig.exports`,
 pointing at the built `dist/final/node` bundles and their `.d.mts` declarations
@@ -67,11 +66,9 @@ and this package as a devDependency.
   TypeScript source as a launcher that imports that source
   (`the-command-runs-the-source-beside-it.ts`).
   A launcher carries a marker comment,
-  starts the source after setting the process's script
-  argument,
+  starts the source after setting the process's script argument,
   and re-exports the source's names when the chunk exported any,
-  so a shim an older
-  install wrote still reaches the source beside the build.
+  so a shim an older install wrote still reaches the source beside the build.
   When `publishConfig.bin` names a built target for that command,
   the build also emits the bundled program at that path,
   so a packed archive runs a built copy while a checkout keeps its launcher.

@@ -72,13 +72,15 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 
 `generatePnprConfig` (selection in `selectPnprPublishedNames`,
 `src/generated-config-selection.ts`,
-entry analysis in `src/generated-config-entry-points.ts`)
-lists every workspace package that:
+entry analysis in `src/generated-config-entry-points.ts`) lists every workspace package that:
 
 - is outside `package/test-fixture/`,
 - still has something to import or run after publishing:
-  pnpm hoists `publishConfig` overrides for entry fields (`exports`, `bin`, `main`, `module`) onto
-  the packed manifest, so selection reads those effective fields,
+  pnpm hoists `publishConfig` overrides for entry fields (`exports`,
+  `bin`,
+  `main`,
+  `module`) onto the packed manifest,
+  so selection reads those effective fields,
   `./ts` export subpaths are stripped,
   and each remaining export entry is judged by its targets rather than its key:
   a target that is not TypeScript source is loadable,
