@@ -844,3 +844,33 @@ fn invert_theme_follows_the_opposite_scheme_and_leaves_playback_alone() {
     assert_eq!(switch_touch(&app).accessible_checked(), playback);
     assert!(saved_values().is_empty());
 }
+
+/// Check the pixels in the real rows so a palette declaration alone cannot satisfy the test.
+#[test]
+fn settings_icons_keep_the_pixel_category_colors_in_both_schemes() {
+    let rendered = settings_window(443);
+    let templates = elements(&rendered.app, "SettingsPage::row-icon");
+    let switches = elements(&rendered.app, "SettingsSwitchRow::switch-icon");
+    let text_size = elements(&rendered.app, "SettingsPage::size-icon");
+    let about = elements(&rendered.app, "SettingsPage::licenses-icon");
+    let template_pair = ([0x67, 0xD4, 0xFF], [0x00, 0x4D, 0x68]);
+    let appearance_pair = ([0xFF, 0xB6, 0x83], [0x75, 0x34, 0x03]);
+    let categories = [
+        (&templates[0], template_pair),
+        (&templates[1], template_pair),
+        (&switches[0], ([0xFF, 0xAE, 0xE4], [0x8D, 0x00, 0x53])),
+        (&switches[1], appearance_pair),
+        (&text_size[0], appearance_pair),
+        (&about[0], ([0xA1, 0xC9, 0xFF], [0x04, 0x40, 0x9F])),
+    ];
+    for scheme in [1, 2] {
+        rendered.app.global::<crate::Theme>().set_scheme_override(scheme);
+        rendered.wait(300);
+        let frame = rendered.frame();
+        for (icon, (circle, glyph)) in categories {
+            let area = box_of(icon);
+            assert!(count_pixels(&frame, area, circle) > 0, "missing {circle:?} at {area:?}");
+            assert!(count_pixels(&frame, area, glyph) > 0, "missing {glyph:?} at {area:?}");
+        }
+    }
+}
