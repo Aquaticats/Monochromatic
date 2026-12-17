@@ -129,7 +129,7 @@ Among sessions active since that date,
 so a rule about Rust that must hold does not move there.
 The counts come from pattern matches on tool input and say nothing about Pi or Codex sessions.
 
-## Proposed text, not yet approved: 2026-12-17T01:32:44-05:00
+## Proposed text, not yet approved: 2026-12-17T01:50:33-05:00
 
 Drafted while the user was away,
 after they said "if I don't respond fast,
@@ -137,6 +137,29 @@ just keep working."
 Nothing here is in `AGENTS.md` or a skill yet.
 The text each rule replaces is in `AGENTS.md` at `0fc00ece152`.
 A rule named nowhere here stays as it is.
+
+Measured on the whole proposed file:
+308 rules become 276,
+50908 bytes become 45464,
+and 19695 Opus 5.5 tokens become 17621.
+
+Claude Sonnet compared a first draft with the originals for lost meaning.
+Claude wrote the draft,
+so this was a second pass and not an independent review.
+Its findings put `PX2` back in short form,
+left `NXR`,
+`INH`,
+`RNX`,
+`ITR` and `WGH` as they are,
+and kept `SCR`,
+`RG2`,
+`MGH`,
+`SXD`,
+`QJ1` and `SZ2` as rules of their own.
+That first draft measured 17182 tokens.
+
+Every path,
+package and task named by the remaining rules was checked and exists.
 
 ### Checklist and delegation
 
@@ -153,37 +176,22 @@ Intended behavior that could confuse gets documented where its users meet it.
 No longer says:
 "so they are not confused".
 
-#### WGH
-
-```text
-WGH:
-Weigh each review finding with your own judgement:
-fix those that earn it,
-dismiss the rest.
-A reviewer told to find issues returns some whether or not any are worth fixing.
-```
-
-No longer says:
-nothing.
-
-#### SZ1, taking in SZ2, SZ3
+#### SZ1, taking in SZ3
 
 ```text
 SZ1:
-Before acting on a finding,
+Before a finding becomes an issue or a round,
 say whether a real run met its state and what is lost.
-Met:
+Met,
+or loses work:
 fix with a control.
-Unmet but could lose work:
-cheapest safe change and one control.
-Neither:
+Neither,
+and a review's Low by default:
 one sentence.
 ```
 
 No longer says:
-that a review's Low defaults to one sentence;
-"keep or refuse";
-"no page of alternatives, no measurement".
+nothing.
 
 #### SZ4
 
@@ -214,7 +222,7 @@ No longer says:
 
 ```text
 PFW:
-A review or audit prompt names the paths to read,
+A review or audit gets paths to read,
 whole files and the diff,
 never prose.
 It runs beside advisor,
@@ -262,14 +270,14 @@ nothing.
 DQB:
 Before briefing,
 grep `doc/decision/`,
-`doc/planning/` and the package's `SPEC.md` and `doc/` for what bears on the task.
-State it as the project's own,
-with path and lines;
-never contradict it.
+`doc/planning/` and any package's `SPEC.md` and `doc/` for what bears on the task.
+State each as the project's own,
+with path and quoted lines;
+contradict none.
 ```
 
 No longer says:
-that a brief quotes the deciding lines (it gives path and lines).
+nothing.
 
 #### NLD, moved to the pi-as-subagent skill
 
@@ -326,28 +334,36 @@ and deferring means writing it to the handover the same turn.
 No longer says:
 nothing.
 
-#### PX2, removed
-
-PX3 already sends everything outside local and user-controlled work to authorization,
-ASK asks about destructive actions and preferences,
-and VRB says decision verbs return answers.
-
-#### QF1, taking in QJ1
+#### PX2
 
 ```text
-QF1:
-Measure,
-never ask or guess,
-before any quantitative claim,
-adjective ("small",
-"fast") or categorical dismissal;
-cite the result inline.
-Split a total by its logged steps before blaming one.
+PX2:
+Proactivity keeps its limits:
+destructive and external actions still need authorization.
 ```
 
 No longer says:
-the examples of measurable facts;
-"compare options step for step".
+that decision verbs return answers and preferences get asked,
+which VRB and ASK state.
+
+#### QF1
+
+```text
+QF1:
+Measurable facts (sizes,
+counts,
+conf values,
+file contents,
+the user's pattern in repo artifacts):
+measure,
+never ask or guess,
+cite inline;
+so too before "small",
+"fast" or "doesn't apply here".
+```
+
+No longer says:
+that a dismissal is one `rg` or conf read away.
 
 #### QIV
 
@@ -373,17 +389,16 @@ which TRV states.
 ```text
 GXD:
 Grilling a design:
-first get every dependency (crates,
+get every dependency (crates,
 libraries,
-tools) picked.
-Before asking to confirm shared understanding,
-have a cross-vendor reviewer re-review it and fold in the findings.
+tools) picked first.
+Before the user confirms shared understanding,
+have a cross-vendor reviewer re-review the design;
+fold the findings in.
 ```
 
 No longer says:
-"never the same session",
-which CKB states;
-the reason for picking dependencies first.
+why dependencies come first.
 
 #### OPT
 
@@ -470,6 +485,18 @@ No longer says:
 "relevant constraints";
 "demonstrate every concept being compared".
 
+#### QJ1
+
+```text
+QJ1:
+Split a measured total by its logged steps before blaming one;
+compare options step for step.
+```
+
+No longer says:
+the first clause,
+which QF1 now carries.
+
 ### Running commands
 
 #### RGP, taking in RGT
@@ -486,22 +513,6 @@ so `rg -rl` or `-ir` silently rewrites matches in output.
 No longer says:
 nothing.
 
-#### NXR, taking in INH
-
-```text
-NXR:
-A tool call lost in transport (`No result provided`) or interrupted by the user may have half-run:
-inspect files,
-processes,
-logs.
-Never repeat the same synchronous call;
-rerun in background or bounded.
-```
-
-No longer says:
-the interruption message texts;
-"installs" as a thing to inspect.
-
 #### ATH, taking in XTD
 
 ```text
@@ -517,18 +528,19 @@ No longer says:
 why the mode is 700;
 that the device behind `/tmp` is unknowable.
 
-#### 1SF, taking in SXD
+#### 1SF
 
 ```text
 1SF:
-Each run or subagent gets its own scratch folder,
-deleted by its starter at the end except `keep/`.
-Scratch expires a day after its last change:
-rewrite lasting results into the repository's records.
+Each run or subagent gets a scratch folder of its own;
+its starter deletes it at the end,
+keeping only `keep/` (reports,
+logs,
+measurements).
 ```
 
 No longer says:
-the list "reports, logs and measurements".
+nothing.
 
 #### SFN
 
@@ -556,19 +568,18 @@ short flag stays.
 No longer says:
 the reason.
 
-#### RXI, taking in RXS, RNX
+#### RXI, taking in RXS
 
 ```text
 RXI:
-Run each non-trivial command in the background:
-`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no` with `CPUQuota`,
+Run each non-trivial command as a harness-managed background process in `systemd-run --user --scope --slice=agent-work.slice`,
+with `CPUQuota`,
 `MemoryMax`,
 `TasksMax` sized to it and `IOWeight=1`.
 ```
 
 No longer says:
-what `systemd-run` expands without the flag;
-"harness-managed".
+"in every agent".
 
 #### NQH
 
@@ -589,22 +600,23 @@ which TVC states.
 
 ```text
 NHR:
-Normal here,
-never an excuse or a reason to wait:
+Normal here:
 load,
+swap,
 memory pressure,
-slow or full disks,
+slow fsync,
+full disks,
 limits near exhaustion,
 a process killed at any instruction,
-a closed terminal,
-DNS or mirror trouble.
+a broken pipe,
+DNS.
+Possible causes,
+never excuses or reasons to wait.
 ```
 
 No longer says:
-swap,
 GPU memory,
-broken pipe,
-slow fsync and unusual filesystems as named examples.
+unusual filesystems and mirror trouble as named examples.
 
 #### FHU
 
@@ -624,14 +636,27 @@ which NLG states.
 
 ```text
 CM5:
-Run the narrowest task:
+Run the narrowest task in the root or package `mise.toml`:
 a package's as `task-run //package/<path>:<task>`,
-listed in its `mise.toml`;
 never `mise run --cd` or a reflexive root `mise run test`.
 ```
 
 No longer says:
 nothing.
+
+#### SXD
+
+```text
+SXD:
+Scratch under `~/temp`,
+`keep/` included,
+expires a day after its last change:
+the session that started a run first rewrites its lasting results into the repository's records.
+```
+
+No longer says:
+nothing;
+now says that `keep/` expires too.
 
 ### AppArmor and OpenSnitch denials
 
@@ -666,49 +691,19 @@ and autofix runs have corrupted `.mjs`.
 No longer says:
 nothing.
 
-#### CM2, taking in SCR
-
-```text
-CM2:
-`mise.toml` tasks:
-sequence with `run = ["a", "b"]`,
-never `;` or `:::`.
-Logic goes inline (`shell = "node --input-type=module-typescript -e"`) or in a package bin,
-never bash or `mise.<action>.ts`.
-```
-
-No longer says:
-PowerShell as a named case.
-
-#### ITR, taking in RG2
-
-```text
-ITR:
-Linear or unbounded input (strings,
-flat arrays,
-regex replacement):
-one O(n) pass,
-O(1) stack;
-never recurse or rebuild (`acc + c`).
-Recurse only bounded walks;
-flatten spines with a work stack.
-```
-
-No longer says:
-nothing.
-
 #### LYL, taking in LYD, LYC, LYF
 
 ```text
 LYL:
-In a Rust crate,
-neither files in a folder nor source folders use each other in a loop;
-each folder's `uses/` links and its top doc's dependency-ordered file list show the direction.
+In a crate,
+each source folder holds a `uses/` folder of links to the folders its code uses,
+and its top doc lists its files in dependency order.
+Neither folders nor files loop;
+lint checks this.
 ```
 
 No longer says:
-that the lint fails on a breach;
-that crates are listed in `Cargo.toml`,
+that crates are listed in `Cargo.toml` and not in `uses/`,
 where cargo refuses loops itself.
 
 #### LN2, taking in LN1
@@ -717,16 +712,14 @@ where cargo refuses loops itself.
 LN2:
 Each lint finding is a design signal:
 name the rule's intent,
-then write the best shape satisfying it.
-Rules seem to conflict:
-restructure (split,
-extract,
-rename),
-never violate or reformat.
+then write the best shape for it and the codebase.
+Rules conflict:
+restructure,
+never violate one or reformat to silence another.
 ```
 
 No longer says:
-nothing.
+the examples "split, extract, rename".
 
 #### PP4, taking in PP6
 
@@ -754,26 +747,60 @@ with a `mise.toml` whose tasks mirror sibling packages.
 No longer says:
 nothing.
 
+#### RG2
+
+```text
+RG2:
+Code consuming unbounded input (regex replacement included) makes one linear pass:
+O(1) stack,
+and time proven O(n).
+```
+
+No longer says:
+nothing.
+
+#### SCR
+
+```text
+SCR:
+Never write bash,
+PowerShell or `mise.<action>.ts` scripts;
+put task logic inline via `shell = "node --input-type=module-typescript -e"` or in a package bin.
+```
+
+No longer says:
+nothing.
+
+#### CM2
+
+```text
+CM2:
+`mise.toml` tasks:
+sequence with `run = ["a", "b"]`,
+never `;` or `:::` chaining;
+set `shell` only for logic.
+```
+
+No longer says:
+the `shell` value,
+which SCR states.
+
 ### Finishing, documenting and committing
 
-#### MGN, taking in MGH
+#### MGN
 
 ```text
 MGN:
 Tests,
-code and living docs never use magic numbers,
-lists,
-ordinals,
-hashes or ids:
-derive them from the constant,
-input or relation under test,
-or name what finds one.
-Past records may quote them.
+code and docs never use magic numbers,
+magic lists or ordinal labels;
+derive values from the named constant,
+the input,
+or the relation under test.
 ```
 
 No longer says:
-"so a legitimate change breaks nothing";
-base64 as a named case.
+the reason.
 
 #### DL1, taking in RBK
 
@@ -832,3 +859,56 @@ See `doc/agent/issue-tracker.md`.
 No longer says:
 using `gh` for issues,
 which RT4 states.
+
+#### MGH
+
+```text
+MGH:
+Hex and base64 strings (hashes,
+ids,
+digests) are magic numbers too:
+living docs name what finds one (a ref,
+a command),
+never the string;
+records of a past moment may quote one.
+```
+
+No longer says:
+nothing.
+
+## Open for the user: 2026-12-17T01:50:33-05:00
+
+- Approval of the proposed text.
+- Which diff viewer shows the pairs.
+   IDEA is out:
+   opening a window for each of 14 pairs froze it and the user had it closed
+   ([record](../troubleshooting/intellij-idea-freezes-when-many-command-line-diffs-open-at-once.md)).
+- Whether short reviews are still paused.
+   `KRV` says they run on DeepSeek;
+   the `pi-as-subagent` skill holds the owner's instruction of 2026-12-01 to run none for now.
+   The skill also disagrees with itself on the reviewer's model:
+   one sentence says DeepSeek V4.1 Flash,
+   another names `qwen4-max`.
+- Whether `GPW` moves after all.
+   The user picked an option that named it,
+   but it also covers unattended work that starts no agent,
+   which would not load that skill.
+
+## To do once approved
+
+- Rewrite `AGENTS.md`,
+   add the moved rules to the two skills,
+   put the codes `XVW`,
+   `LHZ` and `MXA` beside the text the skill already has,
+   and run `file-enforcer write`.
+- Name an AppArmor or OpenSnitch denial in the description of the `troubleshooting-doc` skill,
+   so the skill loads when one appears.
+- Point references to retired codes at their successors first,
+   then reserve the codes:
+   `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
+   `package/cargo-shadow/cli/README.md`,
+   `doc/philosophy/agents.md` and `doc/agent/regression-suite.md` cite some.
+   Once reserved,
+   the forbidden-strings guard refuses commits of files that still quote them,
+   this one included.
+- Have a reviewer from another vendor read the final text before the user confirms it.
