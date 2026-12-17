@@ -544,9 +544,64 @@ export function focusPane(
 }
 
 /**
+ Rebuilds surviving panes with the earliest live duplicate for `location`
+ registered as the canonical dedup holder.
+ 
+ @param location - Location whose canonical pane just closed.
+ 
+ @param survivors - Live panes after the close.
+ 
+ @returns Survivors with the promotion applied when a duplicate exists.
+ 
+ @example
+ ```ts
+ promoteEarliestDuplicate({ location: directoryLocation({ path: '/home/docs' }), survivors: [] });
+ ```
+ */
+function promoteEarliestDuplicate(
+  {
+    location,
+    survivors,
+  }: {
+    readonly location: PaneLocation;
+    readonly survivors: readonly Pane[];
+  },
+): readonly Pane[] {
+  /**
+   Earliest surviving pane showing the closed pane's location.
+   */
+  const duplicate = survivors
+    .filter(function showsSameLocation(pane,): boolean {
+      return (pane.location.kind === location.kind)
+        && (pane.location.path === location.path);
+    },)
+    .toSorted(function bySpawnOrder(
+      left,
+      right,
+    ): number {
+      return left.id - right.id;
+    },)[0];
+
+  if (duplicate === undefined)
+    return survivors;
+
+  return survivors.map(function withPromotion(pane,): Pane {
+    if (pane.id !== duplicate.id)
+      return pane;
+
+    return {
+      ...pane,
+      registeredForDedup: true,
+    };
+  },);
+}
+
+/**
  Closes one pane and re-lays-out: the layout closes the gap and any children
- of the closed pane become roots (no automatic pruning). Focus clears when
- the focused pane closes.
+ of the closed pane become roots (no automatic pruning). Closing the canonical
+ pane promotes the earliest surviving duplicate for its location so a later
+ revisit focuses the live duplicate instead of minting another pane. Focus
+ clears when the focused pane closes.
  
  @param id - Pane to close.
  
@@ -577,9 +632,27 @@ export function closePane(
       return pane.id !== id;
     },);
 
+  /**
+   Closed pane, or the not-found sentinel for a stale id.
+   */
+  const closedPane = paneById({
+    id,
+    strip,
+  },);
+
+  /**
+   Survivors after transferring canonical registration off the closed pane.
+   */
+  const panes = ((typeof closedPane) === 'symbol') || (!closedPane.registeredForDedup)
+    ? survivors
+    : promoteEarliestDuplicate({
+      location: closedPane.location,
+      survivors,
+    },);
+
   return {
     nextId: strip.nextId,
-    panes: relayout({ panes: survivors, },),
+    panes: relayout({ panes, },),
     ...(((strip.active === undefined) || (strip.active === id))
       ? {}
       : { active: strip.active, }),
