@@ -9,7 +9,6 @@ import {
   isAbsolute,
   join,
 } from 'node:path';
-import type { FilesTheReportNames, } from './the-paths-a-runs-report-names.ts';
 
 //region The folder
 
@@ -39,15 +38,6 @@ export const AGENT_SCRATCH_FOLDER_PARTS: readonly string[] = [
  that is gone, and the making beside it to make one that is not there yet.
  */
 export const MISSING_PATH_CODE = 'ENOENT';
-
-/**
- What a folder that keeps no `keep/` answers about a report: a folder with no kept folder holds no report to read, so nothing is
- named and nothing is kept.
- */
-const NO_FILES_KEPT: FilesTheReportNames = {
-  kept: 0,
-  sentences: [],
-};
 
 /**
  Names the scratch folder one run's agent writes in, or says why no folder may be named.

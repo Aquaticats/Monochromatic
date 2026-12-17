@@ -53,14 +53,16 @@ import {
   keptClauseOf,
   removedClauseOf,
 } from './words-of-a-cleared-scratch-folder.ts';
-import { keepTheFilesTheReportNames, } from './the-paths-a-runs-report-names.ts';
+import {
+  type FilesTheReportNames,
+  keepTheFilesTheReportNames,
+} from './the-paths-a-runs-report-names.ts';
 import { folderSomeProcessWorksIn, } from './finished-worktrees.ts';
 import { attemptsOfARun, } from './newest-finished-run-of-a-name.ts';
 import { processesAtTheirFolders, } from './processes-in-a-runs-folders.ts';
 import {
   KEPT_FOLDER_NAME,
   MISSING_PATH_CODE,
-  NO_FILES_KEPT,
   scratchFolderOfARun,
 } from './naming-the-scratch-folder-of-a-run.ts';
 
@@ -75,6 +77,15 @@ export {
 } from './naming-the-scratch-folder-of-a-run.ts';
 
 //region Clearing it
+
+/**
+ What a folder that keeps no `keep/` answers about a report: a folder with no kept folder holds no report to read, so nothing is
+ named and nothing is kept.
+ */
+const NO_FILES_KEPT: FilesTheReportNames = {
+  kept: 0,
+  sentences: [],
+};
 
 /**
  What became of one run's scratch folder, as the line the launcher prints about it.
