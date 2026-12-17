@@ -70,8 +70,9 @@ tempfile = { workspace = true }
 lto = true
 codegen-units = 1
 opt-level = 3
-panic = "abort"
+panic = "unwind"
 strip = true
+overflow-checks = true
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
