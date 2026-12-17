@@ -37,12 +37,28 @@ const ideaDirectory = '.idea';
 const projectDirectoryPrefix = '$PROJECT_DIR$/';
 
 /**
- First path segments under which a `$PROJECT_DIR$` reference must resolve to a tracked folder.
+ Characters that end a `$PROJECT_DIR$` path inside an XML attribute.
+ */
+const pathStoppers = new Set([
+  '\'',
+  '"',
+  ' ',
+  '\t',
+  '\r',
+  '\n',
+  '<',
+  '>',
+],);
+
+/**
+ First path segments under which a `$PROJECT_DIR$` reference must resolve in this tree.
  */
 const packageFirstSegments = new Set(['package', 'packages',],);
 
 /**
- Matches one `$PROJECT_DIR$/<relative path>` reference inside a configuration text.
+ Captures every `$PROJECT_DIR$/<relative path>` reference inside a configuration text.
+
+ @param text - text of one IntelliJ configuration file
 
  @returns each captured relative path in order
 
@@ -56,13 +72,28 @@ function projectRelativePaths(text: string,): string[] {
    Captured relative paths in order.
    */
   const paths: string[] = [];
-  for (const match of text.matchAll(/\$PROJECT_DIR\$\/([^'"\s<]+)/g,)) {
+  /**
+   Offset where the next search starts.
+   */
+  let searchFrom = 0;
+  /**
+   Offset of the next project-directory prefix, absent when -1.
+   */
+  let prefixIndex = text.indexOf(projectDirectoryPrefix, searchFrom,);
+  while (prefixIndex !== (-1)) {
     /**
-     Text captured after the project-directory prefix.
+     Offset where the relative path text starts.
      */
-    const candidate = match[1];
-    if (candidate !== undefined)
-      paths.push(candidate,);
+    const pathStart = prefixIndex + projectDirectoryPrefix.length;
+    /**
+     Offset where the relative path text ends.
+     */
+    let pathEnd = pathStart;
+    while ((pathEnd < text.length) && (!pathStoppers.has(text[pathEnd] ?? '',)))
+      pathEnd += 1;
+    paths.push(text.slice(pathStart, pathEnd,),);
+    searchFrom = pathEnd;
+    prefixIndex = text.indexOf(projectDirectoryPrefix, searchFrom,);
   }
   return paths;
 }
@@ -90,6 +121,47 @@ function trackedIdeaFilePaths(): string[] {
 }
 
 /**
+ Path defects one tracked IntelliJ file holds.
+
+ @param file - repository-relative path of the file
+
+ @param text - whole text of the file
+
+ @returns one defect entry per violation
+
+ @example
+ ```ts
+ violationsInFile({ file: '.idea/gradle.xml', text });
+ ```
+ */
+function violationsInFile({
+  file,
+  text,
+}: {
+  readonly file: string;
+  readonly text: string;
+},): string[] {
+  /**
+   Defects found in this file.
+   */
+  const violations: string[] = [];
+  if (text.includes('/home/',) || text.includes('/var/home/',))
+    violations.push(`${file}: absolute home path`,);
+  for (const relativePath of projectRelativePaths(text,)) {
+    /**
+     First segment of the project-directory reference.
+     */
+    const [firstSegment,] = relativePath.split('/',);
+    if ((firstSegment === undefined) || (!packageFirstSegments.has(firstSegment,)))
+      continue;
+    if (!existsSync(join(repositoryRoot, relativePath,),)) {
+      violations.push(`${file}: ${projectDirectoryPrefix}${relativePath} does not exist`,);
+    }
+  }
+  return violations;
+}
+
+/**
  Reads every tracked IntelliJ file and collects path defects.
 
  @returns one `file: defect` entry per violation
@@ -101,30 +173,17 @@ function trackedIdeaFilePaths(): string[] {
  */
 async function ideaPathViolations(): Promise<string[]> {
   /**
-   Path defects gathered so far.
+   Defects from every tracked file, flattened.
    */
-  const violations: string[] = [];
-  for (const file of trackedIdeaFilePaths()) {
-    /**
-     Text of one tracked IntelliJ configuration file.
-     */
-    const text = await readFile(join(repositoryRoot, file,), 'utf8',);
-    if (text.includes('/home/',) || text.includes('/var/home/',)) {
-      violations.push(`${file}: absolute home path`,);
-    }
-    for (const relativePath of projectRelativePaths(text,)) {
+  const violations = await Promise.all(trackedIdeaFilePaths()
+    .map(async function violationsOfFile(file,) {
       /**
-       First segment of the `$PROJECT_DIR$` reference.
+       Text of one tracked IntelliJ configuration file.
        */
-      const firstSegment = relativePath.split('/',)[0];
-      if ((firstSegment === undefined) || (!packageFirstSegments.has(firstSegment,)))
-        continue;
-      if (!existsSync(join(repositoryRoot, relativePath,),)) {
-        violations.push(`${file}: ${projectDirectoryPrefix}${relativePath} does not exist`,);
-      }
-    }
-  }
-  return violations.toSorted();
+      const text = await readFile(join(repositoryRoot, file,), 'utf8',);
+      return violationsInFile({ file, text, },);
+    },),);
+  return violations.flat().toSorted();
 }
 
 await describe({
