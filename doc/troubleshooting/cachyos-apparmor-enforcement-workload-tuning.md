@@ -6228,3 +6228,42 @@ After `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /e
 `aa-status --json` showed the profile enforcing and the fixture produced 704592 bytes of streamed WAV.
 The [decoder check](symphonia-he-aac-sbr.md) then reached the end of that stream.
 This is a local test permission. This record cites no separate owner acceptance.
+
+## Unmounting the Music Player worktrees at 2026-12-17T13:34:55-05:00
+
+Git reported a `cancelled` response with no errno during ordinary worktree removal.
+The service journal reported `step=unmount` and `Permission denied (os error 13)` for the Gradle test clone.
+At 2026-12-17T13:33:54-05:00, record 11762932 in `/var/log/audit/audit.log` identified
+`operation="umount"`, `profile="zed"` and the Music Player HE-AAC clone at its worktree path.
+The scan also saw inaccessible processes.
+The denial named the mount operation. Reading more processes would not grant it.
+
+Codex checked the mounted worktrees for changes and inspected ignored paths.
+The release heads were on `origin/main` and a verified bundle held the Gradle test commits.
+Only the staging directory had a ZFS unmount rule.
+Codex parsed a temporary addition offline and loaded it through `/etc/apparmor.d/local/zed` in enforce mode.
+The temporary permissions applied to the ZED event scripts and named only the verified worktrees.
+
+```text
+# /etc/apparmor.d/local/zed
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-gradle-plugin-resolution/,
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-release-0-1-16/,
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-he-aac-and-notifications/,
+```
+
+The outstanding requests unmounted the older clones before their clients could finish removal.
+The Git wrapper refused to remove either slot while it could not check the files.
+From the original checkout, Codex ran `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
+Each cancellation reported a missing staging record and restored the mount.
+Codex confirmed both ZFS mount sources with `findmnt`,
+checked `git status` from each mounted checkout and inspected the wrapper's `doctor` output.
+Ordinary `git worktree remove` cleared all three slots and registrations without a forced unmount.
+The wrapper handles deferred space recovery when another mount still holds a clone.
+No process holding a mount was stopped.
+
+At 2026-12-17T13:39:52-05:00,
+Codex restored the original local addition byte for byte and reloaded the profile with
+`apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/zed`.
+The next offline parse reported a cache hit.
+The kernel reported `zed (enforce)`, `ffmpeg (enforce)` and `ffprobe (enforce)`.
+No temporary ZED permission remains. This record cites no new owner decision on ZED.

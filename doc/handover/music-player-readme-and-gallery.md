@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T13:27:31-05:00)
+## Current player work (2026-12-17T13:40:41-05:00)
 
 ### Confirm Android use after publication
 
@@ -26,25 +26,6 @@ No owner confirmation of use is recorded.
 The owner requested publication and has not chosen whether to update the running Linux installation.
 Codex verified that the installed binary still reports 0.1.16 and the recovered session is intact.
 Leave the local player undisturbed pending that choice.
-
-### Remove the remaining local worktrees
-
-Codex removed the merged 0.1.18 and 0.1.19 remote branches and confirmed both heads belong to `origin/main`.
-The 0.1.18 worktree was removed automatically and its local branch has gone.
-The Gradle experiment is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
-
-At 2026-12-17T12:33:10-05:00 the Git policy wrapper returned `cancelled` at the unmount step
-on ordinary `git worktree remove` for these managed clones in `.claude/worktrees`.
-
-- `music-player-gradle-plugin-resolution`
-- `music-player-release-0-1-16`
-- `music-player-he-aac-and-notifications`
-
-The automatic cleanup reported inaccessible session-locker processes.
-The direct command did not prove an unmount.
-Privileged `fuser --mount --verbose` showed only the mount in this namespace.
-Retry the normal Git command when the service can verify the mounts.
-Leave the screen locker, shared Podman processes and mount namespaces alone.
 
 ## State
 
