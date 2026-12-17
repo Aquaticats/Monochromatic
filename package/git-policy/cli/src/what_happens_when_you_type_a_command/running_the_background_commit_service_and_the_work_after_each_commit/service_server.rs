@@ -277,6 +277,17 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     //       it (`service_claim_watch.rs`, `LOOK_AGAIN_AFTER`).
     if let Some(own) = settings.own_git_dir.as_deref() {
         started_watch.remember(own);
+        let sweep_prefix: String = format!(
+            "{}-",
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::LandedSweep.name()
+        );
+        let _requeued: usize =
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_claims_matching_at_start(
+                crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(own).as_path(),
+                &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+                crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES,
+                sweep_prefix.as_str(),
+            );
     }
     start_the_after_commit_work_or_exit(
         work_receiver,

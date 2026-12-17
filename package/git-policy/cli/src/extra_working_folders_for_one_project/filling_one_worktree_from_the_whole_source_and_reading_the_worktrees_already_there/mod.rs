@@ -93,6 +93,10 @@ pub mod worktree_operands;
 /// which the next command of the repository shows once.
 pub mod worktree_kept_notices;
 
+/// The notice that the commit service removed a worktree whose branch landed,
+/// which the next command of the repository shows once.
+pub mod worktree_removed_notices;
+
 /// The clone domain of a reflink:
 /// whether two paths share data blocks,
 /// and why they do not.

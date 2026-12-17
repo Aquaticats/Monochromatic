@@ -219,4 +219,26 @@ pub trait WorkHandlers {
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return Box::pin(std::future::ready(self.snapshot_ahead(item)));
     }
+    /// Examine and remove the worktrees whose branches a merge landed;
+    /// a handler that does not know it skips.
+    fn landed_sweep(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Skipped(String::from(
+            "this handler performs no landed sweep",
+        ));
+    }
+    /// The same sweep,
+    /// awaited by a caller that is itself a task of the runtime.
+    /// Why:
+    ///   The sweep starts Git and reads worktree records,
+    /// and a task may not start one from a synchronous face;
+    /// a handler that does no sweep keeps the synchronous one as its answer.
+    fn landed_sweep_awaiting<'a>(
+        &'a self,
+        item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(std::future::ready(self.landed_sweep(item)));
+    }
 }

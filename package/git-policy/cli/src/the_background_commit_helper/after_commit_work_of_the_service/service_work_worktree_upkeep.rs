@@ -39,6 +39,10 @@ use std::path::Path;
 /// ```
 const REMOVAL_THREAD_NAME: &str = "cli-git-worktree-removal";
 
+/// The thread name one landed sweep carries in a process listing,
+/// so a sweep that gave no answer is recognisable.
+const LANDED_SWEEP_THREAD_NAME: &str = "cli-git-landed-sweep";
+
 /// The process table a removal reads to see whether anything works in the worktree.
 const PROCESS_TABLE: &str = "/proc";
 
@@ -232,6 +236,93 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             )),
             Err(_expired) => Verdict::Retry(format!(
                 "the removal of {} gave no answer within {:?}",
+                item.repository.display(),
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING
+            )),
+        };
+    });
+}
+
+/// What:
+///  Run one merge's landed sweep with the Git setup of these handlers.
+/// Why:
+///  The sweep reads the record the merge wrote,
+///  examines every candidate worktree and records what was removed or left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// landedSweep(handlers, item) { return handleLandedSweep(handlers.context, item, '/proc'); }
+/// ```
+pub(super) fn landed_sweep(
+    handlers: &GitHandlers,
+    item: &WorkItem,
+) -> Verdict {
+    return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+        Some(&handlers.context),
+        item,
+        Path::new(PROCESS_TABLE),
+    );
+}
+
+/// What:
+///  The same sweep,
+///  run on a thread of its own that no runtime owns.
+/// Why:
+///  The sweep starts Git and reads worktree records,
+///  and a step the wrapper watches is waited for through the runtime,
+///  which refuses a call made from inside itself.
+///  So the sweep gets a thread of its own,
+///  and the round awaits its answer no longer than a bulk Git step may take.
+///  A thread the system refuses and one that gives no answer at the ceiling
+///  are both a sweep that did not finish,
+///  and the record keeps its lease for the next round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// landedSweepAwaiting(handlers, item) { return await withAnOwnThreadWithin(OBJECT_STEP_CEILING, () => landedSweep(handlers, item)); }
+/// ```
+pub(super) fn landed_sweep_awaiting<'a>(
+    handlers: &'a GitHandlers,
+    item: &'a WorkItem,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+    return Box::pin(async move {
+        let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+            handlers.context.clone();
+        let held: WorkItem = item.clone();
+        let (sender, receiver): (
+            tokio::sync::oneshot::Sender<Verdict>,
+            tokio::sync::oneshot::Receiver<Verdict>,
+        ) = tokio::sync::oneshot::channel::<Verdict>();
+        let started = std::thread::Builder::new()
+            .name(String::from(LANDED_SWEEP_THREAD_NAME))
+            .spawn(move || {
+                let _sent = sender.send(
+                    crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+                        Some(&context),
+                        &held,
+                        Path::new(PROCESS_TABLE),
+                    ),
+                );
+            });
+        if started.is_err() {
+            return Verdict::Retry(format!(
+                "the system refused a thread for the landed sweep of {}",
+                item.repository.display()
+            ));
+        }
+        return match tokio::time::timeout(
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
+            receiver,
+        )
+        .await
+        {
+            Ok(Ok(verdict)) => verdict,
+            Ok(Err(_dropped)) => Verdict::Retry(format!(
+                "the landed sweep of {} gave no verdict",
+                item.repository.display()
+            )),
+            Err(_expired) => Verdict::Retry(format!(
+                "the landed sweep of {} gave no answer within {:?}",
                 item.repository.display(),
                 crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING
             )),

@@ -176,6 +176,13 @@ pub mod service_work_pushes;
 /// and the automatic upkeep.
 pub mod service_work_worktree_upkeep;
 
+/// The service's run of one landed sweep a merge handed over,
+/// and the notices it records for what was removed and what was left.
+pub mod service_work_landed_sweep;
+
+/// The drain's step that runs the landed sweeps a merge handed over.
+pub mod service_work_drain_landed_sweeps;
+
 /// The notice for a push whose branch the person deleted.
 pub mod service_work_branch_is_gone;
 

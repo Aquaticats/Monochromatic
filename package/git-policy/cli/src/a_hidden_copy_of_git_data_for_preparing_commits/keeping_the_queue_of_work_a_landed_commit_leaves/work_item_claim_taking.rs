@@ -118,6 +118,7 @@ pub fn claim_next(
             WorkKind::Relink,
             WorkKind::SubvolumeDelete,
             WorkKind::SnapshotAhead,
+            WorkKind::LandedSweep,
         ],
     );
 }

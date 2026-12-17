@@ -1835,12 +1835,26 @@ Every other case is real `git worktree remove`,
 which reads every tracked and untracked file of the worktree,
 refuses what Git would keep,
 and can take minutes on a large tree.
-That removal never runs on the merge's own thread:
-the merge records it for the commit service of the worktree it ran in,
-and the line it prints names the record,
-where `done` means the worktree is gone and `failed` means it was kept,
-with the reason on the standard error of your next command in that repository,
-and Git's own sentence in the service's journal.
+That examination and removal never runs on the merge's own thread:
+after the branch moved,
+the merge writes one `landed-sweep` record naming the branches it brought in,
+the branch tips,
+the worktree it ran in and the registrations that stood when it began,
+wakes the commit service of the repository's common Git directory,
+and returns.
+The service runs the sweep by itself,
+examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
+When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
+and the worktrees stay until a later command wakes a service.
+On your next command the repository names once,
+shortly,
+what the service removed and what it left:
+a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
+and a kept one from `monochromatic-git-policy-cli/kept-worktree-notices` with its reason,
+while Git's own sentence for a refusal stands in the service's journal.
+A service killed while it holds the sweep leaves the record claimed,
+and the next service of that worktree begins the sweep again.
+Two merges that bring in the same branches at the same tips hand over one piece of work.
 Either way,
 **the branch is kept**,
 and so is every commit on it;
@@ -1937,7 +1951,7 @@ and anything else ignored that you put there yourself is gone.
 That is the whole reason a worktree is removed only when this program made it:
 a worktree you created by hand is never removed by itself,
 because this program cannot know which ignored files in it are yours.
-An ignored file you write after the merge returned is one the service compares again before it removes the worktree,
+An ignored file you write after the merge returned is one the service's sweep and its removal compare again before it removes the worktree,
 and it keeps the worktree;
 what goes with it is a file written in the moment between that reading and Git's deletion,
 which is the same window any check and the step relying on it leave.
@@ -6039,27 +6053,41 @@ for the reason "Hooks" gives:
 every Git the wrapper starts runs with `core.hooksPath` at a directory that cannot exist.
 The branch reflog reads `merge <branch>: Fast-forward`.
 
-A merge that lands a branch also removes the worktrees that hold it.
+A merge that lands a branch also removes the worktrees that hold it,
+and does so without waiting for their examination.
 After the branch moved,
-every linked worktree whose checked-out branch this merge brought in is removed by itself when
+the merge writes one `landed-sweep` record naming the branches it brought in,
+with the tip each held,
+the branch tips before and after,
+the worktree the merge ran in,
+and the registrations that stood when it began,
+and wakes the commit service;
+the merge returns as soon as the merge is complete.
+The service runs that sweep by itself:
+every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
 its branch holds a commit of its own,
-the merge runs in a different worktree,
+the merge ran in a different worktree,
 no personal lock is present,
 no operation is in progress in it,
 no process works inside it,
+its branch still holds the tip the merge landed,
 no subvolume of its own stands below its root,
 and Git would remove it without `--force`.
-Each worktree the merge removes,
-hands to the commit service,
-leaves,
-cannot prove it made,
-or removed the files of without removing its registration is named on standard error with its branch,
-the reason,
-and,
-for the last,
-the report that finishes the registration;
-a handed-over removal is named with the record its outcome is read from.
+A worktree whose branch moved after the merge,
+or in which somebody began to work again between the merge and its examination,
+stays.
+What was removed or left is named on the person's next command,
+short:
+a removed worktree from `monochromatic-git-policy-cli/removed-worktree-notices`,
+and a kept worktree,
+with its branch and reason,
+from `monochromatic-git-policy-cli/kept-worktree-notices`.
+When no service can be reached the merge prints one line and returns;
+the worktrees stay until a later command wakes a service.
+A service killed while it held the sweep leaves its item claimed,
+and the next service begins it again;
+two merges that bring in the same branches at the same tips hand over one piece of work.
 See "What a worktree snapshot holds,
 and when the wrapper removes one".
 

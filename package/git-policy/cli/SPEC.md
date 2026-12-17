@@ -4186,18 +4186,30 @@ and where a checkout's file system sets it,
 the registrations are read for the worktree Git picks for the operand as typed.
 
 A worktree whose branch a merge landed is removed by those same routes,
-and the removal a merge cannot make is recorded for the commit service instead of run there
+and the examination and removal the merge cannot make are handed to the commit service as one `landed-sweep` item
 (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
 `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`):
-the merge verifies that the creation record in the Git registration names this worktree,
+the merge writes one record naming the branch it ran in,
+its tip before and after,
+the worktree it ran in,
+the candidate branches with their tips,
+and the registrations that stood when it began,
+wakes the service,
+and returns as soon as the merge is complete;
+when no service can be reached the merge says so in one line and the record waits for a later command's wake.
+The service's sweep verifies that the creation record in the Git registration names this worktree,
 that its branch holds a commit of its own,
-that it is not the worktree the merge runs in,
+that it is not the worktree the merge ran in,
+that its branch still holds the tip the merge landed,
 that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
 that each individually listed ignored file matches the one in the worktree the merge ran in,
 and that the records of its own Git directory are copied,
-and then it records the removal and returns.
+and then it records the removal or destroys the subvolume,
+recording a notice for the person's next command.
+Two merges that bring in the same branches at the same tips write one item with the same id,
+and a service killed while holding the item leaves it claimed for the next service to begin again.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.
@@ -4217,7 +4229,7 @@ a live matching clone and an intact registration.
 A missing or unreadable marker or a mismatch leaves the worktree in place.
 A path-only marker cannot authorize an ordinary removal while a binding may exist.
 
-The merge hands a proven clone directly to the service.
+The landed sweep hands a proven clone directly to the service.
 While holding the slot claim the service repeats the checks and uses only unforced ZFS removal.
 It checks for stranded commits and hidden edits after scanning the content.
 It logs ignored entries before unmounting.
@@ -4290,6 +4302,9 @@ and it gives up that a listed program which really works in the worktree loses t
 and that an entry fifteen characters long also matches every program whose name begins with those characters
 (`PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`,
 issue 6321).
+A worktree the service removes is named in a record under the common Git directory,
+`monochromatic-git-policy-cli/removed-worktree-notices`,
+which the next wrapper command in any worktree of that repository shows once.
 A worktree the service keeps is named in a record under the common Git directory,
 `monochromatic-git-policy-cli/kept-worktree-notices`,
 which the next wrapper command in any worktree of that repository shows once,

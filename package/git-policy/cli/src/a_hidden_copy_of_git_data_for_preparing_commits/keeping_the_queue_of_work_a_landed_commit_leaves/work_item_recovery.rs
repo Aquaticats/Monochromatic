@@ -192,6 +192,37 @@ pub(crate) fn requeue_expired_reporting_telling(
 }
 
 /// What:
+///  Return every claim of an id starting `prefix` to `pending` at a service start,
+///  or to `failed` when its tries run out.
+/// Why:
+///   The main worktree's service is the one instance that drains the common directory's queue,
+///  and a service killed while it held a landed sweep leaves the record claimed;
+///  the next service of that worktree should begin the sweep again rather than wait a whole lease.
+///  Only the named kind is taken back here, so another live instance's claim of other work is untouched.
+pub(crate) fn requeue_claims_matching_at_start(
+    work_dir: &Path,
+    now: &ClaimTime,
+    max_tries: u32,
+    prefix: &str,
+) -> usize {
+    let mut moved: usize = 0;
+    for state in [CLAIMED, RECOVERING] {
+        for (name, _modified) in entries_oldest_first(work_dir, state) {
+            if name.ends_with(TEMPORARY_SUFFIX) {
+                continue;
+            }
+            if !id_of_entry(name.as_str()).starts_with(prefix) {
+                continue;
+            }
+            if recover(work_dir, state, name.as_str(), now, max_tries, &NoNotice).is_some() {
+                moved += 1;
+            }
+        }
+    }
+    return moved;
+}
+
+/// What:
 ///  How long until the first claim that is still held runs out its lease,
 /// or nothing when no claim is held.
 /// Why:

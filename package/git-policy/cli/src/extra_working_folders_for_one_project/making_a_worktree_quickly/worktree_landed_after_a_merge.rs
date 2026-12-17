@@ -1,14 +1,16 @@
 //! What:
-//!  The one place a merge that moved the branch hands the landed worktrees to the sweep.
+//!  The one place a merge that moved the branch hands the landed worktrees to the service.
 //! Why:
 //!   The sweep needs the branch as it was before the merge and as it is after,
-//!  and only the command that ran the merge knows both.
-//!  It also needs the directory to start Git in and the root of the worktree it must not remove,
-//!  which come from the repository shape the command ran with,
+//!  the merge's own branch,
+//!  the root of the worktree it must not remove,
 //!  and the worktrees the repository registered before the merge ran,
 //!  which is what keeps a worktree another command added while the merge ran,
 //! or after it landed,
 //!  out of the sweep.
+//!  Only the command that ran the merge knows all of these,
+//!  so it writes them into one durable record and wakes the service,
+//!  and returns as soon as the merge is complete.
 //!  A merge that ended with a nonzero status,
 //!  or one that moved nothing,
 //!  sweeps nothing:
@@ -20,7 +22,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const window = mergeWindow(context, identity);          // one Git start and one directory read, before the merge
-//! afterAMerge(context, identity, window, code);           // after it ended; prints one line per worktree
+//! afterAMerge(context, identity, window, code);           // after it ended; records the sweep and wakes the service
 //! ```
 
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
@@ -34,12 +36,14 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     RegisteredBefore,
     registered_before,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::sweep_landed_worktrees;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
-    LandedPlace,
-    LandedSweep,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweep;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
+    LandedCandidate,
+    LandedSweepRecord,
+    record_sweep,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service;
 use std::ffi::OsString;
 use std::io::Write;
@@ -47,9 +51,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The process table the sweep reads.
-const PROCESS_TABLE: &str = "/proc";
 
 /// What:
 ///  A directory of the repository a query can run in,
@@ -235,17 +236,24 @@ fn current_branch(
 }
 
 /// What:
-///  Sweep the worktrees whose branches this merge landed,
-///  and print what the sweep removed,
-///  left,
-///  or could not prove it made.
+///  Hand the worktrees whose branches this merge landed to the commit service,
+///  as one durable record the service sweeps on its own,
+///  and return as soon as the merge is complete.
 /// Why:
 ///   Called once per merge that ended well,
 ///  from the one place that knows where the branch was before it:
 ///  a merge that moved nothing,
 ///  or one that failed,
 ///  sweeps nothing and costs one comparison.
-///  The lines go to standard error because standard output is the merge's own.
+///  What the merge still does is small and does not grow with the number or size of the registered worktrees:
+///  it chooses the branches it brought in,
+///  writes one record with the heads,
+///  the candidates and the registrations that stood before the merge,
+///  and wakes the service once.
+///  When no service can be reached it says so in one line and returns;
+///  the record stays until a later command wakes the service.
+///  The lines about what was removed or left come on the person's next command,
+///  from the service's notices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,43 +295,72 @@ pub fn after_a_merge(
             return Some(sweep);
         }
     };
-    let place: LandedPlace<'_> = LandedPlace {
+    let candidates: Vec<LandedCandidate> = match candidates_landed_by_merge(
         context,
-        cwd: directory.as_path(),
-        common_dir: common_dir.as_path(),
-        current_root: root.as_deref(),
-        proc_root: Path::new(PROCESS_TABLE),
-        registered_before: registered,
-        // The removals this sweep hands over are recorded for the commit service of the common Git directory, where the
-        //  removal a person runs records its own: the merge's instance stays free for the push that follows the merge, and a
-        //  removal that takes minutes never queues a merge's own work behind it.
-        git_dir: common_dir.as_path(),
-        told: &wake_the_service,
-    };
-    let sweep: LandedSweep = sweep_landed_worktrees(
-        &place,
+        directory.as_path(),
+        common_dir.as_path(),
         window.before.as_str(),
         now.as_str(),
         branch.as_str(),
-    );
-    let mut stderr: std::io::Stderr = std::io::stderr();
-    for line in landed_sweep_lines(&sweep) {
-        let _written = writeln!(stderr, "{line}");
-    }
-    // What a removal left stands where it was and the path is still taken, while a merge's own output is easily missed: the
-    // same words are recorded in the common Git directory, and the next wrapper command of any worktree of the repository
-    // shows them once. A record that cannot be written costs the person that second telling and never the merge.
-    for removed in &sweep.removed_around {
-        if let Err(reason) =
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place(
-                common_dir.as_path(),
-                removed.worktree.as_path(),
-                removed.branch.as_str(),
-                removed.left.as_slice(),
-            )
-        {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("worktreeLandedAfterAMerge", reason.as_str());
+    ) {
+        Ok(found) => found
+            .into_iter()
+            .map(|one| {
+                return LandedCandidate {
+                    reference: one.reference,
+                    tip: one.tip,
+                };
+            })
+            .collect(),
+        Err(reason) => {
+            let sweep: LandedSweep = LandedSweep {
+                landed_branch: branch.clone(),
+                failed: Some(reason),
+                ..LandedSweep::default()
+            };
+            let mut stderr: std::io::Stderr = std::io::stderr();
+            for line in landed_sweep_lines(&sweep) {
+                let _written = writeln!(stderr, "{line}");
+            }
+            return Some(sweep);
         }
+    };
+    if candidates.is_empty() {
+        return Some(LandedSweep {
+            landed_branch: branch,
+            ..LandedSweep::default()
+        });
     }
-    return Some(sweep);
+    let record: LandedSweepRecord = LandedSweepRecord {
+        landed_branch: branch.clone(),
+        before: window.before.clone(),
+        after: now,
+        source_root: root,
+        candidates,
+        registered_before: registered.admins(),
+    };
+    if let Err(reason) = record_sweep(common_dir.as_path(), &record) {
+        let sweep: LandedSweep = LandedSweep {
+            landed_branch: branch,
+            failed: Some(reason),
+            ..LandedSweep::default()
+        };
+        let mut stderr: std::io::Stderr = std::io::stderr();
+        for line in landed_sweep_lines(&sweep) {
+            let _written = writeln!(stderr, "{line}");
+        }
+        return Some(sweep);
+    }
+    if let Err(why) = wake_the_service(context, common_dir.as_path()) {
+        let reason: String = why.replace('\n', " ");
+        let mut stderr: std::io::Stderr = std::io::stderr();
+        let _written = writeln!(
+            stderr,
+            "monochromatic-git-policy-cli: the removal of the worktrees whose branches landed is recorded and not woken ({reason}); they stay until a later command wakes the commit service."
+        );
+    }
+    return Some(LandedSweep {
+        landed_branch: branch,
+        ..LandedSweep::default()
+    });
 }

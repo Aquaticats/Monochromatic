@@ -646,6 +646,9 @@ pub mod worktree_landed_after_a_merge;
 /// and everything one sweep did.
 pub mod worktree_landed_removal_records;
 
+/// The durable record a merge writes for the landed sweep the commit service runs.
+pub mod worktree_landed_sweep_record;
+
 /// Which branches the merge that just ran landed,
 /// and which of them hold a commit of their own.
 pub mod worktree_landed_removal_landed_branches;

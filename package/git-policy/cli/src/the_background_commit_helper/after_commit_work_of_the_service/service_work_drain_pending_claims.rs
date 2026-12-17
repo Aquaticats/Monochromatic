@@ -77,6 +77,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     Renewal,
 };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_deletes_subvolumes::delete_subvolumes_awaiting;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_landed_sweeps::run_landed_sweeps_awaiting;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::{
@@ -221,6 +222,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             prewarms,
             relinks,
             mut deletions,
+            mut sweeps,
             reviews,
             ahead,
             upkeep,
@@ -366,6 +368,18 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 match delete_subvolumes_awaiting(held, work_dir.as_path(), deletions, handlers)
                     .await
                 {
+                    Some(back) => held = back,
+                    None => break 'round,
+                }
+            }
+        }
+        // A merge's landed sweep runs after the removals it may hand over: it examines every candidate,
+        //  queues each removal, and records what was removed and what was left for the person's next command.
+        if !sweeps.is_empty() {
+            if !may_start_housekeeping(&slice, &mut housekeeping_has_started) {
+                left_for_a_later_round.append(&mut sweeps);
+            } else {
+                match run_landed_sweeps_awaiting(held, work_dir.as_path(), sweeps, handlers).await {
                     Some(back) => held = back,
                     None => break 'round,
                 }
