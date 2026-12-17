@@ -14,5 +14,6 @@ await runLineCoverageGate({
   subjectEntryUrl: import.meta.resolve('@monochromatic-dev/toml-edit-core/ts',),
   summaryTitle: 'toml-edit fuzz coverage (target src files, V8 line coverage):',
   nonTargetFragments: ['/conformance/', '.test.',],
-  argv: process.argv.slice(2,),
+  argv: process.argv
+    .slice(2,),
 },);

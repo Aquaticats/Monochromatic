@@ -12,5 +12,6 @@ import { runFunctionCoverageGate, } from '@monochromatic-dev/fuzz-coverage-gate/
 await runFunctionCoverageGate({
   subjectPackagePath: 'package/jsonc-edit/core-ts',
   excludedSourcePaths: [],
-  argv: process.argv.slice(2,),
+  argv: process.argv
+    .slice(2,),
 },);

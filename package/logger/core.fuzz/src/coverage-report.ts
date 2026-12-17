@@ -14,5 +14,6 @@ await runLineCoverageGate({
   subjectEntryUrl: import.meta.resolve('@monochromatic-dev/logger-core/ts',),
   summaryTitle: 'module-logger fuzz coverage (runtime src files, V8 line coverage):',
   nonTargetFragments: ['.test.',],
-  argv: process.argv.slice(2,),
+  argv: process.argv
+    .slice(2,),
 },);

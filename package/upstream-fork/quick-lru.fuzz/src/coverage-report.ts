@@ -13,5 +13,6 @@ import { runFunctionCoverageGate, } from '@monochromatic-dev/fuzz-coverage-gate/
 await runFunctionCoverageGate({
   subjectPackagePath: 'package/upstream-fork/quick-lru',
   excludedSourcePaths: ['test-support.ts',],
-  argv: process.argv.slice(2,),
+  argv: process.argv
+    .slice(2,),
 },);
