@@ -59,6 +59,9 @@ const GLOB_METACHARACTERS: ReadonlySet<string> = new Set([
  ```
  */
 function escapeGlob(text: string,): string {
+  /**
+   Escaped characters collected in input order before joining.
+   */
   const escaped: string[] = [];
   for (const character of text) {
     escaped.push(
@@ -94,9 +97,12 @@ function bracketFirst(word: string,): string {
    */
   const rest = escapeGlob(word.slice(1,),);
   /**
-   Upper- and lower-case forms of the first character, equal when case does not apply.
+   Upper-case form of the first character.
    */
   const upper = first.toUpperCase();
+  /**
+   Lower-case form of the first character, equal to the upper-case form when case does not apply.
+   */
   const lower = first.toLowerCase();
   if (upper === lower)
     return `${escapeGlob(first,)}${rest}`;

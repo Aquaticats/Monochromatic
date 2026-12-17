@@ -205,7 +205,7 @@ await describe({
             PATH: `${
               binDir.path
             }:${
-              String(process.env.PATH ?? '',)
+              process.env.PATH ?? ''
             }`,
           },
           musicDir: musicDir.path,
