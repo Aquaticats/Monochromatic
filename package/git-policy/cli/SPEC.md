@@ -2153,12 +2153,14 @@ It can work on different worktrees side by side.
 A ZFS clone's trash is marked kept in its manifest,
 because its set-aside directories share blocks with the source snapshot and removing them frees no space.
 For a kept trash the service removes only the copied Git administration the clone's exchange moved there,
-which is small and names the main repository's refs, remotes and hooks,
+which is small and names the main repository's refs,
+remotes and hooks,
 and leaves the trash directory,
 its manifest and the directories the add set aside until the worktree is removed.
 The manifest records that copied administration apart from the set-aside entries,
 and counts apart any leading entries moved out of an earlier add's trash the source carried:
-those are not what this add set aside, so the service still empties them and the next add does not inherit them.
+those are not what this add set aside,
+so the service still empties them and the next add does not inherit them.
 A trash made by a btrfs snapshot or by copying is not marked kept and is emptied as before,
 and a worktree removal destroys a clone's dataset or removes the worktree folder with its kept trash in one step,
 also when the service is not running.
@@ -4057,7 +4059,8 @@ and a registration whose `gitdir` cannot be read or is not text are each the rea
 because each may name Git work this reading cannot see.
 The reason names the object and the command that keeps it:
 `git branch -- <name> <commit>` for a commit a record holds,
-which `branch-worktree-only` allows when no branch, tag or remote-tracking branch reaches the commit,
+which `branch-worktree-only` allows when no branch,
+tag or remote-tracking branch reaches the commit,
 and for one a stopped `git notes merge` holds,
 `git notes merge --commit`,
 which writes the notes reference the merge carries,
@@ -11405,7 +11408,8 @@ and whether that attempt has ended.
 An attempt gives its claim back when it ends without removing the clone by marking it ended,
 and the next removal takes over a claim whose attempt ended even while the process that ran the attempt lives on.
 An active claim is taken over only when the process it names has ended,
-so a service killed at any instruction leaves a claim the next command can take, as before.
+so a service killed at any instruction leaves a claim the next command can take,
+as before.
 A claim an earlier release wrote carries no attempt token or state,
 and this release reads it by its process owner alone.
 
@@ -11612,12 +11616,15 @@ a person who needs one follows
 as root before the removal.
 Both paths into removal prepare the folder and its claim before publishing the `unmount` intent.
 The removal attempt holds its claim until it ends,
-whether the removal finishes, refuses or cancels:
+whether the removal finishes,
+refuses or cancels:
 a returning attempt marks the claim ended,
 while a killed attempt leaves the owner token and the death of its process frees it.
 While an attempt is at work its process is live and its attempt has not ended,
-so another removal refuses and names the owning process, the claim file and the ways forward:
-wait for that process, or end this checkout's commit service with `git monochromatic-git-policy-cli service stop`.
+so another removal refuses and names the owning process,
+the claim file and the ways forward:
+wait for that process,
+or end this checkout's commit service with `git monochromatic-git-policy-cli service stop`.
 At the end of a bound removal Git checks the staging claims in that repository.
 A separate attempt can complete even when an unreadable claim remains.
 No idle timer or forwarded command scans these claims.
@@ -11655,7 +11662,8 @@ Cleanup reserves the individual claim and checks its owner,
 the pinned cache and the folder identity.
 An ended attempt is an ended owner,
 so a removal's report of another clone's staging folder treats a service attempt that ended as it treats a command that ended:
-it may remove the empty folder, record and claim under the same proofs,
+it may remove the empty folder,
+record and claim under the same proofs,
 or keep them with the proof's own step,
 and a claim whose attempt is still at work is kept with a sentence naming that process and what the person can do.
 Cleanup reads the entire mount table,
@@ -17640,9 +17648,11 @@ A command that takes only Git's optional index lock has its own lighter pass
 it remembers the repository and writes this process's record,
 looks only for its worktree's `index.lock`,
 and judges that one lock through the same proof and a bounded record window only when it stands.
-It sweeps no record, because it has not seen every standing lock of the Git directories;
+It sweeps no record,
+because it has not seen every standing lock of the Git directories;
 a record that can explain another standing lock stays until a full pass.
-It walks no reference, linked worktree or other folder of the Git directory,
+It walks no reference,
+linked worktree or other folder of the Git directory,
 so its cost does not grow with what the repository holds.
 The walk reads directory entries by their own file type.
 It skips object storage,
@@ -17723,7 +17733,8 @@ and judges only its worktree's `index.lock` when it stands.
 When no index lock stands it reads no record and lists no directory;
 when one stands it reads one bounded record window and judges that lock through the same proof as the full pass,
 and sweeps no record because it has not seen every standing lock.
-It never walks references, linked worktrees or the record folder for all of them.
+It never walks references,
+linked worktrees or the record folder for all of them.
 `Required` keeps the full walk,
 so no spelling of a command that writes or meets a lock is skipped,
 and an abandoned lock is still found and cleared by the command it would stop.
@@ -19967,7 +19978,8 @@ a copy,
 Any spelling of the force option Git accepts for `git branch` (`-f`,
 `--force`,
 its prefixes and clusters,
-and `--no-force`, including a later one) stays refused,
+and `--no-force`,
+including a later one) stays refused,
 so a forced creation never reaches the allowance.
 A branch name that already exists is refused too,
 by the policy when the command names the force option or another refused form,
@@ -21227,7 +21239,8 @@ each with its reason in the code and here:
   a living holder keeps a shared claim on the one tree it builds in and a sweep takes it exclusively
   before removing that tree and keeps it through the removal,
   so a wall-clock step cannot make a live tree read as abandoned and no holder can begin in a tree that is going.
-  It covers one tree and no other state, is never waited for beyond fifty milliseconds,
+  It covers one tree and no other state,
+  is never waited for beyond fifty milliseconds,
   and the kernel releases it when its holder ends.
 - The mutex on the stock of drawn shadows (`service_shadow_draw.rs`):
   the draw's own thread records a tree and every connection's answer takes one,
