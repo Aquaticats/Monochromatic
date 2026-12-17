@@ -21,6 +21,12 @@ The contract takes `onfulfilled` and `onrejected` in one call so a throw from
 A `.then(onfulfilled).catch(onrejected)` chain changes that observable
 behaviour by catching errors thrown inside `onfulfilled`.
 
+`usingTempDirectorySync()` creates and removes a disposable directory for
+callers whose store API is synchronous, such as the `conf` fork adapters.
+Its callers construct their store immediately after the directory exists and
+remove it when a synchronous `using` scope ends, so an asynchronous helper
+would change their contract.
+
 ## Why configuration cannot express this
 
 `package/config/oxlint/src/rule/restriction.ts` sets
@@ -36,9 +42,9 @@ them without approval (`AGENTS.md` rule `LN7`).
 
 ## Decision
 
-Keep the synchronous `scratchRoot` contract and the native PromiseLike handler
-pair.
-The two sync calls in `src/scratch-root.ts` and the `.then(onfulfilled, onrejected)`
+Keep the synchronous `scratchRoot` contract, the synchronous temporary
+directory helper, and the native PromiseLike handler pair.
+The sync calls in `src/scratch-root.ts` and the `.then(onfulfilled, onrejected)`
 call in `src/descriptor.ts` carry one-line `oxlint-disable` comments citing
 this document and the exact contract each preserves.
 No other file in the package suppresses these rules.
