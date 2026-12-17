@@ -1,38 +1,42 @@
 /**
  Per-property fast-check run count.
- 
+
  Default keeps the property files cheap when they run as part of the normal
- unit suite; the `fuzz` task raises `MAKE_ASYNCHRONOUS_FORK_FUZZ_RUNS` for a
- longer campaign.
- 
+ unit suite; the `fuzz` task raises `MAKE_ASYNCHRONOUS_FORK_FUZZ_RUNS` for
+ a longer campaign.
+
  @module
  */
+
+import { fuzzRunCount, } from '@monochromatic-dev/test-harness-core/ts/fuzz-run-count.ts';
 
 //region Run budget
 
 /**
+ Environment variable naming the per-property run-count override.
+ */
+export const FUZZ_RUNS_ENV_NAME = 'MAKE_ASYNCHRONOUS_FORK_FUZZ_RUNS';
+
+/**
  Run count used when no campaign budget is supplied.
  */
-const DEFAULT_RUNS = 200;
+export const DEFAULT_RUNS = 200;
 
 /**
- Parsed override from the environment, or `NaN` when unset or unparseable.
- */
-const override = Number(process.env
-  .MAKE_ASYNCHRONOUS_FORK_FUZZ_RUNS,);
+ Number of fast-check runs per property. A missing or empty
+ `MAKE_ASYNCHRONOUS_FORK_FUZZ_RUNS` takes {@link DEFAULT_RUNS}; a
+ malformed value or zero throws {@link FuzzRunCountError} naming the
+ variable, so a campaign that would run no property cannot pass silently.
 
-/**
- Number of fast-check runs per property. Set
- `MAKE_ASYNCHRONOUS_FORK_FUZZ_RUNS` to override.
- 
  @example
  ```ts
  assert(property(arb, predicate), { numRuns: fuzzRuns, });
  ```
  */
-export const fuzzRuns: number = Number.isFinite(override,)
-  ? override
-  : DEFAULT_RUNS;
+export const fuzzRuns: number = fuzzRunCount({
+  variable: FUZZ_RUNS_ENV_NAME,
+  defaultRuns: DEFAULT_RUNS,
+});
 
 /**
  Wall clock the four concurrent properties add per fast-check run: the suite
@@ -71,10 +75,10 @@ const CAMPAIGN_WALL_MS = ALLOWED_RUN_WALL_MS * fuzzRuns;
 /**
  Harness timeout for one property, scaled by {@link fuzzRuns} so a raised
  campaign budget cannot exceed a fixed authored limit.
- 
+
  At the default 200 runs this is 104.8s and at the `fuzz` task's 5000 runs
  1180s, against 13.2s and 292.3s measured here.
- 
+
  @example
  ```ts
  it({ name, fn, timeout: fuzzPropertyTimeoutMs, });

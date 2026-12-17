@@ -4,6 +4,6 @@
   "make-asynchronous.ts": 6,
   "options.ts": 1,
   "result.ts": 2,
-  "worker-lifecycle.ts": 13,
+  "worker-lifecycle.ts": 17,
   "worker-source.ts": 3
 }
