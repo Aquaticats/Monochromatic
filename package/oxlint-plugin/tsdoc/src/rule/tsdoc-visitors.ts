@@ -19,9 +19,7 @@ import type {
 } from '@oxlint/plugins';
 import type { ReadonlyDeep, } from 'type-fest';
 
-import type { ReadonlyRecord, } from '../ast-access.ts';
 import {
-  findTsdocComment,
   parseTsdocForNode,
   shouldIgnoreFile,
   type NO_TSDOC,
@@ -63,20 +61,6 @@ export type CommentLineReportLocParams = {
    Report column, defaulting to the start of the line.
    */
   readonly column?: number;
-};
-
-/**
- Parameters for documentable-node visitor construction.
- */
-type CreateDocumentableVisitorParams = {
-  /**
-   Oxlint rule context.
-   */
-  readonly context: Context;
-  /**
-   Invoked for each documentable node type.
-   */
-  readonly check: (node: ForeignBorrowed<Span>) => void;
 };
 
 //endregion Visitor parameter shapes
@@ -209,59 +193,7 @@ export function commentLineReportLoc(
 
 //endregion Report locations
 
-//region Documentable-node walk
-// The visitor that reaches every documentable node type and skips ignored
-// files before any handler runs.
-
-/**
- Creates a visitor over every documentable node type, skipping ignored
- files via {@link shouldSkipIgnoredFile}.
- 
- @param params - rule context and per-node callback
- 
- @returns visitor with ignored-file preamble and node handlers
- 
- @example
- ```ts
- createDocumentableVisitor({ context, check });
- ```
- */
-function createDocumentableVisitor(params: ForeignBorrowed<CreateDocumentableVisitorParams>,): VisitorWithHooks {
-  /**
-   Rule context and callback used by every documentable-node visitor.
-   */
-  const {
-    context,
-    check,
-  } = params;
-  return {
-    ...ignoredFileBeforeHooks(context,),
-    FunctionDeclaration: check,
-    FunctionExpression: check,
-    ArrowFunctionExpression: check,
-    ClassDeclaration: check,
-    MethodDefinition: check,
-    TSInterfaceDeclaration: check,
-    TSTypeAliasDeclaration: check,
-    TSEnumDeclaration: check,
-    VariableDeclaration: check,
-    PropertyDefinition: check,
-    TSEnumMember: check,
-    Property(node: ForeignBorrowed<
-      | ESTree.AssignmentTargetProperty
-        | ESTree.BindingProperty
-        | ESTree.ObjectMethodProperty
-        | ESTree.ObjectProperty
-      >,): void {
-      if ((node.kind
-        === 'get') || (node.kind
-          === 'set'))
-        check(node,);
-    },
-  } as VisitorWithHooks;
-}
-
-//endregion Documentable-node walk
+//endregion Visitor parameter shapes
 
 //region Rule visitors
 // Constructors for the visitors the rules use: raw nodes, nodes with parsed
@@ -322,100 +254,93 @@ function createTsdocCheck<
 }
 
 /**
+ TSDoc lookup step returning located facts or the absence marker.
+ */
+export type TsdocNodeLocator<Located extends object> = (
+  params: ForeignBorrowed<{
+    readonly node: Span;
+    readonly context: Context;
+  }>,
+) => ReadonlyDeep<Located> | typeof NO_TSDOC;
+
+/**
  Parameters for {@link createTsdocVisitor}.
  */
-export type CreateTsdocVisitorParams = {
+export type CreateTsdocVisitorParams<Located extends object> = {
   /**
    Oxlint rule context.
    */
   readonly context: Context;
   /**
-   Invoked for each (node, comment) pair.
+   TSDoc lookup step, such as comment lookup or full parse.
+   */
+  readonly parse: TsdocNodeLocator<Located>;
+  /**
+   Invoked for each node with located TSDoc facts.
    */
   readonly handler: (
     node: ForeignBorrowed<Span>,
-    comment: ReadonlyDeep<Comment>,
+    located: ReadonlyDeep<Located>,
   ) => void;
 };
 
 /**
- Creates a visitor (built on {@link createDocumentableVisitor}) that
- iterates over all documentable node types and calls the provided handler
- when {@link findTsdocComment} finds a TSDoc comment.
+ Creates a visitor over every documentable node type that calls the handler
+ with TSDoc facts located by the supplied parse step.
  
- @param params - rule context and comment handler
+ @param params - rule context, TSDoc parse step, and handler
  
- @returns visitor with hooks
- 
- @example
- ```ts
- return createTsdocVisitor({ context, handler });
- ```
- */
-export function createTsdocVisitor(params: ForeignBorrowed<CreateTsdocVisitorParams>,): VisitorWithHooks {
-  /**
-   Rule context and handler for located TSDoc comments.
-   */
-  const {
-    context,
-    handler,
-  } = params;
-  return createDocumentableVisitor({
-    context,
-    check: createTsdocCheck({
-      context,
-      handler,
-      locate: findTsdocComment,
-    },),
-  },);
-}
-
-/**
- Parameters for {@link createParsedTsdocVisitor}.
- */
-export type CreateParsedTsdocVisitorParams = {
-  /**
-   Oxlint rule context.
-   */
-  readonly context: Context;
-  /**
-   Invoked with node and parsed TSDoc for each documentable node.
-   */
-  readonly handler: (
-    node: ForeignBorrowed<Span>,
-    result: ReadonlyDeep<TsdocParseResult>,
-  ) => void;
-};
-
-/**
- Creates a visitor (built on {@link createDocumentableVisitor}) over every
- documentable node and supplies parsed TSDoc via {@link parseTsdocForNode}.
- 
- @param params - rule context and parsed-comment handler
- 
- @returns visitor with hooks
+ @returns visitor with ignored-file preamble and node handlers
  
  @example
  ```ts
- return createParsedTsdocVisitor({ context, handler });
+ return createTsdocVisitor({ context, parse: findTsdocComment, handler });
  ```
  */
-export function createParsedTsdocVisitor(params: ForeignBorrowed<CreateParsedTsdocVisitorParams>,): VisitorWithHooks {
+export function createTsdocVisitor<Located extends object>(
+  params: ForeignBorrowed<CreateTsdocVisitorParams<Located>>,
+): VisitorWithHooks {
   /**
-   Rule context and handler for parsed TSDoc comments.
+   Rule context, parse step, and handler for documentable nodes.
    */
   const {
     context,
+    parse,
     handler,
   } = params;
-  return createDocumentableVisitor({
+  /**
+   Checks one documentable node and calls the handler when TSDoc is present.
+   */
+  const check = createTsdocCheck({
     context,
-    check: createTsdocCheck({
-      context,
-      handler,
-      locate: parseTsdocForNode,
-    },),
+    handler,
+    locate: parse,
   },);
+  return {
+    ...ignoredFileBeforeHooks(context,),
+    FunctionDeclaration: check,
+    FunctionExpression: check,
+    ArrowFunctionExpression: check,
+    ClassDeclaration: check,
+    MethodDefinition: check,
+    TSInterfaceDeclaration: check,
+    TSTypeAliasDeclaration: check,
+    TSEnumDeclaration: check,
+    VariableDeclaration: check,
+    PropertyDefinition: check,
+    TSEnumMember: check,
+    Property(node: ForeignBorrowed<
+      | ESTree.AssignmentTargetProperty
+        | ESTree.BindingProperty
+        | ESTree.ObjectMethodProperty
+        | ESTree.ObjectProperty
+      >,): void {
+      if ((node.kind
+        === 'get') || (node.kind
+          === 'set'))
+        check(node,);
+    },
+  } as VisitorWithHooks;
 }
 
 /**
@@ -438,7 +363,7 @@ export type CreateFunctionTsdocVisitorParams = {
    Invoked with node and parsed TSDoc for each function-like node.
    */
   readonly handler: (
-    node: ForeignBorrowed<Span & ReadonlyRecord>,
+    node: ForeignBorrowed<Span>,
     result: ReadonlyDeep<TsdocParseResult>,
   ) => void;
 };
@@ -477,20 +402,7 @@ export function createFunctionTsdocVisitor(
    */
   const check = createTsdocCheck({
     context,
-    handler: function handleParsedFunctionNode(
-      node: ForeignBorrowed<Span>,
-      result: TsdocParseResult,
-    ): void {
-      /**
-       Narrowed view that exposes the host AST's untyped extra properties to the handler.
-       */
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- oxlint plugin API is untyped
-      const typedNode = node as Span & Record<string, unknown>;
-      handler(
-        typedNode,
-        result,
-      );
-    },
+    handler,
     locate: parseTsdocForNode,
   },);
   /**

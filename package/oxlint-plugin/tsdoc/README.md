@@ -216,7 +216,8 @@ Files matching these extensions are skipped by all rules:
 - `tsdoc-utils.ts`:
    compatibility barrel for rules that need shared TSDoc helpers
 - `rule/tsdoc-visitors.ts`:
-   shared visitor factories,
+   documentable-node visitor factory taking the TSDoc parse step,
+   function-like visitor factory,
    ignored-file handling,
    and report-location helpers
 - `rule/require-tsdoc.ts` and `rule/require-example.ts`:

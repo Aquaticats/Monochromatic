@@ -13,6 +13,7 @@ import type {
   VisitorWithHooks,
 } from '@oxlint/plugins';
 
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import {
   commentLineReportLoc,
   createTsdocVisitor,
@@ -95,6 +96,7 @@ export const escapeInlineTags: CreateOnceRule = {
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function escapeHandler(
         _node,
         comment,

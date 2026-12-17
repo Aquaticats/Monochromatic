@@ -18,6 +18,7 @@ import {
   isFenceLine,
   stripInlineCodeAndEscapes,
 } from '../comment-text.ts';
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import { JSDOC_TO_TSDOC_MAP, } from './jsdoc-map.ts';
 import {
   commentLineReportLoc,
@@ -113,6 +114,7 @@ export const checkTagNames: CreateOnceRule = {
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function checkTagNamesHandler(
         _node,
         comment,

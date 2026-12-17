@@ -218,21 +218,30 @@ export const requireExample: CreateOnceRule = {
      
      @param node - function-like or variable declaration node
      
-     @param comment - attached TSDoc comment
+     @param context - Oxlint rule context used to find the node's TSDoc
      */
     function recordDocumentedFunction({
       node,
-      comment,
+      context: ruleContext,
     }: {
       /**
        Documented declaration node.
        */
       readonly node: ForeignBorrowed<Span>;
       /**
-       Attached TSDoc comment for the declaration.
+       Oxlint rule context used to find the node's TSDoc.
        */
-      readonly comment: Comment;
+      readonly context: Context;
     },): void {
+      /**
+       Attached TSDoc comment for the declaration; absent means nothing to validate.
+       */
+      const comment = findTsdocComment({
+        node,
+        context: ruleContext,
+      },);
+      if (comment === NO_TSDOC)
+        return;
       if (isDirectlyExported(node,)) {
         reportMissingExample({
           node,
@@ -264,19 +273,9 @@ export const requireExample: CreateOnceRule = {
      @param node - AST node to check
      */
     function checkFunction(node: ForeignBorrowed<Span>,): void {
-      /**
-       Attached TSDoc comment, when present; absent means nothing to validate.
-       */
-      const comment = findTsdocComment({
-        node,
-        context,
-      },);
-      if (comment === NO_TSDOC)
-        return;
-
       recordDocumentedFunction({
         node,
-        comment,
+        context,
       },);
     }
 
@@ -327,19 +326,9 @@ export const requireExample: CreateOnceRule = {
         return;
       }
 
-      /**
-       Attached TSDoc comment for the variable; absent means nothing to validate.
-       */
-      const comment = findTsdocComment({
-        node,
-        context,
-      },);
-      if (comment === NO_TSDOC)
-        return;
-
       recordDocumentedFunction({
         node,
-        comment,
+        context,
       },);
     }
 

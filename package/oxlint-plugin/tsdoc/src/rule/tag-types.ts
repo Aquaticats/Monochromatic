@@ -14,9 +14,10 @@ import type {
   VisitorWithHooks,
 } from '@oxlint/plugins';
 
+import { parseTsdocForNode, } from '../tsdoc-utils.ts';
 import {
   commentReportLoc,
-  createParsedTsdocVisitor,
+  createTsdocVisitor,
 } from './tsdoc-visitors.ts';
 
 /**
@@ -49,8 +50,9 @@ export const validTypes: CreateOnceRule = {
    ```
    */
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
-    return createParsedTsdocVisitor({
+    return createTsdocVisitor({
       context,
+      parse: parseTsdocForNode,
       handler: function validTypesHandler(
         _node,
         result,

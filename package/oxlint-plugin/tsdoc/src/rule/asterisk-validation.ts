@@ -14,6 +14,7 @@ import type {
   VisitorWithHooks,
 } from '@oxlint/plugins';
 
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import {
   commentLineReportLoc,
   createTsdocVisitor,
@@ -52,6 +53,7 @@ export const noMultiAsterisks: CreateOnceRule = {
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function noMultiHandler(
         _node,
         comment,
