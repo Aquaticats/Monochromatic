@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T12:24:48-05:00)
+## Current player work (2026-12-17T12:38:31-05:00)
 
 ### Confirm Android use after publication
 
@@ -22,8 +22,8 @@ The owner chose "Publish 0.1.19 after checks (Recommended). Run the production w
 The owner specified "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
 The 0.1.19 merge `bd41947cadc` reached `origin/main` after 0.1.18 was public.
 Codex is watching the [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287).
-Verify the public files per the [release runbook](../runbook/release-the-music-player.md)
-and check Gradle cache reuse.
+Codex confirmed [Gradle cache reuse](../decision/ci-caching.md#confirmed-production-reuse-on-0119-2026-12-17t123831-0500).
+Follow the desktop checks and verify public files per the [release runbook](../runbook/release-the-music-player.md).
 The isolated emulator is paused at 150% text with the public 0.1.18 APK installed.
 
 Codex reproduced the [suppressed display update](../troubleshooting/music-player-paused-restore-position.md)
@@ -45,15 +45,22 @@ Keep the installed profile and original media intact.
 
 ### Remove the remaining local worktrees
 
-Codex removed the temporary remote branches and verified that the release and workflow changes are on `origin/main`.
-The diagnostic workflow is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
-The Git policy service refused to remove `.claude/worktrees/music-player-release-0-1-16`
-and `.claude/worktrees/music-player-gradle-plugin-resolution`.
-Codex retried both ordinary removals at 2026-12-17T04:34:17-05:00.
-The mount checks still reported Podman pause processes and the Git policy service itself.
-The 0.1.17 release worktree and its local and remote branches have been removed.
-Leave those shared processes alone.
-Retry ordinary worktree removal after the mounts are released.
+Codex removed the merged 0.1.18 and 0.1.19 remote branches and confirmed both heads belong to `origin/main`.
+The 0.1.18 worktree was removed automatically and its local branch has gone.
+The Gradle experiment is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
+
+At 2026-12-17T12:33:10-05:00 the Git policy wrapper returned `cancelled` at the unmount step
+on ordinary `git worktree remove` for these managed clones in `.claude/worktrees`.
+
+- `music-player-gradle-plugin-resolution`
+- `music-player-release-0-1-16`
+- `music-player-he-aac-and-notifications`
+
+The automatic cleanup reported inaccessible session-locker processes.
+The direct command did not prove an unmount.
+Privileged `fuser --mount --verbose` showed only the mount in this namespace.
+Retry the normal Git command when the service can verify the mounts.
+Leave the screen locker, shared Podman processes and mount namespaces alone.
 
 ## State
 

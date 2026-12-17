@@ -149,7 +149,7 @@ fn options(
         .entries()
         .expect("rule settings validated as a record")
     {
-        let key: String = key_text(&entry.key.units)?;
+        let key: String = key_text(&entry.key.name)?;
         if key == "severity" {
             let value: String = text(&entry.value, "severity")?;
             selected = Some(match value.as_str() {
@@ -194,7 +194,7 @@ pub fn markdown_rule_settings(rules: &JsoncValue) -> Result<MarkdownRuleSettings
     validate_rules(rules)?;
     let mut result: MarkdownRuleSettings = MarkdownRuleSettings::default();
     for entry in rules.entries().expect("rule record validated") {
-        let id: String = key_text(&entry.key.units)?;
+        let id: String = key_text(&entry.key.name)?;
         if !id.starts_with("markdown/") {
             continue;
         }

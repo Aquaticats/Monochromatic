@@ -73,33 +73,6 @@ use crate::reading_shell_text::variable_assignments::is_variable_name;
 use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Part;
 
 /// What:
-/// A whole rule file.
-/// `deny_unknown_fields` refuses any other key,
-/// `default` lets a key be left out,
-/// and `expecting` is what the person reads when the file holds something else.
-/// Why:
-/// The strings and rules stay as they were written here,
-/// because each of them is read by itself afterwards.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RuleFile = { strings?: Record<string, unknown>; rules?: unknown[] };
-/// ```
-#[derive(Debug, Default, Deserialize)]
-#[serde(
-    deny_unknown_fields,
-    default,
-    expecting = "an object with \"strings\" and \"rules\""
-)]
-pub struct RuleFile {
-    /// Texts by name.
-    pub strings: JsoncPairs<JsoncValue>,
-    /// Rules and groups,
-    /// in the order they apply.
-    pub rules: Vec<JsoncValue>,
-}
-
-/// What:
 /// A text as a rule may write it:
 /// plain,
 /// by name,

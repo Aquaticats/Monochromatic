@@ -117,6 +117,104 @@ struct NumberParts {
 }
 
 /// What:
+/// Finds the sign,
+/// the digits and the exponent in a token.
+/// Why:
+/// Checking a number and working out its value look at the same parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function partsOf(raw: string): NumberParts
+/// ```
+fn parts_of(raw: &str) -> Result<NumberParts, JsoncNumberError> {
+    // What:     `as_bytes` borrows the token's UTF-8 bytes.
+    // Why:      JSON number grammar is ASCII, so byte offsets and character offsets agree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = [...raw].map((ch) => ch.charCodeAt(0));
+    // ```
+    let bytes = raw.as_bytes();
+    if bytes.is_empty() {
+        return Err(JsoncNumberError::Empty);
+    }
+    let mut cursor: usize = 0;
+    let negative = bytes[0] == b'-';
+    if negative || bytes[0] == b'+' {
+        if bytes[0] == b'+' {
+            return Err(JsoncNumberError::LeadingPlus);
+        }
+        cursor += 1;
+    }
+    let integer_start = cursor;
+    if bytes.get(cursor) == Some(&b'0') {
+        cursor += 1;
+        if bytes.get(cursor).copied().is_some_and(is_digit) {
+            return Err(JsoncNumberError::LeadingZero);
+        }
+    } else {
+        // What:     `copied().unwrap_or(0)` supplies a non-digit sentinel when the token ended.
+        // Why:      An absent byte must take the same rejection path as a non-digit byte.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = bytes[cursor] ?? 0;
+        // ```
+        let first = bytes.get(cursor).copied().unwrap_or(0);
+        if !is_digit(first) {
+            return Err(JsoncNumberError::MissingIntegerDigit);
+        }
+        cursor += 1;
+        while bytes.get(cursor).copied().is_some_and(is_digit) {
+            cursor += 1;
+        }
+    }
+    let integer_end = cursor;
+    let mut fraction_start = cursor;
+    let mut fraction_end = cursor;
+    if bytes.get(cursor) == Some(&b'.') {
+        cursor += 1;
+        fraction_start = cursor;
+        while bytes.get(cursor).copied().is_some_and(is_digit) {
+            cursor += 1;
+        }
+        if cursor == fraction_start {
+            return Err(JsoncNumberError::MissingFractionDigit);
+        }
+        fraction_end = cursor;
+    }
+    let mut exponent_negative = false;
+    let mut exponent_start = cursor;
+    let mut exponent_end = cursor;
+    let exponent_marker = bytes.get(cursor) == Some(&b'e') || bytes.get(cursor) == Some(&b'E');
+    if exponent_marker {
+        cursor += 1;
+        exponent_negative = bytes.get(cursor) == Some(&b'-');
+        if exponent_negative || bytes.get(cursor) == Some(&b'+') {
+            cursor += 1;
+        }
+        exponent_start = cursor;
+        while bytes.get(cursor).copied().is_some_and(is_digit) {
+            cursor += 1;
+        }
+        if cursor == exponent_start {
+            return Err(JsoncNumberError::MissingExponentDigit);
+        }
+        exponent_end = cursor;
+    }
+    if cursor != bytes.len() {
+        return Err(JsoncNumberError::UnexpectedSuffix);
+    }
+    return Ok(NumberParts {
+        negative,
+        integer: integer_start..integer_end,
+        fraction: fraction_start..fraction_end,
+        exponent_negative,
+        exponent: exponent_start..exponent_end,
+    });
+}
+
+/// What:
 ///      Build the canonical identity from one validated token and its scanned parts.
 /// Why:
 ///       Keeping normalization separate from grammar scanning lets each stay readable and lets
@@ -211,92 +309,21 @@ impl JsoncNumberIdentity {
     /// Returns the grammar part that the token violates,
     ///  so a caller can report it precisely.
     pub fn from_token(raw: &str) -> Result<JsoncNumberIdentity, JsoncNumberError> {
-        // What:     `as_bytes` borrows the token's UTF-8 bytes.
-        // Why:      JSON number grammar is ASCII, so byte offsets and character offsets agree.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const bytes = [...raw].map((ch) => ch.charCodeAt(0));
-        // ```
-        let bytes = raw.as_bytes();
-        if bytes.is_empty() {
-            return Err(JsoncNumberError::Empty);
-        }
-        let mut cursor: usize = 0;
-        let negative = bytes[0] == b'-';
-        if negative || bytes[0] == b'+' {
-            if bytes[0] == b'+' {
-                return Err(JsoncNumberError::LeadingPlus);
-            }
-            cursor += 1;
-        }
-        let integer_start = cursor;
-        if bytes.get(cursor) == Some(&b'0') {
-            cursor += 1;
-            if bytes.get(cursor).copied().is_some_and(is_digit) {
-                return Err(JsoncNumberError::LeadingZero);
-            }
-        } else {
-            // What:     `copied().unwrap_or(0)` supplies a non-digit sentinel when the token ended.
-            // Why:      An absent byte must take the same rejection path as a non-digit byte.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const first = bytes[cursor] ?? 0;
-            // ```
-            let first = bytes.get(cursor).copied().unwrap_or(0);
-            if !is_digit(first) {
-                return Err(JsoncNumberError::MissingIntegerDigit);
-            }
-            cursor += 1;
-            while bytes.get(cursor).copied().is_some_and(is_digit) {
-                cursor += 1;
-            }
-        }
-        let integer_end = cursor;
-        let mut fraction_start = cursor;
-        let mut fraction_end = cursor;
-        if bytes.get(cursor) == Some(&b'.') {
-            cursor += 1;
-            fraction_start = cursor;
-            while bytes.get(cursor).copied().is_some_and(is_digit) {
-                cursor += 1;
-            }
-            if cursor == fraction_start {
-                return Err(JsoncNumberError::MissingFractionDigit);
-            }
-            fraction_end = cursor;
-        }
-        let mut exponent_negative = false;
-        let mut exponent_start = cursor;
-        let mut exponent_end = cursor;
-        let exponent_marker = bytes.get(cursor) == Some(&b'e') || bytes.get(cursor) == Some(&b'E');
-        if exponent_marker {
-            cursor += 1;
-            exponent_negative = bytes.get(cursor) == Some(&b'-');
-            if exponent_negative || bytes.get(cursor) == Some(&b'+') {
-                cursor += 1;
-            }
-            exponent_start = cursor;
-            while bytes.get(cursor).copied().is_some_and(is_digit) {
-                cursor += 1;
-            }
-            if cursor == exponent_start {
-                return Err(JsoncNumberError::MissingExponentDigit);
-            }
-            exponent_end = cursor;
-        }
-        if cursor != bytes.len() {
-            return Err(JsoncNumberError::UnexpectedSuffix);
-        }
-        let parts = NumberParts {
-            negative,
-            integer: integer_start..integer_end,
-            fraction: fraction_start..fraction_end,
-            exponent_negative,
-            exponent: exponent_start..exponent_end,
-        };
+        let parts = parts_of(raw)?;
         return Ok(normalize(raw, &parts));
+    }
+
+    /// What:
+    /// Checks that a token is a JSON number.
+    /// Why:
+    /// A parser has to refuse a wrong number at once,
+    /// and nearly no reader ever asks for the exact value.
+    ///
+    /// # Errors
+    /// Returns which part of the grammar the token breaks.
+    pub(crate) fn check_token(raw: &str) -> Result<(), JsoncNumberError> {
+        parts_of(raw)?;
+        return Ok(());
     }
 
     /// What:

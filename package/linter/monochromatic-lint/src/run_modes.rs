@@ -219,7 +219,7 @@ fn member(
 ) -> JsoncEntry {
     return JsoncEntry {
         key: JsoncKey::from_text(key),
-        value: JsoncValue::text_from_units(value.encode_utf16().collect::<Vec<u16>>()),
+        value: JsoncValue::text_from_units(&value.encode_utf16().collect::<Vec<u16>>()),
     };
 }
 

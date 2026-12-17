@@ -152,13 +152,11 @@ impl<'de> Deserializer<'de> for JsoncReader<'_> {
     ) -> Result<V::Value, JsoncShapeError> {
         match &self.value.kind {
             JsoncKind::Text {
-                units,
-                ..
-            } => return visitor.visit_string(text_of(units)?),
+                text,
+            } => return visitor.visit_string(text_of(text)?),
             JsoncKind::Number {
-                raw,
-                identity,
-            } => return visit_number(raw, identity, visitor),
+                number,
+            } => return visit_number(number, visitor),
             JsoncKind::Boolean {
                 value,
             } => return visitor.visit_bool(*value),
@@ -227,11 +225,10 @@ impl<'de> Deserializer<'de> for JsoncReader<'_> {
         visitor: V,
     ) -> Result<V::Value, JsoncShapeError> {
         if let JsoncKind::Text {
-            units,
-            ..
+            text,
         } = &self.value.kind
         {
-            return visitor.visit_enum(text_of(units)?.into_deserializer());
+            return visitor.visit_enum(text_of(text)?.into_deserializer());
         }
         if let JsoncKind::Record {
             entries,
@@ -363,7 +360,7 @@ impl<'de> MapAccess<'de> for EntriesLeft<'_> {
         self.current = Some(entry);
         // An unknown key is refused here,
         // and the message of `serde` names it already.
-        let key = text_of(&entry.key.units)?;
+        let key = text_of(&entry.key.name)?;
         return seed.deserialize(key.into_deserializer()).map(Some);
     }
 
@@ -400,7 +397,7 @@ fn read_entry<'de, S: DeserializeSeed<'de>>(
     entry: &JsoncEntry,
     seed: S,
 ) -> Result<S::Value, JsoncShapeError> {
-    let key = text_of(&entry.key.units)?;
+    let key = text_of(&entry.key.name)?;
     return seed
         .deserialize(JsoncReader {
             value: &entry.value,
@@ -442,7 +439,7 @@ impl<'de> EnumAccess<'de> for ChoiceWithContent<'_> {
         self,
         seed: V,
     ) -> Result<(V::Value, Self), JsoncShapeError> {
-        let key = text_of(&self.entry.key.units)?;
+        let key = text_of(&self.entry.key.name)?;
         let choice =
             seed.deserialize(IntoDeserializer::<JsoncShapeError>::into_deserializer(key))?;
         return Ok((choice, self));

@@ -227,9 +227,7 @@ fn a_broken_file_is_off_while_a_good_file_still_works() {
 #[test]
 fn a_file_that_is_not_an_object_is_off_as_a_whole() {
     let (home, program) = messages(&[("rules.jsonc", "[]")]);
-    assert!(
-        joined_mistakes(&program).contains("expected an object with \"strings\" and \"rules\"")
-    );
+    assert!(joined_mistakes(&program).contains("expected an object"));
     drop(home);
 }
 
@@ -371,4 +369,57 @@ fn a_file_with_broken_syntax_is_reported_with_its_line() {
     let text = joined_mistakes(&program);
     assert!(text.starts_with("not valid .jsonc on line 3: "), "{text}");
     drop(home);
+}
+
+/// A typo at the top of a file must not cost the rules below it.
+#[test]
+fn a_wrong_section_leaves_the_other_sections_of_its_file_alone() {
+    let rule = r#"{"name":"npm","rewrite":{"replace":"^npm","with":"pnpm"}}"#;
+    for (section, reason) in [
+        (r#""rulez":[]"#, "unknown key \"rulez\""),
+        (r#""strings":[]"#, "strings: invalid type: sequence"),
+        (r#""strings":{"\ud800":"a"}"#, "strings: "),
+    ] {
+        let file: String = format!("{{{section},\"rules\":[{rule}]}}");
+        let files = [("rules.jsonc", file.as_str())];
+        let (home, program) = messages(&files);
+        let text = joined_mistakes(&program);
+        assert!(text.contains(reason), "{section}: {text}");
+        assert_eq!(program.mistakes.len(), 1, "{section}: {text}");
+        let result = common::evaluate_inline(&files, "npm i", Shell::Bash, None);
+        assert_eq!(result.line, "pnpm i", "{section}");
+        drop(home);
+    }
+    let files = [(
+        "rules.jsonc",
+        r#"{"strings":{"a":"^a"},"rules":{"name":"not in a list"}}"#,
+    )];
+    let (home, program) = messages(&files);
+    let text = joined_mistakes(&program);
+    assert!(text.contains("rules: invalid type: map"), "{text}");
+    drop(home);
+}
+
+/// Each string here uses the next one twice.
+/// Joining it again for every use would take longer than anyone can wait.
+#[test]
+fn a_string_is_joined_once_however_often_it_is_used() {
+    let uses: usize = 64;
+    let mut strings: String = String::new();
+    for number in 0..uses {
+        let next: usize = number + 1;
+        strings.push_str(&format!(
+            r#""s{number}":{{"concat":[{{"string":"s{next}"}},{{"string":"s{next}"}}]}},"#
+        ));
+    }
+    let file: String = format!(
+        r#"{{"strings":{{{strings}"s{uses}":""}},"rules":[{{"name":"r","when":{{"concat":["^npm",{{"string":"s0"}}]}},"rewrite":{{"replace":"^npm","with":"pnpm"}}}}]}}"#
+    );
+    let result = common::evaluate_inline(
+        &[("rules.jsonc", file.as_str())],
+        "npm i",
+        Shell::Bash,
+        None,
+    );
+    assert_eq!(result.line, "pnpm i");
 }

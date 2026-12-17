@@ -179,7 +179,8 @@ pub fn check_version_edit(
 ) -> Option<bool> {
     let quote = |value: &str| return json_quote_units(&value.encode_utf16().collect::<Vec<u16>>());
     let (quoted_from, quoted_to): (String, String) = (quote(from), quote(to));
-    let outcome: Result<String, WhatMakesAPolicyCheckIncomplete> = replace_manifest_version(PATH, text, from, to);
+    let outcome: Result<String, WhatMakesAPolicyCheckIncomplete> =
+        replace_manifest_version(PATH, text, from, to);
     match &outcome {
         Ok(rewritten) => {
             let replaced: bool = (0..=text.len()).any(|start| {
@@ -213,11 +214,11 @@ pub fn check_version_edit(
         .entries()
         .unwrap_or(&[])
         .iter()
-        .filter(|entry| return entry.key.units.iter().copied().eq("version".encode_utf16()))
+        .filter(|entry| return entry.key.name.is("version"))
         .collect();
     let plain: bool = match versions.as_slice() {
         [only] => {
-            matches!(&only.value.kind, JsoncKind::Text { raw, units } if only.key.raw == "\"version\"" && *raw == json_quote_units(units) && String::from_utf16(units).is_ok_and(|version: String| return version == from))
+            matches!(&only.value.kind, JsoncKind::Text { text: version } if only.key.name.spelling() == "\"version\"" && version.spelling() == json_quote_units(&version.units()) && version.is(from.as_ref()))
         }
         _ => false,
     };

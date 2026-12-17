@@ -182,7 +182,7 @@ fn rules_file_entry(
     value: &JsoncValue,
     path: &str,
 ) -> Result<RulesFileEntry, ConfigError> {
-    if value.text_units().is_some() {
+    if value.text().is_some() {
         let name: String = text(value, path)?;
         return Ok(RulesFileEntry {
             path: checked_rules_file(name, path)?,
@@ -244,7 +244,7 @@ fn rules_files(
     value: &JsoncValue,
     path: &str,
 ) -> Result<Vec<RulesFileEntry>, ConfigError> {
-    if value.text_units().is_some() {
+    if value.text().is_some() {
         return Ok(vec![rules_file_entry(value, path)?]);
     }
     let Some(elements) = value.elements() else {
@@ -423,7 +423,7 @@ fn apply_setting(
             &elements[1],
             format!("{path}[1]").as_str(),
         )?;
-    } else if value.text_units().is_some() {
+    } else if value.text().is_some() {
         chosen = severity(value, path.as_str())?;
     } else if descriptor.accepts_options && value.entries().is_some() {
         // Options alone still name the policy, so it runs at its incumbent default severity.

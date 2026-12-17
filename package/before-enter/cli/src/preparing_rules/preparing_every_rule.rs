@@ -248,8 +248,8 @@ pub fn compile(parsed: ParsedFiles) -> CompiledProgram {
     let mut strings: NamedStrings = register_strings(parsed.strings, &mut mistakes);
     mark_string_cycles(&mut strings.list, &strings.positions, &mut mistakes);
     for definition in &strings.list {
-        // Only the mistakes matter here;
-        // the text is joined again for each rule that uses it.
+        // Only the mistakes matter here.
+        // A string that nobody uses can be wrong as well.
         if let Some(text) = &definition.text {
             join_string(text, &definition.part, &strings, &mut mistakes);
         }

@@ -31,7 +31,6 @@ use monochromatic_jsonc_edit::{
     JsoncKind,
     JsoncPathSegment,
     JsoncValue,
-    units_to_string,
 };
 
 /// What:
@@ -74,7 +73,7 @@ pub fn random_path(
                 break;
             }
             let index = u.int_in_range(0..=(entries.len() - 1))?;
-            let Ok(key) = units_to_string(&entries[index].key.units) else {
+            let Ok(key) = entries[index].key.name.decoded().map(String::from) else {
                 break;
             };
             current = &entries[index].value;

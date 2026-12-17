@@ -32,7 +32,6 @@ use monochromatic_jsonc_edit::{
     JsoncSpan,
     JsoncSpans,
     JsoncValue,
-    units_to_string,
 };
 
 /// What:
@@ -181,16 +180,14 @@ fn json_value_of(value: &JsoncValue) -> Option<serde_json::Value> {
             value: flag,
         } => return Some(serde_json::Value::Bool(*flag)),
         JsoncKind::Text {
-            units,
-            ..
-        } => match units_to_string(units) {
+            text: written,
+        } => match written.decoded().map(String::from) {
             Ok(text) => return Some(serde_json::Value::String(text)),
             Err(_) => return None,
         },
         JsoncKind::Number {
-            raw,
-            ..
-        } => match raw.parse::<serde_json::Number>() {
+            number: written,
+        } => match written.spelling().parse::<serde_json::Number>() {
             Ok(number) => return Some(serde_json::Value::Number(number)),
             Err(_) => return None,
         },
@@ -211,7 +208,7 @@ fn json_value_of(value: &JsoncValue) -> Option<serde_json::Value> {
             let mut object = serde_json::Map::new();
             for entry in entries {
                 // A key with a lone surrogate cannot be a plain JSON object key.
-                let Ok(name) = units_to_string(&entry.key.units) else {
+                let Ok(name) = entry.key.name.decoded().map(String::from) else {
                     return None;
                 };
                 // `?` returns `None` when a nested value has no plain-JSON text.
@@ -458,8 +455,8 @@ pub(crate) fn locate<'a>(
 /// function memberName(entry: JsoncMember): string
 /// ```
 fn member_name(entry: &JsoncEntry) -> String {
-    return match units_to_string(&entry.key.units) {
+    return match entry.key.name.decoded().map(String::from) {
         Ok(decoded) => decoded,
-        Err(_) => entry.key.raw.clone(),
+        Err(_) => String::from(entry.key.name.spelling()),
     };
 }

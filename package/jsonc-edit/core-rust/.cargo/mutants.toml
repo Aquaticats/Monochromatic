@@ -13,21 +13,21 @@
 # rather than re-anchoring it blindly.
 
 exclude_re = [
-  # `from_token` skips the first integer digit with `cursor += 1` and then enters
+  # `parts_of` skips the first integer digit with `cursor += 1` and then enters
   # `while bytes.get(cursor).copied().is_some_and(is_digit) { cursor += 1; ... }`. The character at
   # `cursor` is guaranteed to be a digit at that point, because the branch above returned
   # `MissingIntegerDigit` otherwise, so the loop's first iteration consumes exactly the digit the
   # mutated statement failed to skip. Both forms leave `cursor` one past the same digit run, and the
   # accumulated value is built inside the loop from the digits it visits, so nothing observable
   # differs. `*= 1` on a usize is the identity for every reachable value.
-  "src/number\\.rs:251:20: replace \\+= with \\*= in JsoncNumberIdentity::from_token",
+  "src/number\\.rs:167:16: replace \\+= with \\*= in parts_of",
 
   # The block-comment scan is `while self.offset + 1 < self.source.len()`, and `self.offset` is the
   # body start, so it is at least 2 by the time the loop runs. Widening the bound to `<=` admits one
   # extra iteration with `offset == len - 1`. That iteration tests `byte() == b'*'` together with
   # `get(offset + 1) == Some(&b'/')`, and `get(len)` is `None`, so no close delimiter can be found
   # there; the loop then advances past the end and exits with the same unterminated-comment error.
-  "src/scan\\.rs:279:35: replace < with <= in Scanner<'a>::comment",
+  "src/scan\\.rs:282:35: replace < with <= in Scanner<'a>::comment",
 
   # Same loop, `offset + 1` replaced by `offset - 1`. The offset is at least 2 on every reachable
   # entry, so the subtraction cannot underflow, and `offset - 1 < len` holds for every offset the
@@ -35,13 +35,13 @@ exclude_re = [
   # `offset == len - 1`. The additional iterations read `byte()` past the end, which is `None` and
   # never `Some(b'*')`, so no close delimiter is found that the original would have missed, and the
   # exit is the same unterminated-comment error.
-  "src/scan\\.rs:279:31: replace \\+ with - in Scanner<'a>::comment",
+  "src/scan\\.rs:282:31: replace \\+ with - in Scanner<'a>::comment",
 
   # Same loop, `offset + 1` replaced by `offset * 1`, which is `offset`. The bound becomes
   # `offset < len`, again admitting exactly one extra iteration at `offset == len - 1`. As above,
   # that iteration needs `get(len)` to be `Some(&b'/')` to report a close, and it is `None`, so the
   # mutated scan finds the same close delimiter at the same position, or none at all.
-  "src/scan\\.rs:279:31: replace \\+ with \\* in Scanner<'a>::comment",
+  "src/scan\\.rs:282:31: replace \\+ with \\* in Scanner<'a>::comment",
 
   # `capture_trailing` consumes only same-line trivia: its whitespace arm accepts space, tab and CR
   # but not LF, and it is called from exactly one place (`receive_child` in `parse.rs`). Its comment
@@ -52,7 +52,7 @@ exclude_re = [
   # identical comment and the same comma, and the parse result is unchanged. Measured across twelve
   # inputs covering same-line and later-line trivia, comment-then-comma, tabs, a lone star and a lone
   # slash: every outcome was identical to the unmutated build.
-  "src/scan\\.rs:362:63: replace \\+ with \\* in Scanner<'a>::capture_trailing",
+  "src/scan\\.rs:365:63: replace \\+ with \\* in Scanner<'a>::capture_trailing",
 
   # Same arm, `offset + 1` replaced by `offset - 1`, so the second disjunct asks whether the byte
   # before the slash is `*`. The scanner can only reach this arm while positioned at a `/` that
@@ -60,5 +60,5 @@ exclude_re = [
   # those, so a `/` preceded by `*` is unreachable here: a block comment's closing `*/` is consumed
   # as one unit by `comment()`, never left for this loop. The disjunct is therefore always false and
   # the arm again narrows to `//` only, which the measurement above shows is unobservable.
-  "src/scan\\.rs:362:63: replace \\+ with - in Scanner<'a>::capture_trailing",
+  "src/scan\\.rs:365:63: replace \\+ with - in Scanner<'a>::capture_trailing",
 ]

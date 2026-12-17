@@ -50,7 +50,7 @@ pub(crate) fn complete_rules(mut rules: JsoncValue) -> Result<JsoncValue, Config
         return Err(ConfigError::new("Merged rule settings must be an object."));
     };
     for entry in entries {
-        let id = key_text(&entry.key.units)?;
+        let id = key_text(&entry.key.name)?;
         let JsoncKind::Record {
             entries: options,
         } = &mut entry.value.kind
@@ -64,7 +64,7 @@ pub(crate) fn complete_rules(mut rules: JsoncValue) -> Result<JsoncValue, Config
         let mut exclude_present = false;
         let mut max_image_bytes_present = false;
         for option in options.iter() {
-            let name = key_text(&option.key.units)?;
+            let name = key_text(&option.key.name)?;
             if name == "severity" {
                 let severity = text(&option.value, "severity")?;
                 if severity != "off" && severity != "warn" && severity != "error" {

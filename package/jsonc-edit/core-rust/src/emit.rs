@@ -79,19 +79,17 @@ fn emit_bare(
     out: &mut String,
 ) {
     if let JsoncKind::Text {
-        raw,
-        ..
+        text,
     } = &value.kind
     {
-        out.push_str(raw);
+        out.push_str(text.spelling());
         return;
     }
     if let JsoncKind::Number {
-        raw,
-        ..
+        number,
     } = &value.kind
     {
-        out.push_str(raw);
+        out.push_str(number.spelling());
         return;
     }
     if let JsoncKind::Boolean {
@@ -159,7 +157,7 @@ fn emit_bare(
                 out.push_str(&leading(comment, depth + 1));
             }
             out.push_str(&pad);
-            out.push_str(&entry.key.raw);
+            out.push_str(entry.key.name.spelling());
             out.push(':');
             // A multi-line value comment must follow the colon so it cannot attach to the key.
             if let Some(comment) = &entry.value.comment

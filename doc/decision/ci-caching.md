@@ -71,6 +71,17 @@ This shows turnover under the repository budget. It does not identify the operat
 The existing cold-build path and save on success remained necessary.
 No owner acceptance of this observation is recorded.
 
+### Confirmed production reuse on 0.1.19 (2026-12-17T12:38:31-05:00)
+
+Codex checked the [Android job](https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287/job/154517527358).
+The cache action restored all 473943380 bytes from the exact key saved by 0.1.18.
+The job logged `gradle exact_hit=true`.
+The native restore fetched 547913945 bytes through its separate key.
+The Gradle notices and signed build passed on the original runner.
+Both APK signatures verified and the recovery runner skipped.
+This establishes reuse when the entry is present. The cold-build path still covers a missing entry.
+This record cites no owner acceptance.
+
 ## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
 
 The owner,

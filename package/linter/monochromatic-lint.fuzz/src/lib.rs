@@ -91,14 +91,14 @@ pub fn check_merge(document: &JsoncValue) {
         let mut expected_keys = Vec::new();
         for input in &inputs {
             for entry in input.entries().expect("classified record") {
-                if seen.insert(entry.key.units.clone()) {
-                    expected_keys.push(entry.key.units.clone());
+                if seen.insert(entry.key.name.units()) {
+                    expected_keys.push(entry.key.name.units());
                 }
             }
         }
         let mut actual_keys = Vec::new();
         for entry in actual.entries().expect("merged record") {
-            actual_keys.push(entry.key.units.clone());
+            actual_keys.push(entry.key.name.units());
         }
         assert_eq!(
             actual_keys, expected_keys,
@@ -143,7 +143,7 @@ fn entry(
 /// function text(value: string): JsoncValue;
 /// ```
 fn text(value: &str) -> JsoncValue {
-    return JsoncValue::text_from_units(value.encode_utf16().collect());
+    return JsoncValue::text_from_units(&value.encode_utf16().collect::<Vec<u16>>());
 }
 
 /// What:

@@ -6,8 +6,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function textOf(units: readonly number[]): string;
-//! function visitNumber(raw: string, identity: JsoncNumberIdentity, visitor: Visitor): unknown;
+//! function textOf(text: JsoncText): string;
+//! function visitNumber(number: JsoncNumber, visitor: Visitor): unknown;
 //! ```
 
 /// What:
@@ -27,17 +27,16 @@ use serde::de::{
 };
 
 /// What:
-/// The exact value of a number.
+/// A text that is lent when it can be and owned when it must be.
 /// Why:
-/// `1`,
-/// `1.0` and `1e0` are the same number,
-/// so all of them fit a whole number.
+/// The caller keeps the text,
+/// so it is copied here when it was only lent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { JsoncNumberIdentity } from './number';
+/// // No equivalent: a TS engine shares strings by itself.
 /// ```
-use crate::number::JsoncNumberIdentity;
+use std::borrow::Cow;
 
 /// What:
 /// The error that names the way to a wrong value.
@@ -51,16 +50,19 @@ use crate::number::JsoncNumberIdentity;
 use crate::reading_into_your_own_types_errors::JsoncShapeError;
 
 /// What:
-/// A function that turns stored code units into a Rust text.
+/// Texts and numbers in their spelling.
 /// Why:
-/// JSON allows half of a surrogate pair,
-/// which no Rust text can hold.
+/// They are what a document consists of,
+/// and here they become what a type asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { unitsToString } from './text_units';
+/// import { JsoncNumber, JsoncText } from './spelling';
 /// ```
-use crate::text_units::units_to_string;
+use crate::spelling::{
+    JsoncNumber,
+    JsoncText,
+};
 
 /// What:
 /// How many digits the longest whole number of 64 bits has.
@@ -77,16 +79,18 @@ use crate::text_units::units_to_string;
 const MOST_DIGITS: usize = u64::MAX.ilog10() as usize + 1;
 
 /// What:
-/// Turns code units into a text or says why that cannot be.
+/// Gives the decoded text or says why there is none.
 /// Why:
 /// Keys and values need the same words for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function textOf(units: readonly number[]): string
+/// function textOf(text: JsoncText): string
 /// ```
-pub(crate) fn text_of(units: &[u16]) -> Result<String, JsoncShapeError> {
-    return units_to_string(units)
+pub(crate) fn text_of(text: &JsoncText) -> Result<String, JsoncShapeError> {
+    return text
+        .decoded()
+        .map(Cow::into_owned)
         .map_err(|_| return JsoncShapeError::custom("text holds half of a surrogate pair"));
 }
 
@@ -99,13 +103,14 @@ pub(crate) fn text_of(units: &[u16]) -> Result<String, JsoncShapeError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function visitNumber(raw: string, identity: JsoncNumberIdentity, visitor: Visitor): unknown
+/// function visitNumber(number: JsoncNumber, visitor: Visitor): unknown
 /// ```
 pub(crate) fn visit_number<'de, V: Visitor<'de>>(
-    raw: &str,
-    identity: &JsoncNumberIdentity,
+    number: &JsoncNumber,
     visitor: V,
 ) -> Result<V::Value, JsoncShapeError> {
+    let identity = number.identity();
+    let raw: &str = number.spelling();
     // What:
     // `parse` turns a text into a number.
     // It refuses a text with a minus sign here,

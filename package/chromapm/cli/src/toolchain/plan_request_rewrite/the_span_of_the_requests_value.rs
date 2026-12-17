@@ -25,7 +25,6 @@ use monochromatic_jsonc_edit::{
     JsoncSpanned,
     JsoncValue,
     parse_jsonc_with_spans,
-    units_to_string,
 };
 
 /// Imports `ToolchainError` from `super::super::error`.
@@ -55,7 +54,7 @@ fn key_text(
     label: &str,
     key: &JsoncKey,
 ) -> Result<String, ToolchainError> {
-    return match units_to_string(&key.units) {
+    return match key.name.decoded().map(String::from) {
         Ok(text) => Ok(text),
         Err(error) => Err(ToolchainError::config(format!(
             "{label}: a key is not valid text: {error}"

@@ -34,7 +34,6 @@ use monochromatic_jsonc_edit::{
     JsoncKind,
     JsoncValue,
     parse_jsonc,
-    units_to_string,
 };
 
 /// Imports `fs` from `std`.
@@ -105,19 +104,17 @@ fn to_json(
             value: flag,
         } => return Ok(Value::Bool(*flag)),
         JsoncKind::Number {
-            raw,
-            ..
+            number: written,
         } => {
-            return match raw.parse::<serde_json::Number>() {
+            return match written.spelling().parse::<serde_json::Number>() {
                 Ok(number) => Ok(Value::Number(number)),
                 Err(error) => Err(format!("{path} is not a usable number: {error}")),
             };
         }
         JsoncKind::Text {
-            units,
-            ..
+            text: written,
         } => {
-            return match units_to_string(units) {
+            return match written.decoded().map(String::from) {
                 Ok(text) => Ok(Value::String(text)),
                 Err(error) => Err(format!("{path} is not valid text: {error}")),
             };
@@ -136,7 +133,7 @@ fn to_json(
         } => {
             let mut map: Map<String, Value> = Map::new();
             for entry in entries {
-                let key: String = match units_to_string(&entry.key.units) {
+                let key: String = match entry.key.name.decoded().map(String::from) {
                     Ok(text) => text,
                     Err(error) => {
                         return Err(format!("a key of {path} is not valid text: {error}"));

@@ -90,7 +90,7 @@ fn parse_block(value: &JsoncValue) -> Result<ConfigBlock, ConfigError> {
     let mut has_rules = false;
     for entry in entries {
         // Borrow the decoded key and propagate invalid textual schema keys.
-        let key = key_text(&entry.key.units)?;
+        let key = key_text(&entry.key.name)?;
         if key == "name" {
             // Some records actual presence, unlike an empty or omitted name.
             name = Some(text(&entry.value, "name")?);

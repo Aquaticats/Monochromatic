@@ -142,10 +142,8 @@ fn begin_value(
         return Ok(());
     }
     let kind = if scanner.byte() == Some(b'"') {
-        let (units, raw) = scanner.string()?;
         JsoncKind::Text {
-            units,
-            raw,
+            text: scanner.string()?,
         }
     } else {
         // What: An absent byte gets an invalid-number sentinel, not a false numeric match.
@@ -157,10 +155,8 @@ fn begin_value(
         // ```
         let first = scanner.byte().unwrap_or(0);
         if first == b'-' || first.is_ascii_digit() {
-            let (raw, identity) = scanner.number()?;
             JsoncKind::Number {
-                raw,
-                identity,
+                number: scanner.number()?,
             }
         } else if scanner.source[scanner.offset..].starts_with("true") {
             scanner.offset += 4;
@@ -374,7 +370,7 @@ pub fn parse_document<'a>(
             return Err(scanner.error("expected double-quoted object key"));
         }
         let key_start = scanner.offset;
-        let (units, raw) = scanner.string()?;
+        let name = scanner.string()?;
         scanner.spans.key(key_start, scanner.offset);
         let before_colon = scanner.trivia()?;
         if !scanner.consume(b':') {
@@ -382,8 +378,7 @@ pub fn parse_document<'a>(
         }
         let before_value = scanner.trivia()?;
         let key = JsoncKey {
-            units,
-            raw,
+            name,
             comment: attach(attach(None, before), before_colon),
         };
         let Some(Frame::Record {

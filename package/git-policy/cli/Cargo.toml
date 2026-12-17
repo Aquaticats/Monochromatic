@@ -141,7 +141,7 @@ test-only-switches = []
 # and the two modes this step wires refuse first.
 monochromatic-zfs-request-to-openzfs-kernel-device = { path = "../../zfs/request-to-openzfs-kernel-device", version = "=0.1.0-alpha.1" }
 # The native tool uses the already adopted comment-preserving JSONC foundation.
-monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.4" }
+monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.0" }
 # The job budget library: the parallel runner, the process's one runtime and its bound on blocking jobs, which round
 # 11 lifted out of this crate (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The
 # program's release files ask it for the runtime and for a place of the bound, so it is a dependency of the program and
