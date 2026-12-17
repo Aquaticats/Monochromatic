@@ -35,14 +35,6 @@ import androidx.compose.ui.platform.testTag
 // ```
 import androidx.compose.foundation.clickable
 
-// What:     `import androidx.compose.foundation.isSystemInDarkTheme` reads the system appearance.
-// Why:      Dark mode uses the true-black canvas and the dark emphasis mix (D59).
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { isSystemInDarkTheme } from "compose/foundation";
-// ```
-import androidx.compose.foundation.isSystemInDarkTheme
 
 // What:     `import androidx.compose.foundation.layout.Box` stacks a status or list over its region.
 // Why:      Each region of the page is a box whose content is chosen by the search state.
@@ -1115,8 +1107,8 @@ fun searchPage(
     complete: Boolean = true,
     folderBrowser: @Composable (Modifier) -> Unit = {},
 ) {
-    /** Whether the system is in dark mode, which selects the true-black canvas and dark emphasis. */
-    val dark: Boolean = isSystemInDarkTheme()
+    /** Whether the player is in dark mode, which selects the true-black canvas and dark emphasis. */
+    val dark: Boolean = isPlayerInDarkTheme()
     /** Canvas painted behind the whole page. */
     val canvas: Color = if (dark) SEARCH_TRUE_BLACK else MaterialTheme.colorScheme.surfaceContainerLowest
     /** Actions the regions share, grouped into one value. */

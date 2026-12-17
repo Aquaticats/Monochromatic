@@ -181,6 +181,8 @@ import androidx.activity.compose.setContent
 // import { enableEdgeToEdge } from "androidx/activity";
 // ```
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 
 // What:     `import androidx.activity.result.contract.ActivityResultContracts` pulls in
 //           `ActivityResultContracts`, a namespace of standard result CONTRACTS
@@ -203,16 +205,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
-// What:     `import androidx.compose.foundation.isSystemInDarkTheme` pulls in
-//           `isSystemInDarkTheme()`, a composable that returns whether the device is in
-//           dark mode.
-// Why:      `onCreate` picks the dark/light color scheme from it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { isSystemInDarkTheme } from "androidx/compose/foundation";
-// ```
-import androidx.compose.foundation.isSystemInDarkTheme
 
 // What:     `import androidx.compose.foundation.layout.Arrangement` pulls in
 //           `Arrangement`, the namespace describing how children are spaced inside a
@@ -1185,6 +1177,13 @@ class MainActivity : ComponentActivity() {
             // <PlayerTheme> <Surface modifier={Modifier.fillMaxSize()}> ... </Surface> </PlayerTheme>
             // ```
             playerTheme {
+                val dark = isPlayerInDarkTheme()
+                SideEffect {
+                    // The edge-to-edge window draws the player canvas behind the system icons.
+                    val bars = WindowCompat.getInsetsController(window, window.decorView)
+                    bars.isAppearanceLightStatusBars = !dark
+                    bars.isAppearanceLightNavigationBars = !dark
+                }
                 // What:     `Surface(modifier = Modifier.fillMaxSize()) { ... }` calls the
                 //           `Surface` composable with a `Modifier.fillMaxSize()` chain (occupy
                 //           the whole screen) and a trailing-lambda child.

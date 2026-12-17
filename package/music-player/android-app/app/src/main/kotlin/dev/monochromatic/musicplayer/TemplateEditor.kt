@@ -44,7 +44,6 @@ import dev.monochromatic.musicplayer.core.TabletopRowHop
 // ```
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -374,7 +373,7 @@ fun templateEditor(
     embedded: Boolean = false,
     startInset: Dp = 0.dp,
 ) {
-    Column(modifier = modifier.fillMaxSize().background(canvasColor(dark = isSystemInDarkTheme()))) {
+    Column(modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme()))) {
         // What:     `Box` with `windowInsetsTopHeight` is an empty block as tall as the status bar.
         // Why:      The page draws edge to edge, so its header starts below the clock and icons.
         //

@@ -27,14 +27,6 @@ package dev.monochromatic.musicplayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 
-// What:     `import androidx.compose.foundation.isSystemInDarkTheme` reads the system appearance.
-// Why:      The canvas and the seams follow the dark or light theme chosen by the system.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { isSystemInDarkTheme } from "compose/foundation";
-// ```
-import androidx.compose.foundation.isSystemInDarkTheme
 
 // What:     `import androidx.compose.foundation.layout.BoxWithConstraints` measures the available width.
 // Why:      The layout choice depends on the width the screen was given, not on the device model.
@@ -267,8 +259,8 @@ fun playerContent(
     tabletopBandPx: TabletopBand? = null,
     onDeckHeight: (Dp) -> Unit = { },
 ) {
-    /** Whether the system is in dark mode, which selects the true-black canvas and the black seams. */
-    val dark: Boolean = isSystemInDarkTheme()
+    /** Whether the player is in dark mode, which selects the true-black canvas and the black seams. */
+    val dark: Boolean = isPlayerInDarkTheme()
     /** Canvas painted behind every pane of the screen. */
     val canvas: Color = canvasColor(dark = dark)
     // Text and icons that set no color of their own read LocalContentColor, which is black unless a Surface or
