@@ -400,7 +400,7 @@ fn names_of(records: &[PathBuf]) -> Vec<String> {
 ///  lock-holder record of the migration.
 /// Why:
 ///  Every start of this program writes one record per process under `<common git dir>/cli-git-lock-holders/`,
-///  and the next start of any command in that repository removes the records of processes that have ended
+///  and the next command in that repository that must take a lock removes the records of processes that have ended
 ///  (`lock_holder_record_reads.rs`,
 ///  `RecordedHolders::sweep`).
 ///  So a command run in the checkout between the migration and the removal,
@@ -410,7 +410,8 @@ fn names_of(records: &[PathBuf]) -> Vec<String> {
 ///  (issue 6827).
 ///  The record is the wrapper's own bookkeeping and never a person's file,
 ///  so it must not hold the deletion back.
-///  The control writes the record with the migration itself and removes the checkout's copy with a real command;
+///  The control writes the record with the migration itself and removes the checkout's copy with `git add`,
+///  because `git status` judges its own index lock alone and removes no record;
 ///  it then puts the record's second before the catch-up's,
 ///  which is where a migration that crossed a second boundary leaves it,
 ///  so the decision is the same on every run rather than once in two.
@@ -450,7 +451,7 @@ fn the_removal_is_not_held_back_by_the_lock_holder_record_of_the_migration() {
         names_of(&written),
         "the last copy carried the record into the checkout as well"
     );
-    let swept: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--porcelain"]);
+    let swept: Observed = run_wrapped(&fixture, repo.as_path(), &["add", "--", "README.md"]);
     assert_eq!(swept.code, Some(0), "{}", stderr_text(&swept));
     let now: Vec<String> = names_of(&records_of(&repo));
     assert!(
