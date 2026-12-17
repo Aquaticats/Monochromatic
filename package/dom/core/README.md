@@ -52,6 +52,8 @@ The dialog elements receive default class names
 `prompt-polyfill-cancel`,
 `prompt-polyfill-ok`) so a global stylesheet can theme them;
 no styles are bundled.
+The dialog and its input are labelled by the heading carrying `message`,
+so assistive technology announces the prompt's question.
 Pass `classes` to override any subset of those names per call,
 useful when two prompts on the same page need distinct styling:
 
@@ -177,6 +179,7 @@ calls `location.replace(anchor.href)`.
 so the redirect does not add a history entry;
 users pressing Back skip past the intermediate page.
 When no element matches,
+or the matching anchor has no `href` attribute or an empty one,
 the function is a no-op,
 so it is safe to call unconditionally on every page.
 
