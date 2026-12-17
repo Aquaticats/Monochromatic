@@ -272,6 +272,116 @@ await describe({
       },
     },),
     it({
+      name: 'emits the published built copy at publishConfig.bin, and it runs without its source beside it',
+      timeout: 30_000,
+      fn: async () => {
+        using fixture = createPackageFixture('published-bin-map-',);
+        await mkdir(join(
+          fixture.path,
+          'src',
+        ), { recursive: true, },);
+        await writeManifest({
+          fixture,
+          manifest: {
+            name: '@fixture/published-cli',
+            type: 'module',
+            bin: { 'fixture-cli': 'src/cli.ts', },
+            publishConfig: { bin: { 'fixture-cli': 'dist/final/node/cli.published.mjs', }, },
+          },
+        },);
+        await writeFile(join(
+          fixture.path,
+          'src',
+          'cli.ts',
+        ), "console.log('fixture-cli ran its published build');\n",);
+        /**
+         Emitted launcher path an older shim names.
+         */
+        const builtPath = await buildFixtureEntry({
+          fixture,
+          sourceFile: 'src/cli.ts',
+          plugins: [theCommandRunsTheSourceBesideItPlugin({
+            outputDir: 'dist/final/node',
+            packageDir: fixture.path,
+          },),],
+        },);
+        /**
+         Emitted built copy a registry install runs through publishConfig.bin.
+         */
+        const publishedPath = join(
+          fixture.path,
+          'dist',
+          'final',
+          'node',
+          'cli.published.mjs',
+        );
+        /**
+         Published built copy text.
+         */
+        const publishedText = await readFile(publishedPath, 'utf8',);
+        expect(publishedText,).toContain('#!/usr/bin/env node',);
+        expect(publishedText,).toContain('fixture-cli ran its published build',);
+        expect(publishedText,).not.toContain(COMMAND_RUNS_THE_SOURCE_BESIDE_IT_MARKER,);
+        expect(await readFile(builtPath, 'utf8',),).toContain(COMMAND_RUNS_THE_SOURCE_BESIDE_IT_MARKER,);
+        rmSync(join(
+          fixture.path,
+          'src',
+          'cli.ts',
+        ),);
+        /**
+         Child process that started the published built copy after its source was removed.
+         */
+        const child = spawnSync(
+          process.execPath,
+          [publishedPath,],
+          { cwd: fixture.path, encoding: 'utf8', },
+        );
+        expect(child.status,).toBe(0,);
+        expect(child.stdout,).toContain('fixture-cli ran its published build',);
+        expect(child.stderr,).not.toContain('built copy whose source has changed',);
+      },
+    },),
+    it({
+      name: 'pairs a string bin with a string publishConfig.bin',
+      timeout: 30_000,
+      fn: async () => {
+        using fixture = createPackageFixture('published-bin-string-',);
+        await mkdir(join(
+          fixture.path,
+          'src',
+        ), { recursive: true, },);
+        await writeManifest({
+          fixture,
+          manifest: {
+            name: '@fixture/published-string-cli',
+            type: 'module',
+            bin: 'src/cli.ts',
+            publishConfig: { bin: 'dist/final/node/cli.published.mjs', },
+          },
+        },);
+        await writeFile(join(
+          fixture.path,
+          'src',
+          'cli.ts',
+        ), "console.log('published string bin ran');\n",);
+        await buildFixtureEntry({
+          fixture,
+          sourceFile: 'src/cli.ts',
+          plugins: [theCommandRunsTheSourceBesideItPlugin({
+            outputDir: 'dist/final/node',
+            packageDir: fixture.path,
+          },),],
+        },);
+        expect(await readFile(join(
+          fixture.path,
+          'dist',
+          'final',
+          'node',
+          'cli.published.mjs',
+        ), 'utf8',),).toContain('published string bin ran',);
+      },
+    },),
+    it({
       name: 'a built config carries both command plugins',
       fn: async () => {
         /**

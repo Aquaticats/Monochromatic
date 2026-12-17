@@ -15,12 +15,15 @@ import {
 } from 'node:fs/promises';
 import {
   dirname,
+  isAbsolute,
   join,
   relative,
   resolve,
 } from 'node:path';
 
 import type { Plugin, } from 'rolldown';
+
+import { injectNodeShebang, } from './bin-shebang.ts';
 
 //region Constants and types
 
@@ -53,7 +56,22 @@ type BuiltBundleEntry = {
  Manifest shape this plugin reads.
  */
 type PackageManifest = {
-  readonly bin?: string | Readonly<Record<string, string>>;
+  readonly bin?: unknown;
+  readonly publishConfig?: unknown;
+};
+
+/**
+ One command target declared by a manifest field.
+ */
+type DeclaredCommandTarget = {
+  /**
+   Command key, or empty string for a string-shaped field.
+   */
+  readonly command: string;
+  /**
+   Absolute path the target names.
+   */
+  readonly target: string;
 };
 
 //endregion Constants and types
@@ -79,20 +97,20 @@ function isChunkEntry(entry: unknown,): entry is BuiltBundleEntry {
 }
 
 /**
- Reads the manifest's bin targets, in either the string or the map form.
+ Reads the parsed manifest object from the package folder.
 
  @param packageDir - absolute package folder
 
- @returns absolute paths of every bin target, unique and in manifest order
+ @returns parsed manifest object
 
- @throws Error when the manifest is not an object or its bin field is malformed
+ @throws Error when the manifest is not a JSON object
 
  @example
  ```ts
- const targets = await readBinTargetPaths({ packageDir: '/repo/package/x/cli' });
+ const manifest = await readManifest({ packageDir: '/repo/package/x/cli' });
  ```
  */
-async function readBinTargetPaths({ packageDir, }: { readonly packageDir: string; },): Promise<readonly string[]> {
+async function readManifest({ packageDir, }: { readonly packageDir: string; },): Promise<PackageManifest> {
   /**
    Manifest text read from disk.
    */
@@ -112,37 +130,93 @@ async function readBinTargetPaths({ packageDir, }: { readonly packageDir: string
       packageDir,
       PACKAGE_MANIFEST_FILE,
     )} must parse to an object`,);
-  /**
-   Raw bin field before narrowing.
-   */
-  const { bin, } = manifest as PackageManifest;
-  if (bin === undefined)
+  return manifest as PackageManifest;
+}
+
+/**
+ Resolves one manifest bin-shaped field to its command targets.
+
+ @param value - value of a `bin` or `publishConfig.bin` field
+
+ @param field - dotted field name used in diagnostics
+
+ @param packageDir - absolute package folder
+
+ @returns absolute target paths in declaration order
+
+ @throws Error when the field is not a string, an object, or holds a non-string target
+
+ @example
+ ```ts
+ const targets = declaredCommandTargets({ value: { cli: 'src/cli.ts' }, field: 'bin', packageDir: '/repo/package/x/cli' });
+ ```
+ */
+function declaredCommandTargets({
+  value,
+  field,
+  packageDir,
+}: {
+  readonly value: unknown;
+  readonly field: string;
+  readonly packageDir: string;
+},): readonly DeclaredCommandTarget[] {
+  if (value === undefined)
     return [];
-  /**
-   Targets in manifest form, in declaration order.
-   */
-  const declared = ((typeof bin) === 'string') ? [bin,] : Object.values(bin,);
-  /**
-   Absolute target paths, with duplicates dropped.
-   */
-  const targets: string[] = [];
-  for (const target of declared) {
-    if ((typeof target) !== 'string')
-      throw new Error(`${join(
+  if ((typeof value) === 'string')
+    return [{
+      command: '',
+      target: resolve(
         packageDir,
-        PACKAGE_MANIFEST_FILE,
-      )} bin targets must be strings`,);
-    /**
-     Absolute path the target names.
-     */
-    const absolute = resolve(
+        value,
+      ),
+    },];
+  if (((typeof value) !== 'object') || (value === null) || Array.isArray(value,))
+    throw new Error(`${join(
       packageDir,
-      target,
-    );
-    if (!targets.includes(absolute,))
-      targets.push(absolute,);
-  }
-  return targets;
+      PACKAGE_MANIFEST_FILE,
+    )} ${field} must be a string or an object`,);
+  return Object.entries(value,)
+    .map(function toCommandTarget([command, target,],): DeclaredCommandTarget {
+      if ((typeof target) !== 'string')
+        throw new Error(`${join(
+          packageDir,
+          PACKAGE_MANIFEST_FILE,
+        )} ${field} targets must be strings`,);
+      return {
+        command,
+        target: resolve(
+          packageDir,
+          target,
+        ),
+      };
+    },);
+}
+
+/**
+ Finds the published built target paired with a source command.
+
+ @param sourceCommand - command declaration from `bin`
+
+ @param publishedCommands - command declarations from `publishConfig.bin`
+
+ @returns absolute published target path, absent when no paired target exists
+
+ @example
+ ```ts
+ const target = publishedTargetFor({ sourceCommand, publishedCommands });
+ ```
+ */
+function publishedTargetFor({
+  sourceCommand,
+  publishedCommands,
+}: {
+  readonly sourceCommand: DeclaredCommandTarget;
+  readonly publishedCommands: readonly DeclaredCommandTarget[];
+},): string | undefined {
+  return publishedCommands
+    .find(function matchesCommand(candidate,) {
+      return candidate.command === sourceCommand.command;
+    },)?.target;
 }
 
 /**
@@ -288,14 +362,16 @@ ${body}
 //endregion Writing a launcher
 
 /**
- Replaces each bin-targeted command chunk of a Node build with a launcher for its TypeScript source.
+ Replaces each bin-targeted command chunk of a Node build with a launcher for its TypeScript source
+ and emits the bundled program its `publishConfig.bin` target runs from a packed archive.
 
  The manifest's `bin` names the source file, so the chunk's facade module is that source and this
  plugin rewrites the chunk emitted from it. The shared shebang plugin leaves such a chunk alone
  because its manifest target is no longer the emitted path; the launcher carries its own shebang,
  and the executable-bit plugin still marks the written file runnable. Every command source stays in
  the build's input, so the chunk is still emitted under the path an older shim names and its
- declaration file is still produced.
+ declaration file is still produced. When `publishConfig.bin` names a built file, this plugin also
+ emits that bundled program so a registry install runs a built copy, never a launcher.
 
  @param outputDir - build output directory relative to the package folder
 
@@ -323,7 +399,8 @@ export function theCommandRunsTheSourceBesideItPlugin({
     name: 'monochromatic:the-command-runs-the-source-beside-it',
 
     /**
-     Rewrites every chunk emitted from a bin target that names TypeScript source.
+     Rewrites every chunk emitted from a bin target that names TypeScript source and emits the
+     published built copy `publishConfig.bin` names.
 
      @param bundle - emitted bundle, keyed by output file name
      */
@@ -332,14 +409,43 @@ export function theCommandRunsTheSourceBesideItPlugin({
       bundle: Record<string, unknown>,
     ): Promise<void> {
       /**
-       Absolute source paths the manifest's bin names, keeping only TypeScript source.
+       Parsed package manifest read for this build.
        */
-      const sourceTargets = (await readBinTargetPaths({ packageDir: packageRoot, },))
-        .filter(function isSource(path,) {
-          return isTypeScriptSource(path,);
+      const manifest = await readManifest({ packageDir: packageRoot, },);
+      /**
+       Source commands the manifest's bin names, keeping only TypeScript source.
+       */
+      const sourceCommands = declaredCommandTargets({
+        value: manifest.bin,
+        field: 'bin',
+        packageDir: packageRoot,
+      },)
+        .filter(function isSource(commandTarget,) {
+          return isTypeScriptSource(commandTarget.target,);
         },);
-      if (sourceTargets.length === 0)
+      if (sourceCommands.length === 0)
         return;
+      /**
+       Published command targets from `publishConfig.bin`, when present.
+       */
+      const publishedCommands = declaredCommandTargets({
+        value: ((typeof manifest.publishConfig) === 'object') && (manifest.publishConfig !== null)
+          ? (manifest.publishConfig as { readonly bin?: unknown; }).bin
+          : undefined,
+        field: 'publishConfig.bin',
+        packageDir: packageRoot,
+      },);
+      /**
+       Absolute directory this build writes under.
+       */
+      const outputRoot = resolve(
+        packageRoot,
+        outputDir,
+      );
+      /**
+       Published file names already emitted in this build.
+       */
+      const emittedPublishedFileNames = new Set<string>();
       for (const [fileName, entry,] of Object.entries(bundle,)) {
         if (!isChunkEntry(entry,))
           continue;
@@ -349,8 +455,61 @@ export function theCommandRunsTheSourceBesideItPlugin({
         const facade = ((typeof entry.facadeModuleId) === 'string')
           ? resolve(entry.facadeModuleId,)
           : undefined;
-        if ((facade === undefined) || (!sourceTargets.includes(facade,)))
+        if ((facade === undefined) || (!sourceCommands.some(function isSource(commandTarget,) {
+          return commandTarget.target === facade;
+        },)))
           continue;
+        /**
+         Bundled program before this plugin replaces its entry chunk with a launcher.
+         */
+        const bundledCode = entry.code ?? '';
+        /**
+         Source commands this emitted chunk stands for.
+         */
+        const commandsForChunk = sourceCommands.filter(function matchesFacade(commandTarget,) {
+          return commandTarget.target === facade;
+        },);
+        for (const sourceCommand of commandsForChunk) {
+          /**
+           Absolute built copy path `publishConfig.bin` names for this command, if any.
+           */
+          const publishedTarget = publishedTargetFor({
+            sourceCommand,
+            publishedCommands,
+          },);
+          if (publishedTarget === undefined)
+            continue;
+          /**
+           Published target's path below the build output directory.
+           */
+          const publishedRelative = relative(
+            outputRoot,
+            publishedTarget,
+          );
+          if (publishedRelative.startsWith('..',) || isAbsolute(publishedRelative,))
+            continue;
+          /**
+           Published target's emitted file name in the bundle.
+           */
+          const publishedFileName = forwardSlashPath(publishedRelative,);
+          if ((publishedFileName === '') || (publishedFileName === fileName))
+            throw new Error(`${join(
+              packageRoot,
+              PACKAGE_MANIFEST_FILE,
+            )} publishConfig.bin for ${sourceCommand.command} names ${publishedRelative}, the same path this build writes the launcher to`,);
+          if ((bundle[publishedFileName] !== undefined) || emittedPublishedFileNames.has(publishedFileName,))
+            throw new Error(`${join(
+              packageRoot,
+              PACKAGE_MANIFEST_FILE,
+            )} publishConfig.bin for ${sourceCommand.command} names ${publishedRelative}, which another emitted file already uses`,);
+          emittedPublishedFileNames.add(publishedFileName,);
+          this.emitFile({
+            type: 'prebuilt-chunk',
+            fileName: publishedFileName,
+            code: injectNodeShebang(bundledCode,),
+            exports: [...entry.exports ?? [],],
+          },);
+        }
         entry.code = launcherTextFor({
           specifier: sourceSpecifierFor({
             builtFile: join(

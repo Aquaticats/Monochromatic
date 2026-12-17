@@ -72,6 +72,9 @@ and this package as a devDependency.
   and re-exports the source's names when the chunk exported any,
   so a shim an older
   install wrote still reaches the source beside the build.
+  When `publishConfig.bin` names a built target for that command,
+  the build also emits the bundled program at that path,
+  so a packed archive runs a built copy while a checkout keeps its launcher.
 - A Node build into `dist/final/node` whose manifest `bin` names the built file adds a start-time
   guard to the command chunk (`the-command-names-a-stale-built-copy.ts`).
   The guard hashes the package source modules the build bundled,
