@@ -205,16 +205,18 @@ At every Enter the shell starts this program once,
 and nothing stays running in between.
 Most of the time goes into the shell starting any program at all.
 Measured in alternation on a machine under heavy load,
-a check took this many times as long as the same hook with the smallest program there is,
-with the lowest and the highest round in brackets:
+a check took this many times as long as the same hook with the smallest program there is.
+Each number is the middle of one measurement:
 
 - bash:
-  1.6 (1.2 to 2.0).
+  1.4 and 1.6.
 - zsh:
-  1.5 (0.9 to 2.1).
+  1.5 and 1.5.
 - fish:
-  1.3 (0.7 to 1.7).
+  1.3,
+  1.4 and 2.3.
 
+Single rounds lay mostly between 0.7 and 3.
 That was a few milliseconds for each Enter.
 
 ## Write a hook
