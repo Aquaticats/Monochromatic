@@ -1908,3 +1908,40 @@ that is one job now (`66d0c8a3acf`).
 - `pnpr-publish.yml` failed on all 14 runs of that day and has not succeeded since 2026-11-20T02:51:44Z.
 - Whether the four small checks share one job,
   which the numbers after the mend decide.
+
+## Measured again over 392 pushes, recorded 2026-12-17T04:03:00Z
+
+Status:
+unapproved and non-final;
+written by the round of 2026-12-17,
+with the measurements and the decision in
+[the package's push-checks plan](../../package/monorepo-task/core-exec/README.md#a-push-every-minute).
+
+Over the day 2026-12-16T04:03Z to 2026-12-17T04:03Z,
+392 push runs of `push-checks.yml` on `main`:
+
+- Quick jobs:
+  392 of 392 ran,
+  wait p90 856 s and max 1,411 s,
+  3,244 runner minutes,
+  3,477 billed minutes,
+  68 percent of the workflow's runner minutes.
+- Heavy Linux:
+  361 of 392 cancelled while waiting for a runner,
+  30 got a result (all `success`),
+  last at commit `fc946f06b5`,
+  completed 04:02:24Z.
+- Account-wide:
+  at most 20 concurrent jobs (the limit),
+  129 minutes at 20 or more,
+  7,266 billed minutes that day.
+
+The change built:
+the quick job keeps one run and one waiting under `cancel-in-progress: false`,
+so a waiting quick job a newer push overtook is replaced before it bills a runner,
+and a replaced quick job reads green with its checks moved to the later run.
+Replaying the measured push times and quick durations saves about 1,260 to 1,464 billed minutes a day
+at the current push rate
+(298 in the 5 h 41 m after the Oxlint split;
+122 in the newest 2 h),
+and `src/ci-push-checks-many-pushes.unit.test.ts` holds sixty pushes and the newest state's result.
