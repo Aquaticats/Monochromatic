@@ -258,7 +258,7 @@ await describe({
       children: [
         it({
           name: 'withoutTrailingLineBreaks drops LF and CRLF endings and keeps inner line endings',
-          fn: function dropsLineEndings() {
+          fn: async function dropsLineEndings() {
             expect(withoutTrailingLineBreaks('200\n',),).toBe('200',);
             expect(withoutTrailingLineBreaks('200\r\n',),).toBe('200',);
             expect(withoutTrailingLineBreaks('a\r\nb\r\n',),).toBe('a\r\nb',);
@@ -268,7 +268,7 @@ await describe({
         },),
         it({
           name: 'cargoManifestVersion reads a CRLF Cargo.toml and returns the version without the carriage return',
-          fn: function readsCrlfManifest() {
+          fn: async function readsCrlfManifest() {
             expect(
               cargoManifestVersion('[package]\r\nname = "music-player"\r\nversion = "1.2.3"\r\n',),
             ).toBe('1.2.3',);
@@ -276,7 +276,7 @@ await describe({
         },),
         it({
           name: 'rustcHost, firstLowercaseWord and pythonSplitLines accept CRLF input',
-          fn: function readsOtherReaders() {
+          fn: async function readsOtherReaders() {
             expect(
               rustcHost('rustc 1.0\r\nhost: x86_64-pc-windows-gnu\r\nrelease: 1.0\r\n',),
             ).toBe('x86_64-pc-windows-gnu',);
@@ -382,7 +382,7 @@ await describe({
             await writeRecordingPipeline(fixture,);
             await fixture.writeProgram({
               name: 'git',
-              source: recorder('git', 'process.stdout.write("1700000000\\r\\n");',),
+              source: recorder('git', String.raw`process.stdout.write("1700000000\r\n");`,),
             },);
             const run = await runStep({
               fixture,
@@ -452,7 +452,7 @@ await describe({
             await using fixture = await createStepFixture();
             await fixture.writeProgram({
               name: 'cygpath',
-              source: 'process.stdout.write("fake-bash\\r\\n");',
+              source: String.raw`process.stdout.write("fake-bash\r\n");`,
             },);
             await fixture.writeProgram({
               name: 'fake-bash',
@@ -469,7 +469,7 @@ await describe({
             },);
             expect(run.status,).toBe(0,);
             expect(await recordsOf(fixture, 'msys-bash',),).toEqual([
-              ['-lc', 'pacman --sync --refresh --noconfirm --needed "${MINGW_PACKAGE_PREFIX}-gcc"',],
+              ['-lc', `pacman --sync --refresh --noconfirm --needed "\${MINGW_PACKAGE_PREFIX}-gcc"`,],
               ['-lc', 'pacman --sync --clean --noconfirm',],
             ],);
           },
@@ -487,9 +487,9 @@ await describe({
               await writeScript({
                 path: join(binDir, tool,),
                 source: tool === 'gcc'
-                  ? 'if (process.argv.includes("-dumpmachine")) process.stdout.write("x86_64-w64-mingw32\\n"); else process.stdout.write("gcc first\\r\\ngcc second\\r\\n");'
+                  ? String.raw`if (process.argv.includes("-dumpmachine")) process.stdout.write("x86_64-w64-mingw32\n"); else process.stdout.write("gcc first\r\ngcc second\r\n");`
                   : tool === 'ld'
-                    ? 'process.stdout.write("ld first\\r\\nld second\\r\\n");'
+                    ? String.raw`process.stdout.write("ld first\r\nld second\r\n");`
                     : 'process.exit(0);',
               },);
             },),);
@@ -520,7 +520,7 @@ await describe({
               await writeScript({
                 path: join(binDir, tool,),
                 source: tool === 'gcc'
-                  ? 'if (process.argv.includes("-dumpmachine")) process.stdout.write("x86_64-w64-mingw32\\r\\n"); else process.stdout.write("gcc first\\n");'
+                  ? String.raw`if (process.argv.includes("-dumpmachine")) process.stdout.write("x86_64-w64-mingw32\r\n"); else process.stdout.write("gcc first\n");`
                   : 'process.exit(0);',
               },);
             },),);
@@ -545,7 +545,7 @@ await describe({
             await mkdir(join(fixture.checkout, 'package/music-player/desktop-app',), { recursive: true, },);
             await fixture.writeProgram({
               name: 'cygpath',
-              source: 'process.stdout.write("C:\\\\temp\\\\release-gnu-cargo\\r\\n");',
+              source: String.raw`process.stdout.write("C:\\temp\\release-gnu-cargo\r\n");`,
             },);
             await fixture.writeProgram({
               name: 'cargo',
@@ -579,7 +579,7 @@ process.exit(0);
             await writeRecordingPipeline(fixture,);
             await fixture.writeProgram({
               name: 'git',
-              source: recorder('git', 'process.stdout.write("1700000000\\r\\n");',),
+              source: recorder('git', String.raw`process.stdout.write("1700000000\r\n");`,),
             },);
             const run = await runStep({
               fixture,
@@ -682,7 +682,7 @@ process.exit(0);
             await fixture.answerCurl([{ urlIncludes: url, status: 200, bodyFile: archive.path, },],);
             await fixture.writeProgram({
               name: 'cygpath',
-              source: 'process.stdout.write("C:\\\\runner\\\\nextest\\r\\n");',
+              source: String.raw`process.stdout.write("C:\\runner\\nextest\r\n");`,
             },);
             const run = await runStep({
               fixture,
@@ -735,7 +735,7 @@ process.exit(0);
             await prepareWindowsApp({
               fixture,
               manifest: '[package]\nname = "music-player"\nversion = "1.2.3"\n',
-              executableSource: 'if (process.argv.includes("--version")) process.stdout.write("music-player 1.2.3\\r\\n"); else { process.stderr.write("error: no-such-option\\r\\n"); process.exit(2); }',
+              executableSource: String.raw`if (process.argv.includes("--version")) process.stdout.write("music-player 1.2.3\r\n"); else { process.stderr.write("error: no-such-option\r\n"); process.exit(2); }`,
             },);
             const run = await runStep({
               fixture,
@@ -760,7 +760,7 @@ process.exit(0);
             await prepareWindowsApp({
               fixture,
               manifest: '[package]\r\nname = "music-player"\r\nversion = "1.2.3"\r\n',
-              executableSource: 'if (process.argv.includes("--version")) process.stdout.write("music-player 1.2.3\\n"); else { process.stderr.write("error: no-such-option\\n"); process.exit(2); }',
+              executableSource: String.raw`if (process.argv.includes("--version")) process.stdout.write("music-player 1.2.3\n"); else { process.stderr.write("error: no-such-option\n"); process.exit(2); }`,
             },);
             const run = await runStep({
               fixture,
@@ -786,7 +786,7 @@ process.exit(0);
             },);
             await fixture.writeProgram({
               name: 'cygpath',
-              source: recorder('cygpath', 'process.stdout.write("WIN(" + process.argv[3] + ")\\r\\n");',),
+              source: recorder('cygpath', String.raw`process.stdout.write("WIN(" + process.argv[3] + ")\r\n");`,),
             },);
             await fixture.writeProgram({
               name: 'python',

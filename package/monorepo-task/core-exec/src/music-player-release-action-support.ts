@@ -261,17 +261,26 @@ export function cargoManifestVersion(manifest: string,): string {
    The shortest matching line is `version = ""`.
    */
   const shortest = prefix.length + 1;
-  for (const line of manifest.split('\n',)) {
+  /**
+   The manifest text with carriage returns removed, as `tr --delete '\r'` removes them.
+   */
+  const withoutCarriageReturns = manifest.replaceAll(
+    '\r',
+    '',
+  );
+  /**
+   The manifest lines.
+   */
+  const lines = withoutCarriageReturns.split(
+    '\n',
+  );
+  for (const line of lines) {
     if (line.startsWith(prefix,) && line.endsWith('"',)
       && (line.length >= shortest))
       return line.slice(
         prefix.length,
         -1,
-      )
-        .replaceAll(
-        '\r',
-        '',
-        );
+      );
   }
   return '';
 }

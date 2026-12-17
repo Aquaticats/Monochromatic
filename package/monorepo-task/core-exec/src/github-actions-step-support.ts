@@ -332,7 +332,8 @@ export function rawJsonTextOrEmpty(value: unknown,): string {
 }
 
 /**
- Finds where trailing line breaks start.
+ Finds where trailing line breaks start, treating both `\n` and `\r\n` endings as line breaks so a Windows program's
+ output never leaves a carriage return behind.
 
  @param text - Captured output
 
@@ -348,13 +349,16 @@ function endBeforeTrailingLineBreaks(text: string,): number {
    Index just past the last character that is not a line break, found by walking back from the end.
    */
   let end = text.length;
-  while ((end > 0) && (text[end - 1] === '\n'))
+  while ((end > 0) && (text[end - 1] === '\n')) {
     end -= 1;
+    if ((end > 0) && (text[end - 1] === '\r'))
+      end -= 1;
+  }
   return end;
 }
 
 /**
- Drops the line breaks at the end of captured output, as `$(...)` does.
+ Drops the line breaks at the end of captured output, as `$(...)` does, for both Unix and Windows line endings.
 
  @param text - Captured output
 
