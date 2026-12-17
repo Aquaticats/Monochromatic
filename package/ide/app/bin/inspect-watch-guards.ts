@@ -1047,38 +1047,40 @@ async function run({
   
    @returns The start result.
    */
-  async function start() { return (await spawnProcess(
-    'podman',
-    [
-      'run',
-      '--rm',
-      '--network=none',
-      ...containerLimits.limitArguments,
-      '--security-opt',
-      'label=disable',
-      '--volume',
-      `${source  }:/work`,
-      '--volume',
-      `${cache  }:/work/target`,
-      '--volume',
-      `${cargoHome  }:/cargo`,
-      '--workdir',
-      '/work',
-      ...containerLimits.environmentArguments,
-      '--env',
-      'SLINT_EMIT_DEBUG_INFO=1',
-      ...gpuArguments,
-      '--env',
-      'HELIX_RUNTIME=/work/target/debug/runtime',
-      'localhost/monochromatic/ide',
-      ...command,
-    ],
-    {
-      encoding: 'utf8',
-      maxBuffer: 16 * BYTES_PER_KIBIBYTE
-        * BYTES_PER_KIBIBYTE
-    }
-  )); }
+  async function start() {
+    return (await spawnProcess(
+      'podman',
+      [
+        'run',
+        '--rm',
+        '--network=none',
+        ...containerLimits.limitArguments,
+        '--security-opt',
+        'label=disable',
+        '--volume',
+        `${source  }:/work`,
+        '--volume',
+        `${cache  }:/work/target`,
+        '--volume',
+        `${cargoHome  }:/cargo`,
+        '--workdir',
+        '/work',
+        ...containerLimits.environmentArguments,
+        '--env',
+        'SLINT_EMIT_DEBUG_INFO=1',
+        ...gpuArguments,
+        '--env',
+        'HELIX_RUNTIME=/work/target/debug/runtime',
+        'localhost/monochromatic/ide',
+        ...command,
+      ],
+      {
+        encoding: 'utf8',
+        maxBuffer: 16 * BYTES_PER_KIBIBYTE
+          * BYTES_PER_KIBIBYTE
+      }
+    ));
+  }
   /**
    The result value.
    */

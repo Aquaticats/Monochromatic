@@ -91,10 +91,14 @@ export const QUIT_PATIENCE_MS = 2_000;
  
  @internal
  */
-export function wait(ms: number): Promise<void> { return new Promise<void>(function doneCallback(done) { setTimeout(
-  done,
-  ms
-); }); }
+export function wait(ms: number): Promise<void> {
+  return new Promise<void>(function doneCallback(done) {
+    setTimeout(
+      done,
+      ms
+    );
+  });
+}
 
 /**
  What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.
@@ -167,34 +171,40 @@ export async function flat(png: Buffer): Promise<boolean> {
  @internal
  */
 export function controlTo(socket: string): (line: string) => Promise<string> {
-  return function lineCallback(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
-    resolveReply,
-    reject
-  ) {
+  return function lineCallback(line: string): Promise<string> {
+    return new Promise(function resolveReplyCallback(
+      resolveReply,
+      reject
+    ) {
     /**
      The connection value.
      */
-    const connection = createConnection(socket);
+      const connection = createConnection(socket);
     /**
      The reply value.
      */
-    let reply = '';
-    connection.on(
-      'error',
-      reject
-    );
-    connection.on(
-      'close',
-      function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
-    );
-    connection.on(
-      'data',
-      function chunkCallback(chunk) { reply += chunk;
-        if (reply.includes('\n')) { connection.end();
-          resolveReply(reply.trim()); } }
-    );
-    connection.write(`${line  }\n`);
-  }); };
+      let reply = '';
+      connection.on(
+        'error',
+        reject
+      );
+      connection.on(
+        'close',
+        function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
+      );
+      connection.on(
+        'data',
+        function chunkCallback(chunk) {
+          reply += chunk;
+          if (reply.includes('\n')) {
+            connection.end();
+            resolveReply(reply.trim());
+          }
+        }
+      );
+      connection.write(`${line  }\n`);
+    });
+  };
 }
 
 /**

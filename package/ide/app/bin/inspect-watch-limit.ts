@@ -497,19 +497,23 @@ const livePath = join(
 
  @returns The lines result.
  */
-async function lines(): Promise< string[] > { return withoutColourSequences((await readFile(
-  livePath,
-  'utf8'
-)))
-  .split('\n')
-  .filter(Boolean); }
+async function lines(): Promise< string[] > {
+  return withoutColourSequences((await readFile(
+    livePath,
+    'utf8'
+  )))
+    .split('\n')
+    .filter(Boolean);
+}
 /**
  The own function.
 
  @returns The own result.
  */
-async function own(): Promise<string[]> { return (await lines())
-  .filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); }); }
+async function own(): Promise<string[]> {
+  return (await lines())
+    .filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); });
+}
 /**
  The stampOf function.
 
@@ -517,10 +521,12 @@ async function own(): Promise<string[]> { return (await lines())
 
  @returns The stampOf result.
  */
-function stampOf(line: string): number { return Date.parse(`${line.slice(
+function stampOf(line: string): number {
+  return Date.parse(`${line.slice(
   0,
   VALUE_23
-)  }Z`); }
+)  }Z`);
+}
 /**
  The socket path value.
  */
@@ -617,17 +623,19 @@ const results: WatchLimitResults = {
 
  @returns The save result.
  */
-async function save() {  (await writeFile(
-  join(
-    artifact,
-    'results.json'
-  ),
-  JSON.stringify(
-    results,
-    null,
-    2
-  )
-)); }
+async function save() {
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
+  ));
+}
 try {
 /**
    The IDE is the child whose program is the IDE binary after `sh` replaced itself.
@@ -656,16 +664,18 @@ try {
       .split('\n')
       .filter(Boolean);
     const matches = await Promise.all(children.map(async function isIdeChild(child) {
-      try { return (await readFile(
-        `/proc/${  child  }/cmdline`,
-        'utf8'
-      ))
-        .split('\0')[0]
-        === binary; } catch (error) {
-          if (!((Error.isError(error,)) && ('code' in error)
-            && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
-          return false;
-        }
+      try {
+        return (await readFile(
+          `/proc/${  child  }/cmdline`,
+          'utf8'
+        ))
+          .split('\0')[0]
+          === binary;
+      } catch (error) {
+        if (!((Error.isError(error,)) && ('code' in error)
+          && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
+        return false;
+      }
     }));
     pid = children[matches.indexOf(true)];
     await wait(VALUE_200);
@@ -681,9 +691,11 @@ try {
  
  @returns The listed result.
  */
-  async function listed() { return new Set((await own())
-    .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
-    .map(function mapLine(line) { return listedDirectoryPath(line); })).size; }
+  async function listed() {
+    return new Set((await own())
+      .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
+      .map(function mapLine(line) { return listedDirectoryPath(line); })).size;
+  }
   for (let attempt = 0; (attempt < VALUE_6) && ((await listed()) < folders); attempt++) {
     for (const name of [
       'tab',
@@ -790,9 +802,11 @@ try {
   /**
    The listing value.
    */
-  const listing = all.find(function findLine(line) { return line.includes('read directory snapshot') && line.includes(unwatched)
-    && line.includes('entries=9')
-    && (stampOf(line) >= createdAt); });
+  const listing = all.find(function findLine(line) {
+    return line.includes('read directory snapshot') && line.includes(unwatched)
+      && line.includes('entries=9')
+      && (stampOf(line) >= createdAt);
+  });
   /**
    The trace value.
    */

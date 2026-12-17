@@ -53,8 +53,10 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
  
  @internal
  */
-export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(VALUE_4)
-  .toString('hex')}.new`; }
+export function stagingPathFor({ output }: { output: string }): string {
+  return `${output}.${process.pid}.${randomBytes(VALUE_4)
+    .toString('hex')}.new`;
+}
 
 /**
  The isSameFile function.

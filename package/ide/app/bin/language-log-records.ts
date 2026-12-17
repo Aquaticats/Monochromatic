@@ -271,10 +271,12 @@ const BARE_SHUTDOWN_PHRASES = [
  @internal
  */
 export function isBareShutdownError(text: string): boolean {
-  return BARE_SHUTDOWN_PHRASES.some(function somePhrase(phrase) { return holdsIgnoringAsciiCase(
-    text,
-    phrase
-  ); });
+  return BARE_SHUTDOWN_PHRASES.some(function somePhrase(phrase) {
+    return holdsIgnoringAsciiCase(
+      text,
+      phrase
+    );
+  });
 }
 
 /**

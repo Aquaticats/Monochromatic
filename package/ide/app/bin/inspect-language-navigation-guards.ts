@@ -370,38 +370,40 @@ const baselined = new Set();
 
  @returns the finished child process with its captured output
  */
-async function podman(command: string[]) { return (await spawnProcess(
-  'podman',
-  [
-    'run',
-    '--rm',
-    '--network=none',
-    ...containerLimits.limitArguments,
-    '--security-opt',
-    'label=disable',
-    '--volume',
-    `${source  }:/work`,
-    '--volume',
-    `${cache  }:/work/target`,
-    '--volume',
-    `${cargoHome  }:/cargo`,
-    '--workdir',
-    '/work',
-    ...containerLimits.environmentArguments,
-    '--env',
-    'SLINT_EMIT_DEBUG_INFO=1',
-    ...gpuArguments,
-    '--env',
-    'HELIX_RUNTIME=/work/target/debug/runtime',
-    'localhost/monochromatic/ide',
-    ...command,
-  ],
-  {
-    encoding: 'utf8',
-    maxBuffer: 16 * BYTES_PER_KIBIBYTE
-      * BYTES_PER_KIBIBYTE
-  }
-)); }
+async function podman(command: string[]) {
+  return (await spawnProcess(
+    'podman',
+    [
+      'run',
+      '--rm',
+      '--network=none',
+      ...containerLimits.limitArguments,
+      '--security-opt',
+      'label=disable',
+      '--volume',
+      `${source  }:/work`,
+      '--volume',
+      `${cache  }:/work/target`,
+      '--volume',
+      `${cargoHome  }:/cargo`,
+      '--workdir',
+      '/work',
+      ...containerLimits.environmentArguments,
+      '--env',
+      'SLINT_EMIT_DEBUG_INFO=1',
+      ...gpuArguments,
+      '--env',
+      'HELIX_RUNTIME=/work/target/debug/runtime',
+      'localhost/monochromatic/ide',
+      ...command,
+    ],
+    {
+      encoding: 'utf8',
+      maxBuffer: 16 * BYTES_PER_KIBIBYTE
+        * BYTES_PER_KIBIBYTE
+    }
+  ));
+}
 /**
  The window tests start the scripted server from beside the test binary; no mutation touches it.
  */

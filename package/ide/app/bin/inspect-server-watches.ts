@@ -613,17 +613,21 @@ async function descendants(root: number | undefined): Promise< WatchRow[] > {
        The target value.
        */
       let target: string;
-      try { target = (await readlink(`/proc/${  pid
+      try {
+        target = (await readlink(`/proc/${  pid
          }/fd/${
-         fd}`)); } catch (error) { continue; }
+         fd}`));
+      } catch (error) { continue; }
       if (target !== 'anon_inode:inotify') continue;
       instances++;
-      try { watches += inotifyWatchCount({ fdinfo: (await readFile(
-        `/proc/${  pid
+      try {
+        watches += inotifyWatchCount({ fdinfo: (await readFile(
+          `/proc/${  pid
            }/fdinfo/${
            fd}`,
-        'utf8'
-      )) }); } catch (error) { /* closed */ }
+          'utf8'
+        )) });
+      } catch (error) { /* closed */ }
     }
     rows.push({
       pid,
@@ -764,10 +768,14 @@ const cases = Array.from(
   function _Callback(
     _,
     round
-  ) { return chosen.map(function mapItem(item) { return ({
-    ...item,
-    name: rounds > 1 ? `${item.name  }-${  round + 1}` : item.name
-  }); }); }
+  ) {
+    return chosen.map(function mapItem(item) {
+      return ({
+        ...item,
+        name: rounds > 1 ? `${item.name  }-${  round + 1}` : item.name
+      });
+    });
+  }
 )
   .flat();
 /**
@@ -859,27 +867,33 @@ async function watchedInodes(pid: number): Promise< number[] > {
    The fds value.
    */
   let fds: string[] = [];
-  try { fds = (await readdir(`/proc/${  pid
-     }/fd`)); } catch (error) { return found; }
+  try {
+    fds = (await readdir(`/proc/${  pid
+     }/fd`));
+  } catch (error) { return found; }
   for (const fd of fds) {
     /**
      The target value.
      */
     let target: string;
-    try { target = (await readlink(`/proc/${  pid
+    try {
+      target = (await readlink(`/proc/${  pid
        }/fd/${
-       fd}`)); } catch (error) { continue; }
+       fd}`));
+    } catch (error) { continue; }
     if (target !== 'anon_inode:inotify') continue;
     /**
      The info value.
      */
     let info = '';
-    try { info = (await readFile(
-      `/proc/${  pid
+    try {
+      info = (await readFile(
+        `/proc/${  pid
          }/fdinfo/${
          fd}`,
-      'utf8'
-    )); } catch (error) { continue; }
+        'utf8'
+      ));
+    } catch (error) { continue; }
     found.push(...inotifyWatchInodes({ fdinfo: info }));
   }
   return found;
@@ -1165,11 +1179,13 @@ for (const item of cases) {
  
  @returns The outcome result.
  */
-  function outcome(label: string): ServerEvent['result'] { return stepOutcome({
-    events,
-    steps,
-    label
-  }); }
+  function outcome(label: string): ServerEvent['result'] {
+    return stepOutcome({
+      events,
+      steps,
+      label
+    });
+  }
 /**
    The change step records when the file was written; the updated step records when the wait ended.
    */

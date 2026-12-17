@@ -302,38 +302,40 @@ const framesDirectory = join(
  
  @returns The control result.
  */
-function control(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
-  resolveReply,
-  reject
-) {
+function control(line: string): Promise<string> {
+  return new Promise(function resolveReplyCallback(
+    resolveReply,
+    reject
+  ) {
   /**
    The connection value.
    */
-  const connection = createConnection(socket);
+    const connection = createConnection(socket);
   /**
    The reply value.
    */
-  let reply = '';
-  connection.on(
-    'error',
-    reject
-  );
-  connection.on(
-    'close',
-    function valueCallback() {  reject(new Error(`closed without a reply to ${  line}`)); }
-  );
-  connection.on(
-    'data',
-    function chunkCallback(chunk) {
-      reply += chunk;
-      if (reply.includes('\n')) {
-        connection.end();
-        resolveReply(reply.trim());
+    let reply = '';
+    connection.on(
+      'error',
+      reject
+    );
+    connection.on(
+      'close',
+      function valueCallback() {  reject(new Error(`closed without a reply to ${  line}`)); }
+    );
+    connection.on(
+      'data',
+      function chunkCallback(chunk) {
+        reply += chunk;
+        if (reply.includes('\n')) {
+          connection.end();
+          resolveReply(reply.trim());
+        }
       }
-    }
-  );
-  connection.write(`${line  }\n`);
-}); }
+    );
+    connection.write(`${line  }\n`);
+  });
+}
 /**
  The log value.
  */
@@ -404,10 +406,12 @@ const host = spawn(
 /**
  The exited value.
  */
-const exited = new Promise(function doneCallback(done) { host.on(
-  'exit',
-  done
-); });
+const exited = new Promise(function doneCallback(done) {
+  host.on(
+    'exit',
+    done
+  );
+});
 /**
  What the compositor reported and when, collected while the input runs and read by the report.
  */
@@ -550,12 +554,14 @@ const names = (await readdir(framesDirectory))
 /**
  The hashes value.
  */
-const hashes = await Promise.all(names.map(async function mapName(name) { return frameHash(
-  (await readFile(join(
-    framesDirectory,
-    name
-  ))),
-); }));
+const hashes = await Promise.all(names.map(async function mapName(name) {
+  return frameHash(
+    (await readFile(join(
+      framesDirectory,
+      name
+    ))),
+  );
+}));
 /**
  The window value.
  */

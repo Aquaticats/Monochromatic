@@ -94,8 +94,10 @@ export function readVersion(text: string): [
   
    @returns The isDigit result.
    */
-  function isDigit(index: number): boolean { return (index < text.length) && (text.charCodeAt(index) >= VALUE_48)
-    && (text.charCodeAt(index) <= VALUE_57); }
+  function isDigit(index: number): boolean {
+    return (index < text.length) && (text.charCodeAt(index) >= VALUE_48)
+      && (text.charCodeAt(index) <= VALUE_57);
+  }
   /**
    The runEnd function.
   
@@ -424,10 +426,12 @@ export async function sweepSessionLeftovers({
       0,
       VALUE_160
       ));
-    try { process.kill(
-      Number(entry),
-      'SIGKILL'
-    ); } catch (error) { continue; }
+    try {
+      process.kill(
+        Number(entry),
+        'SIGKILL'
+      );
+    } catch (error) { continue; }
   }
   for (const directory of directories) {
     if ((await pathExists(directory))) {

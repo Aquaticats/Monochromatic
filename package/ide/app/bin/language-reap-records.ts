@@ -110,10 +110,12 @@ export function reportedLeftoverChildren(log: string): string | undefined {
     /**
      The opener value.
      */
-    const opener = listOpeners.find(function findCandidate(candidate) { return log.startsWith(
-      candidate,
-      rest
-    ); });
+    const opener = listOpeners.find(function findCandidate(candidate) {
+      return log.startsWith(
+        candidate,
+        rest
+      );
+    });
     if (opener === undefined) continue;
     /**
      The capture start value.

@@ -599,19 +599,20 @@ const cases: LanguageCase[] = [
  
  @returns The leftovers result.
  */
-async function leftovers() { return (await readdir('/proc'))
-  .filter(function filterName(name) { return isProcessNumberName(name); })
-  .flatMap(async function flatMapPid(pid) {
-    try {
+async function leftovers() {
+  return (await readdir('/proc'))
+    .filter(function filterName(name) { return isProcessNumberName(name); })
+    .flatMap(async function flatMapPid(pid) {
+      try {
       /**
        The cwd value.
        */
-      const cwd = (await readlink(join(
-        '/proc',
-        pid,
-        'cwd'
-      )));
-      return cwd.startsWith(base) ? [`${pid  } ${  cwd  } ${  (await readFile(
+        const cwd = (await readlink(join(
+          '/proc',
+          pid,
+          'cwd'
+        )));
+        return cwd.startsWith(base) ? [`${pid  } ${  cwd  } ${  (await readFile(
         join(
           '/proc',
           pid,
@@ -619,8 +620,9 @@ async function leftovers() { return (await readdir('/proc'))
         ),
         'utf8'
       )).trim()}`] : [];
-    } catch (error) { return []; }
-  }); }
+      } catch (error) { return []; }
+    });
+}
 
 /**
  The version function.
@@ -887,9 +889,11 @@ for (const item of cases) {
   
    @returns The indexOf result.
    */
-  function indexOf(label: string): number { return item.plan
-    .steps
-    .findIndex(function findIndexStep(step) { return step.label === label; }); }
+  function indexOf(label: string): number {
+    return item.plan
+      .steps
+      .findIndex(function findIndexStep(step) { return step.label === label; });
+  }
   /**
    The result function.
   
@@ -897,9 +901,11 @@ for (const item of cases) {
   
    @returns The result result.
    */
-  function result(label: string): StepResult { return steps[indexOf(label)]
-    ?.result
-    ?? {}; }
+  function result(label: string): StepResult {
+    return steps[indexOf(label)]
+      ?.result
+      ?? {};
+  }
 /**
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
  
@@ -966,10 +972,12 @@ for (const item of cases) {
   
    @returns The targets result.
    */
-  function targets(label: string): LanguageTarget[] { return repliesOf(label)
-    .flatMap(function flatMapReply(reply) { return reply.outcome
-      .targets
-      ?? []; }); }
+  function targets(label: string): LanguageTarget[] {
+    return repliesOf(label)
+      .flatMap(function flatMapReply(reply) { return reply.outcome
+        .targets
+        ?? []; });
+  }
   /**
    The hoverText function.
   
@@ -977,11 +985,13 @@ for (const item of cases) {
   
    @returns The hoverText result.
    */
-  function hoverText(label: string): string { return repliesOf(label)
-    .map(function mapReply(reply) { return reply.outcome
-      .text
-      ?? ''; })
-    .join('\n'); }
+  function hoverText(label: string): string {
+    return repliesOf(label)
+      .map(function mapReply(reply) { return reply.outcome
+        .text
+        ?? ''; })
+      .join('\n');
+  }
   /**
    The checks value.
    */

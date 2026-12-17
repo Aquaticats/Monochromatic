@@ -87,37 +87,39 @@ console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
  
  @returns The flipInside result.
  */
-function flipInside(sourceFile: string) { return async function copyCallback(copy: string): Promise< void > {
+function flipInside(sourceFile: string) {
+  return async function copyCallback(copy: string): Promise< void > {
   /**
    The bytes value.
    */
-  const bytes = (await readFile(copy));
+    const bytes = (await readFile(copy));
   /**
    The needle value.
    */
-  const needle = (await readFile(sourceFile));
+    const needle = (await readFile(sourceFile));
   /**
    The at value.
    */
-  const at = bytes.indexOf(needle);
-  if (at === (-1)) throw new Error(`${sourceFile  } is not embedded in ${
+    const at = bytes.indexOf(needle);
+    if (at === (-1)) throw new Error(`${sourceFile  } is not embedded in ${
      copy}`);
-  if (bytes.indexOf(
-    needle,
-    at + 1
-  ) >= 0) throw new Error(`${sourceFile  } occurs twice in ${
+    if (bytes.indexOf(
+      needle,
+      at + 1
+    ) >= 0) throw new Error(`${sourceFile  } occurs twice in ${
      copy
      }; damaging one occurrence would be ambiguous`);
   /**
    The middle value.
    */
-  const middle = at + Math.floor(needle.length / 2);
-  bytes[middle] = (bytes[middle] ?? 0) ^ 0x01;
-  (await writeFile(
-    copy,
-    bytes
-  ));
-}; }
+    const middle = at + Math.floor(needle.length / 2);
+    bytes[middle] = (bytes[middle] ?? 0) ^ 0x01;
+    (await writeFile(
+      copy,
+      bytes
+    ));
+  };
+}
 /**
  `checks` are the checks run on the damaged copy; `fails` maps each check expected to fail to a phrase of its message.
  Checks named in `checks` but not in `fails` must still pass, which shows a failure is specific to its damage.
@@ -352,7 +354,8 @@ async function inspect({
 
  @param entry - The entry argument.
  */
-async function note(entry: unknown): Promise< void > { results.push(entry);
+async function note(entry: unknown): Promise< void > {
+  results.push(entry);
   (await writeFile(
     join(
       artifact,
@@ -363,7 +366,8 @@ async function note(entry: unknown): Promise< void > { results.push(entry);
       null,
       2
     )
-  )); console.log(JSON.stringify(entry)); }
+  )); console.log(JSON.stringify(entry));
+}
 
 /**
  The undamaged executable passes every check any case runs; this is the baseline for all of them.

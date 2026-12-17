@@ -455,27 +455,33 @@ async function marked(marker: string): Promise< string[] > {
      The found value.
      */
       let found = false;
-      try { found = (await readFile(
-        join(
+      try {
+        found = (await readFile(
+          join(
+            '/proc',
+            pid,
+            'environ'
+          ),
+          'latin1'
+        )).includes(`IDE_LANGUAGE_SESSION=${  marker}`);
+      } catch (error) { /* another user's process, or it ended */ }
+      try {
+        found ||= (await readlink(join(
           '/proc',
           pid,
-          'environ'
-        ),
-        'latin1'
-      )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch (error) { /* another user's process, or it ended */ }
-      try { found ||= (await readlink(join(
-        '/proc',
-        pid,
-        'cwd'
-      ))).startsWith(base); } catch (error) { /* as above */ }
-      try { return found ? [`${pid  } ${  (await readFile(
+          'cwd'
+        ))).startsWith(base);
+      } catch (error) { /* as above */ }
+      try {
+        return found ? [`${pid  } ${  (await readFile(
       join(
         '/proc',
         pid,
         'comm'
       ),
       'utf8'
-    )).trim()}`] : []; } catch (error) { return []; }
+    )).trim()}`] : [];
+      } catch (error) { return []; }
     }));
   return entries.flat();
 }
@@ -486,9 +492,11 @@ async function marked(marker: string): Promise< string[] > {
  
  @returns The logRecords result.
  */
-function logRecords(text: string): string[] { return withoutColourSequences(text)
-  .split('\n')
-  .filter(Boolean); }
+function logRecords(text: string): string[] {
+  return withoutColourSequences(text)
+    .split('\n')
+    .filter(Boolean);
+}
 /**
  A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
  the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
@@ -525,11 +533,13 @@ const helixShapes: [
 
  @returns The tomlTable result.
  */
-function tomlTable(variables: Record<string, string>): string { return `{ ${
+function tomlTable(variables: Record<string, string>): string {
+  return `{ ${
    Object.entries(variables)
      .map(function mapName([name, value]) { return `${name  } = ${  JSON.stringify(value)}`; })
      .join(', ')
-   } }`; }
+   } }`;
+}
 // endregion
 
 /**
@@ -756,10 +766,12 @@ for (const item of cases) {
   /**
    The hover text value.
    */
-  const hoverText = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply
-    .outcome
-    .text
-    ?? ''] : []); })
+  const hoverText = events.flatMap(function flatMapEvent(event) {
+    return (event.reply ? [event.reply
+      .outcome
+      .text
+      ?? ''] : []);
+  })
     .join('\n');
   /**
    The lines value.
@@ -780,29 +792,35 @@ for (const item of cases) {
 /**
    Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
    */
-  const relabelled = lines.flatMap(function flatMapLine(line) { return helixShapes.filter(function filterValue([, matches]) {
-    return matches(line); 
-  })
-    .map(function mapShape([shape]) { return ({
-      shape,
-      level: levelOf(line),
-      line
-    }); }); });
+  const relabelled = lines.flatMap(function flatMapLine(line) {
+    return helixShapes.filter(function filterValue([, matches]) {
+      return matches(line); 
+    })
+      .map(function mapShape([shape]) { return ({
+        shape,
+        level: levelOf(line),
+        line
+      }); });
+  });
   /**
    The loud value.
    */
-  const loud = relabelled.filter(function filterEntry(entry) { return !([
-    'INFO',
-    'DEBUG'
-  ] as (string | undefined)[]).includes(entry.level); });
+  const loud = relabelled.filter(function filterEntry(entry) {
+    return !([
+      'INFO',
+      'DEBUG'
+    ] as (string | undefined)[]).includes(entry.level);
+  });
   /**
    The shapes value.
    */
-  const shapes = Object.fromEntries(helixShapes.map(function mapShape([shape]) { return [
-    shape,
-    relabelled.filter(function filterEntry(entry) { return entry.shape === shape; })
-      .map(function mapEntry(entry) { return entry.level; })
-  ]; }));
+  const shapes = Object.fromEntries(helixShapes.map(function mapShape([shape]) {
+    return [
+      shape,
+      relabelled.filter(function filterEntry(entry) { return entry.shape === shape; })
+        .map(function mapEntry(entry) { return entry.level; })
+    ];
+  }));
   /**
    The state value.
    */
@@ -1010,22 +1028,24 @@ for (const item of cases) {
   
    @returns The answered result.
    */
-  function answered() { return output.split('\n')
-    .filter(Boolean)
-    .some(function someLine(line) {
-      try {
+  function answered() {
+    return output.split('\n')
+      .filter(Boolean)
+      .some(function someLine(line) {
+        try {
         /**
          The parsed event record of this line.
          */
-        const event = JSON.parse(line);
-        return (event.step === 2) && (event.result
-          .matched
-          === true);
-      }
-      catch (error) {
-        return false;
-      }
-    }); }
+          const event = JSON.parse(line);
+          return (event.step === 2) && (event.result
+            .matched
+            === true);
+        }
+        catch (error) {
+          return false;
+        }
+      });
+  }
   /**
    The deadline value.
    */
@@ -1105,11 +1125,13 @@ for (const item of cases) {
   /**
    The first empty value.
    */
-  const firstEmpty = ticks.find(function findTick(tick) { return (tick.descendants
-    .length
-    === 0) && (tick.marked
+  const firstEmpty = ticks.find(function findTick(tick) {
+    return (tick.descendants
       .length
-      === 0); })
+      === 0) && (tick.marked
+        .length
+        === 0);
+  })
     ?.second;
   (await record({
     name: `${item.name  } SIGKILL of the application`,

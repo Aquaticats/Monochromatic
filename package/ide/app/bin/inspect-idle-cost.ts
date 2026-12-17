@@ -211,8 +211,10 @@ const folderCounts = (process.env
   .usage_folders
   ?? '1,12,100').split(',')
   .map(Number);
-if (folderCounts.some(function someCount(count) { return (!Number.isInteger(count)) || (count < 1)
-  || (count > VALUE_200); })) throw new Error('folders must be whole numbers from 1 to 200');
+if (folderCounts.some(function someCount(count) {
+  return (!Number.isInteger(count)) || (count < 1)
+    || (count > VALUE_200);
+})) throw new Error('folders must be whole numbers from 1 to 200');
 
 /**
  The IDE writes its log from a writer thread, but a log on a busy disk still delays the records this
@@ -583,7 +585,11 @@ async function cpuTicks(pid: string): Promise< number > {
  */
 async function inotifyWatches(pid: string): Promise< number > {
   const fds = await Promise.all((await readdir(`/proc/${  pid  }/fd`)).map(async function inotifyFd(fd) {
-    try { return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : ''; } catch (error) { return ''; }
+    try {
+      return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : '';
+    } catch (error) {
+      return '';
+    }
   }));
   const counts = await Promise.all(fds.filter(function present(fd) {
     return fd !== ''; 
@@ -616,17 +622,19 @@ type ProcessIo = {
 
  @returns The io result.
  */
-async function io(pid: string): Promise< ProcessIo > { return Object.fromEntries((await readFile(
-  `/proc/${  pid  }/io`,
-  'utf8'
-))
-  .trim()
-  .split('\n')
-  .map(function mapLine(line) { return line.split(': '); })
-  .map(function mapKey([key, value]) { return [
-    key,
-    Number(value)
-  ]; })) as ProcessIo; }
+async function io(pid: string): Promise< ProcessIo > {
+  return Object.fromEntries((await readFile(
+    `/proc/${  pid  }/io`,
+    'utf8'
+  ))
+    .trim()
+    .split('\n')
+    .map(function mapLine(line) { return line.split(': '); })
+    .map(function mapKey([key, value]) { return [
+      key,
+      Number(value)
+    ]; })) as ProcessIo;
+}
 /**
  The ticks per second value.
  */
@@ -715,11 +723,13 @@ function round({
  
  @returns The differences result.
  */
-function differences(values: number[]): number[] { return values.slice(1)
-  .map(function mapValue(
-    value,
-    index
-  ) { return value - (values[index] ?? value); }); }
+function differences(values: number[]): number[] {
+  return values.slice(1)
+    .map(function mapValue(
+      value,
+      index
+    ) { return value - (values[index] ?? value); });
+}
 /**
  The stampOf function.
 
@@ -727,10 +737,12 @@ function differences(values: number[]): number[] { return values.slice(1)
 
  @returns The stampOf result.
  */
-function stampOf(line: string): number { return Date.parse(`${line.slice(
+function stampOf(line: string): number {
+  return Date.parse(`${line.slice(
   0,
   VALUE_23
-)  }Z`); }
+)  }Z`);
+}
 
 /**
  Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
@@ -765,13 +777,15 @@ async function expandAll({
   /**
    The watching value.
    */
-  const watching = async function valueCallback() { return withoutColourSequences((await readFile(
-    logPath,
-    'utf8'
-  )))
-    .split('\n')
-    .filter(function filterLine(line) { return line.includes('watching directory'); })
-    .length; };
+  const watching = async function valueCallback() {
+    return withoutColourSequences((await readFile(
+      logPath,
+      'utf8'
+    )))
+      .split('\n')
+      .filter(function filterLine(line) { return line.includes('watching directory'); })
+      .length;
+  };
   for (let attempt = 0; (attempt < VALUE_6) && ((await watching()) < (count
     + 1)); attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
@@ -1032,144 +1046,146 @@ type IdleSample = {
 
  @returns The sample result.
  */
-function sample(sweep: number) { return async function pidCallback(
-  pid: string,
-  logPath: string
-): Promise<IdleSample> {
+function sample(sweep: number) {
+  return async function pidCallback(
+    pid: string,
+    logPath: string
+  ): Promise<IdleSample> {
   /**
    The before value.
    */
-  const before = {
-    ticks: (await cpuTicks(pid)),
-    io: (await io(pid)),
-    log: (await stat(logPath))
-      .size,
-    at: performance.now(),
-    wall: Date.now(),
-    load: (await readFile(
-      '/proc/loadavg',
-      'utf8'
-    ))
-      .split(' ')[0],
-    pressure: await pressure()
-  };
-  await wait(seconds * MILLISECONDS_PER_SECOND);
+    const before = {
+      ticks: (await cpuTicks(pid)),
+      io: (await io(pid)),
+      log: (await stat(logPath))
+        .size,
+      at: performance.now(),
+      wall: Date.now(),
+      load: (await readFile(
+        '/proc/loadavg',
+        'utf8'
+      ))
+        .split(' ')[0],
+      pressure: await pressure()
+    };
+    await wait(seconds * MILLISECONDS_PER_SECOND);
   /**
    The elapsed value.
    */
-  const elapsed = (performance.now() - before.at) / MILLISECONDS_PER_SECOND;
+    const elapsed = (performance.now() - before.at) / MILLISECONDS_PER_SECOND;
   /**
    The after value.
    */
-  const after = {
-    ticks: (await cpuTicks(pid)),
-    io: (await io(pid)),
-    wall: Date.now(),
-    pressure: await pressure()
-  };
+    const after = {
+      ticks: (await cpuTicks(pid)),
+      io: (await io(pid)),
+      wall: Date.now(),
+      pressure: await pressure()
+    };
   /**
    The appended value.
    */
-  const appended = withoutColourSequences((await readFile(
-    logPath,
-    'utf8'
-  ))
-    .slice(before.log));
+    const appended = withoutColourSequences((await readFile(
+      logPath,
+      'utf8'
+    ))
+      .slice(before.log));
   /**
    The lines value.
    */
-  const lines = appended.split('\n')
-    .filter(Boolean);
+    const lines = appended.split('\n')
+      .filter(Boolean);
   /**
    The own value.
    */
-  const own = lines.filter(function filterLine(line) {
-    return line.includes('ide_app::') || line.includes('monochromatic_ide::'); 
-  });
+    const own = lines.filter(function filterLine(line) {
+      return line.includes('ide_app::') || line.includes('monochromatic_ide::'); 
+    });
   /**
    The stamps value.
    */
-  const stamps = [
-    before.wall,
-    ...own.map(stampOf)
-      .filter(Number.isFinite),
-    after.wall
-  ];
+    const stamps = [
+      before.wall,
+      ...own.map(stampOf)
+        .filter(Number.isFinite),
+      after.wall
+    ];
   /**
    The silence value.
    */
-  const silence = Math.max(...differences(stamps)) / MILLISECONDS_PER_SECOND;
+    const silence = Math.max(...differences(stamps)) / MILLISECONDS_PER_SECOND;
   /**
    The sweeps value.
    */
-  const sweeps = own.filter(function filterLine(line) {
-    return line.includes('started the safety reread'); 
-  })
-    .map(stampOf);
+    const sweeps = own.filter(function filterLine(line) {
+      return line.includes('started the safety reread'); 
+    })
+      .map(stampOf);
   /**
    The gaps value.
    */
-  const gaps = differences(sweeps)
-    .sort(function sortLeft(
-      left,
-      right
-    ) { return left - right; });
+    const gaps = differences(sweeps)
+      .sort(function sortLeft(
+        left,
+        right
+      ) { return left - right; });
   /**
    The listed value.
    */
-  const listed = own.filter(function filterLine(line) {
-    return line.includes('read directory snapshot'); 
-  });
-  return {
-    inotify_watches: (await inotifyWatches(pid)),
-    cpu_ms_per_s: round({
-      value: (((after.ticks - before.ticks) * MILLISECONDS_PER_SECOND)
-        / ticksPerSecond) / elapsed,
-      digits: 2
-    }),
-    read_calls_per_s: round({
-      value: (after.io
-        .syscr
+    const listed = own.filter(function filterLine(line) {
+      return line.includes('read directory snapshot'); 
+    });
+    return {
+      inotify_watches: (await inotifyWatches(pid)),
+      cpu_ms_per_s: round({
+        value: (((after.ticks - before.ticks) * MILLISECONDS_PER_SECOND)
+          / ticksPerSecond) / elapsed,
+        digits: 2
+      }),
+      read_calls_per_s: round({
+        value: (after.io
+          .syscr
+          - before.io
+            .syscr) / elapsed,
+        digits: 1
+      }),
+      read_bytes_per_s: Math.round((after.io
+        .rchar
         - before.io
-          .syscr) / elapsed,
-      digits: 1
-    }),
-    read_bytes_per_s: Math.round((after.io
-      .rchar
-      - before.io
-        .rchar) / elapsed),
-    listings_per_s: round({
-      value: listed.length / elapsed,
-      digits: 2
-    }),
-    directories_listed: new Set(listed.map(listedDirectoryPath)).size,
-    sweeps_started: sweeps.length,
-    sweep_gap_median_s: gaps.length === 0 ? null : round({
-      value: (median(gaps) ?? 0) / MILLISECONDS_PER_SECOND,
-      digits: 2
-    }),
-    longest_silence_s: round({
-      value: silence,
-      digits: 2
-    }),
-    log_lines_per_s: round({
-      value: lines.length / elapsed,
-      digits: 1
-    }),
-    log_bytes_per_s: Math.round(Buffer.byteLength(appended) / elapsed),
-    host_load: Number(before.load),
-    pressure_before: before.pressure,
-    pressure_after: after.pressure,
-    ...(silence > (sweep
-      + 1) ? { rejected: `the IDE logged nothing for ${  round({
+          .rchar) / elapsed),
+      listings_per_s: round({
+        value: listed.length / elapsed,
+        digits: 2
+      }),
+      directories_listed: new Set(listed.map(listedDirectoryPath)).size,
+      sweeps_started: sweeps.length,
+      sweep_gap_median_s: gaps.length === 0 ? null : round({
+        value: (median(gaps) ?? 0) / MILLISECONDS_PER_SECOND,
+        digits: 2
+      }),
+      longest_silence_s: round({
+        value: silence,
+        digits: 2
+      }),
+      log_lines_per_s: round({
+        value: lines.length / elapsed,
+        digits: 1
+      }),
+      log_bytes_per_s: Math.round(Buffer.byteLength(appended) / elapsed),
+      host_load: Number(before.load),
+      pressure_before: before.pressure,
+      pressure_after: after.pressure,
+      ...(silence > (sweep
+        + 1) ? { rejected: `the IDE logged nothing for ${  round({
         value: silence,
         digits: 1
       })
          } s, longer than one ${
          sweep
          } s sweep plus 1 s` } : {}),
+    };
   };
-}; }
+}
 
 /**
  The `ATTEMPTS` constant.
@@ -1195,23 +1211,25 @@ const results: IdleRow[] = [];
 
  @returns The save result.
  */
-async function save() {  (await writeFile(
-  join(
-    artifact,
-    'results.json'
-  ),
-  JSON.stringify(
-    {
-      profile,
-      seconds,
-      runs,
-      variants: variants.map(function mapItem(item) { return item.sweep; }),
-      results
-    },
-    null,
-    2
-  )
-)); }
+async function save() {
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      {
+        profile,
+        seconds,
+        runs,
+        variants: variants.map(function mapItem(item) { return item.sweep; }),
+        results
+      },
+      null,
+      2
+    )
+  ));
+}
 try {
   for (const count of folderCounts) {
     // Builds alternate within each run, so slow drift of the host load affects both alike.
@@ -1413,8 +1431,10 @@ for (const count of folderCounts) {
     /**
      The all value.
      */
-    const all = results.filter(function filterRow(row) { return (row.folders === count) && (row.sweep_s === variant.sweep)
-      && (row.run !== 'strace'); });
+    const all = results.filter(function filterRow(row) {
+      return (row.folders === count) && (row.sweep_s === variant.sweep)
+        && (row.run !== 'strace');
+    });
     /**
      The kept value.
      */

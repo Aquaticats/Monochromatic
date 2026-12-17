@@ -480,16 +480,20 @@ function total({
   readonly prefix: string;
   readonly test: string;
   readonly kind: 'zombie' | 'running' | 'other'
-}): number { return results.filter(function filterItem(item) { return item.label
-  .startsWith(prefix)
-  && (item.test === test); })
-  .reduce(
-  function reduceSum(
-    sum,
-    item
-  ) { return sum + item[kind]; },
-  0
-  ); }
+}): number {
+  return results.filter(function filterItem(item) {
+    return item.label
+      .startsWith(prefix)
+      && (item.test === test);
+  })
+    .reduce(
+    function reduceSum(
+      sum,
+      item
+    ) { return sum + item[kind]; },
+    0
+    );
+}
 for (const test of tests) {
   for (const variant of [
     'fixed-pause',

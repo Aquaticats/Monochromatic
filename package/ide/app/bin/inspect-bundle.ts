@@ -276,8 +276,12 @@ function demand({
 
  @returns The isFile result.
  */
-async function isFile(path: string): Promise< boolean > { try { return (await lstat(path))
-  .isFile(); } catch (error) { return false; } }
+async function isFile(path: string): Promise< boolean > {
+  try {
+    return (await lstat(path))
+      .isFile();
+  } catch (error) { return false; }
+}
 /**
  The isDirectory function.
 
@@ -285,8 +289,12 @@ async function isFile(path: string): Promise< boolean > { try { return (await ls
 
  @returns The isDirectory result.
  */
-async function isDirectory(path: string): Promise< boolean > { try { return (await lstat(path))
-  .isDirectory(); } catch (error) { return false; } }
+async function isDirectory(path: string): Promise< boolean > {
+  try {
+    return (await lstat(path))
+      .isDirectory();
+  } catch (error) { return false; }
+}
 /**
  Every regular file below a directory, as paths relative to it, sorted.
  
@@ -294,20 +302,22 @@ async function isDirectory(path: string): Promise< boolean > { try { return (awa
  
  @returns The filesBelow result.
  */
-async function filesBelow(directory: string): Promise< string[] > { return (await readdir(
-  directory,
-  {
-    withFileTypes: true,
-    recursive: true
-  }
-))
-  .filter(function filterEntry(entry) { return entry.isFile(); })
-  .map(function mapEntry(entry) { return join(
-    entry.parentPath,
-    entry.name
-  )
-    .slice(directory.length + 1); })
-  .sort(); }
+async function filesBelow(directory: string): Promise< string[] > {
+  return (await readdir(
+    directory,
+    {
+      withFileTypes: true,
+      recursive: true
+    }
+  ))
+    .filter(function filterEntry(entry) { return entry.isFile(); })
+    .map(function mapEntry(entry) { return join(
+      entry.parentPath,
+      entry.name
+    )
+      .slice(directory.length + 1); })
+    .sort();
+}
 /**
  The grammar library names the manifest lists, validated the way the build script reads them.
  
@@ -754,9 +764,11 @@ const checks: Record<string, Check> = {
              } ships license texts without REUSE-headers.txt copyright lines`
         });
       }
-      notices.push(...texts.map(function mapFile(file) { return `runtime/licenses/${  name
+      notices.push(...texts.map(function mapFile(file) {
+        return `runtime/licenses/${  name
          }/${
-         file}`; }));
+         file}`;
+      }));
     }
 /**
      `--licenses` with an empty environment (no display, no home) prints every license and notice text in full:
@@ -1148,8 +1160,10 @@ async function session({
   /**
    The output value.
    */
-  const output = function valueCallback() { return withoutColourSequences(Buffer.concat(chunks)
-    .toString()); };
+  const output = function valueCallback() {
+    return withoutColourSequences(Buffer.concat(chunks)
+      .toString());
+  };
   /**
    The exited value.
    */
@@ -1160,35 +1174,41 @@ async function session({
   /**
    The control value.
    */
-  const control = function lineCallback(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
-    resolveReply,
-    reject
-  ) {
+  const control = function lineCallback(line: string): Promise<string> {
+    return new Promise(function resolveReplyCallback(
+      resolveReply,
+      reject
+    ) {
     /**
      The connection value.
      */
-    const connection = createConnection(socket);
+      const connection = createConnection(socket);
     /**
      The reply value.
      */
-    let reply = '';
-    connection.on(
-      'error',
-      reject
-    );
+      let reply = '';
+      connection.on(
+        'error',
+        reject
+      );
     // A compositor that is going away may close the connection without a reply; that must not hang the check.
-    connection.on(
-      'close',
-      function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
-    );
-    connection.on(
-      'data',
-      function chunkCallback(chunk) { reply += chunk;
-        if (reply.includes('\n')) { connection.end();
-          resolveReply(reply.trim()); } }
-    );
-    connection.write(`${line  }\n`);
-  }); };
+      connection.on(
+        'close',
+        function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
+      );
+      connection.on(
+        'data',
+        function chunkCallback(chunk) {
+          reply += chunk;
+          if (reply.includes('\n')) {
+            connection.end();
+            resolveReply(reply.trim());
+          }
+        }
+      );
+      connection.write(`${line  }\n`);
+    });
+  };
   /**
    The log value.
    */
@@ -1475,21 +1495,25 @@ async function keyFolder(cache: string): Promise< string > {
 
  @returns The cachedSql result.
  */
-async function cachedSql(cache: string): Promise<string> { return join(
-  (await keyFolder(cache)),
-  'grammars',
-  'sql.so'
-); }
+async function cachedSql(cache: string): Promise<string> {
+  return join(
+    (await keyFolder(cache)),
+    'grammars',
+    'sql.so'
+  );
+}
 /**
  The sqlLibrary function.
 
  @returns The sqlLibrary result.
  */
-async function sqlLibrary(): Promise< Buffer > { return (await readFile(join(
-  runtime,
-  'grammars',
-  'sql.so'
-))); }
+async function sqlLibrary(): Promise< Buffer > {
+  return (await readFile(join(
+    runtime,
+    'grammars',
+    'sql.so'
+  )));
+}
 /**
  The partials function.
 
@@ -1497,11 +1521,13 @@ async function sqlLibrary(): Promise< Buffer > { return (await readFile(join(
 
  @returns The partials result.
  */
-async function partials(cache: string): Promise< string[] > { return (await readdir(join(
-  (await keyFolder(cache)),
-  'grammars'
-)))
-  .filter(function filterName(name) { return !name.endsWith('.so'); }); }
+async function partials(cache: string): Promise< string[] > {
+  return (await readdir(join(
+    (await keyFolder(cache)),
+    'grammars'
+  )))
+    .filter(function filterName(name) { return !name.endsWith('.so'); });
+}
 /**
  The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
  
@@ -1961,15 +1987,17 @@ checks['concurrent-first-starts'] = async function valueCallback() {
   
    @returns The start result.
    */
-  async function start(name: string): Promise<SessionResult> { return (await session({
-    name,
-    application: (await loneCopy(`${name  }-copy`)),
-    cache,
-    config: join(
-      home,
-      'config'
-    )
-  })); }
+  async function start(name: string): Promise<SessionResult> {
+    return (await session({
+      name,
+      application: (await loneCopy(`${name  }-copy`)),
+      cache,
+      config: join(
+        home,
+        'config'
+      )
+    }));
+  }
   /**
    The anonymous value.
    */

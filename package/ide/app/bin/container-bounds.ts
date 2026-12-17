@@ -145,10 +145,12 @@ export type ContainerBounds = {
  
  @internal
  */
-export function currentHost(): Host { return {
-  cpus: availableParallelism(),
-  memoryBytes: totalmem()
-}; }
+export function currentHost(): Host {
+  return {
+    cpus: availableParallelism(),
+    memoryBytes: totalmem()
+  };
+}
 
 /**
  CPU count and memory size that are {@link hostShare} of a host, rounded down.
@@ -160,17 +162,19 @@ export function currentHost(): Host { return {
  
  @internal
  */
-export function hostBound(host: Host): HostBound { return {
-  cpus: Math.max(
-    1,
-    Math.floor(hostShare * host.cpus)
-  ),
-  memoryGiB: Math.max(
-    minimumMemoryGiB,
-    Math.floor((hostShare * host.memoryBytes) / (2
-      ** VALUE_30))
-  ),
-}; }
+export function hostBound(host: Host): HostBound {
+  return {
+    cpus: Math.max(
+      1,
+      Math.floor(hostShare * host.cpus)
+    ),
+    memoryGiB: Math.max(
+      minimumMemoryGiB,
+      Math.floor((hostShare * host.memoryBytes) / (2
+        ** VALUE_30))
+    ),
+  };
+}
 
 /**
  Process limit for a CPU count: the floor, or {@link pidsPerCpu} per CPU when that is more.
@@ -181,10 +185,12 @@ export function hostBound(host: Host): HostBound { return {
  
  @internal
  */
-export function pidsFor(cpus: number): number { return Math.max(
-  minimumPids,
-  Math.floor(cpus) * pidsPerCpu
-); }
+export function pidsFor(cpus: number): number {
+  return Math.max(
+    minimumPids,
+    Math.floor(cpus) * pidsPerCpu
+  );
+}
 
 /**
  The whole number value.

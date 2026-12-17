@@ -564,14 +564,16 @@ async function marked(marker: string): Promise< string[] > {
   const candidates = (await readdir('/proc'))
     .filter(function filterName(name) { return isProcessNumberName(name); });
   const flags = await Promise.all(candidates.map(async function hasMarker(pid) {
-    try { return (await readFile(
-      join(
-        '/proc',
-        pid,
-        'environ'
-      ),
-      'latin1'
-    )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch (error) { return false; }
+    try {
+      return (await readFile(
+        join(
+          '/proc',
+          pid,
+          'environ'
+        ),
+        'latin1'
+      )).includes(`IDE_LANGUAGE_SESSION=${  marker}`);
+    } catch (error) { return false; }
   }));
   return candidates.filter(function keepMarked(
     _pid,
@@ -585,12 +587,14 @@ async function marked(marker: string): Promise< string[] > {
 
  @returns The sleep result.
  */
-function sleep(milliseconds: number): 'ok' | 'not-equal' | 'timed-out' { return Atomics.wait(
-  new Int32Array(new SharedArrayBuffer(VALUE_4)),
-  0,
-  0,
-  milliseconds
-); }
+function sleep(milliseconds: number): 'ok' | 'not-equal' | 'timed-out' {
+  return Atomics.wait(
+    new Int32Array(new SharedArrayBuffer(VALUE_4)),
+    0,
+    0,
+    milliseconds
+  );
+}
 /**
  The state root value.
  */
@@ -655,13 +659,15 @@ async function scratchOf(state: string): Promise< string > {
   /**
    The newest value.
    */
-  const entries = await Promise.all(names.map(async function mapName(name) { return ({
-    name,
-    at: (await stat(join(
-      state,
-      name
-    ))).mtimeMs
-  }); }));
+  const entries = await Promise.all(names.map(async function mapName(name) {
+    return ({
+      name,
+      at: (await stat(join(
+        state,
+        name
+      ))).mtimeMs
+    });
+  }));
   const newest = entries.sort(function sortLeft(
     left,
     right
@@ -696,15 +702,17 @@ type ProbeDocument = {
 
  @returns The probeDocuments result.
  */
-async function probeDocuments(directory: string): Promise< ProbeDocument[] > { return await Promise.all(((await pathExists(directory)) ? (await readdir(directory)) : [])
-  .filter(function filterName(name) { return name.startsWith('probe-') && name.endsWith('.json'); })
-  .map(async function mapName(name) { return JSON.parse((await readFile(
-    join(
-      directory,
-      name
-    ),
-    'utf8'
-  ))); })); }
+async function probeDocuments(directory: string): Promise< ProbeDocument[] > {
+  return await Promise.all(((await pathExists(directory)) ? (await readdir(directory)) : [])
+    .filter(function filterName(name) { return name.startsWith('probe-') && name.endsWith('.json'); })
+    .map(async function mapName(name) { return JSON.parse((await readFile(
+      join(
+        directory,
+        name
+      ),
+      'utf8'
+    ))); }));
+}
 /**
  The tomlTable function.
 
@@ -712,11 +720,13 @@ async function probeDocuments(directory: string): Promise< ProbeDocument[] > { r
 
  @returns The tomlTable result.
  */
-function tomlTable(variables: Record<string, string>): string { return `{ ${
+function tomlTable(variables: Record<string, string>): string {
+  return `{ ${
    Object.entries(variables)
      .map(function mapName([name, value]) { return `${name  } = ${  JSON.stringify(value)}`; })
      .join(', ')
-   } }`; }
+   } }`;
+}
 /**
  The credential names value.
  */
@@ -815,11 +825,13 @@ const homeBefore = await snapshot(home);
 const listener = createServer(function socketCallback(socket) {
   socket.destroy(); 
 });
-await new Promise<void>(function doneCallback(done) { listener.listen(
-  0,
-  '127.0.0.1',
-  done
-); });
+await new Promise<void>(function doneCallback(done) {
+  listener.listen(
+    0,
+    '127.0.0.1',
+    done
+  );
+});
 /**
  The address value.
  */
@@ -964,8 +976,10 @@ async function run({
   /**
    The index of value.
    */
-  const indexOf = function labelCallback(label: string): number { return plan.steps
-    .findIndex(function findIndexStep(step) { return step.label === label; }); };
+  const indexOf = function labelCallback(label: string): number {
+    return plan.steps
+      .findIndex(function findIndexStep(step) { return step.label === label; });
+  };
 /**
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
    */
@@ -1083,11 +1097,13 @@ function mustFail(label: string): boolean {
 
  @returns The mustSucceed result.
  */
-function mustSucceed(label: string): boolean { return [
-  'state.create',
-  'tmp.create',
-  'devnull.write'
-].includes(label); }
+function mustSucceed(label: string): boolean {
+  return [
+    'state.create',
+    'tmp.create',
+    'devnull.write'
+  ].includes(label);
+}
 /**
  The probeVerdicts function.
 
@@ -1095,12 +1111,16 @@ function mustSucceed(label: string): boolean { return [
 
  @returns The probeVerdicts result.
  */
-function probeVerdicts(documents: ProbeDocument[]) { return documents.flatMap(function flatMapDocument(document) { return document.results
-  .map(function mapEntry(entry) { return ({
-    who: document.who,
-    ...entry
-  }); }); })
-  .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); }); }
+function probeVerdicts(documents: ProbeDocument[]) {
+  return documents.flatMap(function flatMapDocument(document) {
+    return document.results
+      .map(function mapEntry(entry) { return ({
+        who: document.who,
+        ...entry
+      }); });
+  })
+    .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); });
+}
 /**
  Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
  
@@ -1108,14 +1128,18 @@ function probeVerdicts(documents: ProbeDocument[]) { return documents.flatMap(fu
  
  @returns The projectWritesNotReadOnly result.
  */
-function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents.flatMap(function flatMapDocument(document) { return document.results
-  .map(function mapEntry(entry) { return ({
-    who: document.who,
-    ...entry
-  }); }); })
-  .filter(function filterEntry(entry) { return entry.label
-    .startsWith('project.'); })
-  .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? ''))); }); }
+function projectWritesNotReadOnly(documents: ProbeDocument[]) {
+  return documents.flatMap(function flatMapDocument(document) {
+    return document.results
+      .map(function mapEntry(entry) { return ({
+        who: document.who,
+        ...entry
+      }); });
+  })
+    .filter(function filterEntry(entry) { return entry.label
+      .startsWith('project.'); })
+    .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? ''))); });
+}
 /**
  The allowedMount function.
 
@@ -1256,7 +1280,11 @@ async function rustCase({
           label: 'generated',
           do: 'request',
           kind: 'hover',
-          at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 8 }),
+          at: offsetOf({
+            text: rustMain,
+            needle: 'double(GENERATED)',
+            within: 8
+          }),
           until: 'hover',
           seconds: 180
         },
@@ -1264,7 +1292,11 @@ async function rustCase({
           label: 'macro',
           do: 'request',
           kind: 'hover',
-          at: offsetOf({ text: rustMain, needle: 'from_macro()', within: 1 }),
+          at: offsetOf({
+            text: rustMain,
+            needle: 'from_macro()',
+            within: 1
+          }),
           until: 'hover',
           seconds: 120
         },
@@ -1272,7 +1304,11 @@ async function rustCase({
           label: 'definition',
           do: 'request',
           kind: 'definition',
-          at: offsetOf({ text: rustMain, needle: 'double(GENERATED)', within: 1 }),
+          at: offsetOf({
+            text: rustMain,
+            needle: 'double(GENERATED)',
+            within: 1
+          }),
           until: 'locations',
           seconds: 60
         },
@@ -1383,8 +1419,10 @@ async function checkRust({
   /**
    The leaked value.
    */
-  const leaked = documents.flatMap(function flatMapDocument(document) { return document.environment
-    .filter(function filterName(name) { return credentialNames.includes(name); }); });
+  const leaked = documents.flatMap(function flatMapDocument(document) {
+    return document.environment
+      .filter(function filterName(name) { return credentialNames.includes(name); });
+  });
   /**
    The not read only value.
    */
@@ -1620,7 +1658,11 @@ async function tsCase({
           label: 'hover',
           do: 'request',
           kind: 'hover',
-          at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }),
+          at: offsetOf({
+            text: tsIndex,
+            needle: "greet('world')",
+            within: 1
+          }),
           until: 'hover',
           seconds: 60
         },
@@ -1633,7 +1675,11 @@ async function tsCase({
           label: 'alive',
           do: 'request',
           kind: 'hover',
-          at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }),
+          at: offsetOf({
+            text: tsIndex,
+            needle: "greet('world')",
+            within: 1
+          }),
           until: 'hover',
           seconds: 10
         },
@@ -1641,7 +1687,11 @@ async function tsCase({
           label: 'definition',
           do: 'request',
           kind: 'definition',
-          at: offsetOf({ text: tsIndex, needle: "greet('world')", within: 1 }),
+          at: offsetOf({
+            text: tsIndex,
+            needle: "greet('world')",
+            within: 1
+          }),
           until: 'locations',
           seconds: 30
         },
@@ -1748,8 +1798,10 @@ async function checkTs({
   /**
    The unexpected names value.
    */
-  const unexpectedNames = (launcher?.environment ?? []).filter(function filterName(name) { return (!allowedNames.has(name)) && (!name.startsWith('IDE_PROBE_'))
-    && (name !== 'IDE_LANGUAGE_SESSION'); });
+  const unexpectedNames = (launcher?.environment ?? []).filter(function filterName(name) {
+    return (!allowedNames.has(name)) && (!name.startsWith('IDE_PROBE_'))
+      && (name !== 'IDE_LANGUAGE_SESSION');
+  });
   /**
    The violations value.
    */
@@ -2022,24 +2074,26 @@ const auditTargets: [
 
  @returns The scriptedLanguagesWith result.
  */
-function scriptedLanguagesWith(targets: readonly string[]): string { return [
-  '[language-server.scripted-ls]',
-  `command = ${  JSON.stringify(scripted)}`,
-  'timeout = 5',
-  `environment = ${  tomlTable({
+function scriptedLanguagesWith(targets: readonly string[]): string {
+  return [
+    '[language-server.scripted-ls]',
+    `command = ${  JSON.stringify(scripted)}`,
+    'timeout = 5',
+    `environment = ${  tomlTable({
     IDE_SCRIPTED_REPORT: '/tmp/scripted-report.jsonl',
     IDE_SCRIPTED_AUDIT: targets.join(':'),
     IDE_LANGUAGE_SESSION: scriptedMarker
   })}`,
-  '',
-  '[[language]]',
-  'name = "scripted"',
-  'scope = "source.scripted"',
-  'file-types = ["scripted"]',
-  'roots = []',
-  'language-servers = ["scripted-ls"]',
-  '',
-].join('\n'); }
+    '',
+    '[[language]]',
+    'name = "scripted"',
+    'scope = "source.scripted"',
+    'file-types = ["scripted"]',
+    'roots = []',
+    'language-servers = ["scripted-ls"]',
+    '',
+  ].join('\n');
+}
 /**
  What the scripted server reports about itself, one JSON object per line of its report file.
  */
@@ -2160,10 +2214,12 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The writes value.
    */
-  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) { return [
-    entry.path,
-    entry
-  ]; }));
+  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) {
+    return [
+      entry.path,
+      entry
+    ];
+  }));
   (await record({
     name: 'scripted-confined',
     checks: [
@@ -2410,10 +2466,12 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The writes value.
    */
-  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) { return [
-    entry.path,
-    entry
-  ]; }));
+  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) {
+    return [
+      entry.path,
+      entry
+    ];
+  }));
   /**
    The initialize value.
    */

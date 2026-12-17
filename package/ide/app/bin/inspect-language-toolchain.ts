@@ -494,14 +494,16 @@ function plan({
 
  @returns The bashHover result.
  */
-function bashHover(at: number): PlanStep { return {
-  label: 'hover',
-  do: 'request',
-  kind: 'hover',
-  at,
-  until: 'hover',
-  seconds: 60
-}; }
+function bashHover(at: number): PlanStep {
+  return {
+    label: 'hover',
+    do: 'request',
+    kind: 'hover',
+    at,
+    until: 'hover',
+    seconds: 60
+  };
+}
 /**
  The LookupCase type.
  */
@@ -848,52 +850,56 @@ function difference({
 
  @returns The unchanged result.
  */
-function unchanged(tree: TreeDifference): boolean { return (tree.added
-  .length
-  === 0) && (tree.removed
+function unchanged(tree: TreeDifference): boolean {
+  return (tree.added
     .length
-    === 0)
-  && (tree.changed
-    .length
-    === 0); }
+    === 0) && (tree.removed
+      .length
+      === 0)
+    && (tree.changed
+      .length
+      === 0);
+}
 
 /**
  Processes of the fixtures: a working directory inside a fixture.
  
  @returns The leftovers result.
  */
-async function leftovers() { return (await readdir('/proc'))
-  .filter(function filterName(name) { return /^\d+$/.test(name); })
-  .flatMap(async function flatMapPid(pid) {
-    try {
+async function leftovers() {
+  return (await readdir('/proc'))
+    .filter(function filterName(name) { return /^\d+$/.test(name); })
+    .flatMap(async function flatMapPid(pid) {
+      try {
       /**
        The cwd value.
        */
-      const cwd = (await readlink(join(
-        '/proc',
-        pid,
-        'cwd'
-      )));
+        const cwd = (await readlink(join(
+          '/proc',
+          pid,
+          'cwd'
+        )));
       /**
        The command value.
        */
-      const command = (await readFile(
-        join(
-          '/proc',
-          pid,
-          'cmdline'
-        ),
-        'utf8'
-      )).split('\0')
-        .join(' ')
-        .trim();
+        const command = (await readFile(
+          join(
+            '/proc',
+            pid,
+            'cmdline'
+          ),
+          'utf8'
+        )).split('\0')
+          .join(' ')
+          .trim();
       /**
        The inside value.
        */
-      const inside = cwd.startsWith(base) || cwd.startsWith(outside);
-      return inside ? [`${pid  } ${  cwd  } ${  command}`] : [];
-    } catch (error) { return []; }
-  }); }
+        const inside = cwd.startsWith(base) || cwd.startsWith(outside);
+        return inside ? [`${pid  } ${  cwd  } ${  command}`] : [];
+      } catch (error) { return []; }
+    });
+}
 
 /**
  The summary value.
@@ -933,14 +939,16 @@ function report({
  
  @returns The environment result.
  */
-function environment(path: string): NodeJS.ProcessEnv { return {
-  ...process.env,
-  PATH: path,
-  XDG_CACHE_HOME: join(
-    base,
-    'app-cache'
-  )
-}; }
+function environment(path: string): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    PATH: path,
+    XDG_CACHE_HOME: join(
+      base,
+      'app-cache'
+    )
+  };
+}
 /**
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
@@ -963,13 +971,15 @@ type LookupEvent = {
 
  @returns The noticeText result.
  */
-function noticeText(events: LookupEvent[]): string { return events.flatMap(function flatMapEvent(event) {
-  return (event.diagnostics ? [event.diagnostics] : []); 
-})
-  .flatMap(function flatMapDiagnostics(diagnostics) { return diagnostics.items ?? []; })
-  .filter(function filterItem(item) { return item.source === 'language support'; })
-  .map(function mapItem(item) { return item.message; })
-  .join('\n'); }
+function noticeText(events: LookupEvent[]): string {
+  return events.flatMap(function flatMapEvent(event) {
+    return (event.diagnostics ? [event.diagnostics] : []); 
+  })
+    .flatMap(function flatMapDiagnostics(diagnostics) { return diagnostics.items ?? []; })
+    .filter(function filterItem(item) { return item.source === 'language support'; })
+    .map(function mapItem(item) { return item.message; })
+    .join('\n');
+}
 
 for (const item of cases) {
   /**
@@ -1070,9 +1080,11 @@ for (const item of cases) {
   /**
    The hover value.
    */
-  const hover = replies.map(function mapReply(reply) { return reply.outcome
-    .text
-    ?? ''; })
+  const hover = replies.map(function mapReply(reply) {
+    return reply.outcome
+      .text
+      ?? '';
+  })
     .join('\n');
   /**
    The notice value.
@@ -1121,9 +1133,7 @@ for (const item of cases) {
         result('ready')
           .ready
           === true
-      ]
-    );
-    checks.push(
+      ],
       [
         'hover names the function',
         (result('hover')
@@ -1176,12 +1186,12 @@ for (const item of cases) {
       [
         'the notice names the lookup the user runs',
         notice.includes(names.command)
+      ],
+      [
+        'the server falls back to PATH and its shim is not started',
+        notice.includes('bash-language-server is not available: the program \'bash-language-server\' for bash-language-server was not found on PATH')
       ]
     );
-    checks.push([
-      'the server falls back to PATH and its shim is not started',
-      notice.includes('bash-language-server is not available: the program \'bash-language-server\' for bash-language-server was not found on PATH')
-    ]);
   }
   if (item.name === 'uninstalled-project') {
     checks.push(
@@ -1204,12 +1214,12 @@ for (const item of cases) {
       [
         'the toolchain is not mentioned',
         !/toolchain/i.test(notice)
+      ],
+      [
+        'the lookup was not asked to provide anything',
+        !stderr.includes('the toolchain provides tool directories')
       ]
     );
-    checks.push([
-      'the lookup was not asked to provide anything',
-      !stderr.includes('the toolchain provides tool directories')
-    ]);
   }
   if (item.name === 'hung-lookup-program') {
     checks.push(

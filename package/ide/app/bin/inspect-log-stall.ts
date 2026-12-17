@@ -620,11 +620,13 @@ async function pictureHash({
  
  @returns The longestGap result.
  */
-function longestGap(edges: number[]): number | null { return edges.length > 1 ? Math.max(...edges.slice(1)
-  .map(function mapAt(
-    at,
-    index
-  ) { return at - (edges[index] ?? at); })) : null; }
+function longestGap(edges: number[]): number | null {
+  return edges.length > 1 ? Math.max(...edges.slice(1)
+    .map(function mapAt(
+      at,
+      index
+    ) { return at - (edges[index] ?? at); })) : null;
+}
 
 /**
  The session function.
@@ -930,12 +932,14 @@ async function session(variant: Variant): Promise<Variant> {
       const buffer = Buffer.alloc(BYTE_BUFFER_SIZE);
       for (;;) {
         let count: number;
-        try { count = (await drainHandle.read(
-          buffer,
-          0,
-          buffer.length,
-          null
-        )).bytesRead; } catch (error) { if ((Error.isError(error,)) && ('code' in error)
+        try {
+          count = (await drainHandle.read(
+            buffer,
+            0,
+            buffer.length,
+            null
+          )).bytesRead;
+        } catch (error) { if ((Error.isError(error,)) && ('code' in error)
           && (error.code === 'EAGAIN')) return; throw error; }
         if (count === 0) return;
         drained.push(
@@ -1135,10 +1139,12 @@ if ((current === undefined) || (synchronous === undefined)) throw new Error('The
  
  @returns The describe result.
  */
-function describe(item: Variant): string { return `${item.keysHandled  } keys handled, longest pause ${
+function describe(item: Variant): string {
+  return `${item.keysHandled  } keys handled, longest pause ${
    item.longestInputPauseMs
    } ms; window shown: ${
-   item.windowShown}`; }
+   item.windowShown}`;
+}
 /**
  The describePicture function.
 
@@ -1146,11 +1152,13 @@ function describe(item: Variant): string { return `${item.keysHandled  } keys ha
 
  @returns The describePicture result.
  */
-function describePicture(item: Variant): string { return !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : `${item.pictureChanges  } picture changes in ${
+function describePicture(item: Variant): string {
+  return !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : `${item.pictureChanges  } picture changes in ${
    item.photographs
    } photographs, longest still ${
    item.longestStillMs
-   } ms`; }
+   } ms`;
+}
 /**
  The stalled function.
 
@@ -1158,8 +1166,10 @@ function describePicture(item: Variant): string { return !item.windowShown ? 'no
 
  @returns The stalled result.
  */
-function stalled(item: Variant): boolean { return (!item.windowShown) || (item.keysHandled === 0)
-  || ((item.longestInputPauseMs ?? 0) >= VALUE_5_000); }
+function stalled(item: Variant): boolean {
+  return (!item.windowShown) || (item.keysHandled === 0)
+    || ((item.longestInputPauseMs ?? 0) >= VALUE_5_000);
+}
 /**
  The stillPicture function.
 
@@ -1167,8 +1177,10 @@ function stalled(item: Variant): boolean { return (!item.windowShown) || (item.k
 
  @returns The stillPicture result.
  */
-function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
-  || ((item.longestStillMs ?? 0) >= VALUE_5_000); }
+function stillPicture(item: Variant): boolean {
+  return (!item.windowShown) || (item.longestStillMs === null)
+    || ((item.longestStillMs ?? 0) >= VALUE_5_000);
+}
 /**
  The checks value.
  */
