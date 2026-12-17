@@ -264,13 +264,27 @@ and the program's tests hold copies of them.
     {
       "name": "atop-without-sudo",
       // "sudo atop" is the command sudo, so this matches only without it.
-      "when": "^atop(?:\\s|$)",
-      "warn": "atop cannot show disk use per process without sudo. Use: sudo atop",
+      "rewrite": { "replace": "^atop(?<rest>\\s|$)", "with": "sudo atop${rest}" },
+      "warn": "atop cannot show disk use per process without sudo.",
       "hold": true,
     },
   ],
 }
 ```
+
+Until 2026-12-17T10:06:34-05:00 this rule only said "Use: sudo atop".
+The question then offered nothing but the line as it was typed,
+and the owner wrote:
+"Rewrite our rules."
+A rule that knows the better line makes it,
+so that one key runs it.
+The rule for `codex` had the same fault.
+For `codex`,
+`codex resume` and `codex fork` without `--no-daemon` the owner chose "Offer both (Recommended)":
+the line with the option is marked,
+and 0 runs the typed one.
+Uses that start no session on this machine run without a word.
+That rule is in [the copy the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules/codex.jsonc).
 
 The third was about how `pacman -Syu` shows its packages.
 In the owner's terminal the table does not fit,
@@ -537,6 +551,9 @@ $ claude --yolo
 - Tab puts the marked line back at the prompt.
   What is typed there is checked again.
 - Esc and Ctrl+C drop the line.
+- Each key counts in every encoding a terminal may use for it.
+  With the [Kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/) Esc is `ESC [ 27 u`,
+  and some shells and terminals leave that on while the question stands.
 - Every key counts as soon as the question stands.
   What was typed before that is thrown away,
   and the question says so.

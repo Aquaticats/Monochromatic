@@ -127,6 +127,9 @@ echo 'claude --yolo' | before-enter explain --shell=fish
   text to print.
 - `hold`:
   `true` asks before the line runs.
+  When you know the better line,
+  let the rule make it with `rewrite` as well,
+  so that one key runs it and nobody has to type it.
 - `rewrite`:
   `replace` is a pattern,
   and `with` is the text to put there,
@@ -175,7 +178,10 @@ Parts of patterns and texts can be named once and used in every file:
   "rules": [
     {
       "name": "atop-without-sudo",
-      "when": { "concat": ["^atop", { "string": "end-of-word" }] },
+      "rewrite": {
+        "replace": { "concat": ["^atop(?<rest>", { "string": "end-of-word" }, ")"] },
+        "with": "sudo atop${rest}",
+      },
       "warn": "atop shows more when it runs with sudo.",
       "hold": true,
     },

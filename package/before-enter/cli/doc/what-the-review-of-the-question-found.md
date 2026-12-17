@@ -108,6 +108,26 @@ unless it says otherwise:
   and nothing was checked.
 - A note that was too long for its row ended without a sign that something was missing.
 
+## Found in use in `0.1.0-alpha.7`
+
+The owner could not leave a question with Esc or Ctrl+C in bash.
+The terminal was OdyTTY with `shell_key_enhancement = on`.
+Its start file for bash turns on the Kitty keyboard protocol while the prompt is shown,
+and the question is asked before that is turned off again.
+Esc then arrives as `ESC [ 27 u` and Ctrl+C as `ESC [ 99 ; 5 u`,
+which the question took for keys it does not know.
+Enter,
+Tab,
+the arrows and the digits went on working,
+because this mode leaves them as they were.
+
+Neither review and no test had found it:
+the tests pressed every key only in the classic encoding.
+They now press Esc,
+Ctrl+C,
+the arrow down and Enter on the number pad in the newer ones as well,
+in all three shells.
+
 ## Not covered
 
 The reviewers had no tmux and no real terminal window,
