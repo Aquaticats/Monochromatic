@@ -16,7 +16,7 @@ On 2026-12-17,
 printed:
 
 ```text
-error: caniuse-lite data/agents.js: unexpected byte; not in the literal subset (byte offset 5501)
+caniuse-lite data/agents.js: unexpected byte; not in the literal subset (byte offset 5501)
 ```
 
 and exited 1.
