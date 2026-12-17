@@ -4642,6 +4642,44 @@ The check fades while its label slides over 150 ms.
 A new selection during the slide continues from the current position.
 The selected state changes immediately.
 
+#### Align the visible deck edges (2026-12-16T23:04:52-05:00)
+
+The owner marked the heading,
+clocks and mode selector in issue 6942's follow-up and asked for both sides to line up.
+"123 and 456 should align but they still aren't? Fix this too and finds out why earlier fixes didn't stick."
+
+Use a common outer inset for the full heading,
+the visible elapsed and total times and the mode selector on its own row.
+Center a short heading as a group.
+Keep the slider still when the number of digits changes.
+The shared transport line keeps its content width.
+
+Codex traced the mismatch to what the checks measured.
+Desktop commit `9015eaf8e5d` reserved room for `888:88` and put both clocks against the slider.
+The heading had its own 16 px inset.
+Commit `d75455c2863` lined the selector up with the 31 px edges of the clock boxes.
+The tests compared those boxes and missed the space outside the digits.
+The subsequent check mark changes moved content inside each mode button only.
+
+Codex reproduced the report in a 640 logical pixel pane at scale 3 with a long title and clocks of `1:40` and `3:35`.
+The visible left and right insets in physical pixels were 52 and 58 for the heading,
+147 and 142 for the clocks,
+and 93 on each side for the selector.
+Right alignment alone still left 120 px after the title because the renderer cut it after aligning the line.
+The desktop now fits a long title before aligning its ellipsis,
+retaining the renderer's handling of bidirectional runs.
+The measured insets were 97 on each side of the heading,
+95 for each clock and 93 for the selector.
+The font's side bearings account for the remaining space inside the common edge.
+
+The desktop regression tests failed on the old clock pixels and heading bounds.
+On Android the clickable heading added 4 dp to both outer edges.
+The Compose test found the folder at 20 dp while the clock and mode button began at 16 dp.
+Padding now stays on the separator side and the focus ring stays outside the target.
+All 1,556 Android unit tests passed,
+including the unmerged text bounds of both heading parts.
+This record cites the requested correction and no acceptance of the new build.
+
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.
