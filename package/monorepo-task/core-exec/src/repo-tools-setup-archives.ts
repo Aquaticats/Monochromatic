@@ -53,6 +53,7 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'caddy',
   'pagefind',
   'agent-browser',
+  'uv',
 ]);
 
 /**
@@ -486,7 +487,7 @@ export async function fetchLockedArchive(
 
  @param lock - Parsed `chromapm.lock.json`
 
- @param tool - One of `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`, `caddy`
+ @param tool - One of `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv`
 
  @param platform - Names this runner platform has in the lock and in archives
 
@@ -545,6 +546,14 @@ export async function fetchTool(
     return await fetchLockedArchive({
       lock,
       rowId: 'caddy',
+      tool,
+      platform,
+      work,
+    },);
+  if (tool === 'uv')
+    return await fetchLockedArchive({
+      lock,
+      rowId: 'uv',
       tool,
       platform,
       work,
