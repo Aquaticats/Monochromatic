@@ -129,7 +129,7 @@ Among sessions active since that date,
 so a rule about Rust that must hold does not move there.
 The counts come from pattern matches on tool input and say nothing about Pi or Codex sessions.
 
-## Proposed text, not yet approved: 2026-12-17T02:07:40-05:00
+## Proposed text, not yet approved: 2026-12-17T02:15:24-05:00
 
 Nothing here is in `AGENTS.md` or a skill yet.
 The text each rule replaces is in `AGENTS.md` at `0fc00ece152`.
@@ -137,8 +137,8 @@ A rule named nowhere here was read and stays as it is.
 
 Measured on the whole proposed file:
 308 rules become 277,
-50908 bytes become 44029,
-and 19695 Opus 5.5 tokens become 16835.
+50908 bytes become 44140,
+and 19695 Opus 5.5 tokens become 16890.
 
 While reading an earlier draft the user asked for more:
 
@@ -167,6 +167,32 @@ The new text reads it as changing a code only when it misleads,
 because the guard refuses retired codes.
 The user has not confirmed that reading.
 
+What DeepSeek and Astra found:
+
+- DeepSeek V4.1 Flash read every rule.
+   Taken from it:
+   `PX3`,
+   `SZ1`,
+   `NQH`,
+   `NHR`,
+   `RQB`,
+   `GXD`,
+   `LYL`,
+   `OHW`,
+   `ORG`,
+   `WR5`,
+   `MD5` and `TD1`.
+   Not taken:
+   moved rules called lost because the skills do not hold them until the text is applied;
+   `KRV`,
+   which the user decided;
+   the `preview` field in `OPA`,
+   which the question tool refused on 2026-12-17;
+   and `BG3`,
+   `QF1` and `NCD`,
+   whose new text says the same.
+- GPT-6.3 Astra was still reading when this was written.
+
 ### Checklist and delegation
 
 #### WDQ
@@ -186,14 +212,14 @@ No longer says:
 
 ```text
 SZ1:
-Before a finding becomes an issue or a round,
-say whether a real run met its state and what is lost.
+Before an issue or a round,
+say whether a real run met the finding's state and what is lost.
 Met,
 or loses work:
 fix with a control.
-Neither,
-and a review's Low by default:
-one sentence.
+Else one sentence,
+never a round;
+a review's Low defaults to that.
 ```
 
 #### SZ4
@@ -367,8 +393,8 @@ get every dependency (crates,
 libraries,
 tools) picked first.
 Before the user confirms shared understanding,
-have a cross-vendor reviewer review the design;
-fold the findings in.
+a cross-vendor reviewer outside this session reads it;
+fold findings in.
 ```
 
 No longer says:
@@ -448,16 +474,15 @@ transcript prose may go unread.
 ```text
 OHW:
 Each option says how it works (mechanism,
-what it changes for good,
+lasting changes,
 what it gives up),
-never only a label ("encrypted",
-"atomic"),
-and shows a concrete input with its visible result.
+never only a label ("atomic"),
+and shows each concept compared with concrete inputs,
+its constraints and visible result.
 ```
 
 No longer says:
-"relevant constraints";
-"demonstrate every concept being compared".
+the label "encrypted" as a second example.
 Reason taken out:
 a label is not a description.
 
@@ -579,13 +604,10 @@ No longer says:
 NQH:
 Never wait for a quiet host or clean checkout.
 Design and measure for both as found,
-with a same-binary control.
+alternating arms with a same-binary control,
+and report counts.
 ```
 
-No longer says:
-"report counts";
-"alternating arms",
-which TVC states.
 Reason taken out:
 other sessions load one and dirty the other.
 
@@ -596,20 +618,20 @@ NHR:
 Normal here:
 load,
 swap,
-memory pressure,
-slow fsync,
+GPU or memory pressure,
+slow SSD or fsync,
 full disks,
 limits near exhaustion,
-a process killed at any instruction,
-a broken pipe,
+killed processes,
+closed terminals,
+odd filesystems,
 DNS.
-Possible causes,
-never excuses or reasons to wait.
+Maybe causes,
+never excuses to wait.
 ```
 
 No longer says:
-GPU memory,
-unusual filesystems and mirror trouble as named examples.
+broken pipe and mirror trouble as named examples.
 
 #### FHU
 
@@ -685,14 +707,15 @@ and autofix runs have corrupted `.mjs`.
 ```text
 LYL:
 In a crate,
-each source folder holds a `uses/` folder of links to the folders its code uses,
-and its top doc lists its files in dependency order.
-Neither folders nor files use each other in a loop.
+each source folder's `uses/` folder links the folders its code uses,
+and its top doc lists files in dependency order.
+No folder or file loops.
+Crates used go in `Cargo.toml`,
+not `uses/`.
 ```
 
 No longer says:
-that crates are listed in `Cargo.toml` and not in `uses/`,
-where cargo refuses loops itself.
+that cargo refuses loops between crates.
 Reason taken out:
 lint checks this.
 
@@ -815,15 +838,13 @@ which NHW states.
 
 ```text
 RQB:
-Batch planned changes before costly checks and reuse valid results.
+Batch planned changes before costly checks,
+reuse valid results,
+and rerun only affected checks.
 Release only at a milestone,
 for a critical fix,
 or when the component has no planned changes.
 ```
-
-No longer says:
-"rerun only affected checks",
-which BG2 states.
 
 #### SK1
 
@@ -1107,7 +1128,7 @@ PX3:
 Act,
 then report,
 on local work,
-this repository's GitHub,
+current-repo GitHub mutations,
 and resources only the user controls.
 Anything else needs authorization;
 unsure:
@@ -2210,8 +2231,9 @@ Document non-async wrappers with `{@inheritDoc originalFn}`.
 
 ```text
 TD1:
-Comment inside a template literal with `${ // comment \n '' }`,
-never in the target language or by moving the comment outside.
+Inside a template literal,
+comment with `${ // comment \n '' }`,
+never with a target-language comment or by moving the comment outside.
 ```
 
 #### TD2
@@ -2658,7 +2680,7 @@ never a round number or a bare date.
 WR5:
 In prose,
 TSDoc and comments,
-never point by position ("above",
+never point by relative position ("above",
 "below",
 "earlier");
 name the tag,
@@ -2703,8 +2725,7 @@ Give fenced code blocks a language tag and a file-path comment.
 
 ```text
 MD5:
-No tables,
-pipe or HTML;
+No tables (pipe or HTML);
 use headings or lists.
 ```
 
@@ -2896,10 +2917,12 @@ ORG:
 Organized by moment of decision,
 not topic;
 "Architecture decisions" and "Agent skills" hold cross-cutting reference.
-Rationale,
-mechanisms and examples go in `doc/philosophy/agents.md`,
+The reasoning behind a rule goes in `doc/philosophy/agents.md`,
 never here.
 ```
+
+No longer says:
+that longer mechanisms and examples go there too.
 
 #### TAG
 
