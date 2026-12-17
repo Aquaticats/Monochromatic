@@ -9,7 +9,7 @@ import {
   type ContainerLimits,
   type DiskWeightOptions,
   imageBuildLimitArguments,
-} from '../../../container-limit/core/src/index.ts';
+} from '@monochromatic-dev/container-limit-core/ts';
 
 /**
  Memory and CPUs of `podman build` for the local registry image.
