@@ -1204,7 +1204,7 @@ struct Answer {
 /// so the shell must do exactly that and be ready for the next line.
 #[test]
 fn each_answer_does_what_it_says() {
-    let answers: [Answer; 8] = [
+    let answers: [Answer; 14] = [
         Answer {
             keys: &["\r"],
             makes: Some("changed"),
@@ -1236,6 +1236,34 @@ fn each_answer_does_what_it_says() {
         // No line has this number.
         Answer {
             keys: &["7", "\r"],
+            makes: Some("changed"),
+        },
+        // Terminals with one of the newer encodings send these for Escape,
+        // Ctrl+C with and without Num Lock,
+        // Ctrl+C in xterm,
+        // the arrow down with Num Lock and Enter on the number pad.
+        Answer {
+            keys: &["\x1b[27u"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[99;5u"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[99;133u"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[27;5;99~"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[1;129B", "\r"],
+            makes: Some("typed"),
+        },
+        Answer {
+            keys: &["\x1b[57414u"],
             makes: Some("changed"),
         },
     ];
@@ -1717,18 +1745,25 @@ fn ctrl_c_inside_a_pasted_text_is_no_answer() {
 #[test]
 fn ctrl_c_ends_a_paste_that_never_ends() {
     for shell in installed_shells("ctrl_c_ends_a_paste_that_never_ends") {
-        let mut session = session_with_open_question(shell);
-        session.write_text("\x1b[200~one");
-        session.wait_quiet(Duration::from_millis(300));
-        session.write_text("\x03");
-        session.wait_quiet(Duration::from_millis(400));
-        let next: PathBuf = session.home().join("next");
-        assert!(
-            session.type_line_until_file("touch next", &next),
-            "shell {shell:?}: {:?}",
-            session.output()
-        );
-        assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?}"));
+        // The second one is Ctrl+C in a newer encoding.
+        for key in ["\x03", "\x1b[99;5u"] {
+            let mut session = session_with_open_question(shell);
+            session.write_text("\x1b[200~one");
+            session.wait_quiet(Duration::from_millis(300));
+            session.write_text(key);
+            session.wait_quiet(Duration::from_millis(400));
+            let next: PathBuf = session.home().join("next");
+            assert!(
+                session.type_line_until_file("touch next", &next),
+                "shell {shell:?} {key:?}: {:?}",
+                session.output()
+            );
+            assert_none_exist(
+                &session,
+                &["typed", "changed"],
+                &format!("{shell:?} {key:?}"),
+            );
+        }
     }
 }
 
