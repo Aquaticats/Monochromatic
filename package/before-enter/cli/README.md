@@ -25,6 +25,8 @@ before-enter: you typed: claude --yolo
 $ claude --dangerously-skip-permissions
 ```
 
+fish shows the new line first and the message below it.
+
 A line that a rule holds stays at the prompt with the warning above it.
 Enter on the unchanged line runs it.
 A line you edit first is checked again.

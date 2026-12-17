@@ -509,6 +509,8 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   `PROMPT_COMMAND` marks that a prompt is showing and `PS0` clears the mark,
   beside whatever the person already has there.
 - fish binds Enter and Ctrl+J in its insert and default modes.
+  Messages about a line that runs are printed at its `fish_preexec` event,
+  because a repaint at Enter would mix up lines that were typed ahead.
 - Other ways to submit a line,
   such as Ctrl+O in bash,
   are not covered.
