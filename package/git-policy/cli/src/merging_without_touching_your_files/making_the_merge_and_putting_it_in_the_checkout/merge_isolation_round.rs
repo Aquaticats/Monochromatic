@@ -474,8 +474,7 @@ pub(crate) fn attempt_round(
         root,
         incoming.as_slice(),
     )?);
-    let overlap: Vec<Vec<u8>> =
-        overlapping_paths(final_dirty.as_slice(), incoming.as_slice());
+    let overlap: Vec<Vec<u8>> = overlapping_paths(final_dirty.as_slice(), incoming.as_slice());
     let special: Vec<Vec<u8>> = a_special_file_the_merge_changes(root, incoming.as_slice());
     if !special.is_empty() {
         return Err(refused(
