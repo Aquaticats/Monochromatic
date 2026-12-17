@@ -540,7 +540,10 @@ const rounds = Number(process.env
 const chosen = allCases.filter(item => (!selected) || selected.has(item.name));
 const cases = Array.from(
   { length: rounds },
-  (_, round) => chosen.map(item => ({
+  (
+    _,
+    round
+  ) => chosen.map(item => ({
     ...item,
     name: rounds > 1 ? item.name + '-' + (round + 1) : item.name
   }))
@@ -831,9 +834,15 @@ for (const item of cases) {
   const updatedAfter = updated?.result
     ?.within
     && changed ? updated.ms - changed.ms : null;
-  const processes = [...peaks.values()].sort((left, right) => right.watches - left.watches);
+  const processes = [...peaks.values()].sort((
+    left,
+    right
+  ) => right.watches - left.watches);
   const totalWatches = processes.reduce(
-    (sum, row) => sum + row.watches,
+    (
+      sum,
+      row
+    ) => sum + row.watches,
     0
   );
   const record = {

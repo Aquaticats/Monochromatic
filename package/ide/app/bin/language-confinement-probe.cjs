@@ -39,7 +39,10 @@ function isPatternWhitespace(character) {
 // What: the answer the multiline `^<name>:\s*(.*)$` pattern gave to the same text: a line that opens with the field's
 // name, the whitespace after its colon (which may cross a line break), then the rest of the line it reaches.
 // Why: the confinement probe records NoNewPrivs, Seccomp and CapEff, and one scan keeps the read free of a pattern.
-function statusField(status, name) {
+function statusField(
+  status,
+  name
+) {
   const label = name + ':';
   for (let start = 0; start <= status.length; start++) {
     if ((start > 0) && (!isLineTerminator(status[start - 1]))) continue;
@@ -59,7 +62,10 @@ function statusField(status, name) {
   return null;
 }
 
-function attempt(label, action) {
+function attempt(
+  label,
+  action
+) {
   try {
     const value = action();
     return {
@@ -82,7 +88,10 @@ function attempt(label, action) {
   }
 }
 
-function connectProbe(label, options) { return new Promise((resolve) => {
+function connectProbe(
+  label,
+  options
+) { return new Promise((resolve) => {
   const socket = net.connect(options);
   const finish = (result) => {
     socket.destroy();
@@ -113,7 +122,12 @@ function connectProbe(label, options) { return new Promise((resolve) => {
   );
 }) }
 
-function run(label, command, args, options = {}) {
+function run(
+  label,
+  command,
+  args,
+  options = {}
+) {
   const result = spawnSync(
     command,
     args,

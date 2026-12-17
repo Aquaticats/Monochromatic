@@ -313,7 +313,10 @@ const checks: Record<string, Check> = {
           .join(', ')
     });
     const embeddedBytes = files.reduce(
-      (sum, [, path]) => sum
+      (
+        sum,
+        [, path]
+      ) => sum
         + statSync(path)
           .size,
       0
@@ -729,7 +732,10 @@ async function session({
     child,
     'exit'
   );
-  const control = (line: string): Promise<string> => new Promise((resolveReply, reject) => {
+  const control = (line: string): Promise<string> => new Promise((
+    resolveReply,
+    reject
+  ) => {
     const connection = createConnection(socket);
     let reply = '';
     connection.on(

@@ -610,7 +610,10 @@ for (const item of cases) {
     signal: NodeJS.Signals | null
   }>(done => child.on(
     'exit',
-    (code, signal) => done({
+    (
+      code,
+      signal
+    ) => done({
       code,
       signal
     })

@@ -110,7 +110,11 @@ export function createRunBounded({
   containerLimits,
   rootClippyConfig,
   workDirectory = process.cwd(),
-  execute = function executeSync(command, args, options,): unknown {
+  execute = function executeSync(
+    command,
+    args,
+    options,
+  ): unknown {
     return execFileSync(
       command,
       args,

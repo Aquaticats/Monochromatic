@@ -336,7 +336,10 @@ function total({
   kind: 'zombie' | 'running' | 'other'
 }): number { return results.filter(item => item.label.startsWith(prefix) && (item.test === test))
   .reduce(
-  (sum, item) => sum + item[kind],
+  (
+    sum,
+    item
+  ) => sum + item[kind],
   0
 ) }
 for (const test of tests) {

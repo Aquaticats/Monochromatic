@@ -124,7 +124,10 @@ export function flat(png: Buffer): boolean {
  @returns a function that sends one line and resolves with the trimmed reply
  */
 export function controlTo(socket: string): (line: string) => Promise<string> {
-  return (line: string): Promise<string> => new Promise((resolveReply, reject) => {
+  return (line: string): Promise<string> => new Promise((
+    resolveReply,
+    reject
+  ) => {
     const connection = createConnection(socket);
     let reply = '';
     connection.on(
@@ -154,7 +157,10 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
  
  @throws {Error} when the compositor has not answered `ok` by `deadline`, naming the last transport failure
  */
-export async function waitForCompositor(control: (line: string) => Promise<string>, deadline: number = Date.now() + READY_DEADLINE_MS): Promise<void> {
+export async function waitForCompositor(
+  control: (line: string) => Promise<string>,
+  deadline: number = Date.now() + READY_DEADLINE_MS
+): Promise<void> {
   let failure = 'the control socket has not answered yet';
   while (true) {
     try {
@@ -299,7 +305,8 @@ export function sessionEnvironment({
  
  @throws {Error} when the compositor does not answer, or when `body` fails
  */
-export async function captureSession({
+export async function captureSession(
+  {
   application,
   project,
   file,
@@ -319,7 +326,9 @@ export async function captureSession({
   env: NodeJS.ProcessEnv;
   logPath: string;
   compositor?: string;
-}, body: (control: (line: string) => Promise<string>) => Promise<void>): Promise<void> {
+},
+  body: (control: (line: string) => Promise<string>) => Promise<void>
+): Promise<void> {
   const socket = join(
     directory,
     'control.sock'

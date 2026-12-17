@@ -276,7 +276,10 @@ for (let run = 1; run <= runs; run++) {
     const measured: WatchScopeMeasurement = JSON.parse(line);
     const stale = measured.stale_ms
       .filter(value => value > 0)
-      .sort((left, right) => left - right);
+      .sort((
+        left,
+        right
+      ) => left - right);
     const staleMedian = median(stale) ?? 0;
     results.push({
       run,

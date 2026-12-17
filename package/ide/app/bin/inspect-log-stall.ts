@@ -298,7 +298,10 @@ const file = join(
 );
 writeFileSync(
   file,
-  Array.from({ length: 400 }, (_, index) => 'line ' + index + ' of a file whose caret moves while the log is not read')
+  Array.from({ length: 400 }, (
+    _,
+    index
+  ) => 'line ' + index + ' of a file whose caret moves while the log is not read')
     .join('\n')
     + '\n'
 );
@@ -393,7 +396,10 @@ async function pictureHash({
 
 // The longest distance between two neighbouring edges, or null when there are fewer than two.
 function longestGap(edges: number[]): number | null { return edges.length > 1 ? Math.max(...edges.slice(1)
-  .map((at, index) => at - (edges[index] ?? at))) : null }
+  .map((
+    at,
+    index
+  ) => at - (edges[index] ?? at))) : null }
 
 async function session(variant: Variant): Promise<Variant> {
   const directory = join(
@@ -497,7 +503,10 @@ async function session(variant: Variant): Promise<Variant> {
     signal: NodeJS.Signals | null
   }>(done => host.on(
     'exit',
-    (code, signal) => done({
+    (
+      code,
+      signal
+    ) => done({
       code,
       signal
     })

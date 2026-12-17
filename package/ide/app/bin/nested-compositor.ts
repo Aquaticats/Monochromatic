@@ -125,7 +125,11 @@ export function demandCurrentCompositor(): void {
     + result.stdout
     + result.stderr);
   const older = oldestCompositor.reduce<boolean | null>(
-    (verdict, part, index) => verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part),
+    (
+      verdict,
+      part,
+      index
+    ) => verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part),
     null
   );
   if (older === true) {
@@ -162,7 +166,10 @@ export async function silentFor(ms: number): Promise<undefined> {
  
  @returns true when the session ended first
  */
-export async function endedWithin(exited: Promise<unknown>, ms: number): Promise<boolean> {
+export async function endedWithin(
+  exited: Promise<unknown>,
+  ms: number
+): Promise<boolean> {
   return await Promise.race([
     endedNow(exited),
     stillRunningAfter(ms)

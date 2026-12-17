@@ -793,7 +793,10 @@ for (const item of cases) {
   const compilerItems = events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
     .map(diagnostics => (diagnostics.items ?? []).filter(diagnostic => diagnostic.source === item.compilerSource))
     .reduce<DiagnosticItem[]>(
-      (largest, found) => (found.length > largest.length ? found : largest),
+      (
+        largest,
+        found
+      ) => (found.length > largest.length ? found : largest),
       []
     );
   if (item.compilerSource) checks.push([

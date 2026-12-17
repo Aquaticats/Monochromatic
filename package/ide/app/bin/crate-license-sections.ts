@@ -76,7 +76,10 @@ type HeaderRead = {
  
  @returns the index of the line's terminator, or `text.length`
  */
-function lineTerminatorAt(text: string, from: number): number {
+function lineTerminatorAt(
+  text: string,
+  from: number
+): number {
   let at = from;
   while ((at < text.length) && (!isLineTerminator(text[at] ?? ''))) at += 1;
   return at;
@@ -93,7 +96,10 @@ function lineTerminatorAt(text: string, from: number): number {
  
  @returns the index after the line feed, or undefined
  */
-function endOfDotStarNewline(text: string, from: number): number | undefined {
+function endOfDotStarNewline(
+  text: string,
+  from: number
+): number | undefined {
   const lineTerminator = lineTerminatorAt(
     text,
     from
@@ -114,7 +120,10 @@ function endOfDotStarNewline(text: string, from: number): number | undefined {
  
  @returns the header's fields and the index after its line feed, or undefined
  */
-function readHeader(text: string, from: number): HeaderRead | undefined {
+function readHeader(
+  text: string,
+  from: number
+): HeaderRead | undefined {
   const nameLineEnd = lineTerminatorAt(
     text,
     from
@@ -176,7 +185,10 @@ function readHeader(text: string, from: number): HeaderRead | undefined {
  
  @returns the block's text and the index after its last line feed, or undefined
  */
-function readUsedBy(text: string, from: number): {
+function readUsedBy(
+  text: string,
+  from: number
+): {
   block: string;
   next: number
 } | undefined {
@@ -228,7 +240,10 @@ function readUsedBy(text: string, from: number): {
  
  @returns the index after the line feed, or undefined
  */
-function readTextLine(text: string, from: number): number | undefined {
+function readTextLine(
+  text: string,
+  from: number
+): number | undefined {
   if (text.startsWith(
     TEXT_FROM_FILE_PREFIX,
     from
@@ -260,7 +275,10 @@ function readTextLine(text: string, from: number): number | undefined {
  
  @returns the section, or undefined
  */
-function readSection(printed: string, at: number): (CrateLicenseSection & { readonly end: number }) | undefined {
+function readSection(
+  printed: string,
+  at: number
+): (CrateLicenseSection & { readonly end: number }) | undefined {
   if (!printed.startsWith(
     SECTION_PREFIX,
     at

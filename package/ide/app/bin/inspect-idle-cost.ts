@@ -363,7 +363,10 @@ function inotifyWatches(pid: string): number { return readdirSync('/proc/' + pid
   try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
 })
   .reduce(
-  (total, fd) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }),
+  (
+    total,
+    fd
+  ) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }),
   0
 ) }
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
@@ -401,7 +404,10 @@ function pressure(): Record<string, number> { return [
 )
 }))
   .reduce(
-    (all, shares) => ({
+    (
+      all,
+      shares
+    ) => ({
       ...all,
       ...shares
     }),
@@ -437,7 +443,10 @@ function round({
 }): number { return Number(value.toFixed(digits)) }
 // The distance from each value to the one before it.
 function differences(values: number[]): number[] { return values.slice(1)
-  .map((value, index) => value - (values[index] ?? value)) }
+  .map((
+    value,
+    index
+  ) => value - (values[index] ?? value)) }
 function stampOf(line: string): number { return Date.parse(line.slice(
   0,
   23
@@ -506,7 +515,10 @@ async function session<Value>({
   variant: Variant;
   count: number;
   tag: string;
-  measure: (pid: string, logPath: string) => Promise<Value>;
+  measure: (
+    pid: string,
+    logPath: string
+  ) => Promise<Value>;
 }): Promise<{
   value: Value;
   forced_close: boolean
@@ -669,7 +681,10 @@ type IdleSample = {
   pressure_after: Record<string, number>;
   rejected?: string;
 }
-function sample(sweep: number) { return async (pid: string, logPath: string): Promise<IdleSample> => {
+function sample(sweep: number) { return async (
+  pid: string,
+  logPath: string
+): Promise<IdleSample> => {
   const before = {
     ticks: cpuTicks(pid),
     io: io(pid),
@@ -710,7 +725,10 @@ function sample(sweep: number) { return async (pid: string, logPath: string): Pr
   const sweeps = own.filter(line => line.includes('started the safety reread'))
     .map(stampOf);
   const gaps = differences(sweeps)
-    .sort((left, right) => left - right);
+    .sort((
+      left,
+      right
+    ) => left - right);
   const listed = own.filter(line => line.includes('read directory snapshot'));
   return {
     inotify_watches: inotifyWatches(pid),
@@ -911,7 +929,10 @@ try {
 // Lowest, middle, and highest accepted run per build and folder count; the spread between runs of one
 // build is the noise that a difference between builds has to exceed.
 function spread(values: number[]): string {
-  const sorted = [...values].sort((left, right) => left - right);
+  const sorted = [...values].sort((
+    left,
+    right
+  ) => left - right);
   return sorted.length === 0 ? 'none' : [
     sorted[0],
     sorted[Math.floor(sorted.length / 2)],

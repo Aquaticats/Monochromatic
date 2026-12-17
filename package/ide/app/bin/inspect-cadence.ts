@@ -199,7 +199,10 @@ const framesDirectory = join(
 // endregion
 
 // region session
-function control(line: string): Promise<string> { return new Promise((resolveReply, reject) => {
+function control(line: string): Promise<string> { return new Promise((
+  resolveReply,
+  reject
+) => {
   const connection = createConnection(socket);
   let reply = '';
   connection.on(

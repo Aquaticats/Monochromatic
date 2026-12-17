@@ -443,7 +443,10 @@ function scratchOf(state: string): string {
     name
   )).mtimeMs
   }))
-    .sort((left, right) => right.at - left.at)[0];
+    .sort((
+      left,
+      right
+    ) => right.at - left.at)[0];
   return join(
     state,
     newest?.name ?? 'tmp'

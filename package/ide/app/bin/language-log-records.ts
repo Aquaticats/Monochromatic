@@ -213,7 +213,10 @@ function isLineTerminator(codeUnit: number): boolean {
  
  @returns whether any of the tails answers yes
  */
-function someHelixTransportTail(line: string, answers: (tail: string) => boolean): boolean {
+function someHelixTransportTail(
+  line: string,
+  answers: (tail: string) => boolean
+): boolean {
   let searchFrom = 0;
   for (;;) {
     const prefixAt = line.indexOf(

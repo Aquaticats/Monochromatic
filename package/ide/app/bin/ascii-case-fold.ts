@@ -37,7 +37,10 @@ function asciiLowerCase(codeUnit: number): number {
  
  @returns whether the text holds the phrase in some case
  */
-export function holdsIgnoringAsciiCase(text: string, phrase: string): boolean {
+export function holdsIgnoringAsciiCase(
+  text: string,
+  phrase: string
+): boolean {
   const lastStart = text.length - phrase.length;
   for (let start = 0; start <= lastStart; start += 1) {
     let offset = 0;
