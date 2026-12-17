@@ -122,6 +122,7 @@ export async function runStepCommand({
     program,
     [...argumentWords,],
     {
+      // The pipe's writing end stays open in this driver, so a stand-in reading its end exits when this driver dies.
       stdio: [
         'pipe',
         output.fd,
@@ -259,6 +260,7 @@ export async function runQuietStepCommand({
     program,
     [...argumentWords,],
     {
+      // The pipe's writing end stays open in this driver, so a stand-in reading its end exits when this driver dies.
       stdio: [
         'pipe',
         'ignore',
