@@ -17,7 +17,9 @@ The Linux check used a disposable profile. No installed copy was updated by publ
 
 The owner asked "The dir/title in the deck looks uncentered and too huge on my phone?"
 Codex [measured the issue at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
-The heading layout remains unchanged in 0.1.17.
+Codex filed [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020) for this report
+and verified the heading and line allocation code did not change for 0.1.17.
+The owner confirmed that issue 6942 stays closed.
 Keep Android on system sizing and compare the visible text at the Pixel's scale when changing the layout.
 The Settings layout was verified on an emulator.
 The Tab S4 disconnected after the stock Settings reference check and before app testing.
@@ -29,7 +31,9 @@ Codex removed the temporary remote branches and verified that the release and wo
 The diagnostic workflow is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
 The Git policy service refused to remove `.claude/worktrees/music-player-release-0-1-16`
 and `.claude/worktrees/music-player-gradle-plugin-resolution`.
-Its scan reported mounts held by Podman pause processes and the Git policy service itself.
+Codex retried both ordinary removals at 2026-12-17T04:34:17-05:00.
+The mount checks still reported Podman pause processes and the Git policy service itself.
+The 0.1.17 release worktree and its local and remote branches have been removed.
 Leave those shared processes alone.
 Retry ordinary worktree removal after the mounts are released.
 
