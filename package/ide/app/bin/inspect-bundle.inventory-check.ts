@@ -26,6 +26,8 @@ import {
 /**
  The inventory check callback.
 
+ @returns The embedded inventory findings.
+
  @internal
  */
 export async function inventoryCheck(): Promise<Record<string, unknown>> {

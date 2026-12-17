@@ -30,6 +30,8 @@ import {
 /**
  The license text check callback.
 
+ @returns The embedded inventory findings.
+
  @internal
  */
 export async function licenseTextsCheck(): Promise<Record<string, unknown>> {
