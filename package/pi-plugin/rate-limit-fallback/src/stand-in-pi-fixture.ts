@@ -26,6 +26,8 @@ import type builtExtension from '../dist/final/node/index.mjs';
 import type { RetryWaitSettings, } from '../dist/final/node/index.mjs';
 import { TARGETS, } from './models-the-stand-in-registry-holds-fixture.ts';
 
+export { poolModel, } from './stand-in-pi-pool-model.ts';
+
 /**
  Only the host capabilities requested by the built extension.
  */
@@ -501,34 +503,6 @@ export function immediate({
     message,
   },);
   return stream;
-}
-
-/**
- Select a catalog model supplied by the extension.
-
- @param provider - registered pool provider
-
- @param id - id to verify and retrieve
-
- @returns registered chat model
-
- @example
- ```ts
- const writer = poolModel({ provider, id: 'writer' });
- ```
- */
-export function poolModel({
-  provider,
-  id,
-}: {
-  provider: Provider;
-  id: string
-},): Model<Api> {
-  for (const candidate of provider.getModels()) {
-    if (((candidate.type === undefined) || (candidate.type === 'chat')) && (candidate.id === id))
-      return candidate;
-  }
-  throw new Error(`Missing pool model ${id}`,);
 }
 
 //endregion Stand-in extension host

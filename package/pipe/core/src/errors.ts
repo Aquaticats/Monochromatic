@@ -28,7 +28,7 @@ export class PipeStepGapError extends Error {
 /**
  Error thrown when runtime pipeline arguments include a step beyond `fn9`.
  
- TypeScript overloads reject `fn10`, but plain JavaScript callers and assertions can bypass them.
+ TypeScript overloads reject step keys beyond `fn9`, but plain JavaScript callers and assertions can bypass them.
  This error prevents unsupported steps from being silently ignored.
  
  @example
@@ -39,10 +39,12 @@ export class PipeStepGapError extends Error {
  */
 export class PipeStepOverflowError extends Error {
   /**
-   Creates an overflow error for unsupported `fn10` input.
+   Creates an overflow error naming the unsupported step key that was provided.
+   
+   @param overflowStepName - Step key beyond `fn9` found in the arguments
    */
-  public constructor() {
-    super('Pipeline supports fn1 through fn9; fn10 was provided.',);
+  public constructor(overflowStepName = 'fn10',) {
+    super(`Pipeline supports fn1 through fn9; ${overflowStepName} was provided.`,);
     this.name = 'PipeStepOverflowError';
   }
 }

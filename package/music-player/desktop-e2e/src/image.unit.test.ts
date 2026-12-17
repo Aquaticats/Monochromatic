@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { runCommand, } from './command.ts';
+import { CheckFailureError, } from './errors.ts';
 import { countChangedColor, } from './image-changed-color.ts';
 import {
   colorAt,
@@ -26,6 +27,7 @@ import {
   type Image,
   loadImage,
   parseSize,
+  pixelDiffers,
   sameColor,
 } from './image.ts';
 
@@ -301,6 +303,56 @@ await describe({
         expect((caught as Error).message,).toContain('magick identify failed',);
       },
       timeout: 30_000,
+    },),
+  ],
+},);
+
+await describe({
+  name: 'pixel helpers outside an image',
+  children: [
+    describe({
+      name: colorAt.name,
+      children: [
+        it({
+          name: 'fails for a pixel outside the image instead of reading it as black',
+          fn: async ({ expect, }) => {
+            const image = solid(3, 2, 7,);
+            for (const point of [{ x: -1, y: 0, }, { x: 3, y: 0, }, { x: 0, y: 2, },])
+              expect(() => colorAt({ image, ...point, },),).toThrow(CheckFailureError,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: pixelDiffers.name,
+      children: [
+        it({
+          name: 'fails for a pixel outside either image instead of comparing two missing bytes as equal',
+          fn: async ({ expect, }) => {
+            const a = solid(3, 2, 7,);
+            const b = solid(3, 2, 7,);
+            expect(() => pixelDiffers({ a, b, x: 3, y: 0, },),).toThrow(CheckFailureError,);
+            expect(() => pixelDiffers({ a, b, x: 0, y: -1, },),).toThrow(CheckFailureError,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'boxes outside an image',
+      children: [
+        it({
+          name: 'fails the bounded difference, the color count and the bounded box walk instead of counting absent pixels',
+          fn: async ({ expect, }) => {
+            const a = solid(3, 2, 7,);
+            const b = withPixel(a, 1, 1,);
+            const outside = { x: 2, y: 0, width: 2, height: 2, };
+            expect(() => differencesWithin({ a, b, box: outside, },),).toThrow(CheckFailureError,);
+            expect(() => countColor({ image: a, box: outside, color: [7, 7, 7,], },),).toThrow(CheckFailureError,);
+            expect(() => diffBoxWithin({ a, b, area: outside, },),).toThrow(CheckFailureError,);
+            expect(() => countColor({ image: a, box: { x: 0, y: 0, width: -1, height: 1, }, color: [7, 7, 7,], },),).toThrow(CheckFailureError,);
+          },
+        },),
+      ],
     },),
   ],
 },);

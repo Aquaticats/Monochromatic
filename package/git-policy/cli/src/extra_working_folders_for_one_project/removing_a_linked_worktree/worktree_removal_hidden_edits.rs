@@ -105,6 +105,14 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 // import type { Taken } from './worktree_removal_keeps_git_work';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_keeps_git_work::Taken;
+// What:     `use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::UnfinishedCopy;` imports the answer an ordinary add's unfinished copy gives.
+// Why:      The branch is read only to tell a copy that is still running from one that was cut off.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { UnfinishedCopy } from './worktree_copy_source_still_being_filled';
+// ```
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::UnfinishedCopy;
 // What:     `use std::os::unix::fs::MetadataExt;` imports the reading of a file's times from its own metadata.
 // Why:      The index file's modification time is what tells the walk whether an entry's stat data can be believed.
 //
@@ -229,14 +237,20 @@ fn hidden_edits_in_one(
     };
     // One open file gives both the bytes and the time, so the time belongs to the bytes that were read.
     let index_path: std::path::PathBuf = admin.join("index");
-    let index_file: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path())
-        .map_err(|refusal| {
-            return format!(
-                "the index of {} cannot be read as one plain file ({}), so no marked entry can be compared with its file",
-                worktree.display(),
-                refusal_words(&refusal)
-            );
-        })?;
+    let index_file: std::fs::File =
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path()) {
+            Ok(opened) => opened,
+            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => {
+                return hidden_edits_of_an_index_that_is_absent(worktree, common_dir);
+            }
+            Err(refusal) => {
+                return Err(format!(
+                    "the index of {} cannot be read as one plain file ({}), so no marked entry can be compared with its file",
+                    worktree.display(),
+                    refusal_words(&refusal)
+                ));
+            }
+        };
     let index_seconds: u32 = index_file
         .metadata()
         .map_err(|error| {
@@ -316,6 +330,170 @@ fn hidden_edits_in_one(
 }
 
 /// What:
+///  The hidden edits a worktree whose registration holds no index can hide.
+/// Why:
+///  An add cut off before its checkout leaves a registered folder holding nothing but its own `.git` file,
+///  where no index exists and no tracked entry can carry a hidden edit.
+///  The worktree is let go only when its folder holds that one file and its add is no longer at work:
+///  any other file keeps it and is named,
+///  and a live add claim keeps it untouched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hiddenEditsOfAnIndexThatIsAbsent(worktree: Path, commonDir: Path): string[];
+/// ```
+fn hidden_edits_of_an_index_that_is_absent(
+    worktree: &Path,
+    common_dir: &Path,
+) -> Result<Vec<String>, String> {
+    // The folder's own entries decide whether it is the underlay an interrupted add leaves, so the listing is sorted
+    //  once and every answer below reads that one list.
+    let listing: std::fs::ReadDir = match std::fs::read_dir(worktree) {
+        Ok(found) => found,
+        Err(error) => return Err(folder_listing_failure(worktree, &error)),
+    };
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
+            Ok(found) => found,
+            Err(error) => return Err(folder_listing_failure(worktree, &error)),
+        };
+        names.push(entry.file_name());
+    }
+    names.sort();
+    if names.len() == 1 && names[0].as_os_str() == std::ffi::OsStr::new(".git") {
+        let git_entry: std::path::PathBuf = worktree.join(".git");
+        let metadata: std::fs::Metadata = match std::fs::symlink_metadata(git_entry.as_path()) {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(format!(
+                    "the .git of {} cannot be examined ({error}), so no marked entry can be compared with its file",
+                    worktree.display()
+                ));
+            }
+        };
+        if metadata.is_file() {
+            if let Some(holder) = add_still_at_work(worktree, common_dir)? {
+                return Err(format!(
+                    "the add of {} is still at work ({holder}), so no marked entry is compared with its file",
+                    worktree.display()
+                ));
+            }
+            // What: no index and nothing in the folder but its own `.git` file means no marked entry can exist.
+            // Why:  the add was cut off before its checkout, so the removal may go on and the branch stays.
+            return Ok(Vec::new());
+        }
+        return Err(format!(
+            "the index of {} cannot be read as one plain file (nothing exists at that name), so no marked entry can be compared with its file, and {} is not its plain .git file",
+            worktree.display(),
+            git_entry.display()
+        ));
+    }
+    let mut named: String = String::new();
+    for name in &names {
+        if name.as_os_str() != std::ffi::OsStr::new(".git") {
+            named = format!(
+                ", and the folder holds {}",
+                worktree.join(name.as_os_str()).display()
+            );
+            break;
+        }
+    }
+    return Err(format!(
+        "the index of {} cannot be read as one plain file (nothing exists at that name), so no marked entry can be compared with its file{named}",
+        worktree.display()
+    ));
+}
+
+/// What:
+///  Why one folder could not be listed in the missing-index reading,
+///  naming the folder and the system's answer.
+/// Why:
+///  A listing that fails leaves nothing proven about the folder's files,
+///  so the same sentence is built in one place for both the folder's own read and an entry's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderListingFailure(worktree: Path, error: Error): string;
+/// ```
+fn folder_listing_failure(
+    worktree: &Path,
+    error: &std::io::Error,
+) -> String {
+    return format!(
+        "the folder {} cannot be listed to see what stands in it ({error}), so no marked entry can be compared with its file",
+        worktree.display()
+    );
+}
+
+/// What:
+///  The owner that keeps one worktree's add at work,
+///  when a live claim stands for its ZFS clone slot or for an ordinary add,
+///  or nothing when the add was cut off.
+/// Why:
+///  A live claim owner may still be writing the checkout,
+///  and the wrapper's existing claim liveness rules tell a live add from one cut off before its checkout:
+///  the newest generation of the slot's claim is read with the shared liveness check,
+///  and the copy records already judge an ordinary add's claim and journal as running or interrupted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addStillAtWork(worktree: Path, commonDir: Path): string | undefined;
+/// ```
+fn add_still_at_work(
+    worktree: &Path,
+    common_dir: &Path,
+) -> Result<Option<String>, String> {
+    if let Ok(slot) =
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of(worktree)
+    {
+        let home: std::path::PathBuf =
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common_dir);
+        let prefix: std::ffi::OsString =
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(slot.as_str());
+        match crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
+            home.as_path(),
+            prefix.as_os_str(),
+        ) {
+            Ok(Some(owner)) => {
+                return Ok(Some(format!(
+                    "process {} holds the ZFS clone slot's claim in {}",
+                    owner.pid,
+                    owner.path.display()
+                )));
+            }
+            Ok(None) => {}
+            Err(error) => {
+                return Err(format!(
+                    "whether the ZFS clone slot's add is still at work cannot be decided ({error}), so nothing is removed"
+                ));
+            }
+        }
+    }
+    let source_root: std::path::PathBuf =
+        std::fs::canonicalize(worktree).unwrap_or(worktree.to_path_buf());
+    let unfinished = match crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_source_still_being_filled::source_is_still_being_filled(
+        common_dir,
+        source_root.as_path(),
+    ) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "whether an ordinary add of {} is still at work cannot be decided ({}), so nothing is removed",
+                worktree.display(),
+                error.0
+            ));
+        }
+    };
+    if unfinished == Some(UnfinishedCopy::Running) {
+        return Ok(Some(String::from(
+            "the ordinary add's copy is still running",
+        )));
+    }
+    return Ok(None);
+}
+
+/// What:
 ///  Why an index could not be read,
 ///  in words a person reads.
 /// Why:
@@ -380,3 +558,8 @@ fn sentence(
          {quoted}`), and remove the worktree again"
     );
 }
+
+/// The controls of this question stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_removal_hidden_edits_tests.rs"]
+mod tests;

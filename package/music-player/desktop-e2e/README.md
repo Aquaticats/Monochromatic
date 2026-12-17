@@ -162,6 +162,12 @@ and the run goes on with the next session instead of ending without a report.
   After playback starts,
    every output stream of the app is looked up by process id in the PipeWire graph;
   a link to any node other than the private sink ends the run at once with a safety stop.
+  A `pw-dump` that exits non-zero,
+   prints nothing,
+   prints malformed JSON or lists no objects ends the run with a safety stop too,
+   instead of passing the routing proof on an empty graph.
+  A failed `pactl unload-module` is logged as an error and fails the run,
+   not logged as a successful unload.
 - The compositor and the app run inside a transient systemd user unit per session,
    named `music-player-e2e-<pid>-<label>`.
   The app process is found by its control group,
@@ -238,6 +244,11 @@ and the run goes on with the next session instead of ending without a report.
 - `src/ui-state.ts`,
    `src/ui-state-log.ts` and `src/log-scan.ts` read the app's state from its log.
 - `src/pipewire.ts` holds the null sink and the routing proof.
+- `src/restore-on-exit.ts` puts back what a check changed for the whole session (a held modifier,
+   the window size,
+   the playback mode or an open menu) however the check ends,
+   and `src/stop-session-unit.ts` stops a session unit,
+   including one whose start failed after `systemd-run` succeeded.
 - `src/recorder.ts`,
   `src/failure-evidence.ts`,
   `src/session-evidence.ts`,

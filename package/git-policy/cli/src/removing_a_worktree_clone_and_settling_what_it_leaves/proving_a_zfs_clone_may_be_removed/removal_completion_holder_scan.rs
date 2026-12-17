@@ -21,8 +21,17 @@
 //! const unfinished = refuseTheHolders(input, plan, forced);
 //! ```
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::the_holder_lines;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::{
+    holders_for_the_record,
+    the_holder_lines,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::{
+    AHolderOfAHeldWorktree,
+    record_held_worktree,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_self_cancelling_step::{
     TheStopTheRemovalTakes,
@@ -53,6 +62,42 @@ pub(super) fn refuse_the_holders(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
 ) -> Result<usize, RemovalStop> {
+    return refuse_the_holders_with_record(input, plan);
+}
+
+/// Write the held-worktree record for the holders a scan named,
+/// so a later automatic removal skips while those processes still run.
+fn remember_held_holders(
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
+    holders: &[AHolderOfAHeldWorktree],
+) {
+    if holders.is_empty() {
+        return;
+    }
+    if let Err(reason) = record_held_worktree(
+        input.entry.common_dir,
+        input.entry.slot,
+        plan.facts.target.as_path(),
+        holders,
+    ) {
+        warn(
+            "worktreeHeldRemoval",
+            format!(
+                "the held record of {} could not be written: {reason}",
+                plan.facts.target.display()
+            )
+            .as_str(),
+        );
+    }
+}
+
+/// The holders refusal,
+/// with the scan written into the held-worktree record.
+fn refuse_the_holders_with_record(
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
+) -> Result<usize, RemovalStop> {
     // A successful receipt from an older service can coexist with a private mount.
     // Preserve its evidence even when this account cannot see that namespace.
     if let Err(report) = input.holders.check_the_unmount_scan(
@@ -60,6 +105,12 @@ pub(super) fn refuse_the_holders(
         &plan.facts.unmount_nonce,
         plan.facts.clone_dataset.as_str(),
     ) {
+        if let Ok(scan) =
+            ScanFile::live().read_the_scan_file(plan.facts.clone_guid, &plan.facts.unmount_nonce)
+        {
+            let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
+            remember_held_holders(input, plan, holders.as_slice());
+        }
         let the = TheStopTheRemovalTakes {
             cancelling: input.cancelling,
             common_dir: input.entry.common_dir,
@@ -78,6 +129,8 @@ pub(super) fn refuse_the_holders(
         .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
     let lines: Vec<String> = the_holder_lines(&scan);
     if !lines.is_empty() {
+        let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
+        remember_held_holders(input, plan, holders.as_slice());
         // The scan before a delete is the design's own stop point: a holder the scan sees stops the destruction and a
         //  removal without a forced arm puts the clone back rather than going on.
         let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {

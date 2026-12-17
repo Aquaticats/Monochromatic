@@ -4114,6 +4114,16 @@ that entry names,
 under the attributes Git would apply (`paths_whose_content_differs`),
 and a file that differs keeps the worktree with the file,
 the mark and the two ways forward named.
+A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
+is the state an add cut off before its checkout leaves:
+no marked entry can hide an edit there,
+so the reading answers no hidden edit and the removal goes on,
+and the branch stays.
+One file of any kind in that folder keeps the worktree,
+and the refusal names that file.
+A worktree whose add is still at work is kept:
+the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
+and a live owner there leaves the worktree untouched.
 Both questions are asked again in the moment the destroy is decided,
 after the proof of cleanliness and after the caller's own last look,
 because that proof starts Git and walks every tracked file:
@@ -4264,8 +4274,20 @@ on standard error,
 with the path,
 the branch and the reason,
 and that reason names every process that keeps the worktree,
-each by its number and the name of its program,
-and a record whose words could not be written stays for the next command,
+each by its number and the name of its program.
+A ZFS clone whose removal found its clone held by other mount namespaces is the exception:
+that attempt records each holder's process number,
+start time,
+namespace,
+mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`,
+and the one line says how many holders remain and names `git monochromatic-git-policy-cli doctor`,
+which lists each holder's details.
+An automatic removal,
+from a landed sweep or the commit service,
+skips a worktree while a recorded holder with the recorded start time still runs,
+and the next command queues the removal again once every recorded holder has ended,
+while a removal a person types still attempts the removal and says everything.
+A record whose words could not be written stays for the next command,
 exactly as a failed push's record does:
 the words count as written only when the thread that writes standard error answers that every byte of the line is in
 the stream,
@@ -5800,6 +5822,16 @@ and every step reads the state a kill at the step before it leaves:
   times,
   execute bit and link target,
   with directory times left out so a file added and then removed restores the digest.
+  The settle enters `zfsProofRetrySettle` or `zfsProofFallback` before it checks for a holder
+  and before it digests the mounted tree,
+  so a long digest is named by the standing notice and not left between two steps.
+  When the clone is mounted and answers the record's GUID,
+  the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
+  a task of this account in another mount namespace holding a mount of the exact clone dataset
+  answers that the clone is held before the add writes an unmount intent or asks the handler,
+  and the digest just recorded is used for the fill without a second walk.
+  A process of another account is skipped by that read,
+  and its holder still reaches the handler's root scan and refusal.
   The attempt then makes the staging folder and takes its claim before it writes the unmount intent,
   through the same staged unmount protocol a removal uses,
   and cleans the repository's staging evidence after the attempt.
@@ -5842,9 +5874,10 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
+  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
   the add cannot put the clone away and does not wait for that process:
-  it rechecks the tree digest the settle marker recorded,
+  it records or rechecks the tree digest for the fill,
+  reusing a digest just recorded for a fresh held clone without a second walk,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -5858,7 +5891,7 @@ and every step reads the state a kill at the step before it leaves:
   nothing is unmounted while the holder keeps its mount,
   the person reads a line saying the clone stays mounted and Git's own checkout finishes the worktree from it,
   and a kill during that fill leaves the marker and the fill's own state for the next add to resume.
-  The same refusal in either the retry or the fallback settle takes this path.
+  The same holder answer in either the retry or the fallback settle takes this path.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;

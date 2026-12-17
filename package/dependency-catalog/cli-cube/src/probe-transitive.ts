@@ -5,6 +5,8 @@
  `name@version` pairs reachable within {@link TRANSITIVE_DEPTH_CAP}. Cycles
  are broken via the `visited` set. Per-(name, version) counts are cached
  with a 30-day TTL.
+ Every manifest fetch passes through the shared semaphore in `probe-fields.ts`,
+ so the per-node fan-out stays within the documented fetch cap.
  
  Separated from `probe-fields.ts` to keep that file under the 300-line cap.
  

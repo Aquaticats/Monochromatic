@@ -250,19 +250,47 @@ fn run_params(
 /// Why:
 ///  The server's current directory is not the client's,
 /// so every path crosses the socket absolute.
+///  A current directory that cannot be read is a usage error,
+/// never a relative path sent to a server that would resolve it somewhere else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function absolutePath(path: string): string
+/// function absolutePath(path: string): string  // throws
 /// ```
-fn absolute_path(path: &Path) -> PathBuf {
+fn absolute_path(path: &Path) -> Result<PathBuf, Diagnostic> {
+    return absolute_path_against(path, std::env::current_dir());
+}
+
+/// What:
+///  Make a possibly relative path absolute against the given current directory,
+/// or fail with a diagnostic naming the path when the directory could not be read.
+/// Why:
+///  Taking the directory as a value lets a test supply the failure without changing this
+/// process's own working directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function absolutePathAgainst(path: string, current: string | Error): string  // throws
+/// ```
+fn absolute_path_against(
+    path: &Path,
+    current_directory: std::io::Result<PathBuf>,
+) -> Result<PathBuf, Diagnostic> {
     if path.is_absolute() {
-        return path.to_path_buf();
+        return Ok(path.to_path_buf());
     }
-    let Ok(current) = std::env::current_dir() else {
-        return path.to_path_buf();
+    let directory = match current_directory {
+        Ok(directory) => directory,
+        Err(error) => {
+            let message = format!(
+                "cannot make the relative path '{}' absolute because the current directory could not be read: {error}",
+                path.display()
+            );
+            return Err(Diagnostic::new("usage-error", &message)
+                .with_hint("pass an absolute path or run from a directory that exists"));
+        }
     };
-    return current.join(path);
+    return Ok(directory.join(path));
 }
 
 /// What:
@@ -316,9 +344,13 @@ pub fn dispatch(
             let mut extra: Vec<(&str, Value)> =
                 vec![("outputs", Value::from(outputs.scope().name()))];
             if let Some(dir) = expected_dir {
+                let resolved = match absolute_path(dir) {
+                    Ok(resolved) => resolved,
+                    Err(error) => return usage_failure(sink, &error),
+                };
                 extra.push((
                     "expectedDir",
-                    Value::from(absolute_path(dir).display().to_string()),
+                    Value::from(resolved.display().to_string()),
                 ));
             }
             return request(
@@ -369,7 +401,10 @@ fn dispatch_user(
     sink: &mut dyn EventSink,
 ) -> i32 {
     let config_path = match &cli.user_config {
-        Some(path) => absolute_path(path),
+        Some(configured) => match absolute_path(configured) {
+            Ok(resolved) => resolved,
+            Err(error) => return usage_failure(sink, &error),
+        },
         None => match default_user_config_path() {
             Ok(path) => path,
             Err(error) => return usage_failure(sink, &error),
@@ -427,3 +462,8 @@ fn run_server(
         Err(error) => return usage_failure(sink, &error),
     }
 }
+
+/// Tests for the path resolution the client sends to its server.
+#[cfg(test)]
+#[path = "commands_tests.rs"]
+mod tests;

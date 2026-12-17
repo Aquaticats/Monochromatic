@@ -355,7 +355,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   absent paths through their nearest existing ancestor,
   the config),
   re-checks when something changes,
-  warns with `generated-file-edited` when a drifted file was itself among the changed paths,
+  warns with `generated-file-edited` when a drifted file was itself among the changed paths
+  and no longer holds the state this watch last wrote there,
   and then writes.
   After it reverts such a hand edit on Linux,
   one bounded `notify-send --app-name=file-enforcer "file-enforcer: write protected"`
@@ -433,6 +434,18 @@ and emits `waiting`/`source-unsettled` naming the conflicted source;
 after the conflict is resolved and saved without markers the next cycle writes the resolved copies.
 The markers check reads no Git index or state:
 it is the marker block in the source text that is observed.
+
+### The watch's own write
+
+A round can hold both the watch's own write of a generated file and a change of its source:
+the write puts the generated path in the changed set,
+and the source change makes the file drift.
+The watch remembers the content digest and mode its last successful write left at each changed path,
+and does not report `generated-file-edited` when the path on disk still holds that state.
+A hand edit right after the watch's write leaves another state and is reported and reverted;
+a hand edit beside a source change in one round is reported too.
+The comparison is by content and mode,
+not by a time window.
 
 ### Cost at rest
 

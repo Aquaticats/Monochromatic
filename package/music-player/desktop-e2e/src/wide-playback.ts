@@ -34,6 +34,7 @@ import {
   press,
   tabTo,
 } from './press.ts';
+import { restoredOnExit, } from './restore-on-exit.ts';
 import type { Session, } from './session.ts';
 import {
   NO_INDEX,
@@ -59,6 +60,11 @@ const DOUBLE_TOGGLE_WAIT_MS = 600;
  Number of playback modes: Repeat, In order, Shuffle folder, Shuffle all.
  */
 const MODE_COUNT = 4;
+
+/**
+ The In order mode, which the track checks that follow the mode checks expect.
+ */
+const IN_ORDER_MODE = 1;
 
 /**
  Ctrl+Shift digit to the mode it picks.
@@ -300,6 +306,26 @@ export async function checkPlayback(
     title: 'Ctrl+Shift+1 to 4 pick Repeat, In order, Shuffle folder, Shuffle all',
     body: async function ctrlShiftDigitsPickModes(): Promise<string> {
       /**
+       Restores the in-order playback mode when the scope ends, even by a thrown failure.
+       */
+      await using _inOrder = restoredOnExit(async function restoreInOrder(): Promise<void> {
+        if ((await session.last()).mode === IN_ORDER_MODE)
+          return;
+        await press({
+          session,
+          act: chordKeys({
+            mods: [
+              'ctrl',
+              'shift',
+            ],
+            key: '2',
+          },),
+          until: modeIs(IN_ORDER_MODE,),
+          what: 'in order again',
+        },);
+      },);
+
+      /**
        The pairs of key and resulting mode, as text.
        */
       const seen: string[] = [];
@@ -325,18 +351,6 @@ export async function checkPlayback(
         },);
         seen.push(`${key}->${state.mode}`,);
       }
-      await press({
-        session,
-        act: chordKeys({
-          mods: [
-            'ctrl',
-            'shift',
-          ],
-          key: '2',
-        },),
-        until: modeIs(1,),
-        what: 'in order again',
-      },);
       return seen.join(' ',);
     },
   },);
@@ -344,6 +358,26 @@ export async function checkPlayback(
     id: 'mode/ctrl-m',
     title: 'Ctrl+M cycles the mode through all four and wraps',
     body: async function ctrlMCyclesModes(): Promise<string> {
+      /**
+       Restores the in-order playback mode when the scope ends, even by a thrown failure.
+       */
+      await using _inOrder = restoredOnExit(async function restoreInOrder(): Promise<void> {
+        if ((await session.last()).mode === IN_ORDER_MODE)
+          return;
+        await press({
+          session,
+          act: chordKeys({
+            mods: [
+              'ctrl',
+              'shift',
+            ],
+            key: '2',
+          },),
+          until: modeIs(IN_ORDER_MODE,),
+          what: 'in order again',
+        },);
+      },);
+
       /**
        The modes seen, starting with the current one.
        */
@@ -369,18 +403,6 @@ export async function checkPlayback(
         },);
         seen.push(state.mode,);
       }
-      await press({
-        session,
-        act: chordKeys({
-          mods: [
-            'ctrl',
-            'shift',
-          ],
-          key: '2',
-        },),
-        until: modeIs(1,),
-        what: 'in order again',
-      },);
       return seen.join(' > ',);
     },
   },);

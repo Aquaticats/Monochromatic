@@ -43,8 +43,10 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::{
     the_holder_line_for_a_report,
+    the_process_number_of_a_scan_task,
     the_process_words_for_a_process_number,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::AHolderOfAHeldWorktree;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::{
     the_only_podman_idle_pause,
     the_podman_pause_holder_line,
@@ -135,6 +137,31 @@ impl FreshHolderScan for TheLiveHolderScan {
             time: now_iso(),
         }));
     }
+}
+
+/// What:
+///  The holders one scan found in the shape the held-worktree record keeps.
+/// Why:
+///  The record needs the process number,
+///  its namespace,
+///  mount point and words,
+///  and the scan's task path is the one place that names the process.
+///
+pub(crate) fn holders_for_the_record(scan: &HolderScan) -> Vec<AHolderOfAHeldWorktree> {
+    let mut holders: Vec<AHolderOfAHeldWorktree> = Vec::new();
+    for holder in &scan.holders {
+        let pid: u32 = the_process_number_of_a_scan_task(holder.task.as_path()).unwrap_or(0);
+        let words: String = the_process_words_for_a_process_number(pid, Path::new(PROC_ROOT));
+        for mount in &holder.mounts {
+            holders.push(AHolderOfAHeldWorktree {
+                pid,
+                namespace: String::from(holder.namespace()),
+                mount_point: mount.mount_point.display().to_string(),
+                process_words: words.clone(),
+            });
+        }
+    }
+    return holders;
 }
 
 /// What:

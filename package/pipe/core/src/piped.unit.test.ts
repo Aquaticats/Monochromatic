@@ -187,6 +187,17 @@ await describe({
         },),).toBe(false,);
       },
     },),
+
+    it({
+      name: 'throws PipeStepOverflowError naming an eleventh step forced past the types',
+      fn: async () => {
+        const error = runAndCatch(function overflowCall() {
+          piped({ value: 1, fn1: increment, fn11: increment, } as never,);
+        },);
+        expect(error.name,).toBe('PipeStepOverflowError',);
+        expect(error.message,).toBe('Pipeline supports fn1 through fn9; fn11 was provided.',);
+      },
+    },),
   ],
 },);
 

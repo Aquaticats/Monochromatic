@@ -1921,22 +1921,6 @@ run = ["mise run try -- prepare", "mise run try -- build"]
 
 #endregion Preparation Tasks
 
-#region Development Server Tasks
-
-[tasks.start]
-description = "Start development servers"
-shell = "node --input-type=module-typescript -e"
-run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
-
-# TODO: Add package-specific start tasks here
-
-[tasks."start:caddy"]
-hide = true
-description = "Start Caddy web server"
-run = "caddy run --config Caddyfile --adapter caddyfile"
-
-#endregion Development Server Tasks
-
 #region TypeScript Project References
 # Moon automatically synced TypeScript project references during build.
 # With mise, this needs to be done manually via a script.
@@ -2082,15 +2066,18 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync, } from 'node:child_process';
-import { mkdtempSync, readFileSync, } from 'node:fs';
-import { tmpdir, } from 'node:os';
+import { mkdirSync, mkdtempDisposableSync, readFileSync, } from 'node:fs';
 import { join, relative, } from 'node:path';
+
+const scratchBase = join(process.env.MISE_MONOREPO_ROOT ?? process.cwd(), 'node_modules', '.monochromatic', 'task-scratch');
+mkdirSync(scratchBase, { recursive: true, });
 
 type PlanEntry = { readonly kind: string; readonly name: string; };
 type WorkspacePackage = { readonly name: string; readonly path: string; };
 
 function buildPublishPlan(): void {
-  const planPath = join(mkdtempSync(join(tmpdir(), 'changeset-plan-',),), 'plan.json',);
+  using planDirectory = mkdtempDisposableSync(join(scratchBase, 'changeset-plan-',),);
+  const planPath = join(planDirectory.path, 'plan.json',);
   execFileSync('changeset', ['publish-plan', '--output', planPath,], { stdio: 'inherit', },);
   const { plan, } = JSON.parse(readFileSync(planPath, 'utf8',),) as { readonly plan: readonly (readonly PlanEntry[])[]; };
   const names = plan.flat().filter(function isPublish(entry,) { return entry.kind === 'publish'; },).map(function toName(entry,) { return entry.name; },);

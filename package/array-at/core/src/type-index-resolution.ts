@@ -14,8 +14,8 @@ import type {
 import type {
   DecimalNumber,
   Decrement,
-  IsExactUndefined,
   IsUsableIndexText,
+  MaybeUndefined,
   NegativeNumber,
   SubtractNumbers,
 } from './type-arithmetic-number.ts';
@@ -150,7 +150,7 @@ export type LiteralIndexDiagnostic<
   Index extends number,
   > = ResolveLiteralIndex<ArrayValue, Index> extends infer Resolution
     ? Resolution extends number
-      ? IsExactUndefined<ArrayValue[Resolution]> extends true
+      ? MaybeUndefined<ArrayValue[Resolution]> extends true
         ? ReturnType<typeof createUnassignedSlotDiagnostic<
           Index,
           Resolution,
