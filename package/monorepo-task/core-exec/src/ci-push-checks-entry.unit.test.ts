@@ -390,7 +390,7 @@ await describe({
              The calls the plan made, which name one list and two jobs reads and no more.
              */
             expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=20`,
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
               'repos/Example/Repository/actions/runs/71/jobs?filter=latest&per_page=100',
             ],);
           },
@@ -483,7 +483,7 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(old,);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-carry', },),).toBe(`passed=${head}`,);
             expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=20`,
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
               'repos/Example/Repository/actions/runs/90/jobs?filter=latest&per_page=100',
             ],);
           },
@@ -558,6 +558,53 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('true',);
             expect(run.ghCalls.length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'finds an ancestor run behind newer non-ancestor pushes in the one run-list page, so a delayed plan keeps its record',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const recorded = fixture.commits.at(2,) ?? '';
+            const tree = (await gitIn({
+              folder: fixture.folder,
+              checkout: fixture.checkout,
+              args: ['rev-parse', `${fixture.commits.at(1,) ?? ''}^{tree}`,],
+            },)).stdout.trim();
+            const side = (await gitIn({
+              folder: fixture.folder,
+              checkout: fixture.checkout,
+              args: ['commit-tree', tree, '-p', fixture.commits.at(0,) ?? '', '-m', 'side',],
+            },)).stdout.trim();
+            const headAt = await fixture.committedAt(head,);
+            const recordedAt = await fixture.committedAt(recorded,);
+            const runs = [];
+            for (let at = 0; at < 25; at += 1) {
+              runs.push({ id: 100 + at, headSha: side, createdAt: headAt, });
+            }
+            runs.push({ id: 71, headSha: recorded, createdAt: recordedAt, });
+            await fixture.answer('runs.json', runsAnswerOf({ runs, },),);
+            await fixture.answer('jobs-71.json', jobsAnswerOf({
+              jobs: [[
+                { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(recorded,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
+            expect(run.ghCalls,).toStrictEqual([
+              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
+              'repos/Example/Repository/actions/runs/71/jobs?filter=latest&per_page=100',
+            ],);
           },
         },),
         it({

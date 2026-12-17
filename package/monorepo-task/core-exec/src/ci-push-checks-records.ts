@@ -43,12 +43,22 @@ export const RECORD_STEP_PREFIX = 'record ';
 export const READ_ATTEMPTS = 3;
 
 /**
- How many runs of the workflow one plan reads at most.
+ How many past runs of the workflow one plan reads jobs for at most, its own run included.
 
- Every push run on `main` writes every check's record, so the newest run normally answers for all of them; the cap is
- what stops a run whose records never appear from reading the whole history one request per run.
+ Every push run on `main` writes every check's carry record, so the newest ancestor run normally answers for all of
+ them. The run list is one page of {@link RUN_LIST_PAGE_SIZE} runs, so runs newer than this run's head, which a delayed
+ plan sees in the list, are skipped without spending a jobs request; the cap on jobs reads is what stops a run whose
+ records never appear from reading the whole history one request per run.
  */
 export const RUNS_READ_LIMIT = 20;
+
+/**
+ How many runs one run-list request asks for.
+
+ One page holds more runs than the old twenty so a plan delayed behind newer, non-ancestor pushes still finds an
+ ancestor run inside its one run-list request; the jobs reads stay capped by {@link RUNS_READ_LIMIT}.
+ */
+const RUN_LIST_PAGE_SIZE = 100;
 
 /**
  How many jobs of one run are read in one request.
@@ -62,7 +72,7 @@ const JOBS_PAGE_SIZE = 100;
 
  `per_page` is the cap of runs read, and the branch and event narrow the list to the runs that may hold a record at all.
  */
-const RUN_QUERY = `?branch=main&event=push&per_page=${String(RUNS_READ_LIMIT,)}`;
+const RUN_QUERY = `?branch=main&event=push&per_page=${String(RUN_LIST_PAGE_SIZE,)}`;
 /**
  The query one run's jobs are read with: the latest attempt of each job, one page.
  */
@@ -656,9 +666,13 @@ export async function readRecordsOf({
   /**
    The runs this read may ask about, in the order the list gave them, newest first.
    */
-  const mayRead = runs.slice(
-    0,
-    runsLimit,
+  const mayRead = runs;
+  /**
+   The most ancestor runs whose jobs this read may ask for, which leaves one request of the old budget for the run list.
+   */
+  const ancestorReadLimit = Math.max(
+    1,
+    runsLimit - 1,
   );
   /**
    The oldest run this read may ask about, which is how far back the history has to reach.
@@ -670,6 +684,7 @@ export async function readRecordsOf({
   /* oxlint-disable eslint/no-await-in-loop -- the runs are read newest first and the loop stops as soon as every check has a record, so reading several runs at once would spend API calls the ordering exists to avoid. */
   for (const run of mayRead) {
     if (stateOf.size === checks.length) break;
+    if (note.runsRead >= ancestorReadLimit) break;
     if (run.id === ownRunId) continue;
     /**
      What this run's head is to this head, which is what makes its record count for this head.
