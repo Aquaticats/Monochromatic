@@ -377,7 +377,7 @@ the upload then conflicts with the earlier one and a fresh dispatch is needed.
 
 An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
 can be a crate whose `rust-version` is above the rustc of the Alpine image.
-`package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.25.0,
+`package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.25.1,
 whose rustc is 1.100.1
 (`apk search --exact rust` printed `rust-1.100.1-r0` in `alpine:3.25.0` on 2026-12-04T19:48:09-05:00),
 and `parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`).
@@ -514,16 +514,25 @@ and "And why aren't Gradle deps cached?"
 Codex found `save_gradle_cache=false` in the workflow and no entries under `music-player-gradle-` on GitHub.
 The [Depot plan](../planning/depot-cache-admission.md) that introduced the hold was withdrawn.
 Codex replaced it with the [download cache](../decision/ci-caching.md#gradle-downloads-for-the-player)
-and a retry of the affected task.
+and one replacement Android job on a fresh runner.
+
+#### Android runner recovery (2026-12-17T00:48:43-05:00)
+
+Codex reproduced the [Gradle failure](../troubleshooting/gradle-compose-plugin-rate-limit.md) in run 49981048907.
+Rerunning Gradle on the same host still got HTTP 429 from Maven Central.
+Run 49976778274 succeeded after a failed-job rerun.
+The original failure lacked the HTTP status needed to establish the same cause.
 
 The Android notices and assembly steps keep the original logs.
 After a failed plugin lookup or an HTTPS `GET` or `HEAD` failure reported by Gradle,
-`package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts` runs that task once more.
-A second failure stops the job.
-Check the coordinate and the configured repositories if it repeats.
-The retry tests exercise both output channels,
-a permanent failure,
-and a successful second invocation.
+`package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts` signals `fresh_runner=true`.
+The primary job skips the remaining build and publication steps and still removes its signing key.
+`android-fresh-runner` repeats the Android job once.
+A skipped replacement is expected when the primary succeeds.
+If the replacement fails,
+check the coordinate and the configured repositories.
+Run 49981820746 exercised the handoff with stub build and upload steps.
+The signed Android job in rehearsal 49981931999 passed on its primary runner.
 A compilation,
 license or signing error alone ends the step immediately.
 
