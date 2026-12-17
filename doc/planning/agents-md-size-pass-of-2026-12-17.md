@@ -101,3 +101,30 @@ Read from `monochromatic-lint.config.jsonc`,
 - `no-restricted-syntax/no-system-tmpdir` refuses the system temporary directory in TypeScript.
    `XTD` also covers commands,
    so it is not a pure restatement.
+
+## Answers of round 2: 2026-12-17T01:27:29-05:00
+
+The user picked the recommended option each time.
+
+- Rules about starting and reviewing other agents:
+   "Move the delegation-only ones".
+   They go to the `pi-as-subagent` skill with their codes,
+   merged with what it already says;
+   the ones that also guide a session that does not delegate stay.
+- Rules that say what a model already does unprompted:
+   "Any regular reader".
+   Such a rule goes only if Claude,
+   DeepSeek and Codex are all judged to do it unprompted.
+- Approval:
+   "Changed rules in full".
+   Each batch shows before and after text of every rule that changes,
+   moves or goes,
+   and lists the codes that stay.
+
+Measured for the first answer from the tool calls in this machine's Claude Code transcripts,
+for sessions begun after the `pi-as-subagent` skill was added on 2026-11-08:
+7 of 9 sessions that delegated had loaded it before their first delegation.
+Among sessions active since that date,
+0 of 20 that edited Rust had loaded `dum-dum-non-ts` before the first such edit,
+so a rule about Rust that must hold does not move there.
+The counts come from pattern matches on tool input and say nothing about Pi or Codex sessions.
