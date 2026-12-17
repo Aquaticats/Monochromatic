@@ -224,7 +224,10 @@ export function finishSession({
 }: {
   readonly variant: Variant;
   readonly keys: number;
-  readonly probes: readonly (readonly [number, string])[];
+  readonly probes: readonly (readonly [
+    number,
+    string
+  ])[];
   readonly changes: readonly number[];
   readonly measuredFrom: number | undefined;
   readonly measuredTo: number | undefined;

@@ -217,7 +217,7 @@ export async function session({
    The control value.
    
    @param line - The line argument.
-   *
+   
    @returns The control result.
    */
   function control(line: string): Promise<string> {

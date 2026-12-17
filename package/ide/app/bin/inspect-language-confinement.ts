@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Acceptance tests for language-server write confinement, from
 // doc/planning/slint-ide-write-confinement.md ("Acceptance tests the application must carry").
 // Every run goes through the application's real start path: ide-language-inspect drives LanguageWorker

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Record how the IDE's picture changes, frame by frame, while a scroll or a held minimap drag runs.
 //
 // The IDE binary of the chosen profile runs in the repository's nested compositor over a disposable copy of a project.

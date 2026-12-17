@@ -64,11 +64,11 @@ const minimumPngLength = pngSignature.length + 8;
  The Paeth predictor byte, chosen by the smallest distance from the estimate to the three neighboring bytes.
 
  @param left - reconstructed byte to the left of this pixel
- *
+ 
  @param up - reconstructed byte above this pixel
- *
+ 
  @param upLeft - reconstructed byte above and to the left
- *
+ 
  @returns the byte the Paeth filter predicts
  */
 function paethPredictor(
@@ -101,7 +101,7 @@ function paethPredictor(
  The number of distinct 32-bit RGBA colors among every 61st pixel of every row of an RGBA PNG.
 
  @param png - the encoded screenshot
- *
+ 
  @returns the count of distinct sampled pixel colors after undoing each scanline's filter
 
  @throws {Error} when the bytes are not an 8-bit RGBA PNG or a scanline filter is unknown
@@ -109,7 +109,8 @@ function paethPredictor(
  @internal
  */
 export function sampledColors(png: Buffer): number {
-  if ((png.length < minimumPngLength) || (!png.subarray(0, pngSignature.length).equals(pngSignature))) {
+  if ((png.length < minimumPngLength) || (!png.subarray(0, pngSignature.length)
+    .equals(pngSignature))) {
     throw new Error('the screenshot is not a PNG');
   }
   /**
@@ -192,8 +193,8 @@ export function sampledColors(png: Buffer): number {
    The encoded length of one scanline with its filter byte.
    */
   const rowBytes = stride + 1;
-  if (inflated.length < height
-    * rowBytes) throw new Error('the PNG pixel data is shorter than its dimensions');
+  if (inflated.length < (height
+    * rowBytes)) throw new Error('the PNG pixel data is shorter than its dimensions');
   /**
    The unfiltered RGBA pixel bytes.
    */
@@ -228,7 +229,7 @@ export function sampledColors(png: Buffer): number {
       /**
        The reconstructed byte above and to the left.
        */
-      const upLeft = (row > 0) && (index >= rgbaChannels) ? pixels[(rowStart - stride) + index - rgbaChannels] ?? 0 : 0;
+      const upLeft = (row > 0) && (index >= rgbaChannels) ? pixels[((rowStart - stride) + index) - rgbaChannels] ?? 0 : 0;
       /**
        The byte predicted by the scanline filter.
        */

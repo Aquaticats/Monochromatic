@@ -64,7 +64,12 @@ export const outside: string = join(
 /**
  The environment value.
  */
-export const environment: { HOME: string; CARGO_HOME: string; RUSTUP_HOME: string; XDG_CACHE_HOME: string; } = {
+export const environment: {
+  HOME: string;
+  CARGO_HOME: string;
+  RUSTUP_HOME: string;
+  XDG_CACHE_HOME: string
+} = {
   ...process.env,
   HOME: home,
   CARGO_HOME: join(

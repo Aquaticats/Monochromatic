@@ -27,7 +27,6 @@ void test('reports the line a reader cannot use, naming it', () => {
   for (const line of ['some avg60=0.00 total=0', 'some avg10= total=0', 'some avg10=x total=0']) {
     assert.throws(
       () => pressureShares({ resource: 'cpu', text: `${line  }\n` }),
-      // oxlint-disable-next-line promise/prefer-await-to-callbacks -- assert.throws takes a synchronous validation callback.
       (error: unknown) => (error instanceof PressureLineError) && error.message.includes(line),
     );
   }

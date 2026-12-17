@@ -73,7 +73,10 @@ const store = join(
 /**
  The typescript value.
  */
-export const typescript: { readonly compiler: string; readonly platformBinary: string; } = await typescriptInStore({ store });
+export const typescript: {
+  readonly compiler: string;
+  readonly platformBinary: string
+} = await typescriptInStore({ store });
 /**
  The private root value.
  */

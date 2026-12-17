@@ -21,7 +21,7 @@ export const runtime: string = (await realpath(resolve(((process.env
   === undefined) || (process.env
     .usage_runtime
     === '')) ? 'target/release/runtime' : process.env
-    .usage_runtime)));
+      .usage_runtime)));
 /**
  Change one byte in the middle of an embedded file's only occurrence in the copy.
  

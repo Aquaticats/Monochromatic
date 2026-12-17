@@ -65,7 +65,7 @@ const executable = (await realpath(resolve(((process.env
   === undefined) || (process.env
     .usage_file
     === '')) ? 'dist/monochromatic-ide' : process.env
-    .usage_file)));
+      .usage_file)));
 /**
  The artifact value.
  */
@@ -85,8 +85,8 @@ const only = ((process.env
   === undefined) || (process.env
     .usage_only
     === '')) ? undefined : new Set((process.env
-    .usage_only
-    ?? '')
+      .usage_only
+      ?? '')
       .split(','));
 /**
  The selected value.

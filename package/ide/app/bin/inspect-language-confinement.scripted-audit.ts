@@ -205,5 +205,8 @@ export async function scriptedReport(state: string): Promise<{
       .split('\n')
       .filter(Boolean)
       .map(function mapLine(line) { return JSON.parse(line); }) : [];
-  return { scratch, lines };
+  return {
+    scratch,
+    lines
+  };
 }

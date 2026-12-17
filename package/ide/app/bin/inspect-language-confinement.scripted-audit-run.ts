@@ -63,7 +63,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The scratch directory and parsed scripted report lines.
    */
-  const { scratch, lines } = await scriptedReport(state);
+  const {
+    scratch,
+    lines
+  } = await scriptedReport(state);
   /**
    The audit value.
    */
@@ -302,7 +305,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The alias scratch directory and parsed scripted report lines.
    */
-  const { scratch: aliasScratch, lines } = await scriptedReport(scriptedState);
+  const {
+    scratch: aliasScratch,
+    lines
+  } = await scriptedReport(scriptedState);
   /**
    The audit value.
    */

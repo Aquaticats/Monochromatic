@@ -38,8 +38,8 @@ const selected = ((process.env
   === undefined) || (process.env
     .SERVER_WATCH_CASES
     === '')) ? undefined : new Set((process.env
-    .SERVER_WATCH_CASES
-    ?? '')
+      .SERVER_WATCH_CASES
+      ?? '')
       .split(','));
 /**
  Each change replaces the imported file's content; the next case writes the original back first.
@@ -152,7 +152,11 @@ const chosen = allCases.filter(function filterItem(item) {
 export const cases: {
   project: string;
   file: string;
-  change?: { readonly file: string; readonly original: string; readonly changed: string; };
+  change?: {
+    readonly file: string;
+    readonly original: string;
+    readonly changed: string
+  };
   forward?: boolean;
   extra_languages?: string;
   binary?: string;

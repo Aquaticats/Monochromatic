@@ -142,8 +142,8 @@ export const only: Set<string> | undefined = ((process.env
   === undefined) || (process.env
     .usage_only
     === '')) ? undefined : new Set((process.env
-    .usage_only
-    ?? '')
+      .usage_only
+      ?? '')
       .split(','));
 for (const name of only ?? []) if (!names.includes(name)) throw new Error(`Unknown check name ${  name
    }; the checks are ${
@@ -156,7 +156,7 @@ export const executable: string = (await realpath(resolve(((process.env
   === undefined) || (process.env
     .usage_file
     === '')) ? 'dist/monochromatic-ide' : process.env
-    .usage_file)));
+      .usage_file)));
 /**
  The runtime value.
  */
@@ -165,7 +165,7 @@ export const runtime: string = (await realpath(resolve(((process.env
   === undefined) || (process.env
     .usage_runtime
     === '')) ? 'target/release/runtime' : process.env
-    .usage_runtime)));
+      .usage_runtime)));
 /**
  The source value.
  */

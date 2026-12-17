@@ -154,8 +154,8 @@ if ((((process.env
   === undefined) || (process.env
     .usage_project
     === ''))) || (((process.env
-    .usage_file
-    === undefined) || (process.env
       .usage_file
-      === '')))) throw new Error('Name the project directory and the file in it');
+      === undefined) || (process.env
+        .usage_file
+        === '')))) throw new Error('Name the project directory and the file in it');
 // endregion

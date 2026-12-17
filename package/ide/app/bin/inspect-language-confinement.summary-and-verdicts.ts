@@ -111,7 +111,13 @@ function mustSucceed(label: string): boolean {
 
  @internal
  */
-export function probeVerdicts(documents: ProbeDocument[]): { readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }[] {
+export function probeVerdicts(documents: ProbeDocument[]): {
+  readonly who: string;
+  readonly label: string;
+  readonly ok?: boolean;
+  readonly code?: string;
+  readonly stderr?: string
+}[] {
   return documents.flatMap(function flatMapDocument(document) {
     return document.results
       .map(function mapEntry(entry) { return ({
@@ -130,7 +136,13 @@ export function probeVerdicts(documents: ProbeDocument[]): { readonly who: strin
 
  @internal
  */
-export function projectWritesNotReadOnly(documents: ProbeDocument[]): { readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }[] {
+export function projectWritesNotReadOnly(documents: ProbeDocument[]): {
+  readonly who: string;
+  readonly label: string;
+  readonly ok?: boolean;
+  readonly code?: string;
+  readonly stderr?: string
+}[] {
   return documents.flatMap(function flatMapDocument(document) {
     return document.results
       .map(function mapEntry(entry) { return ({

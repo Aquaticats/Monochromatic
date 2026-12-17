@@ -204,7 +204,12 @@ async function videoMemory(): Promise< {
 /**
  Peak video memory and load average seen while sampling, so a failure can be read against the pressure it met.
  */
-export const pressure: { vramPeak: number; vramTotal: number; loadPeak: number; samples: number; } = {
+export const pressure: {
+  vramPeak: number;
+  vramTotal: number;
+  loadPeak: number;
+  samples: number
+} = {
   vramPeak: 0,
   vramTotal: 0,
   loadPeak: 0,
