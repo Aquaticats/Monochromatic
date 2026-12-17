@@ -355,60 +355,7 @@ export async function makeTypeScript(root: string): Promise< void > {
     text: [
       '/** Greets a person by name. */',
       'export function greet(name: string): string {',
-      ['  return `hello 
-  }));
-  (await write({
-    path: join(
-      root,
-      'src/index.ts'
-    ),
-    text: tsIndex
-  }));
-  // A plain JavaScript file with an untyped bare import invites automatic type acquisition.
-  (await write({
-    path: join(
-      root,
-      'src/legacy.js'
-    ),
-    text: "const leftPad = require('left-pad');\nmodule.exports = leftPad('x', 3);\n"
-  }));
-  (await cp(
-    typescript.compiler,
-    join(
-      root,
-      'node_modules/typescript'
-    ),
-    { recursive: true }
-  ));
-  (await cp(
-    typescript.platformBinary,
-    join(
-      root,
-      'node_modules/@typescript/typescript-linux-x64'
-    ),
-    { recursive: true }
-  ));
-  (await write({
-    path: join(
-      root,
-      'node_modules/typescript/bin/tsc'
-    ),
-    text: [
-      '#!/usr/bin/env node',
-      'import { createRequire } from "node:module";',
-      'if (process.env.IDE_PROBE_SCRIPT) {',
-      '  try { await createRequire(import.meta.url)(process.env.IDE_PROBE_SCRIPT).runProbe("ts7-launcher"); }',
-      ['  catch (error) { process.stderr.write(`probe failed: ,
-      '}',
-      'await import("../lib/tsc.js");',
-      '',
-    ].join('\n'),
-    mode: 0o755
-  }));
-  (await victims(root));
-}
-// endregion
-, '{name}`;'].join(''),
+      ['  return `hello $', '{name}`;'].join(''),
       '}',
       ''
     ].join('\n')
@@ -454,73 +401,7 @@ export async function makeTypeScript(root: string): Promise< void > {
       'import { createRequire } from "node:module";',
       'if (process.env.IDE_PROBE_SCRIPT) {',
       '  try { await createRequire(import.meta.url)(process.env.IDE_PROBE_SCRIPT).runProbe("ts7-launcher"); }',
-      '  catch (error) { process.stderr.write(`probe failed: ${error}\\n`); }',
-      '}',
-      'await import("../lib/tsc.js");',
-      '',
-    ].join('\n'),
-    mode: 0o755
-  }));
-  (await victims(root));
-}
-// endregion
-, '{error}\\n`); }'].join(''),
-      '}',
-      'await import("../lib/tsc.js");',
-      '',
-    ].join('\n'),
-    mode: 0o755
-  }));
-  (await victims(root));
-}
-// endregion
-, '{name}`;'].join(''),
-      '}',
-      ''
-    ].join('\n')
-  }));
-  (await write({
-    path: join(
-      root,
-      'src/index.ts'
-    ),
-    text: tsIndex
-  }));
-  // A plain JavaScript file with an untyped bare import invites automatic type acquisition.
-  (await write({
-    path: join(
-      root,
-      'src/legacy.js'
-    ),
-    text: "const leftPad = require('left-pad');\nmodule.exports = leftPad('x', 3);\n"
-  }));
-  (await cp(
-    typescript.compiler,
-    join(
-      root,
-      'node_modules/typescript'
-    ),
-    { recursive: true }
-  ));
-  (await cp(
-    typescript.platformBinary,
-    join(
-      root,
-      'node_modules/@typescript/typescript-linux-x64'
-    ),
-    { recursive: true }
-  ));
-  (await write({
-    path: join(
-      root,
-      'node_modules/typescript/bin/tsc'
-    ),
-    text: [
-      '#!/usr/bin/env node',
-      'import { createRequire } from "node:module";',
-      'if (process.env.IDE_PROBE_SCRIPT) {',
-      '  try { await createRequire(import.meta.url)(process.env.IDE_PROBE_SCRIPT).runProbe("ts7-launcher"); }',
-      '  catch (error) { process.stderr.write(`probe failed: ${error}\\n`); }',
+      ['  catch (error) { process.stderr.write(`probe failed: $', '{error}\\n`); }'].join(''),
       '}',
       'await import("../lib/tsc.js");',
       '',
