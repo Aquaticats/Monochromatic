@@ -2381,6 +2381,20 @@ and each fact below removed its own share of them:
   The action raises its soft limit to the machine's own hard limit,
   so no number is typed here.
 
+A machine at Beam has no btrfs to mount:
+its kernel was built without it and brings no modules (measured on 2026-12-16),
+so there the preparation says so in one line and every control that needs btrfs fails with the filesystem it found.
+That is a test that did not run,
+never a known failure.
+Run those on a computer with a btrfs filesystem,
+which `findmnt --types btrfs` names.
+The mount needs the option `user_subvol_rm_allowed`:
+
+```sh
+CLI_GIT_TEST_ROOT=<a folder of your own on that filesystem> \
+  mise run //package/git-policy/cli:native:test:host:btrfs -- btrfs
+```
+
 The real-subvolume arm of issue 6420's controls asks for its own root,
 named in `CLI_GIT_REAL_BTRFS_ROOT`,
 and not for `CLI_GIT_TEST_ROOT`,

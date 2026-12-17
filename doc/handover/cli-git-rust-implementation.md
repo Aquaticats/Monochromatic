@@ -11272,10 +11272,14 @@ and 6996 ends that.
     run the gate again.
     The whole test run on `main` of 2026-12-17 showed nothing else:
     beside the twenty,
-    every failure needs a btrfs disk or a ZFS guest,
+    every failure said that its fixtures were not on btrfs,
+    or that it needs a ZFS guest,
     or is one of four tests that read this computer and have a task
     (`four-tests-of-the-wrapper-read-nothing-of-this-machine`).
-    Set `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` for such a run here.
+    Those that need btrfs are not excused:
+    this workstation has a btrfs disk,
+    and they run there with `native:test:host:btrfs`
+    ([the command](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)).
     Two more wrapper mends are at work and go into the same alpha if they are ready:
     a forced push to `main` is refused
     (issue 7009,
