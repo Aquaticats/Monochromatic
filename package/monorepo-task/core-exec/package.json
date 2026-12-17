@@ -33,7 +33,8 @@
     "@optique/run": "catalog:",
     "nano-spawn": "catalog:",
     "tiny-readdir-glob": "catalog:",
-    "ts-pattern": "catalog:"
+    "ts-pattern": "catalog:",
+    "yaml": "catalog:"
   },
   "version": "0.0.3",
   "repository": {

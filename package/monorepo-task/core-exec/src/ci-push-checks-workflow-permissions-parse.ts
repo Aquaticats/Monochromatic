@@ -1,19 +1,19 @@
 /**
  Reading the top-level and job-level `permissions` declarations out of a GitHub Actions workflow text.
 
- The walk reads comments, indentation and the two YAML forms a workflow here writes: an inline `permissions:` value
- (`{}`, `read-all`, `write-all` or a flow mapping) and an indented mapping. A form it cannot read becomes an
- {@link PermissionsSpec} of kind `unreadable`, so the check fails closed instead of passing a workflow that might ask for
- write access.
+ The workflow is parsed with the workspace's `yaml` library, which resolves anchors and aliases the way GitHub Actions
+ does. GitHub Actions documents anchors and aliases
+ ([Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases))
+ and does not support YAML merge keys (`<<`), so a merge key and any other form the walk cannot read become a
+ {@link PermissionsSpec} of kind `unreadable`, and the check fails closed instead of passing a workflow that might ask
+ for write access.
 
  @module
  */
 
 import {
-  type Absence,
-  NOTHING_FOUND,
-  present,
-} from './ci-push-checks-types.ts';
+  parseDocument,
+} from 'yaml';
 
 //region Permission values
 
@@ -71,11 +71,15 @@ export type WorkflowPermissions = {
    The jobs the workflow declares, in file order.
    */
   readonly jobs: readonly WorkflowJob[];
+  /**
+   Why the whole workflow could not be read, when parsing failed or a merge key made it unsupported by GitHub Actions.
+   */
+  readonly unreadable?: string;
 };
 
 //endregion Permission values
 
-//region Reading YAML lines
+//region Reading YAML values
 
 /**
  The shorthand permission that grants no write scope.
@@ -88,461 +92,183 @@ const READ_ALL = 'read-all';
 const WRITE_ALL = 'write-all';
 
 /**
- The shorthand permission that grants nothing.
+ The YAML merge key GitHub Actions does not support.
  */
-const NO_PERMISSIONS = '{}';
+const MERGE_KEY = '<<';
 
 /**
- The quote a scan currently stands inside.
+ The access values a permission mapping may name in a GitHub Actions workflow.
  */
-type QuoteCharacter = 'none' | '\'' | '"';
+const PERMISSION_ACCESS_VALUES: ReadonlySet<string> = new Set([
+  'none',
+  'read',
+  'write',
+],);
 
 /**
- The indentation of one physical line, counted in spaces.
+ Whether a parsed YAML value is a mapping.
 
- @param line - one physical line
+ @param value - a value the `yaml` library parsed
 
- @returns the number of leading spaces
+ @returns whether the value is a non-array object
 
  @example
  ```ts
- indentOf({ line: '  permissions: {}' }); // 2
+ isMapping({}); // true
  ```
  */
-function indentOf({ line, }: { readonly line: string; },): number {
-  return line.length
-    - line.trimStart()
-      .length;
+function isMapping({ value, }: { readonly value: unknown; },): value is Record<string, unknown> {
+  return (typeof value === 'object') && (value !== null) && (!Array.isArray(value,));
 }
 
 /**
- The line without its YAML comment, keeping quoted `#` bytes.
+ A short text for a value the permission walk could not read.
 
- @param line - one physical line
+ @param value - a parsed YAML value
 
- @returns the line up to a `#` that begins a comment outside quotes
+ @returns the value as text for the failure line
 
  @example
  ```ts
- withoutComment({ line: '  permissions: {} # none' }); // '  permissions: {} '
+ unreadableTextOf({ value: 'write' }); // 'write'
  ```
  */
-export function withoutComment({ line, }: { readonly line: string; },): string {
-  /**
-   The quote state the scan carries from one byte to the next.
-   */
-  const state: { quote: QuoteCharacter } = { quote: 'none', };
-  for (let at = 0; at < line.length; at += 1) {
-    /**
-     The byte at this position.
-     */
-    const character = line.slice(
-      at,
-      at + 1,
-    );
-    if (state.quote !== 'none') {
-      if (character === state.quote) state.quote = 'none';
-      continue;
-    }
-    if (character === '\'') {
-      state.quote = '\'';
-      continue;
-    }
-    if (character === '"') {
-      state.quote = '"';
-      continue;
-    }
-    /**
-     The byte before this one, which decides whether `#` begins a comment.
-     */
-    const previous = line.at(at - 1,);
-    if ((character === '#') && ((at === 0) || (previous === ' ')
-      || (previous === '\t'))) {
-      return line.slice(
-        0,
-        at,
-      );
-    }
-  }
-  return line;
+function unreadableTextOf({ value, }: { readonly value: unknown; },): string {
+  if (typeof value === 'string') return value;
+  if ((typeof value === 'number') || (typeof value === 'boolean') || (typeof value === 'bigint'))
+    return String(value,);
+  if (value === null) return 'null';
+  if (Array.isArray(value,)) return '[...]';
+  return '{...}';
 }
 
 /**
- A scalar value without surrounding quotes.
+ Whether a mapping carries a merge key, which GitHub Actions does not support.
 
- @param text - the value as the YAML line spells it
+ @param value - a parsed YAML value
 
- @returns the value with matching single or double quotes removed
+ @returns whether the value is a mapping holding a `<<` key
 
  @example
  ```ts
- unquoted({ text: "'write'" }); // 'write'
+ hasMergeKey({ value: { '<<': { contents: 'read' } } }); // true
  ```
  */
-function unquoted({ text, }: { readonly text: string; },): string {
-  /**
-   The trimmed value, which a matching quote pair wraps.
-   */
-  const trimmed = text.trim();
-  if (trimmed.length < 2) return trimmed;
-  /**
-   The first byte of the trimmed value.
-   */
-  const first = trimmed.slice(
-    0,
-    1,
-  );
-  if (((first === '\'') || (first === '"')) && trimmed.endsWith(first,))
-    return trimmed.slice(
-      1,
-      -1,
-    );
-  return trimmed;
+function hasMergeKey({ value, }: { readonly value: unknown; },): boolean {
+  return isMapping({ value, },) && Object.hasOwn(value, MERGE_KEY,);
 }
 
 /**
- The permission value written inline on the `permissions:` line.
+ The permission value one parsed YAML node declares.
 
- @param value - the text after the colon, trimmed and without a comment
+ @param value - the parsed `permissions` node
 
- @returns the permission value the walker reads
+ @returns the permission value the node declares
 
  @example
  ```ts
- inlinePermissionsSpecOf({ value: 'write-all' }); // { kind: 'write-all' }
+ permissionsSpecOfValue({ value: { contents: 'read' } });
  ```
  */
-function inlinePermissionsSpecOf({ value, }: { readonly value: string; },): PermissionsSpec {
-  /**
-   The unquoted inline value.
-   */
-  const text = unquoted({ text: value, },);
-  if (text === NO_PERMISSIONS) return { kind: 'empty', };
-  if (text === READ_ALL) return { kind: 'read-all', };
-  if (text === WRITE_ALL) return { kind: 'write-all', };
-  if (text.startsWith('{',) && text.endsWith('}',)) {
-    /**
-     The flow mapping's entries, split at commas.
-     */
-    const entries = new Map<string, string>();
-    /**
-     The mapping body without its braces.
-     */
-    const body = text.slice(
-      1,
-      -1,
-    )
-      .trim();
-    if (body === '') return { kind: 'empty', };
-    for (const entry of body.split(',',)) {
-      /**
-       Where the entry's own colon ends its key.
-       */
-      const colonAt = entry.indexOf(':',);
-      if (colonAt <= 0) return {
-        kind: 'unreadable',
-        text,
-      };
-      entries.set(
-        unquoted({ text: entry.slice(
-          0,
-          colonAt,
-        ), },),
-        unquoted({ text: entry.slice(colonAt + 1,), },),
-      );
-    }
+function permissionsSpecOfValue({ value, }: { readonly value: unknown; },): PermissionsSpec {
+  if (value === null) return {
+    kind: 'unreadable',
+    text: 'permissions: with no value',
+  };
+  if (typeof value === 'string') {
+    if (value === READ_ALL) return { kind: 'read-all', };
+    if (value === WRITE_ALL) return { kind: 'write-all', };
     return {
-      kind: 'mapping',
-      entries,
+      kind: 'unreadable',
+      text: value,
     };
   }
-  return {
+  if (!isMapping({ value, },)) return {
     kind: 'unreadable',
-    text,
+    text: unreadableTextOf({ value, },),
+  };
+  if (hasMergeKey({ value, },)) return {
+    kind: 'unreadable',
+    text: `the YAML merge key ${MERGE_KEY} is not supported by GitHub Actions`,
+  };
+  /**
+   The scopes the mapping names, in file order.
+   */
+  const scopes = Object.keys(value,);
+  if (scopes.length === 0) return { kind: 'empty', };
+  /**
+   Each scope and the access its entry declares.
+   */
+  const entries = new Map<string, string>();
+  for (const scope of scopes) {
+    /**
+     The access the scope's entry declares.
+     */
+    const access = value[scope];
+    if ((typeof access !== 'string') || (!PERMISSION_ACCESS_VALUES.has(access,))) {
+      return {
+        kind: 'unreadable',
+        text: `${scope}: ${unreadableTextOf({ value: access, },)}`,
+      };
+    }
+    entries.set(scope, access,);
+  }
+  return {
+    kind: 'mapping',
+    entries,
   };
 }
 
 /**
- The permission value one `permissions:` key declares.
+ The jobs a parsed workflow declares, each with its own `permissions` value.
 
- @param lines - the workflow's cleaned lines
-
- @param keyAt - the index of the `permissions:` line
-
- @returns the permission value the block or inline form declares
-
- @example
- ```ts
- permissionsSpecOf({ lines: ['permissions:', '  contents: read'], keyAt: 0 });
- ```
- */
-function permissionsSpecOf({
-  lines,
-  keyAt,
-}: {
-  readonly lines: readonly string[];
-  readonly keyAt: number;
-},): PermissionsSpec {
-  /**
-   The key's own cleaned line.
-   */
-  const line = lines[keyAt] ?? '';
-  /**
-   Where the key's own colon stands.
-   */
-  const colonAt = line.indexOf(':');
-  /**
-   The text after the colon.
-   */
-  const value = line.slice(colonAt + 1,)
-    .trim();
-  if (value !== '') return inlinePermissionsSpecOf({ value, },);
-  /**
-   The key's own indentation.
-   */
-  const indent = indentOf({ line, },);
-  /**
-   The scope entries read from the indented block.
-   */
-  const entries = new Map<string, string>();
-  for (let at = keyAt + 1; at < lines.length; at += 1) {
-    /**
-     The following cleaned line.
-     */
-    const bare = lines[at] ?? '';
-    /**
-     The line without its indentation.
-     */
-    const trimmed = bare.trim();
-    if (trimmed === '') continue;
-    if (indentOf({ line: bare, },) <= indent) return entries.size === 0
-      ? {
-        kind: 'unreadable',
-        text: 'permissions: with no value',
-      }
-      : {
-        kind: 'mapping',
-        entries,
-      };
-    /**
-     Where this mapping entry's colon stands.
-     */
-    const entryColonAt = trimmed.indexOf(':',);
-    if (entryColonAt <= 0) return {
-      kind: 'unreadable',
-      text: trimmed,
-    };
-    entries.set(
-      unquoted({ text: trimmed.slice(
-        0,
-        entryColonAt,
-      ), },),
-      unquoted({ text: trimmed.slice(entryColonAt + 1,), },),
-    );
-  }
-  return entries.size === 0
-    ? {
-      kind: 'unreadable',
-      text: 'permissions: with no value',
-    }
-    : {
-      kind: 'mapping',
-      entries,
-    };
-}
-
-/**
- Whether one line holds a top-level key, and where its value begins.
-
- @param line - one cleaned line
-
- @returns the key and the value after its colon, or nothing when this line is not a top-level key
-
- @example
- ```ts
- topLevelKeyOf({ line: 'permissions: {}' }); // present({ key: 'permissions', value: '{}' })
- ```
- */
-function topLevelKeyOf({ line, }: { readonly line: string; },): Absence<{
-  readonly key: string;
-  readonly value: string;
-}> {
-  if (indentOf({ line, },) !== 0) return NOTHING_FOUND;
-  /**
-   Where the key's colon stands.
-   */
-  const colonAt = line.indexOf(':');
-  if (colonAt <= 0) return NOTHING_FOUND;
-  return present({
-    key: line.slice(
-      0,
-      colonAt,
-    )
-      .trim(),
-    value: line.slice(colonAt + 1,)
-      .trim(),
-  },);
-}
-
-/**
- The jobs a workflow declares, each with its own `permissions` value.
-
- @param lines - the workflow's cleaned lines
+ @param workflow - the parsed workflow mapping
 
  @returns each job in file order
 
  @example
  ```ts
- jobsOf({ lines: ['jobs:', '  build:', '    permissions: {}'] });
+ jobsOfValue({ workflow: { jobs: { build: { permissions: {} } } } });
  ```
  */
-function jobsOf({ lines, }: { readonly lines: readonly string[]; },): readonly WorkflowJob[] {
+function jobsOfValue({ workflow, }: { readonly workflow: Record<string, unknown>; },): readonly WorkflowJob[] {
   /**
-   Where the top-level `jobs:` key stands.
+   The parsed jobs mapping, when the workflow declares one.
    */
-  const jobsAt = lines.findIndex(function isJobs(line: string,): boolean {
-    /**
-     The top-level key this line holds, if any.
-     */
-    const key = topLevelKeyOf({ line, },);
-    if (!key.present) return false;
-    return key.value
-      .key
-      === 'jobs';
-  },);
-  if (jobsAt === (-1)) return [];
-  /**
-   The lines below `jobs:`, stopped at the next top-level key.
-   */
-  const block: number[] = [];
-  for (let at = jobsAt + 1; at < lines.length; at += 1) {
-    /**
-     The cleaned line.
-     */
-    const bare = lines[at] ?? '';
-    if (bare.trim() === '') continue;
-    if (indentOf({ line: bare, },) === 0) break;
-    block.push(at,);
-  }
-  /**
-   The first line of the jobs block, when it has one.
-   */
-  const [first] = block;
-  if (first === undefined) return [];
-  /**
-   The indentation a job key stands at.
-   */
-  const jobIndent = indentOf({ line: lines[first] ?? '', },);
+  const jobsValue = workflow['jobs'];
+  if (!isMapping({ value: jobsValue, },)) return [];
   /**
    The jobs read so far.
    */
   const jobs: WorkflowJob[] = [];
-  for (let index = 0; index < block.length; index += 1) {
-    /**
-     The current line index in the workflow.
-     */
-    const at = block[index];
-    if (at === undefined) continue;
-    /**
-     The cleaned line.
-     */
-    const bare = lines[at] ?? '';
-    if (indentOf({ line: bare, },) !== jobIndent) continue;
-    /**
-     The trimmed job key line.
-     */
-    const trimmed = bare.trim();
-    /**
-     Where the job key's colon stands.
-     */
-    const colonAt = trimmed.indexOf(':');
-    if (colonAt <= 0) continue;
-    /**
-     The value the job key line holds after its colon.
-     */
-    const afterColon = trimmed.slice(colonAt + 1,)
-      .trim();
-    if (afterColon !== '') continue;
-    /**
-     The job's id.
-     */
-    const id = unquoted({ text: trimmed.slice(
-      0,
-      colonAt,
-    ), },);
-    /**
-     The job's body lines, up to the next job key or the block's end.
-     */
-    const body: number[] = [];
-    for (let next = index + 1; next < block.length; next += 1) {
-      /**
-       The following line's index.
-       */
-      const nextAt = block[next];
-      if (nextAt === undefined) break;
-      /**
-       The following cleaned line.
-       */
-      const nextBare = lines[nextAt] ?? '';
-      if (indentOf({ line: nextBare, },) <= jobIndent) break;
-      body.push(nextAt,);
-    }
-    /**
-     The first field line of the job's body, when it has one.
-     */
-    const [firstField] = body;
-    /**
-     The job's own permissions line index, or a negative number when it declares none.
-     */
-    const permissionsInBody = firstField === undefined
-      ? (-1)
-      : body.findIndex(function isPermissions(bodyAt: number,): boolean {
-        /**
-         The cleaned field line.
-         */
-        const bodyLine = lines[bodyAt] ?? '';
-        if (indentOf({ line: bodyLine, },) !== indentOf({ line: lines[firstField] ?? '', },)) return false;
-        /**
-         Where this field's colon stands.
-         */
-        const fieldColonAt = bodyLine.indexOf(':');
-        if (fieldColonAt <= 0) return false;
-        /**
-         The field name before the colon.
-         */
-        const fieldName = bodyLine.slice(
-          0,
-          fieldColonAt,
-        )
-          .trim();
-        return fieldName === 'permissions';
-      },);
-    /**
-     The job's permissions line index in the workflow, when it has one.
-     */
-    const permissionsAt = permissionsInBody === (-1) ? (-1) : (body[permissionsInBody] ?? (-1));
-    if (permissionsAt === (-1)) {
+  for (const [id, jobValue,] of Object.entries(jobsValue,)) {
+    if (!isMapping({ value: jobValue, },)) {
       jobs.push({ id, },);
+      continue;
     }
-    else {
+    if (hasMergeKey({ value: jobValue, },)) {
       jobs.push({
         id,
-        permissions: permissionsSpecOf({
-          lines,
-          keyAt: permissionsAt,
-        },),
+        permissions: {
+          kind: 'unreadable',
+          text: `the YAML merge key ${MERGE_KEY} is not supported by GitHub Actions`,
+        },
       },);
+      continue;
     }
-    /**
-     The last body line, so the outer loop resumes at the next job key.
-     */
-    const lastBody = body.at(-1,);
-    if (lastBody !== undefined) index = block.indexOf(lastBody,);
+    if (Object.hasOwn(jobValue, 'permissions',)) {
+      jobs.push({
+        id,
+        permissions: permissionsSpecOfValue({ value: jobValue['permissions'], },),
+      },);
+      continue;
+    }
+    jobs.push({ id, },);
   }
   return jobs;
 }
 
-//endregion Reading YAML lines
+//endregion Reading YAML values
 
 //region Reading one workflow
 
@@ -551,7 +277,7 @@ function jobsOf({ lines, }: { readonly lines: readonly string[]; },): readonly W
 
  @param text - the workflow file's whole text
 
- @returns the top-level permissions and every job's permissions
+ @returns the top-level permissions, every job's permissions, or why the workflow could not be read
 
  @example
  ```ts
@@ -560,42 +286,61 @@ function jobsOf({ lines, }: { readonly lines: readonly string[]; },): readonly W
  */
 export function workflowPermissionsOf({ text, }: { readonly text: string; },): WorkflowPermissions {
   /**
-   The workflow's lines with comments removed, which both walks read.
+   The parsed YAML document, with YAML 1.2 semantics so a merge key stays visible instead of being expanded.
    */
-  const lines = text.split('\n',)
-    .map(function cleaned(line: string,): string {
-      /**
-       The line without a carriage return its newline may have carried.
-       */
-      const bare = line.endsWith('\r',) ? line.slice(
-        0,
-        -1,
-      ) : line;
-      return withoutComment({ line: bare, },);
-    },);
+  const document = parseDocument(
+    text,
+    {
+      merge: false,
+      uniqueKeys: true,
+      version: '1.2',
+    },
+  );
+  if (document.errors.length > 0) {
+    return {
+      jobs: [],
+      unreadable: `the workflow could not be read as YAML: ${document.errors.map(function messageOf(error,): string {
+        return error.message;
+      },)
+        .join('; ',)}`,
+    };
+  }
   /**
-   Where the top-level `permissions:` key stands, or a negative number when there is none.
+   The parsed workflow value, when it can be converted to JavaScript values.
    */
-  const permissionsAt = lines.findIndex(function isPermissions(line: string,): boolean {
-    /**
-     The top-level key this line holds, if any.
-     */
-    const key = topLevelKeyOf({ line, },);
-    if (!key.present) return false;
-    return key.value
-      .key
-      === 'permissions';
-  },);
+  let workflow: unknown;
+  try {
+    workflow = document.toJS();
+  }
+  catch (error) {
+    return {
+      jobs: [],
+      unreadable: `the workflow could not be read as YAML: ${String(error,)}`,
+    };
+  }
+  if (!isMapping({ value: workflow, },)) return {
+    jobs: [],
+    unreadable: 'the workflow could not be read as a YAML mapping',
+  };
+  if (hasMergeKey({ value: workflow, },)) return {
+    jobs: [],
+    unreadable: `the workflow could not be read: the YAML merge key ${MERGE_KEY} is not supported by GitHub Actions`,
+  };
+  /**
+   The parsed jobs mapping, when the workflow declares one.
+   */
+  const jobsValue = workflow['jobs'];
+  if (hasMergeKey({ value: jobsValue, },)) return {
+    jobs: [],
+    unreadable: `the workflow could not be read: the YAML merge key ${MERGE_KEY} is not supported by GitHub Actions`,
+  };
   /**
    Every job the workflow declares.
    */
-  const jobs = jobsOf({ lines, },);
-  if (permissionsAt === (-1)) return { jobs, };
+  const jobs = jobsOfValue({ workflow, },);
+  if (!Object.hasOwn(workflow, 'permissions',)) return { jobs, };
   return {
-    topLevel: permissionsSpecOf({
-      lines,
-      keyAt: permissionsAt,
-    },),
+    topLevel: permissionsSpecOfValue({ value: workflow['permissions'], },),
     jobs,
   };
 }
