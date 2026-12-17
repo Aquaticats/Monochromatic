@@ -55,7 +55,11 @@ android-exempt-unused
 
 ## Notes
 
-- Reading current state uses `cmd appops query-op` when available,
-   falling back to per-app `cmd appops get` on older Android versions.
+- Reading current state uses `cmd appops query-op` and accepts the two forms Android's `AppOpsService` prints:
+   bare package names,
+   or `No operations.`.
+   A failed command or any other output falls back to per-app `cmd appops get`,
+   whose printed forms are parsed strictly and refused when unreadable,
+   instead of showing an empty or wrong exempt set.
 - Applying changes mutates device state.
    Exercise it against a throwaway emulator or test device before a primary phone.

@@ -4,6 +4,8 @@
 //!  the language binding under test,
 //!  and the timers whose drop releases the workers.
 
+/// The disposable project a reader opens.
+use super::Project;
 /// Windows are drawn on the hardware GPU,
 ///  so the platform is installed before the thread's first window.
 use crate::native::gpu_snapshot::install_gpu_platform;
@@ -62,12 +64,11 @@ use slint::{
     SharedString,
     Timer,
 };
-/// Fixture text and paths,
+/// Fixture text,
 ///  and the bounded waits the reader settles with.
 use std::{
     cell::RefCell,
     fs,
-    path::Path,
     rc::Rc,
     time::{
         Duration,
@@ -86,14 +87,14 @@ use std::{
 /// ```ts
 /// type LanguageReader = { window: AppWindow; source: Shared<State>; binding?: LanguageBinding };
 /// ```
-pub(super) struct LanguageReader {
+pub(in crate::native::language) struct LanguageReader {
     /// Native window built from the shipped markup.
-    pub(super) window: AppWindow,
+    pub(in crate::native::language) window: AppWindow,
     /// Source state shared with every binding.
-    pub(super) source: Rc<RefCell<State>>,
+    pub(in crate::native::language) source: Rc<RefCell<State>>,
     /// The language binding;
     ///  `close` consumes it.
-    pub(super) binding: Option<LanguageBinding>,
+    pub(in crate::native::language) binding: Option<LanguageBinding>,
     /// Dropping the timers releases the reload,
     ///  find,
     ///  and navigation workers.
@@ -110,7 +111,7 @@ pub(super) struct LanguageReader {
 /// ```ts
 /// function reader(project: Project, name: string, definitions: string): LanguageReader
 /// ```
-pub(super) fn reader(
+pub(in crate::native::language) fn reader(
     project: &Project,
     name: &str,
     languages: String,
@@ -136,7 +137,7 @@ pub(super) fn reader(
 /// ```ts
 /// function readerLaunching(project: Project, name: string, languages: string, launch: LaunchPolicy): LanguageReader
 /// ```
-pub(super) fn reader_launching(
+pub(in crate::native::language) fn reader_launching(
     project: &Project,
     name: &str,
     languages: String,
@@ -161,7 +162,7 @@ pub(super) fn reader_launching(
 
 /// Open `name` with an explicit worker result,
 ///  such as a start failure.
-pub(super) fn reader_with(
+pub(in crate::native::language) fn reader_with(
     project: &Project,
     name: &str,
     worker: anyhow::Result<LanguageWorker>,
@@ -206,7 +207,7 @@ pub(super) fn reader_with(
 }
 
 /// Advance timers for `millis` milliseconds without expecting anything.
-pub(super) fn idle(millis: u64) {
+pub(in crate::native::language) fn idle(millis: u64) {
     let start = Instant::now();
     while start.elapsed() < Duration::from_millis(millis) {
         slint::platform::update_timers_and_animations();

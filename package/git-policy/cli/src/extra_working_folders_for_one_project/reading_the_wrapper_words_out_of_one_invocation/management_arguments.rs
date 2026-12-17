@@ -56,6 +56,7 @@ Usage: git monochromatic-git-policy-cli check (--all | -- <pathspec>...) [--poli
        git monochromatic-git-policy-cli doctor
        git monochromatic-git-policy-cli service (status | stop | settle-earlier-batches | stop-units-of-removed-worktrees)
        git monochromatic-git-policy-cli kept-references [--prune]
+       git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]
        git monochromatic-git-policy-cli migrate-to-subvolume [--dry-run | --rollback | --remove-old]
        git monochromatic-git-policy-cli convert-worktree-to-subvolume [--dry-run | --abandon] (--all | <worktree>...)
        git monochromatic-git-policy-cli zfs-root <mode>   (run as root; --help lists the modes)
@@ -89,6 +90,11 @@ Commands:
            commit, the age, the worktree and batch each came from, and what the next pruning of them
            would take. The wrapper prunes them by itself after a landed commit, by age and by size;
            --prune runs one pruning now.
+  parked-merges
+           List the merges parked because they conflict, with the typed branch, the target branch,
+           the files in conflict and the side reference that keeps each commit. With
+           --take-back <side reference or typed branch>, withdraw one parked merge: it will not
+           land later, and the branch, its files and its index are left as they were.
   migrate-to-subvolume
            Convert the main checkout into a btrfs subvolume (see `git monochromatic-git-policy-cli migrate-to-subvolume --help`).
   convert-worktree-to-subvolume
@@ -196,6 +202,15 @@ pub enum ManagementAction {
     KeptReferences {
         /// Whether `--prune` asked for the pruning itself.
         prune: bool,
+    },
+    /// `parked-merges`:
+    /// list the merges parked because they conflict,
+    /// and with `take_back`,
+    /// withdraw one so it will not land later.
+    ParkedMerges {
+        /// The side reference or typed branch naming the merge to take back,
+        /// or nothing for a listing.
+        take_back: Option<String>,
     },
     /// `cancel-worktree-removal`:
     /// the cancellation's own usage or one request,

@@ -1,4 +1,3 @@
-import { availableParallelism, } from 'node:os';
 import {
   dirname,
   join,
@@ -14,6 +13,7 @@ import {
   executeTask,
   TaskChildrenFailedError,
 } from './task-execution.ts';
+import { availableProcessors, } from './processor-allowance.ts';
 import type {
   ResolvedTaskRequest,
   RunTask,
@@ -86,12 +86,12 @@ async function fanoutPackages(
   if (names.length === 0)
     throw new TaskSelectionError(`task-cli: no package tasks matched ${suffix}`,);
   /**
-   The existing root fanout policy bounds workers by available parallelism and selected tasks.
+   The root fanout policy bounds workers by the processors this process may use and selected tasks.
    */
   const limit = suffix.startsWith('watch') ? names.length : Math.max(
     1,
     Math.min(
-      availableParallelism(),
+      await availableProcessors(),
       names.length,
     ),
   );

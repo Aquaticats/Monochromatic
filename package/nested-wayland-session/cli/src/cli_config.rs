@@ -127,7 +127,7 @@ pub struct Config {
     ///  Set by `--isolate`.
     /// Why:
     ///       Reserve CPU headroom for the 60fps capture pipeline so a greedy app cannot starve it;
-    ///  degrades to a direct launch when systemd is unavailable.
+    ///  degrades to a direct launch when `systemd-run` is missing or the user manager does not answer.
     pub isolate: bool,
 
     /// Whether to start the private session bus so taskbar progress can be observed.
@@ -142,7 +142,8 @@ pub struct Config {
     pub launcher_log: bool,
 
     /// Optional hard CPU cap for the app,
-    ///  in percent of one core (`--app-cpu-quota`).
+    ///  in percent of one core (`--app-cpu-quota`),
+    ///  within systemd's positive range (1..=21474836).
     ///
     /// What:
     ///      `pub app_cpu_quota: Option<u32>`.

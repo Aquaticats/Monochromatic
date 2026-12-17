@@ -142,8 +142,7 @@ and an agent is measuring better algorithms against this repository's past merge
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -153,16 +152,12 @@ Note 2026-11-08:
 it lived on a lane branch and its newest revision is `1fc759ba80` (2026-11-04).
 `doc/planning/cli-git-commits-never-fail-review-history-archive.md` never landed either.
 `doc/planning/cli-git-closure-lint-suppressions.md` was folded into
-`package/git-policy/cli/doc/closure-lint-suppressions.md`
-on 2026-11-04 by `4b1abb1430`,
+`package/git-policy/cli/doc/closure-lint-suppressions.md` on 2026-11-04 by `4b1abb1430`,
 and the drafts `doc/closure-lint-suppressions-reader-push-lock-subvolume-index.md`
-and `doc/closure-lint-suppressions-service-landing-and-runner-folders.md`
-never entered the tree.
+and `doc/closure-lint-suppressions-service-landing-and-runner-folders.md` never entered the tree.
 `doc/runbook/repository-on-the-860-drive-guided-root-script.sh` was replaced by
-`doc/runbook/repository-on-the-860-drive-guided-runner.md`
-on 2026-11-07 by `eb10f2fdb2`.
-`package/file-enforcer/core/src/watch/notify.ts` went with the TypeScript file-enforcer
-on 2026-10-31 by `e7b5130459`.
+`doc/runbook/repository-on-the-860-drive-guided-runner.md` on 2026-11-07 by `eb10f2fdb2`.
+`package/file-enforcer/core/src/watch/notify.ts` went with the TypeScript file-enforcer on 2026-10-31 by `e7b5130459`.
 
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
@@ -305,8 +300,7 @@ from a read-only pass with real Git and one `git ls-remote`.
   86 have it in the remote's `main`,
   one is behind its remote branch,
   and the two whose branch has no remote of that name (`test/qwen-review-...`,
-  review worktrees with no change of their own)
-  sit on commits `a7e3fcfe58e0` and `5c579487c53a`,
+  review worktrees with no change of their own) sit on commits `a7e3fcfe58e0` and `5c579487c53a`,
   which remote `fix/` branches hold.
 - 56 worktrees hold uncommitted paths.
   The Pi worktrees among them are the runs that ended on 2026-11-12;
@@ -443,8 +437,7 @@ What that undoes:
 
 - In the wind-down section,
   "Run folders,
-  Pi sessions and the journal all live on that drive" and
-  "All of `~/temp/agent` (run folders,
+  Pi sessions and the journal all live on that drive" and "All of `~/temp/agent` (run folders,
   digests,
   notes,
   scratch scripts) is on the drive that filled" are wrong for the run folders and for scratch.
@@ -1727,8 +1720,7 @@ and of its own commands.
   and the counts command answered after the merge.
   What a run that ends from here on shows
   (`idle` where it was `driver-failed`,
-  or a `workProblem` beside the end reason)
-  is still to be read from the next runs that end.
+  or a `workProblem` beside the end reason) is still to be read from the next runs that end.
 - **Guards refuse with an opt-out**
   (tip `193ad97fc6`).
   The author ran the second review's reproductions,
@@ -1761,8 +1753,7 @@ and of its own commands.
   found by the guards-refuse author on a worktree of `main`'s tip:
   `merge_never_fails::a_merge_waits_for_a_held_index_lock_and_then_lands`
   and `merge_never_fails::a_merge_that_waits_out_a_live_holder_is_saved_and_not_failed`.
-  A merge that meets a held `index.lock` ends after about three seconds with
-  "held by an owner nothing proves alive",
+  A merge that meets a held `index.lock` ends after about three seconds with "held by an owner nothing proves alive",
   because the scan finds no holder and could not look at 689 processes of other accounts.
   That is a merge that fails where the project says it waits,
   on any machine that runs containers and system services.
@@ -2800,8 +2791,7 @@ not yet opened.
   `file-enforcer`,
   `monochromatic-browserslist` at `package/<their folder>/target/(debug|release)/<name>` in the checkout or a worktree,
   and the `mpm-shadow` and `cargo-shadow` launchers in `.cache/toolchain-bin` and `.cache/toolchain-launchers`,
-  for the checkout's three paths)
-  and `000-allow-tool-managers-in-agent-throwaway-homes.json` (`pnpm`,
+  for the checkout's three paths) and `000-allow-tool-managers-in-agent-throwaway-homes.json` (`pnpm`,
   `uv`,
   `cargo-binstall` under `installs/<name>/…`,
   and `rustup`,
@@ -2856,8 +2846,7 @@ not yet opened.
   the wait for the dependency unit gives up after 30 seconds and Pi starts while the install runs;
   a failed install is printed and ignored;
   a run based at a bare repository cannot commit;
-  every successful file read leaves its timer alive)
-  and cargo-shadow's two tests (`f0c4ca0150`,
+  every successful file read leaves its timer alive) and cargo-shadow's two tests (`f0c4ca0150`,
   second run,
   fifteenth).
 
@@ -3145,8 +3134,7 @@ and which of the two holds is the owner's (kept in "Questions kept for the owner
 `main` has the rule since pass 54.
 What this tip adds to `main` is one commit of comments in `worktree_process_inside.rs`
 (no changed line of that file is code,
-by a count of changed lines that do not begin a comment)
-and six lines of its tests.
+by a count of changed lines that do not begin a comment) and six lines of its tests.
 Fit for the next pass;
 the finding changes nothing until the owner answers.
 
@@ -3293,8 +3281,7 @@ The author's walk of 60 rows held each form's options fixed and treated every li
 Its fourth run is queued seventh (19:02:07) with three axes for the walk
 (options that widen what a form writes,
 the caller's global options reaching the guard's own reads,
-what a submodule holds)
-and the link row corrected,
+what a submodule holds) and the link row corrected,
 and is asked per finding whether `main` has it.
 
 Deferred,
@@ -3418,8 +3405,7 @@ what one author reports and what the coordinating session queued.
   by reading,
   in the owner of a worktree copy
   (`worktree_copying/worktree_copy_owner.rs:245`,
-  `candidate/candidate_private_index.rs:227`)
-  and the owner of a transaction
+  `candidate/candidate_private_index.rs:227`) and the owner of a transaction
   (`transaction/transaction_owner.rs:240`,
   `merge/merge_isolation_recovery_records.rs:223`).
   The four files stand in `main`.
@@ -3482,8 +3468,7 @@ what three authors report and what the coordinating session queued.
   it found three ways the same `settle_service_work` reads "no record there" with one there
   (a listing it could not make counted as zero;
   the queue folder spelled one way where the wrapper reads either;
-  the claim's passage)
-  and repaired those,
+  the claim's passage) and repaired those,
   saying it cannot tell which the failing runs met.
 - **Both changed `settle_service_work` in `binary_support_observation.rs`,
   each in its own way.**
@@ -3513,8 +3498,7 @@ what three authors report and what the coordinating session queued.
   the two known files failing.
   Review queued fourteenth.
   It moved its six misplaced files out of the main checkout as asked at 16:20
-  (copies compared equal first)
-  and reports the main checkout names none of its paths;
+  (copies compared equal first) and reports the main checkout names none of its paths;
   the count there has read six at every round since 16:32.
   Kept from its report:
   36 notes that name deleted `git-policy-gate-main-tip-*` checkouts,
@@ -3866,8 +3850,7 @@ and what it queued.
   no push URL is set and `origin` holds `main`'s tip.
 - **The review of that branch at `567ae37198`**
   (ended 16:01,
-  built nothing)
-  listed 61 files where the queue line counted 78.
+  built nothing) listed 61 files where the queue line counted 78.
   Measured now:
   of the seventeen its brief left out,
   fifteen are files the branch deletes,
@@ -4046,8 +4029,7 @@ and what it queued.
   6 of 6 files read;
   the package built;
   the guard control run unchanged
-  (passed)
-  and with a reach into `service_main` planted in a disposable copy
+  (passed) and with a reach into `service_main` planted in a disposable copy
   (failed,
   naming the server file);
   the fault-limit control that reads the status passed;
@@ -4201,8 +4183,7 @@ and what it deferred with the reason.
   the constant stands in `main` too,
   at `service_commit_looking_for_what_landed.rs:57`,
   which is read and not run there);
-  a refused signal to a descendant is thrown away and the step says "was ended"
-  (by reading);
+  a refused signal to a descendant is thrown away and the step says "was ended" (by reading);
   a helper that detached itself is outside the drop's reach while the doc says otherwise
   (by reading).
   Author's sixth run queued second.
@@ -4572,8 +4553,7 @@ and one thing it deferred.
   The `outcome=landed` both earlier reviews read was the recovery's.
   What stands for the owner is the other half:
   below the boundary the wrapper ends on `SIGSEGV` (42 and 44),
-  on exit status 127 (47 and 48)
-  or on `SIGABRT` (49),
+  on exit status 127 (47 and 48) or on `SIGABRT` (49),
   with nothing landed and the repository recoverable.
   The control now keeps the two facts apart
   (`returned_success` from the wrapper's exit;
@@ -4949,8 +4929,7 @@ and one thing it deferred.
   **No file of the wrapper that is not a test changes.**
 - **Weighed**:
   by the owner's answer of 2026-11-15
-  (open findings in test code do not hold a wrapper branch)
-  the branch is cleared for the next pass at `394ae7444a`.
+  (open findings in test code do not hold a wrapper branch) the branch is cleared for the next pass at `394ae7444a`.
   It is what answers six of the sixteen failures of the gate on `0.6.1-alpha.42`.
   The author's fourth run is queued thirteenth for the helper,
   and for an assertion of the made length in every helper that builds a path to a stated length.
@@ -4970,8 +4949,7 @@ and one thing it deferred.
   the sweep's notice and the refused-spawn note are returned as words,
   and whoever asked for the stop says them after the push's place is given back.
   The control
-  (a standard error nobody drains)
-  fails in 30 s with the write put back and passes in under half a second without;
+  (a standard error nobody drains) fails in 30 s with the write put back and passes in under half a second without;
   the cost of a stop is the same with a full and with a drained pipe
   (medians 221.5 ms both,
   eight rounds interleaved).
@@ -5057,8 +5035,7 @@ and one thing it deferred.
   of 201 commits on every ref since 08:20 today,
   none has the empty tree.
   The author's eighth run is queued first:
-  "could not tell" is never "nothing to check"
-  (one answer with three cases,
+  "could not tell" is never "nothing to check" (one answer with three cases,
   and a build whose scratch went is built again);
   one function removes a tree for all three sweeps;
   a control that removes the scratch at each instruction of a build.
@@ -5190,8 +5167,7 @@ and what it queued.
   asked for as one door and a source guard;
   for the first the author chooses between a decision every service of the journal can read
   (an exclusive create,
-  no lock)
-  and an answer that is true when a service cannot know,
+  no lock) and an answer that is true when a service cannot know,
   and shows the cost against last round's measurement.
   Its third run is queued seventh.
   The release that was to carry this branch's faster start waits on it
@@ -5245,8 +5221,7 @@ and one check of the queue this machine runs on.
   `main` holds `going-runs.ts` and `run-command.ts` and none of the three queue files;
   this range adds them;
   the queue filling's branch
-  (`a634fbf060`)
-  adds them too and is not inside this one.
+  (`a634fbf060`) adds them too and is not inside this one.
   Two branches cannot both bring those files to `main`.
 - **Weighed**:
   one thing to one run.
@@ -5400,8 +5375,7 @@ and what it queued.
   a prewarm record whose `stagedIn` names an unrelated folder with a base name of the maker's shape has that folder deleted,
   since the cleanup checks the name alone and the decoder takes any path;
   a service gone silent whose withdrawal is unanswered
-  (the new `ServiceGoneUnconfirmed`)
-  skips the look at the journal and the branch,
+  (the new `ServiceGoneUnconfirmed`) skips the look at the journal and the branch,
   so a commit that landed is reported as unknown and the command fails;
   a dropped Git child that leads no process group has its helpers left running,
   because the group signal answers `ESRCH`
@@ -5456,8 +5430,7 @@ and what it queued.
   all four go back,
   as one invariant:
   what the wrapper saw
-  (a watched child took this lock)
-  is the evidence,
+  (a watched child took this lock) is the evidence,
   written whether or not Git got as far as its PID file,
   and with the proof that the child is gone it alone clears;
   every watched start is recorded by the one function that starts it;
@@ -5544,8 +5517,7 @@ and what was queued.
   ended 11:56:22,
   one of one file,
   the control run unchanged
-  (it passed)
-  and planted one mebibyte below the search's answer,
+  (it passed) and planted one mebibyte below the search's answer,
   shows where that line comes from:
   `run_case` runs the recovery,
   which always makes one more commit,
@@ -5559,8 +5531,7 @@ and what was queued.
   Both earlier sentences carry a correction in place.
 - **What stands**:
   the wrapper ended on `SIGSEGV` at 44 MiB in the author's planted run and on `SIGABRT`
-  ("memory allocation of 144 bytes failed")
-  at 49 MiB in this review's;
+  ("memory allocation of 144 bytes failed") at 49 MiB in this review's;
   the repository recovered in both.
   The first review's finding of 10:01,
   that the message said the commit did not land while the log said it had,
@@ -5573,8 +5544,7 @@ and what was queued.
   and every other use of `landed` in the file
   (the search's predicate,
   the sweeps' tallies,
-  two negative assertions)
-  speaks of a commit while reading the wrapper's exit alone.
+  two negative assertions) speaks of a commit while reading the wrapper's exit alone.
 - **Queued**,
   seventh:
   the author's seventh run,
@@ -5730,8 +5700,7 @@ and what it queued.
   three answers
   (these,
   none,
-  could not tell)
-  wherever a removal rests on what reaches something;
+  could not tell) wherever a removal rests on what reaches something;
   a writer that gave up a guard leaves its change for the next install and does not write.
   Queued:
   the journal author's sixth run sixth,
@@ -5760,8 +5729,7 @@ and what the coordinating session queued.
   Every `!` alias is forwarded with no judgement,
   no refusal and no opt-out asked;
   a plain alias
-  (a word list Git expands)
-  is still judged,
+  (a word list Git expands) is still judged,
   as the decision's words leave it.
   The look for a repository inside an ignored folder is out with its bounds;
   the deletion is logged by the line the automatic route already printed,
@@ -5845,8 +5813,7 @@ what one author reports and what the coordinating session queued.
   (a claim on the folder),
   the coverage branch
   (the folder written whole,
-  back with its author)
-  and the writer for every kind of code file
+  back with its author) and the writer for every kind of code file
   (the plan and the brief's text,
   back with its author).
   The coverage author's queued brief is told of this branch's owner record and to build no claim of its own.
@@ -5918,8 +5885,7 @@ and what it queued.
     and the tracked file left history.
     That is in the release installed here.
   - The first
-    (a merge's commit with one parent)
-    was not shown on `main`:
+    (a merge's commit with one parent) was not shown on `main`:
     `main` has no pause at that place to hold,
     and the author read the removal rule there and tried no unattended reproduction.
   - On the branch,
@@ -5963,8 +5929,7 @@ and what it queued.
   and the old tree is deleted with a person's file in neither tree;
   an old notice now carried over is renamed over a file another command made at the destination during the copy;
   and a notice in the spelling of an earlier release
-  (`cli-git push notice 1`)
-  is not known as the wrapper's own,
+  (`cli-git push notice 1`) is not known as the wrapper's own,
   so the deletion is refused for it.
   **Weighed**:
   all three go back.
@@ -6199,16 +6164,14 @@ and what the coordinating session did.
   whether they pass in the gate's image is for the gate after the release to show.
   Queued after it at 10:58:
   the masking author's fourth run
-  (second in the queue)
-  and the Git-version author's run for the three sentences.
+  (second in the queue) and the Git-version author's run for the three sentences.
   Measured for the masking's `\uXXXX` finding,
   counts only:
   of the 41 string tokens in Pi's two credential files none is written otherwise than `JSON.stringify` writes it,
   so it meets nothing on this machine today.
 - **The review of the Git-version branch's two rewritten sentences**
   (ended 10:48:15,
-  by reading)
-  finds three more sentences:
+  by reading) finds three more sentences:
   `Itself` is also answered after the bound ran out,
   when the query ended by its own doing between the bound and the helper's signal;
   so the overview's "answers whether that bound ran out" is more than the answer holds;
@@ -6247,8 +6210,7 @@ and what the coordinating session did.
   the same binary twice agreeing to the millisecond).
   Its review is queued third,
   with a paragraph that holds the change against `doc/planning/cli-git-no-self-invocation.md`
-  (the child's step and one allowed use of `current_exe`)
-  and asks what the step between `fork` and `exec` may wait on.
+  (the child's step and one allowed use of `current_exe`) and asks what the step between `fork` and `exec` may wait on.
 - **The add that never skips the cargo repair**,
   tenth run,
   ended 10:40:34 at `edaabb664f`:
@@ -6521,8 +6483,7 @@ and what the coordinating session did.
   49 lines added and 29 removed in one file,
   comment lines only.
   The author found the same "cannot" in three lines of the tests' file
-  (a control's doc and two assertion messages)
-  and left them,
+  (a control's doc and two assertion messages) and left them,
   because its brief forbade a change to a test.
   Its third run is queued first,
   for those three lines alone;
@@ -6622,8 +6583,7 @@ and what it queued.
 - **Its third review** is queued second,
   on Kimi,
   with the brief written by the package's writer
-  (31 files to read)
-  and extended by the same three paragraphs as the second
+  (31 files to read) and extended by the same three paragraphs as the second
   (the range;
   made-up secrets in a disposable home only,
   no real Pi and no provider;
@@ -6636,8 +6596,7 @@ and what it queued.
   ended 10:01:55,
   the one file read in full,
   the control run unchanged
-  (it passed)
-  and with the room planted below the boundary
+  (it passed) and with the room planted below the boundary
   (the assertion fired),
   the totals found right,
   one thing,
@@ -6928,8 +6887,7 @@ and what the coordinating session did.
   120 s where 60 s was meant).
   Each caller is listed with its bound before and after.
   Two controls fail with the fix out
-  (1.40 s against a ceiling of 1 s)
-  and pass with it.
+  (1.40 s against a ceiling of 1 s) and pass with it.
   Its review is queued fifth
   (`main...67c565e1f4`,
   five code files that are not tests).
@@ -7178,8 +7136,7 @@ and what it did.
   434 readings,
   27 of them a second or more,
   one on the home drive
-  (1,361 ms)
-  and 26 on the repository's drive
+  (1,361 ms) and 26 on the repository's drive
   (longest 14,842 ms).
   The next probe at level 17 was started at 09:02 for another eight hours
   (background task `ba4wnljg6`).
@@ -7292,12 +7249,10 @@ what two authors report and what the coordinating session queued.
   that also closes one of the two findings weighed as a limit at 07:35,
   without more code.
   An input a descendant still holds is said in the answer
-  (`input_held`)
-  and no longer ends in a panic.
+  (`input_held`) and no longer ends in a panic.
   Both controls fail with the fix out,
   the first at a seam
-  (`waitid(WNOWAIT)`)
-  and not by a count of attempts.
+  (`waitid(WNOWAIT)`) and not by a count of attempts.
   The typed-value sweep takes 31.5 s where it took 24.9 s with the blocked wait,
   which the author reports as the cost.
   47 of 47 named tests pass at four CPUs with `main` at `0.6.1-alpha.41` merged.
@@ -7310,16 +7265,14 @@ what two authors report and what the coordinating session queued.
   ended 08:37:09 at `3c43b9142a`.
   The gate's failure
   (`worktree_process_inside`,
-  in two gates)
-  was the control's:
+  in two gates) was the control's:
   the walk of the process table ran before the helper `tee` held its file,
   which takes a third of a millisecond here.
   The control now waits for the helper's own word,
   and a second control makes both orders happen.
   The author also found a hole in the reading itself:
   a process whose working folder is readable and whose table of open files is refused
-  (`EACCES`)
-  was answered "holds nothing".
+  (`EACCES`) was answered "holds nothing".
   It is now "may hold one",
   bounded by the same age rule a hidden folder gets;
   unbounded it kept every worktree on this machine,
@@ -7477,8 +7430,7 @@ and what it did.
   its review follows.
   That author ran `printenv CARGO_TARGET_DIR`
   (one name,
-  no credential)
-  and `du` of the whole scratch root once
+  no credential) and `du` of the whole scratch root once
   (223 GiB),
   and says so;
   its next brief names both.
@@ -7587,8 +7539,7 @@ and what it queued.
   Its author's fifth run is queued fifth,
   asked to find which is true
   (the case always lands,
-  or the doc says too much)
-  and to write that.
+  or the doc says too much) and to write that.
   It is the last thing between this branch and a pass.
 - **The temperature**,
   read at 08:23:21:
@@ -7681,8 +7632,7 @@ and what it did.
   every record is opened as a plain file;
   above 4,096 records the proof answers "unknown".
   The author first built the other shape
-  (the child held in `pre_exec` until the record is written)
-  and found that it deadlocks every start,
+  (the child held in `pre_exec` until the record is written) and found that it deadlocks every start,
   because `Command::spawn` waits for the child to reach `execve`.
   No cost is measurable
   (ratio 0.98 over eight interleaved rounds).
@@ -7787,8 +7737,7 @@ and what it queued.
   What a change is
   (tests,
   code,
-  or nothing a review reads)
-  is one table of 64 rows,
+  or nothing a review reads) is one table of 64 rows,
   generated from the rule and walked by a test;
   a file a review cannot judge is left out by name with the reason;
   Git's listings are asked with `-z` and read byte for byte,
@@ -7839,8 +7788,7 @@ and what it queued.
   - a shell alias with an inner `-C` is checked in the command's repository and removes in another,
     where the direct removal had been refused;
   - an alias whose shell builds the words
-    (`!action=remove; git worktree $action`)
-    passes the check of its text and deletes a worktree with its hidden edit;
+    (`!action=remove; git worktree $action`) passes the check of its text and deletes a worktree with its hidden edit;
   - an independent repository inside an ignored folder of the worktree is in none of the checks,
     and the unforced removal deleted it with the only name of its commit.
 - **Weighed**:
@@ -8187,8 +8135,7 @@ and what it queued.
   the last four rounds were all about one helper of its tests,
   and seven of the gate's eighteen standing failures wait on it.
   The question kept for the owner at 04:25:14
-  (may a branch whose only open findings are in tests go to a pass)
-  is this branch's question;
+  (may a branch whose only open findings are in tests go to a pass) is this branch's question;
   the reading adopted there stays until the owner answers.
 - **The temperature**,
   read at 07:34:26:
@@ -8410,8 +8357,7 @@ what one author reports and what the coordinating session queued.
   Both of the review's programs reproduced at the old tip.
   The second finding is answered:
   one list
-  (`lock/git_directories_of_the_repository.rs`)
-  now says what a Git directory is,
+  (`lock/git_directories_of_the_repository.rs`) now says what a Git directory is,
   for the pass and for the watch
   (the invocation's,
   the common one,
@@ -8484,8 +8430,7 @@ what the release's steps printed and what the coordinating session queued.
   (`service_mode::` twice and the provisioning control,
   which this release renames).
   The fuzz sidecar's type check on `main` with pass 50 in
-  (at `619e92b5af`)
-  ended 06:59:52 with exit 0.
+  (at `619e92b5af`) ended 06:59:52 with exit 0.
 - **Two more fresh runs** for test problems no run owned:
   - `bin/native-gate-main-tip.unit.test.ts` builds its throwaway checkout through the installed wrapper,
     so it fails with the session bus address unset and leaves units in the user's manager with it set
@@ -8517,8 +8462,7 @@ and why.
     `child_bound::a_git_step_past_its_bound_fails_the_commit_and_names_the_class`
     (pass 51:
     failed in the suite after 27.0 s with the commit succeeding although steps were stopped,
-    passed alone in 7.5 s)
-    and `package_repair::quiet_runs_the_repair_and_says_nothing_about_success`
+    passed alone in 7.5 s) and `package_repair::quiet_runs_the_repair_and_says_nothing_about_success`
     (pass 50's second round:
     the stand-in pnpm left no record,
     passed alone).
@@ -8597,8 +8541,7 @@ and what it did.
   its second run,
   ended 06:48:30 at `21db3a5a0a`,
   which holds `main` as it stood
-  (`e1438a2946`)
-  with pass 51 in it.
+  (`e1438a2946`) with pass 51 in it.
   The merge of `main` met none of the branch's four files,
   by text and by meaning
   (the words pass 51 adds are written by the calling process itself and never pass the log queue).
@@ -8615,8 +8558,7 @@ and what it did.
   (315 s).
   Five failures are on both gate lists.
   Two are on neither:
-  `package_repair::quiet_runs_the_repair_and_says_nothing_about_success`
-  failed in the suite and passed alone;
+  `package_repair::quiet_runs_the_repair_and_says_nothing_about_success` failed in the suite and passed alone;
   `subvolume::the_command_migrates_a_checkout_previews_repeats_and_deletes_the_old_tree`
   failed four of seven single runs,
   each time on a lock-holder record a child of its fixture wrote late.
@@ -8731,8 +8673,7 @@ what one author reports and what the coordinating session decided.
   on purpose:
   the two findings held back
   (an alias goes past it;
-  the target's own hidden edit and detached commit are not asked about)
-  still reproduce at this tip,
+  the target's own hidden edit and detached commit are not asked about) still reproduce at this tip,
   as the author records,
   and a review would report them again.
   They close when this branch merges the landed removal,
@@ -8950,8 +8891,7 @@ and what it queued.
   **Read**:
   two things differ from the gate before,
   the code
-  (integration pass 51)
-  and the machine
+  (integration pass 51) and the machine
   (this gate ran under the CPU budget and the power-saver profile).
   Which one each failure belongs to is not known,
   and it is not guessed here.
@@ -9159,8 +9099,7 @@ what the release's steps printed.
   since no branch that fixes them is in this release.
 - The fuzz sidecar's type check on `main` with pass 51 in
   (`mise run //package/git-policy/cli.fuzz:lint:types`,
-  at `26d66d0043`)
-  ended 06:01:17 with exit 0.
+  at `26d66d0043`) ended 06:01:17 with exit 0.
 - Read at 06:00:29:
   58.6 degrees,
   budget 32.0 threads,
@@ -9173,8 +9112,7 @@ Not final and not approved:
 what one pass reports and what the coordinating session did.
 
 - **Integration pass 50** ended 05:52:24 at `962135bcb9`
-  (the log line that leaves its thread only when the stream holds every byte)
-  and reports fit:
+  (the log line that leaves its thread only when the stream holds every byte) and reports fit:
   the merge was clean;
   the three gate controls pass in the gate's own image with the merged source and fail there without it,
   with the gate's own panics;
@@ -9502,8 +9440,7 @@ and what the coordinating session queued.
 
 - **Found only because one run ended at its wall clock with its first words as its last.**
   The fresh run on the launcher that ends with its run
-  (started 2026-11-14 13:23)
-  ended at 05:23:04 after 57,600 s.
+  (started 2026-11-14 13:23) ended at 05:23:04 after 57,600 s.
   Its feed:
   twenty-one minutes of reading,
   then one `bash` command,
@@ -9524,8 +9461,7 @@ and what the coordinating session queued.
     run with the fix taken out,
     waiting 378 minutes with no CPU time used.
   - the author of the commit service that needs no manager:
-    a reproduction whose child was
-    `monochromatic-git-policy-cli -C …/work/repo commit -m one -- file.txt`,
+    a reproduction whose child was `monochromatic-git-policy-cli -C …/work/repo commit -m one -- file.txt`,
     built from that branch,
     **running 725 minutes with 8,662 s of user and 14,171 s of system CPU**,
     and a service instance sixteen minutes old with 818 s of CPU.
@@ -10062,8 +9998,7 @@ and what it queued.
   on purpose**.
   The landed removal's branch
   (`dfd6fab13e`,
-  in review)
-  carries exactly those two things:
+  in review) carries exactly those two things:
   one place that says which command an invocation is and where it runs,
   aliases and `!` aliases included,
   and the questions about a target's own hidden edits and stranded commits.
@@ -10365,8 +10300,7 @@ what two authors report and what the coordinating session queued.
   A test asks `git check-ref-format` about every printable byte at the start,
   middle and end of a branch name
   (285 questions,
-  about 7 s)
-  and requires each accepted name back byte for byte.
+  about 7 s) and requires each accepted name back byte for byte.
   Each control quoted failing with its fix out.
   Build,
   type check and lint 0;
@@ -10404,8 +10338,7 @@ what one author reports and what the coordinating session queued.
     the manager's last answer
     (a state,
     not held,
-    silent)
-    against what this command asked
+    silent) against what this command asked
     (nothing,
     a start,
     a reset and start,
@@ -10522,8 +10455,7 @@ what one author reports and what the coordinating session queued.
   +5.6 ms paired at the median;
   no Git start added on the ordinary routes.
   It names the lines where another agent's branch
-  (the words a guard decides on)
-  would meet its three functions.
+  (the words a guard decides on) would meet its three functions.
   Its review is queued sixth
   (`main...dfd6fab13e`,
   21 code files that are not tests).
@@ -10663,8 +10595,7 @@ a measurement by the coordinating session and one deletion.
     their `stage-…` build folders are the only part that could go,
     and only if the filesystem's own measurement shows they hold space of their own.
   - `sonnet-audits` and `kimi-trials`
-    (written 2026-11-09 to 2026-11-13)
-    hold the audits of releases alpha.10,
+    (written 2026-11-09 to 2026-11-13) hold the audits of releases alpha.10,
     alpha.12 and alpha.14;
     the Kimi audit of alpha.14's LFS is still open work,
     so they stay.
@@ -10917,8 +10848,7 @@ and what it queued.
   because two drives of it never reached the state,
   and says what stands in its place.
   It noticed 2,459 runtime folders
-  (528 KiB)
-  that test runs of every session leave in the shared scratch;
+  (528 KiB) that test runs of every session leave in the shared scratch;
   no run owns that yet.
   Its review is queued fourth
   (`main...2d001c892e`,
@@ -11021,8 +10951,7 @@ and what it queued.
   a reader that makes room during the wait,
   a partial write,
   a closed reader,
-  the queue's bounds)
-  and two of the gate's controls of a refused start;
+  the queue's bounds) and two of the gate's controls of a refused start;
   all passed.
   So the review ran,
   and the branch goes to a pass.
@@ -11292,7 +11221,7 @@ and what the probe shows.
   The cap stays at 17;
   whether it goes back up is the question already kept for the owner,
   and this is evidence for it
-# Git wrapper and shadows
+## Git wrapper and shadows
 
 ## Where the work stands at 2026-12-16T17:10:44-05:00
 
@@ -11406,22 +11335,67 @@ Whether a conflict in a clean shared checkout may stay open is left as Git does 
   its Rust change was never compiled,
   because AppArmor denies the container's `git` the cargo cache.
 
-### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00)
+### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00, corrected 2026-12-16T21:17:25-05:00)
 
 `@monochromatic-dev/type-guard-core` is on `main` since 2026-12-16 and is not published.
-Public packages use it,
-`config-rolldown` and `watch-restart-cli` among them.
-Publish it before or with the next release of any of them:
-a published package depends only on published packages (`doc/decision/npm-publishing.md`).
+It holds up no release of `logger-core` or `fs-path-core`:
+their built files carry its code,
+shown by installing both packed files into an empty project.
+Publish it before the first release of `config-rolldown` or `watch-restart-cli`,
+if their built files import it then.
+
+### Releases the owner chose on 2026-12-16 (recorded 2026-12-16T21:17:25-05:00)
+
+The choice is in [the decision record](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md).
+An issue closes only when its users got the mend by the normal way,
+so each release is followed by a use of the installed program and then by closing what it mended.
+
+- `nested-wayland-session` 0.7.0 is published and installed since 2026-12-16.
+  Issue 7007 stays open:
+  a client now and then gets half the frame callbacks,
+  in the released version too.
+- `logger-core` 0.5.0 and `fs-path-core` 0.2.3 are on npm since 2026-12-16.
+  Issues 2349 and 2352 wait for a use of the installed package that shows their mend.
+- `forbidden-strings`:
+  waits for the branch `style/the-linters-findings-outside-the-wrapper-are-mended`,
+  which touches its sources.
+- The editor:
+  waits for the held mends to be compiled and tested,
+  then for a look at the running window.
+- The music player has the most mends waiting,
+  and another session works there:
+  its release is not part of this list.
 
 ### Agents
 
-How many run at once and what bounds them is in
-[agents at once on this machine](agents-at-once-on-this-machine.md).
-Beam is under trial:
-whether its work runs in a sandbox or a container.
-An idle machine there pauses after fifteen minutes since 2026-12-16 (`package/mvm/cli`).
-Until the result a machine is rented only for the run before a wrapper release.
+How many run at once and what bounds them is in [agents at once on this machine](agents-at-once-on-this-machine.md).
+
+Everything has to be able to run on Beam
+([decision](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)).
+A pilot runs since 2026-12-16 on the branch that ends in `any-work-of-this-repository-runs-on-beam`:
+one command for any command line,
+a dozen real tasks of different kinds,
+and the kinds of machine compared.
+Until its result only the run before a wrapper release rents a machine.
+An idle machine there pauses after fifteen minutes (`package/mvm/cli`).
+
+Pants takes over the tasks,
+and until then agents start a task with `task-run` where its package has a `task.ts`
+([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+Open,
+in this order:
+
+- `task-run` becomes a command in every checkout
+  (the branch that ends in `every-checkout-can-start-task-run`).
+- Both task lists of every package are shown to match
+  (the branch that ends in `every-test-a-package-lists-runs-on-github-too`,
+  issue 3384).
+- Then the rules `CM3` and `CM5` in `AGENTS.md` and the brief template name `task-run`.
+- The Pants pilot is the first stage of the migration
+  (the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`,
+  [plan](../planning/task-slice-pants-migration.md)).
+  Its report shapes the next stages.
+  A finding that Pants cannot work here goes to the owner first.
 
 ## Current workstation at 2026-12-15T13:59:02+00:00
 

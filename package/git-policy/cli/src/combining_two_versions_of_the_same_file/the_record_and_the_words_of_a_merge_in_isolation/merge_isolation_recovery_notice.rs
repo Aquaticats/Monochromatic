@@ -101,6 +101,74 @@ pub(crate) fn the_saved_merge_made_again(
 }
 
 /// What:
+///  The line for a parked merge that landed once the typed branch merged cleanly.
+/// Why:
+///  The command moved the person's branch to a merge they typed earlier and removed a ref,
+///  so it says what the branch names now, what it merged, and that the merge commit saved at the conflict went.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theParkedMergeLanded(sideRef, typed, target, saved, merged) { return `... the parked merge ... landed ...`; }
+/// ```
+pub(crate) fn the_parked_merge_landed(
+    side_ref: &str,
+    typed: &str,
+    target: &str,
+    saved: &str,
+    merged: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the parked merge saved on {side_ref} landed: {typed} now merges cleanly into {target}, so {target} now names {merged}, the merge commit. The side reference {side_ref} is gone, and the conflict commit saved earlier ({saved}) is named by nothing any more, so a collection may drop it.\n",
+        typed = short_ref_name(typed),
+        target = short_ref_name(target)
+    );
+}
+
+/// What:
+///  The line for a parked merge dropped because the typed branch no longer exists.
+/// Why:
+///  A parked merge whose branch is gone can never land,
+///  and a person who wonders where it went reads why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theParkedMergeDroppedForABranchThatIsGone(typed, target) { return `... is gone ...`; }
+/// ```
+pub(crate) fn the_parked_merge_dropped_for_a_branch_that_is_gone(
+    typed: &str,
+    target: &str,
+    side_ref: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the parked merge of {typed} into {target} is dropped because {typed} no longer exists, so it cannot land; {target}, its files and its index are as they were, and the side reference {side_ref} is gone.\n",
+        typed = short_ref_name(typed),
+        target = short_ref_name(target)
+    );
+}
+
+/// What:
+///  The line for a parked merge dropped because the target already contains the typed branch.
+/// Why:
+///  There is nothing left to land,
+///  and the line says the parked merge went for that reason and nothing else changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theParkedMergeDroppedAsAlreadyContained(typed, target, sideRef) { return `... already contains ...`; }
+/// ```
+pub(crate) fn the_parked_merge_dropped_as_already_contained(
+    typed: &str,
+    target: &str,
+    side_ref: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the parked merge of {typed} into {target} is dropped because {target} already contains {typed}, so there is nothing to land; {target}, its files and its index are as they were, and the side reference {side_ref} is gone.\n",
+        typed = short_ref_name(typed),
+        target = short_ref_name(target)
+    );
+}
+
+/// What:
 ///  The line for a merge that is saved on its side ref and waits for another program to let go of the index lock.
 /// Why:
 ///  The command goes on at once instead of waiting out the ceiling,

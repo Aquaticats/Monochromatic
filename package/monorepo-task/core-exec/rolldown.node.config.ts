@@ -36,6 +36,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/daily-update.ts',
     './src/daily-update-status.ts',
     './src/daily-update-timer-install.ts',
+    './src/fetch-rust-dependencies-that-are-missing.ts',
     './src/testing.ts',
     './src/testing-build.ts',
     './src/testing-chromapm.ts',
