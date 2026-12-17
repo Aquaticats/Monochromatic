@@ -5790,6 +5790,7 @@ and every step reads the state a kill at the step before it leaves:
   When the clone is mounted and answers the record's GUID,
   the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
   a task of this account in another mount namespace holding a mount of the exact clone dataset
+  that does not follow the host's unmount (a mount with neither `shared:` nor `master:`)
   answers that the clone is held before the add writes an unmount intent or asks the handler,
   and the digest just recorded is used for the fill without a second walk.
   A process of another account is skipped by that read,
@@ -5837,7 +5838,7 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
+  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount that does not follow the host's unmount,
   the add cannot put the clone away and does not wait for that process:
   it records or rechecks the tree digest for the fill,
   reusing a digest just recorded for a fresh held clone without a second walk,

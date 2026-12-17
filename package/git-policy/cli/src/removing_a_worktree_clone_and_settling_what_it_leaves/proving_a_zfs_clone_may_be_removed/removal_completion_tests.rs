@@ -1811,9 +1811,19 @@ fn a_following_copy_in_the_stale_scan_writes_no_held_worktree_record() {
     })
     .expect_err("the unmatched scan file stops the delete");
     assert!(
-        stop.message().contains("another mount namespace"),
-        "the stop names the stale holder: {}",
+        stop.message().contains("older than the request at hand"),
+        "the stop refuses the stale scan file: {}",
         stop.message()
+    );
+    assert_eq!(
+        holders.calls.get(),
+        1,
+        "the removal asks a fresh scan rather than recording the stale scan's holder"
+    );
+    assert_eq!(
+        holders.asked.borrow().as_slice(),
+        [String::from(CLONE)],
+        "the fresh scan asks about the clone dataset"
     );
     let held = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::held_directory(fixture.common()).join("fix-flaky-test.held");
     assert!(

@@ -872,6 +872,7 @@ run the real Git unchanged.
   When the clone is mounted and answers the record's GUID,
   the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
   a mount of the exact clone dataset in another mount namespace of this account
+  that does not follow the host's unmount (a mount with neither `shared:` nor `master:`)
   answers that the clone is held before the add asks the handler for an unmount.
   A process of another account is skipped by that read,
   and its holder still reaches the handler's root scan and refusal.
@@ -880,7 +881,7 @@ run the real Git unchanged.
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  When another mount namespace holds the clone's mount,
+  When another mount namespace holds a copy of the clone that does not follow the host's unmount,
   whether this account's own task table found it or the handler refused the unmount,
   the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
   checking the same tree,

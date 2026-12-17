@@ -56,6 +56,22 @@ pub fn is_of_source(
     return facts.filesystem_type == ZFS_FILE_SYSTEM_TYPE && facts.source == source;
 }
 
+/// What:
+///  Whether a mount of a clone follows the host's unmount of it.
+/// Why:
+///  An unmount at the slot under a shared parent reaches every copy whose mount carries
+///  `shared:` or `master:`,
+///  so such a copy is gone once the host unmounts the clone and is no holder that keeps it.
+///  A private or detached copy carries neither and stays mounted in its own namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const follows = (facts) => facts.optionalFields.some((field) => field.startsWith('shared:') || field.startsWith('master:'));
+/// ```
+pub fn a_copy_follows_the_host_unmount(facts: &MountFacts) -> bool {
+    return facts.optional_field("shared:").is_some() || facts.optional_field("master:").is_some();
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "zfs_source_mounts_tests.rs"]
