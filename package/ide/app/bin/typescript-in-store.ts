@@ -15,7 +15,10 @@ import { join } from 'node:path';
  @returns the directory of each package, as the store holds it
  @throws {Error} when the store holds no such package, or more than one version or content of one
  */
-export function typescriptInStore({ store }: { store: string }): { compiler: string; platformBinary: string } {
+export function typescriptInStore({ store }: { store: string }): {
+  compiler: string;
+  platformBinary: string
+} {
   return {
     compiler: packageInStore({
       store,
@@ -43,7 +46,10 @@ export function typescriptInStore({ store }: { store: string }): { compiler: str
  packageInStore({ store: '/home/me/.local/share/pnpm/store/v11/links', name: 'typescript' });
  ```
  */
-function packageInStore({ store, name }: { store: string; name: string }): string {
+function packageInStore({ store, name }: {
+  store: string;
+  name: string
+}): string {
   // An unscoped package sits below the store's own `@` folder; a scoped one below its scope.
   const holder = name.startsWith('@') ? join(
     store,
@@ -86,7 +92,12 @@ function packageInStore({ store, name }: { store: string; name: string }): strin
  @returns the one entry the directory holds
  @throws {Error} when the directory holds no entry or more than one
  */
-function entriesOf({ directory, store, name, step }: { directory: string; store: string; name: string; step: string }): string[] {
+function entriesOf({ directory, store, name, step }: {
+  directory: string;
+  store: string;
+  name: string;
+  step: string
+}): string[] {
   let held: string[] = [];
   try {
     held = readdirSync(directory)

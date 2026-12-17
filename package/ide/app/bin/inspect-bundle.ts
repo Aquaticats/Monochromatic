@@ -83,7 +83,10 @@ console.log('BUNDLE_CHECK_RUNTIME=' + runtime);
 
 // A git commit id is 40 lowercase hexadecimal characters, which is the only shape a Helix revision takes.
 const helixRevisionLength = 40;
-function demand({ condition, message }: { condition: unknown; message: string | undefined }): void { if (!condition) throw new Error(message); }
+function demand({ condition, message }: {
+  condition: unknown;
+  message: string | undefined
+}): void { if (!condition) throw new Error(message); }
 function isFile(path: string): boolean { try { return lstatSync(path)
   .isFile(); } catch { return false; } }
 function isDirectory(path: string): boolean { try { return lstatSync(path)
@@ -103,7 +106,10 @@ function filesBelow(directory: string): string[] { return readdirSync(
   ).slice(directory.length + 1))
   .sort() }
 // The grammar library names the manifest lists, validated the way the build script reads them.
-function listedGrammars(): { revision: unknown; libraries: string[] } {
+function listedGrammars(): {
+  revision: unknown;
+  libraries: string[]
+} {
   const manifest = JSON.parse(readFileSync(
     join(runtime, 'manifest.json'),
     'utf8'
@@ -538,7 +544,11 @@ function sampledColors(png: Buffer): number {
   }
   return colors.size;
 }
-function sweep({ compositorProcess, application, project }: { compositorProcess: number | undefined; application: string; project: string }): string[] { return sweepSessionLeftovers({
+function sweep({ compositorProcess, application, project }: {
+  compositorProcess: number | undefined;
+  application: string;
+  project: string
+}): string[] { return sweepSessionLeftovers({
   compositorProcess,
   application,
   project
@@ -546,7 +556,12 @@ function sweep({ compositorProcess, application, project }: { compositorProcess:
 const unavailable = 'highlighting unavailable; retaining readable source';
 function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable) }
 // `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
-interface SessionResult { output: string; frame: string; settledAfter: number; ending: string | undefined }
+interface SessionResult {
+  output: string;
+  frame: string;
+  settledAfter: number;
+  ending: string | undefined
+}
 async function session({ name, application, cache, config, settled = settledOnSyntax }: {
   name: string;
   application: string;
@@ -839,7 +854,10 @@ function loneCopy(name: string): string {
   });
   return copy;
 }
-function spansOf({ output, what }: { output: string; what: string }): number {
+function spansOf({ output, what }: {
+  output: string;
+  what: string
+}): number {
   demand({
     condition: !output.includes(unavailable),
     message: what
@@ -893,7 +911,10 @@ function partials(cache: string): string[] { return readdirSync(join(
 ))
   .filter(name => !name.endsWith('.so')) }
 // The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
-function elapsed({ output, phrase }: { output: string; phrase: string }): number {
+function elapsed({ output, phrase }: {
+  output: string;
+  phrase: string
+}): number {
   const line = output.split('\n')
     .find(candidate => candidate.includes(phrase));
   const microseconds = line === undefined ? undefined : loggedElapsedMicroseconds(line);
@@ -1370,7 +1391,10 @@ checks['old-cache-folders-removed'] = async () => {
     'runtime'
   );
   const now = Date.now();
-  function seed({ name, daysAgo }: { name: string; daysAgo: number }): void {
+  function seed({ name, daysAgo }: {
+    name: string;
+    daysAgo: number
+  }): void {
     mkdirSync(
       join(runtimeCache, name, 'grammars'),
       {
@@ -1485,7 +1509,12 @@ checks['crate-licenses'] = async () => {
     condition: isFile(linkedCratesFile),
     message: linkedCratesFile + ' is missing; run the linked-crates task'
   });
-  const list: { licenses: { name: string; id: string; text: string; crates: { name: string; version: string }[] }[] } = JSON.parse(readFileSync(
+  const list: { licenses: {
+    name: string;
+    id: string;
+    text: string;
+    crates: { name: string; version: string }[]
+  }[] } = JSON.parse(readFileSync(
     crateLicensesFile,
     'utf8'
   ));
@@ -1625,7 +1654,11 @@ checks['crate-licenses'] = async () => {
   };
 };
 
-const results: { name: string; passed: boolean; detail: unknown }[] = [];
+const results: {
+  name: string;
+  passed: boolean;
+  detail: unknown
+}[] = [];
 for (const name of names) {
   if (only && (!only.has(name))) continue;
   try {

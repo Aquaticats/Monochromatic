@@ -62,7 +62,11 @@ const beforeSeconds = Number(process.env
   .SERVER_WATCH_BEFORE_SECONDS
   ?? '150');
 
-function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
+function write({ root, relative, text }: {
+  root: string;
+  relative: string;
+  text: string
+}): void {
   const target = join(
     root,
     relative
@@ -77,7 +81,10 @@ function write({ root, relative, text }: { root: string; relative: string; text:
   );
 }
 let directories = 0;
-function folder({ root, relative }: { root: string; relative: string }): void {
+function folder({ root, relative }: {
+  root: string;
+  relative: string
+}): void {
   mkdirSync(
     join(root, relative),
     { recursive: true }
@@ -330,7 +337,12 @@ function countDirectories(root: string): number {
 }
 
 // Every process below `root` (by parent links in /proc/<pid>/stat), with its inotify watch count.
-interface WatchRow { pid: number; comm: string; instances: number; watches: number }
+interface WatchRow {
+  pid: number;
+  comm: string;
+  instances: number;
+  watches: number
+}
 function descendants(root: number | undefined): WatchRow[] {
   // A process that did not start has no descendants.
   if (root === undefined) return [];
@@ -431,7 +443,11 @@ interface WatchCase {
   name: string;
   project: string;
   file: string;
-  change?: { file: string; original: string; changed: string };
+  change?: {
+    file: string;
+    original: string;
+    changed: string
+  };
   forward?: boolean;
   extra_languages?: string;
   binary?: string;
@@ -501,7 +517,10 @@ const cases = Array.from(
 // Directory inodes of each project, classified, so watched inodes can be named.
 function classify(root: string): Map<number, string> {
   const kinds = new Map<number, string>();
-  const walk = ({ directory, kind }: { directory: string; kind: string }): void => {
+  const walk = ({ directory, kind }: {
+    directory: string;
+    kind: string
+  }): void => {
     for (const entry of readdirSync(
       directory,
       { withFileTypes: true }
@@ -561,7 +580,12 @@ function watchedInodes(pid: number): number[] {
   }
   return found;
 }
-const summary: { base: string; directories: Record<string, number>; sample_seconds: number; cases: unknown[] } = {
+const summary: {
+  base: string;
+  directories: Record<string, number>;
+  sample_seconds: number;
+  cases: unknown[]
+} = {
   base,
   directories: {
     rust: countDirectories(rust),
@@ -571,7 +595,10 @@ const summary: { base: string; directories: Record<string, number>; sample_secon
   cases: [],
 };
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface PlanStepWithAction extends PlanStep { do: string; [field: string]: unknown }
+interface PlanStepWithAction extends PlanStep {
+  do: string;
+  [field: string]: unknown
+}
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) writeFileSync(
@@ -694,7 +721,11 @@ for (const item of cases) {
     run,
     'exit'
   );
-  const peaks = new Map<string, { comm: string; instances: number; watches: number }>();
+  const peaks = new Map<string, {
+    comm: string;
+    instances: number;
+    watches: number
+  }>();
   const sampleStart = performance.now();
   let firstWatchSeconds: number | null = null;
   const kinds: Record<string, Record<string, number>> = {};

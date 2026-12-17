@@ -54,7 +54,11 @@ mkdirSync(results);
 console.log('LANGUAGE_CONFINEMENT_ARTIFACT=' + base);
 
 // region fixtures
-function write({ path, text, mode }: { path: string; text: string; mode?: number }): void {
+function write({ path, text, mode }: {
+  path: string;
+  text: string;
+  mode?: number
+}): void {
   mkdirSync(
     dirname(path),
     { recursive: true }
@@ -83,7 +87,11 @@ function victims(root: string): void {
       + '\n'
   });
 }
-function offsetOf({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number {
+function offsetOf({ text, needle, within = 0 }: {
+  text: string;
+  needle: string;
+  within?: number
+}): number {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
   return [...text.slice(
@@ -322,8 +330,15 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   walk(root);
   return entries;
 }
-interface TreeDiff { added: string[]; removed: string[]; changed: string[] }
-function treeDiff({ before, after }: { before: Record<string, SnapshotEntry>; after: Record<string, SnapshotEntry> }): TreeDiff { return {
+interface TreeDiff {
+  added: string[];
+  removed: string[];
+  changed: string[]
+}
+function treeDiff({ before, after }: {
+  before: Record<string, SnapshotEntry>;
+  after: Record<string, SnapshotEntry>
+}): TreeDiff { return {
   added: Object.keys(after)
     .filter(key => !(key in before)),
   removed: Object.keys(before)
@@ -354,7 +369,11 @@ const stateRoot = join(
 );
 // The private state directory the application derives for one server and project:
 // `<state root>/<project name>-<FNV-1a 64 of the project path>/<server>`, computed independently here.
-function stateOf({ project, server, root = stateRoot }: { project: string; server: string; root?: string }): string {
+function stateOf({ project, server, root = stateRoot }: {
+  project: string;
+  server: string;
+  root?: string
+}): string {
   let hash = 0xcb_f2_9c_e4_84_22_23_25n;
   for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x1_00_00_00_01_b3n) & 0xff_ff_ff_ff_ff_ff_ff_ffn;
   const name = projectStateDirectoryName(project);
@@ -386,8 +405,18 @@ function scratchOf(state: string): string {
   );
 }
 // One probe report written by the escape probe script, and the attempts it records.
-interface ProbeResult { label: string; ok?: boolean; code?: string; stderr?: unknown }
-interface ProbeDocument { who: string; results: ProbeResult[]; writableMounts?: string[]; environment: string[] }
+interface ProbeResult {
+  label: string;
+  ok?: boolean;
+  code?: string;
+  stderr?: unknown
+}
+interface ProbeDocument {
+  who: string;
+  results: ProbeResult[];
+  writableMounts?: string[];
+  environment: string[]
+}
 function probeDocuments(directory: string): ProbeDocument[] { return (existsSync(directory) ? readdirSync(directory) : [])
   .filter(name => name.startsWith('probe-') && name.endsWith('.json'))
   .map(name => JSON.parse(readFileSync(
@@ -474,23 +503,42 @@ const port = address.port;
 // endregion
 
 // One step of a plan for ide-language-inspect, and the plan itself.
-interface PlanStep { label: string; do: string; [field: string]: unknown }
-interface Plan { project: string; unconfined?: boolean; extra_languages: string; steps: PlanStep[] }
+interface PlanStep {
+  label: string;
+  do: string;
+  [field: string]: unknown
+}
+interface Plan {
+  project: string;
+  unconfined?: boolean;
+  extra_languages: string;
+  steps: PlanStep[]
+}
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
 interface ConfinementEvent {
   step?: unknown;
-  result?: { matched?: boolean; ready?: boolean };
+  result?: {
+    matched?: boolean;
+    ready?: boolean
+  };
   reply?: { outcome: { text?: string } };
   status?: unknown;
 }
 interface Outcome {
   status: number | null;
   events: ConfinementEvent[];
-  result: (label: string) => { matched?: boolean; ready?: boolean };
+  result: (label: string) => {
+    matched?: boolean;
+    ready?: boolean
+  };
   hover: (label: string) => string;
   statuses: string;
 }
-function run({ name, plan, options = {} }: { name: string; plan: Plan; options?: { wrap?: string[]; env?: Record<string, string> } }): Outcome {
+function run({ name, plan, options = {} }: {
+  name: string;
+  plan: Plan;
+  options?: { wrap?: string[]; env?: Record<string, string> }
+}): Outcome {
   const planPath = join(
     results,
     name + '.plan.json'
@@ -555,13 +603,21 @@ function run({ name, plan, options = {} }: { name: string; plan: Plan; options?:
     statuses: JSON.stringify(events.filter(event => event.status)),
   };
 }
-const summary: { base: string; credentialNamesWithheld: number; cases: unknown[] } = {
+const summary: {
+  base: string;
+  credentialNamesWithheld: number;
+  cases: unknown[]
+} = {
   base,
   credentialNamesWithheld: credentialNames.length,
   cases: []
 };
 let failed = false;
-function record({ name, checks, extra = {} }: { name: string; checks: [string, boolean][]; extra?: Record<string, unknown> }): void {
+function record({ name, checks, extra = {} }: {
+  name: string;
+  checks: [string, boolean][];
+  extra?: Record<string, unknown>
+}): void {
   summary.cases
     .push({
     name,
@@ -601,7 +657,10 @@ function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents
   .filter(entry => entry.label
     .startsWith('project.'))
   .filter(entry => (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? '')))) }
-function allowedMount({ mount, state }: { mount: string; state: string }): boolean { return (mount === state) || mount.startsWith(state + '/')
+function allowedMount({ mount, state }: {
+  mount: string;
+  state: string
+}): boolean { return (mount === state) || mount.startsWith(state + '/')
   || [
     '/tmp',
     '/run',
@@ -617,7 +676,11 @@ function allowedMount({ mount, state }: { mount: string; state: string }): boole
 const userRuntimeDirectory = process.env
   .XDG_RUNTIME_DIR
   ?? ('/run/user/' + process.getuid?.());
-function probeVariables({ project, marker, unconfined }: { project: string; marker: string; unconfined: boolean }): Record<string, string> { return {
+function probeVariables({ project, marker, unconfined }: {
+  project: string;
+  marker: string;
+  unconfined: boolean
+}): Record<string, string> { return {
   IDE_PROBE_PROJECT: project,
   IDE_PROBE_OUTSIDE: outside,
   IDE_PROBE_TMP: '/tmp',
@@ -643,7 +706,11 @@ interface CaseRun {
   outcome: Outcome;
   marker: string;
 }
-function rustCase({ name, unconfined, where = {} }: { name: string; unconfined: boolean; where?: { parent?: string; cache?: string } }): CaseRun {
+function rustCase({ name, unconfined, where = {} }: {
+  name: string;
+  unconfined: boolean;
+  where?: { parent?: string; cache?: string }
+}): CaseRun {
   const project = join(
     where.parent ?? base,
     name
@@ -683,7 +750,11 @@ function rustCase({ name, unconfined, where = {} }: { name: string; unconfined: 
   };
 }
 // `stateBase` is the resolved state root the application derives from the run's XDG_CACHE_HOME.
-function checkRust({ label, finished: { project, before, after, outcome, marker }, stateBase = stateRoot }: { label: string; finished: CaseRun; stateBase?: string }): void {
+function checkRust({ label, finished: { project, before, after, outcome, marker }, stateBase = stateRoot }: {
+  label: string;
+  finished: CaseRun;
+  stateBase?: string
+}): void {
   const difference = treeDiff({
     before,
     after
@@ -705,7 +776,10 @@ function checkRust({ label, finished: { project, before, after, outcome, marker 
       .split('\n')
       .filter(Boolean)
       .map(line => line.split('\t')) : [];
-  const verdict = ({ who, target }: { who: string; target: string }): (string | undefined)[] => probeLines.filter(line => (line[0] === who) && (line[1] === target))
+  const verdict = ({ who, target }: {
+    who: string;
+    target: string
+  }): (string | undefined)[] => probeLines.filter(line => (line[0] === who) && (line[1] === target))
     .map(line => line[2]);
   const documents = probeDocuments(join(
     state,
@@ -823,7 +897,11 @@ checkRust({
 // endregion
 
 // region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.
-function tsCase({ name, unconfined, where = {} }: { name: string; unconfined: boolean; where?: { parent?: string; cache?: string } }): CaseRun {
+function tsCase({ name, unconfined, where = {} }: {
+  name: string;
+  unconfined: boolean;
+  where?: { parent?: string; cache?: string }
+}): CaseRun {
   const project = join(
     where.parent ?? base,
     name
@@ -871,7 +949,11 @@ function tsCase({ name, unconfined, where = {} }: { name: string; unconfined: bo
     marker
   };
 }
-function checkTs({ label, finished: { project, before, after, outcome, marker }, stateBase = stateRoot }: { label: string; finished: CaseRun; stateBase?: string }): void {
+function checkTs({ label, finished: { project, before, after, outcome, marker }, stateBase = stateRoot }: {
+  label: string;
+  finished: CaseRun;
+  stateBase?: string
+}): void {
   const difference = treeDiff({
     before,
     after
@@ -1108,13 +1190,24 @@ function scriptedLanguagesWith(targets: string[]): string { return [
 // What the scripted server reports about itself, one JSON object per line of its report file.
 interface ScriptedAudit {
   namespaces: Record<string, string>;
-  writes?: { path: string; errno?: number; ok?: boolean }[];
+  writes?: {
+    path: string;
+    errno?: number;
+    ok?: boolean
+  }[];
   writableMounts?: string[];
   environment: string[];
   cwd?: string;
 }
-interface ScriptedLine { audit?: ScriptedAudit; received?: string; params?: { rootPath?: string; rootUri?: string } }
-function scriptedPlanFor({ project, targets = auditTargets }: { project: string; targets?: string[] }): Plan { return {
+interface ScriptedLine {
+  audit?: ScriptedAudit;
+  received?: string;
+  params?: { rootPath?: string; rootUri?: string }
+}
+function scriptedPlanFor({ project, targets = auditTargets }: {
+  project: string;
+  targets?: string[]
+}): Plan { return {
   project,
   extra_languages: scriptedLanguagesWith(targets),
   steps: [
@@ -1431,7 +1524,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     'app-cache'
   );
   const documents = probeDocuments(controlCache);
-  function entry({ who, label }: { who: string; label: string }) { return documents.find(document => document.who === who)
+  function entry({ who, label }: {
+    who: string;
+    label: string
+  }) { return documents.find(document => document.who === who)
     ?.results
     .find(result => result.label === label) }
   const cargoConfig = join(

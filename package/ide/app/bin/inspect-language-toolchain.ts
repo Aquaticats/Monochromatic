@@ -37,7 +37,11 @@ const results = join(
 mkdirSync(results);
 console.log('LANGUAGE_TOOLCHAIN_ARTIFACT=' + base);
 
-function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
+function write({ root, relative, text }: {
+  root: string;
+  relative: string;
+  text: string
+}): void {
   const target = join(
     root,
     relative
@@ -51,7 +55,11 @@ function write({ root, relative, text }: { root: string; relative: string; text:
     text
   );
 }
-function offsetOf({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number {
+function offsetOf({ text, needle, within = 0 }: {
+  text: string;
+  needle: string;
+  within?: number
+}): number {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
   return [...text.slice(
@@ -91,7 +99,11 @@ const planText = readFileSync(
   join(repoRoot, names.plan),
   'utf8'
 );
-function answerOf(program: string): { exposureDir: string; pathDirs: string[]; bins: Record<string, string> } {
+function answerOf(program: string): {
+  exposureDir: string;
+  pathDirs: string[];
+  bins: Record<string, string>
+} {
   const run = spawnSync(
     program,
     [
@@ -167,7 +179,11 @@ const dataToml = [
 
 // A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
 // tool links of one exposure directory, plus the sample files the servers need.
-function worktree({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void {
+function worktree({ root, tools = wanted, program }: {
+  root: string;
+  tools?: string[];
+  program?: { text: string } | null
+}): void {
   write({
     root,
     relative: names.plan,
@@ -277,7 +293,13 @@ interface PlanStep {
   do: string;
   [field: string]: unknown;
 }
-function plan({ root, steps }: { root: string; steps: PlanStep[] }): { project: string; steps: PlanStep[] } { return {
+function plan({ root, steps }: {
+  root: string;
+  steps: PlanStep[]
+}): {
+  project: string;
+  steps: PlanStep[]
+} { return {
   project: root,
   steps
 } }
@@ -293,7 +315,10 @@ interface LookupCase {
   name: string;
   root: string;
   path: string;
-  plan: { project: string; steps: PlanStep[] };
+  plan: {
+    project: string;
+    steps: PlanStep[]
+  };
 }
 const cases: LookupCase[] = [
   {
@@ -440,8 +465,15 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   walk(root);
   return entries;
 }
-interface TreeDifference { added: string[]; removed: string[]; changed: string[] }
-function difference({ before, after }: { before: Record<string, SnapshotEntry>; after: Record<string, SnapshotEntry> }): TreeDifference { return {
+interface TreeDifference {
+  added: string[];
+  removed: string[];
+  changed: string[]
+}
+function difference({ before, after }: {
+  before: Record<string, SnapshotEntry>;
+  after: Record<string, SnapshotEntry>
+}): TreeDifference { return {
   added: Object.keys(after)
     .filter(key => !(key in before)),
   removed: Object.keys(before)
@@ -471,14 +503,22 @@ function leftovers() { return readdirSync('/proc')
   } catch { return []; }
 }) }
 
-const summary: { base: string; outside: string; tools: string[]; cases: unknown[] } = {
+const summary: {
+  base: string;
+  outside: string;
+  tools: string[];
+  cases: unknown[]
+} = {
   base,
   outside,
   tools: wanted,
   cases: []
 };
 let failed = false;
-function report({ name, passed }: { name: string; passed: boolean }): void {
+function report({ name, passed }: {
+  name: string;
+  passed: boolean
+}): void {
   if (!passed) failed = true;
   console.log((passed ? 'PASS ' : 'FAIL ') + name);
 }
@@ -494,9 +534,15 @@ function environment(path: string): NodeJS.ProcessEnv { return {
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
 interface LookupEvent {
   step?: unknown;
-  result?: { ready?: boolean; matched?: boolean };
+  result?: {
+    ready?: boolean;
+    matched?: boolean
+  };
   reply?: { outcome: { text?: string } };
-  diagnostics?: { items?: { source?: string; message?: string }[] };
+  diagnostics?: { items?: {
+    source?: string;
+    message?: string
+  }[] };
 }
 function noticeText(events: LookupEvent[]): string { return events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
   .flatMap(diagnostics => diagnostics.items ?? [])
@@ -543,7 +589,10 @@ for (const item of cases) {
     .filter(Boolean)
     .map((line): LookupEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
-  function result(label: string): { ready?: boolean; matched?: boolean } { return steps[item.plan.steps.findIndex(step => step.label === label)]
+  function result(label: string): {
+    ready?: boolean;
+    matched?: boolean
+  } { return steps[item.plan.steps.findIndex(step => step.label === label)]
     ?.result
     ?? {} }
   const replies = events.flatMap(event => (event.reply ? [event.reply] : []));

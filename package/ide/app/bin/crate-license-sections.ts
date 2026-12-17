@@ -155,7 +155,10 @@ function readHeader(text: string, from: number): HeaderRead | undefined {
  @param from - first index of the used-by block
  @returns the block's text and the index after its last line feed, or undefined
  */
-function readUsedBy(text: string, from: number): { block: string; next: number } | undefined {
+function readUsedBy(text: string, from: number): {
+  block: string;
+  next: number
+} | undefined {
   let cursor: number;
   if (text.startsWith(
     USED_BY_PREFIX,

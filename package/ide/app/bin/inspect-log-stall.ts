@@ -38,7 +38,10 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-function disposable({ value, what }: { value: string; what: string }): string {
+function disposable({ value, what }: {
+  value: string;
+  what: string
+}): string {
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(what + ' must be a disposable directory below '
@@ -172,7 +175,11 @@ function build(label: string): string {
   );
   return binary;
 }
-function replaceOne({ text, before, after }: { text: string; before: string; after: string }): string {
+function replaceOne({ text, before, after }: {
+  text: string;
+  before: string;
+  after: string
+}): string {
   const start = text.indexOf(before);
   if (start < 0) throw new Error('Mutation source anchor is absent: ' + before);
   if (text.indexOf(
@@ -200,13 +207,19 @@ interface Variant {
   windowShown?: boolean;
   lastStartupError?: string;
   windowAfterMs?: number | null;
-  exit?: { code: number | null; signal: NodeJS.Signals | null } | { killed: boolean };
+  exit?: {
+    code: number | null;
+    signal: NodeJS.Signals | null
+  } | { killed: boolean };
   exitAfterQuitMs?: number;
   leftovers?: string[];
   drainedBytes?: number;
   forcedByCompositor?: boolean;
   keysHandled?: number;
-  measured?: { from: string; to: string } | null;
+  measured?: {
+    from: string;
+    to: string
+  } | null;
   longestInputPauseMs?: number | null;
   probes?: [number, string][];
   gapWarnings?: string[];
@@ -298,7 +311,10 @@ const fontWarmup = spawnSync(
 if (fontWarmup.status !== 0) throw new Error('fc-list failed while building the private font cache: ' + fontWarmup.stderr);
 // One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
 // come in 10 s is a failure of the compositor, not a stall of the IDE.
-async function control({ socketPath, line }: { socketPath: string; line: string }): Promise<string> {
+async function control({ socketPath, line }: {
+  socketPath: string;
+  line: string
+}): Promise<string> {
   const socket = createConnection(socketPath);
   const bound = { signal: AbortSignal.timeout(10_000) };
   try {
@@ -320,7 +336,10 @@ async function control({ socketPath, line }: { socketPath: string; line: string 
   }
 }
 // The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
-async function pictureHash({ socketPath, path }: { socketPath: string; path: string }): Promise<string> {
+async function pictureHash({ socketPath, path }: {
+  socketPath: string;
+  path: string
+}): Promise<string> {
   const response = await control({
     socketPath,
     line: 'screenshot ' + path
@@ -432,7 +451,10 @@ async function session(variant: Variant): Promise<Variant> {
       ]
     }
   );
-  const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(done => host.on(
+  const exited = new Promise<{
+    code: number | null;
+    signal: NodeJS.Signals | null
+  }>(done => host.on(
     'exit',
     (code, signal) => done({
       code,

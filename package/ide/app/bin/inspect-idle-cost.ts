@@ -50,7 +50,10 @@ const profile = process.env
   .usage_profile
   ?? 'debug';
 if ((profile !== 'debug') && (profile !== 'release')) throw new Error('profile must be debug or release');
-function positive({ name, fallback }: { name: string; fallback: string }): number {
+function positive({ name, fallback }: {
+  name: string;
+  fallback: string
+}): number {
   const value = Number(process.env['usage_' + name] ?? fallback);
   if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
   return value;
@@ -194,7 +197,10 @@ function build(label: string): string {
   return binary;
 }
 // One build of the IDE with the sweep interval it was compiled with.
-interface Variant { sweep: number; binary: string }
+interface Variant {
+  sweep: number;
+  binary: string
+}
 const shippedText = String(shipped.seconds);
 const shippedVariant: Variant = {
   sweep: shipped.seconds,
@@ -219,7 +225,10 @@ if (compare !== shippedVariant.sweep) {
 
 // One fixture per folder count: sibling folders of eight files each beside the displayed file.
 // Folders one level below the root keep path resolution as short as in an ordinary project.
-function fixture(count: number): { project: string; file: string } {
+function fixture(count: number): {
+  project: string;
+  file: string
+} {
   const project = join(
     artifact,
     'project-' + count
@@ -322,7 +331,10 @@ function inotifyWatches(pid: string): number { return readdirSync('/proc/' + pid
   0
 ) }
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
-interface ProcessIo { syscr: number; rchar: number }
+interface ProcessIo {
+  syscr: number;
+  rchar: number
+}
 function io(pid: string): ProcessIo { return Object.fromEntries(readFileSync(
   '/proc/' + pid + '/io',
   'utf8'
@@ -359,7 +371,10 @@ function pressure(): Record<string, number> { return [
     }),
     {}
   ) }
-async function control({ socketPath, line }: { socketPath: string; line: string }): Promise<string> {
+async function control({ socketPath, line }: {
+  socketPath: string;
+  line: string
+}): Promise<string> {
   const socket = createConnection(socketPath);
   await once(
     socket,
@@ -374,7 +389,10 @@ async function control({ socketPath, line }: { socketPath: string; line: string 
   return String(response)
     .trim();
 }
-function round({ value, digits }: { value: number; digits: number }): number { return Number(value.toFixed(digits)) }
+function round({ value, digits }: {
+  value: number;
+  digits: number
+}): number { return Number(value.toFixed(digits)) }
 // The distance from each value to the one before it.
 function differences(values: number[]): number[] { return values.slice(1)
   .map((value, index) => value - (values[index] ?? value)) }
@@ -386,7 +404,11 @@ function stampOf(line: string): number { return Date.parse(line.slice(
 // Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
 // to the tree, then Right expands a collapsed folder and Down moves on. Late listings shift rows under the
 // focused index, which only makes the walk revisit rows, so each round presses twice the final row count.
-async function expandAll({ socketPath, logPath, count }: { socketPath: string; logPath: string; count: number }): Promise<void> {
+async function expandAll({ socketPath, logPath, count }: {
+  socketPath: string;
+  logPath: string;
+  count: number
+}): Promise<void> {
   const key = async (name: string): Promise<void> => {
     const response = await control({
       socketPath,
@@ -434,7 +456,10 @@ async function session<Value>({ variant, count, tag, measure }: {
   count: number;
   tag: string;
   measure: (pid: string, logPath: string) => Promise<Value>;
-}): Promise<{ value: Value; forced_close: boolean }> {
+}): Promise<{
+  value: Value;
+  forced_close: boolean
+}> {
   const { project, file } = fixture(count);
   const socketPath = join(
     artifact,

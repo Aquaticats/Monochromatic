@@ -42,7 +42,10 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
 export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
     .toString('hex')}.new` }
 
-function isSameFile({ left, right }: { left: Buffer; right: string }): boolean {
+function isSameFile({ left, right }: {
+  left: Buffer;
+  right: string
+}): boolean {
   if ((!existsSync(right)) || (!lstatSync(right)
     .isFile())) {
     return false;
@@ -59,7 +62,11 @@ function isSameFile({ left, right }: { left: Buffer; right: string }): boolean {
  *
  * @param options - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
  */
-export function publishBytes({ output, bytes, mode = 0o644 }: { output: string; bytes: Buffer; mode?: number }): void {
+export function publishBytes({ output, bytes, mode = 0o644 }: {
+  output: string;
+  bytes: Buffer;
+  mode?: number
+}): void {
   if (isSameFile({
     left: bytes,
     right: output
@@ -91,7 +98,10 @@ export function publishBytes({ output, bytes, mode = 0o644 }: { output: string; 
  *
  * @param options - `source` is the file to read; `output` the final path.
  */
-export function publishFile({ source, output }: { source: string; output: string }): void {
+export function publishFile({ source, output }: {
+  source: string;
+  output: string
+}): void {
   const bytes = readFileSync(source);
   if (isSameFile({
     left: bytes,
@@ -124,7 +134,10 @@ export function publishFile({ source, output }: { source: string; output: string
  * @param options - `source` is a regular file or a directory; `destination` the path it takes.
  * @throws {Error} When an entry of the tree is neither a regular file, a link, nor a directory.
  */
-export function publishTree({ source, destination }: { source: string; destination: string }): void {
+export function publishTree({ source, destination }: {
+  source: string;
+  destination: string
+}): void {
   const kind = lstatSync(source);
   if (kind.isFile()) {
     publishFile({
@@ -210,7 +223,10 @@ export function removeStaging({ root }: { root: string }): void {
  * @throws {Error} When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
  */
 export async function withExclusiveLock<Result>(
-  { lockFile, work }: { lockFile: string; work: () => Result | Promise<Result> },
+  { lockFile, work }: {
+    lockFile: string;
+    work: () => Result | Promise<Result>
+  },
 ): Promise<Result> {
   const holder = spawn(
     'flock',

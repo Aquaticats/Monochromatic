@@ -62,8 +62,19 @@ const options = [
   '--json'
 ];
 // What the browser reports for one case: whether Window.find found the query, and what it selected.
-interface FindRow { name: string; text: string; query: string; found: boolean; selected: string; startUtf16: number; endUtf16: number }
-interface FindOutput { userAgent: string; results: FindRow[] }
+interface FindRow {
+  name: string;
+  text: string;
+  query: string;
+  found: boolean;
+  selected: string;
+  startUtf16: number;
+  endUtf16: number
+}
+interface FindOutput {
+  userAgent: string;
+  results: FindRow[]
+}
 function call(args: readonly string[]): { result?: FindOutput } {
   const output = execFileSync(
     'agent-browser',

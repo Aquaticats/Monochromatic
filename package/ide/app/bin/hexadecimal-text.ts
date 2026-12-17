@@ -21,7 +21,10 @@ import { isLowercaseHexadecimalDigit } from './scan-characters.ts';
  isHexadecimalText({ text: '0123ABCD', length: 8 }); // false
  ```
  */
-export function isHexadecimalText({ text, length }: { text: string; length: number }): boolean {
+export function isHexadecimalText({ text, length }: {
+  text: string;
+  length: number
+}): boolean {
   if (text.length !== length) return false;
   for (let index = 0; index < length; index++) {
     if (!isLowercaseHexadecimalDigit(text[index] ?? '')) return false;

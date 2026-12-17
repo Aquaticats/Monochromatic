@@ -251,7 +251,11 @@ export interface CadenceReportRun {
  
  @throws {Error} when the recording holds no frame; the message names the log to read
  */
-export function formatCadenceReport({ hashes, cadence, run }: { readonly hashes: readonly string[]; readonly cadence: Cadence; readonly run: CadenceReportRun }): readonly string[] {
+export function formatCadenceReport({ hashes, cadence, run }: {
+  readonly hashes: readonly string[];
+  readonly cadence: Cadence;
+  readonly run: CadenceReportRun
+}): readonly string[] {
   if (hashes.length === 0) throw new Error('The recording holds no frame; read ' + run.failureLog);
   return [
     'scenario ' + run.scenario

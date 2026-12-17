@@ -163,9 +163,20 @@ if (only && (selected.length !== only.size)) throw new Error('Unknown guard name
   + process.env
     .usage_only);
 
-interface CheckRecord { name: string; passed: boolean; detail?: unknown }
+interface CheckRecord {
+  name: string;
+  passed: boolean;
+  detail?: unknown
+}
 const results: unknown[] = [];
-function inspect({ name, file, checks }: { name: string; file: string; checks: string[] }): { status: number | null; records: CheckRecord[] } {
+function inspect({ name, file, checks }: {
+  name: string;
+  file: string;
+  checks: string[]
+}): {
+  status: number | null;
+  records: CheckRecord[]
+} {
   const run = spawnSync(
     process.execPath,
     ['bin/inspect-bundle.ts'],

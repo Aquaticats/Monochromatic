@@ -26,7 +26,10 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-function disposable({ value, what }: { value: string; what: string }): string {
+function disposable({ value, what }: {
+  value: string;
+  what: string
+}): string {
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(what + ' must be a disposable directory below '
@@ -89,7 +92,10 @@ mkdirSync(
 );
 console.log('LANGUAGE_REAP_RATE_ARTIFACT=' + artifact);
 
-function bounded({ volumes, command }: { volumes: string[]; command: string[] }): SpawnSyncReturns<string> { return spawnSync(
+function bounded({ volumes, command }: {
+  volumes: string[];
+  command: string[]
+}): SpawnSyncReturns<string> { return spawnSync(
   'podman',
   [
     'run',
@@ -122,7 +128,16 @@ const tests = [
   'lifecycle::shutdown::dropping_the_worker_leaves_no_child_process',
   'lifecycle::shutdown::server_that_ignores_exit_is_killed_and_reaped_before_the_drop_returns'
 ];
-interface ReapResult { label: string; test: string; runs: number; parallel: number; zombie: number; running: number; other: number; ioPressure: string }
+interface ReapResult {
+  label: string;
+  test: string;
+  runs: number;
+  parallel: number;
+  zombie: number;
+  running: number;
+  other: number;
+  ioPressure: string
+}
 const results: ReapResult[] = [];
 function measure(label: string): void {
   const build = bounded({
@@ -229,7 +244,11 @@ function measure(label: string): void {
     console.log(JSON.stringify(results.at(-1)));
   }
 }
-function replaceOne({ text, before, after }: { text: string; before: string; after: string }): string {
+function replaceOne({ text, before, after }: {
+  text: string;
+  before: string;
+  after: string
+}): string {
   const start = text.indexOf(before);
   if (start < 0) throw new Error('Mutation source anchor is absent: ' + before);
   if (text.indexOf(
@@ -277,7 +296,11 @@ try {
   worker,
   current
 ); }
-function total({ prefix, test, kind }: { prefix: string; test: string; kind: 'zombie' | 'running' | 'other' }): number { return results.filter(item => item.label.startsWith(prefix) && (item.test === test))
+function total({ prefix, test, kind }: {
+  prefix: string;
+  test: string;
+  kind: 'zombie' | 'running' | 'other'
+}): number { return results.filter(item => item.label.startsWith(prefix) && (item.test === test))
   .reduce(
   (sum, item) => sum + item[kind],
   0

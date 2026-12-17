@@ -45,7 +45,10 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
 }
-function positive({ name, fallback }: { name: string; fallback: string }): number {
+function positive({ name, fallback }: {
+  name: string;
+  fallback: string
+}): number {
   const value = Number(process.env['usage_' + name] ?? fallback);
   if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
   return value;
@@ -236,7 +239,10 @@ const environment: NodeJS.ProcessEnv = {
 )
 };
 
-async function control({ socketPath, line }: { socketPath: string; line: string }): Promise<string> {
+async function control({ socketPath, line }: {
+  socketPath: string;
+  line: string
+}): Promise<string> {
   const socket = createConnection(socketPath);
   await once(
     socket,
@@ -253,7 +259,10 @@ async function control({ socketPath, line }: { socketPath: string; line: string 
 }
 // Keys are paced: a burst faster than the IDE reads its events overflows the compositor's 4096-byte
 // buffer for the client, and libwayland then disconnects the IDE (measured: 'Data too big for buffer').
-async function key({ socketPath, name }: { socketPath: string; name: string }): Promise<void> {
+async function key({ socketPath, name }: {
+  socketPath: string;
+  name: string
+}): Promise<void> {
   const response = await control({
     socketPath,
     line: 'key ' + name

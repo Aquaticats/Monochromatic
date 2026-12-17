@@ -117,11 +117,17 @@ export function createRunBounded({
 },): {
   readonly runBounded: (
     args: readonly string[],
-    switches?: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions,
+    switches?: {
+      readonly network?: boolean;
+      readonly gpu?: boolean
+    } & ExecFileSyncOptions,
   ) => unknown;
   readonly runCargo: (
     args: readonly string[],
-    switches?: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions,
+    switches?: {
+      readonly network?: boolean;
+      readonly gpu?: boolean
+    } & ExecFileSyncOptions,
   ) => unknown;
 } {
   /**
@@ -137,7 +143,10 @@ export function createRunBounded({
       network = false,
       gpu = false,
       ...options
-    }: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions = {},
+    }: {
+      readonly network?: boolean;
+      readonly gpu?: boolean
+    } & ExecFileSyncOptions = {},
   ): unknown {
     return execute(
       'podman',
@@ -166,7 +175,10 @@ export function createRunBounded({
    */
   function runCargo(
     args: readonly string[],
-    switches: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions = {},
+    switches: {
+      readonly network?: boolean;
+      readonly gpu?: boolean
+    } & ExecFileSyncOptions = {},
   ): unknown {
     return runBounded(
       [

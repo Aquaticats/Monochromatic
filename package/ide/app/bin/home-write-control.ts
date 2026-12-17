@@ -45,7 +45,10 @@ export function homeWriteControl({ buildDirInHome, homeDifference, probeDifferen
   readonly buildDirInHome: boolean;
   readonly homeDifference: DirectoryDifference;
   readonly probeDifference: DirectoryDifference;
-}): { readonly check: string; readonly passed: boolean } {
+}): {
+  readonly check: string;
+  readonly passed: boolean
+} {
   if (buildDirInHome) {
     return {
       check: 'the home check can see cargo writing the cargo home',

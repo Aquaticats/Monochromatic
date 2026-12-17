@@ -43,7 +43,11 @@ const results = join(
 mkdirSync(results);
 console.log('LANGUAGE_INSPECT_ARTIFACT=' + base);
 
-function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
+function write({ root, relative, text }: {
+  root: string;
+  relative: string;
+  text: string
+}): void {
   const target = join(
     root,
     relative
@@ -58,7 +62,11 @@ function write({ root, relative, text }: { root: string; relative: string; text:
   );
 }
 // Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
-function offsetOf({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number {
+function offsetOf({ text, needle, within = 0 }: {
+  text: string;
+  needle: string;
+  within?: number
+}): number {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
   return [...text.slice(
@@ -409,14 +417,21 @@ function leftovers() { return readdirSync('/proc')
   } catch { return []; }
 }) }
 
-function version({ command, args }: { command: string; args: string[] }): string { return (spawnSync(
+function version({ command, args }: {
+  command: string;
+  args: string[]
+}): string { return (spawnSync(
   command,
   args,
   { encoding: 'utf8' }
 )
   .stdout
   ?? '').trim() }
-const summary: { base: string; versions: Record<string, string>; cases: unknown[] } = {
+const summary: {
+  base: string;
+  versions: Record<string, string>;
+  cases: unknown[]
+} = {
   base,
   versions: {
     rustAnalyzer: version({
@@ -490,15 +505,35 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   return entries;
 }
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface LanguageTarget { path?: string; outsideProject?: boolean; range?: unknown; sameDocument?: boolean }
-interface LanguageReply { outcome: { targets?: LanguageTarget[]; text?: string } }
-interface DiagnosticItem { source?: string; code?: unknown }
-interface StepResult { ready?: boolean; matched?: boolean; enough?: boolean; within?: boolean; delivered?: boolean }
+interface LanguageTarget {
+  path?: string;
+  outsideProject?: boolean;
+  range?: unknown;
+  sameDocument?: boolean
+}
+interface LanguageReply { outcome: {
+  targets?: LanguageTarget[];
+  text?: string
+} }
+interface DiagnosticItem {
+  source?: string;
+  code?: unknown
+}
+interface StepResult {
+  ready?: boolean;
+  matched?: boolean;
+  enough?: boolean;
+  within?: boolean;
+  delivered?: boolean
+}
 interface LanguageEvent {
   step?: unknown;
   result?: StepResult;
   reply?: LanguageReply;
-  hints?: { items: unknown[]; revision: number };
+  hints?: {
+    items: unknown[];
+    revision: number
+  };
   diagnostics?: { items?: DiagnosticItem[] };
   done?: unknown;
   fence?: unknown;
@@ -568,7 +603,10 @@ for (const item of cases) {
     )
       .flatMap(event => (event.reply ? [event.reply] : []));
   }
-  function lastOf<Key extends 'hints' | 'diagnostics'>({ label, key }: { label: string; key: Key }): LanguageEvent[Key] | undefined {
+  function lastOf<Key extends 'hints' | 'diagnostics'>({ label, key }: {
+    label: string;
+    key: Key
+  }): LanguageEvent[Key] | undefined {
     const end = positionOf(steps[indexOf(label)]);
     return events.slice(
       0,

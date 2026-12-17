@@ -53,7 +53,11 @@ function isNameCharacter(character: string): boolean {
  @param accepts - predicate one character answers
  @returns the index of the first code unit after the run, which is `from` when the run is empty
  */
-function runEnd({ text, from, accepts }: { text: string; from: number; accepts: (character: string) => boolean }): number {
+function runEnd({ text, from, accepts }: {
+  text: string;
+  from: number;
+  accepts: (character: string) => boolean
+}): number {
   let end = from;
   while ((end < text.length) && accepts(text[end] ?? '')) end += 1;
   return end;
@@ -71,7 +75,10 @@ function runEnd({ text, from, accepts }: { text: string; from: number; accepts: 
  @param from - first code unit of the release
  @returns the index of the first code unit after the release, or a negative number
  */
-function releaseEnd({ text, from }: { text: string; from: number }): number {
+function releaseEnd({ text, from }: {
+  text: string;
+  from: number
+}): number {
   let end = runEnd({
     text,
     from,
@@ -112,7 +119,14 @@ function releaseEnd({ text, from }: { text: string; from: number }): number {
  @param hashStart - first code unit of the hash folder's name
  @returns the crate and the index after the closing `/`, or nothing
  */
-function crateAt({ text, hashStart }: { text: string; hashStart: number }): { name: string; version: string; end: number } | undefined {
+function crateAt({ text, hashStart }: {
+  text: string;
+  hashStart: number
+}): {
+  name: string;
+  version: string;
+  end: number
+} | undefined {
   const hashEnd = runEnd({
     text,
     from: hashStart,
@@ -157,8 +171,14 @@ function crateAt({ text, hashStart }: { text: string; hashStart: number }): { na
  @param text - one code unit per byte, as `Buffer#toString('latin1')` reads a binary
  @returns the named crates, duplicates included, in the order they appear
  */
-export function registryCratesNamedIn(text: string): { name: string; version: string }[] {
-  const crates: { name: string; version: string }[] = [];
+export function registryCratesNamedIn(text: string): {
+  name: string;
+  version: string
+}[] {
+  const crates: {
+    name: string;
+    version: string
+  }[] = [];
   let search = 0;
   while (search < text.length) {
     const prefixStart = text.indexOf(

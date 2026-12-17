@@ -16,7 +16,10 @@ export type StopSignal = 'SIGINT' | 'SIGTERM';
  
  @throws {Error} always, naming the signal after cleanup ran
  */
-export function stopForSignal({ signal, cleanUp }: { readonly signal: StopSignal; readonly cleanUp: () => void }): never {
+export function stopForSignal({ signal, cleanUp }: {
+  readonly signal: StopSignal;
+  readonly cleanUp: () => void
+}): never {
   cleanUp();
   process.exitCode = signal === 'SIGINT' ? 130 : 143;
   throw new Error('stopped by ' + signal

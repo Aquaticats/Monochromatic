@@ -23,7 +23,10 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-function disposable({ name, value }: { name: string; value: string | undefined }): string {
+function disposable({ name, value }: {
+  name: string;
+  value: string | undefined
+}): string {
   if (!value) throw new Error('Provide ' + name);
   const path = realpathSync(value);
   if ((!path.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(path)
@@ -84,7 +87,11 @@ const sources = {
   shipped: copy('shipped'),
   viewport: copy('viewport')
 };
-function replaceOne({ path, before, after }: { path: string; before: string; after: string }): void {
+function replaceOne({ path, before, after }: {
+  path: string;
+  before: string;
+  after: string
+}): void {
   const text = readFileSync(
     path,
     'utf8'
@@ -157,7 +164,12 @@ replaceOne({
 });
 
 // What the ignored native measurement prints on one line.
-interface WatchScopeMeasurement { stale_ms: number[]; kernel_watches: number; fresh_at_reveal: number; trials: number }
+interface WatchScopeMeasurement {
+  stale_ms: number[];
+  kernel_watches: number;
+  fresh_at_reveal: number;
+  trials: number
+}
 const results: unknown[] = [];
 for (let run = 1; run <= runs; run++) {
   for (const scope of [

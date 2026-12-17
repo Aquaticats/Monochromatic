@@ -192,7 +192,10 @@ export async function settleScreenshot({ control, path, attempts = SETTLE_ATTEMP
  @param sample - the source text written as `sample.rs`
  @returns the project directory
  */
-export function disposableProject({ directory, sample }: { directory: string; sample: string }): string {
+export function disposableProject({ directory, sample }: {
+  directory: string;
+  sample: string
+}): string {
   const project = join(
     directory,
     'project'
@@ -221,7 +224,10 @@ export function disposableProject({ directory, sample }: { directory: string; sa
  @param helixRuntime - the runtime directory the application reads, or nothing to leave the variable unset
  @returns the environment for the spawned compositor
  */
-export function sessionEnvironment({ directory, helixRuntime }: { directory: string; helixRuntime?: string }): NodeJS.ProcessEnv {
+export function sessionEnvironment({ directory, helixRuntime }: {
+  directory: string;
+  helixRuntime?: string
+}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     XDG_CONFIG_HOME: join(

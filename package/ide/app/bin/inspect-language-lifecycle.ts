@@ -50,7 +50,11 @@ mkdirSync(results);
 console.log('LANGUAGE_LIFECYCLE_ARTIFACT=' + base);
 
 // region fixtures
-function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
+function write({ root, relative, text }: {
+  root: string;
+  relative: string;
+  text: string
+}): void {
   const target = join(
     root,
     relative
@@ -65,7 +69,11 @@ function write({ root, relative, text }: { root: string; relative: string; text:
   );
 }
 // Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
-function offsetOf({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number {
+function offsetOf({ text, needle, within = 0 }: {
+  text: string;
+  needle: string;
+  within?: number
+}): number {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
   return [...text.slice(
@@ -189,7 +197,12 @@ write({
 
 // region observation helpers
 // Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
-interface ProcessInfo { pid: number; parent: number; start: string | undefined; name: string }
+interface ProcessInfo {
+  pid: number;
+  parent: number;
+  start: string | undefined;
+  name: string
+}
 function processes(): ProcessInfo[] { return readdirSync('/proc')
   .filter(name => isProcessNumberName(name))
   .flatMap(pid => {
@@ -326,12 +339,19 @@ const cases: LifecycleCase[] = [
       + '\n'
   },
 ];
-const summary: { base: string; cases: unknown[] } = {
+const summary: {
+  base: string;
+  cases: unknown[]
+} = {
   base,
   cases: []
 };
 let failed = false;
-function record({ name, checks, extra = {} }: { name: string; checks: [string, boolean][]; extra?: Record<string, unknown> }): void {
+function record({ name, checks, extra = {} }: {
+  name: string;
+  checks: [string, boolean][];
+  extra?: Record<string, unknown>
+}): void {
   summary.cases
     .push({
     name,
@@ -548,7 +568,10 @@ for (const item of cases) {
     'data',
     chunk => { log += chunk; }
   );
-  const ended = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(done => child.on(
+  const ended = new Promise<{
+    code: number | null;
+    signal: NodeJS.Signals | null
+  }>(done => child.on(
     'exit',
     (code, signal) => done({
       code,
@@ -569,7 +592,11 @@ for (const item of cases) {
   const markedBefore = marked(marker);
   child.kill('SIGKILL');
   const outcome = await ended;
-  const ticks: { second: number; descendants: string[]; marked: string[] }[] = [];
+  const ticks: {
+    second: number;
+    descendants: string[];
+    marked: string[]
+  }[] = [];
   const started = Date.now();
   for (const second of [
     0,

@@ -63,7 +63,11 @@ function run({
 }: {
   volumes: string[];
   command: string[];
-}): { status: number | null; output: string; seconds: number } {
+}): {
+  status: number | null;
+  output: string;
+  seconds: number
+} {
   const started = Date.now();
   const result = spawnSync(
     'podman',

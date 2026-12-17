@@ -32,7 +32,11 @@ export interface ServerEvent {
  
  @returns the event for the step's position, or undefined when no step has that label or no event names it
  */
-export function stepEvent({ events, steps, label }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[]; readonly label: string }): ServerEvent | undefined {
+export function stepEvent({ events, steps, label }: {
+  readonly events: readonly ServerEvent[];
+  readonly steps: readonly PlanStep[];
+  readonly label: string
+}): ServerEvent | undefined {
   const position = steps.findIndex(step => step.label === label);
   return position < 0 ? undefined : events.find(event => event.step === position);
 }
@@ -44,7 +48,11 @@ export function stepEvent({ events, steps, label }: { readonly events: readonly 
  
  @returns the result of the step's event, or undefined when the step or its event is absent
  */
-export function stepOutcome({ events, steps, label }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[]; readonly label: string }): ServerEvent['result'] {
+export function stepOutcome({ events, steps, label }: {
+  readonly events: readonly ServerEvent[];
+  readonly steps: readonly PlanStep[];
+  readonly label: string
+}): ServerEvent['result'] {
   return stepEvent({
     events,
     steps,
@@ -60,7 +68,10 @@ export function stepOutcome({ events, steps, label }: { readonly events: readonl
  
  @returns true only when the `ready` step's event carries `ready: true`
  */
-export function readyFromEvents({ events, steps }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[] }): boolean {
+export function readyFromEvents({ events, steps }: {
+  readonly events: readonly ServerEvent[];
+  readonly steps: readonly PlanStep[]
+}): boolean {
   return stepEvent({
     events,
     steps,

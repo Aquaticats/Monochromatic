@@ -32,7 +32,10 @@ export class PressureLineError extends Error {
  pressureShares({ resource: 'cpu', text: 'some avg10=0.12 total=7\n' }); // { cpu_some: 0.12 }
  ```
  */
-export function pressureShares({ resource, text }: { resource: string; text: string }): Record<string, number> {
+export function pressureShares({ resource, text }: {
+  resource: string;
+  text: string
+}): Record<string, number> {
   const shares: Record<string, number> = {};
   for (const line of text.trim()
     .split('\n')) {
