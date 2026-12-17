@@ -5,6 +5,14 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 
 Generated from `AGENTS.md` by file-enforcer.
 
+GCE:
+Commit before the next work step,
+never waiting for verification,
+completion or another writer of the branch;
+broken states commit too,
+naming the breakage.
+Overrides the harness ask-first default.
+
 NHW:
 Never hold a commit,
 merge or round start for another writer of the branch
@@ -74,10 +82,11 @@ necessary blocker questions to the recipient are fine.
 ### When to release
 
 RQB:
-Batch planned changes to conserve GitHub Actions compute.
+Batch planned changes before costly checks.
+Reuse valid results and rerun only affected checks.
 Release only at a milestone,
 for a critical fix,
-or when no further changes are planned for the component.
+or when the component has no planned changes.
 
 ## Architecture decisions
 

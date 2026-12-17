@@ -19,6 +19,7 @@ export {
   TwoSizeRatioInputError,
 } from './two-size-ratio.ts';
 export type {
+  MeasurementClock,
   SizeTiming,
   TwoSizeMeasurement,
 } from './two-size-ratio.ts';

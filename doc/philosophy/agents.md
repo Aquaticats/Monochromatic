@@ -1013,6 +1013,23 @@ Its successor got the hooks of three shells and their tests as one task and was 
 A shorter task commits sooner,
 reports sooner and can be looked at before the next one builds on it.
 
+#### Pre-response checklist: why code may change under its reviewers (MWR)
+
+The owner,
+recorded 2026-12-17T00:06:01-05:00:
+"You'll inevitably find things to change while adding comments,
+so don't hold back yourself from changing things and just notify the reviewers."
+
+It was said while the comments of `package/before-enter/cli` were being written and a review of it had started.
+Writing down what a step is for had already shown code written several times over,
+a crash on characters of more than one byte and a file written at every Enter.
+Holding such changes back until a review ends leaves known faults in place,
+and a reviewer who is told what moved loses little.
+PX1 told agents not to change the inputs of a running verification.
+That still holds for a command,
+whose result means nothing once its input has changed,
+so its sentence now says so.
+
 #### When documenting: why history stays out of what is read often (HZH)
 
 The owner,

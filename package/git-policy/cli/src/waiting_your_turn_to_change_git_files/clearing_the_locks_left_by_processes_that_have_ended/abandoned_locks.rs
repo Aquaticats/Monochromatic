@@ -457,7 +457,8 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
 ///  Judge and clear the one lock a command that takes only Git's optional index lock may meet.
 /// Why:
 ///  `git status` asks for `index.lock` only when optional locks are enabled and goes on without it when it cannot take it.
-///  It meets no reference lock, no `HEAD` lock and no other worktree's lock,
+///  It meets no reference lock,
+///  no `HEAD` lock and no other worktree's lock,
 ///  so looking at its own index lock keeps an abandoned one clearable by the command that would meet it
 ///  without walking every Git directory or reading a record window when no index lock stands.
 ///
@@ -578,7 +579,8 @@ pub fn roots_of_git_directory(git_dir: &Path) -> Vec<PathBuf> {
 }
 
 /// What:
-///  The Git directory of the worktree this command runs in, or nothing outside a repository.
+///  The Git directory of the worktree this command runs in,
+///  or nothing outside a repository.
 /// Why:
 ///  Both the full lock pass and the optional index lock pass find their repository the same way,
 ///  by reading a few small files and never by starting Git.
@@ -679,7 +681,8 @@ pub fn meet_the_locks_of_the_working_directory(
 /// Why:
 ///  `git status` asks for the index lock only when optional locks are enabled and goes on when it cannot take it,
 ///  so its start walks no Git directory and reads no record window when no index lock stands.
-///  The process still writes its own record, so a status that is killed while holding its optional index lock
+///  The process still writes its own record,
+///  so a status that is killed while holding its optional index lock
 ///  leaves a lock a later command that must take it can prove abandoned and clear.
 ///  The full walk stays for every command that must take a lock.
 ///

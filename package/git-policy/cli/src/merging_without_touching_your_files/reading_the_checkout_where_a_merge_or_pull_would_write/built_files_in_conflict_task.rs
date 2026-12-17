@@ -107,14 +107,21 @@ pub(crate) const BUILT_FILE_TASK_BOUNDS: TaskBounds = TaskBounds {
     processes: 64,
 };
 
-/// How often the watchdog looks at a running task:
-/// the same ten milliseconds the library's child waits look at a child.
+/// How often the watchdog looks at a running task's tree and elapsed time.
+/// Why not the ten milliseconds the library's child waits use:
+/// measured on 2026-12-17 in the package's control,
+/// looking every ten milliseconds scanned
+/// `/proc` a hundred times a second and used 500 ms of the wrapper's processor time
+/// for a task that ran 800 ms.
+/// Half a second still stops a task within half a second of the 120 second bound,
+/// the 4 GiB memory bound and the 64 process bound,
+/// and the child's exit is still noticed at once through its pidfd while `owned.wait` is awaited.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TASK_BOUND_POLL = 10;
+/// const TASK_BOUND_POLL = 500;
 /// ```
-const TASK_BOUND_POLL: Duration = Duration::from_millis(10);
+const TASK_BOUND_POLL: Duration = Duration::from_millis(500);
 
 /// The most bytes of one `/proc/<pid>/status` file this reads,
 /// the same one mebibyte the plain-file reader allows for a small file.
@@ -242,10 +249,12 @@ fn task_failure_text(
     return format!("the task ended with {status}: {stderr}");
 }
 
-/// Build the command that runs one mise task in one folder.
+/// Build the command that runs one mise task in one folder,
+/// keeping mise's state and its trusted-config links for that folder in the build's scratch state folder.
 pub(crate) fn task_command(
     task: &str,
     folder: &Path,
+    state: &Path,
 ) -> Result<Command, String> {
     let Some(folder_text) = folder.to_str() else {
         return Err(String::from("the build folder's path is not UTF-8 text"));
@@ -260,7 +269,8 @@ pub(crate) fn task_command(
         .env_remove("MISE_TASK_NAME")
         .env_remove("MISE_PROJECT_ROOT")
         .env_remove("MISE_ORIGINAL_CWD")
-        .env("MISE_TRUSTED_CONFIG_PATHS", folder_text);
+        .env("MISE_TRUSTED_CONFIG_PATHS", folder_text)
+        .env("MISE_STATE_DIR", state);
     #[cfg(unix)]
     command.process_group(0);
     return Ok(command);

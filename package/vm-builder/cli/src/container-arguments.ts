@@ -10,6 +10,7 @@
 import {
   containerLimitArguments,
   type ContainerLimits,
+  type DiskWeightOptions,
   type ImageBuildLimits,
   imageBuildLimitArguments,
 } from '@monochromatic-dev/container-limit-core/ts';
@@ -43,11 +44,42 @@ export const BOOTC_CONVERTER_LIMITS: ContainerLimits = {
 };
 
 /**
+ Bound of the three `image:check` containers: 2g, 2 CPUs and 128 processes.
+ */
+export const IMAGE_CHECK_LIMITS: ContainerLimits = {
+  memory: '2g',
+  cpus: 2,
+  pidsLimit: 128,
+};
+
+/**
+ Arguments of `podman run` that bound one `image:check` container, rootful because the task uses `sudo podman`.
+
+ @param options - control-group fixture or environment override used by tests
+
+ @returns memory, CPUs, processes and the shared disk weight, with the rootful hierarchy inspected
+
+ @example
+ ```ts
+ const args = imageCheckLimitArguments();
+ ```
+ */
+export function imageCheckLimitArguments(options: DiskWeightOptions = {},): readonly string[] {
+  return containerLimitArguments({
+    ...IMAGE_CHECK_LIMITS,
+    rootful: true,
+    ...options,
+  },);
+}
+
+/**
  Arguments after `sudo` of the rootful image build.
 
  @param imageTag - tag of the built image in the rootful store
 
  @param containerfile - absolute path of the Containerfile
+
+ @param ignorefile - absolute path of the ignore file
 
  @param contextDirectory - build context directory holding the files the Containerfile copies
 
@@ -55,16 +87,18 @@ export const BOOTC_CONVERTER_LIMITS: ContainerLimits = {
 
  @example
  ```ts
- const args = imageBuildArguments({ imageTag: 'localhost/x:latest', containerfile: '/p/Containerfile', contextDirectory: '/context' });
+ const args = imageBuildArguments({ imageTag: 'localhost/x:latest', containerfile: '/p/Containerfile', ignorefile: '/p/.containerignore', contextDirectory: '/context' });
  ```
  */
 export function imageBuildArguments({
   imageTag,
   containerfile,
+  ignorefile,
   contextDirectory,
 }: {
   readonly imageTag: string;
   readonly containerfile: string;
+  readonly ignorefile: string;
   readonly contextDirectory: string;
 },): readonly string[] {
   return [
@@ -75,6 +109,8 @@ export function imageBuildArguments({
     imageTag,
     '--file',
     containerfile,
+    '--ignorefile',
+    ignorefile,
     contextDirectory,
   ];
 }
@@ -108,7 +144,10 @@ export function bootcConverterArguments({
     'podman',
     'run',
     '--rm',
-    ...containerLimitArguments(BOOTC_CONVERTER_LIMITS,),
+    ...containerLimitArguments({
+      ...BOOTC_CONVERTER_LIMITS,
+      rootful: true,
+    },),
     '--privileged',
     '--security-opt',
     'label=type:unconfined_t',

@@ -464,7 +464,8 @@ pub mod first_step_of_a_command;
 /// and the one that runs a pruning when a person asks.
 pub mod kept_reference_command;
 
-/// The listing of parked merges, and taking one back.
+/// The listing of parked merges,
+/// and taking one back.
 pub mod parked_merge_command;
 
 /// Running a coordinated forwarded index writer:

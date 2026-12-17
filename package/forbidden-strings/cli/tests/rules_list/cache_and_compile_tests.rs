@@ -148,10 +148,10 @@ fn compile_rules_takes_a_list() {
         .output()
         .expect("run");
     assert_eq!(missing.status.code(), Some(2));
+    let missing_stderr = stderr_of(&missing);
     assert!(
-        stderr_of(&missing).contains("read rules gone.txt"),
-        "{}",
-        stderr_of(&missing)
+        missing_stderr.contains("read rules") && missing_stderr.contains("gone.txt"),
+        "{missing_stderr}"
     );
 
     let malformed = scanner(&root)

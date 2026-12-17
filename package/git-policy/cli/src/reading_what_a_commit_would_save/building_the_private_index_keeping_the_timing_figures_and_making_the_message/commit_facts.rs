@@ -53,10 +53,8 @@ use std::path::{
 };
 use std::rc::Rc;
 
-/// The variable that names the index a Git child reads.
-const INDEX_FILE_VARIABLE: &str = "GIT_INDEX_FILE";
-/// The variable that names the object store a Git child writes to.
-const OBJECT_DIRECTORY_VARIABLE: &str = "GIT_OBJECT_DIRECTORY";
+/// The two child variables that select a private index and its object store.
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_facts_private_entries::private_entries;
 
 /// What:
 ///  Rule facts from the wrapped real repository and candidate reads from a private index.
@@ -139,31 +137,6 @@ impl<F: RepositoryFacts> PrivateIndexFacts<F> {
     ) {
         self.private = private_entries(index, object_directory);
     }
-}
-
-/// What:
-///  The two child variables that select a private index and its object store.
-/// Why:
-///   Both candidate reads and corrections must name the same pair.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// ({ GIT_INDEX_FILE: indexPath, GIT_OBJECT_DIRECTORY: objectDirectory })
-/// ```
-fn private_entries(
-    index: &Path,
-    object_directory: &Path,
-) -> Vec<(OsString, OsString)> {
-    return vec![
-        (
-            OsString::from(INDEX_FILE_VARIABLE),
-            index.as_os_str().to_os_string(),
-        ),
-        (
-            OsString::from(OBJECT_DIRECTORY_VARIABLE),
-            object_directory.as_os_str().to_os_string(),
-        ),
-    ];
 }
 
 impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {

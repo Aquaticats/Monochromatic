@@ -1,5 +1,6 @@
 /**
- The size a rented gate's machine is made at, and the refusal a backend without named sizes gives `--flavor`.
+ The size every rented machine of this package is made at, the gate's and a round's own, and the refusal a backend
+ without named sizes gives `--flavor`.
 
  The gate's own work needs eight vCPUs and sixteen gibibytes: the size `c3-16-flex` OVHcloud's catalogue names, which
  every earlier gate page measured and on which the gate after `0.6.1-alpha.67` peaked at 8,238 MiB in use while its

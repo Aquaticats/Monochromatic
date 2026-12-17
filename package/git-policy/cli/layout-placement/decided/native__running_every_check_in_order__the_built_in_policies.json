@@ -16,5 +16,11 @@
     "folder": "the_built_in_policies",
     "file": "worktree_place_destination",
     "why": "It computes the destination a worktree add or move names, which the worktree-place check in this folder judges."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/worktree_place_destination_operands.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "worktree_place_destination_operands",
+    "why": "It reads the destination operand of a git worktree move region, which the worktree-place destination reader in this folder uses."
   }
 }

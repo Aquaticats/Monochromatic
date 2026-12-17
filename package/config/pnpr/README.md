@@ -204,3 +204,8 @@ curl http://127.0.0.1:17677/-/ping
 A local container cannot complete an OIDC publish,
 because GitHub issues workload tokens only inside Actions;
 unauthenticated and malformed-token publishes return HTTP 401.
+The local registry container and its image build take their memory,
+CPU,
+process and disk-weight limits from
+`@monochromatic-dev/container-limit-core` through `src/container-arguments.ts`;
+the disk weight is left out with a note on standard error where the machine's control groups offer no `io.weight`.

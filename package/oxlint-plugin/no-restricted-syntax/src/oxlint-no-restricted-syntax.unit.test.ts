@@ -287,6 +287,9 @@ const BAN_DISABLE_RULES = [
 /** Diagnostic `code` emitted by the ban rule guarding `no-restricted-syntax/no-switch`. */
 const NO_SWITCH_BAN_CODE = 'no-restricted-syntax(no-disable-no-switch)';
 
+/** Diagnostic `code` emitted by the array-callback-reference rule. */
+const NO_ARRAY_CALLBACK_REFERENCE_CODE = 'no-restricted-syntax(no-array-callback-reference)';
+
 /** Diagnostic `code` emitted by the ban rule guarding `no-useless-return`, whose rule id carries no plugin prefix. */
 const NO_USELESS_RETURN_BAN_CODE = 'no-restricted-syntax(no-disable-no-useless-return)';
 
@@ -318,6 +321,35 @@ function banRuleLines(
     .map(function firstLabelLine(diagnostic,): number {
       return diagnostic.labels?.[0]?.span.line ?? 0;
     },);
+}
+
+/**
+ Reads the one-based lines of a fixture that carry a marker comment, so an
+ expectation follows the fixture when it moves.
+ 
+ @param params - fixture path relative to the fixture `src/` root and marker text
+ 
+ @returns one-based lines holding the marker
+ 
+ @example
+ ```ts
+ markedFixtureLines({ fixturePath: 'invalid/no-array-callback-reference.ts', marker: 'expect: no-array-callback-reference' });
+ ```
+ */
+function markedFixtureLines({
+  fixturePath,
+  marker,
+}: {
+  readonly fixturePath: string;
+  readonly marker: string;
+},): readonly number[] {
+  const lines: number[] = [];
+  readFileSync(resolve(FIXTURES, fixturePath,), 'utf8',)
+    .split('\n',)
+    .forEach(function collectMarkedLine(line, index,): void {
+      if (line.includes(marker,)) lines.push(index + 1,);
+    },);
+  return lines;
 }
 
 /**
@@ -447,6 +479,43 @@ async function allInvalidFixtureDiagnostics(): Promise<readonly OxlintDiagnostic
 await describe({
   name: 'oxlint-no-restricted-syntax',
   children: [
+    describe({
+      name: 'fixture config scope',
+      children: [
+        it({
+          name: 'ignores the readonly fixtures owned by the readonly plugin config',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'no-restricted-syntax(',
+              configFlag: '-c',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: FIXTURES,
+            },);
+            const readonlyDiagnostics = diagnostics.filter(
+              function isReadonlyFixture(diagnostic,): boolean {
+                return diagnostic.filename.includes('/readonly-',);
+              },
+            );
+            expect(readonlyDiagnostics,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves native categories off so no unicorn diagnostic reports from the fixture config',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'unicorn(',
+              configFlag: '-c',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: resolveFixtureTarget({
+                fixtureSourceRoot: FIXTURES,
+                fixturePath: 'valid/no-useless-spread.ts',
+              },),
+            },);
+            expect(diagnostics,).toEqual([],);
+          },
+        },),
+      ],
+    },),
     describe({
       name: 'substantive rules',
       children: SUBSTANTIVE_RULES.map(function mapRule(rule,) {
@@ -1207,17 +1276,19 @@ await describe({
       name: 'no-array-callback-reference forms',
       children: [
         it({
-          name: 'reports direct references and unknown wrapper call expressions',
+          name: 'reports no-restricted-syntax(no-array-callback-reference) on each marked line of invalid/no-array-callback-reference.ts',
           fn: async () => {
             const diagnostics = await lint('invalid/no-array-callback-reference.ts',);
-            const arrayCallbackReference = diagnostics.filter(
-              function isArrayCallbackReference(diagnostic,): boolean {
-                return diagnostic.code === 'no-restricted-syntax(no-array-callback-reference)';
-              },
-            );
-            expect(arrayCallbackReference.length,).toBe(3,);
+            expect(banRuleLines({
+              diagnostics,
+              code: NO_ARRAY_CALLBACK_REFERENCE_CODE,
+            },),).toEqual(markedFixtureLines({
+              fixturePath: 'invalid/no-array-callback-reference.ts',
+              marker: 'expect: no-array-callback-reference',
+            },),);
           },
         },),
+
         it({
           name: 'reports direct callbacks on member-expression receivers',
           fn: async () => {

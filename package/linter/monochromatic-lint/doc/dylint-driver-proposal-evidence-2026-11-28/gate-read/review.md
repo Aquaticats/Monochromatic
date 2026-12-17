@@ -1,3 +1,7 @@
+Path note (2026-12-17):
+the closure modules this record cites as `src/closure_*.rs` or `closure_*.rs`
+now stand in `src/closure/` under the same file names.
+
 This is a same-vendor gate review (a second pass by another Claude instance,
 not an independent review),
 unapproved and non-final.

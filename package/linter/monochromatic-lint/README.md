@@ -153,6 +153,11 @@ A configuration is an ordered JSONC array of blocks with `files`,
 and `rules`.
 Every block whose patterns select a file contributes its rule settings,
 merged in order.
+An `ignores`-only block excludes matching files from linting entirely.
+A pattern naming a directory subtree (`dir/`,
+`dir/**` or `**`) also keeps the walk from entering that directory,
+so a configuration file placed beneath an ignored directory is not read.
+The configuration nearest each walk root decides which directories that walk prunes.
 
 The merge is handwritten for ordered JSONC rule settings.
 Records merge by decoded key,
@@ -3638,11 +3643,11 @@ and `-=` replaced by `+=`,
 still test every counter.
 
 The closure check is tested in the same container against a stub `cargo`,
-a Rust program that the tests compile from `src/closure_stub_cargo.rs` and point `MONOCHROMATIC_LINT_CARGO` at:
+a Rust program that the tests compile from `src/closure/closure_stub_cargo.rs` and point `MONOCHROMATIC_LINT_CARGO` at:
 the unit tests cover the manifest grammar,
 the prerequisite probes,
 the report parsing and the mapping to findings,
-and `src/closure_binary_tests.rs` drives the built executable for the skip,
+and `src/closure/closure_binary_tests.rs` drives the built executable for the skip,
 failure and severity cases.
 `mise run //package/linter/monochromatic-lint:test:host` runs the one test that needs the real tools
 (`cargo-dylint`,
@@ -3667,8 +3672,16 @@ The parts keep every item at the path callers already write:
 a caller names `crate::markdown_source::MarkdownSource` and calls its methods
 wherever the `impl` block that holds them lives,
 and a function that moves while callers still name the old file is re-exported
-(`pub use crate::closure_step_package::ClosureOutcome;`).
+(`pub use crate::closure::closure_step_package::ClosureOutcome;`).
 A file that keeps its items and gains siblings names them in its top doc.
+
+A whole group of modules that belong together can sit in a folder of its own with a `mod.rs` entry file
+that lists them and re-exports what callers outside name,
+as the closure check's modules do in `src/closure/`.
+The folder's top doc lists its files in dependency order,
+and the module declarations and their docs move from `src/lib.rs` into that entry file.
+The mutation scopes in `bin/mutation-scopes.ts` then name the folder's glob
+(`src/closure/*.rs`) instead of `src/<name>_*.rs`.
 
 A private field of a struct is visible only in the module that declares it and in that module's children,
 so the `impl` block of a struct cannot read its fields from a sibling file without a change.

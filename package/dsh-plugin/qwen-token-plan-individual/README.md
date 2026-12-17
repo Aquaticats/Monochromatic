@@ -16,10 +16,8 @@ The design record is
 
 ## Pi dependency trust
 
-PJN:
-Minimize Pi dependencies,
-including in Pi and DSH integrations.
-Pi's dependency hygiene and code quality have not been cleared for high trust.
+This package keeps its Pi dependencies as few as possible
+(rule `PJM` in the README of [`neuralwatt-listing`](../../agent-harness-shared/neuralwatt-listing/README.md)).
 
 This package declares no Pi dependency,
 and no line of Pi reaches it.

@@ -1,7 +1,9 @@
+import { TimeoutError, } from './timeout-error.ts';
+
 /**
  Races a promise against a deadline.
  Resolves with the promise's value if it settles in time;
- rejects with a labeled `Error` otherwise.
+ rejects with a labeled {@link TimeoutError} otherwise.
  
  Uses `Promise.race` with a `using`-disposed timer so the
  `setTimeout` handle is cleared whether the race wins or loses.
@@ -16,7 +18,7 @@
  
  @mutates promise - `Promise.race` performs caller-owned promise assimilation through its `then` capability.
  
- @throws Error when the timeout expires before the promise settles
+ @throws {@link TimeoutError} when the timeout expires before the promise settles
  
  @example
  ```ts
@@ -55,7 +57,10 @@ export async function withTimeout<T,>({
    */
   const timer = setTimeout(
     function onTimeout() {
-      reject(new Error(`Timed out after ${String(ms,)}ms: ${label}`,),);
+      reject(new TimeoutError({
+        ms,
+        label,
+      },),);
     },
     ms,
   );

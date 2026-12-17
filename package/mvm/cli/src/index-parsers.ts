@@ -16,7 +16,6 @@ import {
   listCmd,
   lsCmd,
   runCmd,
-  runCommitCmd,
   shellCmd,
   sizesCmd,
 } from './index-parsers-cmds.ts';
@@ -24,6 +23,7 @@ import {
   destroyCmd,
   rmCmd,
 } from './index-parsers-destroy.ts';
+import { runCommitCmd, } from './index-parsers-run-commit.ts';
 import {
   leftoversCmd,
   updateCmd,
@@ -97,6 +97,7 @@ export type MvmArgs =
     | {
       cmd: 'runCommit';
       name?: string;
+      prefix?: string;
       vcpus?: number;
       memoryGiB?: number;
       /**

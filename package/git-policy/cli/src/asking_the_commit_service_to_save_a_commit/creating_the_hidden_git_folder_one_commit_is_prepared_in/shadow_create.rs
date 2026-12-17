@@ -291,7 +291,8 @@ pub fn take_or_create_shadow(
 }
 
 /// What:
-///  The commit's shadow, built in the tree the service handed it,
+///  The commit's shadow,
+///  built in the tree the service handed it,
 ///  or nothing when this invocation cannot use that tree,
 ///  or the failure of a write whose tree is still there.
 /// Why:
@@ -299,13 +300,16 @@ pub fn take_or_create_shadow(
 ///  so the tree a sweep finds claimed is one it leaves,
 ///  and a tree a sweep has taken to remove is one this commit gives up on instead of building in
 ///  (`tree_held_by_a_live_process.rs`).
-///  Everything after the claim can lose the tree to a cause no sweep explains, a person or a full drive,
+///  Everything after the claim can lose the tree to a cause no sweep explains,
+///  a person or a full drive,
 ///  and none of those may end the commit:
-///  a failure whose tree is gone is answered with nothing, so the commit takes the pool's member or makes its own tree,
+///  a failure whose tree is gone is answered with nothing,
+///  so the commit takes the pool's member or makes its own tree,
 ///  and a failure whose tree is still there is the repository's or the volume's and is the commit's to report
-///  (`SPEC.md`, "Merges and commits never fail").
-///  Nothing has been sent to the service when any of this happens, and what was written went into a tree this command
-///  abandons.
+///  (`SPEC.md`,
+///  "Merges and commits never fail").
+///  Nothing has been sent to the service when any of this happens,
+///  and what was written went into a tree this command abandons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

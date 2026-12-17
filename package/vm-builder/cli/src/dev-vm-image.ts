@@ -134,6 +134,10 @@ export function devVmImageBuildArguments({
       packageDirectory,
       'Containerfile',
     ),
+    ignorefile: join(
+      packageDirectory,
+      '.containerignore',
+    ),
     contextDirectory,
   },);
 }

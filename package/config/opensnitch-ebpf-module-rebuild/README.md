@@ -112,9 +112,10 @@ The unit tests use a throwaway recipe,
 headers tree,
 passwd file and installed objects and a stand-in command runner.
 The container control runs the installed hook and program in `docker.io/cachyos/cachyos-v4:latest` with `--network=none`,
-`--cpus=2`,
-`--memory=2g`,
-`--pids-limit=512` and `--blkio-weight=10`.
+2 CPUs,
+2 GiB of memory,
+512 processes,
+and the shared `@monochromatic-dev/container-limit-core` disk weight when the machine offers `io.weight`.
 It builds stand-in headers packages and a stand-in recipe whose own `uname -r` line must name the new tree;
 the image has no `clang22` or `bc`,
 so the missing-`bc` case is real and the successful builds use the stand-in recipe rather than the real compiler.
