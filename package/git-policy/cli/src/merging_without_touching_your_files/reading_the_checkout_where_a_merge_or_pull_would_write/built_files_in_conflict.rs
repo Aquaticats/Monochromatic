@@ -76,7 +76,8 @@ use std::path::{
 /// The set of built paths a task wrote,
 /// kept sorted for one deterministic tree update.
 use std::collections::BTreeSet;
-/// How long one task took, said on standard error beside the files it built.
+/// How long one task took,
+/// said on standard error beside the files it built.
 use std::time::Instant;
 
 /// The tag every line of this step carries.

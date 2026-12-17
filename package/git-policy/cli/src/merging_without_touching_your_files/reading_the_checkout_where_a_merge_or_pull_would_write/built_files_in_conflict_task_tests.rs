@@ -113,7 +113,8 @@ fn a_task_that_cannot_start_is_named() {
     assert!(reason.contains("could not be started"), "{reason}");
 }
 
-/// Processor ticks this test process has used, read from `/proc/self/stat`.
+/// Processor ticks this test process has used,
+/// read from `/proc/self/stat`.
 fn own_processor_ticks() -> u64 {
     let text = std::fs::read_to_string("/proc/self/stat").expect("own stat");
     let after = text

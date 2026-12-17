@@ -109,12 +109,13 @@ pub(crate) const BUILT_FILE_TASK_BOUNDS: TaskBounds = TaskBounds {
 
 /// How often the watchdog looks at a running task's tree and elapsed time.
 /// Why not the ten milliseconds the library's child waits use:
-/// measured on 2026-12-17 in the package's control, looking every ten milliseconds scanned
+/// measured on 2026-12-17 in the package's control,
+/// looking every ten milliseconds scanned
 /// `/proc` a hundred times a second and used 500 ms of the wrapper's processor time
 /// for a task that ran 800 ms.
 /// Half a second still stops a task within half a second of the 120 second bound,
-/// the 4 GiB memory bound and the 64 process bound, and the child's exit is still
-/// noticed at once through its pidfd while `owned.wait` is awaited.
+/// the 4 GiB memory bound and the 64 process bound,
+/// and the child's exit is still noticed at once through its pidfd while `owned.wait` is awaited.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
