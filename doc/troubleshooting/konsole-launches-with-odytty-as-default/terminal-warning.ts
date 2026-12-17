@@ -25,7 +25,7 @@ import { sanitizeArguments, } from './sanitize-arguments.ts';
 //region Konsole itself and the launchers whose installed code selects it
 
 const reasons = new Map([
-  ['konsole', 'Something started Konsole by name. The default terminal is the one that xdg-terminal-exec starts.',],
+  ['konsole', 'Something asked for Konsole, which is not installed here. Use xdg-terminal-exec for the default terminal.',],
   ['cachyos-hello', 'CachyOS Hello checks a fixed terminal list including Konsole for system maintenance.',],
   ['winetricks', 'Its graphical Shell and Wine Command Prompt actions check a fixed terminal list including Konsole.',],
   ['servicemenuinstaller', 'Dolphin’s service menu installer can run an installation script in Konsole.',],
@@ -92,7 +92,7 @@ function recordLaunch(): void {
   const logFile = join(directory, 'launches.jsonl',);
   const line = Buffer.from(JSON.stringify({
     time: new Date().toISOString(),
-    event: isKonsole ? 'konsole-start' : 'application-start',
+    event: isKonsole ? 'konsole-request' : 'application-start',
     program: name,
     args: sanitizeArguments(process.argv.slice(2,),),
     pid: process.pid,
@@ -139,7 +139,7 @@ function warn(text: string,): string {
   }
 }
 
-const title = isKonsole ? 'Konsole was started' : name + ' can launch Konsole';
+const title = isKonsole ? 'Konsole was requested' : name + ' can launch Konsole';
 let outcome = 'Sanitized arguments logged in konsole-launches/launches.jsonl under your state directory.';
 try {
   recordLaunch();
@@ -158,9 +158,14 @@ const notification = spawnSync('/usr/bin/notify-send', [
 if (notification.status !== 0)
   warn('notify-send could not deliver the warning. Check the desktop notification service.',);
 
-const executable = '/usr/bin/' + name;
-if (!process.execve)
-  throw new Error('The warning launcher requires Node with process.execve.',);
-process.execve(executable, [executable, ...process.argv.slice(2,),], process.env,);
+// Konsole is not installed, so there is nothing to start. The caller has to see a failure.
+if (isKonsole)
+  process.exitCode = 1;
+else {
+  const executable = '/usr/bin/' + name;
+  if (!process.execve)
+    throw new Error('The warning launcher requires Node with process.execve.',);
+  process.execve(executable, [executable, ...process.argv.slice(2,),], process.env,);
+}
 
 //endregion Warnings must work independently of the log and of each other

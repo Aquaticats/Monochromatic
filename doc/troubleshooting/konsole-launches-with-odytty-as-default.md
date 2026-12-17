@@ -9,11 +9,14 @@ Owner review of the behavior and any new launch records remains open.
 `application-start` means the named program has a code path that can select Konsole.
 The warning appears on each startup through the shadow,
 including a start that never uses that feature.
-`konsole-start` means something started Konsole by name.
+`konsole-request` means something asked for Konsole by name.
+Konsole is not installed.
 `~/.local/bin/konsole` warns,
-records the start and then runs the real Konsole with the original arguments.
-A program that calls `/usr/bin/konsole` by its full path starts it without a warning or a record.
-Until 2026-12-17 both paths blocked the request and recorded it as `konsole-blocked`.
+records the request and exits with status `1`,
+and the command supplied to Konsole does not run.
+A program that calls `/usr/bin/konsole` by its full path finds no such file,
+and nothing is recorded.
+Until 2026-12-17 these records were called `konsole-blocked`.
 Look for `desktopFile` first,
 then the sanitized `args`,
 `callers`,
@@ -380,7 +383,7 @@ No graphical maintenance operation was run.
   The account sets that value to `odytty`.
   The Kate build plugin loads the embedded terminal in `addons/katebuild-plugin/AppOutput.cpp:77-78`.
 
-### The removed system stub
+### The system stub and Konsole itself are removed
 
 From 2026-12-13 to 2026-12-17 `/usr/bin/konsole` was a root-owned stub that blocked every request.
 A `NoUpgrade` rule in `/etc/pacman.conf` kept it across upgrades.
@@ -395,11 +398,19 @@ and `pacman --query --check --check konsole` reported `392 total files, 0 altere
 `/etc/pacman.conf` is the same as before the stub.
 The stub's folders `/usr/local/lib/konsole-launches` and `/var/lib/konsole-launches` are gone.
 
+The owner then wrote "Uninstall the real konsole too."
+`pacman --remove konsole` ran just before `2026-12-17T10:47:04-05:00`.
+No installed package required it,
+and it took no other package along.
+`dolphin` and `kate` named it as optional:
+their terminal panels came from it and are gone.
+The account's desktop entry `org.kde.konsole.desktop` and the service menu `konsolerun.desktop` stay,
+because they lead to the default terminal.
+
 ## Verification
 
 The checks up to 2026-12-13 ran while Konsole was blocked.
-Since then `check-launch-record.ts` expects a record,
-a warning and the real program.
+Since then `check-launch-record.ts` expects the new name of the record and the new warning.
 
 Codex checked the installed files at `2026-12-13T09:10:35-05:00` and exercised them in disposable homes.
 The original executable matched both the cached package and the installed package's `mtree` digest.
@@ -515,7 +526,7 @@ No update ran.
   Ordinary launches of copies with help or version options exercised the installed wrappers successfully.
   No GIO profile change was needed.
 - A shell or service that calls an application by absolute path can bypass that application's startup warning.
-  The same goes for an absolute request for `/usr/bin/konsole`.
+  An absolute request for `/usr/bin/konsole` fails without a record.
   Embedded terminal components,
   including Dolphin's terminal panel,
   are outside executable interception.
