@@ -177,7 +177,11 @@ pub(crate) enum ChangeOrigin {
     Rewrite,
     /// These variables are written in front of a command.
     /// Two rules that write some in front of the same command get one text made from both lists.
-    Variables(Vec<CompiledEnvOp>),
+    Variables(
+        /// What is set and what is taken away,
+        /// in the order it is written.
+        Vec<CompiledEnvOp>,
+    ),
     /// Several rules worked on the line one after another.
     /// The change reaches from the first difference to the last one,
     /// and which text between them they looked at is not known.
