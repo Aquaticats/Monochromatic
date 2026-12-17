@@ -103,6 +103,7 @@ pub use closure_findings::RULE;
 
 /// The variable that keeps `rustup` from installing a toolchain a directory's file names,
 ///  which the semantic toolchain probe shares with the closure check's cargo processes.
+#[cfg(feature = "semantic")]
 pub(crate) use closure_cargo_dependencies::RUSTUP_INSTALLS_NOTHING;
 
 /// The closure check as a step of a lint run.
