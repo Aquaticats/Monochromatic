@@ -33,15 +33,41 @@ private const val SCANNER_LOG_TAG: String = "MusicPlayerScan"
 // ```ts
 // type ScanOutcome = { ingest: LibraryIngest; final: FinalLibrary | null; returned: Track[] };
 // ```
-/** The result of one scan: the ingest and its complete library, or the source's own list when they disagreed. */
+/**
+ * The result of one scan: the ingest and its complete library, or the source's own list when they disagreed.
+ *
+ * The caller installs [final] and then calls [complete], or closes the outcome, which cancels the ingest. Use it with
+ * `use` or in a `finally` so a throw or cancellation between the hand-over and completion cannot leave the ingest's
+ * worker thread alive.
+ */
 class ScanOutcome(
-    /** The ingest, whose [LibraryIngest.complete] the caller calls after installing [final]. */
-    val ingest: LibraryIngest,
+    /** The ingest whose worker thread this outcome releases. */
+    private val ingest: LibraryIngest,
     /** The complete built library, or null when the ingest did not carry every track the source returned. */
     val final: FinalLibrary?,
     /** The sorted list the source returned, used when [final] is null. */
     val returned: List<Track>,
-)
+) : AutoCloseable {
+    /** Whether [complete] or [close] has already released the ingest. */
+    private val released = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Gives Search the tracks that no publication carried and shuts the ingest's worker thread down. */
+    fun complete() {
+        val built = final ?: return
+        if (released.get()) {
+            return
+        }
+        ingest.complete(built)
+        released.set(true)
+    }
+
+    /** Cancels the ingest's worker thread when [complete] did not run. */
+    override fun close() {
+        if (released.compareAndSet(false, true)) {
+            ingest.cancel()
+        }
+    }
+}
 
 // What:     `class LibraryScanner(...)` publishes a scan to the player and to Search while it runs.
 // Why:      The player must not wait for a scan batch, and Search must see every track once the player shows it (D111).
