@@ -21,23 +21,54 @@ const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
 const BIN_PATH = 'package/mcp/mvm/dist/final/node/index.mjs';
 
 /**
- Spawns the built bin with stdin closed (EOF) and returns its exit code.
+ Checks the diagnostic stream of one server run.
  
- @returns Numeric exit code; 0 when the server constructs and the transport loop ends cleanly
+ Anything the tagged logger did not write, such as a bare shutdown error or an
+ unhandled rejection, fails the test instead of passing unexamined.
+ 
+ @param stderr - Standard error captured from the subprocess
  
  @example
  ```ts
- const code = await runWithClosedStdin();
- // code === 0
+ assertLoggedDiagnostics(stderr);
  ```
  */
-async function runWithClosedStdin(): Promise<number> {
+function assertLoggedDiagnostics(stderr: string,): void {
+  const unexpected = stderr
+    .split('\n',)
+    .filter(function isUnexpectedLine(line,): boolean {
+      return (line.length > 0)
+        && (!/^\[(?:debug|warn|error)\] \[[^\]]+\] \[[^\]]+\] /u.test(line,));
+    },);
+  if (unexpected.length > 0)
+    throw new Error(`server wrote non-diagnostic stderr:\n${stderr}`,);
+}
+
+/**
+ Spawns the built bin with stdin closed (EOF) and returns its exit code and stderr.
+ 
+ @returns Numeric exit code and captured standard error; the code is 0 when the server
+ constructs and the transport loop ends cleanly
+ 
+ @example
+ ```ts
+ const { exitCode, stderr } = await runWithClosedStdin();
+ // exitCode === 0
+ ```
+ */
+async function runWithClosedStdin(): Promise<{ readonly exitCode: number; readonly stderr: string; }> {
   try {
-    await spawn('node', [BIN_PATH,], { cwd: REPO_ROOT, stdin: 'ignore', },);
-    return 0;
+    const { stderr, } = await spawn('node', [BIN_PATH,], { cwd: REPO_ROOT, stdin: 'ignore', },);
+    return {
+      exitCode: 0,
+      stderr,
+    };
   }
   catch (error: unknown) {
-    return (error as SubprocessError).exitCode ?? 1;
+    return {
+      exitCode: (error as SubprocessError).exitCode ?? 1,
+      stderr: (error as SubprocessError).stderr ?? '',
+    };
   }
 }
 
@@ -60,7 +91,7 @@ async function exchange(
   /**
    Subprocess output, collected after stdin closes and the transport loop drains.
    */
-  const { stdout, } = await spawn(
+  const { stderr, stdout, } = await spawn(
     'node',
     [BIN_PATH,],
     {
@@ -74,6 +105,7 @@ async function exchange(
       }\n`,
     },
   );
+  assertLoggedDiagnostics(stderr,);
   return stdout
     .split('\n',)
     .filter(function isPopulated(line,) {
@@ -150,9 +182,10 @@ await describe({
     it({
       name: 'constructs the server and exits 0 when stdin is closed',
       fn: async () => {
-        /** Numeric exit code from the closed-stdin run. */
-        const exitCode = await runWithClosedStdin();
+        /** Exit status and caught standard error of the closed-stdin run. */
+        const { exitCode, stderr, } = await runWithClosedStdin();
         expect(exitCode,).toBe(0,);
+        expect(stderr,).toBe('',);
       },
     },),
 
