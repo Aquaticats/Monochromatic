@@ -11,6 +11,7 @@
     "bin/**/*.ts",
     "design/**/*.ts",
     "task.ts",
+    "task.data.ts",
     "../../container-limit/core/src/index.ts",
     "../../container-limit/core/src/disk-weight-options.ts",
     "../../container-limit/core/src/disk-weight-support.ts",
