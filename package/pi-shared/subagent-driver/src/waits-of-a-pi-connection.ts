@@ -53,8 +53,6 @@ export async function wentWithin({
 
  @param file - file the copy writes, named in the line about a copy still running
 
- @returns nothing once the copy ended or the bound was reported
-
  @example
  ```ts
  await settleStandardError({ standardErrorKept: Promise.resolve(), grace: 1000, onProblem: report, file: 'stderr.log', },);
