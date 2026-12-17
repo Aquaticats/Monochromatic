@@ -46,7 +46,7 @@ path = "src/main.rs"
 clap = { workspace = true, features = ["derive"] }
 
 # Reads the rule files (`.jsonc`) into the types of src/reading_rule_files/rules_as_written.rs.
-monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.0", features = ["serde"] }
+monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
 
 # Matches rule patterns and expands their capture groups in rewrite templates.
 regex = { workspace = true }

@@ -164,22 +164,35 @@ What made parsing and writing faster after version 0.2.0:
   without a text of its own in between.
 - A key is compared by its length first,
   and the last entry with a key is looked for from the end.
+- A finished value goes straight into its container,
+  without a stop in the main loop.
 
 Measured on 2026-12-17 on a busy machine,
 in 61 alternating rounds against version 0.2.0,
 as the middle of the ratios
 (the release against itself gave 0.99 to 1.00):
 
-- parsing long texts 0.48,
-  plain texts 0.71,
-  other alphabets 0.75,
-  nested containers 0.78,
-  texts with escapes and numbers 0.79,
-  one long comment 0.82,
-  entries with comments 0.88;
-- writing entries with comments 0.28,
-  one long comment 0.73;
-- finding one of the middle keys of 2,000 entries 0.22.
+- parsing long texts 0.46,
+  plain texts 0.66,
+  numbers 0.69,
+  other alphabets 0.71,
+  nested containers 0.72,
+  texts with escapes 0.75,
+  one long comment 0.81,
+  entries with comments 0.83;
+- writing entries with comments 0.29,
+  one long comment 0.73,
+  nested containers 0.74;
+- finding one of the middle keys of 2,000 entries 0.22 in one build and 0.35 in the next,
+  which did not touch that code.
+
+On 342,000 generated documents,
+of which 120,884 were valid,
+both versions gave the same values,
+written documents,
+places,
+error offsets and messages.
+A copy whose string scan let control characters pass was told apart on 10,368 of them.
 
 Two ideas were slower and were taken out again:
 
@@ -188,6 +201,18 @@ Two ideas were slower and were taken out again:
 - Counting lines and columns in separate passes over each piece
   cost more than one pass,
   because the pieces between two places are short.
+
+Two more were measured in a copy against the code with everything else in it,
+and left out:
+
+- Keeping short texts and numbers inside the value (`compact_str`) left the parse time as it was
+  and took 0.88 to 0.97 of the time for parsing and freeing together,
+  which is too little for the first dependency of this crate.
+- Keeping a comment behind a pointer makes an entry 64 bytes large instead of 112.
+  Parsing took 0.85 to 0.93 of the time for the generated documents
+  and 0.95 to 1.03 for the configuration files of this repository,
+  which is no difference there,
+  and it would change the public type of both comment fields.
 
 ## Rejected alternatives
 
