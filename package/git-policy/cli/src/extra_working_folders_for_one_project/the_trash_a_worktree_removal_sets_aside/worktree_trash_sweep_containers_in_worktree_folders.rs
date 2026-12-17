@@ -270,7 +270,7 @@ thread_local! {
 /// watchFoldersListed((path) => { counted += 1; });
 /// ```
 #[cfg(test)]
-pub(super) fn watch_folders_listed(watch: Option<Box<dyn FnMut(&Path)>>) {
+pub(crate) fn watch_folders_listed(watch: Option<Box<dyn FnMut(&Path)>>) {
     FOLDER_LISTED.with(|slot| {
         *slot.borrow_mut() = watch;
     });
