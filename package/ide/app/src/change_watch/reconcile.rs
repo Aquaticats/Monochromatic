@@ -301,10 +301,7 @@ fn update_limit(
     // ```ts
     // if (limit !== undefined && limited.size === 0 && established.size > 0) { limit = undefined; }
     // ```
-    if watches.limit.is_some()
-        && watches.limited.is_empty()
-        && !pass.established.is_empty()
-    {
+    if watches.limit.is_some() && watches.limited.is_empty() && !pass.established.is_empty() {
         tracing::info!("inotify watch added again; the watch-limit state ended");
         watches.limit = None;
     }
