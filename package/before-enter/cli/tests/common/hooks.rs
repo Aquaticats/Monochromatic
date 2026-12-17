@@ -878,7 +878,7 @@ impl Session {
                         .as_ref()
                         .is_none_or(|(start, _, _)| return position < *start)
                 {
-                    let answer: Vec<u8> = if *query == b"\x1b[6n" {
+                    let answer: Vec<u8> = if *query == *b"\x1b[6n" {
                         format!("\x1b[1;{}R", self.cursor_column).into_bytes()
                     } else {
                         response.to_vec()
