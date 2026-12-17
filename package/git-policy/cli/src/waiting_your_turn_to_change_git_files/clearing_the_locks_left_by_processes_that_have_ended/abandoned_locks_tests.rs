@@ -376,7 +376,8 @@ fn a_record_of_a_number_given_to_another_process_keeps_its_lock_and_goes_once_th
 /// Why:
 ///  `git status` asks only for its optional `index.lock` and goes on when it cannot take it,
 ///  so its start judges that lock alone without walking every Git directory.
-///  A full pass still judges every lock, and an index lock of a living process is never removed by either proof.
+///  A full pass still judges every lock,
+///  and an index lock of a living process is never removed by either proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

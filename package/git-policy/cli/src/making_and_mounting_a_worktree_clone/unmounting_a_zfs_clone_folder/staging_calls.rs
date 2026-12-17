@@ -27,9 +27,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     observed_path,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
-    MOUNTINFO_PATH,
     MountFacts,
-    read_staging_mounts,
 };
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_call_words::StagingCall;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_call_words::StagingCallRefusal;
@@ -47,9 +45,7 @@ use std::path::PathBuf;
 
 use super::staging_call_words::refused;
 use super::staging_calls_the_handles::{
-    BOOT_ID_PATH,
     FileHandle,
-    mount_namespace_pair,
 };
 
 /// What:
@@ -340,33 +336,19 @@ impl StagingCalls for LiveStagingCalls {
         &self,
         mount_id: u64,
     ) -> Result<MountFacts, StagingCallRefusal> {
-        let table: Vec<MountFacts> = self.mount_table()?;
-        for facts in table {
-            if facts.mount_id == mount_id {
-                return Ok(facts);
-            }
-        }
-        return Err(StagingCallRefusal {
-            call: StagingCall::MountTable,
-            errno: libc::ENOENT,
-            detail: format!("mount {mount_id} is not on this process's table at {MOUNTINFO_PATH}"),
-        });
+        return super::staging_calls_readings::mount_facts_of(mount_id);
     }
 
     fn mount_table(&self) -> Result<Vec<MountFacts>, StagingCallRefusal> {
-        return read_staging_mounts(std::path::Path::new(MOUNTINFO_PATH))
-            .map_err(|error| return refused(StagingCall::MountTable, error));
+        return super::staging_calls_readings::mount_table_of();
     }
 
     fn namespace_pair(&self) -> Result<(u64, u64), StagingCallRefusal> {
-        return mount_namespace_pair()
-            .map_err(|error| return refused(StagingCall::Namespace, error));
+        return super::staging_calls_readings::namespace_pair_of();
     }
 
     fn boot(&self) -> Result<String, StagingCallRefusal> {
-        let text: String = std::fs::read_to_string(BOOT_ID_PATH)
-            .map_err(|error| return refused(StagingCall::Boot, error))?;
-        return Ok(String::from(text.trim()));
+        return super::staging_calls_readings::boot_of();
     }
 }
 

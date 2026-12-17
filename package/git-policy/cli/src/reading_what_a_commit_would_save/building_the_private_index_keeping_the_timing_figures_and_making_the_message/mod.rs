@@ -11,6 +11,8 @@
 //!   how long each stretch of a commit's build phase held no Git child,
 //!   by name,
 //!   for the timing record.
+//! - `commit_facts_private_entries.rs`:
+//!   the two child variables that select a private index and its object store.
 //! - `commit_facts.rs`:
 //!   rule facts from the real repository with candidates read from the private index.
 //! - `commit_index_builds.rs`:
@@ -75,6 +77,9 @@
 //! ```ts
 //! // building_the_private_index_keeping_the_timing_figures_and_making_the_message/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The two child variables that select a private index and its object store.
+pub mod commit_facts_private_entries;
+
 /// Rule facts from the real repository with candidates read from the private index.
 pub mod commit_facts;
 
