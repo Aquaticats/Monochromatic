@@ -50,14 +50,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -93,14 +87,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -224,14 +212,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -266,14 +248,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -308,14 +284,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -350,14 +320,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -392,14 +356,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -503,14 +461,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -546,14 +498,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -588,14 +534,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -630,14 +570,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
@@ -675,14 +609,8 @@ const containerBound = { memory: '4g', cpus: 4, pidsLimit: 1024 }
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'fontconfig', 'freetype2'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && onPath('zig') && pkgConfigOk()
-const hostEnv = () => {
-  // Only a versioned clang resource directory holds the C headers: the clang package also installs
-  // its analyzer driver scripts (ccc-analyzer, intercept-cc and so on) beside the version directory,
-  // and sorting the whole glob puts intercept-cc last, which has no include/stdbool.h.
-  const clangDirs = globSync('/usr/lib/clang/*/include/stdbool.h').sort()
-  const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdbool.h')[0]
-  return { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: \`-resource-dir=\${resourceDir}\`, ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` }
-}
+const { clangResourceEnvironment } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'bin/clang-resource-directory.ts')).href)
+const hostEnv = () => ({ ...process.env, ...clangResourceEnvironment(), ZIG_GLOBAL_CACHE_DIR: \`\${process.cwd()}/target/zig-global-cache\` })
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
 const cachyosBuildArguments = (imageName) => ['--build-arg', execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', imageName, '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()]
