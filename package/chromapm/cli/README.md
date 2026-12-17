@@ -303,6 +303,8 @@ or a Java major line such as `21`).
   `bins`,
   `env`
   and `options`.
+  An `os` list must name at least one of `linux`, `macos` or `windows`;
+  an empty list is refused, because it would apply to no platform at all.
 - The origins are `github:<owner>/<repo>` (a generic release resolver),
   `npm:`,
   `cargo:`,
@@ -1470,6 +1472,14 @@ and the counts and the exit status tell them apart.
   The remedy is the row's declaration:
   a component the row has to name,
   or a bin the plan has to correct or drop.
+
+A postinstall link or command whose `sourceBin` program is not found is reported too:
+the link as a warning naming the tool,
+the link and the program,
+and the command as a failed step naming the tool and the program,
+so a configured postinstall step that did not run is never silent.
+A tool that is not installed yet can be the reason,
+and the next install makes the link or runs the command once its program exists.
 
 ### A program an install placed and a later change removed
 
