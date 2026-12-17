@@ -418,10 +418,12 @@ export async function standInRecord({ path, }: { readonly path: string; },): Pro
 /**
  Milliseconds one driver program of a case may run before the runner stops it.
 
- Every case of these stand-ins is a program that starts two or three short commands and answers; a minute is far past
- what one costs, and a driver still running then is a driver this file has to stop rather than wait for.
+ Every case of these stand-ins is a program that starts two or three short commands and answers, in less than two
+ seconds on an idle disk. The bound judges no case: it only ends a driver that never would. One minute was too short for
+ that on 2026-12-17, when the disk of a busy computer took more than five seconds for one write and the case that makes
+ a repository took 62 seconds.
  */
-const DRIVER_BOUND_MILLISECONDS = 60_000;
+const DRIVER_BOUND_MILLISECONDS = 600_000;
 
 /**
  The name the driver program a case writes is given inside that case's own fixture folder, which is a folder no other
