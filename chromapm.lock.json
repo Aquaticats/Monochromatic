@@ -96,27 +96,6 @@
         }
       }
     },
-    "mise": {
-      "request": "github:jdx/mise@latest",
-      "version": "2026.12.10",
-      "route": "archive",
-      "bins": [
-        "mise"
-      ],
-      "os": [
-        "linux"
-      ],
-      "env": {},
-      "options": {
-        "asset": "mise-v*-linux-x64.tar.gz"
-      },
-      "artifacts": {
-        "linux-x64": {
-          "url": "https://github.com/jdx/mise/releases/download/v2026.12.10/mise-v2026.12.10-linux-x64.tar.gz",
-          "sha256": "05e5e54d05d5babc491f7eae3173a55d73a17101c0391d0d9102b09578db1119"
-        }
-      }
-    },
     "cargo:fd-find": {
       "request": "cargo:fd-find@latest",
       "version": "10.5.2",
@@ -1564,5 +1543,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:07b8f69e55ffefa1883b8eb57535a76b12f7a4852b72b7e472dff383aa184746"
+  "digest": "sha256:50a555665450aa8333dfe5c04f1aad5100eccd13899f1a2acd77677139fba379"
 }

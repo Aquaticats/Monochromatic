@@ -13,7 +13,7 @@
    installs the release `chromapm.lock.json` names rather than the distribution's, which is what the checks were written
    against.
  - **a `mise`.** `native:ts-checks` starts each check through `mise run`, so the runner is what a gate needs in place of
-   three copies of three tasks' lines. It is the release the lock names, pinned by its tarball's digest.
+   three copies of three tasks' lines. It is the release the shared preparation pins for a rented machine.
  - **a pnpm for the workspace, not only for a control.** The tree a gate unpacks holds no `node_modules`, and the checks
    need one: the script runs `pnpm install --frozen-lockfile` from the tree's own lockfile. The same release's tarball is
    what both uses take, and the lock names it.
@@ -38,6 +38,9 @@ import {
   RENTED_MACHINE_ROOT,
   RENTED_LINTER_PREFIX,
   RENTED_MISE_PREFIX,
+  RENTED_MISE_RELEASE,
+  RENTED_MISE_TARBALL_SHA256,
+  RENTED_MISE_TARBALL_URL,
   RENTED_NODE_PREFIX,
   RENTED_PODMAN_RELEASE,
   RENTED_PODMAN_TARBALL_SHA256,
@@ -233,28 +236,22 @@ function nodeLinesOf({ pins, }: { readonly pins: RentedMachinePins; },): readonl
 /**
  The lines that install the `mise` a gate's checks are started by.
 
- @param pins - the releases this repository pins, of which mise is named in the report
-
  @returns the lines, one step each
 
  @example
  ```ts
- miseLinesOf({ pins });
+ miseLinesOf();
  ```
  */
-function miseLinesOf({ pins, }: { readonly pins: RentedMachinePins; },): readonly string[] {
-  /**
-   The `mise` release this repository pins.
-   */
-  const misePins = pins.mise;
+function miseLinesOf(): readonly string[] {
   return [
     `if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,
-    `  echo "RENTED-MACHINE: installing mise ${misePins.release}"`,
+    `  echo "RENTED-MACHINE: installing mise ${RENTED_MISE_RELEASE}"`,
     `  mkdir --parents ${RENTED_MISE_PREFIX}`,
     ...indentedDownloadLinesOf({
       release: {
-        url: misePins.tarballUrl,
-        sha256: misePins.tarballSha256,
+        url: RENTED_MISE_TARBALL_URL,
+        sha256: RENTED_MISE_TARBALL_SHA256,
         path: '/root/mise.tar.gz',
       },
     },),
@@ -380,7 +377,7 @@ export function gatePreparationScriptOf({ pins, }: { readonly pins: RentedMachin
     ...containerEngineLines(),
     ...nodeLinesOf({ pins, },),
     ...workspacePnpmLinesOf({ pins, },),
-    ...miseLinesOf({ pins, },),
+    ...miseLinesOf(),
     ...linterLinesOf({ pins, },),
     `echo ${JSON.stringify(GATE_PREPARATION_ALREADY_LINE,)}`,
     '',

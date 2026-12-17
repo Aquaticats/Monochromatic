@@ -1,7 +1,7 @@
 /**
  The lines of a rented machine's preparation that install the releases downloaded outside the machine's packages: the
- built Git release's manual pages, Git LFS, pnpm, the `mise` release the lock names, and the OpenSSH release built for
- the terminal controls.
+ built Git release's manual pages, Git LFS, pnpm, the pinned `mise` release, and the OpenSSH release built for the
+ terminal controls.
 
  `bin/native-rented-machine-prepare.ts` keeps the pinned releases, the packages and the rest of the script; these groups
  of lines and the constants they name sit in a sibling file so that script's function stays under the file's line limit.
@@ -20,6 +20,28 @@
  (`AGENTS.md` rule `RLW`) asks for a literal path rather than a shell variable.
  */
 export const RENTED_MACHINE_ROOT = '/home/ubuntu/git-policy-cli-rented';
+
+/**
+ The `mise` release a rented machine installs.
+
+ It is the release checked on 2026-12-17, when `gh release view --repo jdx/mise --json tagName` answered `v2026.12.10`,
+ so a gate's checks and a merge's built-file task run under the current runner on a machine that lacks it.
+ */
+export const RENTED_MISE_RELEASE = '2026.12.10';
+
+/**
+ The address that release's Linux tarball is downloaded from.
+ */
+export const RENTED_MISE_TARBALL_URL: string =
+  `https://github.com/jdx/mise/releases/download/v${RENTED_MISE_RELEASE}/mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`;
+
+/**
+ sha256 of that tarball, as the release's own asset listing publishes it.
+
+ Read on 2026-12-17 with `gh api /repos/jdx/mise/releases/tags/v2026.12.10 --jq '.assets[] | "\(.name) \(.size) \(.digest)"'`,
+ whose row for this file held this digest and a size of 68,257,619 bytes.
+ */
+export const RENTED_MISE_TARBALL_SHA256 = '05e5e54d05d5babc491f7eae3173a55d73a17101c0391d0d9102b09578db1119';
 
 /**
  The Git release a rented machine builds, which is the release the container gate's own image carries.
@@ -109,8 +131,8 @@ export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
 
  The checks are three tasks of the workspace (`native:ts-checks` runs `mise run` for each), and a merge's built-file
  task and a package task without a `task.ts` are started by `mise run` too, so the machine carries the task runner
- rather than a copy of what each task's line says. The release is the one `chromapm.lock.json` names and is checked
- against the digest of its own tarball.
+ rather than a copy of what each task's line says. The release is the pinned release above, checked against the digest
+ of its own tarball, and is installed only on the rented machine rather than locked on this computer.
  */
 export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
 
@@ -269,37 +291,26 @@ export function pnpmLinesOf(release: PnpmRelease,): readonly string[] {
 }
 
 /**
- The `mise` release a rented machine installs, as the lock names its release, Linux tarball and digest.
- */
-export type MiseRelease = {
-  readonly release: string;
-  readonly tarballUrl: string;
-  readonly tarballSha256: string;
-};
-
-/**
- The lines that install the `mise` release from its tarball, check it against its digest, and link it where both the
- action's search path and a fixture's search path find it.
-
- @param release - the release, tarball and digest the lock names
+ The lines that install the pinned `mise` release from its tarball, check it against its digest, and link it where both
+ the action's search path and a fixture's search path find it.
 
  @returns the lines, one step each
 
  @example
  ```ts
- miseLinesOf({ release: '2026.12.10', tarballUrl: 'https://example.invalid/mise.tar.gz', tarballSha256: '00' });
+ miseLinesOf();
  ```
  */
-export function miseLinesOf(release: MiseRelease,): readonly string[] {
+export function miseLinesOf(): readonly string[] {
   return [
     // A merge that rebuilds conflicted built files starts `mise run <task>`, and a package task without a `task.ts`
-    // is handed to `mise` too. The release is the one `chromapm.lock.json` names, checked against its digest, and
+    // is handed to `mise` too. The release is the pinned one above, checked against its digest, and
     // linked where both the action's search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it.
     `if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,
-    `  echo "RENTED-MACHINE: installing mise ${release.release}"`,
+    `  echo "RENTED-MACHINE: installing mise ${RENTED_MISE_RELEASE}"`,
     `  mkdir --parents ${RENTED_MISE_PREFIX}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output /root/mise.tar.gz ${release.tarballUrl}`,
-    `  printf '%s  %s\\n' ${release.tarballSha256} /root/mise.tar.gz | sha256sum --check --strict -`,
+    `  curl --fail --location --retry 2 --max-time 600 --output /root/mise.tar.gz ${RENTED_MISE_TARBALL_URL}`,
+    `  printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,
     `  tar --extract --gzip --file /root/mise.tar.gz --directory ${RENTED_MISE_PREFIX} --strip-components=1`,
     '  rm --force /root/mise.tar.gz',
     'fi',

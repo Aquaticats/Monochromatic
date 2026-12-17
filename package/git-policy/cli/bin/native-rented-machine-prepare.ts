@@ -55,9 +55,10 @@ The packages that are here are the ones the crate's build and its controls use: 
  to a script that prints a notice instead of a page; the preparation removes that local diversion so man-db's own `man`
  shows the pages, which both `man --where githooks` and `git merge --help` read.
 
- A **mise** is installed from the Linux release archive `chromapm.lock.json` names, into the machine's own prefix and
- linked where the action's search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it, because a merge
- that rebuilds conflicted built files starts `mise run <task>` and a package task without a `task.ts` is handed to it.
+ A **mise** is installed from the pinned release archive, into the machine's own prefix and linked where the action's
+ search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it, because a merge that rebuilds conflicted
+ built files starts `mise run <task>` and a package task without a `task.ts` is handed to it. It is pinned here rather
+ than in the toolchain lock so this computer's own `mise` stays the only one on its path.
 
  Node is still left out: pnpm's own release tarball carries the runtime it needs, and no other control of either target
  starts Node or the package manager's own runner.
@@ -290,10 +291,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
   /**
    The pinned pnpm release, which three lines of the script name by its release, its archive and that archive's digest.
    */
-  const {
-    pnpm,
-    mise,
-  } = pins;
+  const { pnpm, } = pins;
   /**
    The packages, as one `for` list, so the same words ask the question and make the install.
    */
@@ -498,7 +496,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     ...gitManualPagesLinesOf(),
     ...gitLfsLinesOf(),
     ...pnpmLinesOf(pnpm,),
-    ...miseLinesOf(mise,),
+    ...miseLinesOf(),
     ...opensshLinesOf(),
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,
     `  echo "RENTED-MACHINE: installing the rustup install program ${RUSTUP_INIT_RELEASE}"`,

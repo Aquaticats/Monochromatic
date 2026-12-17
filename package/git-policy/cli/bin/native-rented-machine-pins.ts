@@ -1,10 +1,10 @@
 /**
- The tool releases a rented machine installs, read from the file that already owns them.
+ The four tool releases a rented machine installs, read from the file that already owns them.
 
  A rented machine compiles this crate for a round, so it has to carry the compiler and the test runner this repository
  pins rather than whatever its distribution ships: the round's `check`, `clippy` and tests must mean the same thing on
  the machine as they mean here. Every release is a row of `chromapm.lock.json` (`tools.rust`,
- `tools.cargo:cargo-nextest`, `tools.pnpm`, `tools.node`, `tools.mise` and `tools.cargo:monochromatic-lint`), and mise hands this host
+ `tools.cargo:cargo-nextest`, `tools.pnpm`, `tools.node` and `tools.cargo:monochromatic-lint`), and mise hands this host
  exactly those, so the lock is read here and no version is typed into a script (`AGENTS.md` rule `OLR`: a version someone
  else owns is read from its owner).
 
@@ -66,19 +66,6 @@ export type RentedMachinePins = {
     readonly tarballSha256: string;
   };
   /**
-   The `mise` release, its Linux tarball and that tarball's own digest, as the lock's `linux-x64` artifact row names
-   them.
-
-   A task a merge runs through `mise run` is started by this task runner, and the release is the one this repository's
-   lock names rather than one a distribution or the image ships. The tarball holds `bin/mise` at its root, which the
-   preparation unpacks into the prefix and links by name.
-   */
-  readonly mise: {
-    readonly release: string;
-    readonly tarballUrl: string;
-    readonly tarballSha256: string;
-  };
-  /**
    The repository linter's release, its Linux tarball and that tarball's own digest, as the lock's `linux-x64` row names
    them.
 
@@ -108,11 +95,6 @@ const PNPM_ROW = 'pnpm';
  The row of `chromapm.lock.json` that names Node.
  */
 const NODE_ROW = 'node';
-
-/**
- The row of `chromapm.lock.json` that names `mise`.
- */
-const MISE_ROW = 'mise';
 
 /**
  The row of `chromapm.lock.json` that names the repository linter.
@@ -381,25 +363,6 @@ export async function rentedMachinePins({
         lock,
         lockPath,
         row: `tools.${NODE_ROW}.artifacts.${PNPM_PLATFORM}`,
-        field: 'sha256',
-      },),
-    },
-    mise: {
-      release: releaseOf({
-        lock,
-        lockPath,
-        row: `tools.${MISE_ROW}`,
-      },),
-      tarballUrl: textOf({
-        lock,
-        lockPath,
-        row: `tools.${MISE_ROW}.artifacts.${PNPM_PLATFORM}`,
-        field: 'url',
-      },),
-      tarballSha256: textOf({
-        lock,
-        lockPath,
-        row: `tools.${MISE_ROW}.artifacts.${PNPM_PLATFORM}`,
         field: 'sha256',
       },),
     },

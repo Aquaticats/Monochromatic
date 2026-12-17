@@ -74,6 +74,9 @@ import {
   RENTED_KERNEL_SOURCE_SITE,
   RENTED_MACHINE_PACKAGES,
   RENTED_MISE_PREFIX,
+  RENTED_MISE_RELEASE,
+  RENTED_MISE_TARBALL_SHA256,
+  RENTED_MISE_TARBALL_URL,
   RENTED_OPENSSH_PREFIX,
   RENTED_OPENSSH_PRIVSEP_PATH,
   RENTED_OPENSSH_RELEASE,
@@ -609,11 +612,6 @@ const FIXTURE_PINS = {
     tarballUrl: 'https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.gz',
     tarballSha256: '518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778',
   },
-  mise: {
-    release: '2026.11.14',
-    tarballUrl: 'https://github.com/jdx/mise/releases/download/v2026.11.14/mise-v2026.11.14-linux-x64.tar.gz',
-    tarballSha256: '42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831',
-  },
   lint: {
     release: '0.5.2-alpha.31',
     tarballUrl:
@@ -1054,14 +1052,15 @@ await describe({
           },
         },),
         it({
-          name: 'installs the mise release the lock names, checked against its digest, and links it where a task and a fixture find it',
+          name: 'installs the pinned mise release, checked against its digest, and links it where a task and a fixture find it',
           fn: async () => {
             /**
              The preparation's whole text.
              */
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
-            expect(script,).toContain(FIXTURE_PINS.mise.tarballUrl,);
-            expect(script,).toContain(`printf '%s  %s\\n' ${FIXTURE_PINS.mise.tarballSha256} /root/mise.tar.gz | sha256sum --check --strict -`,);
+            expect(script,).toContain(RENTED_MISE_TARBALL_URL,);
+            expect(RENTED_MISE_TARBALL_URL.endsWith(`mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`,),).toBe(true,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,);
             expect(script,).toContain(`if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,);
             expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,);
             expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,);

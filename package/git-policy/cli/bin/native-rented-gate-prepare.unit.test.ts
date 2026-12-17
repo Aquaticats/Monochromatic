@@ -31,6 +31,10 @@ import {
 } from './native-rented-gate-script.ts';
 import {
   RENTED_LINTER_PREFIX,
+  RENTED_MISE_PREFIX,
+  RENTED_MISE_RELEASE,
+  RENTED_MISE_TARBALL_SHA256,
+  RENTED_MISE_TARBALL_URL,
 } from './native-rented-machine-prepare.ts';
 import {
   type RentedMachinePins,
@@ -54,11 +58,6 @@ const FIXTURE_PINS: RentedMachinePins = {
     release: '26.13.1',
     tarballUrl: 'https://example.invalid/node-26.13.1.tar.gz',
     tarballSha256: '518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778',
-  },
-  mise: {
-    release: '2026.11.14',
-    tarballUrl: 'https://example.invalid/mise-2026.11.14-linux-x64.tar.gz',
-    tarballSha256: '42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831',
   },
   lint: {
     release: '0.5.2-alpha.31',
@@ -99,7 +98,23 @@ await describe({
     },),
 
     it({
-      name: 'reads the linter and mise releases, their archives and those archives\' digests out of the lock',
+      name: 'installs the pinned mise release and links both its paths, without a toolchain lock row',
+      fn: async () => {
+        /**
+         The preparation's whole text.
+         */
+        const script = gatePreparationScriptOf({ pins: FIXTURE_PINS, },);
+        expect(script,).toContain(RENTED_MISE_TARBALL_URL,);
+        expect(RENTED_MISE_TARBALL_URL.endsWith(`mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`,),).toBe(true,);
+        expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,);
+        expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,);
+        expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,);
+        expect(script,).toContain('mise --version',);
+      },
+    },),
+
+    it({
+      name: 'reads the linter release, its archive and that archive\'s digest out of the lock',
       fn: async () => {
         /**
          The lock as the file itself writes it, which the reading is compared against rather than a version typed here.
@@ -126,27 +141,12 @@ await describe({
         if (artifact === undefined)
           throw new Error('chromapm.lock.json names no linux-x64 archive for the repository linter',);
         /**
-         The row of the lock that names `mise`.
-         */
-        const miseRow = lock.tools.mise;
-        if (miseRow === undefined)
-          throw new Error('chromapm.lock.json names no row for mise',);
-        /**
-         The archive row a `c3-16-flex` machine installs for `mise`.
-         */
-        const miseArtifact = miseRow.artifacts['linux-x64'];
-        if (miseArtifact === undefined)
-          throw new Error('chromapm.lock.json names no linux-x64 archive for mise',);
-        /**
          What a real call reads.
          */
         const pins = await rentedMachinePins({},);
         expect(pins.lint.release,).toBe(row.version,);
         expect(pins.lint.tarballUrl,).toBe(artifact.url,);
         expect(pins.lint.tarballSha256,).toBe(artifact.sha256,);
-        expect(pins.mise.release,).toBe(miseRow.version,);
-        expect(pins.mise.tarballUrl,).toBe(miseArtifact.url,);
-        expect(pins.mise.tarballSha256,).toBe(miseArtifact.sha256,);
       },
     },),
 

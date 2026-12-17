@@ -2298,8 +2298,9 @@ and it replaces an answer that came from another action's build.
 
 The preparation installs the packages both test targets' controls use,
 the SSH programs a real SSH question needs,
-and the releases `chromapm.lock.json` already pins,
-which it reads out of that file rather than typing them into the script:
+the releases `chromapm.lock.json` already pins,
+which it reads out of that file rather than typing them into the script,
+and its own pinned `mise` release:
 
 - `build-essential`,
   for the C code `aws-lc-sys` compiles and for the linker;
@@ -2325,8 +2326,12 @@ which it reads out of that file rather than typing them into the script:
   `tools.cargo:cargo-nextest`'s release,
   `tools.pnpm`'s release,
   which the repair control starts,
-  and `tools.mise`'s release,
+  and the pinned `mise` release (`RENTED_MISE_RELEASE`),
   which a merge's built-file task and a package task without a `task.ts` start.
+  That release is pinned in the preparation with its digest,
+  checked with `gh api /repos/jdx/mise/releases/tags/v2026.12.10 --jq '.assets[] | "\(.name) \(.size) \(.digest)"'`,
+  rather than in the toolchain lock,
+  so this computer's own `mise` stays the only one on its path.
 
 Every call asks whether each piece is there and installs only what is missing,
 so the first call installs and a later call costs a few answers.
@@ -2482,9 +2487,11 @@ so each count below is the controls one fact removed from that figure:
 - **a `mise` a built-file task can start.**
   Four controls rebuild conflicted built files by running a `mise` task in a separate folder,
   and a package task without a `task.ts` is handed to `mise` too;
-  the machine installs the release `chromapm.lock.json` names,
-  from the tarball and digest that lock records,
+  the machine installs the release the preparation pins (`RENTED_MISE_RELEASE`),
+  checked against the digest its own preparation records,
   and links it at `/usr/local/bin/mise` and `/usr/bin/mise`.
+  The release is pinned in the preparation and not in `chromapm.lock.json`,
+  so this computer's own `mise` is still the one a task starts here.
 - **a `man` that shows a page.**
   The minimised image diverts `/usr/bin/man` to a script that prints a notice,
   and the source release carries no manual pages,
@@ -3081,7 +3088,7 @@ and each needs a program the four everyday actions never start:
   started by `mise run` and run by Node,
   so the machine needs the Node release `chromapm.lock.json` pins,
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
-  and the `mise` release the lock pins (which the shared preparation already installs).
+  and the `mise` release the shared preparation pins (which it already installs).
   The tree the call pushes holds no `node_modules`,
   so the gate's script runs `pnpm install --frozen-lockfile` from the tree's own lockfile before it starts anything.
 - the crate's registry sources are vendored into the image build out of the machine's own Cargo cache,

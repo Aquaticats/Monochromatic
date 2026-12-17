@@ -45,21 +45,6 @@
         }
       }
     },
-    // The task runner a package task without a `task.ts` is handed to. A rented machine installs
-    // the GNU Linux tarball this row locks, whose `mise` program is the one the task starts.
-    "mise": {
-      "request": "github:jdx/mise@latest",
-      "route": "archive",
-      "bins": [
-        "mise"
-      ],
-      "os": [
-        "linux"
-      ],
-      "options": {
-        "asset": "mise-v*-linux-x64.tar.gz"
-      }
-    },
     // aqua:sharkdp/fd broke in 2026-03-07; cargo-binstall is the fallback route.
     "cargo:fd-find": {
       "request": "cargo:fd-find@latest",
