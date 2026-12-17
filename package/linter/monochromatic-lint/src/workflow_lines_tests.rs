@@ -27,6 +27,13 @@ fn entry_of(text: &str) -> (usize, Vec<usize>, String) {
         Content::OddKey {
             ..
         } => String::from("odd"),
+        Content::MergeKey {
+            ..
+        } => String::from("merge"),
+        Content::Alias {
+            name,
+            ..
+        } => format!("alias {name}"),
         Content::Scalar => String::from("scalar"),
         Content::Key {
             name,
@@ -93,9 +100,9 @@ fn scalars_have_no_key() {
 }
 
 /// Quoted,
-///  anchored,
 ///  tagged,
-///  aliased and merge keys are not read.
+///  anchored-before-key,
+///  aliased-key and complex keys are not read.
 #[test]
 fn odd_keys_are_flagged() {
     for text in [
@@ -104,12 +111,25 @@ fn odd_keys_are_flagged() {
         "&anchor key: 1",
         "*alias : 1",
         "!tag key: 1",
-        "<<: *base",
         "? complex: 1",
         "- \"a: b\"",
     ] {
         assert_eq!(entry_of(text).2, "odd", "{text}");
     }
+}
+
+/// A merge key and an alias have their own records,
+///  and an anchor after a list item is kept beside its content.
+#[test]
+fn merge_keys_aliases_and_list_anchors_are_read() {
+    assert_eq!(entry_of("<<: *base").2, "merge");
+    assert_eq!(entry_of("- *step").2, "alias step");
+    assert_eq!(entry_of("- *step # note").2, "alias step");
+    let lines = read_lines("- &step\n  run: x\n").expect("lines");
+    let entry: Entry<'_> = parse_entry(&lines[0]);
+    assert_eq!(entry.anchor, Some("step"));
+    assert!(matches!(entry.content, Content::Nothing));
+    assert_eq!(entry_of("- &step run: x").2, "key run @8 = \"x\" +13");
 }
 
 /// A comment needs a space before the hash and no quote around it.

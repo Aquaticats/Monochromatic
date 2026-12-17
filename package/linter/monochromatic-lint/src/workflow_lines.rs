@@ -105,13 +105,26 @@ pub(crate) enum Content<'a> {
     },
     /// A key written in a form the walker does not read:
     ///  quoted,
-    ///  an anchor,
+    ///  an anchor before a key,
     ///  a tag,
-    ///  an alias,
-    ///  a merge key or a complex key.
+    ///  an alias key or a complex key.
     OddKey {
         /// Column of the key.
         column: usize,
+    },
+    /// A merge key GitHub Actions does not support.
+    MergeKey {
+        /// Column of the key.
+        column: usize,
+        /// Offset of the key from the start of the line's text.
+        offset: usize,
+    },
+    /// An alias standing for an earlier anchored node.
+    Alias {
+        /// The anchor name the alias references.
+        name: &'a str,
+        /// Offset of the alias from the start of the line's text.
+        offset: usize,
     },
     /// A scalar,
     ///  a flow collection or other text with no key.
@@ -122,6 +135,8 @@ pub(crate) enum Content<'a> {
 pub(crate) struct Entry<'a> {
     /// Columns of the sequence dashes at the start of the line.
     pub dashes: Vec<usize>,
+    /// The anchor written after the dashes, when one is.
+    pub anchor: Option<&'a str>,
     /// What follows the dashes.
     pub content: Content<'a>,
 }
@@ -174,23 +189,56 @@ pub(crate) fn parse_entry<'a>(line: &Line<'a>) -> Entry<'a> {
         consumed += step;
         rest = trimmed;
     }
+    let mut anchor: Option<&'a str> = None;
+    if !dashes.is_empty()
+        && let Some((name, remainder, taken)) = anchor_property(rest)
+    {
+        anchor = Some(name);
+        column += taken;
+        consumed += taken;
+        rest = remainder;
+    }
     if rest.is_empty() || rest.starts_with('#') {
         return Entry {
             dashes,
+            anchor,
             content: Content::Nothing,
         };
     }
     let Some(colon) = key_colon(rest) else {
+        let visible: &str = without_comment(rest);
+        if let Some(name) = alias_token(visible) {
+            return Entry {
+                dashes,
+                anchor,
+                content: Content::Alias {
+                    name,
+                    offset: consumed,
+                },
+            };
+        }
         return Entry {
             dashes,
+            anchor,
             content: Content::Scalar,
         };
     };
     let name: &str = rest[..colon].trim_end();
     let first: u8 = name.as_bytes().first().copied().unwrap_or(b' ');
-    if ODD_KEY_START.contains(&first) || name == "<<" {
+    if name == "<<" {
         return Entry {
             dashes,
+            anchor,
+            content: Content::MergeKey {
+                column,
+                offset: consumed,
+            },
+        };
+    }
+    if ODD_KEY_START.contains(&first) {
+        return Entry {
+            dashes,
+            anchor,
             content: Content::OddKey {
                 column,
             },
@@ -201,6 +249,7 @@ pub(crate) fn parse_entry<'a>(line: &Line<'a>) -> Entry<'a> {
     let value_offset: usize = consumed + colon + 1 + (after.len() - value.len());
     return Entry {
         dashes,
+        anchor,
         content: Content::Key {
             name,
             column,
@@ -208,6 +257,52 @@ pub(crate) fn parse_entry<'a>(line: &Line<'a>) -> Entry<'a> {
             value_offset,
         },
     };
+}
+
+/// What:
+///  Read a leading `&name` node property and the value after it.
+/// Why:
+///  An anchor after a key or list item labels the node that follows,
+///  and the walker needs the value text and its host offset without that token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anchorProperty(value: string): [name: string, rest: string, consumed: number] | undefined;
+/// ```
+pub(crate) fn anchor_property(value: &str) -> Option<(&str, &str, usize)> {
+    let bytes: &[u8] = value.as_bytes();
+    if bytes.first().copied() != Some(b'&') {
+        return None;
+    }
+    let mut end: usize = 1;
+    while end < bytes.len() && !bytes[end].is_ascii_whitespace() {
+        end += 1;
+    }
+    if end == 1 {
+        return None;
+    }
+    let name: &str = &value[1..end];
+    let rest: &str = value[end..].trim_start_matches(' ');
+    let consumed: usize = value.len() - rest.len();
+    return Some((name, rest, consumed));
+}
+
+/// What:
+///  Read a value that is only an alias `*name`.
+/// Why:
+///  A partial or quoted star is not an alias,
+///  and every alias is resolved by the walker against the anchors it has seen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aliasToken(visible: string): string | undefined;
+/// ```
+pub(crate) fn alias_token(visible: &str) -> Option<&str> {
+    let name: &str = visible.strip_prefix('*')?;
+    if name.is_empty() || name.bytes().any(|byte| return byte.is_ascii_whitespace()) {
+        return None;
+    }
+    return Some(name);
 }
 
 /// What:

@@ -247,3 +247,83 @@ fn a_misspelled_rule_is_a_setup_error() {
     let output: RunOutput = lint(&fixture.path);
     assert_ne!(output.exit_code, 0);
 }
+
+/// The music player workflow as it stands on `main` is read without a processing failure.
+#[test]
+fn the_music_player_workflow_is_read_end_to_end() {
+    let fixture: Fixture = Fixture::new();
+    write(&fixture.path, CONFIG, RULES);
+    write(
+        &fixture.path,
+        ".github/workflows/music-player-release.yml",
+        include_str!("../fixtures/music-player-release.yml"),
+    );
+    let output: RunOutput = lint(&fixture.path);
+    assert_ne!(output.exit_code, 2, "{}", output.stdout);
+    let found: Vec<serde_json::Value> = records(&output.stdout);
+    assert!(
+        found
+            .iter()
+            .all(|record| return record["code"] != PROCESSING_FAILURE),
+        "{}",
+        output.stdout
+    );
+}
+
+/// A finding planted inside the music player's anchored steps is reported once,
+///  at the anchor's own line and never again at the alias.
+#[test]
+fn a_finding_inside_an_anchored_block_is_reported_once() {
+    let fixture: Fixture = Fixture::new();
+    write(
+        &fixture.path,
+        CONFIG,
+        r#"[{ "files": [".github/workflows/*.yml/*.sh"], "rules": { "shell/no-pipe": { "severity": "error", "max": 5 } } }]"#,
+    );
+    let original: &str = include_str!("../fixtures/music-player-release.yml");
+    let planted: &str = "echo a | b | c | d | e | f | g";
+    let needle: &str =
+        "run: node package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts";
+    let workflow: String = original.replacen(needle, &format!("run: {planted}"), 1);
+    let expected_line: usize = workflow[..workflow.find(planted).expect("planted")]
+        .matches('\n')
+        .count()
+        + 1;
+    write(
+        &fixture.path,
+        ".github/workflows/music-player-release.yml",
+        workflow.as_str(),
+    );
+    let output: RunOutput = lint(&fixture.path);
+    assert_eq!(output.exit_code, 1, "{}", output.stdout);
+    let found: Vec<serde_json::Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], "shell/no-pipe");
+    assert_eq!(found[0]["labels"][0]["span"]["line"], expected_line);
+}
+
+/// An alias with no earlier anchor and a merge key each fail the run in words.
+#[test]
+fn missing_anchors_and_merge_keys_fail_the_run_in_words() {
+    let cases: [(&str, &str); 2] = [
+        (
+            "jobs:\n  a:\n    steps:\n      - run: *missing\n",
+            "alias",
+        ),
+        (
+            "jobs:\n  a:\n    steps:\n      - <<: *base\n",
+            "merge key",
+        ),
+    ];
+    for (workflow, word) in cases {
+        let fixture: Fixture = Fixture::new();
+        write(&fixture.path, CONFIG, RULES);
+        write(&fixture.path, ".github/workflows/ci.yml", workflow);
+        let output: RunOutput = lint(&fixture.path);
+        assert_eq!(output.exit_code, 2, "{}", output.stdout);
+        assert_eq!(codes(&output.stdout), [PROCESSING_FAILURE]);
+        let found: Vec<serde_json::Value> = records(&output.stdout);
+        let message: &str = found[0]["message"].as_str().expect("message");
+        assert!(message.contains(word), "{message}");
+    }
+}
