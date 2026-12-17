@@ -331,12 +331,14 @@ export async function runInTheMachine({
   log,
   timeoutMilliseconds,
   backend,
+  summarizeNotRunControls = false,
 }: {
   readonly chosen: GuestFacts;
   readonly script: string;
   readonly log: string;
   readonly timeoutMilliseconds: number;
   readonly backend: GuestBackend;
+  readonly summarizeNotRunControls?: boolean;
 },): Promise<number> {
   await startDetachedGuestScript({
     chosen,
@@ -354,6 +356,7 @@ export async function runInTheMachine({
     finishTimeoutMilliseconds: timeoutMilliseconds + FOLLOW_FINISH_MARGIN_MS,
     write: writeToThisCall,
     backend,
+    summarizeNotRunControls,
   },);
 }
 
@@ -514,5 +517,6 @@ export async function runTheAction({
       callToken,
     },),
     timeoutMilliseconds: ACTION_TIMEOUT_MS,
+    summarizeNotRunControls: (action === 'test') || (action === 'test-binary'),
   },);
 }

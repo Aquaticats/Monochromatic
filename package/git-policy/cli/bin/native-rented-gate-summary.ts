@@ -388,7 +388,7 @@ export function pidNamespaceControlsRan({ gateText }: { readonly gateText: strin
  The marker every control that did not run prints in its own line, which `--success-output=final` brings into the gate's
  log for a test that passed without checking anything.
  */
-const CONTROL_NOT_RUN_MARK = 'CONTROL NOT RUN';
+export const CONTROL_NOT_RUN_MARK = 'CONTROL NOT RUN';
 
 /**
  The marker the four controls that ran on the machine itself print in the suite's log, which are not controls that failed
@@ -475,26 +475,26 @@ function notRunControlOf({ text, }: { readonly text: string; },): NotRunControl 
 }
 
 /**
- The lines one gate's verdict prints for every control its log names as not run, and the count that says none of them is
+ The lines a run's verdict prints for every control its log names as not run, and the count that says none of them is
  counted as passed.
 
  A control that cannot run on this machine prints its own `CONTROL NOT RUN` line and passes under the image's
- acknowledgement, which `--success-output=final` brings into the gate's log. Without this reading, a green verdict would
+ acknowledgement, which `--success-output=final` brings into the log. Without this reading, a green verdict would
  leave a reader to count those lines by hand, and a machine whose kernel lacks btrfs or ZFS would look as though every
  control checked something. Each distinct marker and control is printed once, in the order the log first names it, and
  the four controls that ran on the machine itself are left out because their own step's line counts them as passed there.
 
- @param gateText - the gate's own log, as the machine wrote it
+ @param lines - the log's lines, without any timestamp a producer put in front of them
 
  @returns one line per control named as not run, then the sentence saying how many there are and that none is counted as
    passed; no line at all when the log names none
 
  @example
  ```ts
- const lines = notRunControlLinesOf({ gateText: gateLog });
+ const lines = notRunControlLinesFromLinesOf({ lines: ['    ZFS CONTROL NOT RUN: a_control (on ext4)'] });
  ```
  */
-export function notRunControlLinesOf({ gateText, }: { readonly gateText: string; },): readonly string[] {
+export function notRunControlLinesFromLinesOf({ lines }: { readonly lines: readonly string[]; },): readonly string[] {
   /**
    Every distinct marker and control the log names, in the order it first names each.
    */
@@ -503,11 +503,11 @@ export function notRunControlLinesOf({ gateText, }: { readonly gateText: string;
    One entry per control that did not run, in the log's order.
    */
   const controls: NotRunControl[] = [];
-  for (const line of timedLinesOf({ text: gateText, },)) {
+  for (const text of lines) {
     /**
      What this line names, absent for a line that names no control that did not run.
      */
-    const found = notRunControlOf({ text: line.text, },);
+    const found = notRunControlOf({ text, },);
     if (found === NO_NOT_RUN_CONTROL)
       continue;
     /**
@@ -527,8 +527,30 @@ export function notRunControlLinesOf({ gateText, }: { readonly gateText: string;
         ? `not run: ${control.marker} ${CONTROL_NOT_RUN_MARK}`
         : `not run: ${control.marker} ${CONTROL_NOT_RUN_MARK}: ${control.control}`;
     },),
-    `not run: ${String(controls.length,)} controls this run's gate log names as not run, none of them counted as passed`,
+    `not run: ${String(controls.length,)} controls this run's log names as not run, none of them counted as passed`,
   ];
+}
+
+/**
+ The lines one gate's verdict prints for every control its gate log names as not run.
+
+ @param gateText - the gate's own log, as the machine wrote it with its timestamp in front of every line
+
+ @returns one line per control named as not run, then the sentence saying how many there are and that none is counted as
+   passed; no line at all when the log names none
+
+ @example
+ ```ts
+ const lines = notRunControlLinesOf({ gateText: gateLog });
+ ```
+ */
+export function notRunControlLinesOf({ gateText, }: { readonly gateText: string; },): readonly string[] {
+  return notRunControlLinesFromLinesOf({
+    lines: timedLinesOf({ text: gateText, },)
+      .map(function textOf(line): string {
+        return line.text;
+      },),
+  },);
 }
 
 //endregion The controls the suite's log says did not run
