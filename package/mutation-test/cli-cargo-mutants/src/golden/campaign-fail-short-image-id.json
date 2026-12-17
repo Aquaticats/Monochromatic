@@ -1,0 +1,16 @@
+{
+  "status": 1,
+  "errorMessage": "Test image did not resolve to a full content-addressed image ID; run made-up:test first.",
+  "stdout": "",
+  "calls": [
+    [
+      "image",
+      "inspect",
+      "localhost/made-up-test:golden",
+      "--format",
+      "{{.Id}}"
+    ]
+  ],
+  "containerfiles": [],
+  "evidenceFiles": []
+}
