@@ -28,7 +28,8 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_entry_messages::{entry_in_the_way_message, untracked_file_message};
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TargetTree;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::ignored_file_message;
-/// The prefix, update and quiet reading of a `git read-tree` region.
+/// The prefix,
+/// update and quiet reading of a `git read-tree` region.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::{
     read_tree_is_quiet,
     read_tree_prefix,
@@ -39,12 +40,10 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     checkout_index_has_prefix,
     checkout_index_is_quiet,
 };
-/// What stood outside the worktree at a place a command writes,
-///  and the line saying a failed look could not tell.
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::{
-    OutsideOverwrittenWatch,
-    outside_look_failed_notice,
-};
+/// The line saying a failed look could not tell what stood outside.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::outside_look_failed_notice;
+/// One entry that stood outside the worktree at a written place.
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry;
 /// The record of every decision,
 /// and the facts a record may carry.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discard_audit_record::AuditOutcome;
@@ -94,7 +93,7 @@ pub(crate) struct EntriesInTheWay<'a> {
     pub(crate) notices: &'a mut Vec<String>,
     /// Set to what stood outside the worktree at the places this command writes,
     ///  for the notice after Git runs.
-    pub(crate) outside_watch: &'a mut Option<OutsideOverwrittenWatch>,
+    pub(crate) outside_watch: &'a mut Option<Vec<StandingOutsideEntry>>,
 }
 
 /// What:
@@ -133,7 +132,8 @@ pub(crate) fn refuse_entries_a_form_would_write_over(
 fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String> {
     // A read-tree under a prefix writes below that directory when `-u` updates the worktree,
     //  and the tree question asks only about the tree's own top-level paths.
-    let prefixed_read: bool = request.command == GuardedCommand::ReadTree
+    let command: GuardedCommand = request.command;
+    let prefixed_read: bool = command == GuardedCommand::ReadTree
         && read_tree_updates_worktree(request.region)
         && read_tree_prefix(request.region).is_some();
     if let Some(written) = request.tree
@@ -200,7 +200,7 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
     //  the command runs, and the notice after Git names what it overwrote.
     //  What stands there is recorded now, before Git can change it.
     let watches_outside: bool = prefixed_read
-        || (request.command == GuardedCommand::CheckoutIndex
+        || (command == GuardedCommand::CheckoutIndex
             && checkout_index_has_prefix(request.region));
     let quiet: bool = match request.command {
         GuardedCommand::CheckoutIndex => checkout_index_is_quiet(request.region),
@@ -213,9 +213,7 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
             .outside_entries_a_form_would_write_over(request.command, request.region)
         {
             Ok(standing) if !standing.is_empty() => {
-                *request.outside_watch = Some(OutsideOverwrittenWatch {
-                    standing,
-                });
+                *request.outside_watch = Some(standing);
             }
             Ok(_) => {}
             Err(reason) => {

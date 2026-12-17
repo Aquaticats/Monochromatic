@@ -187,7 +187,7 @@ impl RepositoryFacts for ScriptedFacts {
         command: GuardedCommand,
         region: &[OsString],
     ) -> Result<
-        Vec<crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::StandingOutsideEntry>,
+        Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>,
         String,
     > {
         self.asked.push(format!(

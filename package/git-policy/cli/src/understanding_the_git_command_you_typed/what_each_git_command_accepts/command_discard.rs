@@ -513,7 +513,7 @@ pub fn read_tree_discard(region: &[OsString]) -> Result<Discard, OptionError> {
 /// ```ts
 /// readTreePrefix(['-u', '--prefix=out/', 'HEAD']) === Buffer.from('out/');
 /// ```
-pub fn read_tree_prefix(region: &[OsString]) -> Option<Vec<u8>> {
+pub(crate) fn read_tree_prefix(region: &[OsString]) -> Option<Vec<u8>> {
     let parsed: ParsedOptions = parse_options(region, READ_TREE_TABLE, DEFAULT_MODE, &[]).ok()?;
     let mut prefix: Option<Vec<u8>> = None;
     for occurrence in &parsed.occurrences {
@@ -536,7 +536,7 @@ pub fn read_tree_prefix(region: &[OsString]) -> Option<Vec<u8>> {
 /// ```ts
 /// readTreeUpdatesWorktree(['-u', '--prefix=out/', 'HEAD']) === true;
 /// ```
-pub fn read_tree_updates_worktree(region: &[OsString]) -> bool {
+pub(crate) fn read_tree_updates_worktree(region: &[OsString]) -> bool {
     let Ok(parsed) = parse_options(region, READ_TREE_TABLE, DEFAULT_MODE, &[]) else {
         return false;
     };
@@ -553,7 +553,7 @@ pub fn read_tree_updates_worktree(region: &[OsString]) -> bool {
 /// ```ts
 /// readTreeIsQuiet(['-q', '-u', '--prefix=out/', 'HEAD']) === true;
 /// ```
-pub fn read_tree_is_quiet(region: &[OsString]) -> bool {
+pub(crate) fn read_tree_is_quiet(region: &[OsString]) -> bool {
     let Ok(parsed) = parse_options(region, READ_TREE_TABLE, DEFAULT_MODE, &[]) else {
         return false;
     };

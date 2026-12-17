@@ -60,12 +60,10 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
     WrittenPlace,
     places_of_written_paths,
 };
-/// What stood outside the worktree at a place a form writes,
-///  and the look that records it before Git runs.
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::{
-    StandingOutsideEntry,
-    standing_outside_entries,
-};
+/// The look that records what stood outside the worktree before Git runs.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::standing_outside_entries;
+/// One entry that stood outside the worktree at a written place.
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry;
 /// The answer the location query gives,
 ///  which holds the worktree's identity beside its prefix.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
@@ -172,8 +170,7 @@ pub(crate) fn entries_those_forms_write_over(
 }
 
 /// What:
-///  What stood outside the worktree at the places a `git checkout-index` or `git read-tree` region
-///  would write,
+///  What stood outside the worktree at the places a `git checkout-index` or `git read-tree` region would write,
 ///  each with its identity before Git runs.
 /// Why:
 ///  A place outside the worktree never stops these commands:
@@ -197,7 +194,8 @@ pub(crate) fn outside_entries_a_form_would_write_over(
 }
 
 /// What:
-///  The paths one of the three forms writes, as their own words and tree name them,
+///  The paths one of the three forms writes,
+///  as their own words and tree name them,
 ///  or nothing for every other form.
 ///  `&[OsString]` borrows the tokens after the subcommand.
 /// Why:

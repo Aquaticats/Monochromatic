@@ -61,7 +61,7 @@ pub(crate) struct ScriptedFacts {
     pub(crate) entries_in_the_way: Result<Vec<String>, String>,
     /// The answer to `outside_entries_a_form_would_write_over`.
     pub(crate) outside_entries_in_the_way: Result<
-        Vec<crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::StandingOutsideEntry>,
+        Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>,
         String,
     >,
     /// The answer to `index_work_no_status_names`.

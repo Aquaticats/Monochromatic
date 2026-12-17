@@ -21,10 +21,9 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
 };
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::fact_unavailable;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::{
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::{
     EntryIdentity,
     EntryKind,
-    OutsideOverwrittenWatch,
     StandingOutsideEntry,
 };
 use std::ffi::OsString;
@@ -160,7 +159,8 @@ fn a_reading_that_failed_is_no_empty_answer() {
 }
 
 /// What:
-///  An outside place is watched, not refused:
+///  An outside place is watched,
+///  not refused:
 ///  the command runs and the watch keeps what stood there,
 ///  a failed look runs with one line saying the wrapper could not tell,
 ///  and a quiet command asks nothing and keeps quiet.
@@ -177,7 +177,7 @@ fn an_outside_place_is_watched_instead_of_refused() {
     let mut facts: ScriptedFacts = scripted_facts();
     facts.outside_entries_in_the_way = Ok(vec![an_outside_entry("/outside/a.txt")]);
     let mut notices: Vec<String> = Vec::new();
-    let mut watch: Option<OutsideOverwrittenWatch> = None;
+    let mut watch: Option<Vec<StandingOutsideEntry>> = None;
     let answer: Option<PolicyOutcome> = refuse_entries_a_form_would_write_over(EntriesInTheWay {
         facts: &mut facts,
         command: GuardedCommand::CheckoutIndex,
@@ -191,14 +191,14 @@ fn an_outside_place_is_watched_instead_of_refused() {
     assert_eq!(answer, None);
     assert!(notices.is_empty(), "{notices:?}");
     assert_eq!(
-        watch.map(|found| found.standing),
+        watch,
         Some(vec![an_outside_entry("/outside/a.txt")])
     );
     // A look that failed still runs the command, and one line says the wrapper could not tell.
     let mut failed_facts: ScriptedFacts = scripted_facts();
     failed_facts.outside_entries_in_the_way = Err(String::from("permission denied"));
     let mut failed_notices: Vec<String> = Vec::new();
-    let mut failed_watch: Option<OutsideOverwrittenWatch> = None;
+    let mut failed_watch: Option<Vec<StandingOutsideEntry>> = None;
     let failed_answer: Option<PolicyOutcome> =
         refuse_entries_a_form_would_write_over(EntriesInTheWay {
             facts: &mut failed_facts,
@@ -225,7 +225,7 @@ fn an_outside_place_is_watched_instead_of_refused() {
     let mut quiet_facts: ScriptedFacts = scripted_facts();
     quiet_facts.outside_entries_in_the_way = Err(String::from("permission denied"));
     let mut quiet_notices: Vec<String> = Vec::new();
-    let mut quiet_watch: Option<OutsideOverwrittenWatch> = None;
+    let mut quiet_watch: Option<Vec<StandingOutsideEntry>> = None;
     let quiet_answer: Option<PolicyOutcome> =
         refuse_entries_a_form_would_write_over(EntriesInTheWay {
             facts: &mut quiet_facts,
@@ -256,7 +256,7 @@ fn an_outside_place_is_watched_instead_of_refused() {
     let mut read_facts: ScriptedFacts = scripted_facts();
     read_facts.outside_entries_in_the_way = Ok(vec![an_outside_entry("/outside/a.txt")]);
     let mut read_notices: Vec<String> = Vec::new();
-    let mut read_watch: Option<OutsideOverwrittenWatch> = None;
+    let mut read_watch: Option<Vec<StandingOutsideEntry>> = None;
     let read_answer: Option<PolicyOutcome> = refuse_entries_a_form_would_write_over(EntriesInTheWay {
         facts: &mut read_facts,
         command: GuardedCommand::ReadTree,

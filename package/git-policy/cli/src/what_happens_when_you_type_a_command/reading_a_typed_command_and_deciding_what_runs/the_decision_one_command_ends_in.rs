@@ -154,7 +154,7 @@ pub enum Action {
         /// What stood outside the worktree where this command writes,
         ///  recorded before Git runs so the notice after it names only what Git overwrote.
         outside_watch: Option<
-            crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::OutsideOverwrittenWatch,
+            Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>,
         >,
         /// Warning events written to standard error before Git starts.
         stderr: String,

@@ -419,8 +419,8 @@ pub(crate) fn run_the_action(
                 copy.as_deref(),
                 forced_arm,
             );
-            if let Some(watch) = outside_watch.as_ref()
-                && let Some(notice) = outside_watch_notice(watch)
+            if let Some(standing) = outside_watch.as_deref()
+                && let Some(notice) = outside_watch_notice(standing)
             {
                 write_stream(&mut std::io::stderr(), notice.as_str());
             }

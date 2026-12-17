@@ -201,7 +201,7 @@ pub(crate) fn run_coordinated_forward(
                     None,
                     forced_arm,
                 );
-                write_outside_watch_notice(typed.outside_watch.as_ref());
+                write_outside_watch_notice(typed.outside_watch.as_ref().map(Vec::as_slice));
                 return BeforeTheSecondPass::Ended(from_forwarded(run));
             };
             let run: ForwardedRun = run_forwarded_git(
@@ -211,7 +211,7 @@ pub(crate) fn run_coordinated_forward(
                 Some(facts),
                 forced_arm,
             );
-            write_outside_watch_notice(typed.outside_watch.as_ref());
+            write_outside_watch_notice(typed.outside_watch.as_deref());
             return BeforeTheSecondPass::Ended(from_forwarded(run));
         }
         Err(reason) => {
@@ -337,7 +337,7 @@ pub(crate) fn run_coordinated_forward(
             forced_arm,
         )
     };
-    write_outside_watch_notice(forward.outside_watch.as_ref());
+    write_outside_watch_notice(forward.outside_watch.as_deref());
     let finished: CoordinatedRun = from_forwarded(outcome);
     // What: a command that ran is what the step reads further; every other ending is the caller's whole answer.
     // Why:  A merge, rebase, cherry-pick or revert that Git stopped on a conflict gets the word-level second pass,
@@ -370,10 +370,10 @@ pub(crate) fn run_coordinated_forward(
 /// writeOutsideWatchNotice(forward.outsideWatch);
 /// ```
 fn write_outside_watch_notice(
-    watch: Option<&crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::OutsideOverwrittenWatch>,
+    standing: Option<&[crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry]>,
 ) {
-    if let Some(watch) = watch
-        && let Some(notice) = outside_watch_notice(watch)
+    if let Some(standing) = standing
+        && let Some(notice) = outside_watch_notice(standing)
     {
         let _written = std::io::stderr().write_all(notice.as_bytes());
     }
