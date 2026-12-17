@@ -27,9 +27,7 @@ export type EventQueries = {
  Build the queries over one case's event stream.
  
  @param plan - The case plan.
- *
  @param events - The recorded event stream.
- *
  @param steps - The planned steps.
  
  @returns The query helpers.

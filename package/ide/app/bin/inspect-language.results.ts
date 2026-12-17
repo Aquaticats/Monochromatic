@@ -7,9 +7,7 @@ import type { LanguagePlan } from './inspect-language.plans-and-cases.ts';
  Write one case plan and return its path.
  
  @param results - The results directory.
- *
  @param name - The case name.
- *
  @param plan - The case plan.
  
  @returns The path of the written plan.
@@ -47,9 +45,7 @@ export async function writePlan({
  Write the summary and report whether the inspection passed.
  
  @param results - The results directory.
- *
  @param summary - The summary to write.
- *
  @param failed - Whether the inspection failed.
  
  @returns The path of the written summary.

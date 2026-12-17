@@ -88,15 +88,17 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
   }: {
     readonly who: string;
     readonly label: string
-  }): boolean { /**
+  }): boolean {
+    /**
      The matching entry or undefined.
      */
     const result = documents.find(function findDocument(document) {
-    return document.who === who; 
-  })
+      return document.who === who;
+    })
       ?.results
-      .find(function findResult(result) { return result.label === label; });
-    return result?.ok === true; }
+      .find(function findLabel(labelEntry) { return labelEntry.label === label; });
+    return result?.ok === true;
+  }
   /**
    The cargo config value.
    */

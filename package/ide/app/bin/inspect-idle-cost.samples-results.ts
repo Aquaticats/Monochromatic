@@ -56,7 +56,7 @@ type IdleSample = {
   readonly listings_per_s: number;
   readonly directories_listed: number;
   readonly sweeps_started: number;
-  readonly sweep_gap_median_s: number | null;
+  readonly sweep_gap_median_s?: number;
   readonly longest_silence_s: number;
   readonly log_lines_per_s: number;
   readonly log_bytes_per_s: number;
@@ -185,10 +185,10 @@ function sample(sweep: number) {
       }),
       directories_listed: new Set(listed.map(function directoryPath(entry) { return listedDirectoryPath(entry); })).size,
       sweeps_started: sweeps.length,
-      sweep_gap_median_s: gaps.length === 0 ? null : round({
+      ...(gaps.length === 0 ? {} : { sweep_gap_median_s: round({
         value: (median(gaps) ?? 0) / MILLISECONDS_PER_SECOND,
         digits: 2
-      }),
+      }) }),
       longest_silence_s: round({
         value: silence,
         digits: 2
@@ -227,7 +227,22 @@ type IdleRow = {
   readonly attempt?: number;
   readonly forced_close?: boolean;
   readonly calls_per_s?: Record<string, number>;
-} & { [Key in keyof IdleSample]?: IdleSample[Key] };
+  readonly inotify_watches?: number;
+  readonly cpu_ms_per_s?: number;
+  readonly read_calls_per_s?: number;
+  readonly read_bytes_per_s?: number;
+  readonly listings_per_s?: number;
+  readonly directories_listed?: number;
+  readonly sweeps_started?: number;
+  readonly sweep_gap_median_s?: number;
+  readonly longest_silence_s?: number;
+  readonly log_lines_per_s?: number;
+  readonly log_bytes_per_s?: number;
+  readonly host_load?: number;
+  readonly pressure_before?: Record<string, number>;
+  readonly pressure_after?: Record<string, number>;
+  readonly rejected?: string;
+};
 /**
  The results value.
  */

@@ -163,6 +163,15 @@ function findOutputFrom(output: unknown): FindOutput {
   if (isRecord(output) && isFindOutput(output.result)) return output.result;
   throw new Error('The browser returned no find output');
 }
+/**
+ Run one browser command and return its decoded data.
+
+ @param args - The browser command arguments.
+
+ @returns The decoded data.
+
+ @internal
+ */
 async function call(args: readonly string[]): Promise<unknown> {
   /**
    The output value.
