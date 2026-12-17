@@ -1,3 +1,12 @@
+/**
+ Runs the `fetch:rust-dependencies` work: judge each selected lock file against the Cargo home and start
+ `cargo fetch --locked` only for the lock files that still need something.
+
+ Every lock file is judged without Cargo's package-cache lock; cargo runs only for the selected ones, up to four at a
+ time. Four at once was the widest overlap that helped in the measured warm runs (`README.md`, "Fetching locked Rust
+ dependencies together"). Failures are collected against each directory's input position, so the reported list is in
+ selection order even when fetches finish in another order.
+ */
 
 import spawn, { SubprocessError, } from 'nano-spawn';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -15,33 +24,34 @@ import {
 import {
   NO_TEXT,
   textOf,
-} from './fetch-rust-dependencies-markers.ts';
-
-//region Constants
+} from './fetch-rust-dependencies-lock-file.ts';
 
 /**
- What `HOST_ONLY_FLAG` holds at this step.
+ Word that narrows each fetch to the host platform's target.
  */
 const HOST_ONLY_FLAG = '--host-only';
 /**
- What `HOST_TUPLE` holds at this step.
+ Cargo's own name for the target of the machine running the task.
  */
 const HOST_TUPLE = 'host-tuple';
 /**
- What `FETCHES_AT_ONCE` holds at this step.
+ Widest fetch overlap that helped in the measured warm runs.
  */
 const FETCHES_AT_ONCE: number = 4;
 /**
- What `FETCH_OK` holds at this step.
+ One fetch finished successfully; string values are failure reasons, empty for cargo's own failure.
  */
 const FETCH_OK: unique symbol = Symbol('FETCH_OK: the cargo fetch succeeded',);
 
-//endregion Constants
-
 /**
- What `value` holds at this step.
+ Runs one `cargo fetch --locked` for a directory, leaving cargo's own streams inherited.
 
- @returns The result of this step.
+ @param directory - directory whose `Cargo.toml` names the package to fetch
+
+ @param targetFlags - `--target host-tuple` when the caller limited the fetch to this platform
+
+ @returns the success marker, an empty text for a fetch cargo ran and failed, or the start error text
+
  */
 async function fetchDirectory({
   directory,
@@ -69,10 +79,9 @@ async function fetchDirectory({
     return FETCH_OK;
   }
   catch (error) {
-    if ((error instanceof SubprocessError) && (error.exitCode !== undefined))
-      return '';
+    if ((error instanceof SubprocessError) && (error.exitCode !== undefined)) return '';
     /**
-     What `cause` holds at this step.
+     Underlying start error, when nano-spawn wrapped one instead of the thrown error itself.
      */
     const cause = Error.isError(error,) ? error.cause : undefined;
     return `could not start cargo: ${caughtValueText(Error.isError(cause,) ? cause : error,)}`;
@@ -80,9 +89,14 @@ async function fetchDirectory({
 }
 
 /**
- What `value` holds at this step.
+ Runs up to four selected fetches at a time and reports the failed directories in selection order.
 
- @returns The result of this step.
+ @param directories - selected package directories, in the order they were judged
+
+ @param targetFlags - target flags each cargo call carries
+
+ @returns failure texts in selection order, each naming its directory
+
  */
 async function fetchSelected({
   directories,
@@ -92,30 +106,30 @@ async function fetchSelected({
   readonly targetFlags: readonly string[];
 },): Promise<readonly string[]> {
   /**
-   What `failures` holds at this step.
+   One result slot per selected directory, so finishing order cannot reorder the report.
    */
   const failures: (string | typeof FETCH_OK)[] = directories.map(function noFailure() {
     return FETCH_OK;
   },);
   /**
-   What `next` holds at this step.
+   Shared cursor for the worker pool, which each worker advances as it takes the next directory.
    */
   const next = { index: 0, };
   /**
-   What `value` holds at this step.
+   Takes and runs the next selected directory until none are left.
+
    */
   async function takeNext(): Promise<void> {
     /**
-     What `anonymous` holds at this step.
+     Directory index this worker claimed.
      */
-    const {index} = next;
+    const { index, } = next;
     next.index += 1;
     /**
-     What `directory` holds at this step.
+     Selected directory for this claim, absent once the list is exhausted.
      */
     const directory = directories[index];
-    if (directory === undefined)
-      return;
+    if (directory === undefined) return;
     failures[index] = await fetchDirectory({
       directory,
       targetFlags,
@@ -132,40 +146,41 @@ async function fetchSelected({
     },
   ),);
   /**
-   What `failed` holds at this step.
+   Failed directories formatted for the task's final error.
    */
   const failed: string[] = [];
-  for (const [index, directory] of directories.entries()) {
+  for (const [index, directory,] of directories.entries()) {
     /**
-     What `failure` holds at this step.
+     Outcome recorded for this directory's slot.
      */
     const failure = failures[index];
-    if ((failure === undefined) || (failure === FETCH_OK))
-      continue;
+    if ((failure === undefined) || (failure === FETCH_OK)) continue;
     failed.push(failure === '' ? directory : `${directory} (${failure})`,);
   }
   return failed;
 }
 
 /**
- What `value` holds at this step.
+ Tells whether one `git ls-files` line names a lock file, rather than a captured fixture whose name ends in `Cargo.lock`.
 
- @param line - The line input.
+ @param line - one path from `git ls-files`
 
- @returns The result of this step.
+ @returns true for a non-empty path whose base name is exactly `Cargo.lock`
+
  */
 function isTrackedLockFile(line: string,): boolean {
   return (line !== '') && (basename(line,) === 'Cargo.lock');
 }
 
 /**
- What `value` holds at this step.
+ Finds every package directory holding a tracked `Cargo.lock` file.
 
- @returns The result of this step.
+ @returns directories in `git ls-files` order
+
  */
 async function trackedLockDirectories(): Promise<readonly string[]> {
   /**
-   What `listing` holds at this step.
+   `git ls-files` output listing tracked paths matching the lock-file glob.
    */
   const listing = await spawn(
     'git',
@@ -174,24 +189,24 @@ async function trackedLockDirectories(): Promise<readonly string[]> {
       '*Cargo.lock',
     ],
   );
-  /**
-   What `lockFiles` holds at this step.
-   */
-  const lockFiles = listing.stdout
+  return listing.stdout
     .split('\n',)
-    .filter(isTrackedLockFile,);
-  return lockFiles.map(function directoryOf(lockFile,) {
-    return dirname(lockFile,);
-  },);
+    .filter(isTrackedLockFile,)
+    .map(function directoryOf(lockFile,) {
+      return dirname(lockFile,);
+    },);
 }
 
 /**
- What `value` holds at this step.
+ Fetches the missing Rust dependencies of the selected lock directories, or of every tracked lock when none is named.
 
- @example
- ```ts
- const example = runFetchTask;
- ```
+ Started as the `fetch:rust-dependencies` task, after-`--` words are package directories and `--host-only` narrows the
+ target flags. Started by `lint-monochromatic-lint`, the caller passes its selected directories explicitly: an empty
+ list selects nothing, and no list selects every tracked lock.
+
+ @param request - explicit selection and host-only choice; omitted when read from the process arguments
+
+ @internal
  */
 export async function runFetchTask(
   request?: {
@@ -199,24 +214,23 @@ export async function runFetchTask(
     readonly hostOnly?: boolean;
   },
 ): Promise<void> {
+  /**
+   Whether this call came from the task command line rather than a caller's explicit selection.
+   */
   const fromCli = request === undefined;
   /**
-   What `words` holds at this step.
+   Forwarded task words; empty for a caller that passes its selection directly.
    */
   const words = fromCli ? process.argv
     .slice(2,) : [];
   /**
-   What `hostOnly` holds at this step.
-   */
-  const hostOnly = request?.hostOnly ?? words.includes(HOST_ONLY_FLAG,);
-  /**
-   What `requested` holds at this step.
+   Requested directories: the caller's list, or the CLI words without the flag.
    */
   const requested = fromCli ? words.filter(function isDirectoryWord(word,) {
     return word !== HOST_ONLY_FLAG;
   },) : request.directories;
   /**
-   What `directories` holds at this step.
+   Directories to judge: every tracked lock when the request names none.
    */
   const directories = (requested === undefined) || (fromCli && (requested.length === 0))
     ? await trackedLockDirectories()
@@ -226,14 +240,14 @@ export async function runFetchTask(
     return;
   }
   /**
-   What `targetFlags` holds at this step.
+   Target flags added to every cargo call; host-only comes from the caller or the CLI flag.
    */
-  const targetFlags = hostOnly ? [
+  const targetFlags = (request?.hostOnly ?? words.includes(HOST_ONLY_FLAG,)) ? [
     '--target',
     HOST_TUPLE,
   ] : [];
   /**
-   What `cargoHome` holds at this step.
+   Cargo home every marker read and fetch uses.
    */
   const cargoHome = process.env
     .CARGO_HOME
@@ -242,19 +256,19 @@ export async function runFetchTask(
       '.cargo',
     );
   /**
-   What `home` holds at this step.
+   Shared Cargo-home facts and pass memos for every lock file.
    */
   const home = await readCargoHome(cargoHome,);
   /**
-   What `decisions` holds at this step.
+   Lock-file decisions in selection order, read together.
    */
   const decisions = await Promise.all(directories.map(async function judge(directory,) {
     /**
-     What `lockText` holds at this step.
+     Lock-file text, absent when unreadable.
      */
     const lockText = await textOf(`${directory}/Cargo.lock`,);
     /**
-     What `decision` holds at this step.
+     Decision for this directory; an unreadable lock always fetches.
      */
     const decision = lockText === NO_TEXT
       ? {
@@ -272,24 +286,23 @@ export async function runFetchTask(
     };
   },),);
   /**
-   What `selected` holds at this step.
+   Directories cargo must actually run for.
    */
   const selected: string[] = [];
   for (const {
     directory,
     decision,
   } of decisions) {
-    if (!decision.fetch)
-      continue;
+    if (!decision.fetch) continue;
     console.log(`fetch:rust-dependencies: ${directory}: fetching (${decision.reason})`,);
     selected.push(directory,);
   }
   /**
-   What `skipped` holds at this step.
+   How many lock files needed no cargo run.
    */
   const skipped = directories.length - selected.length;
   /**
-   What `failed` holds at this step.
+   Failed fetch descriptions in selection order.
    */
   const failed = await fetchSelected({
     directories: selected,
@@ -298,6 +311,5 @@ export async function runFetchTask(
   console.log(
     `fetch:rust-dependencies: fetched ${String(selected.length - failed.length,)} lock files and left ${String(skipped,)} of ${String(directories.length,)} alone, Cargo package cache lock taken only for the fetched ones (cargo home ${cargoHome})`,
   );
-  if (failed.length > 0)
-    throw new Error(`cargo fetch --locked failed in: ${failed.join(', ',)}`,);
+  if (failed.length > 0) throw new Error(`cargo fetch --locked failed in: ${failed.join(', ',)}`,);
 }

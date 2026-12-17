@@ -1,30 +1,31 @@
+/**
+ Judges one Cargo lock file against the Cargo home without taking Cargo's package-cache lock.
+
+ Every marker read here is stricter than the offline reader and never looser: a missing or suspicious marker, a foreign
+ or unknown source, an unreadable lock file, or a git database git cannot answer for yields a fetch. The answer names
+ the first missing crate so the run's log says why cargo was started.
+ */
 
 import {
   type CargoHome,
   type FetchDecision,
   type HoldsRevision,
-  isCratesIoSource,
-  isGitSource,
-  isUnknownSource,
-  isRegistrySource,
   lockPackages,
   NO_INDEX,
   NO_REASON,
-  NO_TEXT,
+  NO_SOURCE,
   NOT_A_LOCK,
+  sourceOf,
+} from './fetch-rust-dependencies-lock-file.ts';
+import {
+  isCratesIoSource,
+  isGitSource,
+  isRegistrySource,
+  isUnknownSource,
   onlyRegistryName,
   readRegistryIndex,
   registryCrateMissingFrom,
-  SUMMARY_CACHE_VERSION,
-  summaryPathOf,
-  textOf,
 } from './fetch-rust-dependencies-markers.ts';
-import {
-  isGitPackage,
-  isRegistryPackage,
-  NO_SOURCE,
-  sourceOf,
-} from './fetch-rust-dependencies-lock-file.ts';
 import {
   defaultHoldsRevision,
   gitCheckoutMissingFrom,
@@ -34,67 +35,11 @@ import { readGitDatabases, } from './fetch-rust-dependencies-git-markers.ts';
 
 export {
   SUMMARY_CACHE_VERSION,
-  summaryPathOf,
-} from './fetch-rust-dependencies-markers.ts';
-
-//region Judging one lock file
+} from './fetch-rust-dependencies-lock-file.ts';
+export { summaryPathOf, } from './fetch-rust-dependencies-markers.ts';
 
 /**
- What `value` holds at this step.
-
- @example
- ```ts
- const example = readCargoHome;
- ```
-
- @param cargoHome - The cargoHome input.
-
- @returns The result of this step.
- */
-export async function readCargoHome(cargoHome: string,): Promise<CargoHome> {
-  /**
-   What `registryName` holds at this step.
-   */
-  const registryName = await onlyRegistryName(cargoHome,);
-  /**
-   What `index` holds at this step.
-   */
-  const index = registryName === NO_SOURCE ? NO_INDEX : await readRegistryIndex({
-    cargoHome,
-    registryName,
-  },);
-  /**
-   What `gitDatabases` holds at this step.
-   */
-  const gitDatabases = await readGitDatabases(cargoHome,);
-  /**
-   What `readyGitCheckouts` holds at this step.
-   */
-  const readyGitCheckouts = await readReadyGitCheckouts(cargoHome,);
-  return {
-    ...(registryName === NO_SOURCE ? {} : { registryName, }),
-    ...(index === NO_INDEX ? {} : { index, }),
-    readyGitCheckouts,
-    gitDatabases,
-    summaryChecks: new Map(),
-    crateChecks: new Map(),
-    revisionQuestions: new Map(),
-  };
-}
-
-/**
- What `value` holds at this step.
-
- @param source - The source input.
-
- @returns The result of this step.
- */
-function isForeignRegistry(source: string,): boolean {
-  return isRegistrySource(source,) && (!isCratesIoSource(source,));
-}
-
-/**
- What `value` holds at this step.
+ One missing crate and the reason it is missing, for the fetch summary line.
  */
 type MissingCrate = {
   readonly name: string;
@@ -103,85 +48,48 @@ type MissingCrate = {
 };
 
 /**
- What `value` holds at this step.
+ Reads the Cargo-home facts one fetch pass shares across its lock files.
 
- @returns The result of this step.
+ @param cargoHome - absolute Cargo home
+
+ @returns the registry index and git caches plus the pass's empty memos
+
+ @internal
  */
-async function registryPackageMissing({
-  cargoHome,
-  home,
-  entry,
-}: {
-  readonly cargoHome: string;
-  readonly home: CargoHome;
-  readonly entry: {
-    readonly name: string;
-    readonly version: string
-  };
-},): Promise<MissingCrate | typeof NO_REASON> {
+export async function readCargoHome(cargoHome: string,): Promise<CargoHome> {
   /**
-   What `why` holds at this step.
+   The one crates.io cache folder name, or its absence marker.
    */
-  const why = await registryCrateMissingFrom({
+  const registryName = await onlyRegistryName(cargoHome,);
+  /**
+   Registry index facts when one crates.io folder was found.
+   */
+  const index = registryName === NO_SOURCE ? NO_INDEX : await readRegistryIndex({
     cargoHome,
-    home,
-    name: entry.name,
-    version: entry.version,
+    registryName,
   },);
-  return why === NO_REASON ? NO_REASON : {
-    name: entry.name,
-    version: entry.version,
-    why,
+  return {
+    ...(registryName === NO_SOURCE ? {} : { registryName, }),
+    ...(index === NO_INDEX ? {} : { index, }),
+    readyGitCheckouts: await readReadyGitCheckouts(cargoHome,),
+    gitDatabases: await readGitDatabases(cargoHome,),
+    summaryChecks: new Map(),
+    crateChecks: new Map(),
+    revisionQuestions: new Map(),
   };
 }
 
 /**
- What `value` holds at this step.
+ Formats the first missing crate of one source kind into the fetch decision, or reports none missing.
 
- @returns The result of this step.
- */
-async function gitPackageMissing({
-  cargoHome,
-  home,
-  entry,
-  holdsRevision,
-}: {
-  readonly cargoHome: string;
-  readonly home: CargoHome;
-  readonly entry: {
-    readonly name: string;
-    readonly version: string;
-    readonly source?: string
-  };
-  readonly holdsRevision: HoldsRevision;
-},): Promise<MissingCrate | typeof NO_REASON> {
-  /**
-   What `source` holds at this step.
-   */
-  const source = sourceOf(entry,);
-  if (source === NO_SOURCE)
-    return NO_REASON;
-  /**
-   What `why` holds at this step.
-   */
-  const why = await gitCheckoutMissingFrom({
-    cargoHome,
-    home,
-    packageName: `${entry.name}-${entry.version}`,
-    source,
-    holdsRevision,
-  },);
-  return why === NO_REASON ? NO_REASON : {
-    name: entry.name,
-    version: entry.version,
-    why,
-  };
-}
+ @param label - `registry` or `git`, used in the reason
 
-/**
- What `value` holds at this step.
+ @param total - how many crates of this kind the lock names
 
- @returns The result of this step.
+ @param missing - missing crates of this kind in lock order
+
+ @returns the fetch decision, or the no-reason marker when none are missing
+
  */
 function reasonForMissing({
   label,
@@ -193,13 +101,12 @@ function reasonForMissing({
   readonly missing: readonly MissingCrate[];
 },): FetchDecision | typeof NO_REASON {
   /**
-   What `anonymous` holds at this step.
+   First missing crate, which names the log line's subject.
    */
   const [first] = missing;
-  if (first === undefined)
-    return NO_REASON;
+  if (first === undefined) return NO_REASON;
   /**
-   What `subject` holds at this step.
+   Subject naming one crate: registry crates include their version because names repeat across versions.
    */
   const subject = label === 'registry' ? `${first.name}-${first.version}` : first.name;
   return {
@@ -209,14 +116,19 @@ function reasonForMissing({
 }
 
 /**
- What `value` holds at this step.
+ Judges one lock file: whether its crates are complete in the Cargo home, and why not when a fetch is needed.
 
- @example
- ```ts
- const example = fetchDecision;
- ```
+ @param cargoHome - absolute Cargo home
 
- @returns The result of this step.
+ @param home - Cargo-home facts read for this pass
+
+ @param lockText - whole lock-file text
+
+ @param holdsRevision - injectable revision question
+
+ @returns whether to fetch and the reason shown to the reader
+
+ @internal
  */
 export async function fetchDecision({
   cargoHome,
@@ -230,152 +142,152 @@ export async function fetchDecision({
   readonly holdsRevision?: HoldsRevision;
 },): Promise<FetchDecision> {
   /**
-   What `packages` holds at this step.
+   Package rows parsed from the lock; malformed lock text fetches rather than guesses.
    */
   const packages = lockPackages(lockText,);
-  if (packages === NOT_A_LOCK)
+  if (packages === NOT_A_LOCK) {
     return {
       fetch: true,
       reason: 'the lock file was not understood',
     };
-  /**
-   What `sources` holds at this step.
-   */
-  const sources = new Map<string, (typeof packages)[number]>();
-  for (const entry of packages) {
-    /**
-     What `source` holds at this step.
-     */
-    const source = sourceOf(entry,);
-    if (source !== NO_SOURCE)
-      sources.set(
-        source,
-        entry,
-      );
   }
   /**
-   What `sourceKeys` holds at this step.
+   Distinct source texts in lock order, without path packages.
    */
-  const sourceKeys = [...sources.keys(),];
+  const sourceKeys = [...new Set(packages.map(function sourceText(entry,) {
+    return sourceOf(entry,);
+  },)
+    .filter(function hasSource(source,): source is string {
+      return (typeof source) !== 'symbol';
+    },),),];
   /**
-   What `registrySources` holds at this step.
+   Registry sources in the lock.
    */
-  const registrySources = sourceKeys.filter(function isRegistrySourceText(source,) {
+  const registrySources = sourceKeys.filter(function registrySource(source,) {
     return isRegistrySource(source,);
   },);
   /**
-   What `foreignRegistry` holds at this step.
+   First registry this reader cannot check because it is not crates.io.
    */
-  const foreignRegistry = registrySources.find(function isForeignRegistryText(source,) {
-    return isForeignRegistry(source,);
+  const foreignRegistry = registrySources.find(function foreign(source,) {
+    return !isCratesIoSource(source,);
   },);
-  if (foreignRegistry !== undefined)
+  if (foreignRegistry !== undefined) {
     return {
       fetch: true,
       reason: `the lock file names the registry ${foreignRegistry}, which this reader cannot check`,
     };
+  }
   /**
-   What `gitSources` holds at this step.
+   Git sources in the lock.
    */
-  const gitSources = sourceKeys.filter(function isGitSourceText(source,) {
+  const gitSources = sourceKeys.filter(function gitSource(source,) {
     return isGitSource(source,);
   },);
   /**
-   What `otherSource` holds at this step.
+   First source that is neither a registry nor a git repository.
    */
-  const otherSource = sourceKeys.find(function isUnknownSourceText(source,) {
+  const otherSource = sourceKeys.find(function unknownSource(source,) {
     return isUnknownSource(source,);
   },);
-  if (otherSource !== undefined)
+  if (otherSource !== undefined) {
     return {
       fetch: true,
       reason: `the lock file names a source this reader does not know (${otherSource})`,
     };
-  if ((registrySources.length === 0) && (gitSources.length === 0))
+  }
+  if ((registrySources.length === 0) && (gitSources.length === 0)) {
     return {
       fetch: false,
       reason: 'it names no crate from a registry or a git repository',
     };
-  if ((registrySources.length > 0) && (home.registryName === undefined))
+  }
+  if ((registrySources.length > 0) && (home.registryName === undefined)) {
     return {
       fetch: true,
       reason: `the cargo home at ${cargoHome} holds no single crates.io registry folder`,
     };
-  /**
-   What `registryPackages` holds at this step.
-   */
-  const registryPackages = packages.filter(function isRegistryLockPackage(entry,) {
-    return isRegistryPackage(entry,);
-  },);
-  /**
-   What `registryChecks` holds at this step.
-   */
-  const registryChecks = await Promise.all(registryPackages.map(async function registryCheck(entry,) {
-    return await registryPackageMissing({
-      cargoHome,
-      home,
-      entry,
-    },);
-  },),);
-  /**
-   What `registryMissing` holds at this step.
-   */
-  const registryMissing: MissingCrate[] = [];
-  for (const entry of registryChecks) {
-    if ((typeof entry) !== 'symbol')
-      registryMissing.push(entry,);
   }
   /**
-   What `gitPackages` holds at this step.
+   Registry package rows to check.
    */
-  const gitPackages = packages.filter(function isGitLockPackage(entry,) {
-    return isGitPackage(entry,);
+  const registryPackages = packages.filter(function registryPackage(entry,) {
+    return entry.source
+      ?.startsWith('registry+',)
+      === true;
   },);
   /**
-   What `gitChecks` holds at this step.
+   Registry packages missing from the home.
    */
-  const gitChecks = await Promise.all(gitPackages.map(async function gitCheck(entry,) {
-    return await gitPackageMissing({
+  const registryMissing = (await Promise.all(registryPackages.map(async function checkRegistry(entry): Promise<MissingCrate | typeof NO_REASON> {
+    /**
+     Why this registry crate is missing, or the present marker.
+     */
+    const why = await registryCrateMissingFrom({
       cargoHome,
       home,
-      entry,
+      name: entry.name,
+      version: entry.version,
+    },);
+    return why === NO_REASON ? NO_REASON : {
+      name: entry.name,
+      version: entry.version,
+      why,
+    };
+  },),)).filter(function isMissing(entry,): entry is MissingCrate {
+    return (typeof entry) !== 'symbol';
+  },);
+  /**
+   Git package rows to check.
+   */
+  const gitPackages = packages.filter(function gitPackage(entry,) {
+    return entry.source
+      ?.startsWith('git+',)
+      === true;
+  },);
+  /**
+   Git packages whose database or checkout is missing.
+   */
+  const gitMissing = (await Promise.all(gitPackages.map(async function checkGit(entry): Promise<MissingCrate | typeof NO_REASON> {
+    if (entry.source === undefined) return NO_REASON;
+    /**
+     Why this git crate is missing, or the present marker.
+     */
+    const why = await gitCheckoutMissingFrom({
+      cargoHome,
+      home,
+      packageName: `${entry.name}-${entry.version}`,
+      source: entry.source,
       holdsRevision,
     },);
-  },),);
+    return why === NO_REASON ? NO_REASON : {
+      name: entry.name,
+      version: entry.version,
+      why,
+    };
+  },),)).filter(function isMissing(entry,): entry is MissingCrate {
+    return (typeof entry) !== 'symbol';
+  },);
   /**
-   What `gitMissing` holds at this step.
-   */
-  const gitMissing: MissingCrate[] = [];
-  for (const entry of gitChecks) {
-    if ((typeof entry) !== 'symbol')
-      gitMissing.push(entry,);
-  }
-  /**
-   What `registryReason` holds at this step.
+   Decision from the first missing registry crate, or none.
    */
   const registryReason = reasonForMissing({
     label: 'registry',
     total: registryPackages.length,
     missing: registryMissing,
   },);
-  if ((typeof registryReason) !== 'symbol')
-    return registryReason;
+  if ((typeof registryReason) !== 'symbol') return registryReason;
   /**
-   What `gitReason` holds at this step.
+   Decision from the first missing git crate, or none.
    */
   const gitReason = reasonForMissing({
     label: 'git',
     total: gitPackages.length,
     missing: gitMissing,
   },);
-  if ((typeof gitReason) !== 'symbol')
-    return gitReason;
+  if ((typeof gitReason) !== 'symbol') return gitReason;
   return {
     fetch: false,
     reason: `all ${String(registryPackages.length + gitPackages.length,)} of its crates are downloaded, unpacked and checked out`,
   };
 }
-
-//endregion Judging one lock file
-
-//endregion Judging one lock file
