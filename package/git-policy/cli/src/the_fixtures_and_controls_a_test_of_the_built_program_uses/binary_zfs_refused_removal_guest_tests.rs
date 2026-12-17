@@ -110,7 +110,7 @@ fn wait_for_the_holder(
 }
 
 /// End the holder and reap it.
-fn end_the_holder(holder: &mut Child) {
+fn end_the_holder(mut holder: Child) {
     let _killed: std::io::Result<()> = holder.kill();
     let _waited: std::io::Result<std::process::ExitStatus> =
         wait_within(holder, A_HOLDERS_END_DEADLINE);
@@ -174,7 +174,7 @@ fn zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted() {
         slot.join("a.txt").exists(),
         "the clone carries the checkout's file before the removal"
     );
-    let mut holder: Child = a_holder_of_the_clone(slot.as_path());
+    let holder: Child = a_holder_of_the_clone(slot.as_path());
     wait_for_the_holder(&holder, slot.as_path());
     let removed: std::process::Output = remove_with_handler(&arm);
     let said: String = Arm::said(&removed);
@@ -191,7 +191,7 @@ fn zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted() {
         said.contains("mounted at its slot"),
         "the removal says the clone is at its slot: {said}"
     );
-    end_the_holder(&mut holder);
+    end_the_holder(holder);
     let after: Run = sweep();
     assert_eq!(
         after.status,
@@ -231,7 +231,7 @@ fn zfs_refused_removal_guest_the_killed_command_leaves_the_worktree_mounted() {
     let arm: Arm = Arm::make(222);
     arm.attach_at_the_slot();
     let slot: std::path::PathBuf = arm.place.slot.clone();
-    let mut holder: Child = a_holder_of_the_clone(slot.as_path());
+    let holder: Child = a_holder_of_the_clone(slot.as_path());
     wait_for_the_holder(&holder, slot.as_path());
     let link: std::path::PathBuf = arm.the_git_a_person_types();
     let mut command: Command = arm.a_command_of_the_persons(arm.checkout.as_path(), link.as_path());
@@ -244,8 +244,8 @@ fn zfs_refused_removal_guest_the_killed_command_leaves_the_worktree_mounted() {
     wait_for_the_unmount_request(&arm);
     let _killed: std::io::Result<()> = child.kill();
     let _waited: std::io::Result<std::process::ExitStatus> =
-        wait_within(&mut child, A_HOLDERS_END_DEADLINE);
-    end_the_holder(&mut holder);
+        wait_within(child, A_HOLDERS_END_DEADLINE);
+    end_the_holder(holder);
     let after: Run = sweep();
     assert_eq!(
         after.status,
