@@ -110,6 +110,8 @@ pub struct MarkdownRuleSettings {
     pub no_emphasis_as_heading: Option<Severity>,
     /// `markdown/fenced-code-language`.
     pub fenced_code_language: Option<Severity>,
+    /// `markdown/non-closing-fence-delimiter`.
+    pub non_closing_fence_delimiter: Option<Severity>,
     /// `markdown/link-image-reference-definitions`.
     pub reference_definitions: Option<Severity>,
     /// `markdown/link-image-style`.
@@ -207,6 +209,7 @@ pub fn markdown_rule_settings(rules: &JsoncValue) -> Result<MarkdownRuleSettings
             "markdown/no-bare-urls" => result.no_bare_urls = severity,
             "markdown/no-emphasis-as-heading" => result.no_emphasis_as_heading = severity,
             "markdown/fenced-code-language" => result.fenced_code_language = severity,
+            "markdown/non-closing-fence-delimiter" => result.non_closing_fence_delimiter = severity,
             "markdown/link-image-reference-definitions" => result.reference_definitions = severity,
             "markdown/link-image-style" => result.link_image_style = severity,
             "markdown/no-pipe-tables" => result.no_pipe_tables = severity,

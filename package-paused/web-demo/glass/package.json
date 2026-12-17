@@ -23,7 +23,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticat/Monochromatic.git",
-    "directory": "package/web-demo/glass"
+    "directory": "package-paused/web-demo/glass"
   },
   "sideEffects": true
 }

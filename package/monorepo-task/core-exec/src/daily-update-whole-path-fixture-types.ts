@@ -1,0 +1,99 @@
+/**
+ The shapes the daily update's whole-path fixture takes, records and hands back.
+
+ @module
+ */
+
+import type { RecordedNotification, } from './daily-update-notification-recorder-fixture.ts';
+import type { RecordedCommit, } from './daily-update-whole-path-recorded-state-fixture.ts';
+
+/**
+ A call the stand-in `gh` received.
+ */
+export type RecordedGhCall = {
+  /**
+   Arguments after `gh`.
+   */
+  readonly args: readonly string[];
+  /**
+   Text sent on standard input.
+   */
+  readonly stdin: string;
+  /**
+   The environment values the update promises to set, as `gh` saw them.
+   */
+  readonly environment: Readonly<Record<string, string>>;
+};
+
+/**
+ What the whole run left behind.
+ */
+export type WholePathResult = {
+  /**
+   Exit status of the daily update.
+   */
+  readonly exitCode: number;
+  /**
+   Everything the update printed on standard error, which is its journal.
+   */
+  readonly journal: string;
+  /**
+   Calls the stand-in `gh` received, in order.
+   */
+  readonly ghCalls: readonly RecordedGhCall[];
+  /**
+   The notifications the update sent through the real `notify-send`, read back from the recording service on the
+   private bus, in the order they were sent.
+   */
+  readonly notifications: readonly RecordedNotification[];
+  /**
+   Commit subjects of the repository, newest first.
+   */
+  readonly commitSubjects: readonly string[];
+  /**
+   Every commit of the repository, newest first, with the repository-relative paths it landed.
+   */
+  readonly commits: readonly RecordedCommit[];
+  /**
+   Text every Dependency file the update's third group may change holds after the run, by repository-relative path.
+   */
+  readonly dependencyFileTexts: Readonly<Record<string, string>>;
+  /**
+   Text of the pending issues file, empty when the run wrote none.
+   */
+  readonly pendingText: string;
+  /**
+   Whether the machine-global lock exists after the run.
+   */
+  readonly globalLockExists: boolean;
+  /**
+   Whether the machine-global plan exists after the run.
+   */
+  readonly globalPlanExists: boolean;
+};
+
+/**
+ Options of the whole-path run.
+ */
+export type WholePathOptions = {
+  /**
+   Exit status the stand-in `gh` gives to every call; zero for a working GitHub.
+   */
+  readonly ghExitCode: number;
+  /**
+   Whether the stand-in `pnpm` leaves the lock as it was on a plain install, which is the state a run that stops before
+   the tail leaves behind.
+   */
+  readonly pnpmSkipsLockfileWrite: boolean;
+  /**
+   Whether the stand-in `cargo-shadow` reports a successful plain install while leaving `package/a/broken-crate`'s lock at
+   the release it held before the floor moved. This stands in for an install that reports success and writes nothing; it is
+   a fault the fixture injects, not a defect of the real `cargo-shadow`, whose install fails and restores every lock.
+   */
+  readonly cargoShadowSkipsLockWrite: boolean;
+  /**
+   Whether the machine-global plan and lock are there, as a machine seeded at install has them. When false the fixture
+   writes neither, which is the state of a machine that never had a machine-global toolchain.
+   */
+  readonly hasGlobalToolchain: boolean;
+};

@@ -22,6 +22,14 @@ import {
 const zh = defineChineseLocale({ labels: zhLabels, subjects: zhSubjects, nouns: zhNouns,
   verbs: zhVerbs, },);
 
+/** Counts outside the non-negative-integer contract of `noun.counted` for boundary checks. */
+const INVALID_COUNTS = [
+  -1,
+  1.5,
+  Number.NaN,
+  Number.POSITIVE_INFINITY,
+] as const;
+
 await describe({
   name: 'render-zh',
   children: [
@@ -90,6 +98,20 @@ await describe({
               zh.renderNounPhrase({ kind: 'noun.externalText', text: '{time}', },),
             )
               .toBe('{time}',);
+          },
+        },),
+
+        it({
+          name: 'rejects negative, fractional, NaN, and infinite counts',
+          fn: async () => {
+            for (const count of INVALID_COUNTS) {
+              expect(() =>
+                zh.renderNounPhrase({ kind: 'noun.counted', count, noun: 'cat', },)
+              )
+                .toThrow(
+                `Cannot count noun 'cat' with count ${String(count,)}; expected a non-negative integer`,
+                );
+            }
           },
         },),
 

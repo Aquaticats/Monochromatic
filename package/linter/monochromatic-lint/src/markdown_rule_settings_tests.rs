@@ -59,6 +59,7 @@ fn severities(selected: &MarkdownRuleSettings) -> Vec<Option<Severity>> {
         selected.no_bare_urls,
         selected.no_emphasis_as_heading,
         selected.fenced_code_language,
+        selected.non_closing_fence_delimiter,
         selected.reference_definitions,
         selected.link_image_style,
         selected.no_pipe_tables,

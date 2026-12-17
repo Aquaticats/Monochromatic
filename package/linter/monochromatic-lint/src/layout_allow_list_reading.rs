@@ -69,12 +69,15 @@ pub fn read_allow_list(
     path: &Path,
     base: &Path,
 ) -> Result<AllowList, String> {
-    let metadata: std::fs::Metadata = std::fs::metadata(path).map_err(|error| {
-        return format!(
-            "The allow-list file {} cannot be read: {error}.",
-            path.display()
-        );
-    })?;
+    let metadata: std::fs::Metadata = match std::fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            return Err(format!(
+                "The allow-list file {} cannot be read: {error}.",
+                path.display()
+            ));
+        }
+    };
     if !metadata.is_file() {
         return Err(format!(
             "The allow-list file {} is not a regular file.",
@@ -88,19 +91,25 @@ pub fn read_allow_list(
             metadata.len()
         ));
     }
-    let file: std::fs::File = std::fs::File::open(path).map_err(|error| {
-        return format!(
-            "The allow-list file {} cannot be read: {error}.",
-            path.display()
-        );
-    })?;
+    let file: std::fs::File = match std::fs::File::open(path) {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(format!(
+                "The allow-list file {} cannot be read: {error}.",
+                path.display()
+            ));
+        }
+    };
     let bytes: Vec<u8> = read_at_most(file, path)?;
-    let text: String = String::from_utf8(bytes).map_err(|error| {
-        return format!(
-            "The allow-list file {} cannot be read: {error}.",
-            path.display()
-        );
-    })?;
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(format!(
+                "The allow-list file {} cannot be read: {error}.",
+                path.display()
+            ));
+        }
+    };
     return parse_allow_list(text.as_str(), path, base);
 }
 
@@ -123,15 +132,13 @@ pub(crate) fn read_at_most<R: std::io::Read>(
     // What: at most one byte more than the cap, so the length read is known even when it is over.
     // Why: reading the whole of a file that grew past the cap is what the bound exists to prevent.
     let mut bytes: Vec<u8> = Vec::<u8>::new();
-    reader
-        .take(MAX_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|error| {
-            return format!(
-                "The allow-list file {} cannot be read: {error}.",
-                path.display()
-            );
-        })?;
+    let read_result: std::io::Result<usize> = reader.take(MAX_BYTES + 1).read_to_end(&mut bytes);
+    if let Err(error) = read_result {
+        return Err(format!(
+            "The allow-list file {} cannot be read: {error}.",
+            path.display()
+        ));
+    }
     if bytes.len() as u64 > MAX_BYTES {
         return Err(format!(
             "The allow-list file {} is longer than the {MAX_BYTES} bytes this reader accepts.",

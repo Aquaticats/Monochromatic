@@ -8,6 +8,7 @@ refuses Bash tool calls that run a mutating Git subcommand through a path to a r
 refuses Bash,
 `write`,
 `edit` and `codemode` calls that delete a path the shell computes instead of spelling it,
+refuses Bash tool calls that hold a here-document,
 adds the agent slice to slice-less `systemd-run --user` Bash calls or refuses when it cannot place the option without doubt,
 and refuses `edit` or `write` calls for protected paths matched with `.gitignore` semantics.
 
@@ -48,6 +49,23 @@ When no such task exists,
 add one to the target package's `mise.toml` first.
 For ad-hoc single-file runs,
 use `node <file>` directly.
+
+### Here-document blocking
+
+The guardrail refuses a Bash tool call that holds a here-document (`<<WORD`),
+also inside `$(...)`,
+a process substitution or a `bash -c '...'` string,
+and also in a command the parser rejects.
+The text of a here-document ends at the first line that equals its end word,
+and the shell runs every line after it as a command.
+
+Write the text with the `write` tool and name the file:
+`git commit --file=<path>`,
+`python3 <path>`.
+A here-string (`<<<`),
+a bit shift and a quoted `<<` stay allowed,
+and so does running a script file that holds a here-document.
+The reason is in `doc/decision/no-here-documents-in-agent-shells.md`.
 
 ### Absolute-path real Git blocking
 
@@ -141,8 +159,7 @@ A word that names an editor where no program runs stays allowed:
 `grep vim notes.txt`,
 `git commit -m "fix the vim mode"`,
 `ls plugin/vim/`,
-`cat vimrc`,
-and a here-document whose body spells `vim x`.
+and `cat vimrc`.
 A name lookup is one of those:
 `command -v vim`,
 `command -V view` and `command -pv vi` ask where a name is found and start nothing,

@@ -20,6 +20,7 @@ import {
   createAsnLookup,
   lookupAsnNetworks,
 } from '../dist/final/node/asn-networks.mjs';
+import { generateAllowedIps, } from '../dist/final/node/generate.mjs';
 import { captureError, } from './test-fixtures.ts';
 
 /**
@@ -504,6 +505,103 @@ await describe({
             ],);
             expect(first,).toEqual(['192.0.2.0/24',],);
             expect(second,).toEqual(first,);
+            expect(fetchSpy,).toHaveBeenCalledTimes(1,);
+          },
+        },),
+        it({
+          name: 'streams the database once for every ASN of one generation',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            /**
+             Database records for two distinct ASNs in one response.
+             */
+            const databaseText = [
+              JSON.stringify({ asn: 'AS64500', network: '192.0.2.0/24', },),
+              JSON.stringify({ asn: 'AS64501', network: '198.51.100.0/24', },),
+            ].join('\n',);
+            /**
+             Fetch stub counting database requests.
+             */
+            const fetchSpy = sinon
+              .stub(globalThis, 'fetch',)
+              .callsFake(async () => compressedResponse({
+                text: databaseText,
+                status: HTTP_OK,
+              },),);
+            /**
+             Generation-scoped resolver told every ASN the generation names.
+             */
+            const lookup = createAsnLookup({
+              cacheDirectory: directory.path,
+              token: 'fixture-token',
+              asns: ['AS64500', 'AS64501',],
+            },);
+            /**
+             Networks for both ASNs requested together.
+             */
+            const [first, second,] = await Promise.all([
+              lookup({ asn: 'AS64500', },),
+              lookup({ asn: 'AS64501', },),
+            ],);
+            expect(first,).toEqual(['192.0.2.0/24',],);
+            expect(second,).toEqual(['198.51.100.0/24',],);
+            expect(fetchSpy,).toHaveBeenCalledTimes(1,);
+            expect(await readFile(
+              join(directory.path, 'cache_AS64500.txt',),
+              'utf8',
+            ),).toBe('192.0.2.0/24',);
+            expect(await readFile(
+              join(directory.path, 'cache_AS64501.txt',),
+              'utf8',
+            ),).toBe('198.51.100.0/24',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: generateAllowedIps.name,
+      children: [
+        it({
+          name: 'downloads the database once for two distinct ASNs in one generation',
+          fn: async ({ sinon, }) => {
+            await using directory = await makeTempDir();
+            /**
+             Original explicit cache override restored after this test.
+             */
+            const originalCacheDirectory = process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY;
+            process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY = directory.path;
+            using restoreEnvironment = {
+              [Symbol.dispose](): void {
+                if (originalCacheDirectory === undefined)
+                  delete process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY;
+                else
+                  process.env.WG_ALLOWEDIPS_CACHE_DIRECTORY = originalCacheDirectory;
+              },
+            };
+            /**
+             Database records for both ASNs of the generation.
+             */
+            const databaseText = [
+              JSON.stringify({ asn: 'AS64500', network: '192.0.2.0/24', },),
+              JSON.stringify({ asn: 'AS64501', network: '198.51.100.0/24', },),
+            ].join('\n',);
+            /**
+             Fetch stub counting database requests.
+             */
+            const fetchSpy = sinon
+              .stub(globalThis, 'fetch',)
+              .callsFake(async () => compressedResponse({
+                text: databaseText,
+                status: HTTP_OK,
+              },),);
+            /**
+             Generated output subtracting the second ASN from the first.
+             */
+            const output = await generateAllowedIps({
+              allowedText: 'AS64500\n',
+              disallowedText: 'AS64501\n127.0.0.0/8\n::1/128\n',
+            },);
+            expect(output,).toBe('192.0.2.0/24\n',);
             expect(fetchSpy,).toHaveBeenCalledTimes(1,);
           },
         },),

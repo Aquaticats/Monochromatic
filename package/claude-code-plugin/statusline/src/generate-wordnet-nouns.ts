@@ -3,7 +3,8 @@
  than as verbs.
 
  WordNet is read here, ahead of time, and nowhere else: the status line neither imports it nor depends on it.
- Nobody picks or removes a word by hand; a wrong word is a matter for the rule in {@link isCountedAsNoun}.
+ The written list is never edited: a word the rule gets wrong goes in {@link ACTIVITIES_COUNTED_AS_NOUNS} when the
+ status line should show it, and in `src/non-activity-words.ts` when it should not.
 
  @module
  */
@@ -100,6 +101,23 @@ function readUseCounts(index: string,): UseCounts {
 //endregion WordNet's sense index
 
 //region Rule
+
+/**
+ Exceptions to the rule: WordNet counts these more often as nouns, yet transcripts use them for what is being done.
+
+ They are left out here, not where the list is read, so they take no room in the built file.
+ */
+const ACTIVITIES_COUNTED_AS_NOUNS: ReadonlySet<string> = new Set([
+  'accounting',
+  'booking',
+  'flooring',
+  'grouping',
+  'hunting',
+  'refocusing',
+  'retraining',
+  'training',
+  'tuning',
+],);
 
 /**
  Suffix of every word this step looks at.
@@ -200,6 +218,7 @@ function nounsEndingInSuffix(counts: UseCounts,): readonly string[] {
       return word.endsWith(SUFFIX,)
         && (!word.includes('_',))
         && (!word.includes('-',))
+        && (!ACTIVITIES_COUNTED_AS_NOUNS.has(word,))
         && isCountedAsNoun({
           word,
           counts,

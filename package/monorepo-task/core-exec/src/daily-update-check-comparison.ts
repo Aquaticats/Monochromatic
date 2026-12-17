@@ -109,7 +109,13 @@ export function resultIsRed(result: CheckResult,): boolean {
  const reason = standingWords('passed', 'stopped-with-error',);
  ```
  */
-function standingWords(earlier: CheckStanding, later: CheckStanding,): string {
+function standingWords({
+  earlier,
+  later,
+}: {
+  readonly earlier: CheckStanding;
+  readonly later: CheckStanding;
+},): string {
   // Both sides stopped after printing an error: one sentence carries it without repeating the bound twice.
   if ((earlier === 'stopped-with-error') && (later === 'stopped-with-error'))
     return 'printed an error before the update and after it, and was stopped at its time bound both times';
@@ -229,7 +235,10 @@ export function compareOne({
       after,
       before,
       verdict: 'already-red',
-      reason: standingWords(earlier, later,),
+      reason: standingWords({
+        earlier,
+        later,
+      },),
     },);
   }
   if (isRed(earlier,)) {
@@ -237,7 +246,10 @@ export function compareOne({
       after,
       before,
       verdict: 'recovered',
-      reason: standingWords(earlier, later,),
+      reason: standingWords({
+        earlier,
+        later,
+      },),
     },);
   }
   if (isRed(later,)) {
@@ -245,7 +257,10 @@ export function compareOne({
       after,
       before,
       verdict: 'newly-red',
-      reason: standingWords(earlier, later,),
+      reason: standingWords({
+        earlier,
+        later,
+      },),
     },);
   }
   return verdictOf({

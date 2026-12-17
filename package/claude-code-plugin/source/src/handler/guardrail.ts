@@ -6,6 +6,8 @@ import {
   BUN_TEST_BAN_REASON,
   findLiteralRmPathsInCommand,
   hasNotUnderstoodShellSyntax,
+  HERE_DOCUMENT_BAN_REASON,
+  holdsHereDocument,
   invokesBunTest,
   invokesMutatingGitThroughRealGitPath,
   literalRmPathFindingsAnEditWouldAdd,
@@ -98,6 +100,17 @@ const REAL_GIT_MUTATION_DENY_OUTPUT: GuardrailOutput = {
     hookEventName: 'PreToolUse',
     permissionDecision: 'deny',
     permissionDecisionReason: REAL_GIT_MUTATION_BAN_REASON,
+  },
+};
+
+/**
+ Deny response for commands that hold a here-document.
+ */
+const HERE_DOCUMENT_DENY_OUTPUT: GuardrailOutput = {
+  hookSpecificOutput: {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'deny',
+    permissionDecisionReason: HERE_DOCUMENT_BAN_REASON,
   },
 };
 
@@ -237,6 +250,9 @@ async function guardrailHandler(
       },);
       if (literalRmPathFindings.length > 0)
         return literalRmPathDenyOutput(literalRmPathFindings,);
+
+      if (holdsHereDocument(command,))
+        return HERE_DOCUMENT_DENY_OUTPUT;
     }
 
     return {};
