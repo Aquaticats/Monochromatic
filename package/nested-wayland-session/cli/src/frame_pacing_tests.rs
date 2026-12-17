@@ -172,3 +172,45 @@ fn late_tick_does_not_cost_the_client_the_next_frame() {
         "the tick after the late tick moved off the 60 Hz grid",
     );
 }
+
+/// A client commit that lands after a tick found no pending callback must be answered
+///  at the commit rather than waiting another frame interval.
+#[test]
+fn commit_after_a_missed_tick_is_answered_without_waiting_the_next_tick() {
+    let start = Instant::now();
+    let mut pacing = FramePacing::for_backend(BackendKind::Headless, start);
+    let draw_time = Duration::from_millis(10);
+    let late_by = Duration::from_millis(10);
+    let first_due = pacing.next_tick();
+    assert!(pacing.fallback_due(false, first_due));
+    pacing.tick_completed(first_due, first_due, true, 2);
+    let second_due = pacing.next_tick();
+    assert_eq!(
+        second_due.saturating_duration_since(first_due),
+        FRAME_INTERVAL,
+    );
+    // The second tick runs late, and the client commits ten milliseconds after its answer.
+    let second_ran = second_due + late_by;
+    assert!(pacing.fallback_due(false, second_ran));
+    pacing.tick_completed(second_due, second_ran, true, 2);
+    let client_commit = second_ran + draw_time;
+    let third_due = pacing.next_tick();
+    assert!(
+        client_commit > third_due,
+        "the scenario needs the commit after the next grid tick",
+    );
+    assert_eq!(
+        third_due.saturating_duration_since(first_due),
+        FRAME_INTERVAL * 2,
+        "the grid tick after the late tick moved off the 60 Hz grid",
+    );
+    // The third grid tick runs before the client commits and finds nothing to answer.
+    assert!(pacing.fallback_due(false, third_due));
+    pacing.tick_completed(third_due, third_due, true, 0);
+    assert!(
+        pacing.commit_should_answer(false, client_commit),
+        "the commit after the empty tick was not answered at once",
+    );
+    // One commit is answered at once; the next one waits for the timer again.
+    assert!(!pacing.commit_should_answer(false, client_commit + draw_time));
+}

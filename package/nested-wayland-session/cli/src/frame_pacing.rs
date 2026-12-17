@@ -220,15 +220,16 @@ pub fn callbacks_due(
 ///  and when its timer fires next.
 ///
 /// What:
-///      `pub struct FramePacing { ... }` is a record with four private fields.
+///      `pub struct FramePacing { ... }` is a record with five private fields.
 /// Why:
 ///       One small owner keeps the stall decision,
 ///  its transition logging,
-///  and the next timer deadline together.
+///  the next timer deadline,
+///  and whether a tick found no callback to answer together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class FramePacing { #lastPresented: number; #fallbackActive = false; #backend; #nextTick: number; }
+/// class FramePacing { #lastPresented: number; #fallbackActive = false; #backend; #nextTick: number; #missedTick = false; }
 /// ```
 pub struct FramePacing {
     /// Monotonic time of the latest frame submitted to the parent compositor.
@@ -241,6 +242,9 @@ pub struct FramePacing {
     /// Monotonic time the fallback timer is scheduled to fire next,
     ///  set to one frame after the pacing starts.
     next_tick: Instant,
+    /// True when the last paced tick found no pending frame callback to answer,
+    ///  so a commit arriving after that tick can be answered at once.
+    missed_tick: bool,
 }
 
 /// Stall bookkeeping driven by the live redraw path and the fallback timer.
@@ -278,6 +282,7 @@ impl FramePacing {
             fallback_active: false,
             backend,
             next_tick: now + FRAME_INTERVAL,
+            missed_tick: false,
         };
     }
 
@@ -299,6 +304,7 @@ impl FramePacing {
         now: Instant,
     ) {
         self.last_presented = now;
+        self.missed_tick = false;
         if self.fallback_active {
             self.fallback_active = false;
             info!("parent compositor presented again; fallback frame pacing stopped");
@@ -371,31 +377,79 @@ impl FramePacing {
     ///  `due` says whether this tick sent frame callbacks,
     ///  and `answered` is how many pending callbacks it found before sending.
     /// Why:
-    ///       One owner computes the next deadline and records an empty tick,
-    ///  so tests can drive the timer with injected times and no display.
+    ///       Anchoring the next deadline to `deadline` keeps the 60 Hz grid
+    ///  when a tick runs late,
+    ///  so a late tick moves neither the next tick nor the frame after it;
+    ///  skipping deadlines already past avoids a burst of catch-up ticks.
+    ///           Recording an empty tick lets a commit that arrives after it be answered at once.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// tickCompleted(deadline: number, now: number, due: boolean, answered: number): number {
-    ///   this.#nextTick = now + FRAME_INTERVAL_MS;
-    ///   return this.#nextTick;
+    ///   this.#missedTick = due && answered === 0;
+    ///   let next = deadline + FRAME_INTERVAL_MS;
+    ///   if (next <= now) next = now + FRAME_INTERVAL_MS;
+    ///   this.#nextTick = next;
+    ///   return next;
     /// }
     /// ```
     pub fn tick_completed(
         &mut self,
-        _deadline: Instant,
+        deadline: Instant,
         now: Instant,
-        _due: bool,
-        _answered: usize,
+        due: bool,
+        answered: usize,
     ) -> Instant {
-        self.next_tick = now + FRAME_INTERVAL;
+        self.missed_tick = due && answered == 0;
+        let mut next = deadline + FRAME_INTERVAL;
+        if next <= now {
+            next = now + FRAME_INTERVAL;
+        }
+        self.next_tick = next;
         return self.next_tick;
+    }
+
+    /// Report whether a client commit must be answered now,
+    ///  after a tick found no pending callback.
+    ///
+    /// What:
+    ///      `pub fn commit_should_answer(&mut self, recording: bool, now: Instant) -> bool`.
+    ///  Returns true once after an empty tick when callbacks are due,
+    ///  and clears the missed-tick mark.
+    /// Why:
+    ///       A late tick can answer its callback while the client is still drawing;
+    ///  the next grid tick then arrives before the commit,
+    ///  and answering the commit at once keeps that late tick from costing the frame after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// commitShouldAnswer(recording: boolean, now: number): boolean {
+    ///   if (!this.#missedTick) return false;
+    ///   if (!callbacksDue(this.#backend, recording, now - this.#lastPresented)) return false;
+    ///   this.#missedTick = false;
+    ///   return true;
+    /// }
+    /// ```
+    pub fn commit_should_answer(
+        &mut self,
+        recording: bool,
+        now: Instant,
+    ) -> bool {
+        if !self.missed_tick {
+            return false;
+        }
+        let since_presented = now.saturating_duration_since(self.last_presented);
+        if !callbacks_due(self.backend, recording, since_presented) {
+            return false;
+        }
+        self.missed_tick = false;
+        return true;
     }
 }
 
 /// The fallback pacing timer's callback:
 ///  send frame callbacks when the parent has stalled,
-///  and run again after one frame interval.
+///  and run again on the timer's next deadline.
 ///
 /// What:
 ///      `fn on_fallback_frame_timer(_deadline: Instant, _metadata: &mut (), timer_state: &mut Compositor) -> TimeoutAction`.
@@ -408,7 +462,12 @@ impl FramePacing {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function onFallbackFrameTimer(_deadline, _metadata, state) { if (state.framePacing.fallbackDue(...)) sendFrameCallbacks(state); return reschedule(FRAME_INTERVAL); }
+/// function onFallbackFrameTimer(deadline, _metadata, state) {
+///   const due = state.framePacing.fallbackDue(...);
+///   const answered = due ? pendingFrameCallbackCount(state) : 0;
+///   if (due) sendFrameCallbacks(state);
+///   return rescheduleAt(state.framePacing.tickCompleted(deadline, performance.now(), due, answered));
+/// }
 /// ```
 fn on_fallback_frame_timer(
     deadline: Instant,
