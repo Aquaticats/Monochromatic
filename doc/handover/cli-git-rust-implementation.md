@@ -11292,15 +11292,15 @@ and what the probe shows.
   The cap stays at 17;
   whether it goes back up is the question already kept for the owner,
   and this is evidence for it
-# Git wrapper and shadows
+## Git wrapper and shadows
 
-## Where the work stands at 2026-12-16T17:10:44-05:00
+### Where the work stands at 2026-12-16T17:10:44-05:00
 
 This section holds what is open now.
 Rewrite it when the state changes,
 and move what lasts to its own document.
 
-### What the owner asked last
+#### What the owner asked last
 
 - "Aren't you supposed to fix the wrapper?"
   (2026-12-16,
@@ -11324,7 +11324,7 @@ and move what lasts to its own document.
   Are we sure they can't be done with containers or sandboxes?"
   (2026-12-16)
 
-### The release `0.6.1-alpha.109` is installed
+#### The release `0.6.1-alpha.109` is installed
 
 It is in the checkout and in the account since 2026-12-16T17:06.
 It carries the mend of two merges at once (issue 6983),
@@ -11345,7 +11345,7 @@ Left:
 4.  Split the wrapper's overlong TypeScript files,
     whose `lint:oxlint` is red.
 
-### Merges in the main checkout
+#### Merges in the main checkout
 
 The scripts of the coordinating session share one lock,
 because a merge in conflict still stays open in the main checkout and blocks every other one.
@@ -11367,7 +11367,7 @@ because all three change the same code.
 Until then a branch with built plugin bundles gets `main` merged into it in its own worktree and its bundles built there,
 before it is merged.
 
-### Steam and the worktrees (issue 6992)
+#### Steam and the worktrees (issue 6992)
 
 The conflict comes from our own setting:
 the checkout's mount is private,
@@ -11382,7 +11382,7 @@ Agents held such copies too while they worked in an enclosure;
 new ones have none since 2026-12-16T16:46 (issue 6998).
 Until then finished worktrees wait while Steam runs.
 
-### Two merges at once
+#### Two merges at once
 
 Issue 6993.
 Branch `fix/git-policy-cli-two-merges-at-once-end-well-also-with-a-conflict` holds the fixes
@@ -11398,7 +11398,7 @@ The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
 Whether a conflict in a clean shared checkout may stay open is left as Git does it and undecided.
 
-### Branches that stay unmerged
+#### Branches that stay unmerged
 
 - `fix/unit-tests-run-against-what-was-just-built` waits for Pants,
   by the owner's word of 2026-11-10.
@@ -11406,7 +11406,7 @@ Whether a conflict in a clean shared checkout may stay open is left as Git does 
   its Rust change was never compiled,
   because AppArmor denies the container's `git` the cargo cache.
 
-### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00)
+#### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00)
 
 `@monochromatic-dev/type-guard-core` is on `main` since 2026-12-16 and is not published.
 Public packages use it,
@@ -11414,7 +11414,7 @@ Public packages use it,
 Publish it before or with the next release of any of them:
 a published package depends only on published packages (`doc/decision/npm-publishing.md`).
 
-### Agents
+#### Agents
 
 How many run at once and what bounds them is in
 [agents at once on this machine](agents-at-once-on-this-machine.md).
@@ -11423,7 +11423,7 @@ whether its work runs in a sandbox or a container.
 An idle machine there pauses after fifteen minutes since 2026-12-16 (`package/mvm/cli`).
 Until the result a machine is rented only for the run before a wrapper release.
 
-## Current workstation at 2026-12-15T13:59:02+00:00
+### Current workstation at 2026-12-15T13:59:02+00:00
 
 The checkout is on ZFS.
 The signed native package manager was verified across all 32 checkouts.
@@ -11435,7 +11435,7 @@ chromapm and all three shadows.
 Keep this session focused on their maintenance.
 The [earlier work log](../audit/cli-git-work-log-2026-11-27.md) preserves the previous rounds and their open questions.
 
-### Local resources and overflow
+#### Local resources and overflow
 
 The owner changed the resource policy on 2026-12-14 at 13:28 UTC.
 Use local resources first for every kind of work.
@@ -11455,7 +11455,7 @@ The [compute decision][compute] records the separate provider choice.
 Codex used local tests and cached images for the system package work and the wrapper checks.
 No external compute was provisioned after the change.
 
-### One package manager in every checkout
+#### One package manager in every checkout
 
 Use `chromapm.plan.jsonc`,
 `chromapm.lock.json` and `chromapm.env.json`.
@@ -11606,7 +11606,7 @@ The two files and dependency declarations together lost 161 production lines.
 The registry timestamp fixes and comparison with Git on PATH are in `1581441d2e`.
 All 23 focused tests and Clippy passed.
 
-### System packages selected on this workstation
+#### System packages selected on this workstation
 
 Codex merged [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) in `d642541d6d`.
 The [selection rules][distro-selection] apply on writable Arch,
@@ -11633,7 +11633,7 @@ An unreadable declaration keeps the affected installation.
 
 [distro-selection]: ../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500
 
-### Release verification
+#### Release verification
 
 GitHub published the five alphas and skipped crates.io for each.
 The [rollout record][five-published] covers the 18 archives and the offline install.
@@ -11658,7 +11658,7 @@ digest and test count.
   keep the active launcher first and put the real program behind it on `PATH`.
   The message distinguishes the running program from a separate copy with the same version.
 
-### Git after the first reboot
+#### Git after the first reboot
 
 On December 15 the [workstation boot][first-boot] passed all 23 probe steps.
 The checkout device number changed from 150 to 66.
@@ -11700,7 +11700,7 @@ No Cargo release was needed.
 [bad-name]: ../troubleshooting/git-zfs-worktree-name-accepted-by-the-client-and-refused-at-mount.md
 [fixture-cleanup]: ../troubleshooting/cargo-shadow-removal-tests-left-read-only-folders-after-a-nextest-archive-replay.md
 
-### Checks for the preceding five releases
+#### Checks for the preceding five releases
 
 On the release source `06e1a74edd`,
 the [combined local check][batch-control] passed 14,029 native tests and Clippy.
@@ -11735,7 +11735,7 @@ This report cites no owner review of the implementation.
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
 
-### The workstation switched to ZFS on 2026-12-13
+#### The workstation switched to ZFS on 2026-12-13
 
 The checkout is live at `/home/user/Monochromatic`.
 Do not run the migration again.
@@ -11758,7 +11758,7 @@ The Git service answered.
 The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
-### Installed Git release and automatic cleanup
+#### Installed Git release and automatic cleanup
 
 The [root handler][deployed-git] matches the signed x86-64 GNU build of `0.6.1-alpha.106`,
 and so did the Git clients until `0.6.1-alpha.107` replaced them on 2026-12-15
@@ -11801,7 +11801,7 @@ The [startup measurements][startup-cost] and [earlier ZFS add trials][zfs-add-co
 [startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
 [zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
 
-### Remaining build checks
+#### Remaining build checks
 
 The [GitHub run on the merged doctor changes][merge-ci] passed the quick and heavy Linux jobs.
 The aggregate failed the full-tree lint step.
@@ -11826,7 +11826,7 @@ Keep the exemption narrow and check the upstream release before retrying.
 
 [dylint-driver]: ../troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md
 
-### Remaining workstation checks
+#### Remaining workstation checks
 
 - The owner chooses subsequent reboots.
   Follow [the boot checks](../runbook/zfs-checkout-migration-and-boot-setup.md#after-the-boot) each time.
@@ -11881,7 +11881,7 @@ Keep the exemption narrow and check the upstream release before retrying.
   Keep the service race separate from a fresh request with no matching folder or registration.
   The cause of the original report remains unknown.
 
-### Check the installed shadows
+#### Check the installed shadows
 
 - The [static archive decision][shadow-archives] covers both Linux architectures for chromapm and the three shadows.
   The Git wrapper still publishes GNU builds.
@@ -11939,7 +11939,7 @@ Keep the exemption narrow and check the upstream release before retrying.
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md
 
-## How the work is laid out
+### How the work is laid out
 
 The levels are Linear's,
 by the owner's word of 2026-11-23.
@@ -11962,7 +11962,7 @@ by the owner's word of 2026-11-23.
 
 Neither an initiative nor a sub-initiative is ever an entry in the task list.
 
-## Standing directions
+### Standing directions
 
 Each is the owner's,
 and each stays in force until the owner changes it.
