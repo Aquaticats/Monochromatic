@@ -137,11 +137,14 @@ pub fn checkout_state(
         Err(refusal) => return (ReadyState::Unknown, refusal.message()),
     };
     if !mount.is_shared() {
+        let operand: String =
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(
+                checkout.as_os_str().as_encoded_bytes(),
+            );
         return (
             ReadyState::NotReady,
             format!(
-                "the checkout's own mount is `private`, so a mount made on it reaches no other namespace. Have the administrator make the checkout shared with `mount --make-shared {}` before retrying",
-                checkout.display()
+                "the checkout's own mount is `private`, so a mount made on it reaches no other namespace. Have the administrator make the checkout shared with `mount --make-shared {operand}` before retrying",
             ),
         );
     }

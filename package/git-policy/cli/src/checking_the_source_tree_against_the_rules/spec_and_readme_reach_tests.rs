@@ -46,7 +46,7 @@ struct ReachPassage {
 /// The forced arm's entry is the third shape of that kind:
 /// two forces reach the arm and the arm makes no ending,
 /// so both documents say that rather than that no command reaches it.
-/// The private-propagation step's entry is the fourth:
+/// The shared-propagation step's entry is the fourth:
 /// `boot-reconcile` and the default sweep call the step at their head now,
 /// so both documents say which two modes reach it.
 const REACH_PASSAGES: &[ReachPassage] = &[
@@ -78,9 +78,9 @@ const REACH_PASSAGES: &[ReachPassage] = &[
         in_readme: "#### The boot and shutdown units, and the one root mode that writes them",
     },
     ReachPassage {
-        topic: "the private-propagation step",
-        in_spec: "#### The private-propagation step, reached by both sweeps",
-        in_readme: "#### The private-propagation step, reached by both sweeps",
+        topic: "the shared-propagation step",
+        in_spec: "#### The shared-propagation step, reached by both sweeps",
+        in_readme: "#### The shared-propagation step, reached by both sweeps",
     },
     ReachPassage {
         topic: "the shutdown pass the gate's stop line runs",

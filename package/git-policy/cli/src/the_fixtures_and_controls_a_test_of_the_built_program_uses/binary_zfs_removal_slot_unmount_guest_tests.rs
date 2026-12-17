@@ -38,6 +38,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Child;
@@ -54,6 +55,9 @@ const FOLLOWER_COPY_WAIT: Duration = Duration::from_secs(10);
 
 /// How long a follower killed by this arm may take to be reaped.
 const FOLLOWER_END_WAIT: Duration = Duration::from_secs(5);
+
+/// How long one `findmnt` query may take before the arm gives up on it.
+const A_MOUNT_QUERY_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// Whether this run is inside the guest the arm names.
 fn in_this_guest() -> bool {
@@ -161,15 +165,15 @@ impl Drop for Follower {
 
 /// One path's live propagation word.
 fn propagation_of(path: &std::path::Path) -> String {
-    let output: std::process::Output = std::process::Command::new("findmnt")
-        .args([
-            "--noheadings",
-            "--output",
-            "PROPAGATION",
-            "--target",
-            shown(path),
-        ])
-        .output()
+    let mut command: std::process::Command = std::process::Command::new("findmnt");
+    command.args([
+        "--noheadings",
+        "--output",
+        "PROPAGATION",
+        "--target",
+        shown(path),
+    ]);
+    let output: std::process::Output = output_of_within_bound(&mut command, A_MOUNT_QUERY_CEILING)
         .expect("findmnt reads the mount table");
     assert!(
         output.status.success(),
