@@ -111,6 +111,8 @@ fn settings_at(width: f32) -> AppWindow {
     let app = window_at(width);
     open_settings(&app);
     settle();
+    press_button(&app, "Text size");
+    press(&app, Key::Home);
     return app;
 }
 
@@ -448,8 +450,8 @@ fn a_stepper_that_does_not_exist_changes_nothing() {
 #[test]
 fn left_and_right_step_the_focused_row_and_enter_does_not() {
     let app = settings_at(900.0);
-    // Two template rows, the switch row, then the first stepper (Pane titles).
-    for _ in 0..3 {
+    // Move from Track rows through both switches and the expanded disclosure.
+    for _ in ["Playing track", "Playback", "Invert theme", "Text size", "Pane titles"] {
         press(&app, Key::DownArrow);
     }
     press(&app, Key::RightArrow);
@@ -837,4 +839,30 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
             assert_eq!(count(text, literal), 0, "{file} still holds {literal}");
         }
     }
+}
+
+#[test]
+fn text_size_starts_collapsed_and_hidden_controls_leave_the_focus_order() {
+    let app = window_at(900.0);
+    open_settings(&app);
+    settle();
+    let controls = || ElementHandle::find_by_accessible_label(&app, "Larger Pane titles").count();
+    assert_eq!(controls(), 0);
+    press(&app, Key::End);
+    press(&app, Key::UpArrow);
+    press(&app, Key::RightArrow);
+    assert!(saves().is_empty());
+    press(&app, Key::Return);
+    settle();
+    assert_eq!(controls(), 1);
+    press(&app, Key::DownArrow);
+    press(&app, Key::RightArrow);
+    assert_eq!(sizes().get(TextElement::PaneTitle), 21);
+    press(&app, Key::UpArrow);
+    press_text(&app, " ");
+    settle();
+    assert_eq!(controls(), 0);
+    press(&app, Key::DownArrow);
+    press(&app, Key::Return);
+    assert_eq!(app.get_route(), crate::ui_screen_view::Route::Licenses.to_int());
 }
