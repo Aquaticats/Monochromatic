@@ -1,6 +1,8 @@
 # `lint:types` exits 0 without running tsc after `task-util` testing seam
 
-Renamed on 2026-12-17: the task, wrapper and files named `tsc-*` here are now `task-tsrs` and `tsrs-*`.
+Renamed on 2026-12-17:
+the task,
+wrapper and files named `tsc-*` here are now `task-tsrs` and `tsrs-*`.
 This record keeps the names of the 2026-09-09 incident.
 
 Once `task-util` was rebuilt after commit `b7ae0cb92`

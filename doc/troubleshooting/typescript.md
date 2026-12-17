@@ -671,7 +671,8 @@ No planned fix.
 
 Since no tsconfig option can suppress these errors,
 the `lint:types` mise task wraps `tsrs --build`
-in `task-tsrs`, which filters out diagnostics originating from `node_modules` paths.
+in `task-tsrs`,
+which filters out diagnostics originating from `node_modules` paths.
 
 The wrapper:
 
