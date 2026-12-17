@@ -99,12 +99,10 @@ export async function detectShallow(): Promise<boolean> {
  ```
  */
 export function githubSlugFromRemoteUrl(url: string,): string | typeof ABSENT {
-  /* oxlint-disable no-restricted-syntax/no-regex -- anchored at `$` to parse the trailing `owner/repo[.git]` slug from either SSH or HTTPS GitHub URLs. Input is a bounded remote URL; `[^/]+` matches each path segment with no overlap and the non-greedy repository segment lets the optional trailing `.git` be stripped last. */
   /**
    Regex capture extracting `owner/repo` from either supported URL form.
    */
   const match = /github\.com[:/](?<slug>[^/]+\/[^/]+?)(?:\.git)?$/u.exec(url,);
-  /* oxlint-enable no-restricted-syntax/no-regex */
   return match?.groups
     ?.slug
     ?? ABSENT;
