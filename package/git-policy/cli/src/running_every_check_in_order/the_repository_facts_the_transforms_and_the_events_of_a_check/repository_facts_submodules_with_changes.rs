@@ -36,7 +36,7 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 /// The two byte helpers the marks reading beside this one shares:
 ///  one path as the operating system takes it,
 ///  and one path as a text prints it.
-use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_marks_the_index_hides::{
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_marks_the_index_hides_worktree_file::{
     failed,
     native_path,
     text,

@@ -1,4 +1,10 @@
 {
+  "native/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_facts_the_marks_the_index_hides_worktree_file.rs": {
+    "crate": "cli",
+    "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",
+    "file": "repository_facts_the_marks_the_index_hides_worktree_file",
+    "why": "It compares a worktree path behind an index mark with its entry, which the marks listing in this folder calls, and splitting it out keeps that listing under the line limit."
+  },
   "native/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/repository_facts_the_remote_branch_a_checkout_guesses.rs": {
     "crate": "cli",
     "folder": "the_repository_facts_the_transforms_and_the_events_of_a_check",

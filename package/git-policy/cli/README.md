@@ -5219,6 +5219,11 @@ The rule is:
    hashing each worktree file the way Git hashes it when it fills the index,
    so the repository's own filters and line-ending rules decide,
    and so a modification time that was put back proves nothing.
+  A regular file's executable bit is compared too,
+   while the repository's `core.filemode` records it,
+   because a forced form sets that bit back to the index's mode and keeps no copy of the person's mode;
+  A group or other execute bit alone is no change,
+   since Git records only the owner execute bit.
   A link is compared by its own object,
    because `git hash-object` follows a link instead of reading the text Git stored.
   A path whose file is not in the worktree holds nothing to lose,
@@ -5784,9 +5789,6 @@ is rare,
 and costs less than a guard for it would.
 They are known limits and not faults to mend:
 
-- The executable bit of a file marked `assume-unchanged`:
-  a forced checkout sets it back to what the index holds and says nothing.
-  `chmod +x` brings it back (issue 6980).
 - A file outside the worktree that `git checkout-index -f --prefix=<path>` or `git read-tree -u --prefix=<path>` names:
   it is overwritten as you typed it (issue 6981).
 - A removal typed inside a container or a sandbox with a process namespace of its own:
