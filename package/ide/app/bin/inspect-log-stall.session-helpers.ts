@@ -135,7 +135,7 @@ export async function control({
      The  finally cleanup value.
      */
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         socket.destroy();
   

@@ -153,7 +153,7 @@ async function call(args: readonly string[]): Promise<{ result?: FindOutput }> {
    The  finally cleanup value.
    */
   await using _finallyCleanup = {
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
 
       (await call(['close']));
 

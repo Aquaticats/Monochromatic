@@ -81,7 +81,7 @@ export const cases: Guard[] = [
   {
     name: 'eof-cancellation',
     file: 'src/search_process.rs',
-    alter: function alterText(text) {
+    alter: function alterText(text: string): string {
       /**
        The start value.
        */

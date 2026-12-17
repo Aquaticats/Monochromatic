@@ -27,7 +27,7 @@ import { checks } from './inspect-bundle.checks.ts';
 // heading, its crates, and the text in full; every crate `cargo tree --edges normal,no-proc-macro` lists as linked
 // (the linked-crates task writes target/linked-crates.txt) and every registry crate whose source path the
 // executable itself names is among the crates printed.
-checks['crate-licenses'] = async function valueCallback() {
+checks['crate-licenses'] = async function valueCallback(): Promise<Record<string, unknown>> {
   demand({
     condition: (await isFile(crateLicensesFile)),
     message: `${crateLicensesFile  } is missing; run the notices task`

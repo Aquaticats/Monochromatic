@@ -8,7 +8,7 @@
 // the folders watched for the language servers and the changes forwarded to them, rust-analyzer's
 // client-side watching, the highlighting warning, and the native wiring that turns notifications into
 // reads and keeps a save in progress off the screen. A case with `lib` runs a library unit test.
-import { spawnProcess } from './async-child-process.ts';
+import { spawnProcess, type ProcessResult } from './async-child-process.ts';
 import {
   cp,
   mkdir,
@@ -256,7 +256,7 @@ async function run({
   
    @returns The start result.
    */
-  async function start() {
+  async function start(): Promise<ProcessResult<string>> {
     return (await spawnProcess(
       'podman',
       [
@@ -385,7 +385,7 @@ for (const item of selected) {
      The  finally cleanup value.
      */
     await using _finallyCleanup = {
-      async [Symbol.asyncDispose]() {
+      async [Symbol.asyncDispose](): Promise<void> {
         (await writeFile(
           path,
           original

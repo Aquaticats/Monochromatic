@@ -88,11 +88,12 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
   }: {
     readonly who: string;
     readonly label: string
-  }) { return documents.find(function findDocument(document) {
+  }): boolean { const result = documents.find(function findDocument(document) {
     return document.who === who; 
   })
     ?.results
-    .find(function findResult(result) { return result.label === label; }); }
+    .find(function findResult(result) { return result.label === label; });
+    return result?.ok === true; }
   /**
    The cargo config value.
    */
@@ -167,17 +168,13 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
       ],
       [
         'the Node probe can see a project write when one is possible',
-        (entry({
+        entry({
           who: 'build-script-child',
           label: 'project.create'
-        })
-          ?.ok
-          === true) && (entry({
+        }) && entry({
             who: 'ts7-launcher',
             label: 'project.create'
           })
-            ?.ok
-            === true)
       ],
       [
         'the reachability probe can see the loopback listener when the network is shared',
@@ -185,8 +182,6 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
           who: 'ts7-launcher',
           label: 'reach.tcp.loopback-listener'
         })
-          ?.ok
-          === true
       ],
       [
         homeControl.check,

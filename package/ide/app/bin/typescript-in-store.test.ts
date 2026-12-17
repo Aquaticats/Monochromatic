@@ -47,7 +47,7 @@ void test(
     ]);
     {
       using _finallyCleanup = {
-        [Symbol.dispose]() {
+        [Symbol.dispose](): void {
 
           rmSync(store, { recursive: true, force: true });
     
@@ -73,7 +73,7 @@ void test(
     ]);
     {
       using _finallyCleanup = {
-        [Symbol.dispose]() {
+        [Symbol.dispose](): void {
 
           rmSync(store, { recursive: true, force: true });
     
@@ -94,7 +94,7 @@ void test(
     const store = storeHolding([{ name: 'typescript-eslint', version: '8.0.0' }]);
     {
       using _finallyCleanup = {
-        [Symbol.dispose]() {
+        [Symbol.dispose](): void {
 
           rmSync(store, { recursive: true, force: true });
     

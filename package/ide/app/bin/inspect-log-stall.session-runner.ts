@@ -148,7 +148,7 @@ export async function session(variant: Variant): Promise<Variant> {
      The  finally cleanup value.
      */
     await using _finallyCleanup = {
-      async [Symbol.asyncDispose]() {
+      async [Symbol.asyncDispose](): Promise<void> {
 
 /**
      Drain the FIFO so the IDE can write again, then quit it; the drained text holds any gap warning.
@@ -369,7 +369,7 @@ export async function session(variant: Variant): Promise<Variant> {
     /**
      The typing value.
      */
-    const typing = (async function valueCallback() {
+    const typing = (async function valueCallback(): Promise<void> {
       while ((variant.windowShown === true) && (performance.now() < end)) {
         /**
          The response value.

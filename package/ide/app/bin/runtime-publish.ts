@@ -371,7 +371,7 @@ export async function withExclusiveLock<Result>(
      The  finally cleanup value.
      */
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         clearTimeout(waiting);
   
@@ -389,7 +389,7 @@ export async function withExclusiveLock<Result>(
      The  finally cleanup value.
      */
     await using _finallyCleanup = {
-      async [Symbol.asyncDispose]() {
+      async [Symbol.asyncDispose](): Promise<void> {
 
 /**
      The holder may already be gone (it was killed); waiting for a close that has happened would never end.

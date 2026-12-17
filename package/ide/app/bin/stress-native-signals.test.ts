@@ -19,7 +19,7 @@ void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure
   }
   {
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         process.exitCode = previous;
   
@@ -55,7 +55,7 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
   const exited = once(child, 'exit');
   {
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
   

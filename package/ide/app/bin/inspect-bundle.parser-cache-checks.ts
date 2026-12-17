@@ -40,7 +40,7 @@ export const rewrittenPhrase = 'cached language parser differs from the embedded
 
 // A lone copy reports its version with no environment at all, then highlights from what it carries, unpacking only
 // the parser it needs into an empty private cache.
-checks['lone-copy-highlights'] = async function valueCallback() {
+checks['lone-copy-highlights'] = async function valueCallback(): Promise<Record<string, unknown>> {
   /**
    The application value.
    */
@@ -136,7 +136,7 @@ checks['lone-copy-highlights'] = async function valueCallback() {
   };
 };
 // A second start with the same cache compares the cached parser and reuses it without writing.
-checks['later-start-reuses-cache'] = async function valueCallback() {
+checks['later-start-reuses-cache'] = async function valueCallback(): Promise<Record<string, unknown>> {
   /**
    The application value.
    */

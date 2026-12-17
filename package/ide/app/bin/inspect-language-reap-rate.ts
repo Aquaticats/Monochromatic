@@ -150,7 +150,7 @@ const former = replaceOne({
    The  finally cleanup value.
    */
   await using _finallyCleanup = {
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       (await writeFile(
         worker,
         current

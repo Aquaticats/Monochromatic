@@ -26,7 +26,7 @@ import { elapsed } from './inspect-bundle.lone-copy-and-files.ts';
 // A start removes the cache folders of other builds unused for more than 30 days and the rest of a removal cut
 // short, keeps a folder used a day ago, and renews its own folder's marker, all before any window: the display
 // connection of this start fails on purpose, so no compositor is needed.
-checks['old-cache-folders-removed'] = async function valueCallback() {
+checks['old-cache-folders-removed'] = async function valueCallback(): Promise<Record<string, unknown>> {
   /**
    The base value.
    */

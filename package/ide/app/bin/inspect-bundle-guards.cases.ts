@@ -80,7 +80,7 @@ export type GuardCase = {
 export const cases: GuardCase[] = [
   {
     name: 'executable-bit-cleared',
-    damage: async function damageCopy(copy) {  (await chmod(
+    damage: async function damageCopy(copy: string): Promise<void> {  (await chmod(
       copy,
       DATA_FILE_MODE
     )); },

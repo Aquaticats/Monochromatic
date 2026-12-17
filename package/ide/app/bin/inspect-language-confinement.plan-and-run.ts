@@ -191,10 +191,10 @@ export async function run({
   return {
     status: result.status,
     events,
-    result: function resultLabel(label: string) { return steps[indexOf(label)]
+    result: function resultLabel(label: string): { readonly matched?: boolean; readonly ready?: boolean } { return steps[indexOf(label)]
       ?.result
       ?? {}; },
-    hover: function hoverLabel(label: string) { return replies(label)
+    hover: function hoverLabel(label: string): string { return replies(label)
       .map(function mapReply(reply) { return reply.outcome
         .text
         ?? ''; })

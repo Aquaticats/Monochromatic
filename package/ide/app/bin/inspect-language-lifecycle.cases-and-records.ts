@@ -54,7 +54,7 @@ export const cases: LifecycleCase[] = [
     }),
     warm: 60,
     hover: 'greet',
-    definition: function definitionMarker(marker: string) { return `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
+    definition: function definitionMarker(marker: string): string { return `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
        }\n`; }
   },
   {
@@ -69,7 +69,7 @@ export const cases: LifecycleCase[] = [
     }),
     warm: 120,
     hover: 'area',
-    definition: function definitionMarker(marker: string) { return `[language-server.rust-analyzer]\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
+    definition: function definitionMarker(marker: string): string { return `[language-server.rust-analyzer]\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
        }\n`; }
   },
 ];

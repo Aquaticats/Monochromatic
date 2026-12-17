@@ -7,7 +7,7 @@
 // info/exclude and the global excludes file, the entry bound, the stale-answer drop, the stamps that raise a reread
 // of the shown directories, the recompile of an edited rule file, and the path outside any work tree.
 // A case with `lib` runs a library unit test, `integration` an integration test, `native` a window test.
-import { spawnProcess } from './async-child-process.ts';
+import { spawnProcess, type ProcessResult } from './async-child-process.ts';
 import {
   cp,
   mkdir,
@@ -255,7 +255,7 @@ async function run({
   
    @returns The start result.
    */
-  async function start() {
+  async function start(): Promise<ProcessResult<string>> {
     return (await spawnProcess(
       'podman',
       [
@@ -402,7 +402,7 @@ for (const item of selected) {
      The  finally cleanup value.
      */
     await using _finallyCleanup = {
-      async [Symbol.asyncDispose]() {
+      async [Symbol.asyncDispose](): Promise<void> {
         (await writeFile(
           path,
           original

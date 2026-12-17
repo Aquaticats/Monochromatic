@@ -20,7 +20,7 @@ void test('an empty cache gets the runtime of the built profile and the licence 
   const { root, origin, cache } = places();
   {
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         rmSync(root, { recursive: true });
   
@@ -46,7 +46,7 @@ void test('a missing runtime is named together with the tasks that make it', asy
   const { root, origin, cache } = places();
   {
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         rmSync(root, { recursive: true });
   

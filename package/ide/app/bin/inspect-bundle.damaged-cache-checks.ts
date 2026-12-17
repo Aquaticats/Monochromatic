@@ -21,7 +21,7 @@ import {
 } from './inspect-bundle.lone-copy-and-files.ts';
 import { rewrittenPhrase } from './inspect-bundle.parser-cache-checks.ts';
 // A cached parser with one changed byte is detected, written again from the embedded copy, and highlighting works.
-checks['damaged-cache-rebuilt'] = async function valueCallback() {
+checks['damaged-cache-rebuilt'] = async function valueCallback(): Promise<Record<string, unknown>> {
   /**
    The application value.
    */
@@ -123,7 +123,7 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
   };
 };
 // An empty highlights.scm below $XDG_CONFIG_HOME/helix/runtime, which Helix's own lookup prefers, changes nothing.
-checks['shadowing-query-ignored'] = async function valueCallback() {
+checks['shadowing-query-ignored'] = async function valueCallback(): Promise<Record<string, unknown>> {
   /**
    The application value.
    */

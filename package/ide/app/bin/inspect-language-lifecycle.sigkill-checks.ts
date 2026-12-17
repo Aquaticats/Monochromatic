@@ -132,7 +132,7 @@ for (const item of cases) {
   
    @returns The answered result.
    */
-  function answered() {
+  function answered(): boolean {
     return output.split('\n')
       .filter(Boolean)
       .some(function someLine(line) {

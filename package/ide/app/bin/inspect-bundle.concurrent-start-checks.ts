@@ -28,7 +28,7 @@ import {
 import { unpackedPhrase } from './inspect-bundle.parser-cache-checks.ts';
 // Two first starts at the same moment, sharing one empty cache, both highlight and leave one intact parser.
 // Each runs its own identical copy, so the leftover sweep of one session cannot stop the other's application.
-checks['concurrent-first-starts'] = async function valueCallback() {
+checks['concurrent-first-starts'] = async function valueCallback(): Promise<Record<string, unknown>> {
   /**
    The home value.
    */
@@ -119,7 +119,7 @@ checks['concurrent-first-starts'] = async function valueCallback() {
 };
 // One changed byte inside the embedded sql.so: the copy keeps the source readable and names the damaged part and
 // the remedy, and unpacks nothing for it.
-checks['damaged-embedded-part-reported'] = async function valueCallback() {
+checks['damaged-embedded-part-reported'] = async function valueCallback(): Promise<Record<string, unknown>> {
   /**
    The application value.
    */

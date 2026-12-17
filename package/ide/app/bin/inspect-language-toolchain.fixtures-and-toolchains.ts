@@ -256,7 +256,7 @@ for (const name of wanted) {
 /**
  What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
  */
-export const sessionPath: string = await (async function valueCallback() {
+export const sessionPath: string = await (async function valueCallback(): Promise<string> {
   /**
    The shown value.
    */

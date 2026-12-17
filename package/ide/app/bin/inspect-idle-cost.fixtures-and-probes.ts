@@ -406,7 +406,7 @@ export async function expandAll({
    
    @returns The watching result.
    */
-  async function watching() {
+  async function watching(): Promise<number> {
     return withoutColourSequences((await readFile(
       logPath,
       'utf8'

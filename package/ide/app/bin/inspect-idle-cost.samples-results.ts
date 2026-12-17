@@ -237,7 +237,7 @@ export const results: IdleRow[] = [];
 
  @returns The save result.
  */
-async function save() {
+async function save(): Promise<void> {
   (await writeFile(
     join(
       artifact,
@@ -261,7 +261,7 @@ async function save() {
    The  finally cleanup value.
    */
   await using _finallyCleanup = {
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
 
       (await rm(
         live,

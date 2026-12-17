@@ -238,7 +238,7 @@ const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> 
   let timer: ReturnType<typeof setTimeout> | undefined;
   {
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         clearTimeout(timer);
   
@@ -257,7 +257,7 @@ void test('the session sweep removes the bus directory and stops the hosted appl
   const session = await leftoverSession();
   {
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
         rmSync(session.root, { recursive: true, force: true });
@@ -282,7 +282,7 @@ void test('ending a session sweeps the leftovers it leaves when a signal had to 
   const session = await leftoverSession();
   {
     using _finallyCleanup = {
-      [Symbol.dispose]() {
+      [Symbol.dispose](): void {
 
         for (const child of [session.application, session.bus]) if ((child.exitCode === null) && (child.signalCode === null)) child.kill('SIGKILL');
         rmSync(session.root, { recursive: true, force: true });

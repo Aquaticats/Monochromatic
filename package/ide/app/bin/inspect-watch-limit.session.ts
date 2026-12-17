@@ -58,7 +58,7 @@ import {
    The  finally cleanup value.
    */
   await using _finallyCleanup = {
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
 
   /**
    The leftovers value.
@@ -155,7 +155,7 @@ import {
  
  @returns The listed result.
  */
-  async function listed() {
+  async function listed(): Promise<number> {
     return new Set((await own())
       .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
       .map(function mapLine(line) { return listedDirectoryPath(line); })).size;

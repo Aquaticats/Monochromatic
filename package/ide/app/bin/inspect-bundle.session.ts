@@ -202,7 +202,7 @@ export async function session({
    
    @returns The output result.
    */
-  function output() {
+  function output(): string {
     return withoutColourSequences(Buffer.concat(chunks)
       .toString());
   }
@@ -267,7 +267,7 @@ export async function session({
      The  finally cleanup value.
      */
     await using _finallyCleanup = {
-      async [Symbol.asyncDispose]() {
+      async [Symbol.asyncDispose](): Promise<void> {
 
     // A failed session is asked to quit first and stopped by a signal only when that does not end it.
         if ((child.exitCode === null) && (child.signalCode === null)) {

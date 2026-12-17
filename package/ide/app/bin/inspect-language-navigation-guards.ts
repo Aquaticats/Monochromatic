@@ -7,7 +7,7 @@
 // closing surfaces whose text changed, dropping a waiting target on a later open, keeping
 // outside-project files out of the history, the location list's accessible selection and names,
 // explaining a refused launch, and the resting pointer explaining missing support once per file.
-import { spawnProcess } from './async-child-process.ts';
+import { spawnProcess, type ProcessResult } from './async-child-process.ts';
 import {
   cp,
   mkdir,
@@ -226,7 +226,7 @@ const baselined = new Set();
 
  @returns the finished child process with its captured output
  */
-async function podman(command: string[]) {
+async function podman(command: readonly string[]): Promise<ProcessResult<string>> {
   return (await spawnProcess(
     'podman',
     [
@@ -390,7 +390,7 @@ for (const item of selected) {
      The  finally cleanup value.
      */
     await using _finallyCleanup = {
-      async [Symbol.asyncDispose]() {
+      async [Symbol.asyncDispose](): Promise<void> {
         (await writeFile(
           path,
           original
