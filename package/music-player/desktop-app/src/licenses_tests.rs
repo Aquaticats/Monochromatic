@@ -116,7 +116,8 @@ fn release_notices_carry_the_slint_royalty_free_license() {
 /// `third-party-notices.mjs` resolves its package and repository paths through `fileURLToPath` when the checkout
 /// path contains a space.
 /// Why:
-/// `URL.pathname` is percent-encoded, so a checkout under a path with a space failed to find the vendored license
+/// `URL.pathname` is percent-encoded,
+/// so a checkout under a path with a space failed to find the vendored license
 /// and stopped the notices task before writing the file.
 #[cfg(unix)]
 #[test]
@@ -128,7 +129,8 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     };
     use std::process::Command;
 
-    /// Writes `contents` to `path`, making the file executable when asked.
+    /// Writes `contents` to `path`,
+    /// making the file executable when asked.
     fn write_file(
         path: &Path,
         contents: &str,
