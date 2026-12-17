@@ -796,6 +796,13 @@ struct Rule {
    Make the shared prefix a folder,
    and put types that several files use in a file of their own,
    which is also what ends loops between files.
+- Taking one byte for a character (`next as char`).
+   A TS string never shows its bytes,
+   so the reader cannot see the trap:
+   cut inside `é`,
+   the program stopped with "byte index 2 is not a char boundary".
+   Read a whole character,
+   and test text code with `é`.
 - Handling a case the real program refuses.
    One file hid here-document bodies in fish,
    which has no here-documents.
