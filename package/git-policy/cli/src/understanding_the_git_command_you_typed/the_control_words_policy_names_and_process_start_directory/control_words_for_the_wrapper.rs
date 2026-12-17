@@ -36,6 +36,7 @@ use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wr
     WORKTREE_COPY_ESCAPE_HATCH,
     WORKTREE_ENFORCEMENT_ESCAPE_HATCH,
     WORKTREE_PLACE_ESCAPE_HATCH,
+    FORCED_PUSH_ESCAPE_HATCH,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
     GlobalLayout,
@@ -189,6 +190,10 @@ pub const CONTROL_SPELLINGS: &[ControlSpelling] = &[
     ControlSpelling {
         flag: "--no-enforce-security/forbidden-strings",
         meaning: ControlMeaning::Escape(PolicyId::ForbiddenStrings),
+    },
+    ControlSpelling {
+        flag: FORCED_PUSH_ESCAPE_HATCH,
+        meaning: ControlMeaning::Escape(PolicyId::ForcedPush),
     },
     ControlSpelling {
         flag: WORKTREE_ENFORCEMENT_ESCAPE_HATCH,

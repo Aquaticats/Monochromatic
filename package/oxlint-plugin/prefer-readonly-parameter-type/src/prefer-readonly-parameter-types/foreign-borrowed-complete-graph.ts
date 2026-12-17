@@ -338,20 +338,13 @@ export function completeForeignBorrowedGraph({
       },);
     }
     /**
-     Start time for exact TypeScript signature reference query.
-     */
-    const startedAt = analysisBudget.start();
-    /**
      Every project usage of current callable signature.
      */
     const usages = signatureUsages({
       project,
       declaration,
     },);
-    analysisBudget.record({
-      startedAt,
-      phase: `foreign signature usage ${key}`,
-    },);
+    analysisBudget.record(`foreign signature usage ${key}`,);
     if (usages === SIGNATURE_USAGE_UNAVAILABLE) {
       addUnknownInbound({
         summaries,

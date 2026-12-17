@@ -42,6 +42,9 @@ export type GitAnswer = {
 
  @param args - Git words after `-C <root>`
 
+ @param input - text written to the command's standard input, or omitted for
+ an input already at its end
+
  @returns the command's status and standard output
 
  @example
@@ -52,9 +55,11 @@ export type GitAnswer = {
 export function gitQueryOf({
   root,
   args,
+  input,
 }: {
   readonly root: string;
   readonly args: readonly string[];
+  readonly input?: string;
 },): Promise<GitAnswer> {
   // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
   return new Promise(function answerWhenClosed(resolve,) {
@@ -76,22 +81,31 @@ export function gitQueryOf({
           GIT_TERMINAL_PROMPT: '0',
         },
         stdio: [
-          'ignore',
+          (input === undefined) ? 'ignore' : 'pipe',
           'pipe',
           'pipe',
         ],
       },
     );
     /**
+     The child's streams, which exist because both were piped.
+     */
+    const {
+      stdin,
+      stdout,
+    } = child;
+    if ((input !== undefined) && (stdin !== null))
+      stdin.end(input,);
+    /**
      Standard output collected from the child.
      */
     const chunks: Buffer[] = [];
-    child.stdout
-      .on(
-      'data',
-      function collect(chunk: Buffer,): void {
-        chunks.push(chunk,);
-      },
+    if (stdout !== null)
+      stdout.on(
+        'data',
+        function collect(chunk: Buffer,): void {
+          chunks.push(chunk,);
+        },
       );
     /**
      Timer that kills a query that never answers, cleared when the child closes.

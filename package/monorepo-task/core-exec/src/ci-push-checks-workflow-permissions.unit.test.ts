@@ -68,6 +68,11 @@ const BUILD_JOB = 'build';
 const CHECK_JOB = 'check';
 
 /**
+ The job name a violation uses when the workflow itself cannot be parsed into jobs.
+ */
+const UNREADABLE_WORKFLOW_JOB = '(workflow)';
+
+/**
  A commit name the range fixtures compare against.
  */
 const SINCE_COMMIT = 'a'.repeat(40,);
@@ -325,6 +330,99 @@ await describe({
             },);
             expect(violations,).toHaveLength(1,);
             expect(violations[0]?.reasons.join(' ',),).toContain('could not be read',);
+          },
+        },),
+        it({
+          name: 'fails closed when a permissions mapping names an access it cannot read',
+          fn: async () => {
+            const violations = workflowPermissionViolationsOf({
+              path: ORDINARY_WORKFLOW,
+              text: workflowWithTopLevelPermissions('permissions:\n  pull-requests: admin\n',),
+            },);
+            expect(violations,).toHaveLength(1,);
+            expect(violations[0]?.reasons.join(' ',),).toContain('could not be read',);
+          },
+        },),
+        it({
+          name: 'finds pull-requests write reached through an alias, including from an anchor in another job',
+          fn: async () => {
+            const aliasedMapping = `name: fixture\non: push\njobs:\n  ${BUILD_JOB}:\n    permissions: &shared-permissions\n      contents: read\n      pull-requests: write\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n  ${CHECK_JOB}:\n    permissions: *shared-permissions\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n`;
+            const mappingViolations = workflowPermissionViolationsOf({
+              path: ORDINARY_WORKFLOW,
+              text: aliasedMapping,
+            },);
+            expect(mappingViolations.map(function jobOf(violation,): string {
+              return violation.job;
+            },),).toStrictEqual([BUILD_JOB, CHECK_JOB,],);
+            expect(mappingViolations.every(function namesPermission(violation,): boolean {
+              return violation.reasons.join(' ',)
+                .includes('pull-requests: write',);
+            },),).toBe(true,);
+            const aliasedWriteAll = `name: fixture\non: push\njobs:\n  ${BUILD_JOB}:\n    permissions: &shared-all write-all\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n  ${CHECK_JOB}:\n    permissions: *shared-all\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n`;
+            const writeAllViolations = workflowPermissionViolationsOf({
+              path: ORDINARY_WORKFLOW,
+              text: aliasedWriteAll,
+            },);
+            expect(writeAllViolations.map(function jobOf(violation,): string {
+              return violation.job;
+            },),).toStrictEqual([BUILD_JOB, CHECK_JOB,],);
+          },
+        },),
+        it({
+          name: 'passes when a read-only permissions anchor is aliased in another job',
+          fn: async () => {
+            const text = `name: fixture\non: push\njobs:\n  ${BUILD_JOB}:\n    permissions: &read-only\n      contents: read\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n  ${CHECK_JOB}:\n    permissions: *read-only\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n`;
+            expect(workflowPermissionViolationsOf({
+              path: ORDINARY_WORKFLOW,
+              text,
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'fails closed on a YAML merge key, which GitHub Actions does not support',
+          fn: async () => {
+            const text = `name: fixture\non: push\njobs:\n  ${BUILD_JOB}:\n    permissions: &shared\n      contents: read\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n  ${CHECK_JOB}:\n    permissions:\n      <<: *shared\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n`;
+            const violations = workflowPermissionViolationsOf({
+              path: ORDINARY_WORKFLOW,
+              text,
+            },);
+            expect(violations,).toHaveLength(1,);
+            expect(violations[0]?.job,).toBe(CHECK_JOB,);
+            expect(violations[0]?.reasons.join(' ',),).toContain('merge key',);
+            const line = workflowPermissionViolationLineOf({ violation: violations[0] ?? {
+              path: '',
+              job: '',
+              reasons: [],
+            }, },);
+            expect(line,).toContain(ORDINARY_WORKFLOW,);
+            expect(line,).toContain(CHECK_JOB,);
+            expect(line,).toContain(WORKFLOW_PERMISSIONS_DECISION,);
+          },
+        },),
+        it({
+          name: 'fails closed when an alias names no anchor or the workflow YAML cannot be parsed',
+          fn: async () => {
+            const unanchored = workflowPermissionViolationsOf({
+              path: ORDINARY_WORKFLOW,
+              text: workflowWithJobPermissions('    permissions: *missing\n',),
+            },);
+            expect(unanchored,).toHaveLength(1,);
+            expect(unanchored[0]?.job,).toBe(UNREADABLE_WORKFLOW_JOB,);
+            expect(unanchored[0]?.reasons.join(' ',),).toContain('could not be read',);
+            const malformed = workflowPermissionViolationsOf({
+              path: ORDINARY_WORKFLOW,
+              text: 'name: fixture\non: push\njobs:\n  build:\n    permissions: [\n',
+            },);
+            expect(malformed,).toHaveLength(1,);
+            expect(malformed[0]?.job,).toBe(UNREADABLE_WORKFLOW_JOB,);
+            const line = workflowPermissionViolationLineOf({ violation: malformed[0] ?? {
+              path: '',
+              job: '',
+              reasons: [],
+            }, },);
+            expect(line,).toContain(ORDINARY_WORKFLOW,);
+            expect(line,).toContain(UNREADABLE_WORKFLOW_JOB,);
+            expect(line,).toContain(WORKFLOW_PERMISSIONS_DECISION,);
           },
         },),
         it({

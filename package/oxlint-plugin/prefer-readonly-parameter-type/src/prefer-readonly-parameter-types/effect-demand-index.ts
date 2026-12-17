@@ -337,17 +337,10 @@ export function createDemandDrivenEffectIndex(
       expansion.changed = true;
       analysisBudget.assertAvailable(`source ${current.fileName}`,);
       /**
-       Start time for one reached-source cache or semantic analysis.
-       */
-      const sourceStartedAt = analysisBudget.start();
-      /**
        Current source summaries and their semantic dependencies.
        */
       const loaded = loadSource(current,);
-      analysisBudget.record({
-        startedAt: sourceStartedAt,
-        phase: `source ${current.fileName}`,
-      },);
+      analysisBudget.record(`source ${current.fileName}`,);
       loaded.fileSummaries
         .forEach(function addSummary(
           summary,
@@ -371,10 +364,6 @@ export function createDemandDrivenEffectIndex(
     }
     if (!expansion.changed)
       return;
-    /**
-     Start time for cache publication and fixed-point completion.
-     */
-    const finalizationStartedAt = analysisBudget.start();
     assertReachedCallSummaries({
       summaries,
       omittedCallableKeys,
@@ -419,10 +408,7 @@ export function createDemandDrivenEffectIndex(
      * scope rather than the reached part of it. Keeping the pass would have cost a full
      * inbound grouping after every expansion to produce a value no consumer looks at. */
     propagateEffects(summaries,);
-    analysisBudget.record({
-      startedAt: finalizationStartedAt,
-      phase: 'fixed-point finalization',
-    },);
+    analysisBudget.record('fixed-point finalization',);
   }
 
   return {

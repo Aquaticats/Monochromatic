@@ -144,6 +144,7 @@ pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
                 Trigger::DirectCheck,
             ];
         }
+        PolicyId::ForcedPush => return &[Trigger::PreForward],
     }
 }
 

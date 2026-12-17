@@ -13,6 +13,12 @@
  */
 
 import { createHash, } from 'node:crypto';
+import {
+  basename,
+  join,
+} from 'node:path';
+
+import { createPlaywrightBuildContext, } from './playwright-build-context.ts';
 
 //region Names: the registry image, the local names and the tag
 
@@ -144,6 +150,10 @@ export type EnsureOptions = {
    Path of the file as given to `podman build --file`, relative to the build context `.`
    */
   readonly dockerfilePath: string;
+  /**
+   Staged directory used as the local build's context; a fresh context holding the Dockerfile is made when omitted
+   */
+  readonly buildContextDirectory?: string;
   /**
    Runs podman
    */
@@ -344,6 +354,106 @@ async function pullPublishedImage(
 }
 
 /**
+ Runs the local build of the staged Dockerfile.
+
+ @param contextDirectory - Folder podman uses as the build context
+
+ @param dockerfilePath - Path of the Dockerfile for the build's file argument
+
+ @param podman - Runs podman
+
+ @param tagged - Local content-addressed image tag
+
+ @returns What podman did
+
+ @example
+ ```ts
+ const result = await runLocalBuild({ contextDirectory: '/context', dockerfilePath: 'playwright.Dockerfile', podman, tagged });
+ ```
+ */
+async function runLocalBuild({
+  contextDirectory,
+  dockerfilePath,
+  podman,
+  tagged,
+}: {
+  readonly contextDirectory: string;
+  readonly dockerfilePath: string;
+  readonly podman: Podman;
+  readonly tagged: string;
+},): Promise<PodmanResult> {
+  return await podman([
+    'build',
+    '--tag',
+    tagged,
+    '--tag',
+    PLAYWRIGHT_LOCAL_IMAGE,
+    '--file',
+    join(
+      contextDirectory,
+      basename(dockerfilePath,),
+    ),
+    contextDirectory,
+  ],);
+}
+
+/**
+ Runs the local build from the caller's staged context or a fresh disposable one holding the Dockerfile.
+
+ @param dockerfile - Exact bytes of the Dockerfile
+
+ @param dockerfilePath - Path of the Dockerfile passed to the build
+
+ @param buildContextDirectory - Caller's staged context, or omitted to make one
+
+ @param podman - Runs podman
+
+ @param tagged - Local content-addressed image tag
+
+ @returns What podman did
+
+ @example
+ ```ts
+ const build = await buildPlaywrightImageLocally({ dockerfile, dockerfilePath: 'playwright.Dockerfile', podman, tagged });
+ ```
+ */
+async function buildPlaywrightImageLocally({
+  dockerfile,
+  dockerfilePath,
+  buildContextDirectory,
+  podman,
+  tagged,
+}: {
+  readonly dockerfile: Uint8Array;
+  readonly dockerfilePath: string;
+  readonly buildContextDirectory?: string;
+  readonly podman: Podman;
+  readonly tagged: string;
+},): Promise<PodmanResult> {
+  if (buildContextDirectory !== undefined) {
+    return await runLocalBuild({
+      contextDirectory: buildContextDirectory,
+      dockerfilePath,
+      podman,
+      tagged,
+    },);
+  }
+  /**
+   Disposable context holding only the Dockerfile, removed when the build ends.
+   */
+  await using context = await createPlaywrightBuildContext({
+    dockerfile,
+    dockerfilePath,
+  },);
+  return await runLocalBuild({
+    contextDirectory: context.path,
+    dockerfilePath,
+    podman,
+    tagged,
+  },);
+}
+
+/**
  Makes `monochromatic-playwright` and `monochromatic-playwright:<tag>` name the image of `playwright.Dockerfile`.
 
  A local image of this tag is kept as it is; otherwise the registry image of this tag is pulled, on a machine of the
@@ -353,6 +463,8 @@ async function pullPublishedImage(
  @param dockerfile - Exact bytes of `playwright.Dockerfile`, which decide the tag
 
  @param dockerfilePath - Path of the file for `podman build --file`
+
+ @param buildContextDirectory - Staged local build context; a fresh folder holding only the Dockerfile is used when omitted
 
  @param podman - Runs podman
 
@@ -367,14 +479,13 @@ async function pullPublishedImage(
  const source = await ensurePlaywrightImage({ dockerfile, dockerfilePath: 'playwright.Dockerfile', podman, log: console.log, },);
  ```
  */
-export async function ensurePlaywrightImage(
-  {
-    dockerfile,
-    dockerfilePath,
-    podman,
-    log,
-  }: EnsureOptions,
-): Promise<PlaywrightImageSource> {
+export async function ensurePlaywrightImage({
+  dockerfile,
+  dockerfilePath,
+  buildContextDirectory,
+  podman,
+  log,
+}: EnsureOptions,): Promise<PlaywrightImageSource> {
   /**
    Tag of this content.
    */
@@ -437,16 +548,13 @@ export async function ensurePlaywrightImage(
   /**
    The local build, with the same two names.
    */
-  const build = await podman([
-    'build',
-    '--tag',
-    tagged,
-    '--tag',
-    PLAYWRIGHT_LOCAL_IMAGE,
-    '--file',
+  const build = await buildPlaywrightImageLocally({
+    dockerfile,
     dockerfilePath,
-    '.',
-  ],);
+    ...(buildContextDirectory === undefined ? {} : { buildContextDirectory, }),
+    podman,
+    tagged,
+  },);
   if (build.exitCode !== 0) {
     throw new PlaywrightImageError(
       `${reference} could not be pulled (${outcome.reason}) and building ${dockerfilePath} locally failed `

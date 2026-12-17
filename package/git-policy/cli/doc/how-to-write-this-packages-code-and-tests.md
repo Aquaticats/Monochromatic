@@ -1883,8 +1883,13 @@ The kinds are `beam`,
 `beam` makes the machine through the `beam` command,
 asks for spot first,
 and its kernel has no btrfs support,
-so the preparation prints that the btrfs fixture root is a plain directory and
-the controls that need btrfs report the filesystem they found.
+so the preparation builds btrfs and the modules its Kconfig selects as modules from kernel.org's source of the
+running release with `/proc/config.gz`,
+checks the tarball against kernel.org's `sha256sums.asc`,
+keeps them under `/opt/btrfs-modules/<a release from uname -r>` and loads them with `insmod`;
+when Beam changes its kernel the next preparation builds that release's folder,
+and a release with no source or digest stops the preparation nonzero naming the release and source,
+never leaving a plain directory.
 Every action that makes a machine asks for 8 vCPUs and 16 GiB,
 as the gate does
 (`bin/native-rented-gate-machine-size.ts`),
@@ -2382,10 +2387,18 @@ and each fact below removed its own share of them:
   so no number is typed here.
 
 A machine at Beam has no btrfs to mount:
-its kernel was built without it and brings no modules (measured on 2026-12-16),
-so there the preparation says so in one line and every control that needs btrfs fails with the filesystem it found.
+its kernel was built without it and brings no module files (measured on 2026-12-16).
+The preparation builds btrfs (with POSIX ACL support) and the modules it selects from kernel.org's source of the
+running release,
+loads them with `insmod`,
+keeps them under `/opt/btrfs-modules/<release from uname -r>` so a later call and a machine restart find them again,
+and builds a new release's folder when the machine's kernel changes.
+A release kernel.org publishes no source or digest for,
+a kernel with `CONFIG_MODVERSIONS=y` or `CONFIG_MODULE_SIG_FORCE=y`,
+and a kernel still answering no btrfs after loading stop the preparation nonzero with a sentence naming the release and
+what a person does next.
 That is a test that did not run,
-never a known failure.
+never green and never a known failure.
 Run those on a computer with a btrfs filesystem,
 which `findmnt --types btrfs` names.
 The mount needs the option `user_subvol_rm_allowed`:
