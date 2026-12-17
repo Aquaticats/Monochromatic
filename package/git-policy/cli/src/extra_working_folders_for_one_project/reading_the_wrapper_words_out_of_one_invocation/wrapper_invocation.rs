@@ -720,7 +720,8 @@ fn optional_locks_are_disabled(environment: &[(OsString, OsString)]) -> bool {
 ///  Which locks one invocation may take of the repository it runs in.
 ///  `None` is an answer that touches no lock,
 ///  `OptionalIndexOnly` Git's `status` with optional locks enabled,
-///  and `Required` every other answer, including one whose words this reader cannot place.
+///  and `Required` every other answer,
+///  including one whose words this reader cannot place.
 /// Why:
 ///  A command that takes only Git's optional `index.lock` goes on when it cannot take that lock,
 ///  so it needs no walk of every Git directory before it starts;
@@ -737,7 +738,8 @@ pub(crate) enum LocksAnAnswerMayTake {
     None,
     /// Git's `status` asks only for its optional `index.lock` and goes on without it.
     OptionalIndexOnly,
-    /// The invocation may take or meet a lock of the repository, so the full pass stays.
+    /// The invocation may take or meet a lock of the repository,
+    /// so the full pass stays.
     Required,
 }
 

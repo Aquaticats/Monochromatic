@@ -169,7 +169,8 @@ fn branch_names_create_without_an_action() {
 
 /// What:
 ///  A plain branch creation with two names carries the second name as its start point,
-///  while a copy, a one-name creation and the other commands carry none.
+///  while a copy,
+///  a one-name creation and the other commands carry none.
 /// Why:
 ///  The branch-worktree rule asks about the commit only for plain creation at a named start point,
 ///  and a copy's second name is the new branch rather than a commit.
@@ -197,8 +198,10 @@ fn a_plain_branch_creation_carries_its_start_point_name() {
 }
 
 /// What:
-///  Every force spelling Git accepts for `git branch` (short flag, long spellings and prefixes,
-///  clusters and negations, including a later `--no-force`) carries no start point,
+///  Every force spelling Git accepts for `git branch` (short flag,
+///  long spellings and prefixes,
+///  clusters and negations,
+///  including a later `--no-force`) carries no start point,
 ///  while the plain creation still carries one.
 /// Why:
 ///  A forced branch creation may move an existing branch and lose its old tip's only name;

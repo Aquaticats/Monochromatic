@@ -178,10 +178,12 @@ fn a_stock_that_is_already_held_leaves_the_pool_alone() {
 }
 
 /// What:
-///  A stocked tree is held by the service's claim and marked fresh, and the claim stays through the hand-out
+///  A stocked tree is held by the service's claim and marked fresh,
+///  and the claim stays through the hand-out
 ///  until the landing that names the tree lets it go.
 /// Why:
-///  A commit that asks for a tree is answered over a socket, and it takes its own claim only after it has read the answer;
+///  A commit that asks for a tree is answered over a socket,
+///  and it takes its own claim only after it has read the answer;
 ///  the service's claim is what keeps a sweep from taking the tree in that gap.
 #[test]
 fn a_stocked_tree_is_claimed_until_the_landing_that_names_it_lets_it_go() {

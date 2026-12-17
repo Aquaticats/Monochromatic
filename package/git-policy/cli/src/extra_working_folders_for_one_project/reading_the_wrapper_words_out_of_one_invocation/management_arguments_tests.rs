@@ -578,7 +578,8 @@ fn the_namespace_names_the_two_words_it_admits() {
 }
 
 /// What:
-///  `parked-merges` takes no argument for a listing, and `--take-back` takes exactly one selector.
+///  `parked-merges` takes no argument for a listing,
+///  and `--take-back` takes exactly one selector.
 /// Why:
 ///  The one command that lists parked merges and takes one back has one grammar,
 ///  and a malformed form is refused as usage.

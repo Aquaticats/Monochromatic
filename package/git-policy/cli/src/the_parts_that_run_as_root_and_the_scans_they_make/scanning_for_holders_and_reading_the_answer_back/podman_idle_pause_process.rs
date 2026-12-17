@@ -11,7 +11,8 @@
 //!  Podman itself checks the same marker in `/proc/<pid>/environ` to recognise its own pause process,
 //!  so a refusal that names the process as Podman's rests on the marker Podman wrote rather than on a command name or a guess.
 //!  The kernel bounds one process's arguments and environment together at 6 MiB
-//!  (`fs/exec.c`, `bprm_stack_limits`),
+//!  (`fs/exec.c`,
+//!  `bprm_stack_limits`),
 //!  so the read asks the shared plain-file reader for at most that many bytes,
 //!  which refuses a named pipe or another file in place of the environment.
 //!
@@ -27,7 +28,8 @@ use std::path::Path;
 pub(crate) const PODMAN_PAUSE_MARKER: &[u8] = b"_PODMAN_PAUSE=1";
 
 /// The largest number of bytes one process's arguments and environment may take together,
-/// `_STK_LIM / 4 x 3` of Linux `fs/exec.c`, `bprm_stack_limits`.
+/// `_STK_LIM / 4 x 3` of Linux `fs/exec.c`,
+/// `bprm_stack_limits`.
 const KERNEL_ARGUMENT_SPACE_CEILING_BYTES: u64 = 6 * 1024 * 1024;
 
 /// What:

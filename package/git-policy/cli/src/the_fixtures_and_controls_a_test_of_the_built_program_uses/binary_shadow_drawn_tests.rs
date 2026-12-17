@@ -7,7 +7,8 @@
 //! Why:
 //!  The tree is the wrapper's own cache,
 //!  so nothing another process of the repository does to it may end a commit with a nonzero status
-//!  (`SPEC.md`, "Merges and commits never fail").
+//!  (`SPEC.md`,
+//!  "Merges and commits never fail").
 //!  A commit whose grammar has left a tree that is gone builds once more in another tree and lands,
 //!  and its record says so.
 //!
@@ -209,7 +210,8 @@ fn a_repository_with_a_drawn_tree(name: &str) -> (Case, PathBuf) {
 /// Why:
 ///   A service on an abstract socket hands nothing (`service_client_shadow_hand_out.rs`),
 ///  so a control of the handed-tree loss would fail for want of a tree or,
-///  worse, pass without the loss it names.
+///  worse,
+///  pass without the loss it names.
 fn the_service_can_hand_a_tree_out(case: &Case) -> bool {
     let git_dir: PathBuf = case.repo.join(".git");
     let instance: String = instance_of(git_dir.as_path());
@@ -245,7 +247,8 @@ fn last_record(repo: &Path) -> serde_json::Value {
 /// What:
 ///  A commit that is handed a drawn tree and loses it after its own question of it,
 ///  and before its first write into it,
-///  lands, in a tree of its own or one from the pool.
+///  lands,
+///  in a tree of its own or one from the pool.
 /// Why:
 ///   The tree the service answered with is the wrapper's own cache,
 ///  and a tree that goes at that instant is not something the person did or can fix.
@@ -296,9 +299,12 @@ fn a_commit_that_loses_its_handed_tree_after_its_question_still_lands() {
 /// Why:
 ///  A removal killed after unlinking `HEAD` leaves the root directory and the rest of the tree,
 ///  so a question that asks only whether the root is a directory answers yes about a tree Git cannot use.
-///  The build asks whether the tree still holds what it was given, and a tree that has lost an entry is one the commit
-///  builds in another tree rather than fails in (`service_native.rs`, `build_with_git`;
-///  `shadow_create_for_one_commit.rs`, `the_shadow_holds_what_a_build_needs`).
+///  The build asks whether the tree still holds what it was given,
+///  and a tree that has lost an entry is one the commit
+///  builds in another tree rather than fails in (`service_native.rs`,
+///  `build_with_git`;
+///  `shadow_create_for_one_commit.rs`,
+///  `the_shadow_holds_what_a_build_needs`).
 #[test]
 fn a_commit_whose_handed_tree_lost_head_before_git_still_lands() {
     let (case, handed): (Case, PathBuf) =
@@ -361,7 +367,8 @@ fn a_commit_whose_handed_tree_lost_head_before_git_still_lands() {
 ///  and its record says what it did.
 /// Why:
 ///  The tree is the wrapper's own cache and a drive can fill or a person can remove one,
-///  so nothing of that may end a commit with a nonzero status (`SPEC.md`, "Merges and commits never fail").
+///  so nothing of that may end a commit with a nonzero status (`SPEC.md`,
+///  "Merges and commits never fail").
 #[test]
 fn a_commit_whose_handed_tree_goes_while_git_builds_in_it_still_lands() {
     let (case, handed): (Case, PathBuf) =
@@ -421,13 +428,15 @@ fn a_commit_whose_handed_tree_goes_while_git_builds_in_it_still_lands() {
 
 /// What:
 ///  A commit whose handed tree goes after Git has built its commit and before that commit is read back out of the tree
-///  lands, in a tree of its own or one from the pool,
+///  lands,
+///  in a tree of its own or one from the pool,
 ///  and its record says what it did.
 /// Why:
 ///  Git wrote the commit and the ref that names it into the tree,
 ///  so a tree that goes there takes the only name of the commit Git made:
 ///  the object is in the real repository and nothing points at it,
-///  and a read-back of the gone tree can only answer with its failure (`service_native.rs`, `build_with_git`).
+///  and a read-back of the gone tree can only answer with its failure (`service_native.rs`,
+///  `build_with_git`).
 #[test]
 fn a_commit_whose_handed_tree_goes_after_git_built_it_still_lands() {
     let (case, handed): (Case, PathBuf) =
@@ -486,7 +495,8 @@ fn a_commit_whose_handed_tree_goes_after_git_built_it_still_lands() {
 ///  The one scratch tree a paused commit made,
 ///  or a panic naming what is there instead.
 /// Why:
-///  A commit's scratch tree carries the name of the attempt that made it, so a control finds it by its prefix.
+///  A commit's scratch tree carries the name of the attempt that made it,
+///  so a control finds it by its prefix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -520,11 +530,14 @@ fn the_scratch_tree_of_the_commit(repo: &Path) -> PathBuf {
 }
 
 /// What:
-///  A reftable shadow that loses its tables is not a whole store, and the commit is built again.
+///  A reftable shadow that loses its tables is not a whole store,
+///  and the commit is built again.
 /// Why:
-///  The shadow's refs live in Git's own reftable tables, so a tree that lost them cannot be read or written back,
+///  The shadow's refs live in Git's own reftable tables,
+///  so a tree that lost them cannot be read or written back,
 ///  and a commit built in another tree lands the commit that was asked for
-///  (`shadow_create_for_one_commit.rs`, `the_shadow_holds_what_a_build_needs`).
+///  (`shadow_create_for_one_commit.rs`,
+///  `the_shadow_holds_what_a_build_needs`).
 #[test]
 fn a_reftable_shadow_that_loses_its_tables_is_built_again() {
     let mut case: Case = case("reftable-loses-its-tables");

@@ -19,7 +19,8 @@
 //!  and it is left to the sweep by its age,
 //!  so nothing here can hand one tree to two commits.
 //!  A tree the stock holds is renewed while it waits and claimed by the service,
-//!  so no sweep takes a stocked tree; the claim moves with the answer to the commit that asks,
+//!  so no sweep takes a stocked tree;
+//!  the claim moves with the answer to the commit that asks,
 //!  and the service keeps it until that commit's own claim exists.
 //!
 //! In TS you'd write (pseudocode):
@@ -94,20 +95,25 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///  How long the service keeps the claim on a drawn tree,
 ///  or nothing for as long as the service lives.
 /// Why:
-///   A drawn tree stands while its claim is held, and whether it stands with no end is the owner's question and not
+///   A drawn tree stands while its claim is held,
+///  and whether it stands with no end is the owner's question and not
 ///  this file's (`doc/handover/questions-for-the-owner.md`;
 ///  the brief of the branch that added the claim).
 ///  The owner's answer of 2026-11-15 is that the claim ends and that the span is proposed here with a measurement beside it
-///  (`doc/handover/cli-git-rust-implementation.md`, "A lifetime" and "Author measures and proposes").
-///  The span is one renewal period, `SCRATCH_REFRESH_EVERY` (an hour):
-///  a tree is let go at the first landing after it, so a tree nobody asked for in an hour ages out and a sweep collects it
-///  within `SCRATCH_TREE_ABANDONED_AFTER` more,
+///  (`doc/handover/cli-git-rust-implementation.md`,
+///  "A lifetime" and "Author measures and proposes").
+///  The span is one renewal period,
+///  `SCRATCH_REFRESH_EVERY` (an hour):
+///  a tree is let go at the first landing after it,
+///  so a tree nobody asked for in an hour ages out and a sweep collects it within `SCRATCH_TREE_ABANDONED_AFTER` more,
 ///  and a stocked tree that no commit ever takes goes at the same pace instead of with the service.
-///  It is far longer than anything the claim has to outlast: the answer's own deadline is
-///  `DRAWN_ANSWER_DEADLINE` (250 ms), and the measured wait for the answer was 17 to 19 ms on six commits of one fixture,
+///  It is far longer than anything the claim has to outlast:
+///  the answer's own deadline is `DRAWN_ANSWER_DEADLINE` (250 ms),
+///  and the measured wait for the answer was 17 to 19 ms on six commits of one fixture,
 ///  with the client's build after it.
 ///  It is an hour rather than a minute because a tree's cost while it waits is one small repository —
-///  1,708 bytes for the fixture of that measurement, with every object reached through the alternates —
+///  1,708 bytes for the fixture of that measurement,
+///  with every object reached through the alternates —
 ///  and one wait for the following commit is what the stock exists for.
 ///
 /// In TS you'd write (pseudocode):
@@ -150,10 +156,12 @@ pub struct DrawnShadows {
     /// Lock kept:
     ///  the trees nobody has asked for yet,
     ///  which the draw's own thread records and every connection's answer takes,
-    ///  so two threads reach the list, and a list of trees is not one word an atomic could hold.
+    ///  so two threads reach the list,
+    ///  and a list of trees is not one word an atomic could hold.
     ///  Under it the list is changed and nothing else:
     ///  one `push` on the draw's thread and one `pop` where a commit's question is answered,
-    ///  with no Git process, no file and no other lock,
+    ///  with no Git process,
+    ///  no file and no other lock,
     ///  and it guards nothing on disk and dies with the process,
     ///  so it is never a lock a commit can be left waiting on.
     ///
@@ -168,7 +176,8 @@ pub struct DrawnShadows {
     ///  so two threads reach the list and a tree is never unheld while it changes hands.
     ///  Under it the list is changed and nothing else:
     ///  one `push` on the answer's thread and one `retain` where a landing or a draw reads it,
-    ///  with no Git process, no file and no other lock.
+    ///  with no Git process,
+    ///  no file and no other lock.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -181,11 +190,14 @@ pub struct DrawnShadows {
 ///  One tree the service handed out,
 ///  with the claim it kept on the tree across the hand-out.
 /// Why:
-///  The answer travels to the commit over a socket, and the commit takes its own claim when it has read it,
-///  so a sweep that ran in that moment would find a tree nobody held and, with the wall clock stepped forward,
+///  The answer travels to the commit over a socket,
+///  and the commit takes its own claim when it has read it,
+///  so a sweep that ran in that moment would find a tree nobody held and,
+///  with the wall clock stepped forward,
 ///  take it for hours old.
 ///  The service therefore keeps its claim until the connection the answer went over closes,
-///  and the commit's claim overlaps it, so the tree has a holder at every instant of the change of hands.
+///  and the commit's claim overlaps it,
+///  so the tree has a holder at every instant of the change of hands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,11 +227,15 @@ struct HandedOut {
 ///  The renewal beats on a thread of its own,
 ///  the first beat at once and then at the pace a holding command uses,
 ///  which is half the age a sweep takes a tree at,
-///  so no sweep ever finds a stocked tree old enough to take (`shadow_drawn.rs`, `nothing_holds`),
-///  and it carries the claim on the tree, which no wall-clock step can take away
+///  so no sweep ever finds a stocked tree old enough to take (`shadow_drawn.rs`,
+///  `nothing_holds`),
+///  and it carries the claim on the tree,
+///  which no wall-clock step can take away
 ///  (`tree_held_by_a_live_process.rs`).
-///  Both stop when the entry leaves the stock, and with the service:
-///  a service that is gone renews and claims nothing, and the sweep collects the tree a bound later.
+///  Both stop when the entry leaves the stock,
+///  and with the service:
+///  a service that is gone renews and claims nothing,
+///  and the sweep collects the tree a bound later.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,7 +254,8 @@ struct Waiting {
     _renewal: ScratchRenewal,
 }
 
-/// How long a stocked tree's absence may take to be answered, and why.
+/// How long a stocked tree's absence may take to be answered,
+/// and why.
 /// Why this figure:
 ///  One `symlink_metadata` of a path this service wrote itself answers in microseconds on a healthy volume;
 ///  fifty milliseconds is the same bound the claim on a tree is asked within
@@ -326,10 +343,12 @@ impl DrawnShadows {
     ///  The answer reads memory and nothing else:
     ///  a query of the volume here would wait on the volume the drawn tree lives on,
     ///  which is the wait the draw-ahead exists to take off a commit
-    ///  (`service_server_connection_handling_one_message.rs`, `answer_the_shadow_question`).
+    ///  (`service_server_connection_handling_one_message.rs`,
+    ///  `answer_the_shadow_question`).
     ///  The renewal that kept the tree fresh while it waited stops with this answer,
     ///  and the commit's own renewal takes over from the moment it holds the tree
-    ///  (`shadow_drawn.rs`, `HandedShadow`).
+    ///  (`shadow_drawn.rs`,
+    ///  `HandedShadow`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -364,8 +383,9 @@ impl DrawnShadows {
     ///  Lets go of the claim the service kept on a tree a landing named,
     ///  and answers whether it held one.
     /// Why:
-    ///   The commit's own claim is held by then, because the request that names the tree is sent only after the build in
-    ///  it, so the tree stays held by the commit while this claim goes.
+    ///   The commit's own claim is held by then,
+    ///  because the request that names the tree is sent only after the build in it,
+    ///  so the tree stays held by the commit while this claim goes.
     ///  The landing that named the tree reads its own scratch tree and not this one,
     ///  and removes it once that landing is over (`service_server_scratch_trees_of_a_group.rs`).
     ///
@@ -393,10 +413,13 @@ impl DrawnShadows {
     ///  and answers how many it let go.
     /// Why:
     ///   The constant is the owner's answer to whether a drawn tree stands with no end while its claim is held;
-    ///  with `None` nothing is let go here, and with a span a tree the service kept too long stops being kept at the first
-    ///  landing that runs after it, so its age takes it and a sweep collects it.
-    ///  A tree the commit took is let go by `let_go_of` when its request arrives, and this is for a tree whose commit
-    ///  never sent one: a commit that gave the tree up, or one that was killed.
+    ///  with `None` nothing is let go here,
+    ///  and with a span a tree the service kept too long stops being kept at the first landing that runs after it,
+    ///  so its age takes it and a sweep collects it.
+    ///  A tree the commit took is let go by `let_go_of` when its request arrives,
+    ///  and this is for a tree whose commit never sent one:
+    ///  a commit that gave the tree up,
+    ///  or one that was killed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -436,7 +459,8 @@ impl DrawnShadows {
     ///  Drops the stocked trees that are not there any more,
     ///  and answers how many it dropped.
     /// Why:
-    ///   The stock is memory only, so nothing tells it that a tree went:
+    ///   The stock is memory only,
+    ///  so nothing tells it that a tree went:
     ///  a person,
     ///  another program,
     ///  or a removed worktree can take one out of the drawn folder.

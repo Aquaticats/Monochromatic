@@ -1,5 +1,6 @@
 //! What:
-//!  The built handler's whole removal, from `git worktree remove` to the destroyed clone,
+//!  The built handler's whole removal,
+//!  from `git worktree remove` to the destroyed clone,
 //!  against a real file-backed pool with the checkout mount shared:
 //!  a removal with no holder,
 //!  one while another mount namespace holds an idle copy,
@@ -201,7 +202,8 @@ fn remove_with_handler(
 
 /// One checkout made private and left that way from an older boot,
 /// with the slot record written while the checkout was shared and the clone mounted by hand
-/// under the private checkout, so no service namespace holds a copy of the clone.
+/// under the private checkout,
+/// so no service namespace holds a copy of the clone.
 fn old_private_arm(number: usize) -> Arm {
     let arm: Arm = Arm::make(number);
     let request = HoldCloneSlotRequest {
@@ -235,8 +237,10 @@ fn old_private_arm(number: usize) -> Arm {
     return arm;
 }
 
-/// The one test these scenarios run in, one after another, because they share the guest's
-/// configuration file, cache mount and slot identity store.
+/// The one test these scenarios run in,
+/// one after another,
+/// because they share the guest's configuration file,
+/// cache mount and slot identity store.
 #[test]
 fn zfs_removal_slot_unmount_guest() {
     if !in_this_guest() {

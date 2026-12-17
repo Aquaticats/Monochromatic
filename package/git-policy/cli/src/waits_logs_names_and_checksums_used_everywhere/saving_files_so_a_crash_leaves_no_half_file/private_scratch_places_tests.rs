@@ -1419,11 +1419,13 @@ fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
 }
 
 /// What:
-///  A commit tree a live command made is claimed, so a sweep that its age says may go leaves it.
+///  A commit tree a live command made is claimed,
+///  so a sweep that its age says may go leaves it.
 /// Why:
 ///  A forward step of the wall clock makes a tree written moments ago look hours old,
 ///  and the claim a maker takes as it makes the tree is the one answer no clock moves
-///  (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
+///  (`tree_held_by_a_live_process.rs`,
+///  `remove_as_a_sweep`).
 #[test]
 fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
     let root: PathBuf = fixture("scratch-tree-claimed");
@@ -1479,7 +1481,8 @@ fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
 /// Why:
 ///  The instant between a tree's making and its claim is the one race a maker meets,
 ///  and the answer of a sweep that owns the tree is one the maker must leave
-///  (`tree_held_by_a_live_process.rs`, `claim_a_made_tree`).
+///  (`tree_held_by_a_live_process.rs`,
+///  `claim_a_made_tree`).
 #[test]
 fn a_maker_whose_tree_a_sweep_took_first_makes_another() {
     let root: PathBuf = fixture("scratch-tree-taken-first");

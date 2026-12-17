@@ -60,7 +60,8 @@ fn the_dataset_must_be_mounted_at_the_checkout() {
     );
 }
 
-/// A private, slave or unbindable mount cannot supply a checkout proof.
+/// A private,
+/// slave or unbindable mount cannot supply a checkout proof.
 #[test]
 fn only_a_shared_mount_can_supply_a_checkout_guid() {
     for propagation in [

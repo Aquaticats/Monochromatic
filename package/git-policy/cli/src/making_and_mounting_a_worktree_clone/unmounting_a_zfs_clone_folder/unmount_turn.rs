@@ -6,7 +6,8 @@
 //!  the unmount at the slot through the descriptor on the folder it hangs in,
 //!  and the read after it.
 //! Why:
-//!  The clone is unmounted where it stands, at its slot,
+//!  The clone is unmounted where it stands,
+//!  at its slot,
 //!  so the mount's parent may be shared and the unmount reaches the copies other mount namespaces hold
 //!  (`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`,
 //!  and the real-pool trial it rests on).

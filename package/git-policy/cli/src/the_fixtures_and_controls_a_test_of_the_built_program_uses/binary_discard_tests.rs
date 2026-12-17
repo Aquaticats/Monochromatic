@@ -4518,9 +4518,11 @@ fn a_recursive_form_never_replaces_a_submodules_own_tracked_edit() {
 
 /// What:
 ///  Issue 6979's commands over an edit behind skip-worktree:
-///  `git rm -f --sparse s.txt` is refused with the mark and path named, and the edit stands.
+///  `git rm -f --sparse s.txt` is refused with the mark and path named,
+///  and the edit stands.
 /// Why:
-///  The status lists nothing about the edit, so the guard used to let the command delete the only copy.
+///  The status lists nothing about the edit,
+///  so the guard used to let the command delete the only copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

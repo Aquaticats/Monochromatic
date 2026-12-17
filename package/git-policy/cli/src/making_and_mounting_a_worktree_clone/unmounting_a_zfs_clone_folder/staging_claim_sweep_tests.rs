@@ -44,8 +44,8 @@ fn no_claims_means_no_output_or_directory_creation() {
 
 /// A stale temporary and a non-UTF-8 entry cannot select a path.
 /// Refusing one live claim leaves the following two independent claims eligible.
-/// The clone being removed keeps its own notice naming its folder, and every other entry of the
-/// repository is one counted line naming the doctor command.
+/// The clone being removed keeps its own notice naming its folder,
+/// and every other entry of the repository is one counted line naming the doctor command.
 #[test]
 fn only_canonical_claims_reach_settlement_and_kept_claims_do_not_stop_it() {
     use std::os::unix::ffi::OsStringExt;
@@ -100,8 +100,8 @@ fn only_canonical_claims_reach_settlement_and_kept_claims_do_not_stop_it() {
     );
 }
 
-/// Each outcome for the clone being removed names its folder, and a repository holding only another
-/// clone's claim reports that claim's count alone.
+/// Each outcome for the clone being removed names its folder,
+/// and a repository holding only another clone's claim reports that claim's count alone.
 #[test]
 fn the_notice_of_the_clone_being_removed_names_its_folder_for_every_outcome() {
     let guid = DatasetGuid::parse("404").expect("a clone GUID");
@@ -144,7 +144,8 @@ fn the_notice_of_the_clone_being_removed_names_its_folder_for_every_outcome() {
     );
 }
 
-/// The notices stand above the removal's own lines, and no notice leaves them unchanged.
+/// The notices stand above the removal's own lines,
+/// and no notice leaves them unchanged.
 #[test]
 fn staging_notices_stand_before_the_removals_own_reason() {
     let mut lines = String::from("the removal stopped before its first destroy");

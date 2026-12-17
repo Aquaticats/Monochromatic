@@ -995,10 +995,12 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
 }
 
 /// What:
-///  A drawn tree a live command holds is not swept for its age, and the same tree is swept once that command lets it go.
+///  A drawn tree a live command holds is not swept for its age,
+///  and the same tree is swept once that command lets it go.
 /// Why:
-///  The age a sweep reads is a wall clock's arithmetic, and a tree a live commit builds in must survive any age that clock
-///  gives it. The claim the holder keeps on the tree's own directory is what a sweep reads before removing,
+///  The age a sweep reads is a wall clock's arithmetic,
+///  and a tree a live commit builds in must survive any age that clock gives it.
+///  The claim the holder keeps on the tree's own directory is what a sweep reads before removing,
 ///  and the kernel ends it when the holder ends (`tree_held_by_a_live_process.rs`).
 #[test]
 fn a_tree_a_live_command_holds_is_not_swept_for_its_age() {

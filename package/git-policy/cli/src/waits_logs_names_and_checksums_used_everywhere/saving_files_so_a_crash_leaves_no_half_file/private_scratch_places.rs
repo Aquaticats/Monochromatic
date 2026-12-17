@@ -312,7 +312,8 @@ pub fn prepare_commit_scratch(
 }
 
 /// What:
-///  `prepare_commit_scratch`, with the claim on the tree it made,
+///  `prepare_commit_scratch`,
+///  with the claim on the tree it made,
 ///  so a caller that will keep the tree while it works can hold it.
 /// Why:
 ///  A commit's tree is kept by its renewal's claim from the moment it is made,
@@ -406,7 +407,8 @@ pub(crate) fn prepare_commit_scratch_holding(
     )));
 }
 
-/// How many commit scratch trees one command makes before it stops, and why.
+/// How many commit scratch trees one command makes before it stops,
+/// and why.
 /// Why this figure:
 ///  A tree is refused only when a sweep had already taken the claim on that very name,
 ///  and a sweep is what removes a tree of a command that is gone:
@@ -421,9 +423,11 @@ pub(crate) const THE_TREES_A_COMMAND_MAKES_AT_MOST: usize = 3;
 /// Why:
 ///  A rebuild needs the first attempt's shadow and conclusion copies gone before it writes into those names,
 ///  and a removal of them that has not finished keeps its thread and its claim
-///  (`scratch_entry_removal.rs`, `remove_within`;
+///  (`scratch_entry_removal.rs`,
+///  `remove_within`;
 ///  `tree_held_by_a_live_process.rs`).
-///  The old tree is moved aside, and the aside is removed bounded;
+///  The old tree is moved aside,
+///  and the aside is removed bounded;
 ///  the answer is the path only when the next attempt may write there,
 ///  and nothing when it may not.
 ///
