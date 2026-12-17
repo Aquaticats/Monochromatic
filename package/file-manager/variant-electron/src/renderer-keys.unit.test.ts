@@ -447,8 +447,9 @@ await describe({
 
             handleStripKey({
               actions: {
-                Backspace(): void {
+                Backspace(): boolean {
                   runs += 1;
+                  return true;
                 },
               },
               event,
@@ -469,8 +470,9 @@ await describe({
 
             handleStripKey({
               actions: {
-                Backspace(): void {
+                Backspace(): boolean {
                   runs += 1;
+                  return true;
                 },
               },
               event,
@@ -530,8 +532,9 @@ await describe({
 
               handleStripKey({
                 actions: {
-                  [key](): void {
+                  [key](): boolean {
                     state.runs += 1;
+                    return true;
                   },
                 },
                 event,
@@ -596,8 +599,9 @@ await describe({
 
             handleStripKey({
               actions: {
-                Enter(): void {
+                Enter(): boolean {
                   runs += 1;
+                  return true;
                 },
               },
               event,
@@ -641,8 +645,9 @@ await describe({
 
               handleStripKey({
                 actions: {
-                  Enter(): void {
+                  Enter(): boolean {
                     runs += 1;
+                    return true;
                   },
                 },
                 event,
@@ -698,8 +703,9 @@ await describe({
 
               handleStripKey({
                 actions: {
-                  [key](): void {
+                  [key](): boolean {
                     state.runs += 1;
+                    return true;
                   },
                 },
                 event,
@@ -745,8 +751,9 @@ await describe({
 
             handleStripKey({
               actions: {
-                Enter(): void {
+                Enter(): boolean {
                   runs += 1;
+                  return true;
                 },
               },
               event,
@@ -775,8 +782,9 @@ await describe({
 
             handleStripKey({
               actions: {
-                Enter(): void {
+                Enter(): boolean {
                   runs += 1;
+                  return true;
                 },
               },
               event,
@@ -820,8 +828,9 @@ await describe({
 
             handleStripKey({
               actions: {
-                Enter(): void {
+                Enter(): boolean {
                   runs += 1;
+                  return true;
                 },
               },
               event,

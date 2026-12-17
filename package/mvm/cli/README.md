@@ -2125,6 +2125,12 @@ An interrupted download or template bake therefore leaves nothing at the cached
 name,
 and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
+`mvm update` applies that same rule to replacements:
+it downloads the new base
+image and bakes the new template beside the cached ones and renames each into
+place only when whole,
+so an update that fails or is interrupted leaves the cached images and
+templates that were there working.
 A Windows template bake also stops when an installer or service command in the
 guest exits with a failing status,
 rather than saving a template without

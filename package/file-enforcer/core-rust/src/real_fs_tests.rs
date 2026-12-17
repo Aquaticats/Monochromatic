@@ -1,7 +1,8 @@
 //! What:
 //!  Tests for reads of the real filesystem that never follow a symbolic link.
 //! Why:
-//!  The open must refuse a link itself, so a link present when the read runs never redirects bytes from outside the worktree.
+//!  The open must refuse a link itself,
+//!  so a link present when the read runs never redirects bytes from outside the worktree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -38,10 +38,13 @@ import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Downloads a file from a URL to a destination path if not already cached.
+ Downloads a file from a URL to a destination path if not already cached, or
+ beside any cached file and over it when a refresh asks for a replacement.
  Shows download progress on stderr when fetching.
  
  @param destPath - Destination file path
+ 
+ @param refresh - whether to download a replacement even when the destination exists
  
  @param tag - Logger tag for status messages
  
@@ -49,23 +52,26 @@ const l = tagged({ tag: 'mvm', },);
  
  @returns Absolute path to the downloaded file
  
- @throws Error when the download fails
+ @throws Error when the download fails; a cached file at `destPath` stays whole
  
  @example
  ```ts
  const path = await downloadIfMissing({
    url: 'https://example.com/image.qcow2',
    destPath: '/home/user/.cache/mvm/images/image.qcow2',
+   refresh: false,
    tag: 'ensureImage',
  });
  ```
  */
 async function downloadIfMissing({
   destPath,
+  refresh,
   tag,
   url,
 }: {
   readonly destPath: string;
+  readonly refresh: boolean;
   readonly tag: string;
   readonly url: string;
 },): Promise<string> {
@@ -77,7 +83,7 @@ async function downloadIfMissing({
     l,
   },);
 
-  if (await pathExists(destPath,)) {
+  if ((!refresh) && (await pathExists(destPath,))) {
     rl.info(`using cached file ${destPath}`,);
     return destPath;
   }
@@ -133,7 +139,36 @@ export function ensureImage(spec: ImageSpec,): Promise<string> {
       IMAGES_DIR,
       spec.fileName,
     ),
+    refresh: false,
     tag: ensureImage.name,
+    url: spec.url,
+  },);
+}
+
+/**
+ Downloads a replacement cloud image or evaluation ISO beside the cached file
+ and renames it over the cached name once it is whole, so a failed or
+ interrupted download leaves the image that was there whole.
+ 
+ @param spec - Image specification from the registry
+ 
+ @returns Absolute path to the refreshed image file
+ 
+ @throws Error when the download fails, leaving any cached file whole
+ 
+ @example
+ ```ts
+ const imagePath = await refreshImage(IMAGES['ubuntu']);
+ ```
+ */
+export function refreshImage(spec: ImageSpec,): Promise<string> {
+  return downloadIfMissing({
+    destPath: join(
+      IMAGES_DIR,
+      spec.fileName,
+    ),
+    refresh: true,
+    tag: refreshImage.name,
     url: spec.url,
   },);
 }
@@ -159,7 +194,34 @@ export function ensureVirtioWin(): Promise<string> {
       IMAGES_DIR,
       VIRTIO_WIN_FILENAME,
     ),
+    refresh: false,
     tag: ensureVirtioWin.name,
+    url: VIRTIO_WIN_URL,
+  },);
+}
+
+/**
+ Downloads a replacement virtio-win ISO beside the cached ISO and renames it
+ over the cached name once whole, so a failed or interrupted download leaves
+ the cached ISO whole.
+ 
+ @returns Absolute path to the refreshed virtio-win ISO
+ 
+ @throws Error when the download fails, leaving any cached ISO whole
+ 
+ @example
+ ```ts
+ const virtioPath = await refreshVirtioWin();
+ ```
+ */
+export function refreshVirtioWin(): Promise<string> {
+  return downloadIfMissing({
+    destPath: join(
+      IMAGES_DIR,
+      VIRTIO_WIN_FILENAME,
+    ),
+    refresh: true,
+    tag: refreshVirtioWin.name,
     url: VIRTIO_WIN_URL,
   },);
 }

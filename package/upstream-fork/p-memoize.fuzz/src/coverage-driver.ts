@@ -14,6 +14,7 @@ import {
   pMemoizeClear,
   pMemoizeDecorator,
   PrivateMethodDecorationError,
+  PropertyDescriptorMissingError,
   UnclearableCacheError,
 } from '@monochromatic-dev/upstream-fork-p-memoize/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -519,10 +520,19 @@ async function runDriver(): Promise<void> {
     );
   },);
 
+  /**
+   Wrapped `toString` body, reachable by invoking a memoized function's own
+   `toString`.
+   */
+  const wrappedToStringText = String(cached,);
+  if (!wrappedToStringText.includes('Wrapped ',))
+    throw new Error('coverage driver wrapped toString diverged; driver inputs are stale',);
+
   // Error class construction, one per class.
   void Array.of(new NotMemoizedError(),);
   void Array.of(new PrivateMethodDecorationError(),);
   void Array.of(new NonMethodDecorationError(),);
+  void Array.of(new PropertyDescriptorMissingError(),);
   void Array.of(new UnclearableCacheError(),);
 }
 

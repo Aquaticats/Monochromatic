@@ -9,6 +9,7 @@ import {
 import {
   makeTempDir,
   runCli,
+  runCliWithClosedStdout,
 } from './test-fixtures.ts';
 
 await describe({
@@ -157,6 +158,38 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toBe('',);
+        expect(result.stderr,).toBe('',);
+      },
+    },),
+
+    it({
+      name: 'exits quietly when the stdout reader closes before the value is written',
+      fn: async () => {
+        await using directory = await makeTempDir();
+        /**
+         Allowed input fixture path.
+         */
+        const allowedPath = `${directory.path}/allowed.txt`;
+        /**
+         Disallowed input fixture path.
+         */
+        const disallowedPath = `${directory.path}/disallowed.txt`;
+        await Promise.all([
+          writeFile(allowedPath, '192.0.2.1\n',),
+          writeFile(disallowedPath, '127.0.0.0/8\n::1/128\n',),
+        ],);
+        /**
+         Process result after the reader closed standard output.
+         */
+        const result = await runCliWithClosedStdout({
+          args: [
+            '--allowed',
+            allowedPath,
+            '--disallowed',
+            disallowedPath,
+          ],
+        },);
+        expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toBe('',);
       },
     },),

@@ -48,15 +48,15 @@ export default {
   run: "./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --console=plain",
   },
   "test:instrumented": {
-  description: "Run instrumented tests on the connected device (set ANDROID_SERIAL when more than one device is attached; rebuilds the native .so first)",
-  depends: ["build:native"],
-  run: "./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain",
+  description: "Run the full instrumented suite on the connected device, preparing and verifying disposable audio fixtures and failing on skips or failures (set ANDROID_SERIAL when more than one device is attached; rebuilds the native .so first)",
+  depends: ["test:instrumented:build"],
+  run: "node bin/instrumented-runner.ts full",
   },
   "test:instrumented:device": {
-  description: "Non-destructive on-device instrumented run (install -r + am instrument; keeps the SAF grant + warm cache). Defaults to the silent PeakSweepWorkerTest; override with the `class` arg.",
+  description: "Non-destructive on-device instrumented run (install -r + prepared fixtures + am instrument; keeps the SAF grant + warm cache). Defaults to the peaksweep class; override with the `class` arg.",
   depends: ["test:instrumented:build"],
   usage: "arg \"class\" help=\"Task argument class\"",
-  run: { shell: "node --input-type=module-typescript -e", run: "const { execFileSync } = await import(\"node:child_process\");\nconst { join } = await import(\"node:path\");\nconst sdk = process.env.ANDROID_HOME;\nif (!sdk) {\n  throw new Error(\"ANDROID_HOME is unset; the android-sdk mise tool exports it. Run `mise install` at the repo root.\");\n}\nconst adb = join(sdk, \"platform-tools\", \"adb\");\nconst testClass = (process.env.usage_class ?? \"dev.monochromatic.musicplayer.PeakSweepWorkerTest\").trim();\nexecFileSync(adb, [\"install\", \"-r\", \"app/build/outputs/apk/debug/app-debug.apk\"], { stdio: \"inherit\" });\nexecFileSync(adb, [\"install\", \"-r\", \"app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk\"], { stdio: \"inherit\" });\nexecFileSync(adb, [\"shell\", \"am\", \"instrument\", \"-w\", \"-e\", \"class\", testClass, \"dev.monochromatic.musicplayer.test/androidx.test.runner.AndroidJUnitRunner\"], { stdio: \"inherit\" });" },
+  run: "node bin/instrumented-runner.ts device",
   },
   "lint": {
   description: "Run Android Lint on the debug variant and enforce KDoc on the Kotlin sources",

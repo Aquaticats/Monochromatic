@@ -10,6 +10,9 @@ wg-quicker down wg0
 
 A bare interface name resolves to `/etc/wireguard/<name>.conf`.
 An explicit `.conf` path is also accepted.
+Exactly those two positional arguments are accepted;
+an extra argument is a usage error,
+so a mistyped command does not silently run another one.
 The interface name (the bare name,
 or the file name without `.conf`) becomes part of commands,
 file names and nft table names,
@@ -401,6 +404,8 @@ The file name equals the rule name,
 which the daemon relies on to unload a deleted rule.
 Byte-identical files are left alone,
 and a same-named file that `wg-quicker` did not write stops the run.
+A same-named file that cannot be read or parsed also stops the run,
+saying that its ownership is unknown and that it can be repaired or moved aside.
 
 ### Superseded reject rules
 

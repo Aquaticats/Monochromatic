@@ -39,7 +39,8 @@ use crate::du_total::mount_list::{
     decode_mount_path,
 };
 
-/// Kernel escapes for a space, a backslash and a byte that is not valid text decode to those bytes.
+/// Kernel escapes for a space,
+/// a backslash and a byte that is not valid text decode to those bytes.
 #[test]
 fn mount_point_escapes_decode_to_the_original_bytes() {
     assert_eq!(

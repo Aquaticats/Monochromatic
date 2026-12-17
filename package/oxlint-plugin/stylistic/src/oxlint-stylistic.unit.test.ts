@@ -122,6 +122,7 @@ async function lintWithConfig(params: Readonly<LintWithConfigParams>,): Promise<
     configFlag: '--config',
     fixtureConfig,
     target,
+    requireEmptyStderr: true,
   },);
 }
 
@@ -168,7 +169,24 @@ async function fixOnce(
     fixtureConfig,
     target: filePath,
     fix: 'fixes',
+    requireEmptyStderr: true,
   },);
+}
+
+/**
+ Reads stdout from a failed oxlint spawn and asserts its stderr is empty.
+ 
+ @param caught - value a failed `spawn` rejected with
+ 
+ @returns standard output oxlint printed
+ */
+function failedOxlintStdout(caught: unknown,): string {
+  const { stderr, stdout, } = caught as {
+    readonly stdout: string;
+    readonly stderr: string;
+  };
+  expect(stderr,).toBe('',);
+  return stdout;
 }
 
 /**
@@ -528,7 +546,7 @@ await describe({
               }
             })();
             expect(caught,).toBeDefined();
-            const { stdout, } = caught as { readonly stdout: string; };
+            const stdout = failedOxlintStdout(caught,);
             expect(stdout,).toContain('stylistic/require-asterisk-prefix',);
           },
         },),
@@ -559,7 +577,7 @@ await describe({
               }
             })();
             expect(caught,).toBeDefined();
-            const { stdout, } = caught as { readonly stdout: string; };
+            const stdout = failedOxlintStdout(caught,);
             expect(stdout,).toContain('stylistic/require-asterisk-prefix',);
           },
         },),
@@ -916,7 +934,7 @@ await describe({
                 return error;
               }
             })();
-            const { stdout, } = caught as { readonly stdout: string; };
+            const stdout = failedOxlintStdout(caught,);
             expect(stdout,).toContain(
               "Rule 'stylistic/semi' does not accept options",
             );
@@ -967,7 +985,7 @@ await describe({
                 return error;
               }
             })();
-            const { stdout, } = caught as { readonly stdout: string; };
+            const stdout = failedOxlintStdout(caught,);
             expect(stdout,).toContain(
               "Rule 'stylistic/comma-dangle' does not accept options",
             );

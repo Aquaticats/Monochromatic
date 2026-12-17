@@ -223,6 +223,8 @@ function buildMinimalFigmaExport(): Uint8Array {
   const header = new Uint8Array(CANVAS_HEADER_SIZE,);
   header.set(new TextEncoder().encode('fig-kiwi',), 0,);
   new DataView(header.buffer,).setUint32(8, CANVAS_FORMAT_VERSION, true,);
+  const compressedSchema = new Uint8Array(deflateRawSync(EMPTY_SCHEMA_BYTES,),);
+  new DataView(header.buffer,).setUint32(12, compressedSchema.length, true,);
   /**
    ZIP writer accumulating the two entries parseFigmaFile requires.
    */
@@ -231,7 +233,7 @@ function buildMinimalFigmaExport(): Uint8Array {
     'canvas.fig',
     new Uint8Array([
       ...header,
-      ...deflateRawSync(EMPTY_SCHEMA_BYTES,),
+      ...compressedSchema,
     ],),
   );
   zip.add(

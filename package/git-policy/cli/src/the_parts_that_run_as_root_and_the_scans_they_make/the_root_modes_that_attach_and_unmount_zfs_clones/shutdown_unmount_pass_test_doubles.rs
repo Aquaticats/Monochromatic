@@ -104,6 +104,16 @@ pub(crate) struct StatedWalk {
 }
 
 impl SlotWalk for StatedWalk {
+    fn open_the_parent(
+        &self,
+        _checkout: &Path,
+    ) -> Result<std::fs::File, StagingCallRefusal> {
+        return self
+            .slot
+            .try_clone()
+            .map_err(|error| return refusal(StagingCall::OpenSlot, 0, error.to_string().as_str()));
+    }
+
     fn open_the_slot(
         &self,
         _checkout: &Path,
@@ -190,6 +200,14 @@ impl StagingCalls for StatedCalls {
             Ok(()) => Ok(()),
             Err(refusal) => Err(refusal.clone()),
         };
+    }
+
+    fn unmount_at_slot(
+        &self,
+        _parent: &std::fs::File,
+        _slot: &str,
+    ) -> Result<(), StagingCallRefusal> {
+        return Err(unused(StagingCall::Unmount));
     }
 
     fn name_handle(

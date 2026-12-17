@@ -157,6 +157,72 @@ await describe({
     },),
 
     it({
+      name: 'rejects an equal-priority tie with the way out and keeps both values in both variants',
+      fn: async () => {
+        /** Backends of the async store; the second one holds a value the first does not. */
+        const asyncBackends = [
+          new Map<string, string>(),
+          new Map<string, string>(),
+        ] as const;
+        /** Backends of the sync store, in the same starting shape as the async ones. */
+        const syncBackends = [
+          new Map<string, string>(),
+          new Map<string, string>(),
+        ] as const;
+        /** Async store under test. */
+        const asyncStore = await createStore({
+          storeId: 'parity-tie-async',
+          backends: asyncBackends,
+        },);
+        /** Sync store under test. */
+        const syncStore = createSyncStore({
+          storeId: 'parity-tie-sync',
+          backends: syncBackends,
+        },);
+        /** Value both stores persist before the second backend diverges. */
+        const value = { value: 42, };
+
+        await asyncStore.set('key', value,);
+        syncStore.set('key', value,);
+        asyncBackends[1].set('key', DIVERGENT_SERIALIZED,);
+        syncBackends[1].set('key', DIVERGENT_SERIALIZED,);
+        /** Both backends' contents before the tied read, so the read can be shown to keep them. */
+        const beforeAsync = snapshotBackends(asyncBackends,);
+        /** Sync counterpart of the snapshot before the tied read. */
+        const beforeSync = snapshotBackends(syncBackends,);
+
+        /** Async read refusal, held so its wording can be asserted. */
+        let asyncRefusal: unknown;
+        try {
+          await asyncStore.get('key',);
+        }
+        catch (error) {
+          asyncRefusal = error;
+        }
+        /** Sync read refusal, held so its wording can be asserted. */
+        const syncRefusal = caught(function readSyncTie() {
+          syncStore.get('key',);
+        },);
+
+        for (const refusal of [asyncRefusal, syncRefusal,]) {
+          expect(refusal,).toBeInstanceOf(Error,);
+          const { message, } = refusal as Error;
+          expect(message,).toContain('"key"',);
+          expect(message,).toContain('set()',);
+          expect(message,).toContain('delete()',);
+          expect(message,).toContain('priorities',);
+        }
+        expect(snapshotBackends(asyncBackends,),).toBe(beforeAsync,);
+        expect(snapshotBackends(syncBackends,),).toBe(beforeSync,);
+
+        await asyncStore.set('key', value,);
+        syncStore.set('key', value,);
+        expect(await asyncStore.get('key',),).toEqual(value,);
+        expect(syncStore.get('key',),).toEqual(value,);
+      },
+    },),
+
+    it({
       name: 'rejects an empty key for set, get and delete in both variants',
       fn: async () => {
         /** Backend of the async store, kept empty so a write would show up. */

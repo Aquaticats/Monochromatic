@@ -26,6 +26,7 @@ use helix_core::graphemes::{
 };
 /// Canonical source,
 ///  line ends,
+///  the production code row height,
 ///  and the production shaped geometry.
 use ide_app::{
     caret_motion::line_end,
@@ -33,6 +34,7 @@ use ide_app::{
         Document,
         ReadingPosition,
     },
+    row_map::CODE_ROW,
     shaped_text::{
         ShapedView,
         TERMINATOR_MARK,
@@ -280,7 +282,7 @@ fn selected_terminators_are_copied_and_marked() {
             let view = shaper.prepare(&document, viewport, &[]);
             let mut marks = 0;
             for rectangle in &view.selections {
-                if rectangle.y == line as f32 * 24.0
+                if rectangle.y == line as f32 * CODE_ROW
                     && (rectangle.x - view.rows[line].caret_x(visible, 1.0)).abs() < 0.01
                     && rectangle.width == TERMINATOR_MARK
                 {
@@ -297,4 +299,25 @@ fn selected_terminators_are_copied_and_marked() {
             );
         }
     }
+}
+
+/// The terminator check places its expected mark with the production code row height,
+///  not a repeated literal that drifts when `CODE_ROW` changes.
+#[test]
+fn the_terminator_check_reads_the_production_code_row() {
+    // What: `include_str!` embeds this test file and `split_once` keeps the text before this guard function.
+    // Why: The check guards the expression that computes the expected y, not its own assertion strings.
+    let source = include_str!("reading_boundaries.rs");
+    let production = source
+        .split_once("fn the_terminator_check_reads_the_production_code_row")
+        .map(|(before, _)| return before)
+        .expect("the guard function follows the terminator check");
+    assert!(
+        production.contains("line as f32 * CODE_ROW"),
+        "the terminator check must multiply by row_map::CODE_ROW"
+    );
+    assert!(
+        !production.contains("line as f32 * 24.0"),
+        "the terminator check repeats the code row height as a literal"
+    );
 }
