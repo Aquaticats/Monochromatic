@@ -1,4 +1,4 @@
-# GitHub CLI 2.102.0 masks release quota failures and misses transferred release attestations
+# GitHub CLI 2.102.0 to 2.107.0 masks release quota failures and misses transferred release attestations
 
 ## Symptom
 
@@ -38,8 +38,15 @@ It does not identify which consumers spent the quota or establish that Scorecard
 
 The audited upstream source is `cli/cli` tag `v2.102.0`,
 commit `fc4b137cdef0a6bd28fd461b7cf9c84a5812a8cd`.
-A separate read-only checkout of current upstream commit
-`3d7967df5a94052b0554898ffa02526f0f90b8c9` contains the same selector.
+A separate read-only checkout of upstream commit
+`3d7967df5a94052b0554898ffa02526f0f90b8c9` contains the same selector,
+and so does the installed `gh` 2.107.0
+(`2026-12-10`,
+tag `v2.107.0`,
+commit `402901daf95f1035868ff9b3ca73ed4e5a9c9e5c`):
+[`pkg/cmd/release/shared/fetch.go:220-223`](https://github.com/cli/cli/blob/402901daf95f1035868ff9b3ca73ed4e5a9c9e5c/pkg/cmd/release/shared/fetch.go#L220-L223)
+still tests `second.error` against `ErrReleaseNotFound`
+and returns that sentinel over the first error.
 
 In upstream `pkg/cmd/release/shared/fetch.go:184`,
 the published lookup uses the REST release-by-tag route:
@@ -137,6 +144,33 @@ It does not explain GitHub's server-side indexing after a repository transfer.
 The backend reason for the differing endpoint results remains unproven.
 
 ## Verification
+
+### Installed `gh` 2.107.0 check on 2026-12-17
+
+The installed tool was `gh version 2.107.0 (2026-12-10)`
+(`/usr/bin/gh`).
+The same missing-tag lookup was run both ways against
+`Aquaticats/Monochromatic`:
+
+```sh
+# The failing surface: the published lookup's status is discarded.
+gh release view no-such-tag-for-issue-1014-check --repo Aquaticats/Monochromatic
+# stderr: release not found
+# exit status: 1
+
+# The direct REST surface: the HTTP status reaches the caller.
+gh api repos/Aquaticats/Monochromatic/releases/tags/no-such-tag-for-issue-1014-check
+# stderr: gh: Not Found (HTTP 404)
+# exit status: 1
+```
+
+A real `gh api` error line has the shape `gh: <message> (HTTP <status>)`:
+a request with a deliberately bad `GH_TOKEN` gave `gh: Bad credentials (HTTP 401)`.
+The quota case was not reproduced live to avoid spending the quota;
+its `403`/`release not found` selector path is the prototype below,
+and the 2026-10-16 cloud job observed the real `403` quota exhaustion.
+`gh api`'s own error line is emitted by the CLI from the REST response,
+as the `gh-release-view` and `gh-api` outputs above show for the same tag.
 
 ### Observed working and failing cases
 
@@ -279,6 +313,40 @@ this path requires a known tag and asset naming convention and applies to public
 The consumer's exact-release `404` fallback still uses GraphQL release discovery.
 Future versions still use current-repository attestation verification.
 The repair therefore does not promise zero API requests for every future version or fallback.
+Still in use on 2026-12-17:
+`package/monorepo-task/core-exec/src/forbidden-strings-cli-install-logic.ts`
+fetches the expected public asset directly with `fetch` for that reason.
+
+### Read release assets through `gh api` in the crate-release waits
+
+Commit `2d69d04bada` changes the crate-release wait and await commands
+(`package/crate-release/cli/src/service-arguments.ts`,
+`wait-run.ts`)
+to read a release's assets with
+`gh api repos/<owner>/<repo>/releases/tags/<tag>`
+instead of `gh release view <tag> --json=assets`.
+`gh api` does not run the published/draft selector,
+so its REST error reaches the report unchanged:
+a missing release prints `gh: Not Found (HTTP 404)`,
+and a spent quota prints its `HTTP 403` line rather than `release not found`.
+The report line keeps its existing shape,
+`release <tag> assets: <gh error text>`.
+
+A control in `package/crate-release/cli/src/wait-run.unit.test.ts`
+runs a stand-in `gh` whose `release view` answers the captured `release not found`
+and whose `api` call answers the stand-in `gh: API rate limit exceeded for installation (HTTP 403)`:
+it was run red with the old `release view` call, where the report printed
+`release c-v0.4.10 assets: release not found`,
+and green with the `gh api` call.
+The test's REST 403 text is a stand-in;
+the captured parts are the `release not found` message
+and the `gh: <message> (HTTP <status>)` error-line shape.
+
+Tradeoffs:
+the REST release-by-tag route reads only published releases,
+so a draft release answers `404` instead of exposing its assets;
+the crate-release wait runs after `cargo-publish.yml` has published the release.
+The lookup also makes one REST request rather than `gh release view`'s REST plus GraphQL pair.
 
 ### Recover and verify the original signed attestation
 
