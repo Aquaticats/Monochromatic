@@ -111,6 +111,31 @@ To see what your rules do with a line without running it:
 echo 'claude --yolo' | before-enter explain --shell=fish
 ```
 
+### Find your rules
+
+`before-enter info` prints the folder your rules are read from,
+and for every rule file in it the path,
+the time of the last change,
+the size,
+and each rule with its line.
+A rule that is off because of a mistake is marked,
+and the mistake stands below it.
+
+```text
+before-enter 0.1.0-alpha.9
+home page: https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli
+license: LGPL-3.0-or-later
+program: /home/you/.local/bin/before-enter
+switched off: no
+rule folder: /home/you/.config/monochromatic-dev/before-enter
+rule files, in the order they apply:
+
+/home/you/.config/monochromatic-dev/before-enter/claude.jsonc
+  changed: 2026-12-17 09:57:31 -05:00
+  size: 211 bytes
+  rule claude-yolo on line 4
+```
+
 ### The keys of a rule
 
 - `name`:
@@ -235,6 +260,7 @@ Exporting it turns the program off for that shell.
 
 It stores which mistakes in your rule files it already told you about,
 and never what you typed.
+
 ## What it costs
 
 At every Enter the shell starts this program once,

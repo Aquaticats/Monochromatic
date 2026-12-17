@@ -715,6 +715,20 @@ What a reviewer found in the first version of it is in
   without running anything.
   It lists every mistake in the rule files each time,
   because a rule that seems dead is the usual reason to ask.
+- `before-enter info` prints the version,
+  the path of the program,
+  whether it is switched off,
+  and the rule folder.
+  For each rule file it gives the path,
+  the time of the last change,
+  the size,
+  its rules and named strings with their lines,
+  and its mistakes.
+  It answers while the folder is missing or the program is switched off,
+  because these are reasons why no rule acts.
+  `--help` names the folder and this command.
+  The owner asked:
+  "before-enter should show where its config file is and its metadata."
 - It starts once for each submitted line and leaves nothing running.
   What that costs is in the package's `README.md`,
   section "What it costs".
