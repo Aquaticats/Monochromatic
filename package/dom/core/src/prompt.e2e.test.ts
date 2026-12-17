@@ -103,9 +103,10 @@ test.describe('prompt', () => {
     await expect(page.locator('button.prompt-polyfill-ok',),).toBeVisible();
 
     await page.locator('button.prompt-polyfill-cancel',).click();
-    await page.evaluate(async function awaitPrompt() {
+    const result = await page.evaluate(async function awaitPrompt() {
       return globalThis.pendingPrompt;
     },);
+    expect(result,).toBeNull();
   });
 
   test('classes option overrides default class names per call', async ({ page, },) => {
@@ -125,8 +126,9 @@ test.describe('prompt', () => {
     await expect(page.locator('button.prompt-polyfill-cancel',),).toBeVisible();
 
     await page.locator('button.prompt-polyfill-cancel',).click();
-    await page.evaluate(async function awaitPrompt() {
+    const result = await page.evaluate(async function awaitPrompt() {
       return globalThis.pendingPrompt;
     },);
+    expect(result,).toBeNull();
   });
 });

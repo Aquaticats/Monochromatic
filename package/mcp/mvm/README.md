@@ -140,6 +140,11 @@ because a handler call that reached a kind left real would be a call into the ma
 on 2026-11-28 a run of these cases from a branch whose resolver still answered a default for an
 unnamed backend started a real libvirt template build on the project's own host.
 
+`src/index.unit.test.ts` captures the spawned bin's stderr:
+the closed-stdin lifecycle run must print nothing,
+and an exchange allows only tagged logger records,
+so a bare shutdown error fails the test.
+
 ## Usage
 
 Build the server,
