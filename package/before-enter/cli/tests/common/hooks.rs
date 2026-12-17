@@ -993,7 +993,8 @@ impl Session {
     /// Waits for the question about a held line and presses a key.
     /// Why:
     /// The program throws away every key that comes before it listens,
-    /// which is a moment after the question has appeared.
+    /// and Enter alone has to wait a little longer,
+    /// so that a second one does not answer.
     /// A question is drawn again after each key that does not answer it,
     /// so a second key waits for the new one.
     pub fn answer(
@@ -1008,7 +1009,8 @@ impl Session {
             self.shell,
             self.output()
         );
-        self.wait_quiet(Duration::from_millis(400));
+        thread::sleep(Duration::from_millis(900));
+        self.wait_quiet(Duration::from_millis(50));
         self.answered_until = self.raw.len();
         self.write_text(key);
         self.wait_quiet(Duration::from_millis(250));

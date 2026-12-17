@@ -340,6 +340,18 @@ use crate::answering_the_shell_and_the_person::mistakes_already_shown::News;
 use crate::answering_the_shell_and_the_person::mistakes_already_shown::news_for;
 
 /// What:
+/// The typed text and how many of its characters are in front of the cursor.
+/// Why:
+/// fish tells where its cursor is,
+/// and the question is drawn below the text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CursorInText } from './laying_out_the_question.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::laying_out_the_question::CursorInText;
+
+/// What:
 /// Everything the question shows:
 /// the messages and the lines to choose from.
 /// Why:
@@ -537,17 +549,16 @@ struct TypedLine {
         long_help = None
     )]
     ask: bool,
-    /// How many rows of the typed text are below the cursor.
-    /// The question is drawn behind them,
-    /// and only the shell knows where its cursor is.
+    /// How many characters of the typed text are in front of the cursor.
+    /// The question is drawn below the text,
+    /// and only the shell knows whether its cursor is at the end.
     #[arg(
         long,
         value_name = "count",
-        default_value_t = 0,
-        help = "Rows of the typed text below the cursor, which the question must not cover",
+        help = "Characters in front of the cursor when it is not at the end, so the question covers no text",
         long_help = None
     )]
-    rows_below: usize,
+    cursor: Option<usize>,
 }
 
 /// What:
@@ -694,7 +705,7 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
     }
     if typed.ask {
-        match ask_about(&line, &result.offers, &messages, new_from, typed.rows_below) {
+        match ask_about(&line, &result.offers, &messages, new_from, typed.cursor) {
             Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }
@@ -714,7 +725,7 @@ fn ask_about(
     offers: &[Offer],
     messages: &[String],
     floor: usize,
-    rows_below: usize,
+    cursor: Option<usize>,
 ) -> Result<(AnswerWord, String), String> {
     // What:
     // `split_at` gives the text before and after a byte.
@@ -731,7 +742,17 @@ fn ask_about(
         .map(|offer| return (offer.line[floor..].to_string(), offer.rules.clone()))
         .collect();
     let question: Question = question_about(messages.to_vec(), changed, typed);
-    let (word, text): (AnswerWord, &str) = match ask(&question, rows_below)? {
+    let text_at_prompt: Option<CursorInText> = cursor.map(|place| {
+        return CursorInText {
+            text: typed.to_string(),
+            cursor: place,
+        };
+    });
+    // The hook reads this only when no answer follows:
+    // then the program was ended while it asked,
+    // and nobody has agreed to anything.
+    print_answer("ask\n")?;
+    let (word, text): (AnswerWord, &str) = match ask(&question, text_at_prompt.as_ref())? {
         Decision::Run(place) => (AnswerWord::Run, &question.choices[place].line),
         Decision::Edit(place) => (AnswerWord::Edit, &question.choices[place].line),
         Decision::Drop => (AnswerWord::Drop, ""),
