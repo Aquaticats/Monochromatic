@@ -75,6 +75,6 @@ test('refuses a letter outside ASCII that resembles one of the word', () => {
   // A dotted capital I and a long s each look like an ASCII letter and are not one, and a pattern without the `u` flag
   // does not fold either to it.
   assert.equal(mentionsCopyright('COPYR\u0130GHT'), false);
-  assert.equal(mentionsCopyright('copyri\u017fht'), false);
+  assert.equal(mentionsCopyright('copyri\u017Fht'), false);
   assert.equal(mentionsCopyright('copyright\u0130'), true);
 });

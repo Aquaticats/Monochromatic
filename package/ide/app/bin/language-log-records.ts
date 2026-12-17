@@ -10,7 +10,7 @@
 import { holdsIgnoringAsciiCase } from './ascii-case-fold.ts';
 
 /// The escape character that starts a colour sequence.
-const ESCAPE = '\u001b';
+const ESCAPE = '\u001B';
 
 /// The control sequence introducer that follows the escape character.
 const CONTROL_SEQUENCE_INTRODUCER = '[';

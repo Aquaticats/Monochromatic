@@ -647,7 +647,7 @@ for (const item of cases) {
     .join('\n');
   const notice = noticeText(events);
   const stderr = (run.stderr ?? '').replace(
-    /\u001b\[[0-9;]*m/g,
+    /\u001B\[[0-9;]*m/g,
     ''
   );
   const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(found => Number(found[1]));

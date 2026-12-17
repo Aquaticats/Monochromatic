@@ -21,7 +21,7 @@ test('reads nothing when the field names no path', () => {
 });
 
 test('reads the path up to the first character whitespace names', () => {
-  const endings = ['\t', '\n', '\r', ' ', '\u00a0', '\u2028', '\u3000', '\ufeff'];
+  const endings = ['\t', '\n', '\r', ' ', '\u00A0', '\u2028', '\u3000', '\uFEFF'];
   for (const ending of endings) {
     assert.equal(listedDirectoryPath(`read directory snapshot path=/a/b${  ending  }folders=1`), '/a/b', JSON.stringify(ending));
   }

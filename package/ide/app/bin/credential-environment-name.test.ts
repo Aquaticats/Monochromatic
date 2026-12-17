@@ -58,8 +58,8 @@ test(
   'reads no credential word from a name that spells one with a character above ASCII',
   () => {
     // The `i` flag leaves such a character unfolded when its uppercase form is an ASCII letter.
-    assert.equal(isCredentialEnvironmentName('\u017fecret'), false);
-    assert.equal(isCredentialEnvironmentName('\u212aey'), false);
+    assert.equal(isCredentialEnvironmentName('\u017Fecret'), false);
+    assert.equal(isCredentialEnvironmentName('\u212Aey'), false);
   }
 );
 

@@ -16,7 +16,7 @@ test('rejects the characters beside the digits in the code unit table', () => {
 });
 
 test('rejects digits of other scripts and text longer than one character', () => {
-  for (const text of ['\u0667', '\uff10', '7 ', '', '77']) assert.equal(isAsciiDigit(text), false, text);
+  for (const text of ['\u0667', '\uFF10', '7 ', '', '77']) assert.equal(isAsciiDigit(text), false, text);
 });
 
 test('accepts the four line terminators', () => {
@@ -26,7 +26,7 @@ test('accepts the four line terminators', () => {
 test('rejects whitespace and characters that are not line terminators', () => {
   // A vertical tab and a form feed are whitespace a pattern line start does not reach, and so are the next-line and
   // no-break space characters.
-  for (const character of [' ', '\t', '\u000b', '\f', '\u0085', '\u00a0', 'a', '', '\r\n']) {
+  for (const character of [' ', '\t', '\u000B', '\f', '\u0085', '\u00A0', 'a', '', '\r\n']) {
     assert.equal(isLineTerminator(character), false, JSON.stringify(character));
   }
 });
@@ -42,7 +42,7 @@ test('rejects the characters a printed number never holds', () => {
 
 test('accepts every code unit whitespace names', () => {
   const printing = Array.from({ length: (0x20_0a - 0x20_00) + 1 }, (_, offset) => String.fromCharCode(0x20_00 + offset));
-  const named = ['\u0009', '\u000b', '\u000c', '\u0020', '\u00a0', '\u1680', '\u202f', '\u205f', '\u3000', '\ufeff', ...printing];
+  const named = ['\u0009', '\u000B', '\u000C', '\u0020', '\u00A0', '\u1680', '\u202F', '\u205F', '\u3000', '\uFEFF', ...printing];
   for (const character of named) assert.equal(isWhitespace(character), true, JSON.stringify(character));
   // The line terminators are whitespace as well, and they are checked on their own above.
   for (const terminator of ['\n', '\r', '\u2028', '\u2029']) assert.equal(isWhitespace(terminator), true, JSON.stringify(terminator));
@@ -51,7 +51,7 @@ test('accepts every code unit whitespace names', () => {
 test('rejects the characters beside whitespace in the code unit table', () => {
   const beside = [0x1f_ff, 0x20_0b, 0x20_10, 0x20_2e, 0x20_30, 0x20_5e, 0x20_60, 0x2f_ff, 0x30_01, 0xfe_ff - 1, 0xfe_ff + 1];
   for (const code of beside) assert.equal(isWhitespace(String.fromCharCode(code)), false, `code unit ${  code}`);
-  for (const character of ['a', '0', '\u0085', '\u180e', '', '  ']) assert.equal(isWhitespace(character), false, JSON.stringify(character));
+  for (const character of ['a', '0', '\u0085', '\u180E', '', '  ']) assert.equal(isWhitespace(character), false, JSON.stringify(character));
 });
 
 test('accepts the letters, digits and underscore a word character names', () => {
@@ -60,7 +60,7 @@ test('accepts the letters, digits and underscore a word character names', () => 
 });
 
 test('rejects the characters beside the word characters in the code unit table', () => {
-  const beside = ['`', '{', '@', '[', '^', ']', '-', '.', ' ', '\u00e9', '', 'ab'];
+  const beside = ['`', '{', '@', '[', '^', ']', '-', '.', ' ', '\u00E9', '', 'ab'];
   for (const character of beside) assert.equal(isWordCharacter(character), false, JSON.stringify(character));
 });
 

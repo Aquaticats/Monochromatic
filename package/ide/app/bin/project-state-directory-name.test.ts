@@ -40,11 +40,11 @@ test(
 test(
   'replaces the characters outside ASCII with one underscore each',
   () => {
-    assert.equal(projectStateDirectoryName('/agent/\u732b'), '_');
-    assert.equal(projectStateDirectoryName('/agent/\u65e5\u672c\u8a9e'), '___');
+    assert.equal(projectStateDirectoryName('/agent/\u732B'), '_');
+    assert.equal(projectStateDirectoryName('/agent/\u65E5\u672C\u8A9E'), '___');
     assert.equal(projectStateDirectoryName('/agent/cafe\u0301'), 'cafe_');
     // A character outside the basic plane is two code units, which the pattern replaced one by one.
-    assert.equal(projectStateDirectoryName('/agent/\ud83d\ude00'), '__');
+    assert.equal(projectStateDirectoryName('/agent/\uD83D\uDE00'), '__');
   }
 );
 

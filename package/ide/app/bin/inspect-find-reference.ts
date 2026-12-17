@@ -148,7 +148,7 @@ const cases = [
   },
   {
     name: 'compatibility-ligature',
-    text: 'o\ufb03ce',
+    text: 'o\uFB03ce',
     query: 'office'
   },
   {
@@ -178,7 +178,7 @@ const cases = [
   },
   {
     name: 'nbsp-as-space',
-    text: 'one\u00a0two',
+    text: 'one\u00A0two',
     query: 'one two'
   },
   {
@@ -228,13 +228,13 @@ const cases = [
   },
   {
     name: 'soft-hyphen',
-    text: 'co\u00adoperate',
+    text: 'co\u00ADoperate',
     query: 'cooperate'
   },
   {
     name: 'soft-hyphen-only',
     text: 'cooperate',
-    query: '\u00ad'
+    query: '\u00AD'
   },
   {
     name: 'half-expansion',

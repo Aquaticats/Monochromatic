@@ -33,14 +33,14 @@ test('reads a run of separators as one and drops the empty words it leaves', () 
 });
 
 test('splits on every character the pattern reached', () => {
-  for (const separator of ['\t', '\n', '\v', '\f', '\r', '\u00a0', '\u1680', '\u2000', '\u200a', '\u2028', '\u2029', '\u202f', '\u205f', '\u3000', '\ufeff']) {
+  for (const separator of ['\t', '\n', '\v', '\f', '\r', '\u00A0', '\u1680', '\u2000', '\u200A', '\u2028', '\u2029', '\u202F', '\u205F', '\u3000', '\uFEFF']) {
     assert.deepEqual(whitespaceSeparatedTokens(`a${  separator  }b`), ['a', 'b'], `the separator ${  JSON.stringify(separator)}`);
   }
 });
 
 test('keeps a space-shaped character the pattern never reached inside its word', () => {
-  assert.deepEqual(whitespaceSeparatedTokens('a\u200bb'), ['a\u200bb']);
-  assert.deepEqual(whitespaceSeparatedTokens('a\u180eb'), ['a\u180eb']);
+  assert.deepEqual(whitespaceSeparatedTokens('a\u200Bb'), ['a\u200Bb']);
+  assert.deepEqual(whitespaceSeparatedTokens('a\u180Eb'), ['a\u180Eb']);
 });
 
 test('keeps the punctuation a crate version carries', () => {

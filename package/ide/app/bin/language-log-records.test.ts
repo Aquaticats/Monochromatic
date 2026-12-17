@@ -22,7 +22,7 @@ test(
   () => {
     // The application's log holds one tracing record per line, coloured for a terminal.
     assert.equal(
-      withoutColourSequences('\u001b[2m2026-11-10T12:00:00.123456Z\u001b[0m \u001b[32m INFO\u001b[0m ide_app: started'),
+      withoutColourSequences('\u001B[2m2026-11-10T12:00:00.123456Z\u001B[0m \u001B[32m INFO\u001B[0m ide_app: started'),
       '2026-11-10T12:00:00.123456Z  INFO ide_app: started'
     );
   }
@@ -32,7 +32,7 @@ test(
   'removes several sequences in one text and leaves the records apart',
   () => {
     assert.equal(
-      withoutColourSequences('\u001b[1;32ma\u001b[0m\n\u001b[31mb\u001b[0m'),
+      withoutColourSequences('\u001B[1;32ma\u001B[0m\n\u001B[31mb\u001B[0m'),
       'a\nb'
     );
   }
@@ -41,15 +41,15 @@ test(
 test(
   'removes a sequence that names no parameter',
   () => {
-    assert.equal(withoutColourSequences('\u001b[mbold'), 'bold');
+    assert.equal(withoutColourSequences('\u001B[mbold'), 'bold');
   }
 );
 
 test(
   'removes a sequence that carries several parameters',
   () => {
-    assert.equal(withoutColourSequences('\u001b[38;5;208morange'), 'orange');
-    assert.equal(withoutColourSequences('\u001b[0;1;4;31mtext'), 'text');
+    assert.equal(withoutColourSequences('\u001B[38;5;208morange'), 'orange');
+    assert.equal(withoutColourSequences('\u001B[0;1;4;31mtext'), 'text');
   }
 );
 
@@ -57,24 +57,24 @@ test(
   'keeps an escape that starts no colour sequence',
   () => {
     // A cursor move (`\u001b[2K`) is another command, and the pattern reached the `m` command only.
-    assert.equal(withoutColourSequences('\u001b[2Kabc'), '\u001b[2Kabc');
-    assert.equal(withoutColourSequences('\u001b[?25labc'), '\u001b[?25labc');
+    assert.equal(withoutColourSequences('\u001B[2Kabc'), '\u001B[2Kabc');
+    assert.equal(withoutColourSequences('\u001B[?25labc'), '\u001B[?25labc');
   }
 );
 
 test(
   'keeps a sequence that ends nowhere',
   () => {
-    assert.equal(withoutColourSequences('abc\u001b[1;32'), 'abc\u001b[1;32');
-    assert.equal(withoutColourSequences('abc\u001b'), 'abc\u001b');
+    assert.equal(withoutColourSequences('abc\u001B[1;32'), 'abc\u001B[1;32');
+    assert.equal(withoutColourSequences('abc\u001B'), 'abc\u001B');
   }
 );
 
 test(
   'keeps an escape that is not followed by the introducer',
   () => {
-    assert.equal(withoutColourSequences('\u001bXabc'), '\u001bXabc');
-    assert.equal(withoutColourSequences('\u001b'), '\u001b');
+    assert.equal(withoutColourSequences('\u001BXabc'), '\u001BXabc');
+    assert.equal(withoutColourSequences('\u001B'), '\u001B');
   }
 );
 
@@ -82,15 +82,15 @@ test(
   'removes the sequence a record starts inside a rejected escape',
   () => {
     // The pattern retried one character later, so the second escape still matched.
-    assert.equal(withoutColourSequences('\u001b[\u001b[0m'), '\u001b[');
+    assert.equal(withoutColourSequences('\u001B[\u001B[0m'), '\u001B[');
   }
 );
 
 test(
   'removes a sequence that is only a parameter list',
   () => {
-    assert.equal(withoutColourSequences('\u001b[;;;m'), '');
-    assert.equal(withoutColourSequences('\u001b[0m\u001b[0m'), '');
+    assert.equal(withoutColourSequences('\u001B[;;;m'), '');
+    assert.equal(withoutColourSequences('\u001B[0m\u001B[0m'), '');
   }
 );
 
@@ -140,7 +140,7 @@ test(
 test(
   'reads the level a record states after the whitespace the pattern reached',
   () => {
-    assert.equal(levelOf('2026-11-10T12:00:00Z\u00a0INFO ide_app: started'), 'INFO');
+    assert.equal(levelOf('2026-11-10T12:00:00Z\u00A0INFO ide_app: started'), 'INFO');
     assert.equal(levelOf('2026-11-10T12:00:00Z\u3000WARN ide_app: slow'), 'WARN');
   }
 );
@@ -171,7 +171,7 @@ test(
   'reads no level across a character the whitespace set never reached',
   () => {
     // A zero-width space is part of the field, so the level no longer follows a run of whitespace.
-    assert.equal(levelOf('2026-11-10T12:00:00Z\u200bINFO ide_app: started'), undefined);
+    assert.equal(levelOf('2026-11-10T12:00:00Z\u200BINFO ide_app: started'), undefined);
   }
 );
 
@@ -232,8 +232,8 @@ test(
   () => {
     // The `i` flag leaves a character above ASCII unfolded when its uppercase form is an ASCII letter, so a long s
     // never stands for an `s` and a Kelvin sign never stands for a `k`.
-    assert.equal(isBareShutdownError('\u017ftreamclosed'), false);
-    assert.equal(isBareShutdownError('\u212aey'), false);
+    assert.equal(isBareShutdownError('\u017Ftreamclosed'), false);
+    assert.equal(isBareShutdownError('\u212Aey'), false);
   }
 );
 

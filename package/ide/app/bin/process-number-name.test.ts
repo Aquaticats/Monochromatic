@@ -67,7 +67,7 @@ test(
   () => {
     // `\d` without the `u` flag reaches the ten ASCII digits only, so the other decimal-digit scripts are other names.
     assert.equal(isProcessNumberName('\u0661\u0662'), false);
-    assert.equal(isProcessNumberName('\uff11\uff12'), false);
+    assert.equal(isProcessNumberName('\uFF11\uFF12'), false);
     assert.equal(isProcessNumberName('\u0967'), false);
   }
 );
@@ -75,7 +75,7 @@ test(
 test(
   'reads no number from a name holding a zero-width joining character',
   () => {
-    assert.equal(isProcessNumberName('1\u200b2'), false);
-    assert.equal(isProcessNumberName('1\u200d'), false);
+    assert.equal(isProcessNumberName('1\u200B2'), false);
+    assert.equal(isProcessNumberName('1\u200D'), false);
   }
 );

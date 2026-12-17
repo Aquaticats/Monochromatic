@@ -23,5 +23,5 @@ test('rejects text of another length, whatever it holds', () => {
 });
 
 test('rejects text holding a character no hexadecimal print uses', () => {
-  for (const text of ['000A', '000g', '00-0', '00 0', '\u00e90f0', '000.']) assert.equal(isHexadecimalText({ text, length: text.length }), false, JSON.stringify(text));
+  for (const text of ['000A', '000g', '00-0', '00 0', '\u00E90f0', '000.']) assert.equal(isHexadecimalText({ text, length: text.length }), false, JSON.stringify(text));
 });

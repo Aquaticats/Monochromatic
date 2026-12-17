@@ -13,7 +13,7 @@ test('reads a filter word of lowercase letters and underscores', () => {
 });
 
 test('refuses a word the filter pattern never reached', () => {
-  for (const word of ['', 'Refresh', 'a1', 'a-b', 'a b', 'a\nb', '\u00e9', 'a.b', ' a']) {
+  for (const word of ['', 'Refresh', 'a1', 'a-b', 'a b', 'a\nb', '\u00E9', 'a.b', ' a']) {
     assert.equal(isLowercaseTestNamePart(word), false, JSON.stringify(word));
   }
 });

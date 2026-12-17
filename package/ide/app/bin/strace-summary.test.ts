@@ -15,7 +15,7 @@ test('reads the columns of a summary header row and of a call row', () => {
 
 test('reads no empty column between columns several characters apart, or around the row', () => {
   assert.deepEqual(reportedColumns('   a \t\t b   c  '), ['a', 'b', 'c']);
-  assert.deepEqual(reportedColumns('a\u00a0b'), ['a', 'b']);
+  assert.deepEqual(reportedColumns('a\u00A0b'), ['a', 'b']);
 });
 
 test('reads no columns from a row that holds only whitespace', () => {
