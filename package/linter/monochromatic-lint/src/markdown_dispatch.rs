@@ -29,6 +29,7 @@ use crate::{
         link_image_style,
         no_bare_urls,
     },
+    markdown_non_closing_fence_delimiter::non_closing_fence_delimiter,
     markdown_punctuation::no_trailing_punctuation,
     markdown_rule_settings::MarkdownRuleSettings,
     markdown_semantic_breaks::semantic_line_breaks,
@@ -80,6 +81,9 @@ pub fn check_markdown_rules(
     }
     if let Some(severity) = settings.fenced_code_language {
         findings.extend(fenced_code_language(document, severity, rustdoc));
+    }
+    if let Some(severity) = settings.non_closing_fence_delimiter {
+        findings.extend(non_closing_fence_delimiter(document, severity));
     }
     if let Some(severity) = settings.reference_definitions {
         findings.extend(reference_definitions(document, severity));

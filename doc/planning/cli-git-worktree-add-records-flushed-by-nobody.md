@@ -184,7 +184,7 @@ before the change it failed with
 assertion `left == right` failed: an add's own records flush no file
   left: [".../ac7208a8-...stage....tmp", ".../ac7208a8-....add....tmp", "...add....tmp", "...add....tmp"]
  right: []
-```text
+```
 
 and it also holds the positive control that the recorders see a flush:
 the same claim's completion marker is still flushed.
@@ -198,7 +198,7 @@ before the change it failed with
 assertion `left == right` failed: the proof of who made the registration flushes no file
   left: [".../repo/.git/worktrees/topic/monochromatic-git-policy-cli-copy-owner/monochromatic-git-policy-cli-copy-owner"]
  right: []
-```text
+```
 
 `worktree_copy_stage_claim_tests.rs`,
 `an_absent_destination_record_costs_no_flush_and_loses_no_bytes`,
@@ -212,7 +212,7 @@ before the change it failed with
 assertion `left == right` failed: and none for a directory
   left: [".../worktree-copy/v1"]
  right: []
-```text
+```
 
 and after it the recovery asks for no filesystem commit,
 the person's source keeps its bytes,

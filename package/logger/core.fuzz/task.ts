@@ -10,12 +10,16 @@ export default {
   'bundle:browser-properties': {
     description: 'Bundle the browser property layer for the Playwright harness page',
     extends: 'build:js:client',
+    depends: ['//package/logger/core:build',],
   },
   'lint': { extends: 'lint', },
   'lint:oxlint': { extends: 'lint:oxlint', },
   'format:oxlint': { extends: 'format:oxlint', },
   'lint:types': { extends: 'lint:types', },
-  'test:unit': { extends: 'test:unit', },
+  'test:unit': {
+    extends: 'test:unit',
+    depends: ['//package/logger/core:build',],
+  },
   'fuzz': {
     description: 'Build module-logger, then run *.property.unit.test.ts as a time-budgeted fast-check campaign under node',
     usage: 'flag "--budget <ms>" help="Per-property time budget in milliseconds (default 60000)"',

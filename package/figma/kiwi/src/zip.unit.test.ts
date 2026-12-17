@@ -156,6 +156,16 @@ const CANVAS_SCHEMA_LENGTH_OFFSET = 12;
 const LOCAL_GENERAL_PURPOSE_FLAG_OFFSET = 6;
 
 /**
+ Byte offset of the CRC32 field in a ZIP local file header.
+ */
+const LOCAL_CRC_OFFSET = 14;
+
+/**
+ Byte offset of the CRC32 field in a ZIP central directory header.
+ */
+const CENTRAL_CRC_OFFSET = 16;
+
+/**
  Byte offset of the general-purpose bit flag in a ZIP central directory header.
  */
 const CENTRAL_GENERAL_PURPOSE_FLAG_OFFSET = 8;
@@ -290,7 +300,7 @@ function localRecord(
   const view = new DataView(record.buffer,);
   view.setUint32(0, LOCAL_SIGNATURE, true,);
   view.setUint16(LOCAL_GENERAL_PURPOSE_FLAG_OFFSET, entry.generalPurposeFlag ?? 0, true,);
-  view.setUint32(14, crc32(entry.content,), true,);
+  view.setUint32(LOCAL_CRC_OFFSET, crc32(entry.content,), true,);
   view.setUint32(18, compressed.length, true,);
   view.setUint32(22, entry.content.length, true,);
   view.setUint16(26, nameBytes.length, true,);
@@ -334,7 +344,7 @@ function centralRecord(
   view.setUint32(0, CENTRAL_SIGNATURE, true,);
   view.setUint16(CENTRAL_GENERAL_PURPOSE_FLAG_OFFSET, entry.generalPurposeFlag ?? 0, true,);
   view.setUint16(10, entry.method ?? METHOD_STORED, true,);
-  view.setUint32(16, crc32(entry.content,), true,);
+  view.setUint32(CENTRAL_CRC_OFFSET, crc32(entry.content,), true,);
   if (entry.zip64 === true) {
     view.setUint32(20, ZIP64_SENTINEL_32, true,);
     view.setUint32(24, ZIP64_SENTINEL_32, true,);
@@ -655,6 +665,41 @@ await describe({
               entries: [{ content: utf8('ab',), name: 'a.txt', uncompressedSizeOverride: 5, },],
             },);
             await expect(extractZipEntries(archive,),).rejects.toThrow('Size mismatch for "a.txt": expected 5, got 2',);
+          },
+        },),
+        it({
+          name: 'refuses a stored entry whose content does not match its CRC32',
+          fn: async () => {
+            const entryName = 'a.txt';
+            const { archive, localOffsets, } = zipArchive({
+              entries: [{ content: utf8('payload',), name: entryName, },],
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const dataOffset = (localOffsets[0] as number)
+              + LOCAL_HEADER_LENGTH
+              + entryName.length;
+            const originalByte = corrupted[dataOffset] as number;
+            corrupted[dataOffset] = originalByte ^ 0xFF;
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain(`CRC32 mismatch for "${entryName}"`,);
+          },
+        },),
+        it({
+          name: 'refuses a deflated entry whose central directory CRC32 does not match',
+          fn: async () => {
+            const entryName = 'canvas.fig';
+            const { archive, centralOffsets, } = zipArchive({
+              entries: [{ content: utf8('compressed payload',), method: METHOD_DEFLATE, name: entryName, },],
+            },);
+            const corrupted = new Uint8Array(archive,);
+            const centralCrcOffset = (centralOffsets[0] as number) + CENTRAL_CRC_OFFSET;
+            const corruptedCrc = new DataView(corrupted.buffer,).getUint32(
+              centralCrcOffset,
+              true,
+            ) ^ 1;
+            new DataView(corrupted.buffer,).setUint32(centralCrcOffset, corruptedCrc, true,);
+            const refusal = await zipRefusal(() => extractZipEntries(corrupted,),);
+            expect(refusal.message,).toContain(`CRC32 mismatch for "${entryName}"`,);
           },
         },),
         it({
