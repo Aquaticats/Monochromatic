@@ -88,7 +88,7 @@ fn run(
         &[],
         None,
         &mut notices,
-        &mut |_git: &PushGit, _prefix: &[OsString], _region: &[OsString]| {
+        |_git: &PushGit, _prefix: &[OsString], _region: &[OsString]| {
             calls += 1;
             return answer.clone();
         },

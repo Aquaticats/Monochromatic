@@ -87,7 +87,8 @@ use std::path::PathBuf;
 
 /// What:
 ///  Ask the manual-push probe what destination refs the typed push would touch.
-///  `&PushGit`, `&[OsString]` and `&[OsString]` borrow the probe's own arguments.
+///  `&PushGit`,
+///  `&[OsString]` and `&[OsString]` borrow the probe's own arguments.
 /// Why:
 ///  The forced-push policy folder never uses the push folder;
 ///  the lifecycle passes this probe to the checks so the policy asks through a value it holds.

@@ -145,15 +145,18 @@ fn current_branch(identity: &WorktreeIdentity) -> Option<String> {
 
 /// The forced-push check over `facts`,
 ///  with the probe handed in so controls cover every answer.
-pub(crate) fn check_forced_push_with_probe(
+pub(crate) fn check_forced_push_with_probe<F>(
     facts: &mut dyn RepositoryFacts,
     effective_word: &[u8],
     region: &[OsString],
     environment: &[(OsString, OsString)],
     start_directory: Option<&Path>,
     notices: &mut Vec<String>,
-    probe: &mut dyn FnMut(&PushGit, &[OsString], &[OsString]) -> PushProbeResult,
-) -> PolicyOutcome {
+    mut probe: F,
+) -> PolicyOutcome
+where
+    F: FnMut(&PushGit, &[OsString], &[OsString]) -> PushProbeResult,
+{
     if effective_word != b"push" {
         return clean();
     }
@@ -241,7 +244,7 @@ pub(crate) fn check_forced_push(
         environment,
         start_directory,
         notices,
-        &mut |git, prefix, arguments| return passed_probe(git, prefix, arguments),
+        passed_probe,
     );
 }
 

@@ -47,6 +47,21 @@ pub(crate) enum PushIntent {
     Delete,
 }
 
+/// Whether one byte is the colon that separates a refspec's source and destination.
+fn is_colon(byte: &&u8) -> bool {
+    return **byte == b':';
+}
+
+/// The text of one configuration value.
+fn text_of(value: &[u8]) -> Option<String> {
+    return String::from_utf8(value.to_vec()).ok();
+}
+
+/// Whether one destination ref is the protected branch.
+fn is_protected(target: &String) -> bool {
+    return target == PROTECTED_REF;
+}
+
 /// What one refspec byte string asks for:
 ///  a leading `+` forces and an empty source deletes.
 fn refspec_intent(spec: &[u8]) -> PushIntent {
@@ -57,7 +72,7 @@ fn refspec_intent(spec: &[u8]) -> PushIntent {
     if unforced == b":" {
         return PushIntent::NotForce;
     }
-    let source: &[u8] = match unforced.iter().rposition(|byte| return *byte == b':') {
+    let source: &[u8] = match unforced.iter().rposition(is_colon) {
         Some(position) => &unforced[..position],
         None => unforced,
     };
@@ -112,10 +127,7 @@ fn configured_value(
         if entry.key != key {
             continue;
         }
-        found = entry
-            .value
-            .as_deref()
-            .and_then(|value| return String::from_utf8(value.to_vec()).ok());
+        found = entry.value.as_deref().and_then(text_of);
     }
     return found;
 }
@@ -212,14 +224,12 @@ pub(crate) fn push_intent(region: &[OsString]) -> PushIntent {
 
 /// Whether any destination ref the dry run reported is the protected branch.
 pub(crate) fn targets_the_protected_branch(targets: &[String]) -> bool {
-    return targets.iter().any(|target| return target == PROTECTED_REF);
+    return targets.iter().any(is_protected);
 }
 
 /// Whether the dry run would delete the protected branch.
 pub(crate) fn deletes_the_protected_branch(deletions: &[String]) -> bool {
-    return deletions
-        .iter()
-        .any(|target| return target == PROTECTED_REF);
+    return deletions.iter().any(is_protected);
 }
 
 /// Refspec reading stays out of the release executable.
