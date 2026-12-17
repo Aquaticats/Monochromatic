@@ -142,6 +142,51 @@ const SOURCE_READING_PACKAGE = 'package/typeface/aquaticat';
 const RENAMED_TEST_TASK_PACKAGE = 'package/test-harness/core-matrix';
 
 /**
+ Sentinel returned when a line opens no task table.
+ */
+const NO_TASK_HEADER: unique symbol = Symbol('Missing task table header on this line');
+
+/**
+ Sentinel returned when a package declares no such task.
+ */
+const NO_TASK: unique symbol = Symbol('Missing package task declaration');
+
+/**
+ Sentinel returned when no local module stands at a path.
+ */
+const NO_LOCAL_MODULE: unique symbol = Symbol('Missing local module at this path');
+
+/**
+ Sentinel for the absence of a current task table while parsing.
+ */
+const NO_SECTION: unique symbol = Symbol('Missing current task table while parsing');
+
+/**
+ Sentinel for the absence of an open triple-quoted string while parsing.
+ */
+const NO_TRIPLE: unique symbol = Symbol('Missing open triple-quoted string while parsing');
+
+/**
+ Sentinel for a quoted string that names no artifact path.
+ */
+const NO_QUOTED_TARGET: unique symbol = Symbol('Missing artifact path in quoted string');
+
+/**
+ One task or template table header.
+ */
+type TaskHeader = {
+  readonly kind: 'tasks' | 'task_templates';
+  readonly name: string;
+};
+
+/**
+ One task table being collected while reading a file.
+ */
+type TaskSectionBuilder = TaskHeader & {
+  readonly body: string[];
+};
+
+/**
  One parsed task declaration as its task file writes it.
  */
 type ParsedTask = {
@@ -355,18 +400,18 @@ function quotedStringsOf(text: string,): readonly string[] {
  ```
  */
 function withoutComment(line: string,): string {
-  let quote = '';
+  const state = { quote: '', };
   for (let index = 0; index < line.length; index += 1) {
     const character = line[index] ?? '';
-    if (quote !== '') {
-      if ((quote === '"') && (character === '\\')) {
+    if (state.quote !== '') {
+      if ((state.quote === '"') && (character === '\\')) {
         index += 1;
         continue;
       }
-      if (character === quote) quote = '';
+      if (character === state.quote) state.quote = '';
       continue;
     }
-    if ((character === '"') || (character === "'")) quote = character;
+    if ((character === '"') || (character === "'")) state.quote = character;
     else if (character === '#') return line.slice(0, index,);
   }
   return line;
@@ -385,26 +430,25 @@ function withoutComment(line: string,): string {
  ```
  */
 function arrayHasClosed(text: string,): boolean {
-  let depth = 0;
-  let quote = '';
+  const state = { depth: 0, quote: '', };
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index] ?? '';
-    if (quote !== '') {
-      if ((quote === '"') && (character === '\\')) {
+    if (state.quote !== '') {
+      if ((state.quote === '"') && (character === '\\')) {
         index += 1;
         continue;
       }
-      if (character === quote) quote = '';
+      if (character === state.quote) state.quote = '';
       continue;
     }
     if ((character === '"') || (character === "'")) {
-      quote = character;
+      state.quote = character;
       continue;
     }
-    if ((character === '[') || (character === '{')) depth += 1;
+    if ((character === '[') || (character === '{')) state.depth += 1;
     else if ((character === ']') || (character === '}')) {
-      depth -= 1;
-      if (depth === 0) return true;
+      state.depth -= 1;
+      if (state.depth === 0) return true;
     }
   }
   return false;
@@ -566,7 +610,10 @@ function parseTask(name: string, bodyLines: readonly string[],): ParsedTask {
       value = parts.join('\n',);
     }
     else value = withoutComment(value,);
-    if (key === 'extends') task.extends = quotedStringsOf(value,)[0];
+    if (key === 'extends') {
+      const [extendsName,] = quotedStringsOf(value,);
+      if (extendsName !== undefined) task.extends = extendsName;
+    }
     else if (key === 'depends') task.depends.push(...quotedStringsOf(value,),);
     else {
       const run = scriptBlock
@@ -592,7 +639,7 @@ function parseTask(name: string, bodyLines: readonly string[],): ParsedTask {
  taskHeaderOf('[tasks."lint:types"]'); // { kind: 'tasks', name: 'lint:types' }
  ```
  */
-function taskHeaderOf(line: string,): { readonly kind: 'tasks' | 'task_templates'; readonly name: string } | null {
+function taskHeaderOf(line: string,): TaskHeader | typeof NO_TASK_HEADER {
   for (const kind of ['tasks', 'task_templates',] as const) {
     const prefix = `[${kind}.`;
     if ((!line.startsWith(prefix,)) || (!line.endsWith(']',))) continue;
@@ -601,10 +648,10 @@ function taskHeaderOf(line: string,): { readonly kind: 'tasks' | 'task_templates
       || ((inner.startsWith("'",)) && (inner.endsWith("'",)))) {
       inner = inner.slice(1, (-1),);
     }
-    if ((inner === '') || inner.includes('.',) || inner.includes('"',)) return null;
+    if ((inner === '') || inner.includes('.',) || inner.includes('"',)) return NO_TASK_HEADER;
     return { kind, name: inner, };
   }
-  return null;
+  return NO_TASK_HEADER;
 }
 
 /**
@@ -622,36 +669,38 @@ function taskHeaderOf(line: string,): { readonly kind: 'tasks' | 'task_templates
 function parseTaskFile(text: string,): ParsedFile {
   const tasks: ParsedTask[] = [];
   const templates: ParsedTask[] = [];
-  let current: { readonly kind: 'tasks' | 'task_templates'; readonly name: string; readonly body: string[] } | null = null;
-  let triple: string | null = null;
+  const state: {
+    current: TaskSectionBuilder | typeof NO_SECTION;
+    triple: string | typeof NO_TRIPLE;
+  } = { current: NO_SECTION, triple: NO_TRIPLE, };
   const flush = () => {
-    if (current === null) return;
-    const task = parseTask(current.name, current.body,);
-    if (current.kind === 'tasks') tasks.push(task,);
+    if (state.current === NO_SECTION) return;
+    const task = parseTask(state.current.name, state.current.body,);
+    if (state.current.kind === 'tasks') tasks.push(task,);
     else templates.push(task,);
-    current = null;
+    state.current = NO_SECTION;
   };
   for (const line of text.split('\n',)) {
-    if (triple !== null) {
-      current?.body.push(line,);
-      if (line.trimEnd() === triple) triple = null;
+    if (state.triple !== NO_TRIPLE) {
+      if (state.current !== NO_SECTION) state.current.body.push(line,);
+      if (line.trimEnd() === state.triple) state.triple = NO_TRIPLE;
       continue;
     }
     const trimmed = line.trim();
     if ((trimmed.startsWith('[')) && (trimmed.endsWith(']',)) && (!trimmed.startsWith('[[',))) {
       flush();
       const header = taskHeaderOf(trimmed,);
-      if (header !== null) current = { ...header, body: [], };
+      if (header !== NO_TASK_HEADER) state.current = { ...header, body: [], };
       continue;
     }
-    if (current !== null) {
-      current.body.push(line,);
+    if (state.current !== NO_SECTION) {
+      state.current.body.push(line,);
       const equals = line.indexOf('=',);
       if (equals !== (-1)) {
         const value = line.slice(equals + 1,).trim();
         for (const delimiter of ['"""', "'''",] as const) {
           if (value.startsWith(delimiter,) && (!value.slice(3,).includes(delimiter,))) {
-            triple = delimiter;
+            state.triple = delimiter;
           }
         }
       }
@@ -661,7 +710,7 @@ function parseTaskFile(text: string,): ParsedFile {
         const equals = line.indexOf('=',);
         if ((equals !== (-1)) && line.slice(equals + 1,).trim().startsWith(delimiter,)) {
           const rest = line.slice(equals + 1,).trim().slice(3,);
-          if (!rest.includes(delimiter,)) triple = delimiter;
+          if (!rest.includes(delimiter,)) state.triple = delimiter;
         }
       }
     }
@@ -683,7 +732,7 @@ function parseTaskFile(text: string,): ParsedFile {
 
  @param templates - root templates by name
 
- @returns the merged task, or null when the package declares it not
+ @returns the merged task, or {@link NO_TASK} when the package declares it not
 
  @example
  ```ts
@@ -694,9 +743,9 @@ function resolveTask(
   packageFacts: PackageFacts,
   taskName: string,
   templates: ReadonlyMap<string, ParsedTask>,
-): ResolvedTask | null {
+): ResolvedTask | typeof NO_TASK {
   const own = packageFacts.tasks.get(taskName,);
-  if (own === undefined) return null;
+  if (own === undefined) return NO_TASK;
   const template = own.extends === undefined ? undefined : templates.get(own.extends,);
   const depends = [...(template?.depends ?? []), ...own.depends,];
   const run = own.run ?? template?.run;
@@ -733,8 +782,8 @@ function taskReferencesIn(text: string,): readonly string[] {
       let end = at + marker.length;
       while (end < text.length) {
         const character = text.charAt(end,);
-        if (isWhitespace(character,) || character === '"' || character === "'" || character === '`'
-          || character === '\\' || character === '}' || character === ']' || character === ')') break;
+        if ((isWhitespace(character,)) || (character === '"') || (character === "'") || (character === '`')
+          || (character === '\\') || (character === '}') || (character === ']') || (character === ')')) break;
         end += 1;
       }
       let reference = text.slice(at + marker.length, end,);
@@ -912,8 +961,8 @@ function artifactFamilyOf(packagePath: string, target: string,): string {
  isSourceTarget('./src/index.ts'); // true
  ```
  */
-function isSourceTarget(target: string | undefined,): boolean {
-  if ((target === undefined) || (target === '')) return true;
+function isSourceTarget(target: string,): boolean {
+  if (target === '') return true;
   const cleaned = target.startsWith('./',) ? target.slice(2,) : target;
   if (cleaned.startsWith('src/',)) return true;
   for (const folder of ARTIFACT_FOLDERS) {
@@ -1030,7 +1079,7 @@ function shippingDirectoriesOf(manifest: Record<string, unknown>,): readonly str
  localModuleOf('package/a/b/src/helper');
  ```
  */
-function localModuleOf(repositoryRelativePath: string,): string | null {
+function localModuleOf(repositoryRelativePath: string,): string | typeof NO_LOCAL_MODULE {
   const candidates = [
     repositoryRelativePath,
     `${repositoryRelativePath}.ts`,
@@ -1043,7 +1092,7 @@ function localModuleOf(repositoryRelativePath: string,): string | null {
     const absolute = join(REPOSITORY_ROOT, candidate,);
     if (existsSync(absolute,) && statSync(absolute,).isFile()) return candidate;
   }
-  return null;
+  return NO_LOCAL_MODULE;
 }
 
 /**
@@ -1087,15 +1136,14 @@ function quotedArtifactPaths(
 ): readonly { readonly path: string; readonly family: string }[] {
   if (!namesBuiltFilePath(options.value,)) return [];
   const cleaned = options.value.split('?',)[0]?.split('#',)[0] ?? '';
-  let target: string | null = null;
-  if (cleaned.startsWith('./',) || cleaned.startsWith('../',)) {
-    target = resolveRelativePath(options.file, cleaned,);
-  }
-  else if (cleaned.startsWith(`${options.packagePath}/`,)) target = cleaned;
-  else if (cleaned.startsWith('dist/',) || cleaned.startsWith('bundle/',)) {
-    target = `${options.packagePath}/${cleaned}`;
-  }
-  if ((target === null) || (!isArtifactPath(options.packagePath, target, options.artifactDirectories,))) return [];
+  const target = ((cleaned.startsWith('./',)) || (cleaned.startsWith('../',)))
+    ? resolveRelativePath(options.file, cleaned,)
+    : cleaned.startsWith(`${options.packagePath}/`,)
+      ? cleaned
+      : ((cleaned.startsWith('dist/',)) || (cleaned.startsWith('bundle/',)))
+        ? `${options.packagePath}/${cleaned}`
+        : NO_QUOTED_TARGET;
+  if ((target === NO_QUOTED_TARGET) || (!isArtifactPath(options.packagePath, target, options.artifactDirectories,))) return [];
   return [{ path: target, family: artifactFamilyOf(options.packagePath, target,), },];
 }
 
@@ -1114,94 +1162,92 @@ function quotedArtifactPaths(
 function tokenizeSource(text: string,): { readonly specifiers: readonly string[]; readonly strings: readonly string[] } {
   const specifiers = new Set<string>();
   const strings = new Set<string>();
-  let index = 0;
-  let lastKeyword = '';
-  let afterDot = false;
-  while (index < text.length) {
-    const character = text[index] ?? '';
+  const state = { index: 0, lastKeyword: '', afterDot: false, };
+  while (state.index < text.length) {
+    const character = text[state.index] ?? '';
     if (isWhitespace(character,)) {
-      index += 1;
+      state.index += 1;
       continue;
     }
-    if ((character === '/') && (text[index + 1] === '/')) {
-      while ((index < text.length) && (text[index] !== '\n')) index += 1;
+    if ((character === '/') && (text[state.index + 1] === '/')) {
+      while ((state.index < text.length) && (text[state.index] !== '\n')) state.index += 1;
       continue;
     }
-    if ((character === '/') && (text[index + 1] === '*')) {
-      const close = text.indexOf('*/', index + 2,);
-      index = close === (-1) ? text.length : close + 2;
+    if ((character === '/') && (text[state.index + 1] === '*')) {
+      const close = text.indexOf('*/', state.index + 2,);
+      state.index = close === (-1) ? text.length : close + 2;
       continue;
     }
     if ((character === '"') || (character === "'")) {
       const quote = character;
-      index += 1;
+      state.index += 1;
       let value = '';
-      while ((index < text.length) && (text[index] !== quote)) {
-        if ((text[index] === '\\') && ((index + 1) < text.length)) {
-          value += text[index + 1] ?? '';
-          index += 2;
+      while ((state.index < text.length) && (text[state.index] !== quote)) {
+        if ((text[state.index] === '\\') && ((state.index + 1) < text.length)) {
+          value += text[state.index + 1] ?? '';
+          state.index += 2;
           continue;
         }
-        if (text[index] === '\n') break;
-        value += text[index] ?? '';
-        index += 1;
+        if (text[state.index] === '\n') break;
+        value += text[state.index] ?? '';
+        state.index += 1;
       }
-      index += 1;
+      state.index += 1;
       strings.add(value,);
-      if ((lastKeyword !== '') && (!afterDot)) specifiers.add(value,);
-      lastKeyword = '';
-      afterDot = false;
+      if ((state.lastKeyword !== '') && (!state.afterDot)) specifiers.add(value,);
+      state.lastKeyword = '';
+      state.afterDot = false;
       continue;
     }
     if (character === '`') {
-      index += 1;
+      state.index += 1;
       let value = '';
       let interpolates = false;
-      while ((index < text.length) && (text[index] !== '`')) {
-        if ((text[index] === '\\') && ((index + 1) < text.length)) {
-          value += text[index + 1] ?? '';
-          index += 2;
+      while ((state.index < text.length) && (text[state.index] !== '`')) {
+        if ((text[state.index] === '\\') && ((state.index + 1) < text.length)) {
+          value += text[state.index + 1] ?? '';
+          state.index += 2;
           continue;
         }
-        if ((text[index] === '$') && (text[index + 1] === '{')) {
+        if ((text[state.index] === '$') && (text[state.index + 1] === '{')) {
           interpolates = true;
-          index += 2;
+          state.index += 2;
           continue;
         }
-        value += text[index] ?? '';
-        index += 1;
+        value += text[state.index] ?? '';
+        state.index += 1;
       }
-      index += 1;
+      state.index += 1;
       strings.add(value,);
-      if ((lastKeyword !== '') && (!afterDot) && (!interpolates)) specifiers.add(value,);
-      lastKeyword = '';
-      afterDot = false;
+      if ((state.lastKeyword !== '') && (!state.afterDot) && (!interpolates)) specifiers.add(value,);
+      state.lastKeyword = '';
+      state.afterDot = false;
       continue;
     }
     if (isIdentifierPart(character,)) {
       let word = '';
-      while ((index < text.length) && isIdentifierPart(text[index] ?? '',)) {
-        word += text[index] ?? '';
-        index += 1;
+      while ((state.index < text.length) && isIdentifierPart(text[state.index] ?? '',)) {
+        word += text[state.index] ?? '';
+        state.index += 1;
       }
-      lastKeyword = ((!afterDot) && ((word === 'import') || (word === 'from') || (word === 'require'))) ? word : '';
-      afterDot = false;
+      state.lastKeyword = ((!state.afterDot) && ((word === 'import') || (word === 'from') || (word === 'require'))) ? word : '';
+      state.afterDot = false;
       continue;
     }
     if (character === '.') {
-      afterDot = true;
-      lastKeyword = '';
-      index += 1;
+      state.afterDot = true;
+      state.lastKeyword = '';
+      state.index += 1;
       continue;
     }
     if (character === '(') {
-      index += 1;
-      afterDot = false;
+      state.index += 1;
+      state.afterDot = false;
       continue;
     }
-    lastKeyword = '';
-    afterDot = false;
-    index += 1;
+    state.lastKeyword = '';
+    state.afterDot = false;
+    state.index += 1;
   }
   return { specifiers: [...specifiers,], strings: [...strings,], };
 }
@@ -1245,15 +1291,15 @@ function filePathsInText(
   text: string,
 ): { readonly files: readonly string[]; readonly runsUnitTests: boolean } {
   const files = new Set<string>();
-  let index = 0;
-  while (index < text.length) {
-    if (!isPathCharacter(text[index] ?? '',)) {
-      index += 1;
+  const state = { index: 0, };
+  while (state.index < text.length) {
+    if (!isPathCharacter(text[state.index] ?? '',)) {
+      state.index += 1;
       continue;
     }
-    let end = index;
+    let end = state.index;
     while ((end < text.length) && isPathCharacter(text[end] ?? '',)) end += 1;
-    const token = text.slice(index, end,);
+    const token = text.slice(state.index, end,);
     if (PATH_FILE_SUFFIXES.some((suffix,) => token.endsWith(suffix,),)) {
       const cleaned = token.startsWith('/',) ? token.slice(1,) : token;
       const stripped = cleaned.startsWith('./',) ? cleaned.slice(2,) : cleaned;
@@ -1265,7 +1311,7 @@ function filePathsInText(
         }
       }
     }
-    index = end;
+    state.index = end;
   }
   return {
     files: [...files,],
@@ -1289,10 +1335,10 @@ function filePathsInText(
  */
 function builtPathsInText(packagePath: string, text: string,): readonly string[] {
   const paths = new Set<string>();
-  let search = 0;
-  while (search < text.length) {
-    const distAt = text.indexOf('dist/', search,);
-    const bundleAt = text.indexOf('bundle/', search,);
+  const state = { search: 0, };
+  while (state.search < text.length) {
+    const distAt = text.indexOf('dist/', state.search,);
+    const bundleAt = text.indexOf('bundle/', state.search,);
     const starts = [distAt, bundleAt,].filter((value,) => value !== (-1));
     if (starts.length === 0) break;
     const found = Math.min(...starts,);
@@ -1306,7 +1352,7 @@ function builtPathsInText(packagePath: string, text: string,): readonly string[]
     const lastSegment = cleaned.slice(lastSlash + 1,);
     const lastDot = lastSegment.lastIndexOf('.',);
     const builtCodeFile = PATH_FILE_SUFFIXES.some((suffix,) => lastSegment.endsWith(suffix,),);
-    const extensionlessExecutable = (lastDot === (-1)) && (text[left - 1] === '.' || text[left] === '.');
+    const extensionlessExecutable = (lastDot === (-1)) && ((text[left - 1] === '.') || (text[left] === '.'));
     const ownPath = cleaned.startsWith('dist/',) || cleaned.startsWith('bundle/',)
       || cleaned.startsWith(`${packagePath}/`);
     const candidate = cleaned.startsWith('dist/',) || cleaned.startsWith('bundle/',)
@@ -1316,7 +1362,7 @@ function builtPathsInText(packagePath: string, text: string,): readonly string[]
       && isArtifactPath(packagePath, candidate, [],)) {
       paths.add(candidate,);
     }
-    search = right > found ? right : found + 1;
+    state.search = right > found ? right : found + 1;
   }
   return [...paths,];
 }
@@ -1360,7 +1406,7 @@ async function scanPackageFiles(
         }
         else {
           const local = localModuleOf(resolved,);
-          if ((local !== null) && local.startsWith(`${packageFacts.path}/`,)) localImports.add(local,);
+          if ((local !== NO_LOCAL_MODULE) && local.startsWith(`${packageFacts.path}/`,)) localImports.add(local,);
         }
         continue;
       }
@@ -1385,7 +1431,7 @@ async function scanPackageFiles(
           else if (target !== '') {
             const cleaned = target.startsWith('./',) ? target.slice(2,) : target;
             const local = localModuleOf(`${packageFacts.path}/${cleaned}`,);
-            if ((local !== null) && local.startsWith(`${packageFacts.path}/`,)) localImports.add(local,);
+            if ((local !== NO_LOCAL_MODULE) && local.startsWith(`${packageFacts.path}/`,)) localImports.add(local,);
           }
         }
       }
@@ -1556,7 +1602,7 @@ function taskReads(
     return { reads: false, families: new Set(), reasons: [], };
   }
   const task = resolveTask(packageFacts, taskName, templates,);
-  if (task === null) return { reads: false, families: new Set(), reasons: [], };
+  if (task === NO_TASK) return { reads: false, families: new Set(), reasons: [], };
   const families = new Set<string>();
   const reasons: string[] = [];
   const paths = filePathsInText(packageFacts.path, task.runText,);
@@ -1641,16 +1687,15 @@ function runBuildsBeforeReads(
   if ((task.commands.length === 1) && task.script) {
     const text = task.commands[0] ?? '';
     const buildMarkers = ['mise run build', "['run', 'build']", '["run", "build"]', "'run', 'build'", '"run", "build"',];
-    let earliestBuild = Number.POSITIVE_INFINITY;
-    for (const marker of buildMarkers) {
-      const at = text.indexOf(marker,);
-      if (at !== (-1) && at < earliestBuild) earliestBuild = at;
-    }
-    if (!Number.isFinite(earliestBuild,)) return false;
+    const buildPositions = buildMarkers
+      .map((marker,) => text.indexOf(marker,))
+      .filter((at,) => at !== (-1));
+    if (buildPositions.length === 0) return false;
+    const earliestBuild = Math.min(...buildPositions,);
     const builtPaths = builtPathsInText(packageFacts.path, text,);
     if (builtPaths.length > 0) {
       const firstAt = text.indexOf(builtPaths[0] ?? '',);
-      if (firstAt !== (-1) && firstAt < earliestBuild) return false;
+      if ((firstAt !== (-1)) && (firstAt < earliestBuild)) return false;
     }
     return coversEvery(coveredFamilies(packageFacts, ['build',],), required,);
   }
@@ -1752,13 +1797,15 @@ function taskBuildsFirst(
 function suggestedBuildTask(packageFacts: PackageFacts, families: ReadonlySet<string>,): string {
   const direct: string[] = [];
   for (const family of families) {
-    if (family === 'node' && packageFacts.tasks.has('build:js:node',)) direct.push('build:js:node',);
-    else if (family === 'browser' && packageFacts.tasks.has('build:js:browser',)) direct.push('build:js:browser',);
-    else if (family === 'client' && packageFacts.tasks.has('build:js:client',)) direct.push('build:js:client',);
+    if ((family === 'node') && packageFacts.tasks.has('build:js:node',)) direct.push('build:js:node',);
+    else if ((family === 'browser') && packageFacts.tasks.has('build:js:browser',)) direct.push('build:js:browser',);
+    else if ((family === 'client') && packageFacts.tasks.has('build:js:client',)) direct.push('build:js:client',);
     else return 'build';
   }
   const unique = [...new Set(direct,),];
-  if (unique.length === 1 && coversEvery(coveredFamilies(packageFacts, unique,), families,)) return unique[0] ?? 'build';
+  if ((unique.length === 1) && coversEvery(coveredFamilies(packageFacts, unique,), families,)) {
+    return unique[0] ?? 'build';
+  }
   return 'build';
 }
 
@@ -1803,6 +1850,27 @@ function declaresBuildTask(packageFacts: PackageFacts,): boolean {
 }
 
 /**
+ Reads one package manifest, or an empty object when the package has none.
+
+ @param manifestPath - absolute path of the manifest
+
+ @returns the parsed manifest fields
+
+ @example
+ ```ts
+ await manifestAt(join(REPOSITORY_ROOT, 'package/a/b/package.json'));
+ ```
+ */
+async function manifestAt(manifestPath: string,): Promise<Record<string, unknown>> {
+  if (!existsSync(manifestPath,)) return {};
+  const loaded: unknown = JSON.parse(await readFile(manifestPath, 'utf8',),);
+  if ((typeof loaded) !== 'object') return {};
+  if (loaded === null) return {};
+  if (Array.isArray(loaded,)) return {};
+  return loaded as Record<string, unknown>;
+}
+
+/**
  Reads every package task file and root template, then scans each package's files.
 
  @returns every active package's facts, sorted by path
@@ -1820,13 +1888,7 @@ async function scanPackages(): Promise<readonly PackageFacts[]> {
     const parsed = parseTaskFile(taskText,);
     const tasks = new Map(parsed.tasks.map((task,) => [task.name, task,],),);
     const manifestPath = join(REPOSITORY_ROOT, packagePath, 'package.json',);
-    let manifest: Record<string, unknown> = {};
-    if (existsSync(manifestPath,)) {
-      const loaded: unknown = JSON.parse(await readFile(manifestPath, 'utf8',),);
-      if ((typeof loaded) === 'object' && loaded !== null && !Array.isArray(loaded,)) {
-        manifest = loaded as Record<string, unknown>;
-      }
-    }
+    const manifest = await manifestAt(manifestPath,);
     const base: PackageFacts = {
       path: packagePath,
       tasks,
@@ -1864,6 +1926,31 @@ function offenderLine(packagePath: string, taskName: string, reason: string, wri
   return `${packagePath}: task ${taskName} reads built output (${reason}) and does not build it first; write ${write}`;
 }
 
+/**
+ Whether a lint task runs its two readers one after the other after any leading build step.
+
+ @param lintTask - resolved lint task
+
+ @returns true when its commands are sequential and in the expected order
+
+ @example
+ ```ts
+ lintRunsSequentially(lintTask);
+ ```
+ */
+function lintRunsSequentially(lintTask: ResolvedTask,): boolean {
+  const { commands, fanout, } = lintTask;
+  if (fanout) return false;
+  const firstReader = commands.findIndex((command,) => {
+    const references = taskReferencesIn(command,);
+    return !references.some((reference,) => isBuildTaskName(referenceParts(reference,).taskName,),);
+  },);
+  const offset = firstReader === (-1) ? commands.length : firstReader;
+  return ((offset + 2) === commands.length)
+    && (commands[offset] === 'mise run lint:types')
+    && (commands[offset + 1] === 'mise run lint:oxlint');
+}
+
 const rootText = await readFile(ROOT_TASK_FILE, 'utf8',);
 const templates = new Map<string, ParsedTask>();
 for (const task of parseTaskFile(rootText,).templates) templates.set(task.name, task,);
@@ -1877,12 +1964,14 @@ for (const packageFacts of packages) {
     skipped.push({ packagePath: packageFacts.path, reason: 'declares no build task in its mise.toml', },);
     continue;
   }
-  let packageReads = packageFacts.importedFamilies.size > 0 || packageFacts.touchedFamilies.size > 0;
-  if (packageReads) readerPackagePaths.add(packageFacts.path,);
+  const status = {
+    reads: (packageFacts.importedFamilies.size > 0) || (packageFacts.touchedFamilies.size > 0),
+  };
+  if (status.reads) readerPackagePaths.add(packageFacts.path,);
 
-  if (packageFacts.importedFamilies.size > 0 && packageFacts.tasks.has(TYPE_CHECK_TASK,)) {
+  if ((packageFacts.importedFamilies.size > 0) && packageFacts.tasks.has(TYPE_CHECK_TASK,)) {
     const typeCheck = resolveTask(packageFacts, TYPE_CHECK_TASK, templates,);
-    if (typeCheck !== null) {
+    if (typeCheck !== NO_TASK) {
       const hasBuildDepends = typeCheck.depends.some((dependency,) => {
         const parts = referenceParts(dependency,);
         return ((parts.packagePath === undefined) || (parts.packagePath === packageFacts.path))
@@ -1897,7 +1986,7 @@ for (const packageFacts of packages) {
       }
       const combinedName = COMBINED_TYPE_CHECK_TASK;
       const combined = resolveTask(packageFacts, combinedName, templates,);
-      if (combined === null) {
+      if (combined === NO_TASK) {
         offenders.push({
           packagePath: packageFacts.path,
           taskName: combinedName,
@@ -1923,7 +2012,7 @@ for (const packageFacts of packages) {
             if (!builtBefore) badOrder = true;
           }
         }
-        if (badOrder || (!builtBefore) || (combined.commands.length > 0 && !sawTypeCheck)) {
+        if (badOrder || (!builtBefore) || ((combined.commands.length > 0) && (!sawTypeCheck))) {
           offenders.push({
             packagePath: packageFacts.path,
             taskName: combinedName,
@@ -1937,7 +2026,7 @@ for (const packageFacts of packages) {
   if (packageFacts.importedFamilies.size > 0) {
     for (const lintTaskName of [LINT_OXLINT_TASK, FORMAT_OXLINT_TASK,] as const) {
       const task = resolveTask(packageFacts, lintTaskName, templates,);
-      if (task === null) continue;
+      if (task === NO_TASK) continue;
       if (taskBuildsFirst(packageFacts, task, packageFacts.importedFamilies, templates,)) continue;
       const suggestion = suggestedBuildTask(packageFacts, packageFacts.importedFamilies,);
       offenders.push({
@@ -1947,25 +2036,12 @@ for (const packageFacts of packages) {
       },);
     }
     const lintTask = resolveTask(packageFacts, LINT_TASK, templates,);
-    if (lintTask !== null) {
-      const commands = lintTask.commands;
-      const expected = ['mise run lint:types', 'mise run lint:oxlint',];
-      let sequential = !lintTask.fanout;
-      let offset = 0;
-      while (sequential && (offset < commands.length)) {
-        const references = taskReferencesIn(commands[offset] ?? '',);
-        if (references.some((reference,) => isBuildTaskName(referenceParts(reference,).taskName,),)) offset += 1;
-        else break;
-      }
-      if ((offset + 2) !== commands.length) sequential = false;
-      else if ((commands[offset] !== expected[0]) || (commands[offset + 1] !== expected[1])) sequential = false;
-      if (!sequential) {
-        offenders.push({
-          packagePath: packageFacts.path,
-          taskName: LINT_TASK,
-          line: offenderLine(packageFacts.path, LINT_TASK, 'its two readers run concurrently or out of order', 'run = ["mise run lint:types", "mise run lint:oxlint"]',),
-        },);
-      }
+    if ((lintTask !== NO_TASK) && (!lintRunsSequentially(lintTask,))) {
+      offenders.push({
+        packagePath: packageFacts.path,
+        taskName: LINT_TASK,
+        line: offenderLine(packageFacts.path, LINT_TASK, 'its two readers run concurrently or out of order', 'run = ["mise run lint:types", "mise run lint:oxlint"]',),
+      },);
     }
   }
 
@@ -1974,10 +2050,10 @@ for (const packageFacts of packages) {
       || (taskName === LINT_TASK) || (taskName === COMBINED_TYPE_CHECK_TASK) || isBuildTaskName(taskName,)) continue;
     const reads = taskReads(packageFacts, taskName, templates,);
     if (!reads.reads) continue;
-    packageReads = true;
+    status.reads = true;
     readerPackagePaths.add(packageFacts.path,);
     const task = resolveTask(packageFacts, taskName, templates,);
-    if (task === null) continue;
+    if (task === NO_TASK) continue;
     if (taskBuildsFirst(packageFacts, task, reads.families, templates,)) continue;
     const suggestion = suggestedBuildTask(packageFacts, reads.families,);
     offenders.push({
@@ -1987,7 +2063,7 @@ for (const packageFacts of packages) {
     },);
   }
 
-  if (!packageReads) {
+  if (!status.reads) {
     skipped.push({ packagePath: packageFacts.path, reason: 'no source file or task reads its own built output', },);
   }
 }
