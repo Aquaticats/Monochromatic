@@ -73,9 +73,12 @@ TypeScript source is available at the `/ts` subpath (`/ts/*` for individual file
    etc.) have no content
 - **escape-inline-tags**:
    detects unescaped `*/` inside comment content.
-  A raw `*/` ends the block comment at parse time, so no TypeScript source can
-  deliver one to the rule's visitor through oxlint; the helper and the visitor
-  report branch are unit-tested, and the fixture config does not enable it.
+  A raw `*/` ends the block comment at parse time,
+   so no TypeScript source can
+  deliver one to the rule's visitor through oxlint;
+   the helper and the visitor
+  report branch are unit-tested,
+   and the fixture config does not enable it.
 
 ### Tag validation
 
