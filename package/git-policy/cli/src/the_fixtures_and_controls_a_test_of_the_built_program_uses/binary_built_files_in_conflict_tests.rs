@@ -218,6 +218,32 @@ fn a_conflict_outside_the_built_pattern_runs_no_task() {
         !repo.join("task-ran.txt").exists(),
         "the task did not run for a merge holding another conflict"
     );
+    assert!(
+        !said.contains("running task"),
+        "the merge never started the task for another conflict: {said}"
+    );
+}
+
+/// A build folder that cannot be made makes the merge a real conflict and says why.
+#[test]
+fn a_build_folder_that_cannot_be_made_ends_as_a_real_conflict() {
+    let fixture: Fixture = fixture("built-files-no-folder");
+    let repo: PathBuf =
+        conflicting_built_file_repository(&fixture, "cp plugin/src.txt plugin/built.txt", false);
+    let home: PathBuf = fixture.root.join("home");
+    let _removed = std::fs::remove_dir_all(home.as_path());
+    std::fs::write(home.as_path(), b"not a folder\n").expect("a file where HOME should be");
+    let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    let said: String = stderr_of(&merged);
+    assert_ne!(merged.code, Some(0), "the merge conflicts: {said}");
+    assert!(
+        said.contains("could not be made"),
+        "the message says the folder could not be made: {said}"
+    );
+    assert!(
+        repo.join(".git/MERGE_HEAD").exists(),
+        "the merge is left open as real Git leaves a conflict"
+    );
 }
 
 /// Without the setting a built-file conflict is left as real Git leaves it.

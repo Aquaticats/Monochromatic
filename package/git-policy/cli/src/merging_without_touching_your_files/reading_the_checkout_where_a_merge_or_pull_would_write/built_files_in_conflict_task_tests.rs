@@ -93,3 +93,22 @@ fn a_task_that_passes_its_process_bound_is_stopped_and_named() {
     let reason = outcome.expect_err("the process bound stops the task");
     assert!(reason.contains("processes"), "{reason}");
 }
+
+#[test]
+fn a_task_that_cannot_start_is_named() {
+    let mut command = Command::new("/nonexistent/mise-that-is-not-there");
+    let outcome = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("runtime")
+        .block_on(run_task_under_bounds(
+            &mut command,
+            TaskBounds {
+                time: LARGE_TIME,
+                memory_bytes: LARGE_MEMORY,
+                processes: LARGE_PROCESSES,
+            },
+        ));
+    let reason = outcome.expect_err("a missing program cannot start");
+    assert!(reason.contains("could not be started"), "{reason}");
+}

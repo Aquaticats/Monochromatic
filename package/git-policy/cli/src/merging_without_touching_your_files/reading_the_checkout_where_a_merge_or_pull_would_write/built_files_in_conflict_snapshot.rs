@@ -14,37 +14,31 @@
 //! const changed = changesBetween(before, after); // [{ path, kind }]
 //! ```
 
+/// The SHA-256 digest of a file's bytes,
+/// the digest type this crate already links.
+use sha2::{
+    Digest,
+    Sha256,
+};
 /// The map of a folder's files,
 /// sorted so a report of changes reads in one order.
 use std::collections::BTreeMap;
 /// The metadata of one directory entry.
 use std::fs::Metadata;
-/// The modification time and inode fields Unix metadata carries.
-#[cfg(unix)]
-use std::os::unix::fs::MetadataExt;
+/// Reading a file in chunks for its digest,
+/// and the stream's error type.
+use std::io::Read;
 /// A borrowed filesystem path and its owned sibling.
 use std::path::{
     Path,
     PathBuf,
 };
-/// The state a file snapshot keeps for one path.
-use std::time::SystemTime;
 
 /// One file's state in a snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum FileState {
-    /// A plain file with its length,
-    /// modification time and identity.
-    File {
-        length: u64,
-        modified: Option<SystemTime>,
-        #[cfg(unix)]
-        inode: u64,
-        #[cfg(unix)]
-        change_nanos: i64,
-        #[cfg(unix)]
-        modified_nanos: i64,
-    },
+    /// A plain file with its length and a digest of every byte it holds.
+    File { length: u64, digest: [u8; 32] },
     /// A symbolic link and the path it names.
     Link(PathBuf),
 }
@@ -79,30 +73,53 @@ pub(crate) struct ChangedPath {
     pub(crate) kind: ChangeKind,
 }
 
+/// The bytes one read of a file's digest asks the kernel for.
+/// The same eight kibibytes the captured-child snapshot uses for one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DIGEST_BUFFER_BYTES = 8192;
+/// ```
+const DIGEST_BUFFER_BYTES: usize = 8192;
+
+/// The SHA-256 digest of one plain file's bytes.
+fn digest_of(path: &Path) -> Result<[u8; 32], String> {
+    let mut file = match std::fs::File::open(path) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("cannot open {}: {error}", path.display())),
+    };
+    let mut hasher = Sha256::new();
+    let mut buffer: [u8; DIGEST_BUFFER_BYTES] = [0; DIGEST_BUFFER_BYTES];
+    loop {
+        let read = match file.read(buffer.as_mut_slice()) {
+            Ok(0) => break,
+            Ok(count) => count,
+            Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
+        };
+        hasher.update(buffer.get(..read).unwrap_or(&buffer));
+    }
+    return Ok(hasher.finalize().into());
+}
+
 /// The state of one plain file or link,
 /// or nothing for a directory.
 fn state_of_entry(
     path: &Path,
     metadata: &Metadata,
-) -> Option<FileState> {
+) -> Result<Option<FileState>, String> {
     if metadata.is_dir() {
-        return None;
+        return Ok(None);
     }
     if metadata.file_type().is_symlink() {
-        return Some(FileState::Link(std::fs::read_link(path).ok()?));
+        return match std::fs::read_link(path) {
+            Ok(target) => Ok(Some(FileState::Link(target))),
+            Err(error) => Err(format!("cannot read the link {}: {error}", path.display())),
+        };
     }
-    return Some(FileState::File {
+    return Ok(Some(FileState::File {
         length: metadata.len(),
-        modified: metadata.modified().ok(),
-        #[cfg(unix)]
-        inode: metadata.ino(),
-        #[cfg(unix)]
-        change_nanos: i64::from(metadata.ctime()) * 1_000_000_000
-            + i64::from(metadata.ctime_nsec()),
-        #[cfg(unix)]
-        modified_nanos: i64::from(metadata.mtime()) * 1_000_000_000
-            + i64::from(metadata.mtime_nsec()),
-    });
+        digest: digest_of(path)?,
+    }));
 }
 
 /// Collect one folder's files into `files`,
@@ -152,7 +169,7 @@ fn walk_snapshot(
             walk_snapshot(path.as_path(), relative.as_str(), files)?;
             continue;
         }
-        if let Some(state) = state_of_entry(path.as_path(), &metadata) {
+        if let Some(state) = state_of_entry(path.as_path(), &metadata)? {
             files.insert(relative, state);
         }
     }
