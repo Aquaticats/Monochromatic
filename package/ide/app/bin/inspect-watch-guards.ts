@@ -8,7 +8,15 @@
 // client-side watching, the highlighting warning, and the native wiring that turns notifications into
 // reads and keeps a save in progress off the screen. A case with `lib` runs a library unit test.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

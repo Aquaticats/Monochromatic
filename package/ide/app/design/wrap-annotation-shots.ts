@@ -6,7 +6,10 @@
 // The application must be a debug build (`mise run //package/ide/app:build:debug`): release builds have no
 // inspection path. `runtime directory` is `target/debug/runtime` of that build.
 // Needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session.
-import { mkdir, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  writeFile
+} from 'node:fs/promises';
 import {
   join,
   resolve

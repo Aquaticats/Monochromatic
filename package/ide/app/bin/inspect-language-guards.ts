@@ -9,7 +9,15 @@
 // scratch directory's lifecycle (kept in place, one per process, locked, and removed after its
 // process ends), and the naming of a sandbox stop.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

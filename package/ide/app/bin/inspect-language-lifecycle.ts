@@ -11,8 +11,21 @@
 // Servers run with the production launch policy, confined by bubblewrap.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
 import { spawn } from 'node:child_process';
-import { spawnProcess, execFileProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, readdir, readlink, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  spawnProcess,
+  execFileProcess
+} from './async-child-process.ts';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {

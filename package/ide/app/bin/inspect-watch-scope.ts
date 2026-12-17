@@ -5,7 +5,15 @@
 // Reports the kernel watch count with 60 expanded folders and how stale a folder that changed while out of
 // view is when it is scrolled back in. The patch exists only in the disposable copy.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

@@ -4,9 +4,23 @@
 // Servers run with the production launch policy, confined by bubblewrap, so the project trees
 // are compared before and after: only the file the plan itself rewrites may change.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { spawnProcess, execFileProcess } from './async-child-process.ts';
+import {
+  spawnProcess,
+  execFileProcess
+} from './async-child-process.ts';
 import { createHash } from 'node:crypto';
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

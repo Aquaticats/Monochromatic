@@ -7,7 +7,21 @@
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
 import { spawnProcess } from './async-child-process.ts';
 import { createHash } from 'node:crypto';
-import { chmod, cp, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  cp,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  rm,
+  stat,
+  symlink,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import {
   homedir,

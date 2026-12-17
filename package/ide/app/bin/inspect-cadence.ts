@@ -12,7 +12,17 @@
 // positive control of this check. Read a difference only when it exceeds the spread of repeated runs of one build.
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
-import { mkdir, mkdtemp, open, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {

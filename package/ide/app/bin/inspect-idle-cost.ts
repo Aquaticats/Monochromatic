@@ -6,7 +6,21 @@
 import { spawn } from 'node:child_process';
 import { spawnProcess } from './async-child-process.ts';
 import { once } from 'node:events';
-import { copyFile, cp, mkdir, mkdtemp, open, readFile, readdir, readlink, realpath, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  rm,
+  stat,
+  statfs,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';

@@ -7,7 +7,15 @@
 // outside-project files out of the history, the location list's accessible selection and names,
 // explaining a refused launch, and the resting pointer explaining missing support once per file.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

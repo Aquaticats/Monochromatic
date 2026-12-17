@@ -19,7 +19,19 @@ import { spawnProcess } from './async-child-process.ts';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
-import { copyFile, cp, mkdir, mkdtemp, open, readFile, realpath, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  statfs,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';

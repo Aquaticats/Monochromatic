@@ -8,8 +8,20 @@
 // The two variants alternate for ROUNDS rounds, so a change in machine load during the task reaches both.
 // Compare rounds with each other before comparing variants: on a machine whose disk stalls, one round
 // differed from the next by more than the variants did.
-import { spawnProcess, type ProcessResult } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  spawnProcess,
+  type ProcessResult
+} from './async-child-process.ts';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {

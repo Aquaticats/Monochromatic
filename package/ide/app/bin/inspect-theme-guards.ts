@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 // Observe the committed live color-scheme and accent regressions failing after guard removal in a disposable package copy.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

@@ -11,7 +11,13 @@
 import { spawn } from 'node:child_process';
 import { spawnProcess } from './async-child-process.ts';
 import { createWriteStream } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  stat
+} from 'node:fs/promises';
 import {
   homedir,
   loadavg

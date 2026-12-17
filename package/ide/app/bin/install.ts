@@ -5,7 +5,14 @@
 // The `install` task runs this after `bundle`. Verify it with a disposable HOME (and XDG_DATA_HOME),
 // never against the real home: `HOME=/disposable/home node bin/install.ts`.
 import { spawnProcess } from './async-child-process.ts';
-import { chmod, copyFile, mkdir, rename, rm, stat } from 'node:fs/promises';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  rename,
+  rm,
+  stat
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import {
   isAbsolute,

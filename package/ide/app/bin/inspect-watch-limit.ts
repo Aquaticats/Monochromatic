@@ -9,7 +9,19 @@
 import { spawn } from 'node:child_process';
 import { spawnProcess } from './async-child-process.ts';
 import { once } from 'node:events';
-import { copyFile, cp, mkdir, mkdtemp, open, readFile, realpath, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  statfs,
+  writeFile
+} from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
 import {

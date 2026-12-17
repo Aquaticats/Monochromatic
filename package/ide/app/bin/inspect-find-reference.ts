@@ -2,7 +2,11 @@
 // Probe editord's browser-provided find reference using only synthetic text and a disposable browser profile.
 import assert from 'node:assert/strict';
 import { execFileProcess } from './async-child-process.ts';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  writeFile
+} from 'node:fs/promises';
 import {
   basename,
   join

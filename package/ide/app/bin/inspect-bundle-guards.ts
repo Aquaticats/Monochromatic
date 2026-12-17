@@ -5,7 +5,15 @@
 // runtime, the digest check of embedded parts) need an executable built without that behavior; the package
 // README, under "Bundle checks", records those controls, run with inspect:bundle on a deliberately altered build.
 import { spawnProcess } from './async-child-process.ts';
-import { chmod, copyFile, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  copyFile,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

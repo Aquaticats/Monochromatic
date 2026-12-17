@@ -6,7 +6,15 @@
 // of the shown directories, the recompile of an edited rule file, and the path outside any work tree.
 // A case with `lib` runs a library unit test, `integration` an integration test, `native` a window test.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

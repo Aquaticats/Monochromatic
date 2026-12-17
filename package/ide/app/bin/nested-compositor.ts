@@ -8,7 +8,13 @@
 // half of starting one: a compositor that ignores its quit request must not hang a check, and a compositor that is
 // already going away closes its socket instead of replying, so every wait on it states a bound.
 import { spawnProcess } from './async-child-process.ts';
-import { readFile, readdir, readlink, realpath, rm } from 'node:fs/promises';
+import {
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  rm
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import {
   join,

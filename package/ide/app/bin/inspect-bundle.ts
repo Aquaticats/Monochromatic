@@ -6,7 +6,19 @@
 import { spawn } from 'node:child_process';
 import { spawnProcess } from './async-child-process.ts';
 import { once } from 'node:events';
-import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, stat, utimes, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  copyFile,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  stat,
+  utimes,
+  writeFile
+} from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { inflate as inflateCallback } from 'node:zlib';
 import { promisify } from 'node:util';

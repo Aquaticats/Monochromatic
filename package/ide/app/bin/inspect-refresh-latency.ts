@@ -3,7 +3,15 @@
 // Optional `package` measures another crate directory instead, with this checkout's latency test injected,
 // so a polling build and a watching build run the identical fixture, trial gaps, and container bounds.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {

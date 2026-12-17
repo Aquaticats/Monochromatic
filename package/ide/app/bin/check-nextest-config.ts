@@ -8,7 +8,16 @@
 // profile within seconds, which is what the default profile's timeout does to a hung test.
 // Why: a nextest.toml in a directory the runner does not read changes nothing and fails silently.
 import { spawnProcess } from './async-child-process.ts';
-import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { containerBounds } from './container-bounds.ts';

@@ -8,7 +8,15 @@
 // - a server's last standard-error lines: kept and reported when it crashes, waited for when they arrive just
 //   after the end, and never reported on a clean shutdown.
 import { spawnProcess } from './async-child-process.ts';
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,

@@ -15,7 +15,17 @@
 import { spawn } from 'node:child_process';
 import { execFileProcess } from './async-child-process.ts';
 import { once } from 'node:events';
-import { cp, mkdir, mkdtemp, readFile, readdir, readlink, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  readlink,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
