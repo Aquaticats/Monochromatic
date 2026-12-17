@@ -67,8 +67,7 @@ filesystem stays single-sourced.
 
 These steps stay manual.
 Mounting needs root,
-the paths are one person's own,
-and nobody here works in VS Code under WSL any more,
+and the paths are one person's own,
 so the repository has no task for it (issue 164).
 
 ### Setup
