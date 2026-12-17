@@ -33,7 +33,7 @@ type Counts = {
  A nextest status line: the status word, the time, an optional iteration counter, the test counter and the name.
  Retry attempts (`TRY 1 FAIL`) match too, so they are counted apart from final results.
  */
-const statusLine = /^\s*(PASS|FAIL|FLAKY \d+\/\d+|TRY \d+ (?:PASS|FAIL)|TIMEOUT|ABORT|SIG[A-Z]+|LEAK|LEAK-FAIL|SLOW|EXECFAIL)\s+\[[^\]]*\]\s+(?:\[[^\]]*\]\s+)?\(([^)]*)\)\s+\S+\s+(\S+)\s*$/u;
+const statusLine = /^\s*(?<status>PASS|FAIL|FLAKY \d+\/\d+|TRY \d+ (?:PASS|FAIL)|TIMEOUT|ABORT|SIG[A-Z]+|LEAK|LEAK-FAIL|SLOW|EXECFAIL)\s+\[[^\]]*\]\s+(?:\[[^\]]*\]\s+)?\((?<counter>[^)]*)\)\s+\S+\s+(?<name>\S+)\s*$/u;
 
 /**
  A run of more tests than this lists only the tests that failed an attempt; fewer list every test.
@@ -114,7 +114,7 @@ export function summarize(logs: readonly string[]): Tally {
       /**
        The words value.
        */
-      const words = (match[1] ?? '').split(' ');
+      const words = (match.groups?.status ?? '').split(' ');
       /**
        The word value.
        */
@@ -126,11 +126,11 @@ export function summarize(logs: readonly string[]): Tally {
 /**
        An attempt that a retry follows carries no test counter (`───`); the last attempt of a run does.
        */
-      const final = /^\d+\/\d+$/u.test((match[2] ?? '').trim());
+      const final = /^\d+\/\d+$/u.test((match.groups?.counter ?? '').trim());
       /**
        The counted value.
        */
-      const counted = entry(match[VALUE_3] ?? '');
+      const counted = entry(match.groups?.name ?? '');
       /**
        The failed value.
        */

@@ -188,8 +188,8 @@ for (const item of cases) {
   /**
    The elapsed value.
    */
-  const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/ug)].map(function mapFound(found) {
-    return Number(found[1]); 
+  const elapsed = [...stderr.matchAll(/elapsed_ms=(?<elapsed>\d+)/ug)].map(function mapFound(found) {
+    return Number(found.groups?.elapsed ?? Number.NaN); 
   });
   /**
    The checks value.
