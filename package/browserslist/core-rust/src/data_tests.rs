@@ -15,7 +15,7 @@ use crate::fixture::fixture_files;
 /// The committed revision assembles with ESR major 153.
 #[test]
 fn assembles_the_committed_revision() {
-    let data = BrowserData::from_files(fixture_files("153.6.0esr")).expect("fixture assembles");
+    let data = BrowserData::from_files(fixture_files("153.9.0esr")).expect("fixture assembles");
     assert_eq!(data.firefox_esr_major, 153);
     assert!(data.agents.get("chrome").is_some());
     assert!(!data.node_versions.is_empty());
@@ -25,7 +25,7 @@ fn assembles_the_committed_revision() {
 /// and a bad ESR value fails with its own diagnostic.
 #[test]
 fn each_input_can_fail() {
-    let mut envs_files = fixture_files("153.6.0esr");
+    let mut envs_files = fixture_files("153.9.0esr");
     envs_files.envs_json = "[";
     assert!(
         BrowserData::from_files(envs_files)
@@ -33,7 +33,7 @@ fn each_input_can_fail() {
             .to_string()
             .contains("envs.json")
     );
-    let mut agents_files = fixture_files("153.6.0esr");
+    let mut agents_files = fixture_files("153.9.0esr");
     agents_files.agents_js = "nope";
     assert!(
         BrowserData::from_files(agents_files)

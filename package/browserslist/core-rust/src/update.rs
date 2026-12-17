@@ -3,16 +3,20 @@
 //! ask the registry for the newest `caniuse-lite` and `node-releases`,
 //! ask Mozilla for the current `FIREFOX_ESR`,
 //! prove the downloads usable,
-//! and build the lock that pins them.
+//! and build the lock that pins them,
+//! plus the live data check that reads the newest published data without writing a lock.
 //! Why:
 //!  The library's resolve path never picks versions;
 //! only this step does,
 //! and only when a person runs the update task,
 //! so a version bump is always a reviewed lock diff.
+//! The live check is run by the package's `lint:clippy` task, which the daily update discovers,
+//! so a publisher format change is noticed without a person running the update task.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! async function buildLock(source: DataSource, mozillaUrl: string): Promise<DataLock>;
+//! function checkLatestData(source: DataSource, mozillaUrl: string): LiveDataCheck;
 //! ```
 
 /// What:

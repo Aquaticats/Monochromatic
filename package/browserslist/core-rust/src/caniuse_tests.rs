@@ -204,13 +204,13 @@ fn decodes_the_committed_revision() {
             .released()
             .last()
             .copied(),
-        Some("156")
+        Some("159")
     );
     assert_eq!(
         table.get("and_chr").expect("and_chr").released(),
-        vec!["156"]
+        vec!["159"]
     );
-    assert_eq!(table.get("and_ff").expect("and_ff").released(), vec!["159"]);
+    assert_eq!(table.get("and_ff").expect("and_ff").released(), vec!["162"]);
     assert_eq!(
         table
             .get("android")
@@ -218,8 +218,8 @@ fn decodes_the_committed_revision() {
             .released()
             .last()
             .copied(),
-        Some("156")
+        Some("159")
     );
-    assert_eq!(table.get("chrome").expect("chrome").slots.len(), 163);
+    assert_eq!(table.get("chrome").expect("chrome").slots.len(), 166);
     assert_eq!(table.get("ie").expect("ie").released().len(), 7);
 }

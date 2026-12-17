@@ -37,7 +37,7 @@ fn updating_registry() -> FakeRegistry {
     let lock = fixture_lock();
     let document = |integrity: &str| -> Vec<u8> {
         return format!(
-            "{{\"version\":\"1.0.30001820\",\"dist\":{{\"integrity\":\"{integrity}\"}}}}"
+            "{{\"version\":\"1.0.30001835\",\"dist\":{{\"integrity\":\"{integrity}\"}}}}"
         )
         .into_bytes();
     };
@@ -50,7 +50,7 @@ fn updating_registry() -> FakeRegistry {
         "/node-releases/latest",
         200,
         format!(
-            "{{\"version\":\"2.0.61\",\"dist\":{{\"integrity\":\"{}\"}}}}",
+            "{{\"version\":\"2.0.69\",\"dist\":{{\"integrity\":\"{}\"}}}}",
             lock.node_releases.integrity
         )
         .into_bytes(),
@@ -58,7 +58,7 @@ fn updating_registry() -> FakeRegistry {
     registry.set_route(
         "/mozilla.json",
         200,
-        b"{\"FIREFOX_ESR\":\"153.6.0esr\"}".to_vec(),
+        b"{\"FIREFOX_ESR\":\"153.9.0esr\"}".to_vec(),
     );
     assert!(!caniuse_tgz().is_empty());
     return registry;
@@ -85,7 +85,7 @@ fn update_writes_the_lock() {
     ]))
     .expect("updates");
     assert!(
-        output.contains("caniuse-lite 1.0.30001820, node-releases 2.0.61, Firefox ESR 153.6.0esr"),
+        output.contains("caniuse-lite 1.0.30001835, node-releases 2.0.69, Firefox ESR 153.9.0esr"),
         "{output}"
     );
     let lock = DataLock::from_json(&fs::read_to_string(&lock_file).expect("lock written"))
@@ -115,10 +115,10 @@ fn export_writes_the_tarballs() {
     ]))
     .expect("exports");
     assert_eq!(
-        fs::read(out.join("caniuse-lite-1.0.30001820.tgz")).expect("caniuse"),
+        fs::read(out.join("caniuse-lite-1.0.30001835.tgz")).expect("caniuse"),
         caniuse_tgz()
     );
-    assert!(out.join("node-releases-2.0.61.tgz").is_file());
+    assert!(out.join("node-releases-2.0.69.tgz").is_file());
 }
 
 /// `resolve` prints the rendered file for a config path.
@@ -143,7 +143,7 @@ fn resolve_prints_the_rendered_file() {
         &registry.url(),
     ]))
     .expect("resolves");
-    assert_eq!(output, "[\n  \"chrome 156\"\n]\n");
+    assert_eq!(output, "[\n  \"chrome 159\"\n]\n");
 }
 
 /// Missing commands,
@@ -203,7 +203,7 @@ fn check_reads_the_live_registry() {
     .expect("checks");
     assert_eq!(
         output,
-        "read caniuse-lite 1.0.30001820 and node-releases 2.0.61 from the live registry\n"
+        "read caniuse-lite 1.0.30001835 and node-releases 2.0.69 from the live registry\n"
     );
 }
 
@@ -261,7 +261,7 @@ fn check_fails_on_unreadable_data() {
         "/node-releases/latest",
         200,
         format!(
-            "{{\"version\":\"2.0.61\",\"dist\":{{\"integrity\":\"{}\"}}}}",
+            "{{\"version\":\"2.0.69\",\"dist\":{{\"integrity\":\"{}\"}}}}",
             lock.node_releases.integrity
         )
         .into_bytes(),
@@ -269,7 +269,7 @@ fn check_fails_on_unreadable_data() {
     registry.set_route(
         "/mozilla.json",
         200,
-        b"{\"FIREFOX_ESR\":\"153.6.0esr\"}".to_vec(),
+        b"{\"FIREFOX_ESR\":\"153.9.0esr\"}".to_vec(),
     );
     let directory = scratch();
     let cache = directory.path().join("cache");

@@ -56,14 +56,14 @@ fn updating_registry(caniuse_version: &str) -> FakeRegistry {
     registry.set_route(
         "/node-releases/latest",
         200,
-        version_document("2.0.61", &lock.node_releases.integrity),
+        version_document("2.0.69", &lock.node_releases.integrity),
     );
     registry.set_route(
         &format!("/caniuse-lite/-/caniuse-lite-{caniuse_version}.tgz"),
         200,
         caniuse_tgz(),
     );
-    registry.set_route("/mozilla.json", 200, mozilla_document("153.6.0esr"));
+    registry.set_route("/mozilla.json", 200, mozilla_document("153.9.0esr"));
     return registry;
 }
 
@@ -81,13 +81,13 @@ fn builds_a_lock_from_the_newest_data() {
     };
     let lock = build_lock(&source, &format!("{}/mozilla.json", registry.url())).expect("builds");
     assert_eq!(lock.caniuse_lite.version, "1.0.30009999");
-    assert_eq!(lock.node_releases.version, "2.0.61");
+    assert_eq!(lock.node_releases.version, "2.0.69");
     assert_eq!(lock.caniuse_lite.integrity, integrity_of(&caniuse_tgz()));
     assert_eq!(
         lock.node_releases.integrity,
         integrity_of(&node_releases_tgz())
     );
-    assert_eq!(lock.firefox_esr, "153.6.0esr");
+    assert_eq!(lock.firefox_esr, "153.9.0esr");
     assert!(
         registry
             .requests()
@@ -110,7 +110,7 @@ fn live_check_reads_and_skips_when_the_network_is_down() {
     match checked {
         LiveDataCheck::Read(lock) => {
             assert_eq!(lock.caniuse_lite.version, "1.0.30009999");
-            assert_eq!(lock.node_releases.version, "2.0.61");
+            assert_eq!(lock.node_releases.version, "2.0.69");
         }
         LiveDataCheck::Skipped(reason) => panic!("expected a read, got skipped: {reason}"),
     }
@@ -156,9 +156,9 @@ fn live_check_reports_unreadable_data() {
     registry.set_route(
         "/node-releases/latest",
         200,
-        version_document("2.0.61", &lock.node_releases.integrity),
+        version_document("2.0.69", &lock.node_releases.integrity),
     );
-    registry.set_route("/mozilla.json", 200, mozilla_document("153.6.0esr"));
+    registry.set_route("/mozilla.json", 200, mozilla_document("153.9.0esr"));
     let directory = scratch();
     let source = DataSource {
         cache_dir: directory.path().join("cache"),
