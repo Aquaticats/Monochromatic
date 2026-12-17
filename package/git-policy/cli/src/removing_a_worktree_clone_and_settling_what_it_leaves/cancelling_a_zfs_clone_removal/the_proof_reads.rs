@@ -95,7 +95,11 @@ pub(super) fn read_the_records(
         Err(error) => {
             if error.kind() == std::io::ErrorKind::NotFound
                 && let Some(refusal) =
-                    an_owed_plan_at_a_slot_without_its_folder(input, slot_path.as_path())
+                    crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_owed_removal_without_its_slot::an_owed_plan_at_a_slot_without_its_folder(
+                        input.common_dir,
+                        input.slot,
+                        slot_path.as_path(),
+                    )
             {
                 return Err(refusal);
             }
@@ -127,46 +131,6 @@ pub(super) fn read_the_records(
         });
     }
     return Ok(recorded);
-}
-
-/// What:
-///  The owed plan whose slot folder is already gone,
-///  so a removal that removed the folder and the binding still tells its caller it cannot be cancelled.
-/// Why:
-///  An owed removal goes at once and leaves only the plan keyed by its clone's GUID,
-///  and the cancel command still has to say plainly that this removal cannot be cancelled.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const refusal = owedPlanAtASlotWithoutItsFolder(input, slotPath);
-/// ```
-fn an_owed_plan_at_a_slot_without_its_folder(
-    input: &TheRecordsProof<'_>,
-    slot_path: &Path,
-) -> Option<CancelRefusal> {
-    let folder: PathBuf = plans_folder(input.common_dir);
-    let entries = std::fs::read_dir(folder.as_path()).ok()?;
-    for entry in entries.flatten() {
-        let name: std::ffi::OsString = entry.file_name();
-        let Some(text) = name.to_str() else {
-            continue;
-        };
-        let Ok(guid) = DatasetGuid::parse(text) else {
-            continue;
-        };
-        let Ok(Some(plan)) = read_an_existing_plan(input.common_dir, guid) else {
-            continue;
-        };
-        if plan.head != HeadWord::Owed || plan.facts.target != slot_path {
-            continue;
-        }
-        return Some(CancelRefusal::AnOwedRemovalCannotBeCancelled {
-            slot: String::from(input.slot),
-            clone: plan.facts.clone_dataset.clone(),
-            path: folder.join(text),
-        });
-    }
-    return None;
 }
 
 /// What:

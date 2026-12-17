@@ -47,6 +47,9 @@
 //! - `the_destroy_outcomes.rs`:
 //!   the plan's tuples settled by the clone's live inventory.
 //!
+//! - `the_owed_removal_without_its_slot.rs`:
+//!   the owed plan whose slot folder is already gone.
+//!
 //! - `the_proof_inputs.rs`:
 //!   what the proof reads and everything one proof establishes.
 //!
@@ -121,6 +124,9 @@ pub mod the_removal_claim;
 
 /// The plan's tuples settled by the live inventory.
 pub mod the_destroy_outcomes;
+
+/// The owed plan whose slot folder is already gone.
+pub mod the_owed_removal_without_its_slot;
 
 /// Which slot,
 /// which clone and which records the command proves.

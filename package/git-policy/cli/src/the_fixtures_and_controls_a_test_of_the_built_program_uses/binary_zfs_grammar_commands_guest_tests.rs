@@ -840,13 +840,23 @@ fn make_the_cache_and_pin(
     pool: &str,
 ) {
     let cache_dataset: String = format!("{pool}/cache");
-    let _destroyed: (bool, String, String) =
-        zfs(sbin, "zfs", &["destroy", "-r", "-f", cache_dataset.as_str()], None);
+    let _destroyed: (bool, String, String) = zfs(
+        sbin,
+        "zfs",
+        &["destroy", "-r", "-f", cache_dataset.as_str()],
+        None,
+    );
     let cache_path: &str = "/root/.cache";
     let mountpoint: String = format!("mountpoint={cache_path}");
     zfs_ok(
         sbin,
-        &["create", "-p", "-o", mountpoint.as_str(), cache_dataset.as_str()],
+        &[
+            "create",
+            "-p",
+            "-o",
+            mountpoint.as_str(),
+            cache_dataset.as_str(),
+        ],
     );
     let facts: std::fs::Metadata =
         std::fs::metadata(cache_path).expect("the cache's metadata reads");
@@ -897,19 +907,21 @@ fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() 
     if !in_the_guest() {
         return;
     }
-    make_the_cache_and_pin(required(SBIN_VARIABLE).as_str(), required(POOL_VARIABLE).as_str());
+    make_the_cache_and_pin(
+        required(SBIN_VARIABLE).as_str(),
+        required(POOL_VARIABLE).as_str(),
+    );
     let fixture: TheFixture = TheFixture::build(
         PathBuf::from(required(CHECKOUT_VARIABLE)),
         required(POOL_VARIABLE),
         required(SBIN_VARIABLE),
     );
     let slot: &Path = fixture.place.slot.as_path();
-    std::fs::remove_dir_all(slot.join(".claude")).expect("the clone's untracked copy of the checkout's slots goes");
-    std::fs::remove_dir_all(slot.join("git-administered-copy")).expect("the clone's copy of the checkout's administration goes");
-    command_ok(
-        "git",
-        &["-C", shown(slot), "reset", "--hard", "--quiet"],
-    );
+    std::fs::remove_dir_all(slot.join(".claude"))
+        .expect("the clone's untracked copy of the checkout's slots goes");
+    std::fs::remove_dir_all(slot.join("git-administered-copy"))
+        .expect("the clone's copy of the checkout's administration goes");
+    command_ok("git", &["-C", shown(slot), "reset", "--hard", "--quiet"]);
     let guid: DatasetGuid = fixture.guid();
     let snapshot: String = format!("{}@{OWN_SNAPSHOT}", fixture.clone);
     assert!(pool_answers(&fixture, snapshot.as_str()));
