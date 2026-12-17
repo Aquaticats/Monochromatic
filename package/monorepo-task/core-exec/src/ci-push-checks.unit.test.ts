@@ -18,6 +18,7 @@ import {
 import {
   anyPathMatches,
   cargoDependenciesOf,
+  carryTokenOf,
   cargoFolderOf,
   CHECK_CATALOGUE,
   coverageOf,
@@ -35,6 +36,7 @@ import {
   present,
   recordInstructionOf,
   recordedOf,
+  recordEntriesInJobsOf,
   recordsInJobsOf,
   recordStepNameOf,
   runKindOf,
@@ -554,6 +556,14 @@ await describe({
             expect(recordedOf('Checkout',),).toStrictEqual([],);
             expect(recordedOf('record lint',),).toStrictEqual([],);
             expect(recordedOf('record lint marker with spaces',),).toStrictEqual([],);
+            expect(recordedOf(`record lint fixture-v1 passed=${'a'.repeat(40,)} passedAt=1797463945`,),).toStrictEqual([{
+              id: 'lint',
+              marker: 'fixture-v1',
+              passed: 'a'.repeat(40,),
+              passedAt: 1_797_463_945,
+            },],);
+            expect(recordedOf('record lint fixture-v1 passed=not-a-commit',),).toStrictEqual([],);
+            expect(recordedOf('record lint fixture-v1 unknown=token',),).toStrictEqual([],);
           },
         },),
       ],
@@ -615,6 +625,43 @@ await describe({
         },),
       ],
     },),
+    describe({
+      name: recordEntriesInJobsOf.name,
+      children: [
+        it({
+          name: 'keeps an actual pass at this head over the carry of an older pass, whichever step the run lists first',
+          fn: async () => {
+            /**
+             The marks the run records for the consumer check.
+             */
+            const entries = recordEntriesInJobsOf({
+              jobs: [
+                [
+                  { name: `record build-consumer-core fixture-v1 passed=${OLDER} passedAt=1797463945`, succeeded: true, },
+                  { name: 'record build-consumer-core fixture-v1', succeeded: true, },
+                ],
+              ],
+              checks: [CONSUMER_CHECK,],
+            },);
+            expect(entries.get('build-consumer-core',),).toStrictEqual({},);
+            /**
+             The same run with the actual pass listed first.
+             */
+            const reversed = recordEntriesInJobsOf({
+              jobs: [
+                [
+                  { name: 'record build-consumer-core fixture-v1', succeeded: true, },
+                  { name: `record build-consumer-core fixture-v1 passed=${OLDER} passedAt=1797463945`, succeeded: true, },
+                ],
+              ],
+              checks: [CONSUMER_CHECK,],
+            },);
+            expect(reversed.get('build-consumer-core',),).toStrictEqual({},);
+          },
+        },),
+      ],
+    },),
+
     describe({
       name: runsOf.name,
       children: [
@@ -688,6 +735,130 @@ await describe({
             expect(recordInstructionOf({ kind: 'push-main', run: false, },),).toBe('always',);
             expect(recordInstructionOf({ kind: 'request', run: true, },),).toBe('never',);
             expect(recordInstructionOf({ kind: 'schedule', run: false, },),).toBe('never',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: carryTokenOf.name,
+      children: [
+        it({
+          name: 'carries a pass at the head for a check this push did not need, and the observed pass for one that runs',
+          fn: async () => {
+            /**
+             The observed pass of a check that has one.
+             */
+            const found: RecordState = {
+              kind: 'found',
+              commit: OLDER,
+              observedAt: new Date('2026-12-16T12:00:00Z',),
+            };
+            expect(carryTokenOf({
+              check: CONSUMER_CHECK,
+              kind: 'push-main',
+              decision: {
+                id: 'build-consumer-core',
+                run: false,
+                start: OLDER,
+                reason: '',
+                record: 'always',
+                fail: false,
+              },
+              record: found,
+              headCommit: HEAD,
+            },),).toBe(`passed=${HEAD}`,);
+            expect(carryTokenOf({
+              check: CONSUMER_CHECK,
+              kind: 'push-main',
+              decision: {
+                id: 'build-consumer-core',
+                run: true,
+                start: OLDER,
+                reason: '',
+                record: 'on-success',
+                fail: false,
+              },
+              record: found,
+              headCommit: HEAD,
+            },),).toBe(`passed=${OLDER} passedAt=${String(Date.parse('2026-12-16T12:00:00Z') / 1_000,)}`,);
+          },
+        },),
+        it({
+          name: 'carries a deferred macOS check at its older pass and the Oxlint state with it',
+          fn: async () => {
+            expect(carryTokenOf({
+              check: MACOS_CHECK,
+              kind: 'push-main',
+              decision: {
+                id: 'semantic-bridge-macos',
+                run: false,
+                start: OLDER,
+                reason: '',
+                record: 'never',
+                fail: false,
+              },
+              record: { kind: 'found', commit: OLDER, },
+              headCommit: HEAD,
+            },),).toBe(`passed=${OLDER}`,);
+            expect(carryTokenOf({
+              check: checkOfCatalogue('oxlint-packages',),
+              kind: 'push-main',
+              decision: {
+                id: 'oxlint-packages',
+                run: true,
+                start: OLDER,
+                reason: '',
+                record: 'on-success',
+                fail: false,
+              },
+              record: { kind: 'found', commit: OLDER, state: 'state=1:package/red/core', },
+              headCommit: HEAD,
+            },),).toBe(`state=1:package/red/core passed=${OLDER}`,);
+          },
+        },),
+        it({
+          name: 'carries nothing when no pass is known, when the record could not be read, for a failed check, or outside a push to main',
+          fn: async () => {
+            /**
+             A decision the check would run under.
+             */
+            const decision = {
+              id: 'build-consumer-core',
+              run: true,
+              start: OLDER,
+              reason: '',
+              record: 'on-success' as const,
+              fail: false,
+            };
+            expect(carryTokenOf({
+              check: CONSUMER_CHECK,
+              kind: 'push-main',
+              decision,
+              record: { kind: 'absent', },
+              headCommit: HEAD,
+            },),).toBe('',);
+            expect(carryTokenOf({
+              check: CONSUMER_CHECK,
+              kind: 'push-main',
+              decision,
+              record: { kind: 'unreadable', message: 'gone', },
+              headCommit: HEAD,
+            },),).toBe('',);
+            expect(carryTokenOf({
+              check: CONSUMER_CHECK,
+              kind: 'push-main',
+              decision: { ...decision, run: false, fail: true, record: 'never', },
+              record: { kind: 'found', commit: OLDER, },
+              headCommit: HEAD,
+            },),).toBe('',);
+            expect(carryTokenOf({
+              check: CONSUMER_CHECK,
+              kind: 'request',
+              decision: { ...decision, record: 'never', },
+              record: { kind: 'found', commit: OLDER, },
+              headCommit: HEAD,
+            },),).toBe('',);
           },
         },),
       ],
@@ -789,7 +960,7 @@ await describe({
               run: false,
               start: WHOLE_TREE_START,
               reason: 'its last passed commit could not be read, so it must not run blind: the run list could not be read',
-              record: 'always',
+              record: 'never',
               fail: true,
             },);
           },
@@ -1131,11 +1302,13 @@ await describe({
               'check-build-consumer-core-runs=true',
               `check-build-consumer-core-since=${RECORDED}`,
               'check-build-consumer-core-record=on-success',
+              'check-build-consumer-core-carry=',
               'check-build-consumer-core-fail=false',
               'check-build-consumer-core-reason=reads a path since aaaaaaa',
               'check-semantic-bridge-macos-runs=false',
               `check-semantic-bridge-macos-since=${WHOLE_TREE_START}`,
               'check-semantic-bridge-macos-record=never',
+              'check-semantic-bridge-macos-carry=',
               'check-semantic-bridge-macos-fail=true',
               'check-semantic-bridge-macos-reason=the daily run owns it',
             ],);
