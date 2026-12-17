@@ -289,8 +289,8 @@ export function sessionEnvironment({
     'SLINT_BACKEND',
     'SLINT_SCALE_FACTOR'
   ]) delete env[key];
-  if (helixRuntime === undefined) delete env['HELIX_RUNTIME'];
-  else env['HELIX_RUNTIME'] = helixRuntime;
+  if (helixRuntime === undefined) delete env.HELIX_RUNTIME;
+  else env.HELIX_RUNTIME = helixRuntime;
   return env;
 }
 
