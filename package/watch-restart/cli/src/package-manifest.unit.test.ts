@@ -1,9 +1,10 @@
 /**
- Unit tests for the package manifest's published runtime requirements.
- 
+ Unit tests for the package manifest's published runtime requirements and built command.
+
  @module
  */
 
+import { execFileSync, } from 'node:child_process';
 import {
   readFile,
 } from 'node:fs/promises';
@@ -16,11 +17,21 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 /**
- Runtime floor the publish decision requires for built artifacts and the
- TypeScript-source bin (`doc/decision/npm-publishing.md`,
+ Runtime floor the publish decision requires for built artifacts
+ (`doc/decision/npm-publishing.md`,
  "Runtime floor: `engines.node >=24`").
  */
 const NODE_RUNTIME_FLOOR = '>=24';
+
+/**
+ Built command file the manifest's `watch-restart` bin names.
+ */
+const BUILT_COMMAND_PATH = 'dist/final/node/cli.mjs';
+
+/**
+ Bound for the built command's `--help` start; it prints usage and exits at once.
+ */
+const COMMAND_START_TIMEOUT_MS = 30_000;
 
 /**
  The package manifest beside this source folder.
@@ -29,6 +40,14 @@ const manifestPath = join(
   import.meta.dirname,
   '..',
   'package.json',
+);
+
+/**
+ The package folder, working directory for starting the built command.
+ */
+const packageDirectory = join(
+  import.meta.dirname,
+  '..',
 );
 
 /**
@@ -51,11 +70,24 @@ await describe({
   name: 'package manifest',
   children: [
     it({
-      name: 'declares the Node runtime floor for the published TypeScript bin',
+      name: 'declares the Node runtime floor and a built watch-restart command that starts',
       fn: async () => {
         expect(manifest.private,).toBe(false,);
-        expect(manifest.bin?.['watch-restart']?.endsWith('.ts',),).toBe(true,);
         expect(manifest.engines?.node,).toBe(NODE_RUNTIME_FLOOR,);
+        expect(manifest.bin?.['watch-restart'],).toBe(BUILT_COMMAND_PATH,);
+        const help = execFileSync(
+          process.execPath,
+          [
+            manifest.bin?.['watch-restart'] ?? BUILT_COMMAND_PATH,
+            '--help',
+          ],
+          {
+            cwd: packageDirectory,
+            encoding: 'utf8',
+            timeout: COMMAND_START_TIMEOUT_MS,
+          },
+        );
+        expect(help,).toContain('watch-restart',);
       },
     },),
   ],

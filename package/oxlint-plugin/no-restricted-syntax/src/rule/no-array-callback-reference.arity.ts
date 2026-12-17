@@ -7,9 +7,10 @@ import type {
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 import {
-  getStaticMemberName,
   NO_STATIC_MEMBER_NAME,
-} from './ast-shared.ts';
+  staticMemberName,
+} from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
 import { NO_VARIABLE, } from './no-sync.constants.ts';
 import {
   findVariable,
@@ -394,7 +395,7 @@ export function isKnownUnaryFunctionExpression(
   /**
    Static property name being referenced.
    */
-  const propertyName = getStaticMemberName({ member: unwrappedExpression, },);
+  const propertyName = staticMemberName({ member: unwrappedExpression, },);
   if (propertyName === NO_STATIC_MEMBER_NAME)
     return false;
   /**

@@ -36,8 +36,9 @@ Codex merged the version bump in `872a70681ff` after the owner said "Publish."
 started on that push. Follow this run and retry only failed jobs.
 The focused checks are recorded in D132. Both Cargo workspaces resolved offline with their locks enforced,
 and Claude Sonnet reported no blocker in the version diff.
-Check the [grouped jobs](../decision/music-player-releases.md),
-[Gradle restore](../decision/ci-caching.md#gradle-downloads-for-the-player),
+Codex verified an [exact Gradle cache hit](../decision/ci-caching.md#gradle-downloads-for-the-player)
+and successful Android signing on the first runner.
+Check the remaining [grouped jobs](../decision/music-player-releases.md),
 then the production tag, downloads, checksums, attestations and APK certificates.
 The Pixel large-text heading is outside this release.
 
