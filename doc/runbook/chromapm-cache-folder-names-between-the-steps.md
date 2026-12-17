@@ -3,9 +3,8 @@
 ## Purpose
 
 Move the workstation's hand-maintained references from `.cache/toolchain-bin`,
-`.cache/toolchain-launchers` and `.cache/toolchain-daily-update-*` to
-`.cache/chromapm-bin`, `.cache/chromapm-launchers` and `.cache/chromapm-daily-update-*`
-between step one and step two of
+`.cache/toolchain-launchers` and `.cache/toolchain-daily-update-*` to `.cache/chromapm-bin`,
+`.cache/chromapm-launchers` and `.cache/chromapm-daily-update-*` between step one and step two of
 [the chromapm adoption decision](../decision/chromapm-adoption.md#the-folders-in-cache-carry-its-name).
 
 Step one lands a chromapm release that writes the new folders and keeps the old names as links,
@@ -15,17 +14,18 @@ This runbook is for the coordinating session's manual work between those release
 Do not put any of these edits into tracked unit or profile templates.
 
 The repository's own check keeps the old names out of new lines outside dated records,
-except the compatibility modules that step two removes, `package-paused/` records and this runbook.
+except the compatibility modules that step two removes,
+`package-paused/` records and this runbook.
 This runbook itself goes away in step two.
 
 ## Before changing the units and profiles
 
 1. Confirm that the new chromapm release is installed and that the main checkout has run it:
-   `chromapm --version` names that release, and
-   `ls -ld .cache/chromapm-bin .cache/chromapm-launchers` shows the new folders.
-2. In every checkout and worktree that runs tools, run
-   `mise run chromapm:install -- --frozen-lockfile`, or
-   `chromapm install --frozen-lockfile` from that checkout.
+   `chromapm --version` names that release,
+   and `ls -ld .cache/chromapm-bin .cache/chromapm-launchers` shows the new folders.
+2. In every checkout and worktree that runs tools,
+   run `mise run chromapm:install -- --frozen-lockfile`,
+   or `chromapm install --frozen-lockfile` from that checkout.
    The install writes the new folders first and turns the old names into relative links,
    and it rewrites the new checkout's postinstall links and `task-run` launcher.
 3. Check that a tool still starts through either name:
@@ -39,26 +39,25 @@ Do not edit the tracked sources in this repository for this step.
 
 - `cargo-shadow-lean.service`:
   its `ExecStart` names `/home/user/Monochromatic/.cache/toolchain-bin/cargo-shadow`.
-  Update it by running `cargo-shadow lean service-install --no-enable` from the new
-  `.cache/chromapm-bin/cargo-shadow`, which writes the unit with the new path and leaves the timer
-  state alone, or edit the `ExecStart` line by hand and run
-  `systemctl --user daemon-reload`. Keep the unit stopped if it was stopped before.
+  Update it by running `cargo-shadow lean service-install --no-enable` from the new `.cache/chromapm-bin/cargo-shadow`,
+  which writes the unit with the new path and leaves the timer state alone,
+  or edit the `ExecStart` line by hand and run `systemctl --user daemon-reload`.
+  Keep the unit stopped if it was stopped before.
 - `chromapm-prune-repo.service`:
   its `ExecStart` names `"/home/user/Monochromatic/.cache/toolchain-bin/chromapm" store prune`.
   Replace that path with `/home/user/Monochromatic/.cache/chromapm-bin/chromapm` by hand and run
   `systemctl --user daemon-reload`.
 - `pi-plugins-refresh.service`:
   its `ExecStart` names `/home/user/Monochromatic/.cache/toolchain-bin/node`.
-  Re-render the unit with
-  `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install`
-  after the new chromapm is installed, or edit the line by hand and run
-  `systemctl --user daemon-reload`.
+  Re-render the unit with `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install`
+  after the new chromapm is installed,
+  or edit the line by hand and run `systemctl --user daemon-reload`.
 
-The daily update service has its own unit name and runs `mise run chromapm:update:daily`; it has no
-old cache path in its unit text. It moves its state files itself when the new source runs once:
-read `.cache/chromapm-daily-update-holds.json` and
-`.cache/chromapm-daily-update-pending-issues.json`, and keep the old files as ordinary old state until
-a release removes them.
+The daily update service has its own unit name and runs `mise run chromapm:update:daily`;
+it has no old cache path in its unit text.
+It moves its state files itself when the new source runs once:
+read `.cache/chromapm-daily-update-holds.json` and `.cache/chromapm-daily-update-pending-issues.json`,
+and keep the old files as ordinary old state until a release removes them.
 
 ## The two AppArmor profiles
 
@@ -67,8 +66,7 @@ The local rules that let confined programs start the Git policy launcher are in
 The lines name `.cache/toolchain-launchers/monochromatic-git-policy-cli` and
 `.cache/toolchain-launchers/monochromatic-git-policy-cli.launch`.
 
-Add the corresponding lines for
-`.cache/chromapm-launchers/monochromatic-git-policy-cli` and
+Add the corresponding lines for `.cache/chromapm-launchers/monochromatic-git-policy-cli` and
 `.cache/chromapm-launchers/monochromatic-git-policy-cli.launch` beside the old ones,
 then reload both profiles with:
 
@@ -76,9 +74,10 @@ then reload both profiles with:
 sudo apparmor_parser -r /etc/apparmor.d/git /etc/apparmor.d/gh
 ```
 
-Keep the old lines until the check below shows nothing uses the old names, so an older shell or
-service already running with the old path does not get denied.
-After the new paths work, remove the old lines and reload both profiles again.
+Keep the old lines until the check below shows nothing uses the old names,
+so an older shell or service already running with the old path does not get denied.
+After the new paths work,
+remove the old lines and reload both profiles again.
 
 ## The Mac
 
@@ -87,8 +86,9 @@ The Mac reached as `ssh m1` was read on 2026-12-17.
 its `~/.cache` and `~/.local` hold no chromapm folders,
 and its shell files and `~/.config/mise` name no old folder.
 Nothing on the Mac needs a manual path edit between the steps.
-If a checkout on the Mac starts using chromapm later, run `chromapm install --frozen-lockfile`
-there with the new release, or keep the old link until it is installed.
+If a checkout on the Mac starts using chromapm later,
+run `chromapm install --frozen-lockfile` there with the new release,
+or keep the old link until it is installed.
 
 To check the Mac again:
 
@@ -111,7 +111,8 @@ Run these checks before removing the links in step two:
 
    Only this command's own `rg` line may appear.
 
-2. The three units, the two AppArmor profiles and the user's configuration name no old path:
+2. The three units,
+   the two AppArmor profiles and the user's configuration name no old path:
 
    ```sh
    systemctl --user cat cargo-shadow-lean.service chromapm-prune-repo.service pi-plugins-refresh.service \
@@ -136,8 +137,7 @@ Run these checks before removing the links in step two:
    mise run lint:chromapm-cache-folder-names
    ```
 
-   Its summary says zero lines name an old folder outside dated records and the compatibility
-   modules.
+   Its summary says zero lines name an old folder outside dated records and the compatibility modules.
 
 5. The two old daily-update state files are no longer read by the new code:
 
@@ -146,4 +146,6 @@ Run these checks before removing the links in step two:
    ```
 
    The new files exist after the first daily update under the new source.
-   The old files, if any, are kept until step two and are not read when the new file is present.
+   The old files,
+   if any,
+   are kept until step two and are not read when the new file is present.

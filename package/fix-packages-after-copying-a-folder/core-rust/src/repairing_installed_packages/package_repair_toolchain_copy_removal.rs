@@ -372,9 +372,7 @@ fn restore_what_a_kill_left_aside(
     destination: &Path,
     the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) {
-    let Some(launchers) = launchers_directory(destination) else {
-        return;
-    };
+    let Some(launchers) = launchers_directory(destination) else { return; };
     let Ok(listing) = std::fs::read_dir(launchers.as_path()) else {
         return;
     };

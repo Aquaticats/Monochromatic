@@ -130,11 +130,12 @@ pub(crate) fn mechanism_of(name: MechanismName) -> Mechanism {
 }
 
 /// What:
-///  The worktree's link to `cargo-shadow`, under the new exposure folder when it is there and under the older folder
+///  The worktree's link to `cargo-shadow`,
+///  under the new exposure folder when it is there and under the older folder
 ///  while the checkout has not yet been changed by the new chromapm release.
 /// Why:
-///  The unit names one absolute path, and a checkout that only the older chromapm has changed keeps its link in the
-///  older folder.
+///  The unit names one absolute path,
+///  and a checkout that only the older chromapm has changed keeps its link in the older folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

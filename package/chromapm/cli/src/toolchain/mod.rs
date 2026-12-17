@@ -574,7 +574,8 @@ pub mod taking_an_entry_aside;
 /// The one place that says what the folders under `.cache` are called,
 /// the new names and the older ones kept as links during the first step of the decision.
 /// Why:
-/// Every path, message and test asks this module,
+/// Every path,
+/// message and test asks this module,
 /// so the names cannot drift apart.
 pub mod the_folder_names;
 

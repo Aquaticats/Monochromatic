@@ -26,7 +26,8 @@ use std::path::{
 };
 /// Imports `Command` for starting the built binary and the fixture tool.
 use std::process::Command;
-/// Imports `Arc`, `AtomicBool` and `Ordering` for the loop that starts the old-name tool while an install runs.
+/// Imports `Arc`,
+/// `AtomicBool` and `Ordering` for the loop that starts the old-name tool while an install runs.
 use std::sync::{
     Arc,
     atomic::{
@@ -52,12 +53,16 @@ const EMPTY_TABLE_NAME: &str = "empty-process-table";
 
 /// A disposable checkout and home for one control.
 struct Fixture {
-    /// The root of the fixture, which holds `home`, `work` and the empty process table.
+    /// The root of the fixture,
+    /// which holds `home`,
+    /// `work` and the empty process table.
     directory: tempfile::TempDir,
 }
 
 impl Fixture {
-    /// Makes the empty home, worktree, empty plan and empty process-table folder.
+    /// Makes the empty home,
+    /// worktree,
+    /// empty plan and empty process-table folder.
     fn new() -> Fixture {
         let directory: tempfile::TempDir =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
