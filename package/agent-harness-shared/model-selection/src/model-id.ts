@@ -306,11 +306,17 @@ function findScopedSlugMatches<TModel extends ModelIdentity,>(
     readonly requestedSlug: string;
   },
 ): ScopedModel<TModel>[] {
+  /**
+   Requested slug folded to lowercase for case-insensitive matching.
+   */
+  const normalizedSlug = requestedSlug
+    .toLowerCase();
   if (requestedSlug.includes('/',)) {
     return scope.entries
       .filter(function matchCanonical(entry,) {
         return entry.canonicalSlug
-          === requestedSlug;
+          .toLowerCase()
+          === normalizedSlug;
       },);
   }
 
@@ -321,7 +327,8 @@ function findScopedSlugMatches<TModel extends ModelIdentity,>(
     .filter(function matchId(entry,) {
       return entry.model
         .id
-        === requestedSlug;
+        .toLowerCase()
+        === normalizedSlug;
     },);
   /**
    Model display-name matches inside scope.
@@ -360,16 +367,23 @@ function slugExistsGlobally(
     readonly models: readonly ModelIdentity[];
   },
 ): boolean {
+  /**
+   Requested slug folded to lowercase for case-insensitive matching.
+   */
+  const normalizedSlug = requestedSlug
+    .toLowerCase();
   if (requestedSlug.includes('/',)) {
     return models.some(function matchesCanonical(model,) {
       return canonicalSlug(model,)
-        === requestedSlug;
+        .toLowerCase()
+        === normalizedSlug;
     },);
   }
 
   return models.some(function matchesBareModel(model,) {
     return (model.id
-      === requestedSlug) || (model.name
+      .toLowerCase()
+      === normalizedSlug) || (model.name
         === requestedSlug);
   },);
 }

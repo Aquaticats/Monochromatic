@@ -239,6 +239,13 @@ Suppression requires that the existing filter actually removed known diagnostics
 only blank stdout lines and emitted-file `TSFILE: ` metadata may remain.
 `test:tsc-failure` verifies the built wrapper through disposable compiler processes,
 including a simulated Go panic that creates no actual thread pressure.
+`test:tsc-filter` runs the real-`tsc` CLI integration tests,
+excluded from `test:unit` by `.expensive.` because they spawn real compiler processes
+and can be flaky under parallel load:
+
+```sh
+mise run //package/monorepo-task/core-exec:test:tsc-filter
+```
 
 ```sh
 # Default: runs tsc --build with filtering

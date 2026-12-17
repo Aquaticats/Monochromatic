@@ -34,6 +34,11 @@ extends = "format:oxlint"
 [tasks."test:unit"]
 extends = "test:unit"
 
+[tasks."test:tui"]
+description = "Run the fake-terminal TUI verification (needs tmux; spawns a nested Pi and skips inside a Pi session unless BASH_POKE_TUI_VERIFY=1)"
+depends = ["build"]
+run = "node src/tui.expensive.unit.test.ts"
+
 [tasks."verify:extension"]
 depends = ["build"]
 run = "node src/mise.verify-extension.ts"
