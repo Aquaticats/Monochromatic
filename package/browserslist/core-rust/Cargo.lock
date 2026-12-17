@@ -461,6 +461,7 @@ dependencies = [
  "hyper",
  "hyper-rustls",
  "hyper-util",
+ "rustls",
  "serde_json",
  "sha2",
  "tar",

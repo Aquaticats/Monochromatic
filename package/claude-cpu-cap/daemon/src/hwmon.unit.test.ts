@@ -5,13 +5,15 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { ABSENT, EXPECTED_CORES, } from './constants.ts';
 import {
+  ABSENT,
+  EXPECTED_CORES,
   coreEnergyFilesFrom,
   discoverSensors,
   findDriverDir,
   listHwmon,
-} from './hwmon.ts';
+} from '../dist/final/node/index.mjs';
+
 import { makeHost, } from './test-fixture.ts';
 
 await describe({

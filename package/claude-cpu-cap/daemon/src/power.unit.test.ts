@@ -3,17 +3,19 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { ABSENT, NOT_MEASURED, } from './constants.ts';
 import {
+  ABSENT,
+  NOT_MEASURED,
   chipletWatts,
   NO_READING,
   parseAverageMhz,
   samplePower,
   wattsBetween,
-} from './power.ts';
+  discoverSensors,
+  type EnergyReading,
+} from '../dist/final/node/index.mjs';
+
 import { makeHost, } from './test-fixture.ts';
-import { discoverSensors, } from './hwmon.ts';
-import type { EnergyReading, } from './types.ts';
 
 /**
  Sixteen cores at the given counter value.

@@ -20,6 +20,31 @@ prebuilt artifacts and release tags use the name `monochromatic-chromapm`.
 See the [installation guide](../../README.md#clone-and-bootstrap) and
 [command reference](../../package/chromapm/cli/README.md).
 
+## The folders in `.cache` carry its name
+
+Recorded 2026-12-17T10:35:13-05:00.
+The owner wrote:
+"We should eliminate .cache/toolchain-* .
+Because it should be called chromapm."
+
+So `.cache/toolchain-bin`,
+`.cache/toolchain-launchers` and the files of the daily update that begin with `toolchain-` go,
+and their content stands under `.cache/chromapm-bin`,
+`.cache/chromapm-launchers` and `.cache/chromapm-daily-update-*`,
+the form the neighbours have (`.cache/cargo-shadow-bin`,
+`.cache/pnpm-shadow-bin`).
+
+It goes in two steps,
+because running agents,
+services and two AppArmor profiles reach their tools through the old folder:
+
+1.  A release of chromapm writes the new folders and leaves the old names as links to them,
+    and everything in the repository names the new ones.
+2.  Once nothing that runs uses the old names,
+    the next release removes the links and no longer knows them.
+
+Until the second step is done the old names still stand there.
+
 ## Previous decisions
 
 The dated material below explains how the workflow evolved.

@@ -4,60 +4,33 @@
  @module
  */
 
-import { stat, } from 'node:fs/promises';
-
-import type { Logger, } from './types.ts';
-import { ABSENT, } from './git-dates-command.ts';
+import type { ABSENT, } from './git-dates-command.ts';
 import {
-  getRepoRelativePath,
-  ghApiFirstCommitDate,
-} from './git-dates-github-api.ts';
-import {
-  dropSkippedCommits,
-  gitLogDates,
-} from './git-dates-history.ts';
+  resolveLocalPostDates,
+  resolveLocalPostDatesForFiles,
+} from './git-dates-local.ts';
 import {
   detectShallow,
   getGithubSlug,
   getHeadSha,
 } from './git-dates-probes.ts';
-import { authorOffsetMinutes, } from './git-dates-time.ts';
+import { resolveShallowPostDates, } from './git-dates-shallow.ts';
+import type { PostDates, } from './git-dates-types.ts';
 import { UPDATED_DATE_SKIP_HASH_SET, } from './updated-date-skips.ts';
+import type { Logger, } from './types.ts';
 
 //region Public API
-
-/**
- Dates derived for a single post from git history, with fallbacks.
- */
-type PostDates = {
-  /**
-   Author date of the oldest commit that changed the file's content.
-   */
-  published: Date;
-  /**
-   Minutes east of UTC the oldest commit was authored in.
-   */
-  publishedOffsetMinutes: number;
-  /**
-   Author date of the newest commit that changed the file's content and that no
-   skip-list entry names.
-   */
-  updated: Date;
-  /**
-   Minutes east of UTC the newest commit was authored in.
-   */
-  updatedOffsetMinutes: number;
-};
 
 /**
  Resolves `published` and `updated` dates for a single post.
  
  Strategy:
- - `updated`: newest commit that added or modified the file's content and that
-   the skip list does not name, from local `git log --follow`
- - `published`: oldest such commit from the same query, or the GitHub REST API
-   when the clone is shallow
- - Fallback on both; file mtime when no such commit exists (the file is
+ - `updated`: newest commit that changed the post's words or fenced code
+   block content and that the skip list does not name, from local
+   `git log --follow`; white-space-only rewraps outside code blocks are ignored
+ - `published`: oldest content-changing commit from the same query, whatever it
+   changed, or the GitHub REST API when the clone is shallow
+ - Fallback on both; file mtime when no usable commit exists (the file is
    untracked, uncommitted, or only ever moved)
  
  @param filePath - absolute or cwd-relative path to the MDX file
@@ -104,109 +77,103 @@ export async function getPostDates(
   },
 ): Promise<PostDates> {
   /**
-   Newest-first list of the commits that changed the file's content, with the
-   skip list's mechanical commits dropped.
+   Hashes of mechanical commits to drop.
    */
-  const localHistory = dropSkippedCommits({
-    commits: await gitLogDates({
+  const effectiveSkip = skipHashes ?? UPDATED_DATE_SKIP_HASH_SET;
+  if (isShallow) {
+    return await resolveShallowPostDates({
       filePath,
+      githubSlug,
+      l,
       ...(repoDir === undefined ? {} : { repoDir, }),
-    },),
-    skipHashes: skipHashes ?? UPDATED_DATE_SKIP_HASH_SET,
-  },);
-  /**
-   Author date of the most recent such commit; {@link ABSENT} when the file has
-   no such commit.
-   */
-  const latestIso = localHistory[0]
-    ?.authorDate
-    ?? ABSENT;
-
-  /**
-   Final `published` ISO string, resolved through shallow/gh fallback when needed.
-   Shallow clones omit the true first commit, so the local oldest is unreliable
-   when `isShallow` is set; the gh-api fallback replaces it in that case.
-   */
-  const publishedIso =
-    await (async function resolvePublishedIso(): Promise<string | typeof ABSENT> {
-      if (!isShallow)
-        return localHistory.at(-1,)
-          ?.authorDate
-          ?? ABSENT;
-      if (latestIso === ABSENT)
-        return ABSENT;
-      if (githubSlug === ABSENT) {
-        throw new Error(
-          `Shallow clone detected but no GitHub remote configured; cannot resolve published date for ${filePath}. Fetch with --unshallow or configure an origin on github.com.`,
-        );
-      }
-      /**
-       Repo-relative form required by the GitHub commits API `path` query param.
-       */
-      const repoRelPath = await getRepoRelativePath(filePath,);
-      /**
-       ISO date returned by the gh-api fallback; {@link ABSENT} when the API has no commits for the path.
-       */
-      const ghIso = await ghApiFirstCommitDate({
-        slug: githubSlug,
-        repoRelPath,
-      },);
-      if (ghIso !== ABSENT) {
-        l.info(
-          `shallow clone: resolved published date for ${filePath} via gh api`,
-        );
-      }
-      return ghIso;
-    })();
-
-  if ((latestIso !== ABSENT) && (publishedIso !== ABSENT)) {
-    return {
-      published: new Date(publishedIso,),
-      publishedOffsetMinutes: authorOffsetMinutes(publishedIso,),
-      updated: new Date(latestIso,),
-      updatedOffsetMinutes: authorOffsetMinutes(latestIso,),
-    };
+      skipHashes: effectiveSkip,
+    },);
   }
+  return await resolveLocalPostDates({
+    filePath,
+    l,
+    ...(repoDir === undefined ? {} : { repoDir, }),
+    skipHashes: effectiveSkip,
+  },);
+}
 
-  /**
-   File mtime fallback for untracked or uncommitted files.
-   */
-  const stats = await stat(filePath,);
-  /**
-   Date-typed mtime used to fill in whichever field is missing from git history.
-   */
-  const mtime = new Date(stats.mtimeMs,);
-  /**
-   Names of fields filled in from mtime, surfaced in the diagnostic log line.
-   */
-  const missing: string[] = [];
-  if (publishedIso === ABSENT)
-    missing.push('published',);
-  if (latestIso === ABSENT)
-    missing.push('updated',);
-  l.info(
-    `git history incomplete for ${filePath} (missing ${
-      missing.join(', ',)
-    }); falling back to file mtime for missing fields`,
-  );
-  /**
-   Zone the build machine reports for the mtime fallback, in minutes east of UTC.
-   
-   An mtime carries no zone of its own, so the machine that reads it supplies
-   one; only files with no git history at all reach this branch.
-   */
-  const mtimeOffsetMinutes = -mtime.getTimezoneOffset();
+/**
+ Resolves dates for every post in one build step, sharing one blob batch across
+ all histories so each post still costs one git log query and no per-commit
+ process.
+ 
+ @param filePaths - post files to date
 
-  return {
-    published: publishedIso !== ABSENT ? new Date(publishedIso,) : mtime,
-    publishedOffsetMinutes: publishedIso !== ABSENT
-      ? authorOffsetMinutes(publishedIso,)
-      : mtimeOffsetMinutes,
-    updated: latestIso !== ABSENT ? new Date(latestIso,) : mtime,
-    updatedOffsetMinutes: latestIso !== ABSENT
-      ? authorOffsetMinutes(latestIso,)
-      : mtimeOffsetMinutes,
-  };
+ @param isShallow - whether the clone is shallow
+
+ @param githubSlug - GitHub `owner/repo` slug when origin is on github.com
+
+ @param l - logger for diagnostics
+
+ @param repoDir - directory to read git history in, absent for the repository root
+
+ @param skipHashes - hashes of mechanical commits to drop, absent for the checked-in skip list
+
+ @returns dates keyed by the file path each was requested with
+ 
+ @throws when the clone is shallow and a post has no GitHub slug to ask
+ 
+ @example
+ ```ts
+ const dates = await getPostDatesForFiles({
+   filePaths: ['src/content/en/post.mdx'],
+   isShallow: false,
+   githubSlug: ABSENT,
+   l,
+ });
+ ```
+ */
+export async function getPostDatesForFiles(
+  {
+    filePaths,
+    isShallow,
+    githubSlug,
+    l,
+    repoDir,
+    skipHashes,
+  }: {
+    readonly filePaths: readonly string[];
+    readonly isShallow: boolean;
+    readonly githubSlug: string | typeof ABSENT;
+    readonly l: Logger;
+    readonly repoDir?: string;
+    readonly skipHashes?: ReadonlySet<string>;
+  },
+): Promise<ReadonlyMap<string, PostDates>> {
+  /**
+   Hashes of mechanical commits to drop.
+   */
+  const effectiveSkip = skipHashes ?? UPDATED_DATE_SKIP_HASH_SET;
+  if (isShallow) {
+    /**
+     Dates keyed by requested file path.
+     */
+    const results = new Map<string, PostDates>();
+    await Promise.all(filePaths.map(async function resolveOne(filePath,) {
+      results.set(
+        filePath,
+        await resolveShallowPostDates({
+          filePath,
+          githubSlug,
+          l,
+          ...(repoDir === undefined ? {} : { repoDir, }),
+          skipHashes: effectiveSkip,
+        },),
+      );
+    },),);
+    return results;
+  }
+  return await resolveLocalPostDatesForFiles({
+    filePaths,
+    l,
+    ...(repoDir === undefined ? {} : { repoDir, }),
+    skipHashes: effectiveSkip,
+  },);
 }
 
 /**
@@ -214,7 +181,7 @@ export async function getPostDates(
  
  One instance is built at the start of a build and threaded through
  `loadContent` and cache-overlay paths so per-file work is bounded
- to at most two git invocations plus one optional `gh api` call.
+ to at most one git invocation per post plus one optional `gh api` call.
  */
 export type GitDatesContext = {
   /**

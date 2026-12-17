@@ -359,7 +359,8 @@ only blank stdout lines and emitted-file `TSFILE: ` metadata may remain.
 including a simulated Go panic that creates no actual thread pressure.
 `test:tsc-filter` runs the real-`tsc` CLI integration tests,
 excluded from `test:unit` by `.expensive.` because they spawn real compiler processes
-and can be flaky under parallel load:
+and can be flaky under parallel load.
+The push check `tsc-filter` runs it when a push changes what the package reads:
 
 ```sh
 mise run //package/monorepo-task/core-exec:test:tsc-filter
@@ -1224,6 +1225,10 @@ no reviewer from another vendor has read it.
   and the last job's comparison all read that one name.
   Then the frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
+  The `tsc-filter` check runs the real-`tsc` integration suite as its own step,
+  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
+  list names none) and runs the bash-poke terminal suite as its own step,
+  each with its own record step.
   The Oxlint package check is its own job,
   `oxlint-packages`,
   which needs only `quick`.
@@ -2262,6 +2267,10 @@ and the id in the step's name is what tells their records apart:
   `toml-edit-fuzz`.
 - `ci-push-checks-git-policy-fuzz-v1`:
   `git-policy-cli-fuzz`.
+- `ci-push-checks-bash-poke-tui-v1`:
+  `bash-poke-tui`.
+- `ci-push-checks-tsc-filter-v1`:
+  `tsc-filter`.
 - `ci-push-checks-semantic-bridge-v2`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:

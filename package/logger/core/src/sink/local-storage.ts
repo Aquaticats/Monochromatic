@@ -1,13 +1,10 @@
 import { reportLoggerInternalError, } from '../error-format.ts';
 import { createLocalStorageStore, } from './local-storage-store.ts';
-import { createRecordBuffer, } from './record-buffer.ts';
+import { createSynchronousBufferedSink, } from './buffered-sink.ts';
 import { detectWebStorageRuntime, } from './web-storage-runtime.ts';
 import { createWebStorageProbeKey, } from './web-storage-probe-key.ts';
 
-import type {
-  Level,
-  Sink,
-} from '../types.ts';
+import type { Sink, } from '../types.ts';
 
 /**
  Node CLI flag that backs `localStorage` with a file; without it Node 26
@@ -116,12 +113,12 @@ function verifyLocalStorage(): Promise<boolean> {
 
 /**
  Builds a localStorage sink that buffers serialized records through the
- shared {@link createRecordBuffer} policy and persists each newline-joined
- JSONL batch under a run-scoped counter-incremented key through
- {@link createLocalStorageStore}. One uniform write path runs on every
- runtime; no per-runtime mode exists. Flush triggers (32 KiB in-write cap,
- `warn`-or-worse severity, 250 ms quiet-period deadline, page lifecycle,
- and the `flush` hook) are the buffer's; see {@link createRecordBuffer}.
+ shared {@link createSynchronousBufferedSink} helper and persists each
+ newline-joined JSONL batch under a run-scoped counter-incremented key
+ through {@link createLocalStorageStore}. One uniform write path runs on
+ every runtime; no per-runtime mode exists. Flush triggers (32 KiB in-write
+ cap, `warn`-or-worse severity, 250 ms quiet-period deadline, page lifecycle,
+ and the `flush` hook) are the buffer's; see {@link createSynchronousBufferedSink}.
  
  Unlike the sessionStorage sink, whose store dies with the tab, this sink's
  batches survive tab close and browser restart, bounded by oldest-first
@@ -139,55 +136,15 @@ function verifyLocalStorage(): Promise<boolean> {
  */
 export function createLocalStorageSink(): Sink {
   /**
-   Synchronous admission shares completion without changing buffer persistence or flush triggers.
-   */
-  const completedWrite = Promise.resolve();
-  /**
    Persistence engine owning run identity, key allocation, prior-run
    adoption, footprint accounting, and quota eviction; the buffer decides
    when a batch is handed to it.
    */
   const store = createLocalStorageStore();
 
-  /**
-   Shared buffering stage; every flush trigger lands one joined batch in the
-   persistence engine synchronously.
-   */
-  const buffer = createRecordBuffer({ onFlush: store.persist, },);
-
-  /**
-   Buffers a log record through the shared policy; see
-   {@link createRecordBuffer} for the flush triggers.
-   
-   @param record - Log record to buffer and eventually persist.
-   
-   @mutates record - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.
-   */
-  function write(record: {
-    level: Level;
-    message: string;
-    timestamp: number;
-  },): Promise<void> {
-    buffer.add({
-      level: record.level,
-      serialized: JSON.stringify(record,),
-    },);
-    return completedWrite;
-  }
-
-  /**
-   Drains the buffer into the persistence engine; the drain is synchronous,
-   so the batch has landed by the time the resolved promise is observed.
-   */
-  function flush(): Promise<void> {
-    buffer.drain();
-    return completedWrite;
-  }
-
-  return {
-    flush,
+  return createSynchronousBufferedSink({
     name: 'localStorage',
     verify: verifyLocalStorage,
-    write,
-  };
+    writeBatch: store.persist,
+  },);
 }

@@ -8,7 +8,7 @@ import {
   gibText,
   kilobytesOf,
   readMemoryTaken,
-} from './memory-taken.ts';
+} from '../dist/final/node/index.mjs';
 import {
   makeHost,
   writeMeminfo,

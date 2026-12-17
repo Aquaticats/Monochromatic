@@ -5,9 +5,10 @@ import type { RunArgs, } from './types.ts';
 /**
  Applies synchronous pipeline steps with wide implementation types.
  
- Its ladder and the one in {@link runPipeAsync} are hand-written twins, on purpose: both dispatch
- the same arities with the same step labels, and the asynchronous side differs only by awaiting
- each application, which no shared ladder can express without hiding an `await` behind a callback.
+ Its ladder and the one in {@link runPipeAsync} are hand-written twins, on purpose, following
+ `doc/decision/memoize-sync-async-parallel-impls.md`: both dispatch the same arities with the same
+ step labels, and the asynchronous side differs only by awaiting each application, which no shared
+ ladder can express without hiding an `await` behind a callback.
  {@link prepareRun} owns the front half both sides share, so a change to the logger, the widening,
  or the validation lands once; a change to an arity branch must be mirrored in {@link runPipeAsync}.
  
@@ -153,9 +154,9 @@ export function runPipe(args: RunArgs,): unknown {
 /**
  Applies asynchronous pipeline steps with wide implementation types.
  
- Its ladder and the one in {@link runPipe} are hand-written twins, and that declaration states the
- arrangement: both dispatch the same arities with the same step labels and must move together, and
- {@link prepareRun} owns the front half both sides share.
+ Its ladder and the one in {@link runPipe} are hand-written twins, on purpose, following
+ `doc/decision/memoize-sync-async-parallel-impls.md`: both dispatch the same arities with the same
+ step labels and must move together, and {@link prepareRun} owns the front half both sides share.
  
  Awaits the initial value first (so a `T | Promise<T>` is accepted), awaits every intermediate
  before the next step so steps run strictly sequentially, and awaits the final application so a

@@ -1,0 +1,5 @@
+{
+  "rules": [
+    { "name": "ufw-needs-sudo", "rewrite": { "replace": "^ufw(?<rest>\\s+[a-z])", "with": "sudo ufw${rest}" } },
+  ],
+}

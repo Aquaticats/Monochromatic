@@ -35,7 +35,7 @@ $ claude --yolo
   before-enter: rule "claude-yolo" held the line
 > 1  claude --dangerously-skip-permissions   claude-yolo
   0  claude --yolo   as you typed it
-  Enter or number run   Up/Down choose   Tab edit   Esc drop
+  Enter or number run   Up/Down choose   Tab edit   Esc/Ctrl+C drop
 ```
 
 - Enter runs the marked line,
@@ -111,6 +111,26 @@ To see what your rules do with a line without running it:
 echo 'claude --yolo' | before-enter explain --shell=fish
 ```
 
+### Find your rules
+
+`before-enter info` prints the folder your rules are read from,
+how many rules there are,
+and the path of every rule file with the names of its rules.
+A rule that is off because of a mistake is marked,
+and the mistake stands below it.
+
+```text
+rule folder: /home/you/.config/monochromatic-dev/before-enter
+2 rules in 2 files
+
+/home/you/.config/monochromatic-dev/before-enter/claude.jsonc
+  1 rule: claude-yolo
+
+/home/you/.config/monochromatic-dev/before-enter/names.jsonc
+  1 rule: atop-without-sudo
+  1 named string: end-of-word
+```
+
 ### The keys of a rule
 
 - `name`:
@@ -127,6 +147,9 @@ echo 'claude --yolo' | before-enter explain --shell=fish
   text to print.
 - `hold`:
   `true` asks before the line runs.
+  When you know the better line,
+  let the rule make it with `rewrite` as well,
+  so that one key runs it and nobody has to type it.
 - `rewrite`:
   `replace` is a pattern,
   and `with` is the text to put there,
@@ -175,7 +198,10 @@ Parts of patterns and texts can be named once and used in every file:
   "rules": [
     {
       "name": "atop-without-sudo",
-      "when": { "concat": ["^atop", { "string": "end-of-word" }] },
+      "rewrite": {
+        "replace": { "concat": ["^atop(?<rest>", { "string": "end-of-word" }, ")"] },
+        "with": "sudo atop${rest}",
+      },
       "warn": "atop shows more when it runs with sudo.",
       "hold": true,
     },
@@ -229,6 +255,7 @@ Exporting it turns the program off for that shell.
 
 It stores which mistakes in your rule files it already told you about,
 and never what you typed.
+
 ## What it costs
 
 At every Enter the shell starts this program once,

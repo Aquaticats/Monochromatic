@@ -2,12 +2,15 @@
  Git-derived publication and update dates for MDX posts.
  
  Probes `git log --follow` for the commits that changed each post file's
- content, and takes the oldest and the newest of them. A commit that only moved
- the file is dropped by git, and a mechanical commit named in
- `./updated-date-skips.ts` is dropped here, so neither re-dates a post nobody
- rewrote. Falls back to file mtime when the file is untracked or uncommitted.
- When the local repository is a shallow clone, the oldest commit is fetched via
- the GitHub REST API through `gh` because shallow history does not contain it.
+ content. The oldest commit gives `published` whatever it changed. A commit
+ that only moved the file is dropped by git, a commit whose revision changed
+ only white space and line breaks outside fenced code blocks is dropped by the
+ word comparison, and a mechanical commit named in `./updated-date-skips.ts` is
+ dropped here, so none of them re-dates a post nobody rewrote. The newest commit
+ left gives `updated`, or the first commit's date when none is left. Falls back
+ to file mtime when the file is untracked or uncommitted. When the local
+ repository is a shallow clone, the commit list and any missing blob text come
+ from the GitHub REST API through `gh` so the answer matches a full clone.
  
  Authorship note: dev previews of pre-commit posts will show mtime-based
  dates; first commit snaps both dates to commit author timestamps.
@@ -46,8 +49,10 @@ export {
  */
 export {
   dropSkippedCommits,
+  gitLogChanges,
   splitCommitAuthorDate,
   type CommitAuthorDate,
+  type GitFileChange,
 } from './git-dates-history.ts';
 
 /**
@@ -55,7 +60,12 @@ export {
  
  @internal
  */
-export { ghApiFirstCommitDate, } from './git-dates-github-api.ts';
+export {
+  ghApiCommitHistory,
+  ghApiFileTextAtCommit,
+  ghApiFirstCommitDate,
+  type GhApiCommit,
+} from './git-dates-github-api.ts';
 
 /**
  Per-post resolution of publication and update dates from git history.
@@ -64,6 +74,17 @@ export { ghApiFirstCommitDate, } from './git-dates-github-api.ts';
  */
 export {
   getPostDates,
+  getPostDatesForFiles,
   resolveGitDatesContext,
   type GitDatesContext,
 } from './git-dates-resolution.ts';
+
+/**
+ Word comparison that keeps fenced code block white space as content.
+ 
+ @internal
+ */
+export {
+  textChangedWords,
+  wordsOutsideCodeBlocks,
+} from './git-dates-words.ts';

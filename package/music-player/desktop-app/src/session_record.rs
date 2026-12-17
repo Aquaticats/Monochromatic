@@ -109,6 +109,8 @@ pub(super) struct StoredSession {
     /// Auto-play on select,
     /// when a newer build saved it.
     pub(super) auto_play_on_select: bool,
+    /// Use of the scheme opposite the system setting,
+    /// when a newer build saved it.
     pub(super) invert_theme: bool,
     /// Stored text size of each element in the order of `TextElement::ALL`,
     /// `None` where the key is absent.

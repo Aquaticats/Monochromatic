@@ -285,6 +285,41 @@ use crate::answering_the_shell_and_the_person::laying_out_the_question::question
 use crate::answering_the_shell_and_the_person::fitting_text_into_rows::rows_behind_cursor;
 
 /// What:
+/// The bytes that a key sends in the classic encoding.
+/// Why:
+/// A terminal can send Escape and Ctrl+C in other forms,
+/// and they have to count like the usual ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classicForm } from './keys_in_the_newer_encodings.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::keys_in_the_newer_encodings::classic_form;
+
+/// What:
+/// Whether the last key in some bytes is Ctrl+C.
+/// Why:
+/// It is the way out of a pasted text whose end never comes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endsWithCtrlC } from './keys_in_the_newer_encodings.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::keys_in_the_newer_encodings::ends_with_ctrl_c;
+
+/// What:
+/// Whether Ctrl+C is anywhere in some bytes.
+/// Why:
+/// It can be pressed while the terminal is asked for its cursor,
+/// and it must not get lost there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsCtrlC } from './keys_in_the_newer_encodings.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::keys_in_the_newer_encodings::holds_ctrl_c;
+
+/// What:
 /// Which shell a line belongs to:
 /// bash,
 /// zsh or fish.
@@ -447,7 +482,7 @@ pub fn ask(
     // 3 is Ctrl+C,
     // which means the same before and after the question,
     // and nothing at all means that the connection to the terminal is gone.
-    let mut is_dropped: bool = early.contains(&3);
+    let mut is_dropped: bool = holds_ctrl_c(&early);
     while !is_dropped && has_input(terminal, 0)? {
         let key: Vec<u8> = read_key(terminal)?;
         is_dropped = key.is_empty() || key == b"\x03";
@@ -663,7 +698,7 @@ fn write_to(
 }
 
 /// What:
-/// Waits for a key and gives its bytes.
+/// Waits for a key and gives its bytes in the classic encoding.
 /// A pasted text counts as one key,
 /// and nothing at all means that the connection to the terminal is gone.
 /// Why:
@@ -691,7 +726,7 @@ fn read_key(terminal: &mut Terminal) -> Result<Vec<u8>, String> {
             // A pasted text can hold the character of Ctrl+C,
             // and then more follows at once.
             // Nothing follows when the person pressed it because the end never came.
-            if key.ends_with(&[3]) && !has_input(terminal, REST_OF_A_KEY)? {
+            if ends_with_ctrl_c(&key) && !has_input(terminal, REST_OF_A_KEY)? {
                 return Ok(vec![3]);
             }
             continue;
@@ -702,7 +737,7 @@ fn read_key(terminal: &mut Terminal) -> Result<Vec<u8>, String> {
             REST_OF_A_LONG_KEY
         };
         if is_whole_key(&key) || !has_input(terminal, limit)? {
-            return Ok(key);
+            return Ok(classic_form(&key));
         }
     }
 }

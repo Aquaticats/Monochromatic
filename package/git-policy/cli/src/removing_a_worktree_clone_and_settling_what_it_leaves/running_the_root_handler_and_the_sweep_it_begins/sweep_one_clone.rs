@@ -92,6 +92,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     MountOperation,
     read_intent,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_slot_and_owed_properties::is_destruction_owed;
 /// Module tag for diagnostics.
 const TAG: &str = "sweepOneClone";
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::CloneOutcome;
@@ -159,6 +160,13 @@ fn sweep_one_clone_once(
             Ok(verified) => verified,
             Err(refusal) => return refused_by_the_checks(context, name, &facts, &refusal),
         };
+    if is_destruction_owed(Some(&facts.properties), name) {
+        return CloneOutcome::NothingAsked {
+            name: String::from(name),
+            slot: verified.slot,
+            why: String::from("the clone's destruction is owed, so the sweep leaves it unmounted"),
+        };
+    }
     let request: MountIntent = match read_intent(Some(&facts.properties), name) {
         IntentReading::Absent => {
             return CloneOutcome::NothingAsked {

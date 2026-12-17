@@ -101,6 +101,21 @@ use std::process::Output;
 /// ```
 use std::time::Duration;
 
+/// Import the clock that only goes forward.
+/// What:
+/// `Instant` is a moment read from a clock nobody can set.
+/// Its sibling `SystemTime` is the time of day,
+/// which jumps when the computer's clock is corrected.
+/// Why:
+/// A test that waits needs a moment at which it gives up,
+/// and a corrected clock must not move it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = performance.now() + 10_000;
+/// ```
+use std::time::Instant;
+
 /// What:
 /// Which shell a line belongs to:
 /// bash,
@@ -426,8 +441,8 @@ fn history_holds_one_copy_of_the_rewritten_line() {
             Shell::Fish => session.type_line("history save"),
         }
         let history: PathBuf = session.history_file();
-        let deadline = std::time::Instant::now() + Duration::from_secs(2);
-        while !history.exists() && std::time::Instant::now() < deadline {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !history.exists() && Instant::now() < deadline {
             session.wait_quiet(Duration::from_millis(20));
         }
         let text: String = file_text(&history);
@@ -1204,7 +1219,7 @@ struct Answer {
 /// so the shell must do exactly that and be ready for the next line.
 #[test]
 fn each_answer_does_what_it_says() {
-    let answers: [Answer; 8] = [
+    let answers: [Answer; 14] = [
         Answer {
             keys: &["\r"],
             makes: Some("changed"),
@@ -1236,6 +1251,34 @@ fn each_answer_does_what_it_says() {
         // No line has this number.
         Answer {
             keys: &["7", "\r"],
+            makes: Some("changed"),
+        },
+        // Terminals with one of the newer encodings send these for Escape,
+        // Ctrl+C with and without Num Lock,
+        // Ctrl+C in xterm,
+        // the arrow down with Num Lock and Enter on the number pad.
+        Answer {
+            keys: &["\x1b[27u"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[99;5u"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[99;133u"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[27;5;99~"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x1b[1;129B", "\r"],
+            makes: Some("typed"),
+        },
+        Answer {
+            keys: &["\x1b[57414u"],
             makes: Some("changed"),
         },
     ];
@@ -1387,6 +1430,32 @@ fn the_question_starts_below_the_whole_text_in_fish() {
     );
 }
 
+/// What:
+/// A line for a stand-in that is about to crash on purpose.
+/// Why:
+/// systemd saves a crash dump even with `ulimit -c 0`,
+/// which fills the owner's disk and keeps the dying program for about half a second.
+/// The kernel starts no dump at all when the limit is exactly one byte,
+/// and `ulimit` cannot say one byte because it counts in blocks.
+const NO_CRASH_DUMP: &str = "prlimit --core=1 --pid $$ 2> /dev/null || ulimit -c 0";
+
+/// Waits until the stand-in that wrote its process number into this file has ended.
+/// A pause in the output does not show that:
+/// a dying program is silent too,
+/// and a key pressed then goes to it and not to the shell.
+fn wait_until_it_has_ended(its_number: &Path) -> bool {
+    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        let number: String = fs::read_to_string(its_number).unwrap_or_default();
+        // The shell makes the file before the number is in it.
+        if number.ends_with('\n') && !Path::new("/proc").join(number.trim()).exists() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    return false;
+}
+
 /// Whatever ends the program while it asks,
 /// nobody has agreed to the line then.
 /// The shell has to work as before,
@@ -1396,10 +1465,17 @@ fn a_line_does_not_run_when_the_program_dies_while_asking() {
     for shell in installed_shells("a_line_does_not_run_when_the_program_dies_while_asking") {
         for signal in ["KILL", "TERM", "QUIT", "SEGV"] {
             let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+            let its_number: PathBuf = session.home().join("its-number");
             session.replace_program(&format!(
-                "#!/bin/sh\nulimit -c 0\ncat > /dev/null\necho ask\nstty raw -echo < /dev/tty\nkill -{signal} $$\n"
+                "#!/bin/sh\n{NO_CRASH_DUMP}\ncat > /dev/null\necho ask\nstty raw -echo < /dev/tty\necho $$ > \"{}\"\nkill -{signal} $$\n",
+                its_number.display()
             ));
             session.type_line("touch typed");
+            assert!(
+                wait_until_it_has_ended(&its_number),
+                "shell {shell:?} signal {signal}: {}",
+                session.output()
+            );
             session.wait_quiet(Duration::from_millis(400));
             let typed: PathBuf = session.home().join("typed");
             assert!(
@@ -1428,7 +1504,9 @@ fn a_line_does_not_run_when_the_program_dies_while_asking() {
 fn a_line_runs_when_the_program_dies_without_asking() {
     for shell in installed_shells("a_line_runs_when_the_program_dies_without_asking") {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
-        session.replace_program("#!/bin/sh\nulimit -c 0\ncat > /dev/null\nkill -SEGV $$\n");
+        session.replace_program(&format!(
+            "#!/bin/sh\n{NO_CRASH_DUMP}\ncat > /dev/null\nkill -SEGV $$\n"
+        ));
         let typed: PathBuf = session.home().join("typed");
         assert!(
             session.type_line_until_file("touch typed", &typed),
@@ -1453,7 +1531,7 @@ fn a_key_counts_as_soon_as_the_question_stands() {
             let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
             session.write_text("touch typed\r");
             assert!(
-                session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+                session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
                 "shell {shell:?}: {}",
                 session.output()
             );
@@ -1476,7 +1554,7 @@ fn what_is_typed_after_the_answer_goes_to_the_shell() {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1501,12 +1579,12 @@ fn a_text_pasted_into_the_question_answers_nothing() {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
             "shell {shell:?}: {}",
             session.output()
         );
         let output: String = session.output();
-        let question: usize = output.find("Esc drop").expect("the question");
+        let question: usize = output.find("Esc/Ctrl+C drop").expect("the question");
         let (on, off): (Option<usize>, Option<usize>) = (
             output[..question].rfind("\x1b[?2004h"),
             output[..question].rfind("\x1b[?2004l"),
@@ -1601,7 +1679,7 @@ fn session_with_open_question(shell: Shell) -> Session {
     let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
         "shell {shell:?}: {}",
         session.output()
     );
@@ -1717,18 +1795,25 @@ fn ctrl_c_inside_a_pasted_text_is_no_answer() {
 #[test]
 fn ctrl_c_ends_a_paste_that_never_ends() {
     for shell in installed_shells("ctrl_c_ends_a_paste_that_never_ends") {
-        let mut session = session_with_open_question(shell);
-        session.write_text("\x1b[200~one");
-        session.wait_quiet(Duration::from_millis(300));
-        session.write_text("\x03");
-        session.wait_quiet(Duration::from_millis(400));
-        let next: PathBuf = session.home().join("next");
-        assert!(
-            session.type_line_until_file("touch next", &next),
-            "shell {shell:?}: {:?}",
-            session.output()
-        );
-        assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?}"));
+        // The second one is Ctrl+C in a newer encoding.
+        for key in ["\x03", "\x1b[99;5u"] {
+            let mut session = session_with_open_question(shell);
+            session.write_text("\x1b[200~one");
+            session.wait_quiet(Duration::from_millis(300));
+            session.write_text(key);
+            session.wait_quiet(Duration::from_millis(400));
+            let next: PathBuf = session.home().join("next");
+            assert!(
+                session.type_line_until_file("touch next", &next),
+                "shell {shell:?} {key:?}: {:?}",
+                session.output()
+            );
+            assert_none_exist(
+                &session,
+                &["typed", "changed"],
+                &format!("{shell:?} {key:?}"),
+            );
+        }
     }
 }
 

@@ -42,6 +42,51 @@ export {
 export { theCommandNamesAStaleBuiltCopyPlugin, } from './the-command-names-a-stale-built-copy.ts';
 export { theCommandRunsTheSourceBesideItPlugin, } from './the-command-runs-the-source-beside-it.ts';
 
+//region Internal helpers re-exported for built-artifact tests
+
+export {
+  ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME,
+  atomicOutputDirectoryPlugin,
+  stagingDirectoryFor,
+} from './atomic-output-dir.ts';
+export {
+  binShebangPlugin,
+  binTargetPaths,
+  injectNodeShebang,
+  type PackageManifestBin,
+  readBinTargetPaths,
+} from './bin-shebang.ts';
+export {
+  type BrowserslistImport,
+  browserslistTargets,
+  type BrowserslistTargetsOptions,
+} from './browserslist-targets.ts';
+export {
+  BUNDLE_IMPORT_RESOLUTION_PLUGIN_NAME,
+  bundleImportResolutionPlugin,
+  isDeclarationFile,
+  packageNameFromSpecifier,
+  RELINK_WORKSPACE_PACKAGES_COMMAND,
+} from './bundle-import-resolution.ts';
+export {
+  CHECKOUT_BUNDLER_PLUGIN_NAME,
+  checkoutBundlerPlugin,
+} from './checkout-bundler.ts';
+export {
+  anchoredExternal,
+  type BundlePattern,
+  matchesBundlePattern,
+  type PackageManifestDependencies,
+  packageExternals,
+} from './package-externals.ts';
+export {
+  familyDependencies,
+  familyEntrySpecifier,
+} from './package-family.ts';
+export { shebangExecutablePlugin, } from './shebang-executable.ts';
+
+//endregion Internal helpers re-exported for built-artifact tests
+
 //region Resolved targets and bundle-inclusion lists
 
 /**

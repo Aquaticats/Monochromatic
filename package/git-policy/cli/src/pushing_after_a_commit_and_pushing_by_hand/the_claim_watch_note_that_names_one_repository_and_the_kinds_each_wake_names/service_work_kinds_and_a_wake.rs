@@ -37,6 +37,7 @@ pub const SERVICE_KINDS: &[WorkKind] = &[
     WorkKind::Relink,
     WorkKind::SubvolumeDelete,
     WorkKind::SnapshotAhead,
+    WorkKind::LandedSweep,
 ];
 
 /// The kinds the round that answers a wake claims:
@@ -78,6 +79,7 @@ pub const SLOW_KINDS: &[WorkKind] = &[
     WorkKind::Trash,
     WorkKind::SnapshotAhead,
     WorkKind::Review,
+    WorkKind::LandedSweep,
 ];
 
 /// How many times an item is tried before it is given up on.

@@ -11,12 +11,17 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   HOOK_RUN_QUIET_INTERVALS,
-} from './constants.ts';
-import { resolveSessionLimits, } from './paths.ts';
-import {
+  resolveSessionLimits,
   INITIAL_SESSION_WATCH,
   watchSessionsAndMemory,
-} from './session-watch.ts';
+  type HookRunEnding,
+  type HookRunEndingMode,
+  type NotifyDesktop,
+  type Paths,
+  type SessionWatchState,
+  type SignalDelivery,
+} from '../dist/final/node/index.mjs';
+
 import {
   makeHost,
   notificationRecorder,
@@ -28,14 +33,6 @@ import {
   writeProcessProgress,
   writeUptime,
 } from './test-fixture.ts';
-import type {
-  HookRunEnding,
-  HookRunEndingMode,
-  NotifyDesktop,
-  Paths,
-  SessionWatchState,
-  SignalDelivery,
-} from './types.ts';
 
 //region The fixture host these controls read
 
@@ -333,6 +330,7 @@ async function runPass({
     ending,
     l: fixture.l,
     notify: fixture.notify,
+    now: 0,
   },);
 }
 

@@ -543,6 +543,7 @@ dependencies = [
  "monochromatic-jsonc-edit",
  "regex",
  "rustix",
+ "rustls",
  "serde",
  "serde_json",
  "sha2",

@@ -609,11 +609,10 @@ fn the_shutdown_snapshot_keeps_the_ui_fields_of_the_stored_session() {
     );
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn the_shutdown_snapshot_reads_the_stored_session_of_the_config_home() {
     let rig = rig("snapshot_reads_config_home", RATE);
-    crate::session::use_disposable_config_home("snapshot_reads_config_home");
+    crate::session::disposable_session_path();
     let stored = Session {
         track_rows_template: Some("$mi(title)$".to_string()),
         auto_play_on_select: false,

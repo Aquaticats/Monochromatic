@@ -11257,19 +11257,21 @@ The installed service tries again and again to remove worktrees another program 
 it took 28 % of one processor over five hours that evening,
 and 6996 ends that.
 
-1.  Wait for the warning about a file written outside the worktree
-    ([decision](../decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md)),
-    then run the gate on a machine at Beam.
-    All tests of the built program passed there on 2026-12-17,
-    also those that need btrfs or ZFS.
-    Two more branches follow in the alpha after this one,
-    so that the mends that are ready do not wait for them
-    (changed 2026-12-17T04:05:39-05:00).
-    Both went back to their agents because the rules about the source found faults:
-    the removal that goes on when a program only holds a copy of the worktree's mount
-    (branch that ends in `a-worktree-goes-though-a-program-holds-a-copy-of-its-mount`,
-    issue 6992),
-    and the merge that returns before finished worktrees are examined (issue 7013).
+1.  Run the whole gate on a machine at Beam,
+    on the branch that bundles what is still missing,
+    and land that branch when the gate is green (changed 2026-12-17T10:06:26-05:00).
+    The branch ends in `held-worktrees-quick-merges-and-honest-push-words` and holds four finished branches:
+    the removal that goes on when a program only holds a copy of the worktree's mount (issue 6992),
+    the merge that returns before finished worktrees are examined (issue 7013),
+    honest words for a push that could not ask Git (issue 7019),
+    and the mends of six tests that were red in the gate on `main` of 2026-12-17.
+    Those six had three causes,
+    none of them in the program:
+    the test image lacked `mise`,
+    a test looked for code in a file it had moved out of,
+    and a file kept its own copy of a shared helper.
+    The warning about a file written outside the worktree is on `main`
+    ([decision](../decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md)).
     A rented machine prepared before commit `7d210390335` fails every test that pushes through the service,
     because root owned the state folder there.
     The refusal of a forced push to `main` (issue 7009,
