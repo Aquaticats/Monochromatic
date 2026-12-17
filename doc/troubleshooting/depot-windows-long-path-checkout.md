@@ -125,8 +125,7 @@ reported the setting unset before bootstrap.
 Three later Windows checkouts failed the same way,
 and each time the step was added to the job that had failed and to no other job:
 
-- Run [47217363381][run-47217363381] (the music player dry run)
-failed at checkout before adding the step;
+- Run [47217363381][run-47217363381] (the music player dry run) failed at checkout before adding the step;
 commit `5966bda7f6d33f4ccf2018ccc1e85c590383b527` added
 `git config --global core.longpaths true` before the checkout of `build-desktop`,
 `build-desktop-musl` and `test-windows` in `.github/workflows/music-player-release.yml`.
@@ -148,7 +147,8 @@ The step every Windows job that checks the repository out needs before its check
   run: git config --global core.longpaths true
 ```
 
-In a matrix job whose legs include other operating systems, the step also carries `if: runner.os == 'Windows'`.
+In a matrix job whose legs include other operating systems,
+the step also carries `if: runner.os == 'Windows'`.
 The global setting persists for the rest of the disposable runner's Git work.
 
 `package/monorepo-task/core-exec/src/windows-checkout-long-paths-workflows.unit.test.ts` now holds the
@@ -157,7 +157,8 @@ It finds every job whose `runs-on` names a Windows runner or whose matrix has a 
 including the matrices the music-player release plan publishes through the built platform table,
 and for each job that checks the repository out it requires a step whose command runs
 `git config --global core.longpaths true` before the first checkout.
-Its failure message names the workflow file, the job and the step to add.
+Its failure message names the workflow file,
+the job and the step to add.
 No job of any workflow lacked the step when the test first passed,
 so that round changed no workflow.
 
