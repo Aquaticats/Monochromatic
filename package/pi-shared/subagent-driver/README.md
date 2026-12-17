@@ -7846,7 +7846,8 @@ Two of the 81 unit test files import no built copy
 they run `.ts` stand-ins and `mise` itself.
 The tasks that read that copy are held by the one guard test in
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`,
-which keeps this package and the 22 others that had the same guard copy checked without starting `mise` (since 2026-12-17).
+which keeps this package and the 22 others that had the same guard copy checked
+without starting `mise` (since 2026-12-17).
 
 The task therefore declares `depends = ["build"]` in the package's `mise.toml`,
 and mise builds the package before the first test file starts,

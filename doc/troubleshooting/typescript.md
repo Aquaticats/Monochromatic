@@ -1309,7 +1309,8 @@ and the paragraphs in section `The ordering is declared where a package needs it
 their `lint:oxlint`,
 `format:oxlint` and `test:unit` declarations are unchanged,
 and the package guard tests then read the combined task's steps as well as the type check's `depends`;
-since 2026-12-17 the single guard named under "What does not work" reads them for the 23 packages whose copies it replaced.
+since 2026-12-17 the single guard named under "What does not work" reads them
+for the 23 packages whose copies it replaced.
 A `lint:types` run on its own in a tree holding no built copy therefore fails where it used to build first,
 and `buildAndLint:types` is what a caller uses.
 
