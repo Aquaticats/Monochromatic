@@ -14,6 +14,7 @@ import type {
   JsonObject,
   JsonScalar,
 } from './atomic-json.js';
+import { isMissingPathError, } from './stage.js';
 import {
   pollIntervalMs,
   stateReadyDeadlineMs,
@@ -143,11 +144,7 @@ async function readObservedState(
     return parseObservedState({ value: JSON.parse(stateText,), },);
   }
   catch (error: unknown) {
-    if (
-      Error.isError(error,)
-        && ('code' in error)
-        && (error.code === 'ENOENT')
-    )
+    if (isMissingPathError({ error, },))
       return OBSERVED_STATE_ABSENT;
 
     throw error;
