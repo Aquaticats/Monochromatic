@@ -4646,7 +4646,8 @@ The selected state changes immediately.
 
 The owner marked the heading,
 clocks and mode selector in issue 6942's follow-up and asked for both sides to line up.
-"123 and 456 should align but they still aren't? Fix this too and finds out why earlier fixes didn't stick."
+"123 and 456 should align but they still aren't?
+Fix this too and finds out why earlier fixes didn't stick."
 
 Use a common outer inset for the full heading,
 the visible elapsed and total times and the mode selector on its own row.
