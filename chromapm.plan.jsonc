@@ -76,7 +76,7 @@
     },
     // `bin/ocr` in the Mise tree is a stray link into a global npm package,
     // not a Node binary; the exposure links only Node's own binaries.
-    // The postinstall puts the checkout's task-run launcher into `.cache/toolchain-bin` after every install, so the
+    // The postinstall puts the checkout's task-run launcher into `.cache/chromapm-bin` after every install, so the
     // command is on each checkout's PATH and on every agent's PATH without a second linking mechanism. The launcher
     // resolves the checkout from the caller's working folder and runs that checkout's source entry directly.
     "node": {
@@ -317,15 +317,15 @@
       }
     },
     // The postinstall links `cargo-shadow` as `cargo` under `.cache/cargo-shadow-bin`, which precedes
-    // `.cache/toolchain-bin` (the real cargo) on PATH (.config/mise/conf.d/20-env.toml). Started as `cargo`, the shadow
+    // `.cache/chromapm-bin` (the real cargo) on PATH (.config/mise/conf.d/20-env.toml). Started as `cargo`, the shadow
     // answers `cargo update` as `pnpm update` and runs an install step before every cargo command that resolves
     // dependencies (doc/decision/rust-dependency-catalog.md, "Update and tightening"). 0.1.0 was locked and reverted
-    // the same minute (2026-11-04): reached through the toolchain launcher `.cache/toolchain-launchers/cargo-shadow`,
+    // the same minute (2026-11-04): reached through the toolchain launcher `.cache/chromapm-launchers/cargo-shadow`,
     // it took the launcher for the real cargo and ran itself once ("We should never invoke ourselves recursively.").
     // 0.1.1 skips a PATH candidate whose `.launch` record leads back to the shadow; before this row was added again,
     // 0.1.1 behind a copy of the real launcher was traced with `strace --follow-forks --trace=execve` in a throwaway
     // worktree: `cargo --version` and `cargo metadata` exited 0, the link and the shadow each ran once per command, and
-    // the real cargo ran through `.cache/toolchain-bin/cargo` (the rustup proxy); the worktree stayed clean. Linux only:
+    // the real cargo ran through `.cache/chromapm-bin/cargo` (the rustup proxy); the worktree stayed clean. Linux only:
     // the release publishes x86_64 and aarch64 Linux archives.
     // The `cargo` link is off again since 2026-11-04T16:10-05:00: with 0.1.1 as `cargo`, the wrapper gate's
     // `cargo vendor --manifest-path <staged copy outside the work tree>` (package/git-policy/cli/bin/native-scanner-snapshot.ts)
@@ -333,7 +333,7 @@
     // could run. 0.1.2 passes a crate in a git-ignored directory to cargo untouched; the link came back on
     // 2026-11-04 after the launcher trace (`~/temp/agent/cgs-installed-launcher-trace.ts`, the repository's own
     // launcher as `cargo` in a throwaway worktree) passed again: `cargo --version` and `cargo metadata` exited 0, the
-    // link and the shadow each ran once per command, and the real cargo ran only through `.cache/toolchain-bin/cargo`.
+    // link and the shadow each ran once per command, and the real cargo ran only through `.cache/chromapm-bin/cargo`.
     "cargo:monochromatic-cargo-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
@@ -356,9 +356,9 @@
       }
     },
     // The postinstall links `pnpm-shadow` as `pnpm` under `.cache/pnpm-shadow-bin`, which precedes
-    // `.cache/toolchain-bin` (the real pnpm) on PATH (.config/mise/conf.d/20-env.toml). Owner 2026-11-01, relayed by
+    // `.cache/chromapm-bin` (the real pnpm) on PATH (.config/mise/conf.d/20-env.toml). Owner 2026-11-01, relayed by
     // the catalog-specifier session: "Yes, ask the toolchain session to link it". 0.1.0 took its own
-    // launcher-backed link (`.cache/toolchain-launchers/pnpm-shadow`) for the real pnpm and re-ran itself
+    // launcher-backed link (`.cache/chromapm-launchers/pnpm-shadow`) for the real pnpm and re-ran itself
     // (`pnpm --version` exit 126, `pnpm root` hung), so it was kept off PATH; 0.1.1 fixes that, checked behind the
     // real launcher in a throwaway PATH first. Linux only: the release publishes x86_64 and aarch64 Linux archives.
     "cargo:monochromatic-pnpm-shadow": {
@@ -385,7 +385,7 @@
     // The postinstall runs `search-shadow link .cache/search-shadow-bin` after the exposure directory
     // is rebuilt: the crate links itself under the name of every search, find and count tool whose real
     // binary it finds on PATH (rg, grep, find, fd, du and others; the crate owns the list). That directory
-    // precedes `.cache/toolchain-bin` on PATH, so those tools in the mise environment run behind the
+    // precedes `.cache/chromapm-bin` on PATH, so those tools in the mise environment run behind the
     // shadow (doc/planning/agent-search-io-throttle.md). Linux only: the crate uses `ioprio_set` and `/proc`.
     "cargo:monochromatic-search-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",

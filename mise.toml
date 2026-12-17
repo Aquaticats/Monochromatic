@@ -518,7 +518,7 @@ const runPlaywright = (config, extraFlags = []) => {
 # Shared runner of the chromapm:* tasks. Each of them runs `chromapm` at least at the version chromapm.lock.json
 # names, never an older copy and never whatever PATH offers: an older copy exits 2 on a plan field it does not know
 # (for example tools.chromapm.options.tagPrefix), even after the lock names a newer one. The entry
-# package/monorepo-task/core-exec/src/chromapm.ts runs the newest installed copy (.cache/toolchain-bin, or a finished
+# package/monorepo-task/core-exec/src/chromapm.ts runs the newest installed copy (.cache/chromapm-bin, or a finished
 # version folder of the toolchain root) that is at or above the lock's version, with a note when it is newer, and only
 # when there is none downloads the lock's archive, checks its SHA-256 against the lock and installs it into the
 # toolchain root, as .github/actions/repo-tools-setup does in CI. Like run_playwright, the interpolating task must put
@@ -1400,7 +1400,7 @@ description = "Lint"
 shell = "node --input-type=module-typescript -e"
 run = [
   "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}",
-  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills", "lint:agents-rules", "lint:forced-removal-record-amendments"] },
+  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills", "lint:agents-rules", "lint:forced-removal-record-amendments", "lint:chromapm-cache-folder-names"] },
 ]
 [tasks."lint".env]
 OXLINT_THREADS = "1"
@@ -1744,6 +1744,77 @@ const summary = `lint:forced-removal-record-amendments: ${AMENDED.length} amende
 // A failing run says its own summary on the same stream as its findings, so a log holding both
 // streams in one file reads in one order rather than the summary standing among its findings.
 if (problems.length > 0 || AMENDED.length === 0) {
+  console.error(summary);
+  process.exitCode = 1;
+} else {
+  console.log(summary);
+}
+{{vars.forwarded_arguments_marker}}
+'''
+
+# Holds the repository off the old `.cache/toolchain-*` folder names (issue 7025, decision
+# `doc/decision/chromapm-adoption.md`, section "The folders in `.cache` carry its name"). A tracked file
+# outside dated records and outside the compatibility modules that carry the old names while the old
+# links stand must not name the old exposure, launcher or daily-update cache names.
+# The compatibility list is the one exception, and step two of the decision removes it together with
+# the links. A record path is a dated record or evidence a past round wrote: `doc/` except the current
+# runbooks, a package `doc/` record, the word-merge corpus copied from dated planning records, and the
+# dated measurement comments in `chromapm.plan.jsonc`.
+[tasks."lint:chromapm-cache-folder-names"]
+description = "Fail when a tracked file outside dated records and the link compatibility modules names an old .cache/toolchain-* folder"
+shell = "node --input-type=module-typescript -e"
+run = '''
+{{vars.refuse_forwarded_words_without_usage}}
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+
+const LEGACY_NAME_CARRIERS = new Set([
+  'package/chromapm/cli/src/toolchain/the_folder_names.rs',
+  'package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain_names_and_bounds.rs',
+  'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
+  'package/monorepo-task/cli/src/install-task-run.ts',
+  'package/pi-shared/subagent-driver/src/fixing-and-committing-the-markdown-of-a-run.ts',
+  'package/pi-shared/subagent-driver/src/briefs/linter-command-in-a-brief.ts',
+  'package/wg/cli-quicker/src/opensnitch-toolchain-rule-patterns.ts',
+  'package/wg/cli-quicker/src/opensnitch-toolchain-rule-coverage.ts',
+  'package/wg/cli-quicker/src/opensnitch-toolchain-rule-patterns.unit.test.ts',
+  'package/cargo-shadow/cli/src/lean_command.rs',
+  'package/ide/app/src/language/toolchain.rs',
+  '.config/mise/conf.d/20-env.toml',
+]);
+
+const OLD_NAMES = /toolchain-(?:bin|launchers)|\.cache\/toolchain-daily-update/u;
+
+function isDatedRecord(path) {
+  if (path.startsWith('doc/') && !path.startsWith('doc/runbook/')) return true;
+  if (path === 'doc/runbook/publish-crate-first-time.md') return true;
+  if (/^package\/[^/]+\/[^/]+\/doc\//u.test(path) && !path.endsWith('/rules-every-pi-brief-carries.md')) return true;
+  if (path.startsWith('package-paused/') && path.includes('/doc/')) return true;
+  if (path.includes('/SURVEY.')) return true;
+  if (path.startsWith('package/git-policy/cli/src/merge/word_merge_corpus/')) return true;
+  if (path === 'chromapm.plan.jsonc') return true;
+  return false;
+}
+
+const listed = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+const problems = [];
+for (const path of listed) {
+  if (LEGACY_NAME_CARRIERS.has(path) || isDatedRecord(path)) continue;
+  if (!existsSync(path)) continue;
+  if (!statSync(path).isFile()) continue;
+  const text = readFileSync(path, 'utf8');
+  if (text.includes('\0')) continue;
+  const lines = text.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    if (OLD_NAMES.test(lines[index])) {
+      problems.push(`${path}:${index + 1}: names an old .cache/toolchain-* folder: ${lines[index].trim()}`);
+    }
+  }
+}
+
+for (const problem of problems) console.error(problem);
+const summary = `lint:chromapm-cache-folder-names: ${listed.length} tracked files checked, ${problems.length} lines name an old folder`;
+if (problems.length > 0) {
   console.error(summary);
   process.exitCode = 1;
 } else {

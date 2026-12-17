@@ -213,7 +213,7 @@ Run the following from the repository root with the matching platform selected.
 
 The initial install provides Node,
 `file-enforcer` and the managed `chromapm` executable.
-Its checkout link lives in `.cache/toolchain-bin`.
+Its checkout link lives in `.cache/chromapm-bin`.
 The root tasks can now run the Node bootstrap.
 In an existing checkout,
 run the following command to install the locked versions.

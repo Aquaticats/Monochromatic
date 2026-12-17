@@ -1,7 +1,7 @@
 /**
  Finding the nested compositor that the repository's toolchain installs, without naming its version.
  
- `mise run chromapm:install` links every locked tool into `.cache/toolchain-bin`,
+ `mise run chromapm:install` links every locked tool into `.cache/chromapm-bin`,
  and `mise run` puts that folder on `PATH`,
  so the runner takes the first `monochromatic-nested-wayland-session` on `PATH` and checks its capability instead of
  its version number (see `compositor-version.ts`).
@@ -54,7 +54,7 @@ export const COMPOSITOR_EXECUTABLE = 'monochromatic-nested-wayland-session';
  
  @example
  ```ts
- compositorCandidates('/r/.cache/toolchain-bin:bin:/usr/bin',); // ['/r/.cache/toolchain-bin/monochromatic-...', '/usr/bin/...']
+ compositorCandidates('/r/.cache/chromapm-bin:bin:/usr/bin',); // ['/r/.cache/chromapm-bin/monochromatic-...', '/usr/bin/...']
  ```
  */
 export function compositorCandidates(searchPath: string,): readonly string[] {
@@ -161,6 +161,6 @@ export async function installedCompositorPath({ searchPath, }: { readonly search
     `no executable ${COMPOSITOR_EXECUTABLE} in any of the ${candidates.length} absolute folders of PATH (`
       + `${folders.length === 0 ? 'none' : folders.join(', ',)}); `
       + `install it with "mise run chromapm:install" and start the run through "mise run", which puts `
-      + `.cache/toolchain-bin on PATH, or set E2E_COMPOSITOR to the compositor executable`,
+      + `.cache/chromapm-bin on PATH, or set E2E_COMPOSITOR to the compositor executable`,
   );
 }

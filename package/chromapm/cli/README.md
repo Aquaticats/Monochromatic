@@ -64,7 +64,7 @@ upgrade or remove a package.
 
 For example,
 if the lock pins ripgrep 16.0.0 and Arch lists `ripgrep 16.0.0-2` as the owner of `/usr/bin/rg`,
-the checkout's `.cache/toolchain-bin/rg` points there.
+the checkout's `.cache/chromapm-bin/rg` points there.
 The distribution revision can differ.
 Every primary command of a tool must belong to the same matching package.
 If one of `uv` and `uvx` is missing,
@@ -2258,7 +2258,7 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-chromapm
   and gives the version's name the finished build in one rename
   (see "A build from a Git source").
 - Third-party crates coexist per version:
-  each tree's `.cache/toolchain-bin` links the version its own lock names.
+  each tree's `.cache/chromapm-bin` links the version its own lock names.
 - A tool whose crate name starts with `monochromatic-` (the prefix the registry prune already uses for this
   repository's own crates) is repository-published.
   Letter case and `_` versus `-` are ignored,
@@ -3010,7 +3010,7 @@ every `install` removes the older managed copies of this repository's tools:
 
 The scope's exposure folder is the directory its `PATH` puts first,
 and it holds one link per declared bin
-(`.cache/toolchain-bin` in a checkout,
+(`.cache/chromapm-bin` in a checkout,
 `<data home>/monochromatic-dev/toolchain-global/exposure` for the machine-global scope).
 
 A program a toolchain command starts reads a `PATH` built here,
@@ -3180,8 +3180,8 @@ and the `update` that syncs the tools it needs) makes that name reachable from a
 ### The launcher
 
 A bare symlink to the binary has nowhere to check the tree's lock,
-so the exposed link of a repository-published tool (`.cache/toolchain-bin/<bin>`)
-and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point at a launcher in `.cache/toolchain-launchers/<bin>`.
+so the exposed link of a repository-published tool (`.cache/chromapm-bin/<bin>`)
+and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point at a launcher in `.cache/chromapm-launchers/<bin>`.
 
 - The launcher is a hard link of the newest installed `chromapm` (a copy across file systems),
   whichever copy ran `install`:
@@ -4929,7 +4929,7 @@ and the launchers it made were made before the removal.
   rustup's proxies and links to other programs there are never touched.
 - Every directory under `.cache` whose name ends in `-bin` (`monochromatic-git-policy-cli-bin`,
   `search-shadow-bin`,
-  `toolchain-bin`) in the scope's own worktree and in every worktree that `git worktree list --porcelain` reports.
+  `chromapm-bin`) in the scope's own worktree and in every worktree that `git worktree list --porcelain` reports.
 - Only symbolic links directly in those directories are looked at.
 - A link is judged by the file it finally resolves to,
   never by its text:
