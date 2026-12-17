@@ -2725,10 +2725,14 @@ jobs:
   # creation time; you cannot add files later. So we wait for every build, collect all assets,
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
-    needs: [detect, checksums]
-    # Named explicitly rather than left to the skip chain: `checksums` runs even when a build job was
-    # skipped, so a run whose checksums job failed must still not reach the release.
-    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' && needs.checksums.result == 'success' }}
+    needs: [detect, checksums, test-alpine, test-windows]
+    # The file list can be complete even when tests fail. Reject any failed dependency,
+    # and allow skipped test matrices only for a rehearsal of selected platforms.
+    if: >-
+      ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' &&
+          needs.checksums.result == 'success' &&
+          (needs.detect.outputs.dry_run == 'true' ||
+           (needs.test-alpine.result == 'success' && needs.test-windows.result == 'success')) }}
     runs-on: ubuntu-latest
     permissions:
       # Create the tag and the release: the only job that writes to the repository.
