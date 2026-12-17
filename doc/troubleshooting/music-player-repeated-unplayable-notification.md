@@ -78,6 +78,14 @@ Repeating the same interaction left zero warnings after one sequential scan.
 The regression test covers completion before and after the skip, and a changed file.
 Switching to a different library drops a result for a file no longer in the queue.
 
+## Change the file after a suppressed warning (2026-12-17T13:29:11-05:00)
+
+Codex ran the public Linux x64 `music-player-v0.1.19` executable in the isolated window.
+The failure, restart, recovery, new failure and final restart matched the recorded sequence.
+With FFmpeg still hidden, Codex changed only the private copy's modification time using `touch --time=mtime`.
+The private recorder received one warning at the next launch and none at the following launch.
+The path, size and contents were unchanged. The original file and the personal session remained intact.
+
 ## Scope
 
 Codex implemented and tested the player changes.
