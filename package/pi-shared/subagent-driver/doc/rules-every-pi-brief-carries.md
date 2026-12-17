@@ -346,8 +346,13 @@ owner quotes and incidents behind these rules:
   no `grep -R`,
   `rg --follow`,
   `fd --follow`,
-  `find -L`;
-  use `rg`.
+  `find -L`,
+  and no `**` of Python's `glob.glob` over a package,
+  which follows the links of `node_modules` in circles
+  (an agent lost twenty minutes to it on 2026-12-17;
+  `pathlib` does not follow them);
+  use `rg`,
+  or take the files from `rg --files`.
   Run `oxlint --rules` in an empty folder,
   where it prints its list at once.
 - Never search with `git grep` and a pattern holding `.*`;
