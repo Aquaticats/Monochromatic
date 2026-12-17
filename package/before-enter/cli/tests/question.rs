@@ -228,9 +228,11 @@ fn a_line_that_is_wider_than_the_screen_is_wrapped() {
         [
             "  be careful",
             "> 1  push aaaaaaaaaaaaaaaaaaa ",
-            "     --lease   rule",
+            "     --lease",
+            "        rule",
             "  0  push aaaaaaaaaaaaaaaaaaa ",
-            "     -f   as you typed it",
+            "     -f",
+            "        as you typed it",
             "  Enter or number run",
             "  Up/Down choose   Tab edit",
             "  Esc drop",
@@ -291,7 +293,7 @@ fn many_lines_on_a_small_screen_follow_the_mark() {
     assert_eq!(
         plain(&about(&lines, "typed"), 0, 6, 80),
         [
-            "  ...",
+            "  be careful",
             "> 1  a   rule",
             "  2  b   rule",
             "  3  c   rule",

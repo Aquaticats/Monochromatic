@@ -1368,6 +1368,8 @@ fn the_question_starts_below_the_whole_text_in_fish() {
     session.wait_quiet(Duration::from_millis(300));
     session.write_text("\x1b[A\x1b[A");
     session.wait_quiet(Duration::from_millis(300));
+    // Behind the prompt of 3 columns and the 11 letters of the first line.
+    session.put_cursor_in_column(15);
     let before: usize = session.output_len();
     session.write_text("\r");
     assert!(
@@ -1484,6 +1486,10 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
         // Escape goes to the mode for commands,
         // and `R` from there to the one that replaces.
         for keys in ["\x1b", "\x1bR"] {
+            // bash runs the line in its mode for replacing without looking at any binding.
+            if shell == Shell::Bash && keys.ends_with('R') {
+                continue;
+            }
             let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[vi_keys.clone()]);
             for (line, is_held) in [("touch first", false), ("touch typed", true), ("touch last", false)] {
                 session.write_text(line);
