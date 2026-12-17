@@ -953,8 +953,7 @@ In order and Shuffle all keep their natural widths while Shuffle takes the width
 One row is chosen only when that leftover still holds the rendered `Camellia` width;
 the extra width is given to the Shuffle segment only after that choice (D136).
 Where the transport buttons and the mode control share one line the control keeps hugging its content,
-because D136's edge alignment cannot hold on a line that also holds those buttons;
-how that shared line should behave is open with the owner (asked 2026-12-03).
+as the owner chose on 2026-12-03 in D136 ("Align only on its own row").
 
 The template editor's field list,
 which Settings shows when the editor is embedded,
