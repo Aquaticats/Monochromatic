@@ -25,8 +25,9 @@ All three formats share the same ZIP-based container:
    then a little-endian uint32 format version,
    then the little-endian uint32 byte length of the schema chunk) + deflate-compressed Kiwi schema +
    little-endian uint32 zstd frame size prefix + zstd-compressed document data.
-   The header's schema chunk length bounds the compressed schema; the size prefix and zstd frame begin at
-   the next byte. A pre-zstd export has no size prefix or zstd frame after the schema.
+   The header's schema chunk length bounds the compressed schema;
+   the size prefix and zstd frame begin at the next byte.
+   A pre-zstd export has no size prefix or zstd frame after the schema.
 - `meta.json`:
    File metadata (background color,
    render bounds,

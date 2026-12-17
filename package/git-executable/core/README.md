@@ -15,12 +15,11 @@ PE,
 Mach-O,
 and universal Mach-O executables from their headers.
 
-A failed lookup names every candidate it rejected for its file shape or its
-permissions:
+A failed lookup names every candidate it rejected for its file shape or its permissions,
+with each path and its own remediation:
 candidates that are not regular files,
 non-native scripts larger than the inspection bound,
-and candidates whose execute permission was denied
-appear in the error with their paths and their own remediation.
+and candidates whose execute permission was denied.
 A denied candidate is also logged at warning level as the scan encounters it,
 so it stays visible at default verbosity even when a later candidate resolves.
 
