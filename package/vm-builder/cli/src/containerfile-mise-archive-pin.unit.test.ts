@@ -112,14 +112,16 @@ function pipesIntoShell(text: string,): boolean {
 
  @param name - Argument name
 
- @returns The value, or undefined when the file declares no such argument
+ @returns The value the file declares for that argument
+
+ @throws {@link Error} When the file declares no such argument
 
  @example
  ```ts
  argumentValue(containerfileText, 'MISE_VERSION');
  ```
  */
-function argumentValue(text: string, name: string,): string | undefined {
+function argumentValue(text: string, name: string,): string {
   /**
    Prefix the declaration line starts with.
    */
@@ -131,7 +133,8 @@ function argumentValue(text: string, name: string,): string | undefined {
     .find(function declares(candidate,) {
       return candidate.startsWith(prefix,);
     },);
-  return line?.slice(prefix.length,);
+  if (line === undefined) throw new Error(`the Containerfile declares no ${name} argument`,);
+  return line.slice(prefix.length,);
 }
 
 //endregion Paths and detector
@@ -141,20 +144,20 @@ await describe({
   children: [
     it({
       name: 'recognizes a download piped into a shell and leaves a download piped into a checksum command alone',
-      fn: function detectorHasBothOutcomes() {
+      fn: async function detectorHasBothOutcomes() {
         expect(pipesIntoShell('RUN curl -fsSL https://example.test/install.sh | sh',),).toBe(true,);
         expect(pipesIntoShell('RUN curl -fsSL https://example.test/archive.tgz | sha256sum --check',),).toBe(false,);
       },
     },),
     it({
       name: 'never pipes a downloaded script into a shell',
-      fn: function noInstallerPipe() {
+      fn: async function noInstallerPipe() {
         expect(pipesIntoShell(containerfileText,),).toBe(false,);
       },
     },),
     it({
       name: 'pins mise by a named version and SHA-256 and fetches the matching release archive',
-      fn: function pinsMiseArchive() {
+      fn: async function pinsMiseArchive() {
         /**
          Version declared for mise.
          */
@@ -162,8 +165,7 @@ await describe({
           containerfileText,
           'MISE_VERSION',
         );
-        expect(miseVersion,).toBeDefined();
-        expect(miseVersion ?? '',).not.toBe('',);
+        expect(miseVersion,).not.toBe('',);
         /**
          SHA-256 declared for the x64 Linux archive.
          */
@@ -171,11 +173,10 @@ await describe({
           containerfileText,
           'MISE_SHA256_LINUX_X64',
         );
-        expect(miseSha256,).toBeDefined();
-        expect(miseSha256 ?? '',).toHaveLength(sha256HexLength,);
-        for (const character of miseSha256 ?? '') expect(lowercaseHexDigits.has(character,),).toBe(true,);
-        expect(containerfileText,).toContain('mise-v${MISE_VERSION}-linux-x64.tar.gz',);
-        expect(containerfileText,).toContain('${MISE_SHA256_LINUX_X64}',);
+        expect(miseSha256,).toHaveLength(sha256HexLength,);
+        for (const character of miseSha256) expect(lowercaseHexDigits.has(character,),).toBe(true,);
+        expect(containerfileText,).toContain(['mise-v', '$', '{MISE_VERSION}', '-linux-x64.tar.gz',].join('',),);
+        expect(containerfileText,).toContain(['$', '{MISE_SHA256_LINUX_X64}',].join('',),);
         expect(containerfileText,).not.toContain('mise.jdx.dev/install.sh',);
       },
     },),

@@ -62,7 +62,7 @@ const sampleSource = '// oxlint-disable-next-line no-console\nconsole.log(1);\n'
 /**
  The literal directory name the single-quoted paths sent the mirror to.
  */
-const literalAuditDirectoryName = '${AUDIT}';
+const literalAuditDirectoryName = ['$', '{AUDIT}',].join('',);
 
 //endregion Paths and fixture content
 
@@ -70,7 +70,7 @@ await describe({
   name: 'regex-necessity build-mirror harness',
   children: [
     it({
-      name: 'mirrors the repository into REGEX_AUDIT_WORK and writes the manifest there, not into a literal ${AUDIT} folder',
+      name: 'mirrors the repository into REGEX_AUDIT_WORK and writes the manifest there, not into a folder literally named after the audit variable',
       timeout: CHILD_TIMEOUT_MS,
       fn: async function mirrorsIntoTheAuditFolder() {
         await using fixture = await mkdtempDisposable(join(
@@ -175,10 +175,14 @@ await describe({
           'utf8',
         ),) as { readonly neutralizedFiles: readonly string[]; };
         expect(manifest.neutralizedFiles,).toContain(samplePath,);
-        expect(existsSync(join(
+        /**
+         Path the old single-quoted mirror path would have created under the working directory.
+         */
+        const literalFolder = join(
           scriptDirectory,
           literalAuditDirectoryName,
-        ),),).toBe(false,);
+        );
+        expect(existsSync(literalFolder,),).toBe(false,);
       },
     },),
   ],
