@@ -47,7 +47,7 @@ import {
 import {
   type NodeFlavorConfig,
   nodeConfig,
-} from './index.node.ts';
+} from '../dist/final/node/index.node.mjs';
 
 //region Fixtures
 
