@@ -388,6 +388,43 @@ await describe({
   name: 'oxlint-no-restricted-syntax',
   children: [
     describe({
+      name: 'fixture config scope',
+      children: [
+        it({
+          name: 'ignores the readonly fixtures owned by the readonly plugin config',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'no-restricted-syntax(',
+              configFlag: '-c',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: FIXTURES,
+            },);
+            const readonlyDiagnostics = diagnostics.filter(
+              function isReadonlyFixture(diagnostic,): boolean {
+                return diagnostic.filename.includes('/readonly-',);
+              },
+            );
+            expect(readonlyDiagnostics,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves native categories off so no unicorn diagnostic reports from the fixture config',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'unicorn(',
+              configFlag: '-c',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: resolveFixtureTarget({
+                fixtureSourceRoot: FIXTURES,
+                fixturePath: 'valid/no-useless-spread.ts',
+              },),
+            },);
+            expect(diagnostics,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'substantive rules',
       children: SUBSTANTIVE_RULES.map(function mapRule(rule,) {
         return it({

@@ -99,6 +99,27 @@ await describe({
     //region Valid fixtures: expect zero tsdoc violations
 
     describe({
+      name: 'fixture config scope',
+      children: [
+        it({
+          name: 'reports no native eslint diagnostic from the fixture config',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'eslint(',
+              configFlag: '--config',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: resolve(
+                FIXTURES,
+                'invalid',
+                'param-issues.ts',
+              ),
+            },);
+            expect(diagnostics,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'valid fixtures',
       children: [
         it({
