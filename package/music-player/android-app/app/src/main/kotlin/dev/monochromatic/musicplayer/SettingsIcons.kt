@@ -234,3 +234,10 @@ internal val SETTINGS_LICENSES_ICON: ImageVector = settingsIcon(
     name = "Settings.Licenses",
     pathData = LICENSE_PATH,
 )
+
+/** A circle split into a solid and an outlined half. */
+internal val SETTINGS_INVERT_THEME_ICON: ImageVector = settingsIcon(
+    name = "Settings.InvertTheme",
+    pathData = "M480 -880a400 400 0 1 0 0 800a400 400 0 1 0 0 -800Z" +
+        "M480 -800a320 320 0 0 1 0 640Z",
+)

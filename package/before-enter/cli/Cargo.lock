@@ -240,17 +240,19 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.5"
 dependencies = [
  "clap",
  "monochromatic-jsonc-edit",
  "portable-pty",
  "regex",
+ "rustix",
  "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
  "tree-sitter-fish",
  "tree-sitter-zsh",
+ "unicode-width",
 ]
 
 [[package]]
@@ -520,6 +522,12 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unicode-width"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "utf8parse"

@@ -68,7 +68,7 @@ export const checksStartDeadlineMilliseconds = 120_000;
  `CPUQuota` 200% is 24 times the CPU the run used of its wall time (8.4% in both arms): the work is in the scopes, and
  what this unit runs is the clients that start them.
 
- `IOWeight` 1 is the lowest disk weight every other capped unit of the repository uses (`AGENTS.md`, rule `RXS`).
+ `IOWeight` 1 is the lowest disk weight every other capped unit of the repository uses (`AGENTS.md`, rule `RXI`).
  */
 export const defaultChecksUnitCaps: ScopeCaps = {
   unitCpuQuota: '200%',

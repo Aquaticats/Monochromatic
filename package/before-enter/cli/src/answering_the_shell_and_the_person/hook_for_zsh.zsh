@@ -1,17 +1,11 @@
 # What `before-enter init zsh` prints.
 # zsh calls the widget `accept-line` on Enter; this one takes its place and calls the earlier one when the line may run.
-# The text a rule held,
-# and whether the person was told that the program is missing.
-typeset -g __before_enter_held= __before_enter_missing=
+# Set once the person was told that the program is missing.
+typeset -g __before_enter_missing=
 # Names this shell,
 # so each mistake in a rule file is told to it once.
 # `$$` is its process number.
 typeset -g __before_enter_session=$$-$RANDOM
-# zsh calls this in front of every prompt.
-# A held line counts only at the prompt where it was held.
-__before_enter_prompt() {
-  __before_enter_held=
-}
 # Asks before-enter about the line, prints the messages and puts in the new text.
 # Success means that the line may run.
 __before_enter_ask() {
@@ -21,13 +15,10 @@ __before_enter_ask() {
   local text=$PREBUFFER$BUFFER out count
   # `start` and `cont` mean that a command is being typed;
   # an answer to `vared` or a search is something else.
-  # A blank line runs nothing,
-  # and a held text runs at the second Enter.
-  if [[ ( $CONTEXT != start && $CONTEXT != cont ) || $text != *[![:space:]]* || $text == "$__before_enter_held" ]]; then
-    __before_enter_held=
+  # A blank line runs nothing.
+  if [[ ( $CONTEXT != start && $CONTEXT != cont ) || $text != *[![:space:]]* ]]; then
     return 0
   fi
-  __before_enter_held=
   # `whence -p` looks for a program of that name and ignores functions and aliases.
   if ! whence -p before-enter > /dev/null; then
     if [[ -z $__before_enter_missing ]]; then
@@ -43,27 +34,51 @@ __before_enter_ask() {
   # so this has one letter for each line that zsh already has.
   local earlier=${PREBUFFER//[!$'\n']/}
   local -a lines
+  # When a rule holds the line the program asks on the terminal,
+  # and the answer comes when the person has decided.
+  # It draws below the cursor,
+  # so the cursor has to stand at the end of the text;
+  # `zle -R` draws it there now.
+  CURSOR=${#BUFFER}
+  zle -R
   # Command substitution drops line ends at the end of what it catches,
   # so the exit code behind `|` keeps them in.
-  out=$(print -r -- "$text" | command before-enter check --shell=zsh --session="$__before_enter_session" --earlier-lines=${#earlier}; print -rn -- "|${pipestatus[2]}")
+  out=$(print -r -- "$text" | command before-enter check --shell=zsh --hook=HOOK_MARK --session="$__before_enter_session" --earlier-lines=${#earlier} --ask; print -rn -- "|${pipestatus[2]}")
   # `(f)` splits at line ends,
   # and `(@)` keeps empty lines.
   lines=("${(@f)out}")
-  # Ctrl+C ended the program,
-  # and then the line is not to run.
-  if [[ -z $out || ${lines[-1]} == *'|130' ]]; then
-    return 1
+  # `ask` comes before the answer when the program asks the person.
+  local asked=
+  if [[ ${lines[1]} == ask ]]; then
+    asked=1
+    shift lines
   fi
-  # A whole answer is `run` or `hold` with the number of messages,
+  # A whole answer is `run`, `edit` or `drop` with the number of messages,
   # these messages,
   # the text to use and the exit code in a line of its own.
-  # Anything else is no answer,
-  # and the line runs as it was typed.
+  local is_whole=
   count=${lines[1]#* }
-  if [[ ${lines[-1]} != '|0' || ( ${lines[1]} != "run $count" && ${lines[1]} != "hold $count" ) ]]; then
-    return 0
+  if [[ ${lines[-1]} == '|0' && ( ${lines[1]} == "run $count" || ${lines[1]} == "edit $count" || ${lines[1]} == "drop $count" ) ]]; then
+    if [[ -n $count && $count != *[!0-9]* && ${#count} -le 4 ]] && (( ${#lines} >= count + ${#earlier} + 3 )); then
+      is_whole=1
+    fi
   fi
-  if [[ -z $count || $count == *[!0-9]* || ${#count} -gt 4 ]] || (( ${#lines} < count + ${#earlier} + 3 )); then
+  if [[ -z $is_whole ]]; then
+    # The program ended without an answer.
+    # When it had asked,
+    # nobody has agreed to the line,
+    # and Ctrl+C says that it is not to run.
+    # What the question has changed is put back:
+    # its rows go,
+    # the cursor is shown,
+    # long rows are wrapped,
+    # and Ctrl+C works again.
+    if [[ -n $asked || -z $out || ${lines[-1]} == *'|130' ]]; then
+      print -u2 -n '\e7\r\n\e[J\e8\e[?25h\e[?7h'
+      stty isig iexten opost < /dev/tty 2> /dev/null
+      return 1
+    fi
+    # In any other case the line runs as it was typed.
     return 0
   fi
   if (( count )); then
@@ -76,11 +91,8 @@ __before_enter_ask() {
   # `(F)` puts line ends between the lines again.
   BUFFER="${(F)lines[count + ${#earlier} + 2,-2]}"
   CURSOR=${#BUFFER}
-  if [[ ${lines[1]} == hold* ]]; then
-    __before_enter_held=$PREBUFFER$BUFFER
-    return 1
-  fi
-  return 0
+  # A line to edit and the empty one after a drop stay at the prompt.
+  [[ ${lines[1]} == run* ]]
 }
 # Takes the place of `accept-line`.
 # It leaves the options alone,
@@ -100,8 +112,7 @@ __before_enter_check() {
   zle __before_enter_old_accept -- "$@"
 }
 # A start file can be loaded again in the same shell,
-# and then both of these are done already.
-[[ " ${precmd_functions[*]-} " == *' __before_enter_prompt '* ]] || precmd_functions+=(__before_enter_prompt)
+# and then this is done already.
 # Keeps whatever Enter did before under another name.
 [[ ${widgets[accept-line]} == user:__before_enter_check ]] || zle -A accept-line __before_enter_old_accept
 zle -N accept-line __before_enter_check

@@ -31,6 +31,8 @@ sets,
 nested objects) round-trips through string backends.
 Circular graphs are decycled and stored lossily when `lossyForCircular` is true (the default),
 or rejected with a `TypeError` when it is false.
+Decycled plain objects keep their own prototype and own properties as data properties,
+so an own `__proto__` key survives the copy.
 
 ## Keys
 

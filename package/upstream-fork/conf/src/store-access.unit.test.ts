@@ -12,7 +12,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  createPlainObject,
   getStoreValue,
   hasStoreValue,
   withStoreValue,
@@ -23,15 +22,20 @@ await describe({
   name: 'store access',
   children: [
     it({
-      name: 'creates store objects with a null prototype',
+      name: 'creates store copies with a null prototype',
       fn: async () => {
         /**
-         Store minted by the primitive under test.
+         Store copy minted by the primitive under test.
          */
-        const store = createPlainObject();
+        const store = withStoreValue({
+          store: {},
+          key: 'theme',
+          value: 'dark',
+          accessPropertiesByDotNotation: false,
+        },);
 
         expect(Object.getPrototypeOf(store,),).toBeNull();
-        expect(Object.keys(store,),).toEqual([],);
+        expect(Object.keys(store,),).toEqual(['theme',],);
       },
     },),
 

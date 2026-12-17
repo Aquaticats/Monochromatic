@@ -1457,11 +1457,24 @@ from two failed children to none.
   One run of the task after the change crashed inside its own output augmentation,
   so this rests on a second run that finished.
 
-## A wall clock sized from another run's moment, seen in the suite on 2026-11-16 and measured on 2026-11-29
+## A wall clock that reaches its own run's line, seen on 2026-11-16 and mended on 2026-12-17
 
 Unapproved and non-final:
-a Pi run of 2026-11-29 measured this case and changed two of the file's controls.
+a Pi run of 2026-11-29 measured this case and changed two of the file's controls;
+a Pi run of 2026-12-17 replaced the sizing run with one helper that gives a run whose clock ended before its feed line
+a longer clock.
 The owner declares completion.
+
+What holds after 2026-12-17:
+the case and its two neighbours in `package/pi-shared/subagent-driver/src/drive-pi-subagent.unit.test.ts`
+call `runUntilItsFeedShowsItsLineBeforeItsClockEnds` (line 1179),
+which gives the run `FIRST_WALL_CLOCK_SECONDS` (2 s),
+then `LONGER_WALL_CLOCK_TIMES` (4 times) longer after a clock ended the run before its feed showed the line,
+up to `WALL_CLOCK_TRIES` (3) clocks (2 s,
+8 s,
+32 s).
+`wallClockMillisecondsToReach` and `WALL_CLOCK_ROOM_SHARE` are gone.
+The sections below keep the 2026-11-29 measurement and say what replaced it where a fact no longer holds.
 
 ### What the case is, and how it is known to be the one
 
@@ -1480,9 +1493,11 @@ and `08b619ac3a` of 2026-11-26 replaced that with a moment measured from another
 That commit is no ancestor of `ab4834e815`,
 which `git merge-base --is-ancestor 08b619ac3a ab4834e815` answers by failing.
 So the run the issue reports met the fixed number,
-and every run of the suite since 2026-11-26 has met the measured one.
+and every run of the suite since 2026-11-26 met the measured one until 2026-12-17.
 Both shapes are one thing:
 a clock that has to outlast a wait this host gives.
+Since 2026-12-17 the run judges what its own feed shows:
+a clock too short for the line is replaced by a longer one instead of sizing the clock from another run.
 
 ### The waits the case makes
 
@@ -1523,8 +1538,15 @@ as one bounded run's feed carried them.
    for the test's outer bound.
 
 The clock has to outlast moments 1 to 5.
-The case sizes it from another run's moment 5,
-and the two runs are two draws of one number this host gives.
+The helper first gives it 2 s.
+When that clock ends the run before the line,
+the run says nothing about the state the case is about,
+so the helper runs again with a clock 4 times longer,
+and the work of each attempt lives 2 times that attempt's clock
+(`WORK_OUTLASTS_THE_CLOCK_TIMES`).
+The repetition ends after 3 clocks only for a driver that never shows the line,
+and its failure names the line,
+the clocks tried and what each feed held.
 
 ### What was measured
 
@@ -1541,7 +1563,7 @@ with sixty to eighty Pi runs of other sessions in the process list throughout.
 The rounds are kept in the round's `keep/` folder until it expires,
 and what this record uses from them is stated here.
 
-A round is one sizing run and the runs the control bounds from that one draw.
+In the 2026-11-29 round a round is one sizing run and the runs the control bounds from that one draw.
 What a round is read for is a share:
 how long the bounded run took to reach its line,
 divided by how long the sizing run took to reach its.
@@ -1628,16 +1650,21 @@ so the case's first assertion then reads `undefined`.
 This is a clock that was too short for the draw the bounded run got,
 never a driver that kept nothing:
 the same binary wrote the `waiting` line and the note in 51 of those 52 rounds.
+Since 2026-12-17 that lost run is not a failure:
+the helper reads the feed for the line,
+gives a longer clock when the clock ended the run before it came,
+and fails only after its last clock,
+with that feed printed whole.
 
-### What changed
+### What changed on 2026-11-29
 
-- `WALL_CLOCK_ROOM_SHARE` is 3.
-  A clock is therefore four times the moment it was sized from,
+- `WALL_CLOCK_ROOM_SHARE` was 3 until 2026-12-17 (removed with the sizing run).
+  A clock was therefore four times the moment it was sized from,
   where it was 0.5,
   so a clock covered a share up to 1.5.
-  The shares measured here reach 1.56,
+  The shares measured here reached 1.56,
   and one draw lost.
-  Both controls that size a clock from a moment use it,
+  Both controls that sized a clock from a moment used it,
   because one draw cost each of them the state it is about.
 - The run of this case waits out `idleSeconds: 0`,
   the window the run that sized its clock waits out,
@@ -1645,11 +1672,13 @@ the same binary wrote the `waiting` line and the note in 51 of those 52 rounds.
   The file's 0.2 s window is not the driver's own default,
   which is `0`,
   and `README.md` says of it "It is optional and defaults to `0`".
-- A clock that ends the run before its `waiting` line now fails with the clock,
+- A clock that ended the run before its `waiting` line failed with the clock,
   the moment that sized it,
   the room it left,
-  and the feed's whole record,
-  so the next reader reads a sizing that lost rather than a bare `undefined`.
+  and the feed's whole record.
+  From 2026-12-17 that failure is replaced by the retry,
+  and after the last clock the failure names the line,
+  the clocks tried and what each feed held.
 
 The way not taken is to keep the room at half again and to size the clock from the slower of two sizing runs.
 It costs another driver run in every round of the file,
@@ -1662,11 +1691,58 @@ so both moments are one shape.
 Those draws are no steadier:
 1028 and 876 ms against 1022 and 897 ms for the sizing run of the same rounds.
 
+### What changed on 2026-12-17
+
+The whole unit suite failed at 02:29 (-05:00):
+the case
+`a Pi whose compaction outlives the run ends at the wall clock, and the summary and the message name the compaction`
+ended at its clock before its `compaction_start` line came,
+with `expected false to equal true` at that check,
+while the sizing run before it had started more than four times faster.
+A larger room only moves the limit;
+two draws on a busy host have no share that always holds.
+
+- One helper,
+  `runUntilItsFeedShowsItsLineBeforeItsClockEnds` at line 1179,
+  now runs every case of this file that needs a feed line before its wall clock ends.
+  A run whose clock ended it before the line came is given a clock 4 times longer,
+  up to 3 clocks (2 s,
+  8 s,
+  32 s).
+  The work each attempt leaves lives 2 times that attempt's clock,
+  so the longer clock is outlasted too.
+- The sizing run is removed from all three cases.
+  Alone on 2026-12-17 the two cases that used it fell from 4.9 s to 2.3 s and from 3.7 s to 2.4 s;
+  the measuring run cost more than it saved and its draw could still be the faster one.
+- The planted-pause case is now the control:
+  `reaches its wait behind a planted pause on a longer clock whose work still outlasts it` at line 1675.
+  Its stand-in reaches `waiting` after 3 s,
+  later than the first 2 s clock,
+  so the first run ends at its clock before the line,
+  and the 8 s clock reaches the line and ends at its wall clock with work living 16 s.
+- The old case was shown red without load by a stand-in whose turn held for 6 s before finishing:
+  its 3404 ms clock,
+  sized from an 851 ms run,
+  ended before the line
+  (`keep/control-red-before-mend.log` in the round's scratch folder).
+  The mended case passed 2.3 s alone and the control passed 12.0 s in the file run.
+- With `WALL_CLOCK_TRIES` set to 1 as a guard check,
+  the control failed in 3.6 s after the 2 s clock,
+  and its message named the line `waiting`,
+  the clock tried `2000 ms`,
+  and every line each feed held
+  (`keep/control-red-without-retry.log`).
+- After the mending the whole package unit suite passed in 78.75 s (`keep/package-unit-suite-after-mend.log`),
+  `lint:types` passed,
+  and `lint:oxlint` found 0 warnings and 0 errors (`keep/lint-after-mend.log`).
+
 ### What this does not prove
 
-- Four times a single draw is an engineering bound from these rounds,
-  not a demonstrated worst case.
-  A host that serves a draw more than four times slower than the one that sized its clock still loses it.
+- A driver that never shows the line fails after the 3 clocks (2 s,
+  8 s,
+  32 s) with the feed in the message,
+  but this does not prove every loaded host reaches the line within 32 s.
+  What it does prove is that a short clock is no longer read as a driver that kept nothing.
 - The two losses are two observations and not a rate.
   The file ran fourteen times in this round and the probe sixty-four.
   Neither is a rate for a suite run on a host at another load.
@@ -1677,7 +1753,8 @@ Those draws are no steadier:
   every answer the driver waits for,
   and the watch".
   This record does not propose to change that.
-- Two planted rounds at `CPUQuota=1000%`,
+- On 2026-11-29,
+  two planted rounds at `CPUQuota=1000%`,
   1200 ms and 2400 ms before the bounded run's stand-in only,
   lost the line at the room of half again and at twice the moment.
   The first of them had its `state` at 3142 ms under a clock of 3129 ms.
@@ -2444,6 +2521,17 @@ the shared prelude,
   and a run capped at 1000 percent plans 10 workers by the same reading.
 
 ## The wall clock case's sizing run that lost its waiting line, staged on 2026-12-06T10:35:13-05:00
+
+This section records the state before 2026-12-17,
+when `wallClockMillisecondsToReach` and the sizing run still existed;
+the section
+"A wall clock that reaches its own run's line,
+seen on 2026-11-16 and mended on 2026-12-17"
+records their removal.
+The named control
+`sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind`
+was replaced that day by
+`reaches its wait behind a planted pause on a longer clock whose work still outlasts it`.
 
 This section answers issue 6416 for one case,
 `ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for`

@@ -47,6 +47,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::ignored_file_message;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::AbortDiscard;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 
@@ -147,7 +148,7 @@ pub fn judge_abort_discard(
     // An ignored file at a path the restored tree tracks is where a person keeps their environment and their local
     //  secrets, and the command writes that tree back: it is refused naming the paths.
     let revision: Option<&std::ffi::OsStr> = Some(restored.as_os_str());
-    match facts.ignored_files_the_tree_tracks(revision) {
+    match facts.ignored_files_the_tree_tracks(revision, TreeWordForm::AS_A_STORED_OBJECT) {
         Ok(shared) if !shared.is_empty() => {
             return AbortVerdict::Refused(ignored_file_refusal_text(
                 ignored_file_message(command, revision, shared.as_slice()),

@@ -138,7 +138,7 @@ fn owner_warn_rule() -> &'static str {
 
 /// This is the whole agreement between the program and a hook.
 #[test]
-fn check_prints_run_or_hold_then_the_line() {
+fn check_prints_a_word_then_the_messages_and_the_line() {
     let output: Output = common::run_cli(&["check", "--shell=bash"], "echo hi", &[], &[]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(common::stdout_text(&output), "run 0\necho hi\n");
@@ -152,7 +152,7 @@ fn check_prints_run_or_hold_then_the_line() {
     assert_eq!(held.status.code(), Some(0));
     assert_eq!(
         common::stdout_text(&held),
-        "hold 1\nbefore-enter: rule \"atop-without-sudo\": atop needs sudo\natop\n"
+        "run 1\nbefore-enter: rule \"atop-without-sudo\": atop needs sudo\natop\n"
     );
     assert!(common::stderr_text(&held).is_empty());
 }
@@ -218,7 +218,7 @@ fn a_hold_only_rule_says_which_rule_held_the_line() {
     );
     assert_eq!(
         common::stdout_text(&output),
-        "hold 1\nbefore-enter: rule \"quiet-hold\" held the line\natop\n"
+        "run 1\nbefore-enter: rule \"quiet-hold\" held the line\natop\n"
     );
 }
 
@@ -481,4 +481,52 @@ fn a_reader_that_leaves_early_is_no_failure() {
     let output: Output = child.wait_with_output().expect("wait for the program");
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(common::stderr_text(&output), "");
+}
+
+/// Without `--ask` the person cannot be asked,
+/// and a change that nobody agreed to must not run.
+#[test]
+fn a_held_rewrite_without_a_question_runs_as_typed() {
+    let rules =
+        r#"{"rules":[{"name":"a","when":"^a","rewrite":{"replace":"^a","with":"b"},"hold":true}]}"#;
+    let output: Output =
+        common::run_cli(&["check", "--shell=bash"], "a", &[("r.jsonc", rules)], &[]);
+    assert_eq!(
+        common::stdout_text(&output),
+        "run 1\nbefore-enter: rule \"a\" held the line\na\n"
+    );
+}
+
+/// A shell keeps the hook it loaded when the program is updated,
+/// and then the two may no longer understand each other.
+#[test]
+fn a_hook_from_before_an_update_is_mentioned_once() {
+    let home: tempfile::TempDir = common::scratch();
+    let init: Output = common::run_cli(&["init", "bash"], "", &[], &[]);
+    let hook: String = common::stdout_text(&init);
+    let mark: String = hook
+        .split_whitespace()
+        .find(|word| return word.starts_with("--hook="))
+        .expect("the hook passes its mark")
+        .to_string();
+    assert!(!mark.contains("HOOK_MARK"), "{mark}");
+    let session = "--session=1-1";
+    // The mark,
+    // and whether the person should be told.
+    let calls: [(&[&str], bool); 5] = [
+        (&["check", "--shell=bash", session, &mark], false),
+        (&["check", "--shell=bash", session, "--hook=other"], true),
+        (&["check", "--shell=bash", session, "--hook=other"], false),
+        (&["check", "--shell=bash", "--session=1-2"], true),
+        (&["check", "--shell=bash"], false),
+    ];
+    for (arguments, is_told) in calls {
+        let output: Output = common::run_cli_in_home(arguments, "echo hi", home.path(), &[]);
+        assert_eq!(
+            common::stdout_text(&output).contains("open a new terminal"),
+            is_told,
+            "{arguments:?}: {}",
+            common::stdout_text(&output)
+        );
+    }
 }

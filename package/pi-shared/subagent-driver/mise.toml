@@ -41,6 +41,7 @@ extends = "lint:oxlint"
 depends = ["build:js:node"]
 
 [tasks."format:oxlint"]
+depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."format:dprint"]

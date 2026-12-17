@@ -1,9 +1,10 @@
 /**
  The driver's bin against a stand-in `pi`, one test for each way a run can go. Each test uses its own disposable folder. A test
  waits for what the feed or the stand-in's log shows instead of for a length of time, so a loaded host cannot change its outcome,
- and a driver a test leaves running is ended before its folder goes. The two tests whose subject is the run's own wall clock size
- that clock from what they start: a run of the same driver and stand-in, made first, says how long this host takes to reach the
- state each of them is about, and the work one of them leaves behind lives longer than the clock that run was given.
+ and a driver a test leaves running is ended before its folder goes. A test whose run has to reach a feed line before its wall
+ clock ends gives the run a first clock and, when that clock ended it before the line came, a longer one, judging the first run
+ that showed the line; only a driver that never shows the line reaches the repetition's end, and the work a run leaves behind
+ lives longer than every clock that run is given.
 
  @module
  */
@@ -87,7 +88,6 @@ import {
 } from './stand-in-pi-prompt-plays-fixture.ts';
 import {
   PLANTED_PAUSE_SCENARIO,
-  WORK_BEYOND_THE_RUN_MILLISECONDS,
 } from './stand-in-pi-work-plays-fixture.ts';
 import {
   REPORTED_PROCESS_ID,
@@ -327,15 +327,23 @@ const FAILED_STATUS = 1;
 /** Seconds a test allows a driver beyond the run's own wall limit, so a stalled driver fails rather than hangs it. */
 const TEST_TEARDOWN_ALLOWANCE_SECONDS = 120;
 /**
- How much longer a wall clock is than the moment it was sized from.
+ Seconds a run whose wall clock has to reach a feed line is first given.
 
- The clock has to outlast that moment, and the run it bounds is a second draw of the same number this host gives: on 2026-11-29
- the moment a bounded run reached, as a share of the moment the run that sized its clock took to reach it, was 1.68 at the
- package's ordinary cap and 3.01 while the host's load average was 151. Half again was not room enough, and both controls that
- size a clock this way lost the state each of them is about (`doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md`,
- "A wall clock sized from another run's moment"). Three times the moment covers every share measured here.
+ The ordinary moment these lines came in at was under a second on an unloaded host (851 ms on 2026-12-17), so twice the short
+ wall clock lets most runs reach the line and end at their clock with no retry; a run that does not reach it gets a longer one.
  */
-const WALL_CLOCK_ROOM_SHARE = 3;
+const FIRST_WALL_CLOCK_SECONDS = 2 * SHORT_WALL_SECONDS;
+/**
+ How many times longer each wall clock given after a run whose clock ended before its feed showed the line is than the one before
+ it. The run of 2026-12-17 reached its line more than four times slower than the run before it, so one longer clock covers that
+ ratio and the next covers four times it again.
+ */
+const LONGER_WALL_CLOCK_TIMES = 4;
+/**
+ How many wall clocks a run that never shows its line is given before the test fails: a repetition ends here only for a driver
+ that never shows the line, and a driver that shows it at any clock ends the repetition at that run.
+ */
+const WALL_CLOCK_TRIES = 3;
 /**
  How many times longer than the run's own wall clock the work a run leaves behind lives: the clock has to end the run while that
  work still runs, whatever the clock was sized to on this host.
@@ -1140,77 +1148,91 @@ async function runDriver(
   };
 }
 
-/**
- Milliseconds of wall clock a run whose subject is its own clock is given, sized from what this control starts rather than
- guessed.
-
- `--wall-seconds` bounds Pi's start-up as well as the watch (`README.md`: "It bounds Pi's start-up, every answer the driver waits
- for, and the watch"), so a run that has to reach a state before its clock ends needs a clock longer than this host gives that
- state. How long it takes is whatever the suite's other files leave the machine to give, so the figure comes from a run of the
- same driver and stand-in, made moments before, that reaches the same feed line.
-
- A sizing run that leaves work running starts that work with the life the fixture ships for work that outlasts a run, and the run
- is ended by the stop file as soon as the line is on its feed: the clock can then only be sized from a run that showed the line,
- whatever this host gave the interval from the work's start to the driver's single ask, and no run waits out a clock it no longer
- needs. Whatever the run left running is ended by the number the stand-in logged before this returns.
-
- @param scenario - the scenario of that run, which reaches the line
-
- @param kind - the feed line the run under test has to reach before its clock ends
-
- @returns the moment that sized the clock, and the milliseconds to give the run under test as its wall clock
-
- @throws Error when the run that was to size the clock never showed the line, which is a start that failed
- */
-async function wallClockMillisecondsToReach({
-  scenario,
-  kind,
-}: {
-  readonly scenario: string;
+type RequestForARunWhoseWallClockMustReachItsLine = Omit<RunRequest, 'wallSeconds'> & {
+  /**
+   The feed line kind the run has to show before its wall clock ends.
+   */
   readonly kind: string;
-},): Promise<{ readonly measuredMilliseconds: number; readonly clockMilliseconds: number }> {
-  const measured = await runDriver({
-    scenario,
-    idleSeconds: 0,
-    // The work this run leaves gets the life the fixture ships for work that outlasts a run, so the driver's single ask cannot arrive
-    // after that work ended: whatever a loaded host made of the turn, the line is written and the clock is sized from it.
-    environment: { STAND_IN_PI_WORK_MILLISECONDS: String(WORK_BEYOND_THE_RUN_MILLISECONDS,), },
-    whileRunning: async function endTheRunAtTheLine(running,) {
-      try {
-        await waitForFeed({ ...running, text: `"kind":"${kind}"`, },);
-      }
-      catch (error) {
-        // A run that ended before the line went is the answer the read below reports, with its reason and the feed's own line count;
-        // this wait only ends a run that is still up, and a wait that gave up while it was is a failure of its own.
-        if (!running.driverHasStopped()) {
-          throw error;
-        }
-        return;
-      }
-      // The work outlasts the run, so only the clock could end it, and the clock is the file's own `RUN_WALL_SECONDS`: the stop file
-      // ends it at once, so the sizing run costs the line's own moment and nothing more.
-      await writeFile(join(running.runFolder, STOP_FILE_NAME,), '',);
-    },
-  },);
+
   /**
-   The feed's own record of that line.
+   Whether the work this run leaves behind lives longer than whatever wall clock the run is given, so only that clock can end
+   the run.
    */
-  const shown = measured.feed.find((entry,) => entry.kind === kind,);
+  readonly workOutlastsTheClock?: boolean;
+};
+
+/**
+ Runs the driver with a first wall clock and, when that clock ended the run before its feed showed the line, with a longer
+ one, until a run shows the line before its clock ends.
+
+ A run whose wall clock ended it before the line came says nothing about the state the test is about, so this returns the first
+ run that did show the line. The repetition ends after WALL_CLOCK_TRIES clocks, which only a driver that never shows the line
+ reaches. When the run leaves work behind, that work lives WORK_OUTLASTS_THE_CLOCK_TIMES longer than the clock of that attempt,
+ so the longer clock is still outlasted by the work.
+
+ @param request - the run's options, the feed line kind it has to show and whether its work must outlast its wall clock
+
+ @returns the first run that showed the line, and every wall clock given before and including that run
+
+ @throws Error when no run showed the line, naming the line, the clocks tried and what each feed held
+ */
+async function runUntilItsFeedShowsItsLineBeforeItsClockEnds({
+  kind,
+  workOutlastsTheClock = false,
+  environment = {},
+  ...request
+}: RequestForARunWhoseWallClockMustReachItsLine,): Promise<{
+  readonly run: Finished;
+  readonly clocksTriedMilliseconds: readonly number[];
+}> {
   /**
-   When that line went, counted from the driver's start, which the clock of a run is counted from too.
+   Every wall clock given, oldest first.
    */
-  const at = shown?.t;
-  if ((typeof at) !== 'number') {
-    throw new Error(
-      `the run that was to size a wall clock showed no ${kind}: it ended ${measured.summary.endReason} with ${String(measured.feed.length,)} lines on its feed`,
-    );
+  const clocksTriedMilliseconds: number[] = [];
+  /**
+   Each run that showed no line, with the wall clock it was given, so the failure names what each feed held.
+   */
+  const attempts: { readonly clockMilliseconds: number; readonly run: Finished }[] = [];
+  for (let attempt = 0; attempt < WALL_CLOCK_TRIES; attempt += 1) {
+    /**
+     The wall clock given this attempt, in milliseconds and seconds.
+     */
+    const clockMilliseconds = FIRST_WALL_CLOCK_SECONDS * (LONGER_WALL_CLOCK_TIMES ** attempt) * MILLISECONDS_PER_SECOND;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each clock is given only after the one before ended before the line; see doc/lint/sequential-awaits.md
+    const run = await runDriver({
+      ...request,
+      environment: {
+        ...environment,
+        ...(workOutlastsTheClock
+          ? { STAND_IN_PI_WORK_MILLISECONDS: String(WORK_OUTLASTS_THE_CLOCK_TIMES * clockMilliseconds,), }
+          : {}),
+      },
+      wallSeconds: clockMilliseconds / MILLISECONDS_PER_SECOND,
+    },);
+    clocksTriedMilliseconds.push(clockMilliseconds,);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the work of one attempt is ended before the next attempt starts; see doc/lint/sequential-awaits.md
+    await endTheWorkLeftRunning(run.markers,);
+    if (run.feed.some((entry,) => entry.kind === kind)) {
+      return { run, clocksTriedMilliseconds, };
+    }
+    attempts.push({ clockMilliseconds, run, },);
+    if (run.summary.endReason !== 'wall-clock') {
+      break;
+    }
   }
-  // The work the run left outlasts it, so the number the stand-in logged is ended here, and no `sleep` outlives the case.
-  await endTheWorkLeftRunning(measured.markers,);
-  return {
-    measuredMilliseconds: at,
-    clockMilliseconds: at * (1 + WALL_CLOCK_ROOM_SHARE),
-  };
+  throw new Error(
+    `no run showed "${kind}" on its feed before its wall clock ended; clocks tried were ${
+      clocksTriedMilliseconds.map((clock) => `${String(Math.round(clock,))} ms`).join(', ',)
+    } and what each feed held was:\n${
+      attempts.map(({ clockMilliseconds, run }) =>
+        `clock ${String(Math.round(clockMilliseconds,))} ms, run ended ${run.summary.endReason} with ${
+          String(run.feed.length,)
+        } lines:\n${
+          run.feed.map((entry,) => JSON.stringify(entry,)).join('\n',)
+        }`
+      ).join('\n\n',)
+    }`,
+  );
 }
 
 /**
@@ -1625,26 +1647,15 @@ await describe({
       name: 'ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for',
       fn: async () => {
         /**
-         The moment a run here reaches the wait for its own work, and milliseconds of wall clock for this run, sized from it with
-         the room two runs of this shape differ by.
+         The first run that reached the wait for its own work before its wall clock ended, with the work it left behind living
+         longer than every clock the run was given.
          */
-        const {
-          clockMilliseconds,
-          measuredMilliseconds,
-        } = await wallClockMillisecondsToReach({
-          // The run that sizes the clock leaves work that outlasts it, so no host delay from that work's start to the driver's single
-          // ask can empty the process table before the ask, and the wait this run is about is the one the clock was sized from.
+        const { run } = await runUntilItsFeedShowsItsLineBeforeItsClockEnds({
           scenario: 'leaves-work-running-past-its-wall-clock',
           kind: 'waiting',
-        },);
-        const run = await runDriver({
-          scenario: 'leaves-work-running-past-its-wall-clock',
-          wallSeconds: clockMilliseconds / MILLISECONDS_PER_SECOND,
-          // The idle window the run that sized the clock waited out is the one this run waits out, so the two moments are the same
-          // moment: the file's own window would add a wait to this run that the run it was sized from never spent.
-          idleSeconds: 0,
           // The work this run leaves behind outlasts the clock it was given, so only that clock can end the run.
-          environment: { STAND_IN_PI_WORK_MILLISECONDS: String(WORK_OUTLASTS_THE_CLOCK_TIMES * clockMilliseconds,), },
+          workOutlastsTheClock: true,
+          idleSeconds: 0,
         },);
         expect(run.status,).toBe(FAILED_STATUS,);
         expect(run.summary.endReason,).toBe('wall-clock',);
@@ -1654,45 +1665,41 @@ await describe({
          The feed's own record of the wait, and of why the run ended while it waited.
          */
         const waiting = run.feed.find((entry,) => entry.kind === 'waiting',);
-        if (waiting === undefined) {
-          // A clock that ended the run before this line is a clock too short for what this host gave the run, and never a driver
-          // that kept nothing: the failure names both moments and the feed's own record of the run, with the times it wrote.
-          throw new Error(
-            `the run ended ${run.summary.endReason} on the wall clock of ${
-              String(Math.round(clockMilliseconds,),)
-            } ms before its feed showed the wait for the work it left, which the run that sized that clock reached at ${
-              String(Math.round(measuredMilliseconds,),)
-            } ms: the clock left ${
-              String(Math.round(clockMilliseconds - measuredMilliseconds,),)
-            } ms of room, and the feed was:\n${
-              run.feed.map((entry,) => JSON.stringify(entry,),)
-                .join('\n',)
-            }`,
-          );
-        }
-        expect(String(waiting.problem,),).toContain('native-build',);
+        expect(waiting,).toBeDefined();
+        expect(String(waiting?.problem,),).toContain('native-build',);
         expect(run.feed.some((entry,) => String(entry.problem,).includes('waited for the work it left running',)),)
           .toBe(true,);
-        await endTheWorkLeftRunning(run.markers,);
       },
     },),
     it({
-      name: 'sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind',
+      name: 'reaches its wait behind a planted pause on a longer clock whose work still outlasts it',
       fn: async () => {
         /**
-         The moment that run reached, and the clock it sizes, from a run whose own turn the stand-in held past the life the work it
-         started ships with: the driver's single ask for that work then comes after the work would have ended, which is the state a
-         loaded host gave the sizing run that lost its `waiting` line, and the run has to show the wait anyway.
+         The first run that showed the wait, from a run whose own turn the stand-in held past the life the work it started ships
+         with. The planted pause is longer than the first wall clock, so the first run ends at its clock before the line and the
+         helper gives a longer clock, whose work outlasts that clock too.
          */
-        const {
-          clockMilliseconds,
-          measuredMilliseconds,
-        } = await wallClockMillisecondsToReach({
+        const { run, clocksTriedMilliseconds } = await runUntilItsFeedShowsItsLineBeforeItsClockEnds({
           scenario: PLANTED_PAUSE_SCENARIO,
           kind: 'waiting',
+          workOutlastsTheClock: true,
+          idleSeconds: 0,
         },);
-        expect(measuredMilliseconds,).toBeGreaterThan(0,);
-        expect(clockMilliseconds,).toBe(measuredMilliseconds * (1 + WALL_CLOCK_ROOM_SHARE),);
+        /**
+         The first wall clock every run here is given.
+         */
+        const firstClockMilliseconds = FIRST_WALL_CLOCK_SECONDS * MILLISECONDS_PER_SECOND;
+        expect(clocksTriedMilliseconds[0],).toBe(firstClockMilliseconds,);
+        expect(clocksTriedMilliseconds.length,).toBeGreaterThan(1,);
+        expect(clocksTriedMilliseconds.slice(1).every((clock) => clock > firstClockMilliseconds),).toBe(true,);
+        expect(run.status,).toBe(FAILED_STATUS,);
+        expect(run.summary.endReason,).toBe('wall-clock',);
+        /**
+         The feed's own record of the wait this longer clock reached.
+         */
+        const waiting = run.feed.find((entry,) => entry.kind === 'waiting',);
+        expect(waiting,).toBeDefined();
+        expect(String(waiting?.problem,),).toContain('native-build',);
       },
     },),
     it({
@@ -1707,12 +1714,9 @@ await describe({
     it({
       name: 'a Pi whose compaction outlives the run ends at the wall clock, and the summary and the message name the compaction',
       fn: async () => {
-        const run = await runDriver({
+        const { run } = await runUntilItsFeedShowsItsLineBeforeItsClockEnds({
           scenario: 'compaction-never-ends',
-          wallSeconds: (await wallClockMillisecondsToReach({
-            scenario: 'compaction-then-answer',
-            kind: 'compaction_start',
-          },)).clockMilliseconds / MILLISECONDS_PER_SECOND,
+          kind: 'compaction_start',
         },);
         expect(run.status,).toBe(FAILED_STATUS,);
         expect(run.summary.endReason,).toBe('wall-clock',);

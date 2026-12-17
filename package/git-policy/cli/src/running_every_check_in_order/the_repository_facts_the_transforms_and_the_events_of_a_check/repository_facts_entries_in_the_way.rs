@@ -30,13 +30,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     checkout_index_written_paths,
     move_written_paths,
 };
-/// The tree table,
-/// revision and prefix reading of a `git read-tree` region.
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::{
-    READ_TREE_TABLE,
-    read_tree_prefix,
-    revision_before_paths,
-};
+/// The prefix reading of a `git read-tree` region.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::read_tree_prefix;
 /// The top level's own bytes that an absolute path word is compared with.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard_written_paths_from_the_top::worktree_top_bytes;
 /// The two queries over a list of paths and the reading of one answer.
@@ -52,8 +47,15 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
-/// The tree reading the three questions share.
-use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
+/// The tree resolution the three questions share.
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_word_resolution::paths_the_word_writes;
+/// The tree a form names,
+/// and how the form resolves the revision word it carries.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::{
+    TargetTree,
+    TreeWordForm,
+    target_tree,
+};
 /// The places each written path names,
 /// inside or outside the worktree.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_written_places::{
@@ -105,11 +107,12 @@ use std::path::PathBuf;
 pub(crate) fn untracked_files_the_tree_writes(
     facts: &mut GitFacts,
     revision: Option<&OsStr>,
+    form: TreeWordForm,
 ) -> Result<Vec<String>, String> {
-    // The revision the form names, or `HEAD`'s when it names none: `match` unpacks the two answers.
-    let tracked: Vec<Vec<u8>> = match revision {
-        Some(name) => tree_the_form_writes(facts, name)?,
-        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
+    // The revision the form names, or `HEAD` when it names none; a word Git writes no path for reads no tree.
+    let named: &OsStr = revision.unwrap_or(OsStr::new("HEAD"));
+    let Some(tracked): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, form)? else {
+        return Ok(Vec::<String>::new());
     };
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
@@ -276,9 +279,17 @@ fn read_tree_written_paths(
     facts: &mut GitFacts,
     region: &[OsString],
 ) -> Result<Vec<Vec<u8>>, String> {
-    let tree: Vec<Vec<u8>> = match revision_before_paths(region, READ_TREE_TABLE) {
-        Some(revision) => tree_the_form_writes(facts, revision.as_os_str())?,
-        None => tree_the_form_writes(facts, OsStr::new("HEAD"))?,
+    // The one reading of a form's tree word, so this question asks for the tree the other questions ask for.
+    let Some(target): Option<TargetTree> = target_tree(GuardedCommand::ReadTree, region) else {
+        return Ok(Vec::<Vec<u8>>::new());
+    };
+    let named: &OsStr = target
+        .revision
+        .as_deref()
+        .unwrap_or(OsStr::new("HEAD"));
+    // A word Git writes no path for writes nothing below the prefix either.
+    let Some(tree): Option<Vec<Vec<u8>>> = paths_the_word_writes(facts, named, target.form)? else {
+        return Ok(Vec::<Vec<u8>>::new());
     };
     let Some(mut folder) = read_tree_prefix(region) else {
         return Ok(tree);

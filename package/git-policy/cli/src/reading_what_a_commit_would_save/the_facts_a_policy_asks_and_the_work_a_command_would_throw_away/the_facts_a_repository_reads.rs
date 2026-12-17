@@ -34,6 +34,8 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
 /// Import the scope of uncommitted state a question asks about.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
+/// Import how one form resolves the revision word it carries.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// Import which index marks one form writes over.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// Import one entry that stood outside the worktree at a written place.
@@ -109,6 +111,7 @@ pub trait RepositoryFacts {
     fn ignored_files_the_tree_tracks(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String>;
     /// The worktree's untracked files whose paths the given revision's tree also tracks,
     /// asked before an abort restores that tree.
@@ -127,6 +130,7 @@ pub trait RepositoryFacts {
     fn untracked_files_the_tree_writes(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String>;
     /// The entries a forced `git mv` or `git checkout-index` would write over,
     ///  untracked and ignored ones alike,

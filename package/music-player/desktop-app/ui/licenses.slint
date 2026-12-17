@@ -1,7 +1,7 @@
 // Licenses page opened by the Licenses row of Settings (doc/decision/music-player-third-party-licenses.md). It holds the
 // "Made with Slint" widget that Slint's Royalty-free license asks for in an About screen, and the license notices of
-// everything built into the program, the same text `music-player --licenses` prints. The page covers the whole window in
-// both forms. It is drawn on the one canvas color like Settings: no band, card or divider, only spacing.
+// everything built into the program, the same text `music-player --licenses` prints. The page occupies the right pane of wide
+// Settings and fills a narrow window. It is drawn on the one canvas color like Settings: no band, card or divider, only spacing.
 // The notice text is about 40,000 lines, so the page never holds it as one string: the host fills `lines` with a model
 // that hands out one line at a time, and the ListView builds only the lines in view.
 import { Theme } from "theme.slint";
@@ -16,6 +16,7 @@ export component LicensesPage inherits Rectangle {
     clip: true;
 
     // The notice text, one source line per entry. A blank entry is a paragraph gap.
+    in property <bool> embedded: false;
     in property <[string]> lines: [];
     // Fires when the Back target in the header is tapped or pressed from the keyboard, or Escape is pressed.
     callback back();
@@ -52,63 +53,65 @@ export component LicensesPage inherits Rectangle {
         height: root.header-height;
 
         // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
-        StateLayer {
-            x: 16px;
-            y: 4px;
-            width: 56px;
-            height: 56px;
-            radius: 28px;
-            tint: Theme.on-surface;
-            hovered: back-touch.has-hover;
-            pressed: back-touch.pressed;
-        }
-        Path {
-            x: 32px;
-            y: 20px;
-            width: 24px;
-            height: 24px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            commands: root.back-path;
-            fill: Theme.on-surface;
-        }
-        back-touch := TouchArea {
-            x: 16px;
-            y: 4px;
-            width: 56px;
-            height: 56px;
-            mouse-cursor: pointer;
-            accessible-role: button;
-            accessible-label: "Back";
-            accessible-action-default => { root.back(); }
-            clicked => {
-                Focus.ring-visible = false;
-                root.back();
+        if !root.embedded : Rectangle {
+            StateLayer {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                radius: 28px;
+                tint: Theme.on-surface;
+                hovered: back-touch.has-hover;
+                pressed: back-touch.pressed;
             }
-            Tooltip {
-                text: @markdown("Back (\{Keys.texts.back})");
+            Path {
+                x: 32px;
+                y: 20px;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.back-path;
+                fill: Theme.on-surface;
             }
-        }
-        back-stop := FocusStop {
-            label: "licenses-back";
-            x: 16px;
-            y: 4px;
-            width: 56px;
-            height: 56px;
-            activated => { root.back(); }
-        }
-        FocusRing {
-            x: 16px;
-            y: 4px;
-            width: 56px;
-            height: 56px;
-            round: true;
-            active: back-stop.ring;
+            back-touch := TouchArea {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: "Back";
+                accessible-action-default => { root.back(); }
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.back();
+                }
+                Tooltip {
+                    text: @markdown("Back (\{Keys.texts.back})");
+                }
+            }
+            back-stop := FocusStop {
+                label: "licenses-back";
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                activated => { root.back(); }
+            }
+            FocusRing {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                round: true;
+                active: back-stop.ring;
+            }
         }
         Text {
-            x: 98px;
+            x: root.embedded ? root.text-inset : 98px;
             y: 0px;
-            width: parent.width - 98px - 16px;
+            width: parent.width - self.x - 16px;
             height: root.header-height;
             text: "Licenses";
             font-size: Theme.title-large;

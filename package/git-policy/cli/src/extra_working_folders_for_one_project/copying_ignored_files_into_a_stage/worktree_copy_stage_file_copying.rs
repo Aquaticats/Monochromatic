@@ -29,6 +29,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     FileStamp,
     stamp_of,
 };
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure;
 use std::path::Path;
 /// What:
 ///  Creates one private directory with mode `0700`,
@@ -117,9 +118,9 @@ pub fn try_clone(
 ///  cloning when the filesystem allows.
 /// Why:
 ///   Exclusive creation never overwrites an existing staged file.
-///  The failure is the operating system's own,
-/// so a caller that is not this copy reads the cause from its kind instead of guessing it from the message,
-/// and the copy stage words it for the person.
+///  The failure is the operating system's own and says whether this call made the destination,
+///  so a caller that is not this copy reads the cause from the error's kind
+///  and never removes a file that belongs to another command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,7 +129,7 @@ pub fn try_clone(
 pub fn copy_file_exclusive(
     source: &Path,
     destination: &Path,
-) -> Result<(), std::io::Error> {
+) -> Result<(), CopyFileFailure> {
     return copy_file_exclusive_with(source, destination, try_clone).map(drop);
 }
 
@@ -244,6 +245,8 @@ pub(crate) fn stamp_is_settled(changed: (i64, i64)) -> bool {
 ///  so a name the walk listed as a file and a dev server replaced with a named pipe between the two passes
 ///  is refused at once instead of waiting for a writer that may never come,
 /// with the checkout held and nothing said ("nothing should ever wait forever or indefinitely").
+/// The failure says whether this call made the destination,
+/// so a caller removes only a file of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,16 +256,62 @@ pub fn copy_file_exclusive_with(
     source: &Path,
     destination: &Path,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
-) -> Result<Option<FileStamp>, std::io::Error> {
-    let mut input: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source)?;
-    let mut output: std::fs::File = std::fs::OpenOptions::new()
+) -> Result<Option<FileStamp>, CopyFileFailure> {
+    let opened_source: std::io::Result<std::fs::File> =
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
+    let mut input: std::fs::File = match opened_source {
+        Ok(file) => file,
+        // What: the source could not be opened, so this copy created nothing at the destination.
+        // Why:  a caller must not remove another command's file when the destination already holds one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error) return { error, madeTheDestination: false };
+        // ```
+        Err(error) => {
+            return Err(CopyFileFailure {
+                error,
+                made_the_destination: false,
+            });
+        }
+    };
+    let created_destination: std::io::Result<std::fs::File> = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(destination)?;
+        .open(destination);
+    let mut output: std::fs::File = match created_destination {
+        Ok(file) => file,
+        // What: exclusive creation found a file already there, so this copy made nothing.
+        // Why:  that file belongs to another command and must never be removed by this copy's caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error) return { error, madeTheDestination: false };
+        // ```
+        Err(error) => {
+            return Err(CopyFileFailure {
+                error,
+                made_the_destination: false,
+            });
+        }
+    };
     let before: Option<FileStamp> = input.metadata().ok().as_ref().and_then(stamp_of);
     // A successful clone already holds every byte, so only a refused clone copies them.
     if !clone(&input, &output) {
-        std::io::copy(&mut input, &mut output)?;
+        let copied: std::io::Result<u64> = std::io::copy(&mut input, &mut output);
+        if let Err(error) = copied {
+            // What: the bytes could not be copied after this call created the destination.
+            // Why:  the partial file it left is its own to remove, and no other command's file is.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error) return { error, madeTheDestination: true };
+            // ```
+            return Err(CopyFileFailure {
+                error,
+                made_the_destination: true,
+            });
+        }
         return Ok(None);
     }
     let after: Option<FileStamp> = input.metadata().ok().as_ref().and_then(stamp_of);

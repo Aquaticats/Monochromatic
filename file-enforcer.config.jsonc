@@ -33,7 +33,7 @@
           { "var": "part" },
           " of ",
           { "var": "total" },
-          ").\"\n---\n\nGenerated from `AGENTS.md` by file-enforcer.\n\n",
+          ").\"\n---\n\nGenerated from `AGENTS.md` by file-enforcer.\nLinks are relative to the repository root.\n\n",
         ],
       },
     },

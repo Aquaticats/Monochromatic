@@ -39,6 +39,7 @@ export {
   assertSopsEnvelope,
   parseDecryptedValues,
 } from './store-shape.ts';
+export { selectFillInValues, } from './environment.ts';
 export {
   isEnvironmentVariableName,
   writeEnvLocalJsonValues,

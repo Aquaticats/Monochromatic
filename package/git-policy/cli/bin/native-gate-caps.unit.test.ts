@@ -105,7 +105,7 @@ await describe({
           },
         }).join('\n');
         expect(problem,).toContain('--unit-io-weight',);
-        expect(problem,).toContain('RXS',);
+        expect(problem,).toContain('RXI',);
       },
     }),
     it({

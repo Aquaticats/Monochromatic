@@ -279,3 +279,81 @@ fn a_sequence_inside_a_parallel_group_still_clashes_over_the_same_text() {
     assert_eq!(result.line, "echo a c");
     assert!(result.hold);
 }
+
+/// What:
+/// The lines that a person could choose from.
+/// Why:
+/// Several tests compare only these.
+fn offered(result: &EvalResult) -> Vec<&str> {
+    return result
+        .offers
+        .iter()
+        .map(|offer| return offer.line.as_str())
+        .collect();
+}
+
+/// A rule that holds leaves the decision to the person,
+/// and that includes the decision between two rules.
+#[test]
+fn parallel_rules_that_clash_and_hold_offer_each_result() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"lease","when":"^git","rewrite":{"replace":"--force","with":"--force-with-lease"},"hold":true},{"name":"dry","when":"^git","rewrite":{"replace":"--force","with":"--dry-run"},"hold":true}]}]}"#;
+    let result = bash("git push --force", rules);
+    assert!(result.hold);
+    assert_eq!(
+        offered(&result),
+        ["git push --force-with-lease", "git push --dry-run"]
+    );
+    assert_eq!(result.offers[0].rules, ["lease"]);
+    assert_eq!(result.offers[1].rules, ["dry"]);
+    assert!(
+        result.warnings.iter().all(|warning| return !warning
+            .text
+            .as_deref()
+            .unwrap_or("")
+            .contains("same text")),
+        "{:?}",
+        result.warnings
+    );
+}
+
+/// Without a hold in each of them nobody has said that the person should be asked.
+#[test]
+fn one_clashing_rule_without_hold_makes_it_a_mistake() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"lease","when":"^git","rewrite":{"replace":"--force","with":"--force-with-lease"},"hold":true},{"name":"dry","when":"^git","rewrite":{"replace":"--force","with":"--dry-run"}}]}]}"#;
+    let result = bash("git push --force", rules);
+    assert!(result.hold);
+    assert!(result.offers.is_empty());
+    assert_eq!(result.line, "git push --force");
+    let warnings: String = format!("{:?}", result.warnings);
+    assert!(
+        warnings.contains("lease") && warnings.contains("dry"),
+        "{warnings}"
+    );
+}
+
+/// A rule that gets on with both sides of a clash is no part of the choice,
+/// and neither is one that comes later.
+#[test]
+fn every_offered_line_has_the_changes_that_nobody_disputes() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"lease","when":"^git","rewrite":{"replace":"--force","with":"--force-with-lease"},"hold":true},{"name":"npm","when":"^npm","rewrite":{"replace":"^npm","with":"pnpm"}},{"name":"dry","when":"^git","rewrite":{"replace":"--force","with":"--dry-run"},"hold":true}]},{"name":"main","when":"^git push","rewrite":{"replace":"master","with":"main"}}]}"#;
+    let result = bash("npm ci && git push --force origin master", rules);
+    assert_eq!(
+        offered(&result),
+        [
+            "pnpm ci && git push --force-with-lease origin main",
+            "pnpm ci && git push --dry-run origin main"
+        ]
+    );
+    assert_eq!(result.offers[1].rules, ["npm", "dry", "main"]);
+}
+
+/// Two clashes in one line are two decisions,
+/// and every pair of answers is a line.
+#[test]
+fn two_clashes_offer_every_combination() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"a1","when":"^a","rewrite":{"replace":"^a","with":"a1"},"hold":true},{"name":"a2","when":"^a","rewrite":{"replace":"^a","with":"a2"},"hold":true},{"name":"b1","when":"^b","rewrite":{"replace":"^b","with":"b1"},"hold":true},{"name":"b2","when":"^b","rewrite":{"replace":"^b","with":"b2"},"hold":true}]}]}"#;
+    let result = bash("a; b", rules);
+    let mut lines: Vec<&str> = offered(&result);
+    lines.sort_unstable();
+    assert_eq!(lines, ["a1; b1", "a1; b2", "a2; b1", "a2; b2"]);
+}

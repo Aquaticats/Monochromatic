@@ -205,4 +205,4 @@ and all three files (`/tmp/codex-regression-visible-terminal.out`,
 `/tmp/run-codex-targeted-verification.sh`,
 and `/tmp/codex-targeted-verification.md`) are gone now;
 scratch now goes under `${HOME}/temp/agent`
-(`AGENTS.md` rules `ATH` and `XTD`).
+(`AGENTS.md` rule `ATH`).

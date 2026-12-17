@@ -1,8 +1,8 @@
 ---
 name: pi-as-subagent
 description: >-
-  Use before starting any subagent or fork: writing, investigation, routing and brief-writing go to Pi
-  over RPC; a Claude subagent stays for a Sonnet gate, a writer Pi's pools cannot take, or work only this
+  Use before starting any subagent, fork or Pi run, arranging a review or audit, or calling a review
+  independent: writing, investigation, routing and brief-writing go to Pi over RPC; a Claude subagent stays for a Sonnet gate, a writer Pi's pools cannot take, or work only this
   session's context can do.
 ---
 
@@ -75,6 +75,56 @@ and may equally work in a worktree;
 worktrees are allowed,
 not required.
 
+## Rules for briefs, agents and reviews
+
+DQB:
+Before briefing component work,
+grep [`doc/decision/`](../../../doc/decision/) and [`doc/planning/`](../../../doc/planning/).
+State each decision and amendment bearing on it as the project's own,
+with its path and lines.
+
+DQK:
+Before briefing package work,
+grep that package's `SPEC.md` and `doc/` for the behavior involved.
+Quote the deciding lines and never contradict them.
+
+A1T:
+One agent gets one task;
+a different task goes to a fresh agent,
+never a running or resumed one.
+Split a task projected past one hour.
+
+NHX:
+Ask agents for their best work.
+Never give a due date,
+rush them or hint at urgency ("asap",
+"urgent"),
+not even by mentioning a release waiting on them.
+
+NLD:
+Quote the ban on synthetic host load in every subagent brief.
+Before closing its worktree,
+check `ps` and `systemctl --user list-units`,
+and stop every process and `systemd-run` unit it left.
+
+PFW:
+Run reviews and audits in the background beside the `advisor` tool,
+never instead.
+Reviewers read whole files named in the prompt and the diff,
+never prose.
+Never poll or kill it;
+it may never return.
+
+IRW:
+Independent review means a reviewer from another model vendor than the author,
+or the user.
+A same-vendor subagent is a second pass:
+label it so.
+
+Three more rules are stated by the sections that carry them:
+`MXA` by "Agents at once",
+`XVW` and `LHZ` by "Who writes and who reviews".
+
 ## Agents at once
 
 Count every agent going on the machine,
@@ -122,8 +172,9 @@ then has its hung process ended by process number.
 
 ## Who writes and who reviews
 
-Writers and reviewers both run through Pi and this driver,
-both on DeepSeek V4.1 Flash.
+Writers and reviewers both run through Pi and this driver:
+a writer on DeepSeek V4.1 Flash,
+a reviewer on the model named at "A review of a change".
 Standing owner instructions,
 until the owner lifts them:
 overflow a writer round to Claude Sonnet,
@@ -201,9 +252,9 @@ and the session starts a fresh agent from that brief when the context read with 
 - **Gate reviews and long-horizon audits** stay on Claude Sonnet,
   outside Pi (rule `LHZ`).
 
-A writer and its short reviewer are the same vendor,
-so a short review is a second pass labelled so (rule `IRW`);
-independence comes from gate reviews and audits on Sonnet.
+Where a writer and its short reviewer are the same vendor,
+the short review is a second pass labelled so (rule `IRW`).
+Gate reviews and audits on Sonnet are independent of a writer on Pi.
 A review that ends on a Synthetic 429 moves to the next pool and resumes its session there with `--session=<session file>`;
 a run that names Synthetic itself belongs to no pool and is counted nowhere,
 so count such runs before starting more.

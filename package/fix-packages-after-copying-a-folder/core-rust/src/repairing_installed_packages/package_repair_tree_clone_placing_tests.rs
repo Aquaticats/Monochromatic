@@ -14,11 +14,13 @@
 //!  a create-new open,
 //!  a copy and a sync.
 
+use super::CopyFileFailure;
 use super::Entry;
 use super::Kind;
 use super::place;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -30,6 +32,38 @@ const WHAT_THIS_CONTROL_WRITES: &[u8] = b"the copy this control handed the placi
 /// The bytes a destination this control made before the placing ran holds,
 /// and which the placing must not replace.
 const WHAT_WAS_ALREADY_THERE: &[u8] = b"the file that was already there";
+
+/// What:
+///  A failed copy before the destination was created.
+/// Why:
+///  The placing must treat a failure from an open that made nothing as another command's file when one stands there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const beforeCreate = (error: Error): CopyFileFailure => ({ error, madeTheDestination: false });
+/// ```
+fn copy_failed_before_making_the_destination(error: std::io::Error) -> CopyFileFailure {
+    return CopyFileFailure {
+        error,
+        made_the_destination: false,
+    };
+}
+
+/// What:
+///  A failed copy after the destination was created.
+/// Why:
+///  The partial destination is then this copy's own to remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const afterCreate = (error: Error): CopyFileFailure => ({ error, madeTheDestination: true });
+/// ```
+fn copy_failed_after_making_the_destination(error: std::io::Error) -> CopyFileFailure {
+    return CopyFileFailure {
+        error,
+        made_the_destination: true,
+    };
+}
 
 /// What:
 ///  The copy this library's own controls hand in:
@@ -49,14 +83,18 @@ const WHAT_WAS_ALREADY_THERE: &[u8] = b"the file that was already there";
 fn a_plain_copy(
     source: &Path,
     destination: &Path,
-) -> std::io::Result<()> {
-    let mut input: std::fs::File = std::fs::File::open(source)?;
+) -> Result<(), CopyFileFailure> {
+    let mut input: std::fs::File =
+        std::fs::File::open(source).map_err(copy_failed_before_making_the_destination)?;
     let mut output: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(destination)?;
-    std::io::copy(&mut input, &mut output)?;
-    return output.sync_all();
+        .open(destination)
+        .map_err(copy_failed_before_making_the_destination)?;
+    std::io::copy(&mut input, &mut output).map_err(copy_failed_after_making_the_destination)?;
+    return output
+        .sync_all()
+        .map_err(copy_failed_after_making_the_destination);
 }
 
 /// What:
@@ -74,13 +112,45 @@ fn a_plain_copy(
 fn a_copy_that_writes_these_bytes(
     _source: &Path,
     destination: &Path,
-) -> std::io::Result<()> {
+) -> Result<(), CopyFileFailure> {
     let mut output: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(destination)?;
-    std::io::Write::write_all(&mut output, WHAT_THIS_CONTROL_WRITES)?;
-    return output.sync_all();
+        .open(destination)
+        .map_err(copy_failed_before_making_the_destination)?;
+    std::io::Write::write_all(&mut output, WHAT_THIS_CONTROL_WRITES)
+        .map_err(copy_failed_after_making_the_destination)?;
+    return output
+        .sync_all()
+        .map_err(copy_failed_after_making_the_destination);
+}
+
+/// What:
+///  A copy that creates the destination,
+///  writes partial bytes and then fails.
+/// Why:
+///  The placing must still remove the partial file when the copy says it made the destination,
+///  so the guard for another command's file leaves the clone's own cleanup in place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const partial = (source, destination) => { writeFileSync(destination, 'partial'); throw { error: permissionDenied, madeTheDestination: true }; };
+/// ```
+fn a_copy_that_makes_the_destination_and_fails(
+    _source: &Path,
+    destination: &Path,
+) -> Result<(), CopyFileFailure> {
+    let mut output: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(destination)
+        .expect("the control's copy makes the destination");
+    std::io::Write::write_all(&mut output, b"partial")
+        .expect("the control's copy writes its partial bytes");
+    return Err(CopyFileFailure {
+        error: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+        made_the_destination: true,
+    });
 }
 
 /// One regular file of a fixture:
@@ -181,5 +251,99 @@ fn a_destination_that_is_already_there_is_never_replaced() {
         kept, WHAT_WAS_ALREADY_THERE,
         "the file that was already there keeps its own bytes"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A source that cannot be read leaves another command's file at the destination alone.
+/// Why:
+///  The source is opened before the destination is created,
+///  so an unreadable source fails with PermissionDenied while another command's file stands at the destination;
+///  the placing names the entry it left out and never removes that file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(destination.join('a-file'), WHAT_WAS_ALREADY_THERE);
+/// expect(place(source, destination, oneFile, aPlainCopy)).toEqual(Some('a-file'));
+/// expect(readFileSync(destination.join('a-file'))).toEqual(WHAT_WAS_ALREADY_THERE);
+/// ```
+#[test]
+fn an_unreadable_source_leaves_another_commands_file_alone() {
+    let root: PathBuf = fixture("tree-placing-unreadable-source");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    std::fs::create_dir_all(destination.as_path()).expect("the destination folder");
+    std::fs::write(source.join("a-file"), b"the source's own bytes").expect("the source file");
+    std::fs::set_permissions(
+        source.join("a-file"),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .expect("no access to the source file");
+    std::fs::write(destination.join("a-file"), WHAT_WAS_ALREADY_THERE)
+        .expect("the other command's file");
+    let left_out = place(
+        source.as_path(),
+        destination.as_path(),
+        &one_file(),
+        a_plain_copy,
+    )
+    .expect("the placing answers");
+    assert_eq!(left_out, Some(PathBuf::from("a-file")));
+    let kept: Vec<u8> =
+        std::fs::read(destination.join("a-file")).expect("the destination file still stands");
+    assert_eq!(
+        kept, WHAT_WAS_ALREADY_THERE,
+        "the clone removed a file it never made"
+    );
+    std::fs::set_permissions(
+        source.join("a-file"),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("give the source its access back");
+    remove(root.as_path());
+}
+
+/// What:
+///  A partial destination the copy says it made is removed when the source cannot be read.
+/// Why:
+///  The cleanup still removes this clone's own partial file,
+///  so the refusal to remove another command's file does not leave the clone's own bytes behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(place(source, destination, oneFile, aCopyThatMakesTheDestinationAndFails)).toEqual(Some('a-file'));
+/// expect(existsSync(destination.join('a-file'))).toBe(false);
+/// ```
+#[test]
+fn a_partial_file_the_copy_made_is_removed() {
+    let root: PathBuf = fixture("tree-placing-removes-its-own-partial-file");
+    let source: PathBuf = root.join("source");
+    let destination: PathBuf = root.join("destination");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    std::fs::create_dir_all(destination.as_path()).expect("the destination folder");
+    std::fs::write(source.join("a-file"), b"the source's own bytes").expect("the source file");
+    std::fs::set_permissions(
+        source.join("a-file"),
+        std::fs::Permissions::from_mode(0o000),
+    )
+    .expect("no access to the source file");
+    let left_out: Option<PathBuf> = place(
+        source.as_path(),
+        destination.as_path(),
+        &one_file(),
+        a_copy_that_makes_the_destination_and_fails,
+    )
+    .expect("the placing answers");
+    assert_eq!(left_out, Some(PathBuf::from("a-file")));
+    assert!(
+        !destination.join("a-file").exists(),
+        "the clone removed the partial file its own copy made"
+    );
+    std::fs::set_permissions(
+        source.join("a-file"),
+        std::fs::Permissions::from_mode(0o600),
+    )
+    .expect("give the source its access back");
     remove(root.as_path());
 }

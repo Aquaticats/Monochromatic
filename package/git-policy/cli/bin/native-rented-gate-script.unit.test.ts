@@ -108,7 +108,7 @@ const checksScript = checksScriptOf({
 
 /**
  Where the fixture of the control below writes its folder: never the system temporary directory, whose backing device is
- unknowable (`AGENTS.md` rule `XTD`).
+ unknowable (`AGENTS.md` rule `ATH`).
  */
 const scratchParent = join(
   homedir(),

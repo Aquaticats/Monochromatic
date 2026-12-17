@@ -53,8 +53,11 @@ Plan and grill record:
    the fixed-input reachability driver over the runtime package's `/ts` source,
    its stand-ins for storage,
    page lifecycle,
-   and hostile hosts,
-   and the V8 line-coverage projector and baseline gate copied from toml-edit.
+   and hostile hosts;
+   the V8 line-coverage projector and baseline gate live in
+   `@monochromatic-dev/fuzz-coverage-gate`,
+   and `src/coverage-report.ts` calls
+   it with this sidecar's title and target exclusions.
 - `coverage-baseline.json`:
    covered code lines per runtime source file;
    the gate fails on any per-file decrease.
@@ -132,6 +135,19 @@ and the coordinating session has not reviewed it.
    `src/sink/indexed-db.ts`,
    `src/sink/record-buffer.ts`,
    and `src/sink/session-storage-store.ts`.
+- Gate repair,
+   2026-12-17T03:18:48-05:00,
+   unapproved and non-final:
+   `src/sink/file-retention-sweep.ts` stayed at 264 covered lines,
+   and its fresh-stamp throttle return in `sweepLogDirectory` had
+   been reached only when a default logger's project log directory still
+   held a `.logger-retention-sweep` stamp from an earlier run within the
+   five-minute interval,
+   so a hosted runner with no left-over log directory reported 263.
+   The driver now sweeps one staged destination twice at one instant,
+   covering the throttle return on every run,
+   and the gate names the uncovered line numbers of each regressed file
+   in its failure message.
 
 ## Running
 

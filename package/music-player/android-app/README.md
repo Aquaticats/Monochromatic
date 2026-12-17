@@ -301,7 +301,14 @@ Use durable decisions for architecture and maintenance context:
 - [Just-in-time shuffle decision](../../../doc/decision/music-player-jit-shuffle.md)
 - [Peak-sweep parallelism decision](DECISION.peak-sweep-parallelism.md)
 
-## Licenses page
+## Appearance in Settings
+
+Invert theme starts off.
+Turn it on to use the light palette while the system is dark and the dark palette while it is light.
+The player remembers the switch in its session preferences and follows subsequent system changes.
+Text stays at the system size.
+
+## Licenses in Settings
 
 Settings ends with an About group whose Licenses row opens the license notices of the app.
 The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
@@ -326,10 +333,17 @@ Down,
 Page Up,
 Page Down,
 Home and End scroll it.
-Back returns to Settings;
-on the unfolded screen Escape does too.
+On narrow screens Back returns from the notices to the Settings list.
+In a two-pane window the notices replace the editor on the right.
+Select a template to switch back or use Back or Escape to close Settings.
 
 ## Settings icons
+
+Each group uses a fixed circle with a darker symbol of the same hue.
+Templates uses cyan,
+Playback pink,
+Appearance orange and About blue.
+Invert theme has a half-filled circle.
 
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
@@ -373,7 +387,7 @@ Dark keeps a pure-black canvas under every root (D41) and light keeps a white ca
 Every other gray,
 the dark deck included,
 carries the root's hue unless the root is completely neutral (D118),
-so the deck is `#0A0A0D` only at the baseline root,
+with the dark deck at `#151518` for the baseline root,
 and no accent is grayer than the grays of its scheme (D121).
 The track menu card is the canvas color itself,
 with a 1 dp `outline-variant` outline (D119),
@@ -953,8 +967,7 @@ In order and Shuffle all keep their natural widths while Shuffle takes the width
 One row is chosen only when that leftover still holds the rendered `Camellia` width;
 the extra width is given to the Shuffle segment only after that choice (D136).
 Where the transport buttons and the mode control share one line the control keeps hugging its content,
-because D136's edge alignment cannot hold on a line that also holds those buttons;
-how that shared line should behave is open with the owner (asked 2026-12-03).
+as the owner chose on 2026-12-03 in D136 ("Align only on its own row").
 
 The template editor's field list,
 which Settings shows when the editor is embedded,

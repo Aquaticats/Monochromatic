@@ -139,6 +139,9 @@ After decryption it requires a JSON object whose every top-level value is:
 
 Those failures are `EnvLocalJsonShapeError`.
 Decrypted content and sops output are never included in an error or log.
+The decrypted and selected value records are built with `nullRecord` from
+`@monochromatic-dev/null-record-core`,
+so a key such as `__proto__` stays an ordinary own property.
 
 ## CLI
 

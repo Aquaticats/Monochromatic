@@ -38,5 +38,35 @@ await describe({
         },);
       },
     },),
+    it({
+      name: 'keeps a __proto__ header as an own property on a null-prototype record',
+      fn: async () => {
+        const response = parseIncludedResponse({
+          stdout: [
+            'HTTP/2.0 200 OK',
+            '__proto__: stored',
+            'X-Test: value',
+            '',
+            '{}',
+          ].join('\r\n',),
+        },);
+
+        expect(Object.getPrototypeOf(response.headers,),).toBeNull();
+        expect(Object.hasOwn(response.headers, '__proto__',),).toBe(true,);
+        expect(Reflect.get(
+          response.headers,
+          '__proto__',
+        ),).toBe('stored',);
+        expect(response.headers['x-test'],).toBe('value',);
+        expect(Reflect.get(
+          response.headers,
+          'toString',
+        ),).toBeUndefined();
+        expect(Reflect.get(
+          {},
+          'stored',
+        ),).toBeUndefined();
+      },
+    },),
   ],
 },);

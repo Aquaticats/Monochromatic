@@ -179,7 +179,7 @@ impl WakeTheService for AskTheService<'_> {
         // The wake's own lines are not the command's report, and a service that cannot be reached is not its failure.
         let mut silent: std::io::Sink = std::io::sink();
         let _woken: Result<
-            (),
+            _,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
         > = wake(&config, git_dir, None, &[], &mut silent);
     }

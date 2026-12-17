@@ -271,11 +271,16 @@ pub(super) fn select_template(
         );
         return;
     };
+    let leaving_licenses = read_screen().route == Route::Licenses;
+    if leaving_licenses {
+        window.set_licenses_lines(slint::ModelRc::default());
+        write_screen().route = Route::Settings;
+    }
     let already_selected = match read_screen().editor.as_ref() {
         Some(editor) => editor.kind() == kind,
         None => false,
     };
-    if already_selected {
+    if already_selected && !leaving_licenses {
         tracing::debug!(
             ?kind,
             "the selected Settings row was chosen again; nothing changes"
@@ -300,6 +305,7 @@ pub(super) fn select_template(
 /// The editor value is dropped afterwards.
 pub(crate) fn close_settings(window: &AppWindow) {
     tracing::info!("closing Settings");
+    window.set_licenses_lines(slint::ModelRc::default());
     commit_templates();
     {
         let mut state = write_screen();

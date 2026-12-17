@@ -32,17 +32,22 @@
 //! - `repository_facts_staged_selection.rs`:
 //!   what one `git add` selects,
 //!   counted from real Git's own listings.
+//! - `repository_facts_the_marks_the_index_hides_worktree_file.rs`:
+//!   whether the worktree holds other bytes,
+//!   a different link target or another executable bit than the entry an index mark hides,
+//!   and the path and failure helpers the listing's readers share.
 //! - `repository_facts_the_marks_the_index_hides.rs`:
 //!   the tracked entries an index mark hides a change behind,
-//!   compared by their bytes with the object the index holds.
+//!   compared by their bytes and executable bit with what the index holds.
 //! - `repository_facts_submodules_with_changes.rs`:
 //!   the submodules whose own worktree holds tracked changes,
 //!   asked in each submodule's own repository,
 //!   and the configuration that turns the recursion into them on.
-//! - `repository_facts_the_tree_a_form_writes.rs`:
-//!   the tree a forced form writes,
-//!   read from one real-Git `git ls-tree` answer,
-//!   or the refusal that names the word Git did not read as a tree.
+//! - `repository_facts_the_remote_branch_a_checkout_guesses.rs`:
+//!   whether a repository leaves a remote branch to be guessed,
+//!   and the remote-tracking ref a checkout or switch would create.
+//! - `repository_facts_the_tree_word_resolution.rs`:
+//!   the tree a forced form writes when its revision word is resolved as its own Git command resolves it.
 //! - `repository_facts_written_places.rs`:
 //!   the place one written path names inside or outside the worktree,
 //!   and the entries standing outside that a form would overwrite.
@@ -84,9 +89,12 @@ pub mod repository_facts_policies_need;
 ///  counted from real Git's own listings.
 pub mod repository_facts_staged_selection;
 
-/// The tree a forced form writes,
-///  read from one real-Git `git ls-tree` answer.
-pub mod repository_facts_the_tree_a_form_writes;
+/// Whether a repository leaves a remote branch to be guessed,
+///  and the remote-tracking ref a checkout or switch would create.
+pub mod repository_facts_the_remote_branch_a_checkout_guesses;
+
+/// The tree a forced form writes when its revision word is resolved as its own Git command resolves it.
+pub mod repository_facts_the_tree_word_resolution;
 
 /// The worktree's ignored files whose paths a revision's tree tracks,
 ///  read beside the provider so its interface file stays within its line bound.
@@ -104,8 +112,12 @@ pub mod repository_facts_written_places;
 ///  read beside the provider so its interface file stays within its line bound.
 pub mod repository_facts_entries_in_the_way;
 
+/// Whether the worktree holds other bytes,
+///  a different link target or another executable bit than the entry an index mark hides.
+pub mod repository_facts_the_marks_the_index_hides_worktree_file;
+
 /// The tracked entries an index mark hides a change behind,
-///  compared by their bytes with the object the index holds.
+///  compared by their bytes and executable bit with what the index holds.
 pub mod repository_facts_the_marks_the_index_hides;
 
 /// The submodules whose own worktree holds tracked changes,

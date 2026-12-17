@@ -237,7 +237,7 @@ with `<version>` filled in:
   Note 2026-12-15T17:35:07-05:00:
   the version prefix is now `.tools.rust.version` from `chromapm.lock.json`,
   which the job reads as `<chromapm.lock.json version>-x86_64-pc-windows-gnu`.
-  The steps follow the `gnu-x64-ucrt64` entry of the `test-windows` job of `.github/workflows/music-player-release.yml`.
+  The Windows test action uses the `gnu-x64-ucrt64` entry of the desktop platform table.
   The job reads the import tables and fails if the executable imports `libgcc_s*`,
    `libwinpthread*` or `libstdc++*`,
   because the program would then need those DLLs next to it;
@@ -251,8 +251,8 @@ with `<version>` filled in:
    a native build on `macos-15`.
   macOS x64 is not built:
    the owner decided on 2026-10-14 that the release ships Apple silicon only.
-  Intel Mac users build from source (`mise run //package/music-player/desktop-app:build` on the Mac),
-  and the README says so.
+  Since 2026-12-17 the repository supports no Intel Mac at all ([No Intel Macs](no-intel-mac.md)),
+  so the README no longer points Intel Mac users to a source build.
   Each holds `Music Player.app`,
   assembled by the repository's own `bundle:macos` task from `macos/Info.plist`
   (bundle id `dev.monochromatic.musicplayer`,
@@ -290,7 +290,7 @@ with `<version>` filled in:
   The question can be reopened with a distribution test matrix.
 - Alpine Linux:
   `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz`,
-  native builds on `ubuntu-24.04` and `ubuntu-24.04-arm` (job `build-desktop-musl`),
+  native builds on `ubuntu-24.04` and `ubuntu-24.04-arm` (the Alpine action in `build-desktop`),
   added on 2026-10-15 as `doc/decision/music-player-alpine.md` specifies.
   The layout is the glibc archive's:
   `bin/music-player`,
@@ -395,7 +395,8 @@ with `<version>` filled in:
   A stale or poisoned cache entry is the new risk:
   the key names the toolchain and the lock file,
   and changing the affected key family version isolates a bad entry.
-- The Alpine job (`build-desktop-musl`) builds `Containerfile.alpine` (targets `build` and `runtime`),
+- The Alpine action builds `Containerfile.alpine` (targets `build`,
+  `runtime` and `smoke`),
   checks that the toolchain's host triple is `x86_64-alpine-linux-musl` or `aarch64-alpine-linux-musl`
   (there is no `--target`),
   runs `cargo build --release --locked --features alsa-fallback` in the build image with the source mounted read-only,
@@ -749,8 +750,8 @@ the Alpine jobs and the Windows GNU job ran cold):
   Restricting them to a protected environment limited to `main` would close that,
   and was not requested.
 - Each Android APK carries one ABI of the native engine and its Turso library:
-  in 0.1.15 the arm64-v8a APK is 17,814,449 bytes and the x86_64 APK 20,257,875 bytes
-  (`gh release view music-player-v0.1.15`).
+  in 0.1.16 the arm64-v8a APK is 17,800,861 bytes and the x86_64 APK 20,236,103 bytes
+  (`gh release view music-player-v0.1.16`).
   Release assets allow far more.
   Corrected 2026-12-04T19:00:46-05:00:
   this bullet said the APK was about 160 MB,

@@ -983,7 +983,9 @@ fn every_limit_sentence_says_the_copy_would_have_been_slower_and_holds_no_word_o
 /// and a source whose dirt is only untracked is cloned.
 /// Why:
 ///   The cut counts the paths a checkout has to write,
-/// and an untracked file is not one of them:
+/// and an untracked file is not one of them,
+/// and which cut applies is the fixture's own filesystem's,
+/// so the control asks the filesystem rather than assuming the floor's filesystem:
 /// a limit that counted Git's whole status would decline the machine's main checkout on most days,
 ///  where untracked build output outnumbers the changed files.
 ///
@@ -996,8 +998,16 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
     let root: PathBuf = fixture("limit-changed-files");
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
-    // The cut has a floor of changed paths, so the tree must hold more tracked paths than that floor
-    // for a change of the whole cut to be possible.
+    // What: The filesystem the fixture stands on, which chooses the cut the program applies.
+    // Why:  ZFS takes a quarter of the tracked paths and every other filesystem a hundredth with a floor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kind = filesystemKind(repo); // 'zfs' | 'btrfs' | 'overlayfs' | 'other'
+    // ```
+    let kind: FilesystemKind = filesystem_kind(repo.as_path()).expect("the fixture's filesystem");
+    // Every filesystem but ZFS gives the cut a floor of changed paths, so the tree must hold more tracked
+    // paths than that floor for a change of the cut to be possible where the floor applies.
     let floor: usize = the_changed_file_cut(0, FilesystemKind::Other);
     let files: usize = floor + 2;
     for index in 0..files {
@@ -1008,10 +1018,13 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
         );
     }
     commit_all(repo.as_path(), "fixture");
-    let cut: usize = the_changed_file_cut(files, FilesystemKind::Other);
-    assert_eq!(
-        cut, floor,
-        "a tree this small still takes the floor of the cut"
+    // What: The changed-path cut of this tree on its own filesystem, which every comparison below uses.
+    // Why:  The program asks the fixture's filesystem for its cut, so a ZFS fixture has a quarter of these
+    //       paths and the control would otherwise change more paths than the program's own cut allows.
+    let cut: usize = the_changed_file_cut(files, kind);
+    assert!(
+        cut > 0 && cut <= files,
+        "the cut of {files} tracked paths lies inside the tree on {kind:?}: {cut}"
     );
     let clean: SnapshotSource =
         source_or_dirty(&git_context(), &main_identity(repo.as_path())).expect("a source");

@@ -13,10 +13,14 @@ import type {
   SearchOptions,
 } from './client.ts';
 import {
+  AUTHORIZATION_HEADER,
+  JSON_CONTENT_TYPE,
+} from './client-constants.ts';
+import {
   filterDeepseekResults,
   searchResultsFromResponse,
 } from './deepseek-filter.ts';
-import { postDeepseekJson, } from './deepseek-http.ts';
+import { postJson, } from './json-http-transport.ts';
 import { composeDeepseekQuery, } from './deepseek-query.ts';
 import type {
   DeepseekClient,
@@ -58,6 +62,41 @@ const DEEPSEEK_SEARCH_COUNT = 50 as const;
  Fixed page-content request sent to DeepSeek search.
  */
 const DEEPSEEK_SEARCH_NEED_CONTENT = true as const;
+
+/**
+ Client-side upper bound on one DeepSeek Search or Fetch request.
+ */
+const DEEPSEEK_REQUEST_TIMEOUT_MS = 30_000;
+
+/**
+ DeepSeek provider display name used in diagnostics.
+ */
+const DEEPSEEK_PROVIDER = 'DeepSeek' as const;
+
+/**
+ Environment variable named in a missing DeepSeek key diagnostic.
+ */
+const DEEPSEEK_API_KEY_ENVIRONMENT_NAME = 'DEEPSEEK_API_KEY' as const;
+
+/**
+ Accepted response media type.
+ */
+const ACCEPT_HEADER = 'Accept' as const;
+
+/**
+ DeepSeek authentication header pair carrying a Bearer credential.
+ */
+const DEEPSEEK_AUTH = {
+  headerName: AUTHORIZATION_HEADER,
+  valuePrefix: 'Bearer ',
+} as const;
+
+/**
+ Extra headers DeepSeek requests accept JSON responses.
+ */
+const DEEPSEEK_EXTRA_HEADERS = {
+  [ACCEPT_HEADER]: JSON_CONTENT_TYPE,
+} as const;
 
 //endregion Constants
 
@@ -181,10 +220,15 @@ async function searchDeepseek(
   /**
    Parsed DeepSeek response.
    */
-  const response = await postDeepseekJson({
+  const response = await postJson({
     runtime,
+    provider: DEEPSEEK_PROVIDER,
     endpoint: DEEPSEEK_SEARCH_ENDPOINT,
     body,
+    auth: DEEPSEEK_AUTH,
+    apiKeyEnvironmentName: DEEPSEEK_API_KEY_ENVIRONMENT_NAME,
+    extraHeaders: DEEPSEEK_EXTRA_HEADERS,
+    timeoutMs: DEEPSEEK_REQUEST_TIMEOUT_MS,
     ...(options.signal === undefined ? {} : { signal: options.signal, }),
   },);
   /**
@@ -257,10 +301,15 @@ async function fetchDeepseek(
   /**
    Parsed DeepSeek response.
    */
-  const response = await postDeepseekJson({
+  const response = await postJson({
     runtime,
+    provider: DEEPSEEK_PROVIDER,
     endpoint: DEEPSEEK_FETCH_ENDPOINT,
     body,
+    auth: DEEPSEEK_AUTH,
+    apiKeyEnvironmentName: DEEPSEEK_API_KEY_ENVIRONMENT_NAME,
+    extraHeaders: DEEPSEEK_EXTRA_HEADERS,
+    timeoutMs: DEEPSEEK_REQUEST_TIMEOUT_MS,
     ...(options.signal === undefined ? {} : { signal: options.signal, }),
   },);
   if (!isRecord(response,))
@@ -283,6 +332,7 @@ async function fetchDeepseek(
 export {
   DEFAULT_DEEPSEEK_BASE_URL,
   DEEPSEEK_FETCH_ENDPOINT,
+  DEEPSEEK_REQUEST_TIMEOUT_MS,
   DEEPSEEK_SEARCH_COUNT,
   DEEPSEEK_SEARCH_ENDPOINT,
   DEEPSEEK_SEARCH_NEED_CONTENT,

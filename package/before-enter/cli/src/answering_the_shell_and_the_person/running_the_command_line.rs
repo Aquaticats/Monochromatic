@@ -32,22 +32,6 @@
 /// ```
 use std::ffi::OsString;
 
-/// Import the kinds of failure.
-/// What:
-/// `ErrorKind` names why reading or writing failed,
-/// the same on every system.
-/// Without it there is only the number of the system itself,
-/// which differs between them.
-/// Why:
-/// A reader that stops early is told apart from an answer that could not be written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No import: TS puts the name into the error itself.
-/// if (error.code === 'EPIPE') return;
-/// ```
-use std::io::ErrorKind;
-
 /// Import the methods for reading.
 /// What:
 /// `Read` is a trait,
@@ -257,6 +241,19 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleRepor
 use crate::applying_rules_to_a_line::applying_every_rule::evaluate;
 
 /// What:
+/// What the shell should do:
+/// run,
+/// edit or drop.
+/// Why:
+/// Each way out of a check tells the hook one of three things.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerWord } from './answer_for_the_hook.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::answer_for_the_hook::AnswerWord;
+
+/// What:
 /// A function that builds what the hook reads.
 /// Why:
 /// The hook expects one exact layout,
@@ -267,6 +264,18 @@ use crate::applying_rules_to_a_line::applying_every_rule::evaluate;
 /// import { answerText } from './answer_for_the_hook.ts';
 /// ```
 use crate::answering_the_shell_and_the_person::answer_for_the_hook::answer_text;
+
+/// What:
+/// Writes the answer to standard output.
+/// Why:
+/// Standard output belongs to the hook,
+/// which reads the answer there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printAnswer } from './answer_for_the_hook.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::answer_for_the_hook::print_answer;
 
 /// What:
 /// A function that words the line as it was typed.
@@ -292,16 +301,38 @@ use crate::answering_the_shell_and_the_person::answer_for_the_hook::typed_line_m
 use crate::answering_the_shell_and_the_person::desktop_notification::send_notification;
 
 /// What:
-/// A function that picks the mistakes a session was not told yet.
+/// What a session has not been told yet.
 /// Why:
-/// A mistake in a rule file would be a nuisance at every Enter,
-/// so each session is told once.
+/// The mistakes and the old hook become messages in different ways.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { newMistakes } from './mistakes_already_shown.ts';
+/// import { News } from './mistakes_already_shown.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::mistakes_already_shown::new_mistakes;
+use crate::answering_the_shell_and_the_person::mistakes_already_shown::News;
+
+/// What:
+/// Finds what a session has not been told yet,
+/// and remembers that it has been told now.
+/// Why:
+/// A person reads each of these once and not at every Enter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { newsFor } from './mistakes_already_shown.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::mistakes_already_shown::news_for;
+
+/// What:
+/// Asks which line to run and gives the answer for the hook.
+/// Why:
+/// A line that a rule holds runs only after the person has agreed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askAbout } from './asking_about_a_held_line.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::asking_about_a_held_line::ask_about;
 
 /// What:
 /// A function that gives the hook of a shell.
@@ -314,6 +345,17 @@ use crate::answering_the_shell_and_the_person::mistakes_already_shown::new_mista
 /// import { hookText } from './hook_text_for_each_shell.ts';
 /// ```
 use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_text;
+
+/// What:
+/// The mark of the hook that belongs to this program.
+/// Why:
+/// A shell that was opened before an update still has the earlier hook.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hookMark } from './hook_text_for_each_shell.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_mark;
 
 /// What:
 /// The whole command line.
@@ -411,6 +453,14 @@ struct TypedLine {
         long_help = None
     )]
     session: Option<String>,
+    /// The mark that `init` wrote into the hook.
+    #[arg(
+        long,
+        value_name = "mark",
+        help = "Mark of the hook that calls, so an old one is noticed after an update",
+        long_help = None
+    )]
+    hook: Option<String>,
     /// How many lines at the start the shell has already.
     /// It takes an unfinished command line by line,
     /// while a pasted or recalled one arrives whole,
@@ -423,6 +473,26 @@ struct TypedLine {
         long_help = None
     )]
     earlier_lines: usize,
+    /// Whether the person can be asked.
+    /// A hook runs while the shell reads a line,
+    /// so the terminal is there and waits for keys.
+    /// Any other program that calls this has no such moment.
+    #[arg(
+        long,
+        help = "Ask on the terminal when a rule holds the line",
+        long_help = None
+    )]
+    ask: bool,
+    /// How many characters of the typed text are in front of the cursor.
+    /// The question is drawn below the text,
+    /// and only the shell knows whether its cursor is at the end.
+    #[arg(
+        long,
+        value_name = "count",
+        help = "Characters in front of the cursor when it is not at the end, so the question covers no text",
+        long_help = None
+    )]
+    cursor: Option<usize>,
 }
 
 /// What:
@@ -444,7 +514,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     let answer: Result<String, String> = match CommandLine::parse_from(arguments).task {
         Task::Init {
             shell,
-        } => Ok(hook_text(shell).to_string()),
+        } => Ok(hook_text(shell)),
         Task::Check(typed) => check(&typed),
         Task::Explain {
             shell,
@@ -464,34 +534,6 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
         return 1;
     }
     return 0;
-}
-
-/// What:
-/// Writes the answer to standard output.
-/// Why:
-/// `before-enter explain | head` stops reading when it has enough,
-/// which is no failure.
-/// A full disk is one.
-fn print_answer(text: &str) -> Result<(), String> {
-    let mut output = std::io::stdout();
-    // What:
-    // `write_all` hands over the text and `flush` sends off what is still waiting.
-    // Why:
-    // Only then is it known whether everything could be written.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // writeSync(1, text);
-    // ```
-    let written = output
-        .write_all(text.as_bytes())
-        .and_then(|()| return output.flush());
-    return match written {
-        Err(error) if error.kind() != ErrorKind::BrokenPipe => {
-            Err(format!("cannot write the answer: {error}"))
-        }
-        _ => Ok(()),
-    };
 }
 
 /// What:
@@ -520,7 +562,7 @@ fn check(typed: &TypedLine) -> Result<String, String> {
     // ```
     let line: String = read_typed_line()?;
     if is_switched_off() {
-        return Ok(answer_text(false, &[], &line));
+        return Ok(answer_text(AnswerWord::Run, &[], &line));
     }
     let program: CompiledProgram = read_rules()?;
     // What:
@@ -530,22 +572,60 @@ fn check(typed: &TypedLine) -> Result<String, String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const messages = newMistakes(program, typed.shell, typed.session).map((m) => formatMistake(program, m));
+    // const messages = news.mistakes.map((mistake) => formatMistake(program, mistake));
     // ```
-    let mut messages: Vec<String> = new_mistakes(&program, typed.shell, typed.session.as_deref())
+    // Only a hook names a session.
+    // The first ones had no mark at all.
+    let has_old_hook: bool =
+        typed.session.is_some() && typed.hook.as_ref() != Some(&hook_mark(typed.shell));
+    let news: News = news_for(
+        &program,
+        typed.shell,
+        typed.session.as_deref(),
+        has_old_hook,
+    );
+    let mut messages: Vec<String> = news
+        .mistakes
         .iter()
         .map(|mistake| return format_mistake(&program, mistake))
         .collect();
+    if news.old_hook {
+        messages.push(String::from(
+            "before-enter: the program was updated after this shell was opened; \
+             open a new terminal, or rules that ask will not ask here",
+        ));
+    }
     let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
     let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
-    messages.extend(typed_line_message(&line, &result.line, floor.unwrap_or(0)));
+    let new_from: usize = floor.unwrap_or(0);
+    if !result.hold {
+        messages.extend(typed_line_message(&line, &result.line, new_from));
+    }
     for warning in result.warnings {
         messages.extend(warning.text);
         if let Some((title, body)) = warning.notify {
             send_notification(&title, &body);
         }
     }
-    return Ok(answer_text(result.hold, &messages, &result.line));
+    if !result.hold {
+        return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
+    }
+    if typed.ask {
+        match ask_about(
+            &line,
+            &result.offers,
+            &messages,
+            new_from,
+            typed.cursor,
+            typed.shell,
+        ) {
+            Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
+            Err(problem) => messages.push(format!("before-enter: {problem}")),
+        }
+    }
+    // Nobody has agreed to a change,
+    // so the line runs the way it was typed.
+    return Ok(answer_text(AnswerWord::Run, &messages, &line));
 }
 
 /// What:
@@ -567,6 +647,15 @@ fn explain(shell: Shell) -> Result<String, String> {
     let result: EvalResult = evaluate(&program, &line, shell, None);
     let reports: String = result.reports.iter().map(report_text).collect();
     let hold: &str = if result.hold { "yes" } else { "no" };
+    // One line is the usual case and stands on its own.
+    if result.offers.len() > 1 {
+        let lines: String = result
+            .offers
+            .iter()
+            .map(|offer| return format!("choice: {}\n", offer.line))
+            .collect();
+        return Ok(format!("{reports}{lines}hold: {hold}\n"));
+    }
     return Ok(format!(
         "{reports}final line: {}\nhold: {hold}\n",
         result.line

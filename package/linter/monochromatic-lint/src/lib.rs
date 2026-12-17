@@ -483,6 +483,8 @@ mod shell_scan_posix_state;
 /// The PowerShell scanner.
 mod shell_scan_powershell;
 
+/// Anchored values and aliases the workflow walk resolves.
+mod workflow_anchors;
 /// Line reading for the workflow walk.
 mod workflow_lines;
 /// The records the workflow walk returns.

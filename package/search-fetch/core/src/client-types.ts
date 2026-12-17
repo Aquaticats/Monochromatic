@@ -174,24 +174,6 @@ type LinkupClient = {
 };
 
 /**
- Arguments for internal POST requests.
- */
-type PostJsonOptions = {
-  /**
-   Endpoint path beginning with slash.
-   */
-  readonly endpoint: string;
-  /**
-   JSON request body.
-   */
-  readonly body: unknown;
-  /**
-   Abort signal from Pi tool execution.
-   */
-  readonly signal?: AbortSignal;
-};
-
-/**
  Dependencies captured by internal client functions.
  */
 type ClientRuntime = {
@@ -217,28 +199,8 @@ type ClientRuntime = {
   readonly credentialHint?: string;
 };
 
-/**
- Result of extracting a Linkup error message.
- */
-type ExtractedLinkupErrorMessage = {
-  /**
-   Whether a Linkup message was present.
-   */
-  readonly found: false;
-} | {
-  /**
-   Whether a Linkup message was present.
-   */
-  readonly found: true;
-  /**
-   Extracted Linkup message.
-   */
-  readonly message: string;
-};
-
 export type {
   ClientRuntime,
-  ExtractedLinkupErrorMessage,
   FetchLike,
   FetchOptions,
   LinkupClient,
@@ -247,6 +209,5 @@ export type {
   LinkupSearchRequestBody,
   LinkupWebFetchInput,
   LinkupWebSearchInput,
-  PostJsonOptions,
   SearchOptions,
 };

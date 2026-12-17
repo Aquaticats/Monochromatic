@@ -49,7 +49,7 @@ const VISIBLE: DisplayMode = { kind: 'visible', };
 const HEADLESS: DisplayMode = { kind: 'headless', gpu: '/dev/dri/renderD129', };
 
 /**
- Highest `IOWeight` a per-command cgroup may carry: the owner's rule in `CLAUDE.md` (RXS) says never above 10.
+ Highest `IOWeight` a per-command cgroup may carry: the owner's rule in `CLAUDE.md` (RXI) says never above 10.
  The test states it itself so a change to the implementation's own constant cannot move it.
  */
 const OWNER_MAXIMUM_IO_WEIGHT = 10;

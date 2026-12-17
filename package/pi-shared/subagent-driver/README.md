@@ -7841,11 +7841,13 @@ A file that tests what the package exports imports the package entry,
 `../dist/final/node/index.mjs`,
 which is the copy the exports map hands a user of the package,
 so the suite exercises the built artifact and not the sources.
-Three of the 82 unit test files import no built copy
+Two of the 81 unit test files import no built copy
 (counted over the import statements on 2026-11-28):
-two run `.ts` stand-ins and `mise` itself,
-and `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
-asks mise for the dependency list of each task that reads that copy.
+they run `.ts` stand-ins and `mise` itself.
+The tasks that read that copy are held by the one guard test in
+`package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`,
+which keeps this package and the 22 others that had the same guard copy checked
+without starting `mise` (since 2026-12-17).
 
 The task therefore declares `depends = ["build"]` in the package's `mise.toml`,
 and mise builds the package before the first test file starts,
@@ -7863,12 +7865,15 @@ so the build's own 5 s is what the declaration adds rather than the difference o
 so it builds twice;
 the second build rewrites the same artifact and costs the same 5 s.
 
-The two tasks that read the same copy declare the same thing:
-`lint:types` and `lint:oxlint` each carry `depends = ["build:js:node"]`,
-the task that writes `dist/final/node`,
-and `lint` runs them one after the other rather than through the shared fanout template,
-because each of them builds before it reads and two builds writing one `dist`
-while the other reader reads it would fail the same way in a new shape.
+The reader tasks that lint the same copy carry the build that writes it:
+`lint:oxlint` and `format:oxlint` carry `depends = ["build:js:node"]`,
+the task that writes `dist/final/node`.
+`lint:types` builds nothing,
+by the owner's answer of 2026-11-29,
+and a caller that needs a fresh build runs `buildAndLint:types`,
+which runs `build` and then `lint:types`.
+`lint` runs `lint:types` then `lint:oxlint` one after the other rather than through the shared fanout template,
+so one reader never writes `dist` while the other reads it.
 Measured on 2026-11-28 in a worktree whose `dist` was the main checkout's own build,
 stamped `2026-11-27T04:59:02.694670030-05:00`:
 `lint:types` exited 1 with 42 `tsc` errors before the declaration and 0 after it,

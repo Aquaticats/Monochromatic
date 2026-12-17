@@ -26,6 +26,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 };
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TreeWordForm;
 /// Which index marks one form writes over.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
 /// The discarding-command forms.
@@ -169,8 +170,9 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
     fn ignored_files_the_tree_tracks(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return self.inner.ignored_files_the_tree_tracks(revision);
+        return self.inner.ignored_files_the_tree_tracks(revision, form);
     }
 
     fn untracked_files_the_tree_tracks(
@@ -183,8 +185,9 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
     fn untracked_files_the_tree_writes(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return self.inner.untracked_files_the_tree_writes(revision);
+        return self.inner.untracked_files_the_tree_writes(revision, form);
     }
 
     fn entries_those_forms_write_over(
@@ -318,8 +321,9 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
     fn ignored_files_the_tree_tracks(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return (**self).ignored_files_the_tree_tracks(revision);
+        return (**self).ignored_files_the_tree_tracks(revision, form);
     }
 
     fn untracked_files_the_tree_tracks(
@@ -332,8 +336,9 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
     fn untracked_files_the_tree_writes(
         &mut self,
         revision: Option<&OsStr>,
+        form: TreeWordForm,
     ) -> Result<Vec<String>, String> {
-        return (**self).untracked_files_the_tree_writes(revision);
+        return (**self).untracked_files_the_tree_writes(revision, form);
     }
 
     fn entries_those_forms_write_over(

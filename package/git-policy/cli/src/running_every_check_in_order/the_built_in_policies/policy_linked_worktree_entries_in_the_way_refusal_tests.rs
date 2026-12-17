@@ -12,7 +12,10 @@ use super::{
     refuse_entries_a_form_would_write_over,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
-use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TargetTree;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::{
+    TargetTree,
+    TreeWordForm,
+};
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
@@ -85,6 +88,7 @@ fn an_untracked_entry_at_a_written_path_is_refused_and_named() {
     let location: RepositoryLocation = linked_worktree("/r", "/w");
     let tree: TargetTree = TargetTree {
         revision: Some(OsString::from("topic")),
+        form: TreeWordForm::AS_A_STORED_OBJECT,
     };
     let mut facts: ScriptedFacts = scripted_facts();
     facts.untracked_at_the_tree = Ok(vec![String::from("b.txt")]);
@@ -131,6 +135,7 @@ fn a_reading_that_failed_is_no_empty_answer() {
     let location: RepositoryLocation = linked_worktree("/r", "/w");
     let tree: TargetTree = TargetTree {
         revision: Some(OsString::from("topic")),
+        form: TreeWordForm::AS_A_STORED_OBJECT,
     };
     let mut facts: ScriptedFacts = scripted_facts();
     facts.untracked_at_the_tree = Err(String::from("Git could not read the untracked files"));
@@ -262,6 +267,7 @@ fn an_outside_place_is_watched_instead_of_refused() {
         command: GuardedCommand::ReadTree,
         tree: Some(&TargetTree {
             revision: Some(OsString::from("HEAD")),
+            form: TreeWordForm::AS_A_STORED_OBJECT,
         }),
         region: read_region.as_slice(),
         location: &location,
