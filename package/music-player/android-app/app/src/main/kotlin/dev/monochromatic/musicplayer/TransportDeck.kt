@@ -1151,39 +1151,42 @@ internal enum class ShuffleSegmentWidth {
     FILL_CELL,
 }
 
-/** Measure the icon and gap separately, just as Compose rounds them when drawing a check. */
-@Composable
-private fun modeCheckWidthPx(): Int = with(LocalDensity.current) {
-    SegmentedButtonDefaults.IconSize.roundToPx() + SEGMENT_ICON_END_SPACING.roundToPx()
-}
-
 /** Match the deck's 150 ms selection transition on desktop. Compose applies the system animator scale. */
 internal const val MODE_SLIDE_MILLIS = 150
 
-/** Keep the same measured row. Move its contents by half the check slot and fade the check in step. */
-@Composable
-private fun ModeLabelRow(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
-    /** Read progress during placement and drawing so a frame never remeasures the folder name. */
-    val progress by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = tween(durationMillis = MODE_SLIDE_MILLIS),
-        label = "Playback mode check",
-    )
-    /** Half the reserved slot centers an unselected label without changing the hit target. */
-    val shift = modeCheckWidthPx() / 2f
-    Row(
-        modifier = modifier.offset { IntOffset(((progress - 1f) * shift).roundToInt(), 0) },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = CHECK_ICON,
-            contentDescription = null,
-            modifier = Modifier.padding(end = SEGMENT_ICON_END_SPACING)
-                .size(SegmentedButtonDefaults.IconSize)
-                .graphicsLayer { alpha = progress },
+/** The same check slot determines both the space left for the name and how far its row slides. */
+private object ModeLabelRow {
+    /** Measure the icon and gap separately, just as Compose rounds them when drawing a check. */
+    @Composable
+    fun checkWidthPx(): Int = with(LocalDensity.current) {
+        SegmentedButtonDefaults.IconSize.roundToPx() + SEGMENT_ICON_END_SPACING.roundToPx()
+    }
+
+    /** Keep the same measured row. Move its contents by half the check slot and fade the check in step. */
+    @Composable
+    operator fun invoke(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
+        /** Read progress during placement and drawing so a frame never remeasures the folder name. */
+        val progress by animateFloatAsState(
+            targetValue = if (selected) 1f else 0f,
+            animationSpec = tween(durationMillis = MODE_SLIDE_MILLIS),
+            label = "Playback mode check",
         )
-        label()
+        /** Half the reserved slot centers an unselected label without changing the hit target. */
+        val shift = checkWidthPx() / 2f
+        Row(
+            modifier = modifier.offset { IntOffset(((progress - 1f) * shift).roundToInt(), 0) },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = CHECK_ICON,
+                contentDescription = null,
+                modifier = Modifier.padding(end = SEGMENT_ICON_END_SPACING)
+                    .size(SegmentedButtonDefaults.IconSize)
+                    .graphicsLayer { alpha = progress },
+            )
+            label()
+        }
     }
 }
 
@@ -1248,7 +1251,7 @@ private fun shuffleModeLabel(
     }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         /** Pixel width the segment gives its label, which is the whole cell or the row's leftover. */
-        val labelRoomPixels = (constraints.maxWidth - modeCheckWidthPx()).coerceAtLeast(0)
+        val labelRoomPixels = (constraints.maxWidth - ModeLabelRow.checkWidthPx()).coerceAtLeast(0)
         /** Pixel width left for the folder name after the prefix. */
         val folderRoomPixels: Int = shuffleFolderRoomPx(
             labelRoomPx = labelRoomPixels,
@@ -1305,7 +1308,7 @@ private fun shuffleLabelRow(
     /** Density used to convert the pixel widths back to Dp for the layout modifiers. */
     val density = LocalDensity.current
     /** Center the check beside the prefix even when the folder name is short. */
-    val rowWidth = labelWidthPixels + modeCheckWidthPx()
+    val rowWidth = labelWidthPixels + ModeLabelRow.checkWidthPx()
     ModeLabelRow(
         selected = selected,
         modifier = Modifier.width(with(density) { rowWidth.toDp() }).clearAndSetSemantics {},
