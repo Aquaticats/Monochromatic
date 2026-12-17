@@ -353,12 +353,10 @@ owner quotes and incidents behind these rules:
   `pathlib` does not follow them);
   use `rg`,
   or take the files from `rg --files`.
-  Run `oxlint --rules` in an empty folder,
-  where it prints its list at once,
-  and name one source file after `oxlint --print-config`,
-  which then prints the settings that hold here.
-  Started in a checkout without a file,
-  neither of the two ever ends.
+  `oxlint` follows links too,
+  and only the file `.eslintignore` at the top of the repository keeps it out of the `uses/` folders:
+  in a worktree that does not have that file yet,
+  merge `main` before you start `oxlint` without a path.
 - Never search with `git grep` and a pattern holding `.*`;
   some tracked pages hold one twenty-million-character line.
   Use `rg`,
