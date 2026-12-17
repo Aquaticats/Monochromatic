@@ -201,7 +201,7 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
                 // A folder that cannot be listed leaves its possible pool alone for the next command.
                 continue;
             };
-            if names.iter().any(|listed_name| listed_name == &name) {
+            if names.contains(&name) {
                 continue;
             }
         }
