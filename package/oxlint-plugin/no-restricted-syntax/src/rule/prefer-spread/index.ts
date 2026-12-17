@@ -20,12 +20,13 @@ import type {
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import { unwrapExpression, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
 import {
   getSingleNonSpreadArgument,
   getStaticCallMemberName,
   NO_SINGLE_ARGUMENT,
 } from '../ast-shared.ts';
-import { unwrapExpression, } from '../no-immediate-mutation.syntax.ts';
 import { expressionValueKind, } from '../spread-evidence/expression-kind.ts';
 import { isUndeclaredReference, } from '../spread-evidence/undeclared-reference.ts';
 import { copyCall, } from './receiver.ts';

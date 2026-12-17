@@ -10,7 +10,7 @@ import type {
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-import { findVariable, } from './no-sync.syntax.ts';
+import { isUnshadowedGlobalIdentifier, } from './no-sync.syntax.ts';
 
 //region Identifier resolution
 // Reading an identifier's name off an expression, and deciding whether it still
@@ -39,46 +39,6 @@ function identifierName(
   return expression.type === 'Identifier'
     ? expression.name
     : NO_IDENTIFIER;
-}
-
-/**
- Tests whether identifier resolves to global binding rather than local shadow.
- 
- @param context - Oxlint context providing lexical scope metadata.
- 
- @param identifier - Identifier reference to resolve.
- 
- @returns whether identifier is unresolved or global without local definitions.
- 
- @example
- ```ts
- isUnshadowedGlobalIdentifier({ context, identifier });
- ```
- */
-function isUnshadowedGlobalIdentifier(
-  {
-    context,
-    identifier,
-  }: ForeignBorrowed<{
-    readonly context: Context;
-    readonly identifier: ESTree.IdentifierReference;
-  }>,
-): boolean {
-  /**
-   Scope variable behind identifier when metadata includes one.
-   */
-  const variable = findVariable({
-    context,
-    node: identifier,
-    name: identifier.name,
-  },);
-  if ((typeof variable) === 'symbol')
-    return true;
-  /**
-   Local definitions proving identifier does not resolve to unshadowed global.
-   */
-  const { defs, } = variable;
-  return defs.length === 0;
 }
 
 //endregion Identifier resolution

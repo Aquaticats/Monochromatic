@@ -11,9 +11,9 @@ import {
   GLOBAL_THIS_NAME,
   OBJECT_CONSTRUCTOR_NAME,
 } from './prefer-error-is-error.constants.ts';
+import { isUnshadowedGlobalIdentifier, } from './no-sync.syntax.ts';
 import {
   getIdentifierNamed,
-  isUnshadowedGlobalIdentifier,
   unwrapParentheses,
 } from './prefer-error-is-error.syntax.ts';
 

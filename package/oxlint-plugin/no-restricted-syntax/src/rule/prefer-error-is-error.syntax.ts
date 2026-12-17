@@ -18,7 +18,10 @@ import {
   NO_IMPORT_DECLARATION,
   NO_SINGLE_ARGUMENT,
 } from './ast-shared.ts';
-import { findVariable, } from './no-sync.syntax.ts';
+import {
+  findVariable,
+  isUnshadowedGlobalIdentifier,
+} from './no-sync.syntax.ts';
 
 //region Expression helpers
 
@@ -110,45 +113,6 @@ export function isStaticMemberNamed(
 //endregion Expression helpers
 
 //region Scope and import helpers
-
-/**
- Checks whether an identifier resolves to a global binding rather than a
- local declaration, resolved via {@link findVariable}.
- 
- @param context - Oxlint rule context.
- 
- @param identifier - Identifier to classify.
- 
- @returns Whether identifier is global or unresolved in local scope metadata.
- 
- @example
- ```ts
- isUnshadowedGlobalIdentifier({ context, identifier: errorIdentifier });
- ```
- */
-export function isUnshadowedGlobalIdentifier(
-  {
-    context,
-    identifier,
-  }: ForeignBorrowed<{
-    readonly context: Context;
-    readonly identifier: ESTree.IdentifierReference;
-  }>,
-): boolean {
-  /**
-   Scope variable visible for the identifier.
-   */
-  const variable = findVariable({
-    context,
-    node: identifier,
-    name: identifier.name,
-  },);
-  if ((typeof variable) === 'symbol')
-    return true;
-  return variable.defs
-    .length
-    === 0;
-}
 
 /**
  Returns the first import definition for an identifier expression, after

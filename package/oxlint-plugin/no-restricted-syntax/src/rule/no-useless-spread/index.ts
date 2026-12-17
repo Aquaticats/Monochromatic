@@ -18,7 +18,8 @@ import type {
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-import { unwrapExpression, } from '../no-immediate-mutation.syntax.ts';
+import { unwrapExpression, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
 import { reportUselessClone, } from './clone.ts';
 import { reportIterableConsumer, } from './iterable-consumer.ts';
 import { reportLiteralSpread, } from './literal-spread.ts';

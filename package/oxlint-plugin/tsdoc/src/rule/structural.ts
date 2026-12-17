@@ -15,7 +15,8 @@ import type {
 } from '@oxlint/plugins';
 import type { ReadonlyDeep, } from 'type-fest';
 
-import { isTsdocBlock, } from '../tsdoc-comments.ts';
+import { isTsdocBlock, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import {
   commentLineReportLoc,
   commentReportLoc,
@@ -236,6 +237,7 @@ export const checkAlignment: CreateOnceRule = {
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function checkAlignmentHandler(
         _node,
         comment,
