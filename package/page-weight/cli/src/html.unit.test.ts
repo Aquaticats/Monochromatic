@@ -189,6 +189,64 @@ await describe({
           },
         },),
 
+        it({
+          name: 'collects a video element poster attribute beside its own src',
+          fn: async () => {
+            expect(
+              extractHtmlRefs('<video poster="poster.jpg" src="clip.mp4"></video>',).urls,
+            ).toEqual(['clip.mp4', 'poster.jpg',],);
+          },
+        },),
+
+        it({
+          name: 'collects a video element poster attribute beside its selected source child',
+          fn: async () => {
+            expect(
+              extractHtmlRefs('<video poster="poster.jpg"><source src="clip.mp4"></video>',).urls,
+            ).toEqual(['clip.mp4', 'poster.jpg',],);
+          },
+        },),
+
+        it({
+          name: 'collects a default-enabled track src inside a video element',
+          fn: async () => {
+            expect(
+              extractHtmlRefs('<video src="clip.mp4"><track default src="subs.vtt"></video>',).urls,
+            ).toEqual(['clip.mp4', 'subs.vtt',],);
+          },
+        },),
+
+        it({
+          name: 'collects a default captions track src',
+          fn: async () => {
+            expect(
+              extractHtmlRefs(
+                '<video src="clip.mp4"><track default kind="captions" src="captions.vtt"></video>',
+              ).urls,
+            ).toEqual(['clip.mp4', 'captions.vtt',],);
+          },
+        },),
+
+        it({
+          name: 'skips a track that is not default-enabled',
+          fn: async () => {
+            expect(
+              extractHtmlRefs('<video src="clip.mp4"><track src="subs.vtt"></video>',).urls,
+            ).toEqual(['clip.mp4',],);
+          },
+        },),
+
+        it({
+          name: 'skips a default metadata track, which a browser does not fetch to render',
+          fn: async () => {
+            expect(
+              extractHtmlRefs(
+                '<video src="clip.mp4"><track default kind="metadata" src="meta.vtt"></video>',
+              ).urls,
+            ).toEqual(['clip.mp4',],);
+          },
+        },),
+
         //endregion Media elements' own src attributes
 
         //region Legacy SVG references
