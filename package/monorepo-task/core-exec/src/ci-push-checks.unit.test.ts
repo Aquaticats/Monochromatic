@@ -1465,6 +1465,7 @@ await describe({
           fn: async () => {
             const check = checkOfCatalogue('bash-poke-tui',);
             expect(check.task,).toBe('//package/pi-plugin/bash-poke:test:tui',);
+            expect(check.reads,).toStrictEqual(['package/pi-plugin/bash-poke/',],);
             expect(check.job,).toBe('heavy-linux',);
             expect(check.wholeTree,).toBe(false,);
             expect(check.alwaysRun,).toBe(false,);
@@ -1491,6 +1492,7 @@ await describe({
           fn: async () => {
             const check = checkOfCatalogue('tsc-filter',);
             expect(check.task,).toBe('//package/monorepo-task/core-exec:test:tsc-filter',);
+            expect(check.reads,).toStrictEqual(['package/monorepo-task/core-exec/',],);
             expect(check.job,).toBe('heavy-linux',);
             expect(check.wholeTree,).toBe(false,);
             expect(check.alwaysRun,).toBe(false,);
