@@ -34,7 +34,7 @@ const chunk = (type: string, data: Buffer): Buffer => {
 };
 
 const paeth = (left: number, up: number, upLeft: number): number => {
-  const estimate = left + up - upLeft;
+  const estimate = (left + up) - upLeft;
   const distances = [Math.abs(estimate - left), Math.abs(estimate - up), Math.abs(estimate - upLeft)];
   return [left, up, upLeft][distances.indexOf(Math.min(...distances))] ?? 0;
 };
@@ -66,7 +66,7 @@ const png = (size: number, pixel: (row: number, column: number) => [number, numb
       else if (filter === 2) predicted = up;
       else if (filter === 3) predicted = (left + up) >> 1;
       else if (filter === 4) predicted = paeth(left, up, upLeft);
-      raw.push(((current[index] ?? 0) - predicted + 256) & 0xFF);
+      raw.push((((current[index] ?? 0) - predicted) + 256) & 0xFF);
     }
     previous = current;
   }
@@ -134,7 +134,7 @@ void test(
       [0, 0, 255, 255],
     ];
     const picture = png(62, (row, column) =>
-      colors[(column * 3 + row * 5 + Math.floor(row / 2)) % colors.length] ?? [0, 0, 0, 255], [0, 1, 2, 3, 4]);
+      colors[((column * 3) + (row * 5) + Math.floor(row / 2)) % colors.length] ?? [0, 0, 0, 255], [0, 1, 2, 3, 4]);
     assert.equal(await flat(picture), true);
   }
 );
