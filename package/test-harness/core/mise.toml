@@ -4,7 +4,7 @@ extends = "build"
 [tasks."build:js"]
 description = "Build each artifact once in one dependency graph before bundling the browser consumer"
 # Nested fan-out processes cannot deduplicate a neutral build shared with the client fixture.
-depends = ["//:ensure:pnpm-dependencies", "//package/test-harness/core:build:js:node", "//package/test-harness/core:build:js:client"]
+depends = ["//package/test-harness/core:build:js:node", "//package/test-harness/core:build:js:client"]
 
 [tasks."build:js:browser"]
 extends = "build:js:browser"

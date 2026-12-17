@@ -1,6 +1,5 @@
 [tasks.build]
 description = "Build islands-black.jar for installing the plugin from disk."
-depends = ["//:ensure:pnpm-dependencies"]
 run = "node src/build.ts"
 
 [tasks."build:js"]

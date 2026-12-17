@@ -13,7 +13,6 @@ runWorkspaceNode('package/css/cli', 'cli', ['./src/client/styles.css', './dist/c
 
 [tasks."build:js"]
 description = "Build CSS, bundle client JS, then build the server library the unit tests load"
-depends = ["//:ensure:pnpm-dependencies"]
 run = ["mise run build:css", "mise run build:js:client", "mise run build:js:node"]
 
 [tasks."build:js:client"]

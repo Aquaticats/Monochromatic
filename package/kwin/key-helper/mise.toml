@@ -1,6 +1,5 @@
 [tasks.build]
 description = "Write the KWin script's browser classes from src/browsers.ts, then bundle the package"
-depends = ["//:ensure:pnpm-dependencies"]
 run = ["mise run build:generate", "mise run build:js"]
 
 [tasks."build:generate"]
