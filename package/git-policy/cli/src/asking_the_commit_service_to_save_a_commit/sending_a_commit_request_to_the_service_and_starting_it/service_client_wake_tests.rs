@@ -15,7 +15,7 @@
 
 use super::{
     forget_programs,
-    wake,
+    wake_and_answer,
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
@@ -277,7 +277,7 @@ fn a_wake_the_service_reads_and_closes_is_taken() {
     let spoken: Result<
         crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
-    > = wake(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
     let _joined = serving.join();
     assert!(
         matches!(
@@ -310,7 +310,7 @@ fn a_wake_the_service_reads_without_closing_is_taken() {
     let spoken: Result<
         crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
-    > = wake(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
     let _joined = serving.join();
     assert!(
         matches!(
@@ -343,7 +343,7 @@ fn a_wake_the_service_reads_nothing_is_buffered() {
     let spoken: Result<
         crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
-    > = wake(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
     let _joined = serving.join();
     assert!(
         matches!(
@@ -382,7 +382,7 @@ fn a_wake_the_service_refuses_is_refused() {
     let spoken: Result<
         crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
-    > = wake(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
     let _joined = serving.join();
     assert!(
         matches!(

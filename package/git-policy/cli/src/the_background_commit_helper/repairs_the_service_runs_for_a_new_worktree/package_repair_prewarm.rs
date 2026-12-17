@@ -279,7 +279,6 @@ fn write_and_wake(
     // The wake's lines are not the add's: it says once what became of the filling.
     let mut silent: std::io::Sink = std::io::sink();
     return wake(&config, common_dir, None, &[], &mut silent)
-        .map(|_woken| ())
         .map_err(render_failure)
         .map_err(PrewarmProblem::Wake);
 }

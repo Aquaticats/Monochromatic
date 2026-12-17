@@ -15,21 +15,23 @@
 //!   The claim is kept fresh while the tools run,
 //!  because a claim's lease is what recovers it after a kill
 //!  and one tool may run longer than the lease.
+//!  The renewal is a task of the runtime that sleeps on the runtime's clock and moves the storage rename
+//!  to a job of the blocking pool,
+//!  so the workers that run the tools and end their waits are never held by it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const claim = HeldRelinkClaim.take(workDir, id); // undefined when the service has the record
-//! const running = claim.keptFresh(); await relinkHere(); running.giveBack();
+//! const running = claim.keptFresh(); await relinkHere(); await running.giveBack();
 //! ```
 
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
     claim_of,
     find_claim,
 };
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
-    Claimed,
-    WorkItem,
-};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
     renew_claim,
     settle_named,
@@ -42,16 +44,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TakingBackTheRecord;
+use std::future::Future;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::sync::{
-    Arc,
-    Mutex,
-    mpsc,
-};
-use std::thread::JoinHandle;
+use std::pin::Pin;
 use std::time::Duration;
 
 /// Tag used for diagnostics from this file's own lines.
@@ -81,7 +79,7 @@ const RENEW_EVERY: Duration =
 /// type HeldRelinkClaim = { workDir: string; id: string; claimed: Claimed };
 /// ```
 #[derive(Debug)]
-pub struct HeldRelinkClaim {
+pub(crate) struct HeldRelinkClaim {
     /// The work directory the record was read from.
     work_dir: PathBuf,
     /// The record's id,
@@ -104,7 +102,7 @@ impl HeldRelinkClaim {
     /// ```ts
     /// const claim = (workDir, id) => { const claimed = claimOf(workDir, id, RELINK); return claimed && { workDir, id, claimed }; };
     /// ```
-    pub fn take(
+    pub(crate) fn take(
         work_dir: &Path,
         id: &str,
     ) -> Option<HeldRelinkClaim> {
@@ -121,11 +119,6 @@ impl HeldRelinkClaim {
         };
     }
 
-    /// The record the claim holds.
-    pub fn item(&self) -> &WorkItem {
-        return &self.claimed.item;
-    }
-
     /// What:
     ///  Keep this claim fresh while the work it names runs.
     /// Why:
@@ -137,131 +130,163 @@ impl HeldRelinkClaim {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const running = claim.keptFresh(); // a renewal every third of the lease, until given back
+    /// const running = claim.keptFresh(); // a renewal task every third of the lease, until given back
     /// ```
-    pub fn kept_fresh(self) -> RelinkClaimRunning {
-        let claim_name: Arc<Mutex<String>> = Arc::new(Mutex::new(self.claimed.name.clone()));
-        let current: Arc<Mutex<String>> = Arc::clone(&claim_name);
-        let work_dir: PathBuf = self.work_dir.clone();
-        let (stop, stopped): (mpsc::Sender<()>, mpsc::Receiver<()>) = mpsc::channel::<()>();
-        let renewal: JoinHandle<()> = std::thread::spawn(move || {
-            loop {
-                match stopped.recv_timeout(RENEW_EVERY) {
-                    Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
-                    Err(mpsc::RecvTimeoutError::Timeout) => {
-                        let held: String = match current.lock() {
-                            Ok(locked_name) => locked_name.clone(),
-                            Err(_poisoned) => return,
-                        };
-                        let Some(renewed) =
-                            renew_claim(work_dir.as_path(), held.as_str(), &ClaimTime::read())
-                        else {
-                            return;
-                        };
-                        if let Ok(mut locked_name) = current.lock() {
-                            *locked_name = renewed;
-                        }
-                    }
-                }
-            }
-        });
+    pub(crate) fn kept_fresh(self) -> RelinkClaimRunning {
+        let work_dir: PathBuf = self.work_dir;
+        let id: String = self.id;
+        let renewal: Option<tokio::task::JoinHandle<()>> =
+            spawn_on_runtime(renew_until_stopped(work_dir.clone(), self.claimed.name));
+        if renewal.is_none() {
+            debug(
+                TAG,
+                format!("no worker can renew the claim of {id}, so it expires with its lease")
+                    .as_str(),
+            );
+        }
         return RelinkClaimRunning {
-            work_dir: self.work_dir,
-            id: self.id,
-            name: claim_name,
-            stop: Mutex::new(Some(stop)),
-            renewal: Mutex::new(Some(renewal)),
+            work_dir,
+            id,
+            renewal,
         };
     }
 }
 
 /// What:
 ///  A relink's claim while the tools of that relink run,
-///  and the renewal that keeps it from looking abandoned.
+///  and the renewal task that keeps it from looking abandoned.
 /// Why:
 ///   The renewal writes a file,
-///  so it runs beside the tools and not on the task that waits for them;
-///  the pieces are kept in `Mutex` values so this value may be held across the tool waits,
-///  which a task of the runtime is allowed to do only with values that may cross threads.
+///  so it runs beside the tools on the runtime's blocking pool rather than on a task that waits for them,
+///  and its task sleeps on the runtime's own clock.
+///  Dropping this value, as a command that ends early does,
+///  stops the renewal;
+///  giving the claim back waits for the task to stop and then settles the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RelinkClaimRunning = { workDir: string; id: string; name: string; renewal?: Thread };
+/// type RelinkClaimRunning = { workDir: string; id: string; renewal?: Task };
 /// ```
-pub struct RelinkClaimRunning {
+pub(crate) struct RelinkClaimRunning {
     /// The work directory the record is in.
     work_dir: PathBuf,
     /// The record's id.
     id: String,
-    /// The claim's current file name,
-    /// which every renewal changes.
-    name: Arc<Mutex<String>>,
-    /// The way to tell the renewal to stop.
-    stop: Mutex<Option<mpsc::Sender<()>>>,
-    /// The renewal itself,
+    /// The renewal task,
     /// taken out when it is stopped.
-    renewal: Mutex<Option<JoinHandle<()>>>,
+    renewal: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl RelinkClaimRunning {
     /// What:
     ///  Settle the record as one this command finished,
-    ///  and stop the renewal.
+    ///  and wait for the renewal task to stop.
     /// Why:
     ///   A record left claimed after its work is done would be requeued by its lease and run again,
-    ///  and a claim whose renewal runs on would keep a file nothing reads.
-    pub fn give_back(&self) {
-        let stop: Option<mpsc::Sender<()>> = match self.stop.lock() {
-            Ok(mut held) => held.take(),
-            Err(_poisoned) => None,
-        };
-        if let Some(told) = stop {
-            let _sent = told.send(());
+    ///  and a task that renewed it after the command's early end would keep a file nothing reads.
+    ///  The settle runs on the blocking pool because a task may not read or move storage itself.
+    async fn give_back(&mut self) {
+        if let Some(handle) = self.renewal.take() {
+            handle.abort();
+            if let Err(error) = handle.await {
+                if !error.is_cancelled() {
+                    debug(
+                        TAG,
+                        format!("the renewal of the claim of {} ended with {error}", self.id)
+                            .as_str(),
+                    );
+                }
+            }
         }
-        let renewal: Option<JoinHandle<()>> = match self.renewal.lock() {
-            Ok(mut held) => held.take(),
-            Err(_poisoned) => None,
-        };
-        if let Some(handle) = renewal {
-            let _joined = handle.join();
+        let state: (PathBuf, String) = (self.work_dir.clone(), self.id.clone());
+        match run_a_job_or_in_turn(state, settle_claim_in_a_job).await {
+            Ok(Ok(())) => {}
+            Ok(Err(reason)) => {
+                debug(
+                    TAG,
+                    format!("the claim of {} stays: {reason}", self.id).as_str(),
+                );
+            }
+            Err(refusal) => {
+                debug(
+                    TAG,
+                    format!("the claim of {} stays: {refusal}", self.id).as_str(),
+                );
+            }
         }
-        self.settle();
     }
+}
 
-    /// Move the record out of `claimed` now that its work is done,
-    /// saying so where it could not be moved:
-    /// a record that stays claimed is requeued by its lease and run again,
-    /// which is the work repeated and never lost.
-    fn settle(&self) {
-        let name: String = match self.name.lock() {
-            Ok(name) => name.clone(),
-            Err(_poisoned) => String::new(),
-        };
-        let moved: Result<(), String> =
-            match settle_named(self.work_dir.as_path(), name.as_str(), DONE) {
-                Ok(()) => Ok(()),
-                Err(first) => match settle_by_id(self.work_dir.as_path(), self.id.as_str()) {
-                    Ok(()) => Ok(()),
-                    Err(_) => Err(first),
-                },
-            };
-        if let Err(reason) = moved {
-            debug(
-                TAG,
-                format!("the claim of {} stays: {reason}", self.id).as_str(),
-            );
+impl Drop for RelinkClaimRunning {
+    fn drop(&mut self) {
+        if let Some(handle) = self.renewal.take() {
+            handle.abort();
         }
     }
 }
 
 impl TakingBackTheRecord for RelinkClaimRunning {
-    fn take_back(&self) {
-        self.give_back();
+    fn take_back(self: Box<Self>) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        return Box::pin(async move {
+            let mut running: RelinkClaimRunning = *self;
+            running.give_back().await;
+        });
     }
 }
 
-/// Move the claimed record `id` to `done` by the name it is filed under now,
-/// for the case the renewal's last name was not the one the queue holds.
+/// What:
+///  Keep one claim fresh until this future is cancelled,
+///  sleeping on the runtime's clock and renewing the file in a job of the blocking pool.
+/// Why:
+///   A renewal is a storage rename and a clock wait,
+///  and neither may hold a worker:
+///  the runtime ends the sleep when the task is aborted,
+///  and the rename runs where the blocking pool can carry it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function renewUntilStopped(workDir, name) { for (;;) { await sleep(every); name = await renewInJob(workDir, name); if (!name) return; } }
+/// ```
+async fn renew_until_stopped(
+    work_dir: PathBuf,
+    claim_name: String,
+) {
+    let mut held: String = claim_name;
+    loop {
+        tokio::time::sleep(RENEW_EVERY).await;
+        let state: (PathBuf, String) = (work_dir.clone(), held.clone());
+        let renewed: Result<Option<String>, _> = run_a_job_or_in_turn(state, renew_in_a_job).await;
+        match renewed {
+            Ok(Some(next)) => held = next,
+            Ok(None) => return,
+            Err(refusal) => {
+                debug(
+                    TAG,
+                    format!(
+                        "the renewal of a claim in {} stopped: {refusal}",
+                        work_dir.display()
+                    )
+                    .as_str(),
+                );
+                return;
+            }
+        }
+    }
+}
+
+/// The renewal of one claim, as a job of the blocking pool.
+fn renew_in_a_job(state: (PathBuf, String)) -> Option<String> {
+    let (work_dir, held): (PathBuf, String) = state;
+    return renew_claim(work_dir.as_path(), held.as_str(), &ClaimTime::read());
+}
+
+/// The settle of one claim, as a job of the blocking pool.
+fn settle_claim_in_a_job(state: (PathBuf, String)) -> Result<(), String> {
+    let (work_dir, id): (PathBuf, String) = state;
+    return settle_by_id(work_dir.as_path(), id.as_str());
+}
+
+/// Move the claimed record `id` to `done` by the name it is filed under now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

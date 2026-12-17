@@ -70,7 +70,7 @@ pub mod package_repair_relink_work_item;
 
 /// The claim this command holds on one worktree's relink while its own run is going.
 #[cfg(target_os = "linux")]
-pub mod package_repair_relink_claim;
+pub(crate) mod package_repair_relink_claim;
 
 /// The hand-over of a new worktree's copied package state to the commit service,
 /// so the add does not wait for pnpm's relink or the toolchain install.

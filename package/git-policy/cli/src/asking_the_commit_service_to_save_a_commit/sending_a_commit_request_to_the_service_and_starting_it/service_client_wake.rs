@@ -99,6 +99,28 @@ pub fn wake(
         crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
     )],
     notices: &mut dyn Write,
+) -> Result<(), ClientFailure> {
+    return wake_and_answer(config, git_dir, review_key, push_programs, notices)
+        .map(|_woken| ());
+}
+
+/// What:
+///  `wake` with what became of the line it sent,
+///  for the callers of this crate that act on that answer.
+/// Why:
+///   A wake line fits the connection's buffers even when the service reads nothing,
+///  so a caller that hands work over has to read whether the service took the line,
+///  while the library target publishes only the wake itself.
+///
+pub(crate) fn wake_and_answer(
+    config: &ClientConfig,
+    git_dir: &std::path::Path,
+    review_key: Option<&ReviewKey>,
+    push_programs: &[(
+        String,
+        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
+    )],
+    notices: &mut dyn Write,
 ) -> Result<Woken, ClientFailure> {
     return send_one(
         config,

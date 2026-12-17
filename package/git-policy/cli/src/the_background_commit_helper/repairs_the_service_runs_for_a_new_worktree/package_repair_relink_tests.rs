@@ -52,6 +52,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     Tool,
     render,
 };
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TakingBackTheRecord;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -69,6 +71,12 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// Give a record back from a control outside the runtime,
+/// waiting for the runtime to stop its renewal and settle the claim.
+fn give_the_record_back(queued: Box<dyn TakingBackTheRecord>) {
+    run_on_runtime(queued.take_back()).expect("the runtime starts to give the record back");
+}
 
 /// One worktree that needs both tools,
 /// so the payload holds more than one name.
@@ -504,10 +512,7 @@ fn a_service_that_reads_the_wake_and_never_claims_leaves_the_relink_to_the_add()
         1,
         "the record is the add's claim"
     );
-    not_taken
-        .queued
-        .expect("the claim the add holds")
-        .take_back();
+    give_the_record_back(not_taken.queued.expect("the claim the add holds"));
     assert_eq!(
         pending_names(state_directory(work.as_path(), CLAIMED).as_path()),
         Vec::<String>::new(),
@@ -720,10 +725,7 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
     // A directory that refuses the settle, as one whose permissions somebody changed does.
     std::fs::set_permissions(claimed.as_path(), std::fs::Permissions::from_mode(0o500))
         .expect("a directory that refuses writes");
-    not_taken
-        .queued
-        .expect("the claim the add holds")
-        .take_back();
+    give_the_record_back(not_taken.queued.expect("the claim the add holds"));
     std::fs::set_permissions(claimed.as_path(), std::fs::Permissions::from_mode(0o700))
         .expect("the fixture is removable again");
     assert_eq!(
@@ -892,10 +894,11 @@ fn a_hand_over_with_no_service_leaves_its_record_queued() {
         "this command holds the record"
     );
     // The add's own run is what makes the claim superfluous; only then is it settled.
-    not_taken
-        .queued
-        .expect("the claim the add settles after its own run")
-        .take_back();
+    give_the_record_back(
+        not_taken
+            .queued
+            .expect("the claim the add settles after its own run"),
+    );
     assert_eq!(
         pending_names(claimed.as_path()),
         Vec::<String>::new(),

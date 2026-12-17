@@ -182,6 +182,5 @@ pub fn hand_over_push(
         programs.as_slice(),
         notices,
     )
-    .map(|_woken| ())
     .map_err(not_handed_over);
 }

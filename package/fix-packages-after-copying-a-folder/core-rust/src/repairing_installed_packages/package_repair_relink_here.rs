@@ -359,25 +359,28 @@ pub(super) async fn hand_the_links_over(
                 )
                 .as_str(),
             );
-            // What: One line before the tools run, so a person whose add waits for a minute knows what it does.
+            // What: One line before the tools run, unless `--quiet` was given, so a person whose add waits for a minute
+            //  knows what it does and a quiet add says nothing unless something failed.
             // Why:  The relink of a worktree's copied links can take a minute, and a wait nobody can see is
-            //       indistinguishable from a hang.
+            //       indistinguishable from a hang; `--quiet` promises Git prints nothing it can leave out.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // notices.write(`monochromatic-git-policy-cli: no commit service took the relink of ${request.destination}, so this command relinks it here.\n`);
+            // if (!request.switch.quiet) notices.write(`monochromatic-git-policy-cli: no commit service took the relink of ${request.destination}, so this command relinks it here.\n`);
             // ```
-            let _announced = writeln!(
-                notices,
-                "monochromatic-git-policy-cli: no commit service took the relink of {}, so this command relinks it here.",
-                request.destination.display()
-            );
+            if !request.switch.quiet {
+                let _announced = writeln!(
+                    notices,
+                    "monochromatic-git-policy-cli: no commit service took the relink of {}, so this command relinks it here.",
+                    request.destination.display()
+                );
+            }
             let here: LinksHandedOver =
                 relink_here(request, tools.as_slice(), steps, the_program).await;
             // The record goes only now: a kill before this run finished leaves it queued, and a service then relinks the
             //  worktree this record names rather than nothing at all.
             if let Some(still_queued) = queued {
-                still_queued.take_back();
+                still_queued.take_back().await;
             }
             findings.pnpm.extend(here.pnpm);
             findings.toolchain.extend(here.toolchain);

@@ -176,7 +176,7 @@ pub mod service_client;
 
 /// What a wake came to:
 /// whether the commit service read the one line that told it work waits for it.
-pub mod service_client_what_became_of_a_wake;
+pub(crate) mod service_client_what_became_of_a_wake;
 
 /// The client's one-way message that work items were written for a repository.
 pub mod service_client_wake;

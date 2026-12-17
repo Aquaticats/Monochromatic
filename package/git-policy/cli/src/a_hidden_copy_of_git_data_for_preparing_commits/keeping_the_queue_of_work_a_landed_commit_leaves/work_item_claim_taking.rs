@@ -162,7 +162,7 @@ pub fn claim_next_of(
 /// ```ts
 /// const queued = stat(join(workDir, 'pending', id)).mtime; const taken = take(id, queued, [kind], now())
 /// ```
-pub fn claim_of(
+pub(crate) fn claim_of(
     work_dir: &Path,
     id: &str,
     kind: WorkKind,

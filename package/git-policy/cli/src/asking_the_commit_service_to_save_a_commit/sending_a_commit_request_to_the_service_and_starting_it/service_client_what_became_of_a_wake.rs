@@ -34,7 +34,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
 /// type Woken = 'taken' | { refused: FailureCode } | 'nothing-taken' | 'part-taken' | 'buffered' | 'broken'
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Woken {
+pub(crate) enum Woken {
     /// The whole line went into the connection and the service closed it without answering,
     /// or took it out of the connection without closing it:
     /// it holds what the line named.
@@ -71,7 +71,7 @@ impl Woken {
     /// ```ts
     /// woken.holdsTheWork() // kind === 'taken'
     /// ```
-    pub fn holds_the_work(&self) -> bool {
+    pub(crate) fn holds_the_work(&self) -> bool {
         return matches!(self, Self::Taken);
     }
 
@@ -90,7 +90,7 @@ impl Woken {
     /// ```ts
     /// woken.whyNothingTookIt() // 'the commit service took no byte of the wake ...'
     /// ```
-    pub fn why_nothing_took_it(&self) -> String {
+    pub(crate) fn why_nothing_took_it(&self) -> String {
         return match self {
             Self::Taken => String::from("the commit service read the wake"),
             Self::Refused {

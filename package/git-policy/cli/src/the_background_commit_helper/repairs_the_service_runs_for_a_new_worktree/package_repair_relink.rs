@@ -66,7 +66,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of;
 /// Import the client that wakes a service,
 /// and the configuration a wake is given.
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake_and_answer;
 /// Import what a wake came to:
 /// whether the service read the one line that names the record.
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken;
@@ -88,6 +88,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 /// the starter,
 /// and the bound the greeting is waited with.
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Reach;
+/// Import the runner that does a blocking job on the pool or in this thread.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+/// Import the one wait that enters the process's runtime from a caller outside it.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import the borrowed and owned filesystem paths a record names.
 use std::path::{
     Path,
@@ -96,6 +100,9 @@ use std::path::{
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelink";
+
+/// How long the hand-over waits between looks at whether the service claimed its record.
+const CLAIM_POLL_PAUSE: std::time::Duration = std::time::Duration::from_millis(25);
 /// What:
 ///  Write the relink's record and wake the service that runs it,
 /// or take the record back when no service holds it.
@@ -135,18 +142,123 @@ pub fn hand_over_to_the_service(
     entry: &RelinkEntry,
     start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
-    return hand_over_with(
+    return match run_on_runtime(hand_over_to_the_service_awaiting(
         real_git,
         common_dir,
         destination,
         entry,
-        &Reach {
-            router: &route_from_environment,
-            starter: &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of,
-            start_wait: HAND_OVER_GREETING_WAIT,
-        },
         start,
+    )) {
+        Ok(told) => told,
+        Err(refusal) => Err(NotTaken {
+            reason: format!("{refusal}"),
+            queued: None,
+        }),
+    };
+}
+
+/// What:
+///  `hand_over_to_the_service` as a wait of the runtime,
+///  for the add, whose task must never hold a worker while the wait runs.
+/// Why:
+///   The record, the wake and the wait for the service to claim the record are storage and socket work,
+///  so they run as jobs of the blocking pool,
+///  and only the wait between those jobs sleeps on the runtime's timer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function handOverToTheServiceAwaiting(realGit, commonDir, destination, entry, start) { const prepared = await prepareInJob(...); return finishAfterPrepare(prepared); }
+/// ```
+pub(super) async fn hand_over_to_the_service_awaiting(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    entry: &RelinkEntry,
+    start: &Result<PathBuf, String>,
+) -> Result<WrittenRecord, NotTaken> {
+    let state: TheHandOver = (
+        real_git.to_path_buf(),
+        common_dir.to_path_buf(),
+        destination.to_path_buf(),
+        entry.clone(),
+        start.clone(),
     );
+    let prepared: Prepared = match run_a_job_or_in_turn(state, hand_over_prepare_in_a_job).await {
+        Ok(prepared) => prepared,
+        Err(refusal) => {
+            return Err(NotTaken {
+                reason: format!("{refusal}"),
+                queued: None,
+            });
+        }
+    };
+    return finish_after_prepare(prepared).await;
+}
+
+/// What:
+///  What the record and the wake left for the add to act on,
+///  once the blocking job that wrote the record and woke the service has answered.
+/// Why:
+///   The wait for the service to claim the record is the runtime's own sleep,
+///  and the answer of the wake decides whether there is any wait at all.
+///
+enum Prepared {
+    /// The hand-over has its answer already: the record was known and no wake is needed,
+    /// or the record could not be written.
+    Finished(Result<WrittenRecord, NotTaken>),
+    /// A service read the wake line,
+    /// so the add waits for it to claim the record.
+    WaitForClaim {
+        /// The work directory the record is in.
+        work_dir: PathBuf,
+        /// The record's id.
+        id: String,
+        /// The service's address,
+        /// so the add can tell a service that still answers from one that ended.
+        address: Bind,
+        /// How long the wait may last.
+        start_wait: std::time::Duration,
+        /// The worktree the record was written for.
+        destination: PathBuf,
+    },
+    /// No service took the record,
+    /// and the reason is what the add's debug line carries.
+    Declined {
+        /// The work directory the record is in.
+        work_dir: PathBuf,
+        /// The record's id.
+        id: String,
+        /// The worktree the record was written for.
+        destination: PathBuf,
+        /// Why no service took the record.
+        reason: String,
+    },
+}
+
+/// The state one finish job gets after the service claimed the record.
+#[derive(Clone)]
+struct ClaimedHandOver {
+    /// The work directory the record is in.
+    work_dir: PathBuf,
+    /// The record's id.
+    id: String,
+    /// The service's address.
+    address: Bind,
+    /// The worktree the record was written for.
+    destination: PathBuf,
+}
+
+/// The state one finish job gets when the add takes the work itself.
+#[derive(Clone)]
+struct DeclinedHandOver {
+    /// The work directory the record is in.
+    work_dir: PathBuf,
+    /// The record's id.
+    id: String,
+    /// The worktree the record was written for.
+    destination: PathBuf,
+    /// Why no service took the record.
+    reason: String,
 }
 
 /// What:
@@ -156,6 +268,9 @@ pub fn hand_over_to_the_service(
 ///   The same reach a prewarm is handed over with,
 /// so a relink is queued and woken exactly as that work is,
 /// and a hand-over that reaches nothing answers as `hand_over_to_the_service` documents.
+///  This synchronous face waits inside the runtime,
+///  so the wait for the claim is the runtime's timer and can be ended,
+///  and every storage or socket wait around it is a job of the blocking pool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,7 +284,43 @@ pub fn hand_over_with(
     reach: &Reach<'_>,
     start: &Result<PathBuf, String>,
 ) -> Result<WrittenRecord, NotTaken> {
-    let item: WorkItem = item_of(common_dir, destination, entry, start).map_err(not_written)?;
+    let prepared: Prepared =
+        prepare_the_hand_over(real_git, common_dir, destination, entry, reach, start);
+    return match prepared {
+        Prepared::Finished(told) => told,
+        other => match run_on_runtime(finish_after_prepare(other)) {
+            Ok(told) => told,
+            Err(refusal) => Err(NotTaken {
+                reason: format!("{refusal}"),
+                queued: None,
+            }),
+        },
+    };
+}
+
+/// What:
+///  Prepare one hand-over: write its record and wake the service that runs it.
+/// Why:
+///   The record is written first,
+///  so a wake that cannot reach the service leaves the work named rather than lost,
+///  and this step is storage and socket work that a blocking job carries in the add's own path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareTheHandOver(realGit, commonDir, destination, entry, reach, start): Prepared
+/// ```
+fn prepare_the_hand_over(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    entry: &RelinkEntry,
+    reach: &Reach<'_>,
+    start: &Result<PathBuf, String>,
+) -> Prepared {
+    let item: WorkItem = match item_of(common_dir, destination, entry, start) {
+        Ok(item) => item,
+        Err(reason) => return Prepared::Finished(Err(not_written(reason))),
+    };
     let work_dir: PathBuf = work_directory(common_dir);
     let id: String = item.id();
     match enqueue(work_dir.as_path(), &item) {
@@ -178,7 +329,12 @@ pub fn hand_over_with(
             // The id says this add's own record is already queued: the moment is part of the name, so no earlier add's
             //  record answers for this one. A record of this add that is not pending any more was claimed by a service,
             //  which knows what became of it.
-            return if pending_record(work_dir.as_path(), id.as_str()).exists() {
+            let told: Result<WrittenRecord, NotTaken> = if pending_record(
+                work_dir.as_path(),
+                id.as_str(),
+            )
+            .exists()
+            {
                 Ok(WrittenRecord {
                     work_dir,
                     id,
@@ -191,68 +347,277 @@ pub fn hand_over_with(
                     queued: None,
                 })
             };
+            return Prepared::Finished(told);
         }
         Err(reason) => {
             debug(
                 TAG,
                 format!("the work item could not be written: {reason}").as_str(),
             );
-            return Err(not_written(format!(
+            return Prepared::Finished(Err(not_written(format!(
                 "the work item could not be written: {reason}"
-            )));
+            ))));
         }
     }
-    let reason: String = match (reach.router)(real_git, common_dir) {
-        None => String::from("no commit service can be started from this session"),
-        Some(route) => {
-            let crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route {
-                address,
-                host,
-            } = route;
-            let reached: Result<(), String> = match host.as_ref() {
-                Some(setup) => match (reach.starter)(setup) {
-                    Ok(()) => {
-                        wake_the_service(address.clone(), Some(setup), common_dir, reach.start_wait)
-                    }
-                    Err(failure) => Err(render(&failure)),
-                },
-                None => wake_the_service(address.clone(), None, common_dir, reach.start_wait),
+    let route = match (reach.router)(real_git, common_dir) {
+        None => {
+            return Prepared::Declined {
+                work_dir,
+                id,
+                destination: destination.to_path_buf(),
+                reason: String::from("no commit service can be started from this session"),
             };
-            match reached {
-                // A service read the line; the record is the service's only once that service claimed it,
-                //  because a service that read the line and ended without claiming it took nothing.
-                Ok(()) => {
-                    if the_service_claimed(work_dir.as_path(), id.as_str(), reach.start_wait) {
-                        if let Some(claim) =
-                            claim_of_a_service_that_ended(work_dir.as_path(), id.as_str(), &address)
-                        {
-                            return Err(NotTaken {
-                                reason: format!(
-                                    "the commit service claimed the record {id} and ended before relinking the worktree"
-                                ),
-                                queued: Some(Box::new(claim.kept_fresh())),
-                            });
-                        }
-                        if !pending_record(work_dir.as_path(), id.as_str()).exists() {
-                            return Ok(WrittenRecord {
-                                work_dir,
-                                id,
-                            });
-                        }
-                        format!(
-                            "the commit service claimed the record {id} and ended before relinking the worktree"
-                        )
-                    } else {
-                        format!(
-                            "the commit service read the wake and did not claim the record {id} within {:?}",
-                            reach.start_wait
-                        )
-                    }
-                }
-                Err(reason) => reason,
+        }
+        Some(route) => route,
+    };
+    let crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route {
+        address,
+        host,
+    } = route;
+    let reached: Result<(), String> = match host.as_ref() {
+        Some(setup) => match (reach.starter)(setup) {
+            Ok(()) => wake_the_service(address.clone(), Some(setup), common_dir, reach.start_wait),
+            Err(failure) => Err(render(&failure)),
+        },
+        None => wake_the_service(address.clone(), None, common_dir, reach.start_wait),
+    };
+    return match reached {
+        // A service read the line; the record is the service's only once that service claimed it,
+        //  because a service that read the line and ended without claiming it took nothing.
+        Ok(()) => Prepared::WaitForClaim {
+            work_dir,
+            id,
+            address,
+            start_wait: reach.start_wait,
+            destination: destination.to_path_buf(),
+        },
+        Err(reason) => Prepared::Declined {
+            work_dir,
+            id,
+            destination: destination.to_path_buf(),
+            reason,
+        },
+    };
+}
+
+/// What:
+///  Finish a prepared hand-over: wait for a service to claim the record,
+///  or take the record back when no service holds it.
+/// Why:
+///   The wait on the service's claim is a wait of the runtime,
+///  and each step that reads or moves the record is a job of the blocking pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function finishAfterPrepare(prepared) { ... }
+/// ```
+async fn finish_after_prepare(prepared: Prepared) -> Result<WrittenRecord, NotTaken> {
+    return match prepared {
+        Prepared::Finished(told) => told,
+        Prepared::WaitForClaim {
+            work_dir,
+            id,
+            address,
+            start_wait,
+            destination,
+        } => {
+            if the_service_claimed(&work_dir, id.as_str(), start_wait).await {
+                let state: ClaimedHandOver = ClaimedHandOver {
+                    work_dir,
+                    id,
+                    address,
+                    destination,
+                };
+                return match run_a_job_or_in_turn(state, finish_claimed_in_a_job).await {
+                    Ok(told) => told,
+                    Err(refusal) => Err(NotTaken {
+                        reason: format!("{refusal}"),
+                        queued: None,
+                    }),
+                };
             }
+            let reason: String = format!(
+                "the commit service read the wake and did not claim the record {id} within {start_wait:?}"
+            );
+            let state: DeclinedHandOver = DeclinedHandOver {
+                work_dir,
+                id,
+                destination,
+                reason,
+            };
+            return match run_a_job_or_in_turn(state, own_after_declined_in_a_job).await {
+                Ok(told) => told,
+                Err(refusal) => Err(NotTaken {
+                    reason: format!("{refusal}"),
+                    queued: None,
+                }),
+            };
+        }
+        Prepared::Declined {
+            work_dir,
+            id,
+            destination,
+            reason,
+        } => {
+            let state: DeclinedHandOver = DeclinedHandOver {
+                work_dir,
+                id,
+                destination,
+                reason,
+            };
+            return match run_a_job_or_in_turn(state, own_after_declined_in_a_job).await {
+                Ok(told) => told,
+                Err(refusal) => Err(NotTaken {
+                    reason: format!("{refusal}"),
+                    queued: None,
+                }),
+            };
         }
     };
+}
+
+/// The prepare of an add's hand-over, as a job of the blocking pool.
+fn hand_over_prepare_in_a_job(state: TheHandOver) -> Prepared {
+    let (real_git, common_dir, destination, entry, start): TheHandOver = state;
+    let reach: Reach<'_> = Reach {
+        router: &route_from_environment,
+        starter: &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of,
+        start_wait: HAND_OVER_GREETING_WAIT,
+    };
+    return prepare_the_hand_over(
+        real_git.as_path(),
+        common_dir.as_path(),
+        destination.as_path(),
+        &entry,
+        &reach,
+        &start,
+    );
+}
+
+/// What:
+///  Whether the service claimed the record `id` within `wait`,
+///  waiting only for this one record's claim under its own name.
+/// Why:
+///   A service that read the wake line is not yet proven to have taken the record:
+///  one that ended right after reading it leaves the record pending,
+///  and the add must then do the work itself rather than promise a relink nothing runs.
+///  The service claims the record from `pending` as the work of its slow lane,
+///  so the record's leaving `pending` (claimed,
+///  done or failed) is the proof that it took it.
+///  The pause between looks is the runtime's timer,
+///  so a wait that ends early stops its task at once,
+///  and each look reads the directory in a job of the blocking pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimed = async (workDir, id, wait) => { const until = now() + wait; while (pending(workDir, id).exists()) { if (now() >= until) return false; await sleep(25ms); } return true; };
+/// ```
+async fn the_service_claimed(
+    work_dir: &Path,
+    id: &str,
+    wait: std::time::Duration,
+) -> bool {
+    let until: tokio::time::Instant = tokio::time::Instant::now() + wait;
+    loop {
+        let state: (PathBuf, String) = (work_dir.to_path_buf(), String::from(id));
+        let pending: bool = match run_a_job_or_in_turn(state, pending_record_exists_in_a_job).await
+        {
+            Ok(pending) => pending,
+            Err(refusal) => {
+                debug(
+                    TAG,
+                    format!("the claim of {id} was not checked: {refusal}").as_str(),
+                );
+                return false;
+            }
+        };
+        if !pending {
+            return true;
+        }
+        let remaining: std::time::Duration =
+            until.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            return false;
+        }
+        tokio::time::sleep(CLAIM_POLL_PAUSE.min(remaining)).await;
+    }
+}
+
+/// Whether the record `id` is still pending, as a job of the blocking pool.
+fn pending_record_exists_in_a_job(state: (PathBuf, String)) -> bool {
+    let (work_dir, id): (PathBuf, String) = state;
+    return pending_record(work_dir.as_path(), id.as_str()).exists();
+}
+
+/// What:
+///  The finish of a hand-over the service claimed,
+///  as a job of the blocking pool.
+/// Why:
+///   A service that claimed the record and then ended did not keep it,
+///  and a claim it still holds is the service's work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finishClaimed = ({workDir, id, address, destination}) => { ... };
+/// ```
+fn finish_claimed_in_a_job(state: ClaimedHandOver) -> Result<WrittenRecord, NotTaken> {
+    let ClaimedHandOver {
+        work_dir,
+        id,
+        address,
+        destination,
+    } = state;
+    if let Some(claim) = claim_of_a_service_that_ended(work_dir.as_path(), id.as_str(), &address) {
+        return Err(NotTaken {
+            reason: format!(
+                "the commit service claimed the record {id} and ended before relinking the worktree"
+            ),
+            queued: Some(Box::new(claim.kept_fresh())),
+        });
+    }
+    if !pending_record(work_dir.as_path(), id.as_str()).exists() {
+        return Ok(WrittenRecord {
+            work_dir,
+            id,
+        });
+    }
+    let reason: String = format!(
+        "the commit service claimed the record {id} and ended before relinking the worktree"
+    );
+    return own_after_declined(work_dir, id, destination, reason);
+}
+
+/// The finish of a hand-over the service declined, as a job of the blocking pool.
+fn own_after_declined_in_a_job(state: DeclinedHandOver) -> Result<WrittenRecord, NotTaken> {
+    let DeclinedHandOver {
+        work_dir,
+        id,
+        destination,
+        reason,
+    } = state;
+    return own_after_declined(work_dir, id, destination, reason);
+}
+
+/// What:
+///  Take the record back for the add's own run,
+///  or answer the record another party holds.
+/// Why:
+///   The record stays queued until the add's own run has finished: a record taken back first would leave nothing for a
+///  service to recover the repair from after a kill, and a record left queued only names a path the proof above
+///  confines to the worktree the record was written for.
+///  Whoever relinks the worktree takes the record first, so the service and this command cannot both run the tools;
+///  a record another party claimed meanwhile is that party's work and this command starts nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ownAfterDeclined = (workDir, id, destination, reason) => { debug(...); const claim = HeldRelinkClaim.take(workDir, id); return claim ? { kind: 'not-taken', reason, queued: claim.keptFresh() } : pending(workDir, id) ? { kind: 'not-taken', reason, queued: WrittenRecord(workDir, id) } : { kind: 'taken', record: WrittenRecord(workDir, id) }; };
+/// ```
+fn own_after_declined(
+    work_dir: PathBuf,
+    id: String,
+    destination: PathBuf,
+    reason: String,
+) -> Result<WrittenRecord, NotTaken> {
     debug(
         TAG,
         format!(
@@ -261,17 +626,6 @@ pub fn hand_over_with(
         )
         .as_str(),
     );
-    // What: The record stays queued until the add's own run has finished: a record taken back first would leave nothing for a
-    //  service to recover the repair from after a kill, and a record left queued only names a path the proof above
-    //  confines to the worktree the record was written for.
-    // Why:  Whoever relinks the worktree takes the record first, so the service and this command cannot both run the tools;
-    //  a record another party claimed meanwhile is that party's work and this command starts nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const claim = HeldRelinkClaim.take(workDir, id);
-    // return claim ? { kind: 'not-taken', reason, queued: claim.keptFresh() } : pending(workDir, id) ? { kind: 'not-taken', reason, queued: WrittenRecord(workDir, id) } : { kind: 'taken', record: WrittenRecord(workDir, id) };
-    // ```
     return match HeldRelinkClaim::take(work_dir.as_path(), id.as_str()) {
         Some(claim) => Err(NotTaken {
             reason,
@@ -294,38 +648,6 @@ pub fn hand_over_with(
             }
         }
     };
-}
-
-/// What:
-///  Whether the service claimed the record `id` within `wait`,
-///  waiting only for this one record's claim under its own name.
-/// Why:
-///   A service that read the wake line is not yet proven to have taken the record:
-///  one that ended right after reading it leaves the record pending,
-///  and the add must then do the work itself rather than promise a relink nothing runs.
-///  The service claims the record from `pending` as the work of its slow lane,
-///  so the record's leaving `pending` (claimed,
-///  done or failed) is the proof that it took it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const claimed = (workDir, id, wait) => { const until = now() + wait; while (pending(workDir, id).exists()) { if (now() >= until) return false; sleep(25ms); } return true; };
-/// ```
-fn the_service_claimed(
-    work_dir: &Path,
-    id: &str,
-    wait: std::time::Duration,
-) -> bool {
-    let until: std::time::Instant = std::time::Instant::now() + wait;
-    loop {
-        if !pending_record(work_dir, id).exists() {
-            return true;
-        }
-        if std::time::Instant::now() >= until {
-            return false;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
 }
 
 /// What:
@@ -398,7 +720,8 @@ fn wake_the_service(
         ..managed_client_config(address, host)
     };
     let mut silent: std::io::Sink = std::io::sink();
-    let woken: Woken = wake(&config, common_dir, None, &[], &mut silent).map_err(render_failure)?;
+    let woken: Woken =
+        wake_and_answer(&config, common_dir, None, &[], &mut silent).map_err(render_failure)?;
     // The record stays queued, so this answer is what the add relinks the worktree on.
     return if woken.holds_the_work() {
         Ok(())
@@ -518,28 +841,6 @@ fn render_failure(failure: ClientFailure) -> String {
 /// The client configuration type the wake takes,
 /// named here so the import list stays one word per line.
 type ClientConfig = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
-
-/// What:
-///  The hand-over of a relink record as a job of the process's blocking pool.
-/// Why:
-///  Writing a record and waking a service that may have to be started are storage and socket waits,
-/// and the task that runs the Cargo repair beside it must never do either:
-/// a service that never answered would stop that repair's waits with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const handOverInAJob = ([realGit, commonDir, destination, entry, start]) => handOverToTheService(realGit, commonDir, destination, entry, start);
-/// ```
-pub(super) fn hand_over_in_a_job(state: TheHandOver) -> Result<WrittenRecord, NotTaken> {
-    let (real_git, common_dir, destination, entry, start): TheHandOver = state;
-    return hand_over_to_the_service(
-        real_git.as_path(),
-        common_dir.as_path(),
-        destination.as_path(),
-        &entry,
-        &start,
-    );
-}
 
 /// What a hand-over job reads:
 /// the real Git program the route is named to,
