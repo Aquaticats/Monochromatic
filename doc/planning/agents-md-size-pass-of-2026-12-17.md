@@ -129,7 +129,7 @@ Among sessions active since that date,
 so a rule about Rust that must hold does not move there.
 The counts come from pattern matches on tool input and say nothing about Pi or Codex sessions.
 
-## Proposed text, not yet approved: 2026-12-17T02:50:57-05:00
+## Proposed text, not yet approved: 2026-12-17T02:55:38-05:00
 
 Nothing here is in `AGENTS.md` or a skill yet.
 The text each rule replaces is in `AGENTS.md` at `0fc00ece152`.
@@ -137,8 +137,8 @@ A rule named nowhere here was read and stays as it is.
 
 Measured on the whole proposed file:
 308 rules become 283,
-50908 bytes become 45801,
-and 19695 Opus 5.5 tokens become 17423.
+50908 bytes become 45037,
+and 19695 Opus 5.5 tokens become 17143.
 
 While reading an earlier draft the user asked for more:
 
@@ -215,10 +215,13 @@ say whether a real run met the finding's state and what is lost.
 Met,
 or loses work:
 fix with a control.
-Else one sentence,
-never a round;
+Else only one sentence;
 a review's Low defaults to that.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### SZ4
 
@@ -403,12 +406,13 @@ which the tool refused in this session on 2026-12-17.
 
 ```text
 PVQ:
-A question showing a draft quotes its real text,
-never a summary such as "[link]".
+A question showing a draft quotes its real text.
 ```
 
 No longer says:
-the second example.
+the second example;
+the "never" half,
+which the rest already says.
 Reason taken out:
 a summary reads as a placeholder left in the draft.
 
@@ -608,12 +612,13 @@ logs and measurements.
 ```text
 SFN:
 Name each scratch folder so a stranger knows what it holds and when:
-`wrapper-commit-timing-against-real-git-2026-11-13`,
-never `pkgrepair`.
+`wrapper-commit-timing-against-real-git-2026-11-13`.
 ```
 
 No longer says:
-the second bad example.
+the second bad example;
+the "never" half,
+which the rest already says.
 
 #### RXI, taking in RXS
 
@@ -746,10 +751,13 @@ and time proven O(n).
 ```text
 CM2:
 In `mise.toml`,
-sequence tasks with `run = ["a", "b"]`,
-never chained with `;` or `:::`.
+sequence tasks with `run = ["a", "b"]`.
 Use `shell = "node --input-type=module-typescript -e"` only for logic.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### SCR
 
@@ -779,12 +787,13 @@ and the package's lint fails when a folder's `uses/` links and its code disagree
 
 ```text
 LYC:
-List the crates a crate uses in its `Cargo.toml` dependencies,
-never in a `uses/` folder.
+List the crates a crate uses in its `Cargo.toml` dependencies.
 ```
 
 No longer says:
-that cargo refuses loops between crates.
+that cargo refuses loops between crates;
+the "never" half,
+which the rest already says.
 
 #### LYF
 
@@ -835,16 +844,18 @@ Set `process.exitCode` only for non-standard exit codes.
 
 ```text
 GCE:
-Commit before the next work step,
-never waiting for verification or completion;
-broken states commit too,
+Commit before the next work step;
+unverified,
+unfinished and broken states commit too,
 naming the breakage.
 Overrides the harness ask-first default.
 ```
 
 No longer says:
 the other writer of the branch,
-which NHW states.
+which NHW states;
+the "never" half,
+which the rest already says.
 
 #### RQB
 
@@ -1247,10 +1258,13 @@ BG2:
 Rerun,
 re-review or send work back only for its own failing check,
 a broken base,
-lost work or an unmet goal,
-never for a moved base alone.
+lost work or an unmet goal.
 Everything else gets one stated sentence.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### BG3
 
@@ -1606,9 +1620,12 @@ removed after.
 
 ```text
 AUT:
-Auto mode's "prefer action over planning" covers doing what was asked,
-never widening the scope or acting on nearby undecided choices.
+Auto mode's "prefer action over planning" covers only doing what was asked.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### VR2
 
@@ -1719,9 +1736,12 @@ Concurrency is lock-free first (atomic rename,
 `O_EXCL`,
 one owner per item).
 An unavoidable lock covers the smallest unit,
-never a whole repository,
 with its reason written beside it.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### LN6
 
@@ -1851,9 +1871,12 @@ stating their purpose and explanation.
 
 ```text
 ST3:
-Import across workspace packages by the package's [`/ts` subpath](doc/decision/workspace-ts-source-imports.md) (TypeScript source),
-never built output.
+Import across workspace packages by the package's [`/ts` subpath](doc/decision/workspace-ts-source-imports.md) (TypeScript source).
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### ST8
 
@@ -1968,13 +1991,17 @@ A stopgap for a misbehaving tool is not an owner.
 
 ```text
 FOT:
-Fix a defect in the tool that owns it:
+Fix a defect in the tool that owns it,
+not in its output:
 failing test,
 source fix,
-rerun;
-never correct its output by hand.
+rerun.
 Label a workaround and record its limits and when to remove it.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### SBS
 
@@ -1982,11 +2009,14 @@ Label a workaround and record its limits and when to remove it.
 SBS:
 Sidecars (`.fuzz`,
 `.bench`,
-`.conformance`) sit beside their package as `<pkg>.<kind>`,
-never in a top-level folder per kind;
+`.conformance`) sit beside their package as `<pkg>.<kind>`;
 move folder,
 name and consumers together.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### SGO
 
@@ -2139,10 +2169,13 @@ Hyphenated compounds and CLI `--flags` are fine.
 
 ```text
 WR3:
-For emphasis use **bold**,
-inline only;
-never italics or ALL CAPS.
+For emphasis use only **bold**,
+inline.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### WR4
 
@@ -2160,9 +2193,12 @@ Never state list lengths.
 ```text
 WHN:
 Label an iteration,
-section or record by what it covers plus an ISO 8601 timestamp to the second with offset (`git log --format=%cI` for a commit),
-never a round number or a bare date.
+section or record by what it covers plus an ISO 8601 timestamp to the second with offset (`git log --format=%cI` for a commit).
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### WR5
 
@@ -2349,9 +2385,12 @@ Read all user first-person wording,
 including "I",
 "me" and "future me",
 as the human typing,
-never Claude or a future session,
 even in handovers.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### GAP
 
@@ -2370,11 +2409,14 @@ Never say "I'll keep it in mind".
 ```text
 TSK:
 For broad requests spanning several areas,
-make one independently verifiable task per major area,
-never one umbrella task.
+make one independently verifiable task per major area.
 Only live work or runs are in progress;
 waiting tasks are pending.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### XIC
 
@@ -2531,9 +2573,12 @@ preserve content space.
 
 ```text
 TD4:
-Put a comment on its own line above the code,
-never at the end of a code line.
+Put a comment on its own line above the code.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### TP1
 
@@ -2549,10 +2594,13 @@ fetch current docs immediately.
 
 ```text
 RNQ:
-Test Rust packages only with Rust tests through nextest,
-never TypeScript tests.
+Test Rust packages only with Rust tests through nextest.
 Keep nextest's default build and test concurrency unless the user asks for another.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### THR
 
@@ -2681,9 +2729,12 @@ skip measurement and a page of alternatives.
 TVC:
 Interleave timed runs with control runs in the same round.
 Report the ratio to the control and its range;
-give absolute times only as context,
-never as a finding.
+give absolute times only as context.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### ASK
 
@@ -2908,9 +2959,12 @@ A moved identifier (URL,
 host,
 path,
 name) in a historical record keeps its original text,
-with a note in place giving the current value and the move date;
-never leave it pointing nowhere.
+with a note in place giving the current value and the move date.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### MD6
 
@@ -2920,9 +2974,12 @@ Headings are ATX (`#`),
 sentence case,
 at most 4 levels,
 after a blank line.
-Standalone titles and labeled points become headings with prose,
-never bold lines or bold-label bullets.
+Standalone titles and labeled points become headings with prose.
 ```
+
+No longer says:
+the "never" half,
+which the rest already says.
 
 #### GCG
 
@@ -3006,6 +3063,17 @@ a blank line,
 then `<why>`.
 ```
 
+#### PLK
+
+```text
+PLK:
+A rule or fact about one package goes in that package's docs.
+```
+
+No longer says:
+the "never" half,
+which the rest already says.
+
 ### Reasons taken out
 
 #### ORG
@@ -3015,12 +3083,13 @@ ORG:
 Organized by moment of decision,
 not topic;
 "Architecture decisions" and "Agent skills" hold cross-cutting reference.
-The reasoning behind a rule goes in [`AGENTS.md` philosophy](doc/philosophy/agents.md),
-never here.
+The reasoning behind a rule goes in [`AGENTS.md` philosophy](doc/philosophy/agents.md).
 ```
 
 No longer says:
-that longer mechanisms and examples go there too.
+that longer mechanisms and examples go there too;
+the "never" half,
+which the rest already says.
 
 #### CK9
 
@@ -3131,8 +3200,7 @@ a leftover loop keeps its worktree locked.
 
 ```text
 EDR:
-Send a command that depends on an edit only after the edit returns,
-never in the same parallel batch.
+Send a command that depends on an edit only after the edit returns.
 ```
 
 Reason taken out:
@@ -3267,8 +3335,7 @@ and WebAudio unlocked by scripted clicks plays on system speakers.
 
 ```text
 VB7:
-Markdown ships only after a rendered check (live page or renderer output),
-never lint alone.
+Markdown ships only after a rendered check (live page or renderer output).
 ```
 
 Reason taken out:
@@ -3315,8 +3382,7 @@ otherwise the closing delimiter renders literally.
 
 ```text
 DL5:
-Reference source files by repo-relative path,
-never pinned GitHub blob URLs.
+Reference source files by repo-relative path.
 ```
 
 Reason taken out:
@@ -3340,8 +3406,7 @@ leaving imports unresolvable at that commit.
 XSG:
 Tracked files:
 commit with `git commit --message <text> -- <paths>` alone,
-options before `--`,
-never a separate `git add`.
+options before `--`.
 ```
 
 Reason taken out:
@@ -3482,6 +3547,20 @@ leaks can endanger people or break networks.
    and a retired code is never used again.
 - More readers:
    "No need another review pass from anyone else."
+
+## Answers of round 5: 2026-12-17T02:55:26-05:00
+
+- The user asked,
+   in place of an approval:
+   "Should we eliminate `never` too?"
+- What should happen to "never":
+   "Drop the redundant ones",
+   as recommended.
+   "Negative prompts" in `doc/philosophy/agents.md` already asks for it.
+   A "never" stays where the ban is the rule or where it names a wrong habit.
+   `NMJ` and `NHR` were counted among the redundant ones when the question was asked and keep theirs:
+   the `pi-as-subagent` skill records DeepSeek writing `.mjs` files,
+   and "never excuses" is what `NHR` is for.
 
 ## To do once approved
 
