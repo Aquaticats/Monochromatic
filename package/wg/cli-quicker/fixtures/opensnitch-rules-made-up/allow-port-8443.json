@@ -1,0 +1,18 @@
+{
+  "created": "2026-01-01T00:00:00Z",
+  "updated": "2026-01-01T00:00:00Z",
+  "name": "allow-port-8443",
+  "description": "Made-up rule for tests: allow one destination port.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "dest.port",
+    "data": "8443",
+    "list": [],
+    "sensitive": true
+  },
+  "enabled": true,
+  "precedence": false,
+  "nolog": false
+}

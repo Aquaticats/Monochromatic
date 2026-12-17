@@ -247,7 +247,7 @@ await describe({
     },),
 
     it({
-      name: 'a hanging write makes flush miss its deadline without reaching the hooks; a later rejecting hook retires the sink',
+      name: 'a hanging write makes flush miss its deadline without reaching the hooks; a later rejecting hook stays a breadcrumb and the sink stays available',
       fn: async () => {
         /**
          Sink whose first write hangs and whose flush hook rejects on its second call.
@@ -275,9 +275,9 @@ await describe({
           // Drain empty: first hook call resolves.
           { kind: 'flush', },
           { kind: 'log', record: record('still available',), },
-          // Second hook call rejects: retire plus breadcrumb.
+          // Second hook call rejects: breadcrumb only, sink stays available.
           { kind: 'flush', },
-          { kind: 'log', record: record('after retire',), },
+          { kind: 'log', record: record('after rejection',), },
         ];
         const state = foldTrace({
           scripts: [script,],
@@ -291,11 +291,12 @@ await describe({
             true,
           ],);
         expect(state.sinks[0]?.available,)
-          .toBe(false,);
+          .toBe(true,);
         expect(texts(state.sinks[0]?.attempts ?? [],),)
           .toEqual([
             'stuck',
             'still available',
+            'after rejection',
           ],);
         // One deadline breadcrumb, one flush-hook rejection breadcrumb.
         expect(state.breadcrumbs,)

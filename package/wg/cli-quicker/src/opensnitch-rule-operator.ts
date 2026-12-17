@@ -12,6 +12,10 @@
  */
 
 import { isRecord, } from './opensnitch-toolchain-rule-directory.ts';
+import type {
+  IpAddress,
+  NetworkCidr
+} from './opensnitch-network-address.ts';
 
 /**
  One operator as the daemon parses it from a rule file.
@@ -66,6 +70,12 @@ export type PreparedOperator = {
   readonly regex?: RegExp;
 
   /**
+   Parsed CIDR networks of a network operator,
+   one network or the networks of a network alias; empty when an alias lists none.
+   */
+  readonly networks?: readonly NetworkCidr[];
+
+  /**
    Prepared child operators of a `list` operator.
    */
   readonly children: readonly PreparedOperator[];
@@ -109,6 +119,39 @@ export type RuleSubject = {
    absent when only a program path was given.
    */
   readonly commandLine?: string;
+
+  /**
+   Daemon protocol strings possible for the connection:
+   one when the address family is known, base and base plus `6` when not.
+   */
+  readonly protocols: readonly string[];
+
+  /**
+   Destination port the daemon reads,
+   zero for ICMP.
+   */
+  readonly destPort: number;
+
+  /**
+   Destination host text OpenSnitch reads as `DstHost`,
+   empty for a bare IP destination.
+   */
+  readonly destHost: string;
+
+  /**
+   Destination address when the question names one or has a default.
+   */
+  readonly destAddress?: IpAddress;
+
+  /**
+   Decimal UID of the account that asks.
+   */
+  readonly userId: string;
+
+  /**
+   Account name `user.name` simple rules look up and compare.
+   */
+  readonly accountName: string;
 };
 
 /**

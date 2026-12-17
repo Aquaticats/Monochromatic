@@ -27,9 +27,9 @@
 /// import { stripWrapperControls } from 'git-policy-cli';
 /// ```
 use crate::control_tables::{
-    CONTROL_TOKENS,
     TABLE_COMMANDS,
     VALUELESS_TOKENS,
+    control_tokens,
 };
 use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::{
     CandidateError,
@@ -189,8 +189,9 @@ pub fn control_arguments(data: &[u8]) -> Vec<OsString> {
             break;
         }
         // `usize::from` widens the byte to an index; `%` wraps it into the table.
+        let tokens = control_tokens();
         result.push(argument(
-            CONTROL_TOKENS[usize::from(*byte) % CONTROL_TOKENS.len()],
+            tokens[usize::from(*byte) % tokens.len()].as_slice(),
         ));
     }
     return result;
@@ -226,9 +227,12 @@ pub fn separated_arguments(data: &[u8]) -> Option<(Vec<OsString>, usize)> {
         }
         // `match` on "already separated or not".
         match separator {
-            Some(_) => result.push(argument(
-                CONTROL_TOKENS[usize::from(*byte) % CONTROL_TOKENS.len()],
-            )),
+            Some(_) => {
+                let tokens = control_tokens();
+                result.push(argument(
+                    tokens[usize::from(*byte) % tokens.len()].as_slice(),
+                ));
+            }
             None => {
                 if *byte == SEPARATOR_MARK {
                     // `Some(x)` is the "present" case.

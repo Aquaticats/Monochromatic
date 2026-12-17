@@ -158,7 +158,7 @@ because the brief asked for editord's packing.
 The user decided for message rows,
 and on 2026-10-06 for a plain severity letter in front of the line number instead of an icon or a boxed marker,
 so the lettered box after the line end that this question first offered is gone.
-What is left is whether the earlier caret card stays beside them.
+What is left is whether the caret card of [2026-10-05 annotations as built](#2026-10-05-annotations-as-built) stays beside them.
 The frames show the caret inside the string of line 7.
 
 - `a`,
@@ -200,7 +200,7 @@ it is not built.
   the lower-case severity word reads less as a label.
 - `b`,
   shipped:
-  the wording of the earlier caret card,
+  the wording of the caret card of [2026-10-05 annotations as built](#2026-10-05-annotations-as-built),
   `Error 2322 (ts): Type 'string' is not assignable to type 'number'.` Gains:
   keeps the code;
   the capitalized severity word is the row's second channel besides ink;
@@ -948,7 +948,9 @@ IDE_NATIVE_MCP_PORT=9425 IDE_NATIVE_SIZE=1400x1000 mise run //package/ide/app:in
 - Fixture:
   `annotations`,
   a 239-line `fixture.ts` with 92 hints and 23 diagnostics from the inspection file.
-- Scale 1 frames are 1400 by 1000 pixels.
+- Scale 1 frames are 1400 by 1000 pixels,
+  except the `narrow` frames of the resize command,
+  which are 1100 by 660 pixels.
   Scale 2 frames are 2800 by 2000 pixels,
   taken in a session of the same command after the compositor's `scale 2` control command.
   A session started at scale 2 through `IDE_NATIVE_SCALE=2` was kept 2160 pixels wide by the host compositor,
@@ -1020,7 +1022,7 @@ IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 IDE_NATIVE_ANNOTATION_DELAYS=
   TypeScript arrival 287 kept and 63 dropped;
   TypeScript reload 108 kept and 87 dropped.
   Dropped frames came from host load (a load average of 45 to 100 from other sessions);
-  times below come from the application's log,
+  the times in the Measurement section come from the application's log,
   not from frame counts.
 
 ### Measurement
@@ -1734,7 +1736,7 @@ and the screenshot with the button held showed a selection from the first wrappe
 With `button down` first and the same two `move` commands after it,
 the application logged no press and no selection appeared.
 So the application drags correctly and the driver needs a `move` to the starting point before `button down`.
-The sequence of the earlier session was not recorded,
+The sequence of that probe's first session was not recorded,
 so whether it lacked that first `move` is not known.
 The headless native test `a_drag_selects_across_visual_rows` drags across wrapped rows through real window events.
 
@@ -1759,7 +1761,7 @@ The headless native test `a_drag_selects_across_visual_rows` drags across wrappe
 in the light and the dark scheme,
 for the hint and message rows of a wrapped line.
 The user decided on 2026-10-05 that hints and messages stand on rows over the code line
-(see the 2026-10-05 UI batch 3 above);
+(see [2026-10-05 UI batch 3](#2026-10-05-ui-batch-3));
 the frames show that decision on lines that wrap,
 and the one place where the built behavior differs from IntelliJ's:
 a block stands over the first visual row of its line,
