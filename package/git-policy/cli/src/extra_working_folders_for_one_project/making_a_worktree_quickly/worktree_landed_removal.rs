@@ -133,13 +133,11 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     registered_worktrees,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::{
-    Landing,
-    ThisMerge,
-    another_branch_took_the_tip,
-    branches_merged_into,
-    holds_its_own_commits,
-    reference_of,
+    candidates_landed_by_merge,
+    tip_of_branch,
 };
+#[cfg(test)]
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
@@ -152,13 +150,20 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::RemovedWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnfinishedWorktree;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnprovenWorktree;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
+    LandedCandidate,
+    LandedSweepRecord,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::{
     KeptCommits,
     keep_held_commits,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_linked_worktrees;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
-use std::collections::HashSet;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 use std::path::Path;
 
 /// What:
@@ -186,43 +191,79 @@ pub fn sweep_landed_worktrees(
         landed_branch: String::from(landed_branch),
         ..LandedSweep::default()
     };
-    let landed: Vec<Landing> = match branches_merged_into(place, now) {
-        Ok(found) => found,
+    let landed: Vec<LandedCandidate> = match candidates_landed_by_merge(
+        place.context,
+        place.cwd,
+        place.common_dir,
+        before,
+        now,
+        landed_branch,
+    ) {
+        Ok(found) => found
+            .into_iter()
+            .map(|one| {
+                return LandedCandidate {
+                    reference: one.reference,
+                    tip: one.tip,
+                };
+            })
+            .collect(),
         Err(reason) => {
             sweep.failed = Some(reason);
             return sweep;
         }
     };
-    let earlier: HashSet<String> = match branches_merged_into(place, before) {
-        Ok(found) => found.into_iter().map(reference_of).collect(),
-        Err(reason) => {
-            sweep.failed = Some(reason);
-            return sweep;
-        }
+    let candidates: HashSet<String> = landed
+        .iter()
+        .map(|one| return one.reference.clone())
+        .collect();
+    return sweep_selected(place, &candidates, None, sweep);
+}
+
+/// What:
+///  Sweep the worktrees of the candidate branches a merge recorded.
+/// Why:
+///   The merge has already chosen the branches it landed and the tips they held then,
+///  and the service reads those from the durable record when it runs.
+///  A branch whose tip is another commit now keeps its worktree,
+///  because somebody began to work in it again between the merge and this examination.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sweep = sweepLandedWorktreesForRecord(place, record);
+/// ```
+pub(crate) fn sweep_landed_worktrees_for_record(
+    place: &LandedPlace<'_>,
+    record: &LandedSweepRecord,
+) -> LandedSweep {
+    let sweep: LandedSweep = LandedSweep {
+        landed_branch: record.landed_branch.clone(),
+        ..LandedSweep::default()
     };
-    let mut candidates: HashSet<String> = HashSet::new();
-    for one in &landed {
-        if earlier.contains(one.reference.as_str()) {
-            continue;
-        }
-        if !holds_its_own_commits(place.common_dir, one.reference.as_str(), one.tip.as_str()) {
-            continue;
-        }
-        if another_branch_took_the_tip(
-            landed.as_slice(),
-            place.common_dir,
-            one.reference.as_str(),
-            one.tip.as_str(),
-            ThisMerge {
-                branch: landed_branch,
-                before,
-                now,
-            },
-        ) {
-            continue;
-        }
-        candidates.insert(one.reference.clone());
-    }
+    let candidates: HashSet<String> = record
+        .candidates
+        .iter()
+        .map(|one| return one.reference.clone())
+        .collect();
+    let tips: HashMap<String, String> = record
+        .candidates
+        .iter()
+        .map(|one| return (one.reference.clone(), one.tip.clone()))
+        .collect();
+    return sweep_selected(place, &candidates, Some(&tips), sweep);
+}
+
+/// What:
+///  Walk the registered worktrees of one candidate set and examine each one.
+/// Why:
+///   Both the merge-time sweep and the service's recorded sweep share every condition and every answer;
+///  only the branch tips a recorded sweep checks are extra.
+fn sweep_selected(
+    place: &LandedPlace<'_>,
+    candidates: &HashSet<String>,
+    recorded_tips: Option<&HashMap<String, String>>,
+    mut sweep: LandedSweep,
+) -> LandedSweep {
     if candidates.is_empty() {
         return sweep;
     }
@@ -282,6 +323,23 @@ pub fn sweep_landed_worktrees(
         // not the event that ended it, and it is not examined at all.
         if !place.registered_before.holds(one.admin.as_path()) {
             continue;
+        }
+        // A branch whose tip moved after the merge landed it has work that began after that merge,
+        // so the worktree stays with that reason: the service runs later than the merge and the person may have returned to it.
+        if let Some(tips) = recorded_tips {
+            let recorded: Option<&String> = tips.get(branch.as_str());
+            let current: Option<String> =
+                tip_of_branch(place.context, place.common_dir, branch.as_str());
+            if recorded.is_none() || current.as_deref() != recorded.map(String::as_str) {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: branch.clone(),
+                    why: format!(
+                        "the branch {branch} moved after this merge landed it, so somebody began to work there again"
+                    ),
+                });
+                continue;
+            }
         }
         // The programs this candidate's proof went past whose working folders the kernel hides: the removal goes on
         // past them, and the notice names each one beside the line about this worktree (issue 6321).
