@@ -86,8 +86,10 @@ single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
 `src/package-task-file-mirror.unit.test.ts` checks every package that has both a
-`mise.toml` and a `task.ts`: each shared task reaches the same task references and
-dependencies in both files, an explicit test file list matches the files mise runs,
+`mise.toml` and a `task.ts`:
+each shared task reaches the same task references and
+dependencies in both files,
+an explicit test file list matches the files mise runs,
 and every plain command step mise declares appears in the task file.
 It reads mise's resolved task listing and loads each package task file,
 so a test file added to one list and not the other fails the guard.
