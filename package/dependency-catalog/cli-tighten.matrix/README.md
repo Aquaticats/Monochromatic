@@ -99,7 +99,8 @@ mise run //package/dependency-catalog/cli-tighten.matrix:test:unit
 - `src/container-paths.ts`:
    host and in-container path constants shared by the orchestrator and its entrypoint.
 - `src/assert-outcome.ts`:
-   the scenario outcome assertion, importable by host-only unit tests.
+   the scenario outcome assertion,
+   importable by host-only unit tests.
 - `src/mutations.ts`:
    the post-install mutations each scenario applies,
    such as seeding a stale orphan or removing a file
