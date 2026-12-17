@@ -98,8 +98,7 @@ pub struct PackageContentFacts {
 /// const valueText = (value) => value === undefined ? undefined : new TextDecoder().decode(value);
 /// ```
 fn value_text(value: &JsoncValue) -> Option<String> {
-    let units: &[u16] = value.text_units()?;
-    return String::from_utf16(units).ok();
+    return value.text()?.decoded().map(String::from).ok();
 }
 
 /// What:
@@ -171,10 +170,10 @@ pub fn read_package_content_facts(
     let Some(entries) = value.entries() else {
         return Err(shape(path, "is not a JSON object"));
     };
-    let Some(name_units) = member(entries, "name").and_then(JsoncValue::text_units) else {
+    let Some(written_name) = member(entries, "name").and_then(JsoncValue::text) else {
         return Err(shape(path, "has no string \"name\""));
     };
-    let Ok(name) = String::from_utf16(name_units) else {
+    let Ok(name) = written_name.decoded().map(String::from) else {
         return Err(shape(
             path,
             "has a \"name\" holding an unpaired UTF-16 surrogate",
@@ -182,8 +181,8 @@ pub fn read_package_content_facts(
     };
     let version: Option<Vec<u16>> = match member(entries, "version") {
         None => None,
-        Some(found) => match found.text_units() {
-            Some(units) => Some(units.to_vec()),
+        Some(found) => match found.text() {
+            Some(written) => Some(written.units()),
             None => return Err(shape(path, "has a non-string \"version\"")),
         },
     };
