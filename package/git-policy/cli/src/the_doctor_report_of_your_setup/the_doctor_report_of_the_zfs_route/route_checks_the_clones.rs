@@ -211,7 +211,14 @@ fn owed_plan_report(
         } => String::from("unreadable"),
     };
     let holders: String = if clone.holders.holders.is_empty() {
-        String::from("no namespace the scan read holds it now")
+        if clone.holders.incomplete.is_empty() {
+            String::from("no namespace the scan read holds it now")
+        } else {
+            format!(
+                "no namespace the scan read holds it now, and {} read(s) could not be completed",
+                clone.holders.incomplete.len()
+            )
+        }
     } else {
         clone
             .holders
@@ -219,10 +226,9 @@ fn owed_plan_report(
             .iter()
             .map(|holder| {
                 return format!(
-                    "{} at {} ({}); process since: {}",
+                    "{} at {} ({})",
                     holder.namespace,
                     holder.mount_point.display(),
-                    holder.process_words,
                     holder.process_words
                 );
             })

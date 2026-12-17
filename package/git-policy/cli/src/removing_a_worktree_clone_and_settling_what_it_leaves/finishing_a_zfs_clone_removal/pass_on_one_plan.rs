@@ -370,7 +370,20 @@ fn finish_owed_plan_under_the_claim(
         && crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_pidfd::every_scanned_holder_ended(
             holder_tasks.as_slice(),
         );
-    if (!scan.holders.is_empty() && !holders_ended) || !scan.own_mounts.is_empty() {
+    if !scan.holders.is_empty() && !holders_ended {
+        pass.owed
+            .watch_the_owed_holders(pass.common_dir, plan, holder_tasks.as_slice());
+        debug(
+            TAG,
+            format!(
+                "the owed plan {} still waits for a copy of its mount",
+                plan_path.display()
+            )
+            .as_str(),
+        );
+        return;
+    }
+    if !scan.own_mounts.is_empty() {
         debug(
             TAG,
             format!(

@@ -164,3 +164,46 @@ pub(crate) fn the_holders_the_root_scan_file_answers(
         })?;
     return Ok(the_holders_the_root_scan_filed(&scan));
 }
+
+/// What:
+///  The holders one scan names, in words a person can act on.
+/// Why:
+///  An owed destruction's line names each holder's namespace, mount and
+///  process, and an incomplete read says the list may be short.
+pub(crate) fn holder_scan_words(
+    scan: &TheHoldersOfOneClone,
+) -> String {
+    if scan.holders.is_empty() {
+        if scan.incomplete.is_empty() {
+            return String::from("no namespace the scan read holds it now");
+        }
+        return format!(
+            "no namespace the scan read holds it now ({} read(s) could not be completed: {})",
+            scan.incomplete.len(),
+            scan.incomplete.join("; ")
+        );
+    }
+    let named: String = scan
+        .holders
+        .iter()
+        .map(|holder| {
+            let words = the_process_words_for_a_process_number(
+                holder.task,
+                Path::new(PROC_ROOT),
+            );
+            return format!(
+                "{} at {} ({words})",
+                holder.namespace,
+                holder.mount_point.display()
+            );
+        })
+        .collect::<Vec<String>>()
+        .join("; ");
+    if scan.incomplete.is_empty() {
+        return named;
+    }
+    return format!(
+        "{named}; {} namespace read(s) were incomplete",
+        scan.incomplete.len()
+    );
+}

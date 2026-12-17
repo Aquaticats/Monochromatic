@@ -4284,6 +4284,27 @@ and the one line says how many holders remain and names `git monochromatic-git-p
 which lists each holder's details.
 A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
 a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
+
+A removal without `--force` tells a holder that uses the clone from one that only has a copy of its mount.
+The scan reads each holder namespace's tasks through the same reads the forced act uses:
+a task whose working folder,
+its root,
+an open file or a mapped file lies under one of the clone's mount points uses the clone and still cancels the removal,
+while a namespace whose tasks show none of those holds only the mount and does not cancel it.
+A namespace whose tasks could not be read is not shown to use the clone,
+so an incomplete read alone stops no removal,
+as today.
+When the fresh scan after the unmount sees only mount-only holders,
+the removal without `--force` publishes the destruction plan with head `owed`,
+writes the clone's local property `org.monochromatic:git-worktree-clone-destruction-owed`,
+removes the worktree folder and Git's entry at once through the settle,
+removes the binding and its two inventories while keeping the plan,
+sends no snapshot request and destroys no snapshot of the clone,
+leaves the clone unmounted,
+and prints one line saying the space is freed later and what it waits for.
+The plan keyed by the clone's GUID is the durable record that outlives a crash.
+A holder that uses the clone still cancels and is recorded in `held-worktrees` as before,
+and `--force --force` is unchanged.
 An automatic removal,
 from a landed sweep or the commit service,
 skips a worktree while a recorded holder with the recorded start time still runs,
@@ -7083,6 +7104,22 @@ so the removal's own folder never names the cancellation's,
 which the crate's layout rules require.
 The manual way back from a removal that did not finish is `cancel-worktree-removal <slot>`,
 which this release's management grammar admits.
+A removal whose plan has head `owed` cannot be cancelled,
+and `cancel-worktree-removal` says plainly that this removal cannot be cancelled.
+
+A removal's plan whose head is `owed` records a clone whose folder and Git entry are already gone
+and whose destruction waits for the last copy of its mount.
+The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
+It learns that a holder ended from a pidfd of the processes the scan saw,
+waiting on those descriptors in a thread of its own that does not keep the service alive and asks nothing on a timer;
+it does not stay alive waiting for the holder.
+When the service is gone, a later wrapper command's finish pass takes the record up,
+and if the pool answers `dataset is busy` once more the plan stays as it is and no snapshot of the clone is destroyed.
+Once the clone is destroyed the plan goes even when a new worktree of the same slot has a binding of its own.
+The boot sweep reads the clone's owed property and leaves an owed clone unmounted.
+While an owed plan for `<container>/<slot>` stands,
+a new add of the same slot makes its clone dataset `<container>/<slot>-<the nonce's first twelve hex digits>`,
+and the clone carries its local slot property so the root sweep still finds the slot by the name the worktree has.
 
 The tail a kill leaves behind a head word of `gone` has a driver of its own,
 `removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans`,
@@ -8150,6 +8187,12 @@ names its holders the same way,
 and reports an absent,
 unreadable or older file as unknown with that state said plainly
 (`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/clone_facts_gathering_holders.rs`).
+`doctor` also lists every destruction plan whose head is `owed` from the plan folder itself,
+even after the removal has removed the slot's binding:
+the line names the clone,
+its `used` size,
+the namespaces and processes that hold it,
+and since when the removal recorded it as owed.
 Before each snapshot request and the head destroy,
 the client also requires a service report matching this plan's unmount nonce,
 dataset GUID and name.

@@ -625,6 +625,13 @@ pub enum RemovalStop {
         /// What the read answered.
         reason: String,
     },
+    /// The clone's local property saying its destruction is owed could not be written.
+    TheOwedPropertyCouldNotBeWritten {
+        /// The clone dataset whose property refused.
+        clone: String,
+        /// What the write answered.
+        said: String,
+    },
     /// The registration settle refused.
     TheSettleRefused {
         /// The step that refused.

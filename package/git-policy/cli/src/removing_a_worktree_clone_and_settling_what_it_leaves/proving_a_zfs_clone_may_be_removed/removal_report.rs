@@ -231,6 +231,7 @@ impl TheRemovalDone {
                 None => format!("  the origin cleanup of `{snapshot}` is {} ({detail}) and its reason did not change this run.", reason.clause()),
             },
             OriginCleanupDone::UnprovedClonesOrigin { line, .. } => format!("  {line}"),
+            OriginCleanupDone::NoRecord { said } if self.head == HeadWord::Owed => format!("  {said}."),
             OriginCleanupDone::NoRecord { said } => format!("  no origin cleanup record was attempted ({said})."),
             OriginCleanupDone::Unreadable { path, said } => format!("  the origin cleanup record at {} could not be read ({said}), so nothing was destroyed on its word.", path.display()),
         });

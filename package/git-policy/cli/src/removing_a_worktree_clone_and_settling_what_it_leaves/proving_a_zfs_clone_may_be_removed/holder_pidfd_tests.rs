@@ -3,6 +3,7 @@ use super::{
     a_holder_process_ended,
     every_scanned_holder_ended,
     holder_process_numbers,
+    open_the_holder_pidfds,
 };
 use std::path::PathBuf;
 
@@ -37,4 +38,38 @@ fn holder_task_paths_give_the_process_numbers_after_proc() {
         !every_scanned_holder_ended(&[]),
         "an empty list proves nothing ended"
     );
+}
+
+/// The blocking wait on a seen holder's pidfd wakes when that process ends.
+#[test]
+fn waiting_on_seen_holder_pidfds_returns_once_the_process_ends() {
+    let mut child = std::process::Command::new("sleep")
+        .arg("30")
+        .spawn()
+        .expect("a child starts");
+    let task = PathBuf::from(format!("/proc/{}/task/{}", child.id(), child.id()));
+    let opened = open_the_holder_pidfds(std::slice::from_ref(&task))
+        .expect("a live child's pidfd opens");
+    assert!(
+        !opened.all_have_ended(),
+        "a running child's pidfd is not readable yet"
+    );
+    let (ended_sender, ended_receiver) = std::sync::mpsc::channel::<()>();
+    let waiting = std::thread::spawn(move || {
+        opened.wait_until_all_ended();
+        let _sent = ended_sender.send(());
+    });
+    assert!(
+        matches!(
+            ended_receiver.recv_timeout(std::time::Duration::from_millis(50)),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+        ),
+        "the wait does not return while the child still runs"
+    );
+    child.kill().expect("the child is killed");
+    let _status = child.wait().expect("the child is waited for");
+    ended_receiver
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .expect("the waiter wakes when the child ends");
+    waiting.join().expect("the waiter thread ends");
 }

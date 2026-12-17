@@ -1962,6 +1962,27 @@ What the boot arms showed:
 
 [event-checks]: ../../package/git-policy/cli/doc/wrapper-and-shadow-integration-after-the-encrypted-sweep-2026-12-11.md
 
+## A removal whose holder only keeps a copy of the mount
+
+A removal without `--force` whose fresh scan after the unmount finds only holders that keep a copy of the clone's mount,
+and no task using a file or a working folder in it,
+removes the worktree folder and Git's entry at once.
+The clone stays unmounted and its destruction is owed in a plan keyed by the clone's GUID.
+The removal prints one line saying the space is freed later and what it waits for,
+and `git monochromatic-git-policy-cli doctor` lists the clone's name,
+its `used` size,
+who holds it and since when.
+The commit service destroys the clone when the last copy is gone,
+a later wrapper command takes the owed plan up when the service is gone,
+and the boot unit leaves an owed clone unmounted.
+Such a removal cannot be cancelled,
+and the cancel command says so.
+A new worktree of the same name can be a clone again while the old clone is still owed.
+A holder with an open file,
+a working folder,
+its root or a mapped file in the clone still cancels the removal as before,
+and `--force --force` is unchanged.
+
 ## The release that unmounts at the slot
 
 The release whose removal unmounts a clone at its slot needs the checkout's mount shared.

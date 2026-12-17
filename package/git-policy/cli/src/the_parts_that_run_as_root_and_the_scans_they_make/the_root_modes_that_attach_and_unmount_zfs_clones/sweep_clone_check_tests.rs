@@ -508,3 +508,28 @@ fn every_refusal_names_a_short_step_and_its_dataset() {
         assert_eq!(refusal.name(), CLONE);
     }
 }
+
+/// A clone whose dataset name carries the add nonce's suffix still names the
+/// slot its local property holds.
+/// Why:
+///  A new worktree of the same slot is a clone again while the old clone's
+///  destruction is owed, so its dataset name is suffixed and the sweep must
+///  read the slot from the clone's own property instead of the name's leaf.
+#[test]
+fn a_suffixed_clone_slot_comes_from_its_local_property() {
+    let mut facts: CloneObjectFacts = managed_clone();
+    facts.name = format!("{PARENT}/topic-0123456789ab");
+    facts.properties.add_nvlist(
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::SLOT_PROPERTY,
+        {
+            let mut pair = NvList::new();
+            pair.add_str("value", "topic");
+            pair.add_str("source", facts.name.as_str());
+            pair
+        },
+    );
+    let verified: VerifiedClone = verify(&facts, PARENT, CHECKOUT)
+        .expect("a suffixed clone with its slot property passes");
+    assert_eq!(verified.slot, "topic");
+    assert_eq!(verified.dataset_name, facts.name);
+}

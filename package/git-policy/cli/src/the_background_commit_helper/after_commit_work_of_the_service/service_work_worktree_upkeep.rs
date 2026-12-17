@@ -346,7 +346,7 @@ pub(crate) fn maintenance_awaiting<'a>(
         )
         .await;
         let common: std::path::PathBuf = common_directory_of(item.git_dir.as_path());
-        for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live(
+        for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(
             common.as_path(),
         ) {
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(

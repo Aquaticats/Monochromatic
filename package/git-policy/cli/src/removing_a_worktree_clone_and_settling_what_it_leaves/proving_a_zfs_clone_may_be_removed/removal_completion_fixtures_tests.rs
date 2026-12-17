@@ -214,6 +214,8 @@ pub struct ScriptedHead {
     /// How many requests refuse a holder before the pool takes the destroy,
     /// nothing for a device that answers the same way every time.
     pub refuses_this_many_first: Option<usize>,
+    /// Whether writing the clone's owed property is refused.
+    pub refuses_the_owed_mark: bool,
 }
 
 /// What:
@@ -245,6 +247,7 @@ impl ScriptedHead {
             refuses: false,
             hidden: Some(hidden),
             refuses_this_many_first: None,
+            refuses_the_owed_mark: false,
         };
     }
 
@@ -283,11 +286,29 @@ impl ScriptedHead {
             refuses: true,
             hidden: Some(hidden),
             refuses_this_many_first: None,
+            refuses_the_owed_mark: false,
         };
     }
 }
 
 impl DatasetDestroyDevice for ScriptedHead {
+    fn mark_destruction_owed(
+        &self,
+        _name: &str,
+        _nonce: &str,
+    ) -> Result<(), DeviceError> {
+        if self.refuses_the_owed_mark {
+            return Err(DeviceError::Request {
+                source: Error::Call {
+                    operation: Operation::SetProp,
+                    target: String::from(CLONE),
+                    errno: libc::EACCES,
+                },
+            });
+        }
+        return Ok(());
+    }
+
     fn destroy_the_dataset(
         &self,
         name: &str,

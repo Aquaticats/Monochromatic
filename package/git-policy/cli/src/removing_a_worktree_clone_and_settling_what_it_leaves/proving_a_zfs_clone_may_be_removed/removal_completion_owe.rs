@@ -63,14 +63,10 @@ pub(super) fn owe_the_destruction(
         .head
         .mark_destruction_owed(plan.facts.clone_dataset.as_str(), plan.facts.run.as_str())
     {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
-            "oweTheDestruction",
-            format!(
-                "the owed-destruction property of {} could not be written ({error})",
-                plan.facts.clone_dataset
-            )
-            .as_str(),
-        );
+        return Err(RemovalStop::TheOwedPropertyCouldNotBeWritten {
+            clone: plan.facts.clone_dataset.clone(),
+            said: format!("{error}"),
+        });
     }
     let settle = settle_the_registration_of_an_owed_clone(input, &plan)?;
     let records = remove_the_binding_and_inventories_keeping_the_plan(
@@ -78,11 +74,14 @@ pub(super) fn owe_the_destruction(
         input.entry.slot,
         &plan,
     )?;
-    let said = format!(
-        "the clone's destruction is owed until no process holds a copy of its mount; it waits for: {}; {} namespace read(s) were incomplete",
-        holder_lines.join("; "),
-        incomplete
-    );
+    let said = if holder_lines.is_empty() {
+        String::from("the space of this clone is freed later, once no process holds a copy of its mount; it waits for no holder the scan reads")
+    } else {
+        format!(
+            "the space of this clone is freed later, once no process holds a copy of its mount; it waits for: {}",
+            holder_lines.join("; ")
+        )
+    };
     return Ok(TheRemovalDone {
         slot: String::from(input.entry.slot),
         dataset: plan.facts.clone_dataset.clone(),

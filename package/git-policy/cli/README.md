@@ -2132,15 +2132,42 @@ so that folder is one a process is working in.
 A worktree that holds another worktree keeps both,
 and `git worktree remove` of the inner one is the way forward,
 because it keeps that branch and refuses while anything there is uncommitted.
-A ZFS clone whose removal found its clone held by other mount namespaces is left in place
-while those recorded holder processes,
-by process number and start time,
-still run:
-an automatic removal skips it rather than trying again on every command,
-and the next command queues the removal again once every recorded holder has ended.
+A ZFS clone whose removal found its clone held by another mount namespace is treated by what that holder does with the clone.
+A holder that uses it, meaning a task whose working folder,
+its root,
+an open file or a mapped file lies under one of the clone's mount points,
+still cancels the removal without `--force`,
+and the attempt records each holder's process number,
+start time,
+namespace,
+mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`.
 That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
 which lists each holder's namespace,
 mount point and process details.
+An automatic removal skips it while those recorded holders still run,
+and the next command queues the removal again once every recorded holder has ended.
+A holder that only has a copy of the mount and no task shown to use the clone,
+such as Steam's container or another detached namespace,
+does not cancel a removal without `--force`:
+the worktree folder and Git's entry go at once,
+the clone stays unmounted,
+and its destruction is owed in the plan keyed by the clone's GUID.
+Nothing of the clone's own snapshots is destroyed before the clone itself can go.
+The removal prints one line saying the space is freed later and what it waits for,
+and such a removal cannot be cancelled;
+`cancel-worktree-removal` says so plainly.
+The commit service destroys the clone when the last copy is gone,
+learning each holder's end from a pidfd of the processes it saw in a thread that does not keep the service alive,
+and a later wrapper command takes the record up when the service is gone.
+If the pool answers `dataset is busy` once more, the plan stays as it is.
+`doctor` lists each owed destruction by name,
+size,
+holder and since when,
+the boot sweep leaves an owed clone unmounted,
+and a new worktree of the same name gets a clone again while the old one is still owed.
+An incomplete namespace read is not proof that a holder uses the clone and alone stops no removal,
+as before.
+`--force --force` is unchanged.
 A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
 a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
 A `git worktree remove` a person types still attempts the removal and prints its whole report.
@@ -3149,7 +3176,13 @@ files the `unmount` request and waits for its verified answer,
 both under the clone's GUID as the pool answers it for the name the add's record holds,
 which is the GUID the handler opens that folder for and files its receipt under,
 writes the destruction plan,
-and sends the clone's own snapshots in requests split by one 64 KiB budget,
+and without force checks the fresh all-namespace holder scan after the unmount:
+a holder that uses the clone cancels the removal,
+while a holder that has only the mount leaves the plan's head `owed`,
+settles the Git registration and removes the folder and Git entry at once,
+removes the binding and inventories while keeping the plan,
+sends no snapshot request and prints one line saying the space is freed later and what it waits for.
+With no holder-only stop it sends the clone's own snapshots in requests split by one 64 KiB budget,
 with a fresh all-namespace holder scan and the marked-origin check before each,
 then destroys the head,
 attempts the origin cleanup,
@@ -3265,6 +3298,8 @@ the first names the plan's file and
 `git monochromatic-git-policy-cli settle-worktree-clone-record <slot> --confirm-removal-of <slot> --confirm-clone-guid <the last four decimal digits of cloneGuid=>`,
 and the second names `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
 which puts the clone back at its slot.
+A plan whose head is `owed` is not one the cancel command reverses:
+`cancel-worktree-removal` says plainly that this removal cannot be cancelled.
 Both sentences also name the forced removal that goes past them.
 A phase that disagrees with its mount,
 and a clone mounted somewhere that is no staging folder,

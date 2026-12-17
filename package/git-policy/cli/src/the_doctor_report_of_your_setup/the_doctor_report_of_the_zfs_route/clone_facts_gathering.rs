@@ -126,20 +126,36 @@ pub fn gather_clone_facts(
         } => None,
     };
     let slot: &str = request.slot.as_str();
+    let owed_plan_clone: Option<String> = match (record, request.owed_plan_guid) {
+        (None, Some(guid)) => match reads.plan_reading(request, guid) {
+            PlanFileReading::Standing {
+                plan,
+                ..
+            } => Some(plan.facts.clone_dataset.clone()),
+            PlanFileReading::NoPlan
+            | PlanFileReading::Unreadable {
+                ..
+            } => None,
+        },
+        _ => None,
+    };
     let clone: String = match record {
         Some(held) => held.clone_dataset.clone(),
-        None => String::from(slot),
+        None => owed_plan_clone.clone().unwrap_or_else(|| return String::from(slot)),
     };
     let no_record: String = format!(
         "the binding record filed under the slot `{slot}` names no clone dataset this report can read, so no live object answers for `{clone}`"
     );
     let identity: Reading<CloneFactsIdentity> = match record {
         Some(_) => reads.clone_identity(clone.as_str()),
+        None if owed_plan_clone.is_some() => reads.clone_identity(clone.as_str()),
         None => Reading::Unreadable {
             why: no_record,
         },
     };
-    let clone_guid: Option<DatasetGuid> = record.and_then(|held| return held.clone_guid);
+    let clone_guid: Option<DatasetGuid> = record
+        .and_then(|held| return held.clone_guid)
+        .or(request.owed_plan_guid);
     let inventory: Reading<LiveInventory> = match clone_guid
         .or(the_guid_the_pool_answered(&identity))
     {
@@ -209,8 +225,14 @@ pub fn gather_clone_facts(
         .iter()
         .map(|holder| return holder.representative_pid)
         .collect();
-    let retention: CloneRetentionFacts =
-        retention_of(reads, clone.as_str(), record, &snapshots, &inventory);
+    let retention: CloneRetentionFacts = retention_of(
+        reads,
+        clone.as_str(),
+        record,
+        record.is_some() || owed_plan_clone.is_some(),
+        &snapshots,
+        &inventory,
+    );
     let origin: CloneOriginFacts = origin_facts(reads, clone.as_str(), record);
     let registration: RegistrationFacts = registration_facts(request, reads, record);
     // The lock's proof reads the record and the mount table itself, so it is

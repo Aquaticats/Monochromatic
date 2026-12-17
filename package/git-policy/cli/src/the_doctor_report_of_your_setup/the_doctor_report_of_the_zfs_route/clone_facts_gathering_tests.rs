@@ -273,6 +273,7 @@ fn request(facts: &CloneFacts) -> CloneFactsRequest {
         slot_path: facts.state.readings.slot_path.clone(),
         cache: PathBuf::from("/home/user/.cache/monochromatic-git-policy-cli"),
         caller_task: CALLER_TASK,
+        owed_plan_guid: None,
     };
 }
 

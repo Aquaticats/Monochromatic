@@ -51,6 +51,7 @@ pub(crate) fn retention_of(
     reads: &dyn CloneFactsReads,
     clone: &str,
     record: Option<&BindingRecord>,
+    clone_is_named: bool,
     snapshots: &CloneSnapshotFacts,
     inventory: &Reading<LiveInventory>,
 ) -> CloneRetentionFacts {
@@ -58,6 +59,7 @@ pub(crate) fn retention_of(
     // asked about a name that is a slot's, and the line says why instead.
     let dataset: Reading<AccountingFacts> = match record {
         Some(_) => reads.accounting(clone),
+        None if clone_is_named => reads.accounting(clone),
         None => Reading::Unreadable {
             why: format!(
                 "the binding record filed under this slot names no clone dataset this report can read, so nothing retains blocks of `{clone}` that this line proves"

@@ -80,12 +80,92 @@ pub trait OwedCloneDestroyer {
         plan: &DestructionPlan,
         probe: &dyn DatasetReader,
     ) -> OwedDestruction;
+
+    /// Watch the processes one scan saw holding the clone and take the plan up
+    /// when they end, on a thread of its own that does not keep the service
+    /// alive and wakes on each pidfd rather than asking in a loop.
+    fn watch_the_owed_holders(
+        &self,
+        _common_dir: &std::path::Path,
+        _plan: &DestructionPlan,
+        _holder_tasks: &[std::path::PathBuf],
+    ) {
+    }
 }
 
 /// The release answer over this machine's ZFS device.
-pub struct TheLiveOwedCloneDestroyer;
+pub struct TheLiveOwedCloneDestroyer {
+    /// Whether the service asks for a waiter on the holder processes.
+    pub watch_holders: bool,
+}
+
+/// The plans one process is already watching.
+/// Why:
+///  Every commit while a holder runs would otherwise start another waiter on
+///  the same plan, so one waiter stands for one plan at a time.
+fn watched_plans() -> &'static std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
+    static WATCHED: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>>,
+    > = std::sync::OnceLock::new();
+    return WATCHED.get_or_init(|| return std::sync::Mutex::new(std::collections::HashSet::new()));
+}
+
+/// Claim the one waiter for a plan, or say one already watches it.
+fn claim_the_watch(key: &std::path::Path) -> bool {
+    let Ok(mut held) = watched_plans().lock() else {
+        return false;
+    };
+    return held.insert(key.to_path_buf());
+}
+
+/// Forget the plan a waiter watched.
+fn forget_the_watch(key: &std::path::Path) {
+    if let Ok(mut held) = watched_plans().lock() {
+        held.remove(key);
+    }
+}
 
 impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
+    fn watch_the_owed_holders(
+        &self,
+        common_dir: &std::path::Path,
+        plan: &DestructionPlan,
+        holder_tasks: &[std::path::PathBuf],
+    ) {
+        if !self.watch_holders {
+            return;
+        }
+        let Some(opened) =
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holder_pidfd::open_the_holder_pidfds(
+                holder_tasks,
+            )
+        else {
+            return;
+        };
+        let key: std::path::PathBuf =
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(
+                common_dir,
+            )
+            .join(plan.facts.clone_guid.file_name());
+        if !claim_the_watch(key.as_path()) {
+            return;
+        }
+        let owned_common: std::path::PathBuf = common_dir.to_path_buf();
+        let watched: std::path::PathBuf = key.clone();
+        let spawned = std::thread::Builder::new()
+            .name(String::from("owed-clone-watcher"))
+            .spawn(move || {
+                opened.wait_until_all_ended();
+                // Forget before the pass runs, so a new holder the pass sees can start the next waiter.
+                forget_the_watch(watched.as_path());
+                let _lines = crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live(
+                    owned_common.as_path(),
+                );
+            });
+        if spawned.is_err() {
+            forget_the_watch(key.as_path());
+        }
+    }
     fn destroy_the_owed_clone(
         &self,
         common_dir: &std::path::Path,
