@@ -255,6 +255,10 @@ await describe({
           if (pushPid === undefined)
             throw new Error('the driver started no stand-in mvm push',);
           /**
+           The stand-in's process number, held as a non-optional value so the closures below read it without a check.
+           */
+          const pushProcessPid: number = pushPid;
+          /**
            The driver's own end, taken before the signal so its exit is never missed.
            */
           const ended = new Promise<void>(function waitForDriverEnd(resolve, reject) {
@@ -274,7 +278,7 @@ await describe({
           try {
             await until({
               condition() {
-                return !isAlive({ pid: pushPid, },);
+                return !isAlive({ pid: pushProcessPid, },);
               },
               description: 'the stand-in mvm push to end after its parent was killed',
               windowMilliseconds: PUSH_GONE_WINDOW_MILLISECONDS,
@@ -288,14 +292,14 @@ await describe({
             // process behind while the failure is reported.
             await until({
               condition() {
-                return !isAlive({ pid: pushPid, },);
+                return !isAlive({ pid: pushProcessPid, },);
               },
               description: 'the stand-in mvm push to end by itself after its delay',
               windowMilliseconds: PUSH_NATURAL_END_WINDOW_MILLISECONDS,
             },);
             throw failure;
           }
-          expect(isAlive({ pid: pushPid, },),).toBe(false,);
+          expect(isAlive({ pid: pushProcessPid, },),).toBe(false,);
         }
         finally {
           // The driver is the process this case started, and killing it twice is harmless.
