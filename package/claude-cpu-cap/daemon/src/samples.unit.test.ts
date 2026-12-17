@@ -2,6 +2,7 @@ import {
   mkdir,
   readdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -26,6 +27,11 @@ import { makeHost, } from './test-fixture.ts';
  Number of columns in the sample log header.
  */
 const COLUMN_COUNT = SAMPLE_HEADER.trimEnd().split(',',).length;
+
+/**
+ Column index of the pass's CPU pressure in the sample log header.
+ */
+const CPU_PRESSURE_COLUMN = SAMPLE_HEADER.trimEnd().split(',',).indexOf('cpu_pressure_some_avg10',);
 
 await describe({
   name: 'samples',
@@ -190,6 +196,7 @@ await describe({
               cap: 28,
               burst: false,
               sampleDay: '',
+              cpuPressure: 1.5,
             },);
             /**
              Lines of the written file.
@@ -198,6 +205,42 @@ await describe({
             expect(lines[0],).toBe(SAMPLE_HEADER.trimEnd(),);
             expect(lines,).toHaveLength(2,);
             expect(lines[1]?.split(',',),).toHaveLength(COLUMN_COUNT,);
+          },
+        },),
+        it({
+          name: 'writes the CPU pressure the pass already read without reading the pressure file again',
+          fn: async function writesGivenPressure() {
+            /**
+             Disposable host whose pressure file is removed after the pass sampled it.
+             */
+            await using host = await makeHost({ threads: '28', cpuPressure: 1.5, },);
+            const { paths, } = host;
+            /**
+             Sensors found in the fixture.
+             */
+            const sensors = await discoverSensors(paths.hwmonRoot,);
+            /**
+             Power sample from the fixture counters.
+             */
+            const power = await samplePower({ sensors, procRoot: paths.procRoot, previous: NO_READING, at: 0, },);
+            await rm(join(paths.procRoot, 'pressure', 'cpu',),);
+            /**
+             Local date returned by the write.
+             */
+            const day = await writeSample({
+              paths,
+              sensors,
+              power,
+              cap: 28,
+              burst: false,
+              sampleDay: '',
+              cpuPressure: 7.8,
+            },);
+            /**
+             Lines of the written file.
+             */
+            const lines = (await readFile(join(paths.sampleDir, `${day}.csv`,), 'utf8',)).trimEnd().split('\n',);
+            expect(lines[1]?.split(',',)[CPU_PRESSURE_COLUMN],).toBe('7.8',);
           },
         },),
       ],
