@@ -1,9 +1,5 @@
-import {
-  mkdtemp,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { writeFile, } from 'node:fs/promises';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
 import {
@@ -32,17 +28,19 @@ type RequestFixture = AsyncDisposable & {
  */
 async function requestFixture(text: string,): Promise<RequestFixture> {
   /**
-   Unique fixture directory.
+   Unique fixture directory, owned from creation so a failed write removes it.
    */
-  const directory = await mkdtemp(join(
-    scratchRoot(),
-    'ask-user-request-test-',
-  ),);
+  const directory = await usingTempDirectory({ prefix: 'ask-user-request-test-', },);
+  /**
+   Disposables transferred to the returned fixture.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   /**
    Request path under fixture directory.
    */
   const path = join(
-    directory,
+    directory.path,
     'request.json',
   );
   await writeFile(
@@ -50,16 +48,14 @@ async function requestFixture(text: string,): Promise<RequestFixture> {
     text,
     'utf8',
   );
+  /**
+   Ownership transferred to the returned fixture.
+   */
+  const owned = cleanup.move();
   return {
     path,
     async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        directory,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
+      await owned.disposeAsync();
     },
   };
 }

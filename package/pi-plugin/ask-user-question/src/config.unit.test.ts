@@ -1,10 +1,11 @@
 import {
   mkdir,
-  mkdtemp,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  type TemporaryDirectory,
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
   join,
@@ -24,37 +25,12 @@ import {
 //region Fixture
 
 /**
- Disposable home for user-level config tests.
- */
-type ConfigHome = AsyncDisposable & {
-  readonly path: string;
-};
-
-/**
  Creates isolated home directory.
  
  @returns disposable home fixture
  */
-async function configHome(): Promise<ConfigHome> {
-  /**
-   Unique home path.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    'ask-user-config-test-',
-  ),);
-  return {
-    path,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
+function configHome(): Promise<TemporaryDirectory> {
+  return usingTempDirectory({ prefix: 'ask-user-config-test-', },);
 }
 
 /**

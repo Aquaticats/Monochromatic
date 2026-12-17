@@ -1,14 +1,13 @@
 import {
   chmod,
-  mkdtemp,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { withFileMutationQueue, } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import type { HelperRequest, } from './helper-request.ts';
 
@@ -87,28 +86,34 @@ export type AnswerWorkspace = AsyncDisposable & {
  */
 export async function createAnswerWorkspace(): Promise<AnswerWorkspace> {
   /**
-   Unique directory hidden from other operating-system users.
+   Unique directory hidden from other operating-system users, owned from
+   creation so a failed setup still removes it.
    */
-  const directory = await mkdtemp(join(
-    await scratchParent(),
-    WORKSPACE_PREFIX,
-  ),);
+  const directory = await usingTempDirectory({
+    parent: await scratchParent(),
+    prefix: WORKSPACE_PREFIX,
+  },);
+  /**
+   Disposables transferred to the returned workspace once setup succeeds.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   await chmod(
-    directory,
+    directory.path,
     PRIVATE_DIRECTORY_MODE,
   );
   /**
    Empty answer file opened by configured editor.
    */
   const answerPath = join(
-    directory,
+    directory.path,
     ANSWER_FILENAME,
   );
   /**
    Coordination file populated after channel starts listening.
    */
   const requestPath = join(
-    directory,
+    directory.path,
     REQUEST_FILENAME,
   );
   await withFileMutationQueue(
@@ -124,20 +129,18 @@ export async function createAnswerWorkspace(): Promise<AnswerWorkspace> {
       );
     },
   );
-  l.debug(`created answer workspace: ${directory}`,);
+  l.debug(`created answer workspace: ${directory.path}`,);
+  /**
+   Disposables restored by the returned workspace scope.
+   */
+  const owned = cleanup.move();
   return {
-    directory,
+    directory: directory.path,
     answerPath,
     requestPath,
     async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        directory,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-      l.debug(`removed answer workspace: ${directory}`,);
+      await owned.disposeAsync();
+      l.debug(`removed answer workspace: ${directory.path}`,);
     },
   };
 }
