@@ -34,6 +34,16 @@ type BinTargetChunk = {
 };
 
 /**
+ Outcome one `renderChunk` hook call answers with, as rolldown's plugin API defines it.
+ 
+ @example
+ ```ts
+ const unchanged: RenderChunkResult = null;
+ ```
+ */
+type RenderChunkResult = Awaited<ReturnType<Extract<NonNullable<Plugin['renderChunk']>, (...args: never[]) => unknown>>>;
+
+/**
  Interpreter line injected at byte 0 of bin-targeted Node chunks.
  
  A chunk without a shebang makes the Unix kernel fall back to `/bin/sh`,
@@ -278,7 +288,7 @@ export function binShebangPlugin({
     async renderChunk(
       code: string,
       chunk: BinTargetChunk,
-    ) {
+    ): Promise<RenderChunkResult> {
       if (!chunk.isEntry)
         return null;
       /**
