@@ -122,6 +122,32 @@ with status 0 for the path cases and status 1 from pre-existing findings for the
   the host load,
   so no default-config whole-repo time is claimed.
 
+## Checking the tagged rules
+
+`mise run lint:agents-rules` runs `src/lint-agents-rules.ts` over `AGENTS.md`,
+`.agents/skills/*/SKILL.md`,
+and the Markdown under `package/` whose file is a `README.md` or sits below a `doc/` folder.
+A rule is a `[A-Z0-9]{3}:` line at column zero outside a code fence,
+with continuation lines to the next blank line or heading.
+The check reports duplicate codes,
+malformed or misplaced code lines,
+codes the forbidden-strings appendixes reserve or reject,
+and every rule over the 50-word or 200-grapheme-cluster RLM limit.
+`RLM` counting skips the code prefix,
+line indentation and Markdown link destinations,
+keeps titles and inline code,
+and counts Unicode extended grapheme clusters with `Intl.Segmenter`.
+The violations present when the check was written are listed in
+`KNOWN_VIOLATIONS` in `src/agents-rules-check.ts`:
+the duplicated codes PJM,
+PJN and PJT,
+and the over-limit rules EMW and NDG.
+The task exits 1 only for a violation outside that list.
+Status:
+unapproved and non-final,
+written by the round of 2026-12-16,
+no review by another vendor has read it.
+
 ## Orchestration regression tests
 
 `src/build-and-test.unit.test.ts` verifies the generated root `buildAndTest` task
