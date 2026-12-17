@@ -1067,7 +1067,8 @@ no reviewer from another vendor has read it.
   and a check with no known pass carries nothing.
   A check that passes at its own head writes its own record step there;
   an actual pass at the head beats any carried pass in the same run.
-  A failed, replaced or cut-off check writes no pass at its head and only the carry of its older pass remains,
+  A failed,
+  replaced or cut-off check writes no pass at its head and only the carry of its older pass remains,
   so it starts again until it passes.
   The scanner install is one check's own prerequisite:
   it carries the token `gh attestation verify` reads
@@ -1099,11 +1100,14 @@ no reviewer from another vendor has read it.
   No quick check and no heavy job waits behind the linter;
   the last job reads its outcome like any other heavy job.
   The four small Linux host-evidence checks,
-  `env-local-json-host`, `env-local-json-container`, `fs-id-linux` and `semantic-bridge-linux`,
+  `env-local-json-host`,
+  `env-local-json-container`,
+  `fs-id-linux` and `semantic-bridge-linux`,
   share one job,
   `host-evidence-linux`,
   with one checkout and one task-cli setup,
-  conditional age, sops and podman setup,
+  conditional age,
+  sops and podman setup,
   and one step and one record step per check.
   The other jobs are the macOS and Windows jobs of the two host-evidence checks.
 - `pkg-config`,
@@ -1262,7 +1266,8 @@ citing no owner acceptance and no review by another vendor.
 
 The record steps of one push run are also the next push run's carried state.
 Every check's successful record step either passed at that run's head
-(a step without a `passed=` token, or a token naming that head)
+(a step without a `passed=` token,
+or a token naming that head)
 or carries the last pass observed before it:
 `passed=<commit>` and `passedAt=<run epoch>` in the step name.
 The Oxlint check's state token rides along the carry step unchanged.
@@ -1298,9 +1303,12 @@ What a broken run does to the chain:
 
 Replayed with the job steps and timestamps GitHub kept for the 325 push runs on `main` on 2026-12-16,
 one plan asks at most 20 requests in both plans
-(run list plus jobs reads: today maximum 20, carried plan maximum 20;
+(run list plus jobs reads:
+today maximum 20,
+carried plan maximum 20;
 the carried plan reads more on average because it looks for a delayed actual pass across the window:
-today 15.76, carried 20.00 including the run list).
+today 15.76,
+carried 20.00 including the run list).
 The older plan read 16 to 19 runs on the busy hours;
 the carried plan reads no more than 19 jobs,
 and finds an ancestor run behind newer non-ancestor pushes in the same page.
@@ -1732,7 +1740,9 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
   the commit the check's range starts at,
   or `whole-tree` when its range is the whole tree.
 - `check-oxlint-packages-packages`:
-  the package folders the Oxlint check lints, space-separated, or `*` for every package.
+  the package folders the Oxlint check lints,
+  space-separated,
+  or `*` for every package.
 - `check-<id>-record`:
   `on-success`,
   `always`,
