@@ -11,16 +11,16 @@
 //! The shared home's paths stay the ones Cargo sees,
 //! so the shared build folder keeps its fingerprints,
 //! and the shared registry and git trees are never written by these commands.
-//! The namespace also detaches every other worktree's clone mount it inherited,
-//! so a build holds a copy of no worktree but the one it works in and a finished other worktree's removal is not blocked
-//! until the build ends (issue 6992);
-//! a host unmount does not reach a namespace whose mounts are private.
+//! The namespace keeps the propagation of the mounts it inherits,
+//! so the copies of worktree clones it holds are shared peers that follow the host's unmounts (issue 6992);
+//! only the mount points the private view mounts over are made private, one at a time without descending into their
+//! children, before anything is mounted there, so no mount of this namespace reaches the host.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // private_build_home.ts
 //! export function requested(args: string[]): boolean { /* the driver's state variable, a private verb, a Cargo.lock */ }
-//! export function enter(args: string[]): number { /* unshare --user --mount --propagation private */ }
+//! export function enter(args: string[]): number { /* unshare --user --mount --propagation unchanged */ }
 //! export function runStage(args: string[], stage: string): number { /* mount tmpfs, overlays and private lock files */ }
 //! ```
 
@@ -327,7 +327,7 @@ fn workspace_root_of(arguments: &[OsString]) -> Option<PathBuf> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function enter(args: string[]): number {
-///   return spawnSync('unshare', ['--user', '--map-current-user', '--keep-caps', '--mount', '--propagation', 'private', '--', exe, ...args]).status;
+///   return spawnSync('unshare', ['--user', '--map-current-user', '--keep-caps', '--mount', '--propagation', 'unchanged', '--', exe, ...args]).status;
 /// }
 /// ```
 pub fn enter(arguments: &[OsString]) -> i32 {
@@ -348,7 +348,7 @@ pub fn enter(arguments: &[OsString]) -> i32 {
         "--keep-caps",
         "--mount",
         "--propagation",
-        "private",
+        "unchanged",
         "--",
     ]);
     command.arg(&executable);
@@ -390,13 +390,6 @@ pub fn run_stage(
         return 1;
     }
     match mount_private_view() {
-        Ok(()) => {}
-        Err(message) => {
-            eprintln!("cargo-shadow: {message}");
-            return 1;
-        }
-    }
-    match detach_other_worktree_mounts(arguments) {
         Ok(()) => {}
         Err(message) => {
             eprintln!("cargo-shadow: {message}");
@@ -677,6 +670,29 @@ fn mount_private_view() -> Result<(), String> {
         ));
     }
     let state: PathBuf = PathBuf::from(state_text);
+    let shared: PathBuf = shared_cargo_home()?;
+    let shared_registry: PathBuf = shared.join("registry");
+    let shared_git: PathBuf = shared.join("git");
+    let shared_package_cache: PathBuf = shared.join(".package-cache");
+    let shared_package_cache_mutate: PathBuf = shared.join(".package-cache-mutate");
+    let shared_global_cache: PathBuf = shared.join(".global-cache");
+
+    let mountinfo: String = fs::read_to_string("/proc/self/mountinfo").map_err(|error| {
+        return format!(
+            "could not read /proc/self/mountinfo for a private Cargo namespace: {error}"
+        );
+    })?;
+    let targets: [&Path; 6] = [
+        &state,
+        &shared_registry,
+        &shared_git,
+        &shared_package_cache,
+        &shared_package_cache_mutate,
+        &shared_global_cache,
+    ];
+    let private_mounts: Vec<PathBuf> = mounts_to_make_private(&targets, &mountinfo);
+    make_mounts_private(&private_mounts)?;
+
     fs::create_dir_all(&state).map_err(|error| {
         return format!(
             "could not make the private Cargo state folder {}: {error}",
@@ -685,7 +701,7 @@ fn mount_private_view() -> Result<(), String> {
     })?;
     mount_call("tmpfs", &state, "tmpfs", 0, "mode=700")?;
 
-    // `PathBuf` joins an owned path for each of the overlay's upper and work folders.
+    // PathBuf joins an owned path for each of the overlay's upper and work folders.
     let registry_upper: PathBuf = state.join("registry-upper");
     let registry_work: PathBuf = state.join("registry-work");
     let git_upper: PathBuf = state.join("git-upper");
@@ -702,7 +718,7 @@ fn mount_private_view() -> Result<(), String> {
     let package_cache_mutate: PathBuf = state.join("package-cache-mutate");
     let global_cache: PathBuf = state.join("global-cache");
     for file in [&package_cache, &package_cache_mutate, &global_cache] {
-        // `.truncate(false)` keeps an existing private file's bytes; these are newly made empty files.
+        // .truncate(false) keeps an existing private file's bytes; these are newly made empty files.
         fs::OpenOptions::new()
             .write(true)
             .create(true)
@@ -716,15 +732,12 @@ fn mount_private_view() -> Result<(), String> {
             })?;
     }
 
-    let shared: PathBuf = shared_cargo_home()?;
     fs::create_dir_all(&shared).map_err(|error| {
         return format!(
             "could not make the shared Cargo home {}: {error}",
             shared.display()
         );
     })?;
-    let shared_registry: PathBuf = shared.join("registry");
-    let shared_git: PathBuf = shared.join("git");
     for folder in [&shared_registry, &shared_git] {
         fs::create_dir_all(folder).map_err(|error| {
             return format!(
@@ -734,7 +747,17 @@ fn mount_private_view() -> Result<(), String> {
         })?;
     }
 
-    // `format!` builds the overlay's option text; the lower layer is the shared folder and writes go to the state.
+    // What:     Bind each shared folder onto a copy of its own mount before overlaying it.
+    // Why:      Mounted directly over the shared mount, the kernel creates the overlay's parent as a new mount in the
+    //           parent's peer group, which could propagate to the host when that parent is shared.
+    // Gotcha:   MS_BIND | MS_REC copies the mount tree, so the overlay's lower layer is the private copy.
+    let bind_tree: libc::c_ulong = libc::MS_BIND | libc::MS_REC;
+    let registry_text: String = shared_registry.to_string_lossy().to_string();
+    let git_text: String = shared_git.to_string_lossy().to_string();
+    mount_call(&registry_text, &shared_registry, "overlay", bind_tree, "")?;
+    mount_call(&git_text, &shared_git, "overlay", bind_tree, "")?;
+
+    // format! builds the overlay's option text; the lower layer is the private copy and writes go to the state.
     let registry_options: String = format!(
         "lowerdir={},upperdir={},workdir={}",
         shared_registry.display(),
@@ -750,9 +773,6 @@ fn mount_private_view() -> Result<(), String> {
     );
     mount_call("overlay", &shared_git, "overlay", 0, &git_options)?;
 
-    let shared_package_cache: PathBuf = shared.join(".package-cache");
-    let shared_package_cache_mutate: PathBuf = shared.join(".package-cache-mutate");
-    let shared_global_cache: PathBuf = shared.join(".global-cache");
     for target in [
         &shared_package_cache,
         &shared_package_cache_mutate,
@@ -767,11 +787,33 @@ fn mount_private_view() -> Result<(), String> {
 }
 
 /// What:
-/// `fn decode_mountinfo_path(raw: &str) -> PathBuf` turns one mount-point field of `/proc/self/mountinfo` into the path
-/// the kernel named.
+/// A record of one mount in `/proc/self/mountinfo`: its mount point, its unique mount id and whether its propagation
+/// word names shared.
 /// Why:
-/// `/proc/self/mountinfo` writes spaces, tabs, newlines and backslashes in a path as `\040`, `\011`, `\012` and `\134`;
-/// comparing the escaped text against a workspace path would miss the mount that matters.
+/// The private view makes only the mount that holds each of its targets private, through the mount point the kernel gave,
+/// so no shared peer elsewhere receives its mounts.
+/// A slave mount receives events from its master and sends none back, so it needs no privatization.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MountRow = { readonly id: number; readonly mountPoint: string; readonly shared: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct MountRow {
+    /// The kernel's unique id of this mount.
+    pub id: u64,
+    /// The mount point as the kernel spells it, decoded from mountinfo escapes.
+    pub mount_point: String,
+    /// Whether the mount's optional propagation field named shared.
+    pub shared: bool,
+}
+
+/// What:
+/// `pub(crate) fn decode_mountinfo_path(raw: &str) -> PathBuf` turns one mount-point field of `/proc/self/mountinfo`
+/// into the bytes the kernel named.
+/// Why:
+/// mountinfo writes spaces, tabs, newlines and backslashes in a path as octal escapes;
+/// comparing the escaped text against a path would miss the mount that matters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -780,15 +822,15 @@ fn mount_private_view() -> Result<(), String> {
 /// }
 /// ```
 pub(crate) fn decode_mountinfo_path(raw: &str) -> PathBuf {
-    // `as_bytes` lends the field's bytes so a path that is not UTF-8 can still be rebuilt byte for byte.
+    // as_bytes lends the field's bytes so a path that is not UTF-8 can still be rebuilt byte for byte.
     let input: &[u8] = raw.as_bytes();
-    // `Vec<u8>` (siblings: `&[u8]`, `[u8; N]`) is a growable list of bytes that owns the decoded path.
+    // Vec<u8> (siblings: &[u8], [u8; N]) is a growable list of bytes that owns the decoded path.
     let mut decoded: Vec<u8> = Vec::with_capacity(input.len());
     let mut index: usize = 0;
     while index < input.len() {
-        // `b'\\'` is the backslash byte that introduces a three-digit octal escape.
+        // b'\\' is the backslash byte that introduces a three-digit octal escape.
         if input[index] == b'\\' && index + 3 < input.len() {
-            // `input[index + 1]`..`input[index + 3]` are the three octal digits of the escape.
+            // The next three bytes are the digits of an octal escape.
             let first: u8 = input[index + 1];
             let second: u8 = input[index + 2];
             let third: u8 = input[index + 3];
@@ -796,12 +838,12 @@ pub(crate) fn decode_mountinfo_path(raw: &str) -> PathBuf {
                 && (b'0'..=b'7').contains(&second)
                 && (b'0'..=b'7').contains(&third);
             if all_octal {
-                // `u32` (siblings: `u8`, `u16`, `u64`, `usize`) holds the sum before the range check.
+                // u32 (siblings: u8, u16, u64, usize) holds the sum before the range check.
                 let value: u32 = u32::from(first - b'0') * 64
                     + u32::from(second - b'0') * 8
                     + u32::from(third - b'0');
                 if value <= 255 {
-                    // `as u8` truncates, and the check above proves the value fits.
+                    // as u8 truncates, and the check above proves the value fits.
                     decoded.push(value as u8);
                     index += 4;
                     continue;
@@ -811,129 +853,170 @@ pub(crate) fn decode_mountinfo_path(raw: &str) -> PathBuf {
         decoded.push(input[index]);
         index += 1;
     }
-    // `OsString::from_vec` builds the operating-system string from the decoded bytes without a UTF-8 check.
+    // OsString::from_vec builds the operating-system string from the decoded bytes without a UTF-8 check.
     return PathBuf::from(OsString::from_vec(decoded));
 }
 
 /// What:
-/// `fn is_under_worktrees(path: &Path) -> bool` says whether a mount point lies below a `.claude/worktrees` folder.
+/// `pub(crate) fn mount_rows(mountinfo: &str) -> Vec<MountRow>` reads each line of mountinfo into a row of mount id,
+/// decoded mount point, and whether its optional propagation word names shared.
 /// Why:
-/// Only worktree clone mounts are detached;
-/// the main checkout and the Cargo home stay in the namespace.
+/// A mount whose propagation is shared or slave carries one optional field after the root and before the separator;
+/// the mount id and point are what the private view needs to find and privatize the exact mount that holds a target.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isUnderWorktrees(path: string): boolean {
-///   return path.includes('/.claude/worktrees/');
+/// function mountRows(mountinfo: string): MountRow[] {
+///   return mountinfo.trim().split('\n').map((line) => {
+///     const fields = line.split(' ');
+///     const split = fields.indexOf('-');
+///     const propagation = split > 6 ? fields[6] : '';
+///     return { id: Number(fields[0]), mountPoint: decode(fields[4]), shared: /shared:/.test(propagation) };
+///   });
 /// }
 /// ```
-fn is_under_worktrees(path: &Path) -> bool {
-    // `as_bytes` lends the path's bytes; `windows` steps over every run of the same length.
-    let bytes: &[u8] = path.as_os_str().as_bytes();
-    let marker: &[u8] = b"/.claude/worktrees/";
-    return bytes
-        .windows(marker.len())
-        .any(|window| return window == marker);
+pub(crate) fn mount_rows(mountinfo: &str) -> Vec<MountRow> {
+    // Vec<MountRow> is the growable list (sibling: &[MountRow]) of the rows read.
+    let mut rows: Vec<MountRow> = Vec::new();
+    for line in mountinfo.lines() {
+        // split_whitespace yields the space-separated fields of one mount row.
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 5 {
+            continue;
+        }
+        let id: u64 = match fields[0].parse() {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        let mount_point: String = decode_mountinfo_path(fields[4])
+            .to_string_lossy()
+            .to_string();
+        // The optional fields run from index 6 to the '-' separator; only a propagation word matters here.
+        let separator: usize = fields
+            .iter()
+            .position(|field| return *field == "-")
+            .unwrap_or(fields.len());
+        let mut shared: bool = false;
+        for field in fields.iter().take(separator).skip(6) {
+            if field.starts_with("shared:") {
+                shared = true;
+            }
+        }
+        rows.push(MountRow {
+            id,
+            mount_point,
+            shared,
+        });
+    }
+    return rows;
 }
 
 /// What:
-/// `pub(crate) fn mounts_to_detach(mountinfo: &str, workspace_root: &Path) -> Vec<PathBuf>` picks the inherited worktree
-/// mounts this namespace must detach.
+/// `pub(crate) fn mounts_to_make_private(targets: &[&Path], mountinfo: &str) -> Vec<PathBuf>` picks the deepest mount
+/// row that is an ancestor of each target and is still shared.
 /// Why:
-/// A mount namespace copies every mount, including every other worktree's ZFS clone;
-/// a copy in a private namespace does not follow the host's unmount and would block that worktree's removal until this
-/// Cargo command ends (issue 6992).
-/// The workspace this command builds stays mounted, and every other worktree mount is detached from this namespace only.
+/// The bind, overlay and tmpfs mounts this view makes must not propagate to the host's shared peers;
+/// making the exact mount that holds each target private (without -R) leaves every child mount, including worktree clones,
+/// with its own propagation so it still follows the host's unmounts (issue 6992).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function mountsToDetach(mountinfo: string, workspaceRoot: string): string[] {
-///   return mountPoints(mountinfo).filter((mount) =>
-///     isUnderWorktrees(mount) && !(workspaceRoot === mount || workspaceRoot.startsWith(mount + '/')));
+/// function mountsToMakePrivate(targets: string[], mountinfo: string): string[] {
+///   const rows = mountRows(mountinfo);
+///   const selected = new Set<string>();
+///   for (const target of targets) {
+///     const holders = rows.filter((row) => target === row.mountPoint || target.startsWith(row.mountPoint + '/'));
+///     const deepest = holders.sort((a, b) => b.mountPoint.length - a.mountPoint.length)[0];
+///     if (deepest?.shared) selected.add(deepest.mountPoint);
+///   }
+///   return [...selected];
 /// }
 /// ```
-pub(crate) fn mounts_to_detach(
+pub(crate) fn mounts_to_make_private(
+    targets: &[&Path],
     mountinfo: &str,
-    workspace_root: &Path,
 ) -> Vec<PathBuf> {
-    // `canonicalize` resolves links in the workspace path so it compares equal to the kernel's mount point; when it
-    // fails the path is used as given.
-    let root: PathBuf = match fs::canonicalize(workspace_root) {
-        Ok(found) => found,
-        Err(_) => workspace_root.to_path_buf(),
-    };
-    // `Vec<PathBuf>` (sibling: `&[PathBuf]`) holds the paths to detach, in the order the mount table lists them.
+    let rows: Vec<MountRow> = mount_rows(mountinfo);
+    // Vec<PathBuf> (sibling: &[PathBuf]) holds the selected mount points with no repetition.
     let mut selected: Vec<PathBuf> = Vec::new();
-    for line in mountinfo.lines() {
-        // `split_whitespace` yields the space-separated fields; the fifth is the mount point.
-        let mut fields = line.split_whitespace();
-        let _id = fields.next();
-        let _parent = fields.next();
-        let _major_minor = fields.next();
-        let _root = fields.next();
-        let Some(raw_mount_point) = fields.next() else {
-            continue;
+    for target in targets {
+        // canonicalize resolves links so the target compares equal to the kernel's mount point; when it fails the
+        // path is used as given.
+        let text: String = match fs::canonicalize(target) {
+            Ok(found) => found.to_string_lossy().to_string(),
+            Err(_) => target.to_string_lossy().to_string(),
         };
-        let mount_point: PathBuf = decode_mountinfo_path(raw_mount_point);
-        if !is_under_worktrees(&mount_point) {
-            continue;
+        let mut deepest: Option<&MountRow> = None;
+        for row in &rows {
+            let holds: bool = text == row.mount_point
+                || (row.mount_point != "/" && text.starts_with(&format!("{}/", row.mount_point)))
+                || (row.mount_point == "/" && text.starts_with('/'));
+            if !holds {
+                continue;
+            }
+            let longer: bool = match deepest {
+                Some(found) => row.mount_point.len() > found.mount_point.len(),
+                None => true,
+            };
+            if longer {
+                deepest = Some(row);
+            }
         }
-        // `starts_with` compares path components, so `/a/bc` does not start with `/a/b`.
-        if root == mount_point || root.starts_with(&mount_point) {
-            continue;
+        if let Some(row) = deepest
+            && row.shared
+        {
+            let path: PathBuf = PathBuf::from(&row.mount_point);
+            if !selected.contains(&path) {
+                selected.push(path);
+            }
         }
-        selected.push(mount_point);
     }
     return selected;
 }
 
 /// What:
-/// `fn detach_other_worktree_mounts(arguments: &[OsString]) -> Result<(), String>` detaches every inherited worktree
-/// mount except the one holding this command's workspace.
+/// `fn make_mounts_private(mounts: &[PathBuf]) -> Result<(), String>` calls `libc::mount` with `MS_PRIVATE` on each
+/// mount, just that mount and none below it.
 /// Why:
-/// The namespace mounts are private, so detaching a mount here reaches no other process;
-/// keeping no copy of another worktree's clone lets that worktree be removed while this Cargo command runs.
+/// A new mount namespace inherits shared peer-group membership;
+/// a mount made without first privatizing its exact holder reaches every shared peer on the host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function detachOtherWorktreeMounts(args: string[]): void {
-///   for (const mount of mountsToDetach(readFileSync('/proc/self/mountinfo', 'utf8'), workspaceRoot(args))) {
-///     umount2(mount, MNT_DETACH);
+/// function makeMountsPrivate(mounts: string[]): void {
+///   for (const mount of mounts) {
+///     if (mount(null, mount, null, MS_PRIVATE, null) !== 0) throw new Error(mount);
 ///   }
 /// }
 /// ```
-fn detach_other_worktree_mounts(arguments: &[OsString]) -> Result<(), String> {
-    // `let Some(..) else` returns early when the command names no workspace, which `requested` already refused to enter
-    // a namespace for.
-    let Some(root) = workspace_root_of(arguments) else {
-        return Ok(());
-    };
-    let mountinfo: String = fs::read_to_string("/proc/self/mountinfo").map_err(|error| {
-        return format!(
-            "could not read /proc/self/mountinfo for a private Cargo namespace: {error}"
-        );
-    })?;
-    for mount_point in mounts_to_detach(&mountinfo, &root) {
-        let mount_c: CString = path_c_string(&mount_point)?;
-        // What:     `unsafe { libc::umount2(..) }` detaches a mount from this namespace.
-        // Why:      `MNT_DETACH` removes the mount and lazy-unmounts its subtree, in this private namespace only, and
-        //           does not fail because a process has a file open under it.
-        // Gotcha:   The pointer must stay valid for the call; `mount_c` owns it until the call returns.
+/// A slave mount carries `master:` rather than `shared:`, so it is left as it is:
+/// events from its master reach it, while mounts under it never reach the master.
+fn make_mounts_private(mounts: &[PathBuf]) -> Result<(), String> {
+    for mount_point in mounts {
+        let target_c: CString = path_c_string(mount_point)?;
+        // What:     unsafe { libc::mount(..) } changes the propagation flag of one mount.
+        // Why:      MS_PRIVATE with no MS_REC stops this mount from forwarding new mounts to its peers, while its
+        //           child mounts keep their own shared propagation and still follow the host's unmounts.
+        // Gotcha:   The source, filesystem and data pointers are null because only the propagation flag changes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // // Node has no bindings for umount2(2).
+        // // Node has no bindings for mount(2).
         // ```
-        let result: libc::c_int = unsafe { libc::umount2(mount_c.as_ptr(), libc::MNT_DETACH) };
+        let result: libc::c_int = unsafe {
+            libc::mount(
+                std::ptr::null(),
+                target_c.as_ptr(),
+                std::ptr::null(),
+                libc::MS_PRIVATE,
+                std::ptr::null(),
+            )
+        };
         if result != 0 {
-            let error: std::io::Error = std::io::Error::last_os_error();
-            let code: Option<i32> = error.raw_os_error();
-            if code == Some(libc::EINVAL) || code == Some(libc::ENOENT) {
-                continue;
-            }
             return Err(format!(
-                "could not detach the worktree mount {} in a private Cargo namespace: {error}",
-                mount_point.display()
+                "could not make the mount {} private for a private Cargo namespace: {}",
+                mount_point.display(),
+                std::io::Error::last_os_error()
             ));
         }
     }
