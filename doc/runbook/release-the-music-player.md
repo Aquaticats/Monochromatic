@@ -457,7 +457,20 @@ Codex checked the failed jobs in dry run 49954181870 and fixed the test inputs i
 
 The TypeScript check and all 19 selected license and task tests passed locally,
 including both failing cases.
-The corrected all-platform rehearsal is run 49956854737.
+
+The Android job also failed at `:app:mergeReleaseResources`.
+The root Git attributes turn PNGs into Git LFS pointers,
+and the release job checks out the tree without fetching LFS objects.
+A local build with those objects already present did not catch the difference.
+Codex reproduced the failure with `aapt2 compile` on the committed pointer.
+The compiler reported "file does not start with PNG signature".
+Run 49956854737 was cancelled while pending because it still contained the pointers.
+
+The exception in `package/music-player/android-app/.gitattributes` keeps only
+`app/src/main/res/mipmap-*/ic_launcher.png` in ordinary Git.
+From a source archive of `daaa283af83` with LFS disabled,
+Codex verified that all five icons matched the original SHA-256 digests and compiled with AAPT2.
+Run 49957644019 rehearses that candidate for all platforms.
 
 ## Caches
 
