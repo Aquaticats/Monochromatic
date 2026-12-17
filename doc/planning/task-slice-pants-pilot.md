@@ -899,10 +899,14 @@ and every task in a package with `package.json` or `Cargo.toml`
 run in `environment="workspace"` with `cache_scope="session"`,
 so they are never answered from the local store;
 other targets run in a sandbox with `cache_scope="success"`.
-`extra_env_vars` passes `PATH`, `HOME`, `CARGO_HOME` and `RUSTUP_HOME` from the
+`extra_env_vars` passes `PATH`,
+`HOME`,
+`CARGO_HOME` and `RUSTUP_HOME` from the
 invoking process beside the `MISE_*` variables and task `env` table.
 
-In the measured container (4 CPUs, 12 GiB, 2,048 pids),
+In the measured container (4 CPUs,
+12 GiB,
+2,048 pids),
 26 tasks across three package kinds matched exit status in both arms:
 all nine model-pool TypeScript tasks exited 0 with byte-identical files;
 all six `package/cpu-temperature/cli` Rust tasks matched exit status,
@@ -910,22 +914,28 @@ all six `package/cpu-temperature/cli` Rust tasks matched exit status,
 and the other four kept identical stable files while differing only in Cargo's
 `target/.rustc_info.json` and incremental hash directory names;
 all eleven `package/config/pnpr` generator tasks matched exit status,
-and eight (including `build:js`, `build:js:node`, `generate:config`, `check:config`,
+and eight (including `build:js`,
+`build:js:node`,
+`generate:config`,
+`check:config`,
 `lint:oxlint` and `format:oxlint`) exited 0 with identical files.
 The other three `pnpr` tasks fail in both arms because `build` fans out to
-`build:image`, which calls `podman` and none is available in the container.
+`build:image`,
+which calls `podman` and none is available in the container.
 Migration from the pilot found two defects:
 the Rust lockfile task needed `CARGO_HOME` passed through,
 and Cargo tasks in a sandbox differed by absolute build paths;
 both were fixed by the environment list and Cargo-in-workspace rule above.
 
-A fresh checkout wrote all 258 files in 0.707, 1.595 and 0.710 seconds
+A fresh checkout wrote all 258 files in 0.707,
+1.595 and 0.710 seconds
 (median 0.710 s);
 raw bytes are 12,670,033 (12.7 MB),
 and Git stores them as 335.94 KiB packed (309 KiB loose blobs).
 The recommendation is to commit all generated `BUILD` files once the owner
 settles the generator and to gate drift with `check:builds`;
-the Git cost is negligible, but a 0.7 s pre-step in every checkout is easy to miss
+the Git cost is negligible,
+but a 0.7 s pre-step in every checkout is easy to miss
 and generated files hidden from review hide drift.
 Until then only the root `BUILD` and `package/pi-shared/model-pool/BUILD` are committed.
 
@@ -1017,7 +1027,8 @@ Stop or hold the migration if any of these becomes true:
   or any of the nine model-pool tasks cannot pass in the sandbox;
 - the generator cannot cover enough of the 3,306 tasks to remove a package's Mise mirror
   without a second task definition
-  (currently 3,276 package tasks emitted, 30 named unsupported),
+  (currently 3,276 package tasks emitted,
+  30 named unsupported),
   or the migration needs a second source of truth;
 - Pants with `pantsd = false` stays slower per task than `task-run` for the work agents run most,
   measured in turns,
