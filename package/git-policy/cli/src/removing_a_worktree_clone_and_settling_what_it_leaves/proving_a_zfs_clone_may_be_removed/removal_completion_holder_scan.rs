@@ -21,7 +21,7 @@
 //! const unfinished = refuseTheHolders(input, plan, forced);
 //! ```
 
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_holder_lines_a_scan_prints::{
     holders_for_the_record,
     the_holder_lines,
 };
@@ -37,6 +37,120 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     cancelled_at,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+
+/// What:
+///  What the fresh scan after the unmount says about the holders it saw:
+///  clear,
+///  a holder whose task uses the clone,
+///  or a holder that has only the mount.
+/// Why:
+///  A holder that uses the clone still cancels a removal without a force,
+///  while a holder that has only a copy of the mount leaves the clone unmounted and its destruction owed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HoldersAfterTheUnmount =
+///   | { kind: 'clear'; incomplete }
+///   | { kind: 'using'; lines; incomplete }
+///   | { kind: 'mount-only'; lines; incomplete };
+/// ```
+pub(super) enum HoldersAfterTheUnmount {
+    /// No holder remains.
+    Clear {
+        /// How many reads the scan could not complete.
+        incomplete: usize,
+    },
+    /// Holders remain,
+    /// and none is shown to use the clone.
+    MountOnly {
+        /// The scan's holder lines.
+        lines: Vec<String>,
+        /// How many reads the scan could not complete.
+        incomplete: usize,
+    },
+}
+
+/// What:
+///  Read the root unmount scan and the fresh scan after the unmount,
+///  and tell a holder that uses the clone from one that has only the mount.
+/// Why:
+///  A missing or mismatched root scan still stops the removal;
+///  an incomplete read of a task is not proof of use and stops no removal;
+///  and only a removal with no force takes the owed path.
+///
+/// # Throws
+/// The root scan refusal,
+/// or a fresh scan that could not be made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = holdersAfterTheUnmount(input, plan);
+/// ```
+pub(super) fn holders_after_the_unmount(
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
+) -> Result<HoldersAfterTheUnmount, RemovalStop> {
+    if input.force.is_given() {
+        return Ok(HoldersAfterTheUnmount::Clear {
+            incomplete: 0,
+        });
+    }
+    let scan = input
+        .holders
+        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
+    if let Err(report) = input.holders.unmount_scan_holders(
+        plan.facts.clone_guid,
+        &plan.facts.unmount_nonce,
+        plan.facts.clone_dataset.as_str(),
+    ) {
+        let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
+        remember_held_holders(input, plan, holders.as_slice());
+        let the = TheStopTheRemovalTakes {
+            cancelling: input.cancelling,
+            common_dir: input.entry.common_dir,
+            slot: input.entry.slot,
+            plan: Some(plan),
+            holders: &[],
+            stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::AtTheRootScan,
+        };
+        return Err(RemovalStop::TheRootScanStoppedADelete {
+            report,
+            cancellation: cancelled_at(&the).map(Box::new),
+        });
+    }
+    let incomplete: usize = scan.incomplete_reads();
+    let lines: Vec<String> = the_holder_lines(&scan);
+    if lines.is_empty() {
+        return Ok(HoldersAfterTheUnmount::Clear {
+            incomplete,
+        });
+    }
+    let using: Vec<String> = input.holders.holders_that_use_the_clone(&scan)?;
+    if scan.own_mounts.is_empty() && using.is_empty() {
+        return Ok(HoldersAfterTheUnmount::MountOnly {
+            lines,
+            incomplete,
+        });
+    }
+    let holders: Vec<AHolderOfAHeldWorktree> = holders_for_the_record(&scan);
+    remember_held_holders(input, plan, holders.as_slice());
+    let the = TheStopTheRemovalTakes {
+        cancelling: input.cancelling,
+        common_dir: input.entry.common_dir,
+        slot: input.entry.slot,
+        plan: Some(plan),
+        holders: lines.as_slice(),
+        stop: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheStopPoint::ByAScanBeforeADelete,
+    };
+    if let Some(stopped) = cancelled_at(&the) {
+        return Err(stopped);
+    }
+    return Err(RemovalStop::HoldersSeeTheClone {
+        slot: String::from(input.entry.slot),
+        holders: lines,
+        incomplete,
+    });
+}
 
 /// What:
 ///  One fresh all-namespace scan before one destroy,

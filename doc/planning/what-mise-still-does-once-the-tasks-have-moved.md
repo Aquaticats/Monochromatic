@@ -12,6 +12,25 @@ the owner's answers to the questions at the end,
 and the implementation and checks of whatever the owner picks.
 No other model vendor has reviewed it.
 
+## What the owner decided on 2026-12-17
+
+- None of this starts before the tasks have moved to Pants
+  ([the decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md),
+  section `The other jobs of Mise wait for the tasks`).
+- "Also chromapm shouldn't own env var injection.",
+  and to that:
+  "Yes it doesn't already inject env vars.
+  It merely configures and declares them.
+  There is a difference."
+  Declaring stays with it.
+  That rules out the first two ways of section `Search path and environment variables`,
+  a `chromapm env` with a hook and a `chromapm exec`,
+  and what other sections build on them.
+  Before the question comes up again,
+  look at programs made for this job,
+  `direnv` among them,
+  which this page does not compare.
+
 ## What already stands decided
 
 - Tasks move to Pants 2.33.x,

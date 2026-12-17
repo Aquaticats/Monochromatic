@@ -22,6 +22,14 @@ It records that the owner chose this over CI-computed snapshot versions and comm
 knowingly dropping "every change is reflected".
 This proposal asks the owner to weigh the cost of that choice again.
 
+## What the owner decided on 2026-12-17
+
+Way 1:
+the Git wrapper raises a version in the same commit that changes the package
+([the decision](../decision/private-npm-registry.md),
+section `A version rises at once when a change lands`).
+The ranking of this page put Way 4 first.
+
 ## Who installs from the registry today
 
 The known consumer is the owner's public repository `Aquaticat/labwc-config`.

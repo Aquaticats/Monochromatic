@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T11:01:49-05:00)
+## Current player work (2026-12-17T11:04:32-05:00)
 
 The owner said "Do it, release." for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
 Codex reproduced the [heading defect](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
@@ -20,9 +20,12 @@ The review found a 5 px height shift at 200%. Codex fixed it in `4af363a7f8b`.
 The deck passed 19 targeted tests, Detekt and the emulator recheck after the change.
 The [test profile fix](../troubleshooting/music-player-test-session-overwrite.md)
 passed 39 focused tests and the original disposable session checksum still matches.
-The version commit is `ad36c7bfef5` on `fix/music-player-center-android-deck-heading`.
-Check the release review, publish via the [production workflow](../runbook/release-the-music-player.md)
-and verify the public files and installed APK.
+Claude Sonnet reported no publication blocker in the follow-up review.
+Codex confirmed the 200% screenshot showed complete glyphs.
+The 0.1.18 merge `817b31dade8` reached `origin/main`.
+The [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50095900952)
+is queued behind a separate branch's workflow.
+Codex started watching it. Verify the public files, provenance and installed APK.
 Keep issue 7020 open until a user has used the distributed fix.
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision.
 
@@ -37,8 +40,9 @@ Leave the live installed session undisturbed.
 
 The owner chose "Notify once per unchanged file" and installed FFmpeg beyond Linux.
 Codex verified [local access and decoding](../troubleshooting/symphonia-he-aac-sbr.md).
-After the heading release, add persistence with invalidation after a change or recovery
-and an installed FFmpeg fallback for HE-AAC.
+Codex reproduced the repeat notification on a private bus and the unsupported codec with a synthetic tone.
+Implement persistence with invalidation after a change or recovery and an installed FFmpeg fallback.
+Keep these in the desktop follow-up after the Android release.
 Check the failed decoder path, successful playback, seeking, peak measurement and child cleanup.
 Do not modify the original media.
 

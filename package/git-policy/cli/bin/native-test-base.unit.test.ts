@@ -182,6 +182,7 @@ const toolsTheTestsStart = [
   'nodejs',
   'pnpm',
   'strace',
+  'mise',
 ] as const;
 
 /**

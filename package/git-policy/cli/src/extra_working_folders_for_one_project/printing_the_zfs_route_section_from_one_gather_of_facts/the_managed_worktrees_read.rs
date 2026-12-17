@@ -25,6 +25,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_gathering::gather_clone_facts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_live_reads::LiveCloneFactsReads;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_reads::CloneFactsRequest;
+use super::the_owed_destruction_notes::{owed_destruction_notes, owed_plan_notes_without_cache};
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckOutcome;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::mount_checks::{
     MountCheckFacts,
@@ -197,25 +198,45 @@ pub(super) fn the_worktrees_read(
     let mut slots = names_in(checkout, &common);
     inspect_unbound(checkout, &common, &parent, rows, &mut slots);
     let mut clones = Vec::new();
-    if !slots.bindings.is_empty() {
-        match cache {
-            Ok(folder) => {
-                let reads = LiveCloneFactsReads::open();
-                for slot in slots.bindings {
-                    let request = CloneFactsRequest {
-                        common_dir: common.clone(),
-                        slot_path: parent.join(&slot),
-                        slot,
-                        cache: folder.clone(),
-                        caller_task: std::process::id(),
-                    };
-                    clones.push(gather_clone_facts(&request, &reads));
+    let cache_error: Option<String> = match cache {
+        Ok(folder) => {
+            let reads = LiveCloneFactsReads::open();
+            for bound in &slots.bindings {
+                let slot: String = bound.clone();
+                let request = CloneFactsRequest {
+                    common_dir: common.clone(),
+                    slot_path: parent.join(&slot),
+                    slot,
+                    cache: folder.clone(),
+                    caller_task: std::process::id(),
+                    owed_plan_guid: None,
+                };
+                clones.push(gather_clone_facts(&request, &reads));
+            }
+            for line in owed_destruction_notes(checkout, &common, &reads) {
+                if line.starts_with("clone records: unknown:") {
+                    slots.unknown(line);
+                } else {
+                    slots.notes.push(line);
                 }
             }
-            Err(why) => slots.unknown(format!(
+            None
+        }
+        Err(why) => Some(why),
+    };
+    if let Some(why) = cache_error {
+        if !slots.bindings.is_empty() {
+            slots.unknown(format!(
                 "the cache for the clone checks is unknown ({why}), so these bindings could not be checked: {:?}",
                 slots.bindings
-            )),
+            ));
+        }
+        for line in owed_plan_notes_without_cache(checkout, &common) {
+            if line.starts_with("clone records: unknown:") {
+                slots.unknown(line);
+            } else {
+                slots.notes.push(line);
+            }
         }
     }
     return WorktreesRead {

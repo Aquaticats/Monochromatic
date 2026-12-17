@@ -302,6 +302,21 @@ impl RegisteredBefore {
     ) -> bool {
         return self.admins.contains(admin);
     }
+
+    /// The administrative directories this set holds,
+    /// sorted so two writings of one set read alike.
+    pub(crate) fn admins(&self) -> Vec<PathBuf> {
+        let mut found: Vec<PathBuf> = self.admins.iter().cloned().collect();
+        found.sort();
+        return found;
+    }
+
+    /// The set of administrative directories a saved sweep record names.
+    pub(crate) fn from_admins(admins: Vec<PathBuf>) -> RegisteredBefore {
+        return RegisteredBefore {
+            admins: admins.into_iter().collect(),
+        };
+    }
 }
 
 /// What:

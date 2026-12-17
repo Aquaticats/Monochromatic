@@ -428,6 +428,15 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
     }
+    // A worktree the commit service removed after a merge has ended is named on the next command,
+    //  as a worktree it kept is, because the merge returned before the examination finished.
+    for notice in
+        &crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_removed_notices::removed_worktree_notices(common_dir.as_path())
+    {
+        // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
+        //  written stays for the next command.
+        let _written = notice.show(&mut notes);
+    }
     // A worktree a removal went around is gone from Git's records while what someone else put inside it still stands at the
     //  path, so no later command in that worktree would ever show anything: the record is the only thing that says the path is
     //  still taken and what frees it, and this is the command that shows it.
