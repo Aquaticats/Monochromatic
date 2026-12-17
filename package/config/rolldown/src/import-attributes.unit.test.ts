@@ -10,9 +10,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { clientConfig, } from './index.client.ts';
-import { nodeConfig, } from './index.node.ts';
-import neutralConfig from './index.ts';
+import { clientConfig, } from '../dist/final/node/index.client.mjs';
+import { nodeConfig, } from '../dist/final/node/index.node.mjs';
+import neutralConfig from '../dist/final/node/index.mjs';
 
 await describe({
   name: 'import attributes',

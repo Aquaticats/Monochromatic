@@ -21,20 +21,18 @@ import {
 } from 'rolldown';
 
 import {
+  anchoredExternal,
   BUNDLE_IMPORT_RESOLUTION_PLUGIN_NAME,
   bundleImportResolutionPlugin,
-  isDeclarationFile,
-  packageNameFromSpecifier,
-  RELINK_WORKSPACE_PACKAGES_COMMAND,
-} from './bundle-import-resolution.ts';
-import neutralConfig, { NEUTRAL_ALWAYS_BUNDLE, } from './index.ts';
-import { anchoredExternal, } from './package-externals.ts';
-import { clientConfig, } from './index.client.ts';
-import {
   familyLibraryNodeConfig,
+  isDeclarationFile,
   nodeConfig,
+  packageNameFromSpecifier,
   perEntryNodeConfig,
-} from './index.node.ts';
+  RELINK_WORKSPACE_PACKAGES_COMMAND,
+} from '../dist/final/node/index.node.mjs';
+import neutralConfig, { NEUTRAL_ALWAYS_BUNDLE, } from '../dist/final/node/index.mjs';
+import { clientConfig, } from '../dist/final/node/index.client.mjs';
 
 //region Fixtures
 

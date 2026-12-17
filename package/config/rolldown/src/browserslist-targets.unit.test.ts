@@ -8,7 +8,7 @@ import {
   browserslistTargets,
   type BrowserslistImport,
   type BrowserslistTargetsOptions,
-} from './browserslist-targets.ts';
+} from '../dist/final/node/index.node.mjs';
 
 //region Fixtures: generated and fallback target sources
 
