@@ -310,7 +310,7 @@ fn visit(
     // ```
     let extracted: Option<CommandOccurrence> = match (node.kind(), shell) {
         ("command", Shell::Fish) => extract_fish_command(node, text),
-        ("command", Shell::Bash | Shell::Zsh) => extract_posix_command(node),
+        ("command", Shell::Bash | Shell::Zsh) => extract_posix_command(node, text),
         ("declaration_command" | "unset_command", _) => Some(CommandOccurrence {
             start: node.start_byte(),
             end: node.end_byte(),
@@ -359,7 +359,10 @@ fn visit(
 /// and redirections end it.
 /// Why:
 /// The grammar marks `variable_assignment` before the command name and `redirect` children separately.
-fn extract_posix_command(node: Node) -> Option<CommandOccurrence> {
+fn extract_posix_command(
+    node: Node,
+    text: &str,
+) -> Option<CommandOccurrence> {
     // What:
     // The `?` ends the function with `None` when there is no such piece.
     // Why:
@@ -445,7 +448,9 @@ fn extract_posix_command(node: Node) -> Option<CommandOccurrence> {
         end,
         raw_start: node.start_byte(),
         raw_end: node.end_byte(),
-        takes_variables: true,
+        // `((1))` is arithmetic,
+        // and only the grammar of zsh takes it for a command.
+        takes_variables: !text[start..].starts_with("(("),
     });
 }
 

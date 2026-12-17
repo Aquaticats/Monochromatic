@@ -54,6 +54,38 @@ use std::path::Path;
 /// ```
 use std::path::PathBuf;
 
+/// Import the way to start another program.
+/// What:
+/// `Command` describes a program,
+/// its arguments and its variables,
+/// and then starts it.
+/// It never goes through a shell,
+/// so no argument has to be quoted.
+/// Why:
+/// One test is about a shell that nobody types into,
+/// which needs no terminal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use std::process::Command;
+
+/// Import the result of a finished program.
+/// What:
+/// `Output` is the exit code together with everything the program wrote to its two outputs.
+/// They are bytes and not text,
+/// because a program may print anything.
+/// Why:
+/// Such a shell should print nothing,
+/// and here is what it printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type SpawnSyncReturns } from 'node:child_process';
+/// ```
+use std::process::Output;
+
 /// Import the length of time.
 /// What:
 /// `Duration` is a length of time with its unit built in,
@@ -118,6 +150,17 @@ use crate::common::hooks::before_enter_binary;
 /// import { functionLine } from './common/hooks.ts';
 /// ```
 use crate::common::hooks::function_line;
+
+/// What:
+/// The line that a person puts into the start file of their shell.
+/// Why:
+/// A person can load the hook a second time by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hookLine } from './common/hooks.ts';
+/// ```
+use crate::common::hooks::hook_line;
 
 /// What:
 /// A function that finds an installed shell.
@@ -877,4 +920,254 @@ fn fish_startup_terminal_questions_are_answered() {
         "fish asked no terminal questions or none were answered; output: {}",
         session.output()
     );
+}
+
+/// What:
+/// A rule file that changes `touch typed` into `touch changed` and holds `touch held`.
+/// Why:
+/// The files that exist afterwards tell which of the lines ran,
+/// and whether a rule had its say.
+const CHANGE_AND_HOLD: &str = r#"{"rules":[{"name":"change","when":"^touch typed","rewrite":{"replace":"typed","with":"changed"}},{"name":"hold","when":"^touch held","hold":true}]}"#;
+
+/// `source ~/.bashrc` after a change there is an everyday thing,
+/// and a shell that calls the hook from the hook runs nothing any more.
+#[test]
+fn loading_the_hook_again_changes_nothing() {
+    for shell in installed_shells("loading_the_hook_again_changes_nothing") {
+        let mut session = Session::start(shell, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
+        session.type_line(hook_line(shell));
+        session.type_line(hook_line(shell));
+        let before: usize = session.output_len();
+        let changed: PathBuf = session.home().join("changed");
+        assert!(
+            session.type_line_until_file("touch typed", &changed),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        assert!(
+            !session.home().join("typed").exists(),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        assert!(
+            !session.output()[before..].contains("nest"),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+    }
+}
+
+/// Nobody reads every line of something they paste,
+/// so that is where a rule is needed most.
+#[test]
+fn every_line_of_a_pasted_command_is_checked() {
+    for shell in installed_shells("every_line_of_a_pasted_command_is_checked") {
+        let mut session = Session::start(shell, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
+        session.write_text("\x1b[200~touch typed\ntouch held\ntouch last\x1b[201~\r");
+        session.wait_quiet(Duration::from_millis(500));
+        for name in ["typed", "changed", "held", "last"] {
+            assert!(
+                !session.home().join(name).exists(),
+                "shell {shell:?} made {name} although a rule held the text: {}",
+                session.output()
+            );
+        }
+        let last: PathBuf = session.home().join("last");
+        session.write_text("\r");
+        assert!(
+            session.wait_for_file(&last, Duration::from_secs(3)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        assert!(session.home().join("changed").exists(), "shell {shell:?}");
+        assert!(session.home().join("held").exists(), "shell {shell:?}");
+        assert!(!session.home().join("typed").exists(), "shell {shell:?}");
+    }
+}
+
+/// These options change what zsh code means,
+/// and a person sets them for their own code.
+#[test]
+fn options_of_zsh_do_not_switch_a_hold_off() {
+    if !shell_ready(Shell::Zsh, "options_of_zsh_do_not_switch_a_hold_off") {
+        return;
+    }
+    for option in [
+        "setopt posixidentifiers",
+        "setopt ksharrays",
+        "setopt shglob",
+        "emulate ksh",
+    ] {
+        let mut session = Session::start(
+            Shell::Zsh,
+            &[("r.jsonc", CHANGE_AND_HOLD)],
+            &[String::from(option)],
+        );
+        session.type_line("touch held");
+        let held: PathBuf = session.home().join("held");
+        assert!(!held.exists(), "{option}: {}", session.output());
+        session.write_text("\r");
+        assert!(
+            session.wait_for_file(&held, Duration::from_secs(3)),
+            "{option}: {}",
+            session.output()
+        );
+    }
+}
+
+/// A piece of a message must never become a command.
+#[test]
+fn an_answer_with_missing_parts_lets_the_line_run_as_typed() {
+    for shell in installed_shells("an_answer_with_missing_parts_lets_the_line_run_as_typed") {
+        for (position, answer) in [
+            "run 0",
+            "hold 0\\n",
+            "run 2\\ntouch wrong\\n",
+            "run 3\\na\\nb\\ntouch wrong\\n",
+            "run 99999999999999999999\\ntouch wrong\\n",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut session = Session::start(shell, &[], &[]);
+            session.replace_program(&format!(
+                "#!/bin/sh\ncat > /dev/null\nprintf '{answer}'\n"
+            ));
+            let typed: PathBuf = session.home().join(format!("typed-{position}"));
+            assert!(
+                session.type_line_until_file(&format!("touch typed-{position}"), &typed),
+                "shell {shell:?} answer {answer}: {}",
+                session.output()
+            );
+            assert!(
+                !session.home().join("wrong").exists(),
+                "shell {shell:?} answer {answer}: {}",
+                session.output()
+            );
+        }
+    }
+}
+
+/// `mkdir new` and then `cd $_` is a habit of many people.
+#[test]
+fn the_last_argument_is_still_known_in_bash() {
+    if !shell_ready(Shell::Bash, "the_last_argument_is_still_known_in_bash") {
+        return;
+    }
+    let mut session = Session::start(Shell::Bash, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
+    let folder: PathBuf = session.home().join("new-folder");
+    assert!(session.type_line_until_file("mkdir new-folder", &folder));
+    let inside: PathBuf = folder.join("inside");
+    assert!(
+        session.type_line_until_file("touch \"$_/inside\"", &inside),
+        "{}",
+        session.output()
+    );
+}
+
+/// A person who gave a held line up has not agreed to it,
+/// so typing it again asks again.
+#[test]
+fn a_held_line_is_forgotten_after_ctrl_c() {
+    for shell in installed_shells("a_held_line_is_forgotten_after_ctrl_c") {
+        let mut session = Session::start(shell, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
+        let held: PathBuf = session.home().join("held");
+        session.type_line("touch held");
+        session.write_text("\x03");
+        session.wait_quiet(Duration::from_millis(300));
+        session.type_line("touch held");
+        session.wait_quiet(Duration::from_millis(300));
+        assert!(!held.exists(), "shell {shell:?}: {}", session.output());
+        session.write_text("\r");
+        assert!(
+            session.wait_for_file(&held, Duration::from_secs(3)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+    }
+}
+
+/// In the menu of completions Enter picks an entry,
+/// and the person still wants to go on typing.
+#[test]
+fn enter_in_the_completion_menu_of_fish_runs_nothing() {
+    if !shell_ready(
+        Shell::Fish,
+        "enter_in_the_completion_menu_of_fish_runs_nothing",
+    ) {
+        return;
+    }
+    let mut session = Session::start(Shell::Fish, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
+    for name in ["typed-one", "typed-two"] {
+        fs::write(session.home().join(name), "").expect("make a file to complete");
+    }
+    session.write_text("touch typed-\t\t");
+    session.wait_quiet(Duration::from_millis(500));
+    session.write_text("\r");
+    session.wait_quiet(Duration::from_millis(500));
+    let changed: PathBuf = session.home().join("changed-one");
+    assert!(!changed.exists(), "{}", session.output());
+    session.write_text("\r");
+    assert!(
+        session.wait_for_file(&changed, Duration::from_secs(3)),
+        "{}",
+        session.output()
+    );
+}
+
+/// People type on while a command is still running,
+/// and each of these lines is a command of its own.
+#[test]
+fn lines_typed_ahead_run_one_by_one() {
+    let rules = r#"{"rules":[{"name":"loud","when":"^touch","warn":"seen"}]}"#;
+    for shell in installed_shells("lines_typed_ahead_run_one_by_one") {
+        let mut session = Session::start(shell, &[("r.jsonc", rules)], &[]);
+        session.write_text("sleep 1\r");
+        session.wait_quiet(Duration::from_millis(300));
+        session.write_text("touch one\rtouch two\rtouch three\r");
+        let three: PathBuf = session.home().join("three");
+        assert!(
+            session.wait_for_file(&three, Duration::from_secs(5)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        for name in ["one", "two"] {
+            assert!(
+                session.home().join(name).exists(),
+                "shell {shell:?}: {}",
+                session.output()
+            );
+        }
+    }
+}
+
+/// `ssh host command` reads the start file as well,
+/// and a warning there would end up in the output of every such command.
+#[test]
+fn a_shell_without_a_person_loads_the_hook_in_silence() {
+    for shell in installed_shells("a_shell_without_a_person_loads_the_hook_in_silence") {
+        let program: PathBuf = shell_path(shell).expect("the shell is installed");
+        let folder: PathBuf = before_enter_binary()
+            .parent()
+            .expect("the program lies in a folder")
+            .to_path_buf();
+        let output: Output = Command::new(program)
+            .args(["-c", hook_line(shell)])
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", folder.display()),
+            )
+            .output()
+            .expect("run the shell");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stderr),
+            "",
+            "shell {shell:?}"
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "",
+            "shell {shell:?}"
+        );
+    }
 }
