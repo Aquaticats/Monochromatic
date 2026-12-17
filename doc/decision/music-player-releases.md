@@ -98,6 +98,11 @@ and the release job re-checks the tag right before creating it.
 
 ### Safety against a bad first release
 
+The owner rejected routine rehearsals and requested "Update the runbook."
+Use one production run for an approved version.
+The required checks must stop publication in that run.
+Keep dry runs available for a distinct question that needs a runner.
+
 A run is real only when it is on `main` and is a push,
 or a dispatch with `dry-run` false.
 The detect job computes `dry_run` once from the event and the ref,
@@ -136,7 +141,7 @@ the rule and the platform table are `package/monorepo-task/core-exec/src/music-p
 
 The version `0.1.0` was already in `main` before the workflow existed,
 so no push will release it.
-Its first release is a real dispatch from `main` after a green dry run on `main`,
+Its first release is a real dispatch from `main`,
 and the owner decides when.
 
 ### Files
@@ -671,7 +676,7 @@ the Alpine jobs and the Windows GNU job ran cold):
 - The first real release of a version is permanent.
   A broken release can be fixed only by a higher version,
   and its tag stays reserved.
-  The dry run on `main` and a read of its log are the guard;
+  The production checks gate publication of their own artifacts.
   the runbook `doc/runbook/release-the-music-player.md` says how.
 - Windows and macOS builds are unsigned.
   Windows SmartScreen and macOS Gatekeeper warn on the first launch,
