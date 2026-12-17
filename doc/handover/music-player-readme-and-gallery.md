@@ -18,10 +18,21 @@ The owner reported "Select a song,
 scroll down,
 select another song,
 there is a chance the scrollbar just scrolls back up and selects the original song or the song just after the original song."
-Codex is tracing the desktop click,
-scroll and reveal paths and checking Android for the same behavior.
+The owner clarified "Right pane desktop wide screen, playing." and "wheel."
+Codex reproduced the setup with silent audio in a 1280 by 644 window at scale 3.
+The initial selection of row 14 from row 1 after 12 wheel notches worked at offset 720.
+Vary focus and event timing to reproduce the intermittent case.
 No cause or fix has been verified.
 Keep this distinct from the deck layout issue.
+
+### Check the clock width and visual review process
+
+The owner asked whether flexbox would prevent the misalignment,
+how to prevent the review mistake and how to improve the fixed clock slots.
+"Inter has tabular number mode."
+Check the bundled face and the actual renderer,
+test digit transitions,
+and give the owner a concrete verification rule.
 
 ### Publish Music Player 0.1.16
 
