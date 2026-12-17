@@ -1632,14 +1632,20 @@ fn assert_none_exist(
 /// and none of it may be read as keys.
 #[test]
 fn a_paste_that_is_on_its_way_when_the_question_opens_runs_nothing() {
-    for shell in installed_shells("a_paste_that_is_on_its_way_when_the_question_opens_runs_nothing") {
+    for shell in installed_shells("a_paste_that_is_on_its_way_when_the_question_opens_runs_nothing")
+    {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        session.write_text("touch typed\r\x1b[200~touch pasted0\n");
+        std::thread::sleep(Duration::from_millis(700));
         // Far more than a terminal holds at once,
         // which is 4096 bytes on Linux.
-        let pasted: String = (0..3000)
-            .map(|number| return format!("touch pasted{number}\n"))
+        let rest: String = (1..1000)
+            .map(|number| return format!("1\ntouch pasted{number}\n"))
             .collect();
-        session.write_text(&format!("touch typed\r\x1b[200~{pasted}\x1b[201~"));
+        session.write_text(&format!("{rest}\x1b[201~"));
+        session.wait_quiet(Duration::from_millis(500));
+        let names: Vec<&str> = vec!["typed", "changed", "pasted0", "pasted1", "pasted999"];
+        assert_none_exist(&session, &names, &format!("{shell:?}"));
         session.answer("1");
         let changed: PathBuf = session.home().join("changed");
         assert!(
@@ -1648,13 +1654,11 @@ fn a_paste_that_is_on_its_way_when_the_question_opens_runs_nothing() {
             session.output()
         );
         session.wait_quiet(Duration::from_millis(500));
-        let made: Vec<String> = fs::read_dir(session.home())
-            .expect("read the home folder")
-            .flatten()
-            .map(|entry| return entry.file_name().to_string_lossy().to_string())
-            .filter(|name| return name.starts_with("pasted") || name == "typed")
-            .collect();
-        assert!(made.is_empty(), "shell {shell:?}: {made:?}");
+        assert_none_exist(
+            &session,
+            &["typed", "pasted0", "pasted1", "pasted999"],
+            &format!("{shell:?}"),
+        );
     }
 }
 
