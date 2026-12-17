@@ -134,6 +134,8 @@ function parsedSummaryOf({ shown, }: { readonly shown: string },): ParsedSummary
 
  @param line - the line to add, which this writes whole as the field's value
 
+ @param field - the summary field the line goes under, the Markdown line's own unless a caller names another
+
  @returns nothing when the line was added or no summary was there, or what stopped it
 
  @example
@@ -144,9 +146,11 @@ function parsedSummaryOf({ shown, }: { readonly shown: string },): ParsedSummary
 export async function addLineToARunsSummary({
   runFolder,
   line,
+  field = MARKDOWN_LINE_BREAKS_FIELD,
 }: {
   readonly runFolder: string;
   readonly line: string;
+  readonly field?: string;
 },): Promise<SummaryLineWritten> {
   /**
    The summary's path.
@@ -177,7 +181,7 @@ export async function addLineToARunsSummary({
    */
   const updated = {
     ...parsed.summary,
-    [MARKDOWN_LINE_BREAKS_FIELD]: line,
+    [field]: line,
   };
   /**
    The temporary name the summary is written under before it takes its own name.

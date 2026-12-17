@@ -33,6 +33,7 @@ import {
   PACKAGE_LOCK_FIELD,
   type CommandOutput,
   type GitRunner,
+  finishTheRun,
   writeThePnpmLockCheckOfAFinishedRun,
 } from '../dist/final/node/index.mjs';
 
@@ -519,6 +520,63 @@ await describe({
         },);
         expect(stepped.line,).toContain('not checked',);
         expect(stepped.line,).toContain('git merge-base',);
+      },
+    },),
+    it({
+      name: 'adds the line to the summary of a run whose unit ended, through the step that finishes the run',
+      fn: async () => {
+        await using folder = await makeFolder();
+        const fixture = await makeBranchFixture({
+          folder: folder.path,
+          branchFiles: {
+            'package/a/new/package.json': '{"name":"new","private":true}\n',
+          },
+        },);
+        await writeFile(
+          join(fixture.runFolder, 'summary.json',),
+          '{\n  "endReason": "model-error",\n  "turns": 1\n}\n',
+        );
+        const processFolder = join(folder.path, 'processes',);
+        await mkdir(processFolder, { recursive: true, },);
+        const reported: string[] = [];
+        await finishTheRun({
+          runName: 'a-run',
+          runFolder: fixture.runFolder,
+          runsFolder: join(folder.path, 'runs',),
+          unitStatus: 0,
+          unitEnded: true,
+          agentScratchFolder: join(folder.path, 'scratch',),
+          wallSeconds: 60,
+          readOnlyInMain: false,
+          worktree: fixture.checkout,
+          checkoutFolder: fixture.checkout,
+          base: 'main',
+          processFolder,
+          commandLine: [],
+          launcherEntry: '',
+          wakesSoFar: 0,
+          environment: process.env,
+          git: fixtureGit,
+          run: async function answeringRun(request,) {
+            return {
+              status: 0,
+              stdout: request.words.includes('symbolic-ref',) ? 'refs/heads/feat/run\n' : '',
+              stderr: '',
+            };
+          },
+          report: function report(line,) {
+            reported.push(line,);
+          },
+          wait: function waitNothing() {
+            return Promise.resolve();
+          },
+          now: Date.now,
+        },);
+        const summary = await summaryIn(fixture.runFolder,);
+        expect(summary[PACKAGE_LOCK_FIELD],).toContain('package/a/new',);
+        expect(reported.some(function namesPackage(line,) {
+          return line.includes('package/a/new',);
+        },),).toBe(true,);
       },
     },),
     it({
