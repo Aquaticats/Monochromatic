@@ -45,8 +45,7 @@ comparing each against its base version.
 `tracked_paths`,
 `base_tracked_paths`,
 `candidate_bytes`,
-`base_bytes` and
-`merge_side_bytes`,
+`base_bytes` and `merge_side_bytes`,
 which defaults to empty when the candidate is not a merge's result.
 A failed read is a `ContentUnavailable` naming the path it could not read and why,
 because the planner's answer depends on whether a manifest is new,

@@ -215,7 +215,8 @@ fn manifest_bump(
 /// What:
 /// Whether a merge-side manifest's bytes declare the given version.
 /// Why:
-/// A side manifest is a comparison reference, not a candidate state,
+/// A side manifest is a comparison reference,
+/// not a candidate state,
 /// so unreadable side bytes mean the rise did not come from that side instead of stopping the plan.
 ///
 /// In TS you'd write (pseudocode):
@@ -331,9 +332,13 @@ pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOu
     // Why:  a package absent from the first parent never had a version to rise above.
     let mut bumpable: Vec<String> = Vec::new();
     for name in &publishable {
-        let existed_at_base: bool = states.iter().any(|state: &ManifestState| {
-            return state.facts.name == *name && state.base_version.is_some();
-        });
+        let mut existed_at_base: bool = false;
+        for state in &states {
+            if state.facts.name == *name && state.base_version.is_some() {
+                existed_at_base = true;
+                break;
+            }
+        }
         if existed_at_base {
             bumpable.push(name.clone());
         }

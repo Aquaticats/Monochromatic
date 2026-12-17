@@ -172,10 +172,13 @@ impl WorkspaceContent for MemoryWorkspace {
         self.reads.push(Read::MergeSide(path.to_vec()));
         let mut found: Vec<Option<Vec<u8>>> = Vec::new();
         for side in &self.merge_sides {
-            let bytes: Option<Vec<u8>> = side
-                .iter()
-                .find(|file: &&MemoryFile| return file.path == path)
-                .map(|file: &MemoryFile| return file.current.clone());
+            let mut bytes: Option<Vec<u8>> = None;
+            for file in side {
+                if file.path == path {
+                    bytes = Some(file.current.clone());
+                    break;
+                }
+            }
             found.push(bytes);
         }
         return Ok(found);

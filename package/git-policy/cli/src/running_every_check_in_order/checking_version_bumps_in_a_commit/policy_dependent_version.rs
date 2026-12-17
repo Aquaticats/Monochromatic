@@ -35,7 +35,8 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// The validated commit name and its parser.
 /// What:
 ///  `ObjectId` is a Git object name checked to be hexadecimal of the repository's length.
-///  `parse_object_id` returns it, or nothing when the text is not one.
+///  `parse_object_id` returns it,
+///  or nothing when the text is not one.
 /// Why:
 ///  `MERGE_HEAD` names the other parents of the merge this commit concludes,
 ///  and the planner reads those parents' trees through the object store.
