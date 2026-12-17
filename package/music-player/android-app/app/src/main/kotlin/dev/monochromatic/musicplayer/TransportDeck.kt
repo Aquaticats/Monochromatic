@@ -48,12 +48,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -1239,19 +1241,20 @@ private fun shuffleModeLabel(
     val naturalFolderWidthPixels: Int = remember(folderName, textMeasurer, textStyle) {
         textMeasurer.measure(text = folderName, style = textStyle).size.width
     }
-    /** Pixel width of the prefix, which every label width leaves for the name. */
-    val prefixWidthPixels: Int = remember(textMeasurer, textStyle) {
-        textMeasurer.measure(text = SHUFFLE_PREFIX, style = textStyle).size.width
+    /** The fixed verb defines both the room left for the name and the line height of every label. */
+    val prefix = remember(textMeasurer, textStyle) {
+        textMeasurer.measure(text = SHUFFLE_PREFIX, style = textStyle).size
     }
     if (widthPlan == ShuffleSegmentWidth.HUG_REFERENCE) {
         /** Width of the whole label slot, the same for every folder name. */
         val slotWidthPixels: Int = shuffleLabelSlotWidthPx(
-            prefixPx = prefixWidthPixels,
+            prefixPx = prefix.width,
             referencePx = referenceWidthPixels,
         )
         shuffleLabelRow(
             selected = selected,
             folderName = folderName,
+            lineHeightPx = prefix.height,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
                 roomPx = referenceWidthPixels,
@@ -1269,11 +1272,12 @@ private fun shuffleModeLabel(
         /** Pixel width left for the folder name after the prefix. */
         val folderRoomPixels: Int = shuffleFolderRoomPx(
             labelRoomPx = labelRoomPixels,
-            prefixPx = prefixWidthPixels,
+            prefixPx = prefix.width,
         )
         shuffleLabelRow(
             selected = selected,
             folderName = folderName,
+            lineHeightPx = prefix.height,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
                 roomPx = folderRoomPixels,
@@ -1285,7 +1289,7 @@ private fun shuffleModeLabel(
                 {
                     if (!shuffleRoomHoldsReference(
                             labelRoomPx = labelRoomPixels,
-                            prefixPx = prefixWidthPixels,
+                            prefixPx = prefix.width,
                             referencePx = referenceWidthPixels,
                         )
                     ) {
@@ -1313,6 +1317,7 @@ private fun shuffleModeLabel(
 private fun shuffleLabelRow(
     selected: Boolean,
     folderName: String,
+    lineHeightPx: Int,
     folderWidthPx: Int,
     labelWidthPixels: Int,
     textStyle: TextStyle,
@@ -1325,7 +1330,13 @@ private fun shuffleLabelRow(
     val rowWidth = labelWidthPixels + ModeLabelRow.checkWidthPx()
     ModeLabelRow(
         selected = selected,
-        modifier = Modifier.width(with(density) { rowWidth.toDp() }).clearAndSetSemantics {},
+        // Baseline alignment can extend a fallback font's line box. Center it in the same space
+        // as the verb and check, keeping the deck still when browsing between writing systems.
+        modifier = Modifier
+            .width(with(density) { rowWidth.toDp() })
+            .height(maxOf(with(density) { lineHeightPx.toDp() }, SegmentedButtonDefaults.IconSize))
+            .wrapContentHeight(unbounded = true)
+            .clearAndSetSemantics {},
     ) {
         Text(
             text = SHUFFLE_PREFIX,

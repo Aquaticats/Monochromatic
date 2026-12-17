@@ -19,7 +19,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -142,8 +142,9 @@ class DeckHeadingWiringTest {
     /** Layout data distinguishes intentional ellipsis from losing the end behind a clip. */
     private fun layout(text: String): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config
-            .getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+        assertTrue("Missing layout for $text", read?.invoke(results) == true)
         return results.single()
     }
 
@@ -244,7 +245,8 @@ class DeckHeadingWiringTest {
         val node = compose.onAllNodes(hasText(text), useUnmergedTree = true)
             .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }
         val results = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+        assertTrue("Missing baseline for $text", read?.invoke(results) == true)
         return node.boundsInRoot.top + results.single().firstBaseline
     }
 
