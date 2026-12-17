@@ -624,7 +624,9 @@ fn a_broken_rule_file_lets_the_line_run() {
 /// and the shell has to stay usable without a warning at every Enter.
 #[test]
 fn a_missing_program_is_reported_once_per_session_and_the_line_runs() {
-    for shell in installed_shells("a_missing_program_is_reported_once_per_session_and_the_line_runs") {
+    for shell in
+        installed_shells("a_missing_program_is_reported_once_per_session_and_the_line_runs")
+    {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[], &extra);
         let log: PathBuf = session.home().join("ran.log");
@@ -684,7 +686,9 @@ fn a_failing_program_lets_the_line_run() {
 /// and one who does not has read it already.
 #[test]
 fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
-    for shell in installed_shells("a_mistake_is_reported_once_per_session_and_again_when_a_file_changes") {
+    for shell in
+        installed_shells("a_mistake_is_reported_once_per_session_and_again_when_a_file_changes")
+    {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
         session.type_line("ran SECRET-TOKEN");
