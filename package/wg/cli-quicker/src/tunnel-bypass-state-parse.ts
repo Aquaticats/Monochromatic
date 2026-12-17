@@ -1,4 +1,4 @@
-import { isArray, } from '@sindresorhus/is';
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { BypassStateError, } from './errors.ts';
 import { isValidInterfaceName, } from './interface-name.ts';
@@ -121,7 +121,7 @@ function parseOwnedRoutes(
     readonly table: number;
   },
 ): readonly BypassOwnedRoute[] {
-  if (!isArray(value,))
+  if (!isUnknownArray(value,))
     throw new BypassStateError(`Invalid application-bypass route state: ${path}`,);
   /**
    Validated route copies accumulated from JSON array.
@@ -130,7 +130,7 @@ function parseOwnedRoutes(
   for (const route of value) {
     if ((!isRecord(route,))
       || ((route.proto !== '-4') && (route.proto !== '-6'))
-      || (!isArray(route.tokens,))
+      || (!isUnknownArray(route.tokens,))
       || (route.tokens
         .length
         === 0)

@@ -22,7 +22,7 @@ import type {
 } from '@oxlint/plugins';
 import { dirname, } from 'node:path';
 
-import { isArray, } from '@sindresorhus/is';
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
 import {
   DEFAULT_FIXTURE_PATTERNS,
@@ -149,7 +149,7 @@ function readFixturePatterns(options: readonly unknown[],): readonly string[] {
    Configured glob array; absent or mistyped falls back to the defaults.
    */
   const { fixturePatterns, } = first;
-  if (!isArray(fixturePatterns,))
+  if (!isUnknownArray(fixturePatterns,))
     return DEFAULT_FIXTURE_PATTERNS;
   return fixturePatterns.filter(function keepStrings(value,): value is string {
     return (typeof value) === 'string';

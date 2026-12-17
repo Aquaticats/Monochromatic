@@ -14,7 +14,7 @@
  */
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
-import { isArray, } from '@sindresorhus/is';
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type { ValueNode, } from './document.ts';
 
@@ -176,7 +176,7 @@ export function updateDeep(
       )
         ? acc.cursor[key]
         : undefined;
-      if (isArray(existing,)) {
+      if (isUnknownArray(existing,)) {
         /**
          Last array-of-tables instance the sub-table descends into.
          */

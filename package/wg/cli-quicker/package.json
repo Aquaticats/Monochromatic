@@ -33,7 +33,6 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/wg-core-allowedips": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
-    "@sindresorhus/is": "catalog:",
     "string-dedent": "catalog:"
   },
   "version": "0.0.2",

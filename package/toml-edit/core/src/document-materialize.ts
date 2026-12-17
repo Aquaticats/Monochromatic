@@ -14,7 +14,7 @@
  @module
  */
 
-import { isArray, } from '@sindresorhus/is';
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type {
   Block,
@@ -90,7 +90,7 @@ export function materializeDocument(
  @returns Array with a fresh empty instance appended.
  */
 function appendInstance(existing: unknown,): readonly unknown[] {
-  return isArray(existing,)
+  return isUnknownArray(existing,)
     ? [
       ...existing,
       {},
@@ -211,7 +211,7 @@ export function navigate(
    */
   let cursor: unknown = root;
   for (const seg of path) {
-    if (isArray(cursor,)) {
+    if (isUnknownArray(cursor,)) {
       if ((typeof seg) !== 'number')
         return MISSING;
       if ((seg < 0) || (seg >= cursor.length))

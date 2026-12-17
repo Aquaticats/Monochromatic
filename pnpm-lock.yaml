@@ -3750,12 +3750,12 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@oxlint/plugins':
         specifier: 'catalog:'
         version: 1.98.0
-      '@sindresorhus/is':
-        specifier: 'catalog:'
-        version: 8.1.0
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -5618,9 +5618,6 @@ importers:
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
-      '@sindresorhus/is':
-        specifier: 'catalog:'
-        version: 8.1.0
       toml-eslint-parser:
         specifier: 'catalog:'
         version: 1.0.3
@@ -5722,9 +5719,9 @@ importers:
       '@monochromatic-dev/named-error-core':
         specifier: workspace:*
         version: link:../../named-error/core
-      '@sindresorhus/is':
-        specifier: 'catalog:'
-        version: 8.1.0
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       ajv:
         specifier: 'catalog:'
         version: 8.20.0
@@ -6384,9 +6381,6 @@ importers:
       '@monochromatic-dev/wg-core-allowedips':
         specifier: workspace:*
         version: link:../core-allowedips
-      '@sindresorhus/is':
-        specifier: 'catalog:'
-        version: 8.1.0
       string-dedent:
         specifier: 'catalog:'
         version: 3.0.2
