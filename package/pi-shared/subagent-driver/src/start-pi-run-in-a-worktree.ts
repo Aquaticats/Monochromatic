@@ -47,7 +47,7 @@ import {
   parseWorktreeLauncherOptions,
   worktreeFolderOf,
 } from './parse-worktree-launcher-options.ts';
-import { requiredOutputOf, } from './required-output-of-a-command.ts';
+import { sessionPathOfAStart, } from './the-session-path-of-a-start.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
@@ -189,20 +189,10 @@ const runFolderOfTheNumberRead = await theRunFolderOfTheNumberAStartReads({
 
 /**
  The `PATH` the session's own processes get, which a systemd unit does not inherit from the shell that started this command.
-
- It is read before any check that asks about the session, and reading it makes nothing: it is one question of the mise
- environment the run is about to be started with, and a start refused after it leaves no worktree, no run folder and no unit.
  */
-const sessionPath = await requiredOutputOf({
+const sessionPath = await sessionPathOfAStart({
   run: runCommandWithChildProcess,
-  command: 'mise',
-  words: [
-    'exec',
-    '--',
-    'printenv',
-    'PATH',
-  ],
-  folder: options.checkoutFolder,
+  checkoutFolder: options.checkoutFolder,
 },);
 
 // Issue 1768: which git a session's own `PATH` resolves to is the first question of this start, because it decides whether any
