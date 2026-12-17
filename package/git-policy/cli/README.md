@@ -7839,11 +7839,15 @@ and a configuration that does not name a policy behaves exactly as it did before
    their prefixes and clusters),
    `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
    a refspec with a leading `+`,
-   `--mirror` or a configured `remote.<name>.mirror=true`,
+   `--mirror` or a true `remote.<name>.mirror` for the remote the push sends to,
    deletion of the branch (`--delete main`,
    `:main`,
-   a configured deleting refspec, or `--prune` when it would delete `main`),
+   a deleting refspec configured for that remote, or `--prune` when it would delete `main`),
    and a bare push whose configured `remote.<name>.push` carries a leading `+` or deletes a branch.
+   For a bare push that names no remote,
+   that remote is resolved from `branch.<name>.pushRemote`,
+   `remote.pushDefault`,
+   `branch.<name>.remote` and finally `origin`.
   `--force-if-includes` alone is not a force spelling,
    and `--no-force` after a force option cancels it.
   A push already up to date still counts when the command asks to force `main`.
@@ -7855,7 +7859,7 @@ and a configuration that does not name a policy behaves exactly as it did before
    so a bare push under every `push.default` value,
    `remote.<name>.push`,
    `branch.main.merge` and a branch whose upstream is `main` are judged by the refs Git itself resolves,
-   and a reprefixed or aliased push is judged by the command Git will run.
+   and a prefixed or aliased push is judged by the command Git will run.
   Where the wrapper cannot tell (the probe fails for a reason other than Git's own refusal,
    the repository location or configuration cannot be read),
    rule `BKU` lets the push run unchanged and prints one notice naming the reason;

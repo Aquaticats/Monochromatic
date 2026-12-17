@@ -20436,9 +20436,11 @@ The finding code is `forces-main` and its message names `refs/heads/main` and `-
 
 What counts as forcing is a force option (`-f`, `--force`, their prefixes and clusters),
 `--force-with-lease` with or without a value (also beside `--force-if-includes`),
-a refspec with a leading `+`, `--mirror` or a configured mirror, a deletion of the branch
-(`--delete main`, `:main`, a configured deleting refspec, or `--prune` when it deletes `main`),
+a refspec with a leading `+`, `--mirror` or a configured mirror on the destination remote, a deletion of the branch
+(`--delete main`, `:main`, a deleting refspec configured for that remote, or `--prune` when it deletes `main`),
 and a bare push whose configured `remote.<name>.push` carries a leading `+` or deletes a branch.
+A bare push that names no remote resolves it from `branch.<name>.pushRemote`, `remote.pushDefault`,
+`branch.<name>.remote` and finally `origin`, in process.
 `--force-if-includes` alone, `--no-force` after force, and a dry run are not refused.
 A push already up to date still counts when the command asks to force `main`.
 
