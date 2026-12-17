@@ -43,7 +43,7 @@ const artifact = realpathSync(
 console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
 
 // Change one byte in the middle of an embedded file's only occurrence in the copy.
-function flipInside(sourceFile: string) { return (copy: string): void => {
+function flipInside(sourceFile: string) { return function copyCallback(copy: string): void {
   const bytes = readFileSync(copy);
   const needle = readFileSync(sourceFile);
   const at = bytes.indexOf(needle);
@@ -73,7 +73,7 @@ type GuardCase = {
 const cases: GuardCase[] = [
   {
     name: 'executable-bit-cleared',
-    damage: copy =>{  chmodSync(
+    damage: function damageCopy(copy) {  chmodSync(
       copy,
       0o644
     ); },
@@ -171,7 +171,7 @@ const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
-const selected = only ? cases.filter(item => only.has(item.name)) : cases;
+const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
     .usage_only}`);
@@ -211,8 +211,8 @@ function inspect({
   );
   if (run.error) throw run.error;
   const records = output.split('\n')
-    .filter(line => line.startsWith('{"name":'))
-    .map(line => JSON.parse(line));
+    .filter(function filterLine(line) { return line.startsWith('{"name":'); })
+    .map(function mapLine(line) { return JSON.parse(line); });
   if (records.length !== checks.length) throw new Error(`Expected ${  checks.length
      } check records for ${
      name
@@ -231,7 +231,7 @@ function note(entry: unknown): void { results.push(entry); writeFileSync(
 ); console.log(JSON.stringify(entry)); }
 
 // The undamaged executable passes every check any case runs; this is the baseline for all of them.
-const used = [...new Set(selected.flatMap(item => item.checks))];
+const used = [...new Set(selected.flatMap(function flatMapItem(item) { return item.checks; }))];
 const baseline = inspect({
   name: 'baseline',
   file: executable,
@@ -239,7 +239,7 @@ const baseline = inspect({
 });
 const baselinePassed = (baseline.status === 0)
   && baseline.records
-    .every(record => record.passed);
+    .every(function everyRecord(record) { return record.passed; });
 note({
   name: 'baseline',
   phase: 'intact',
@@ -270,7 +270,7 @@ for (const item of selected) {
     file: copy,
     checks: item.checks
   });
-  const verdicts = records.map(record => {
+  const verdicts = records.map(function mapRecord(record) {
     const phrase = item.fails[record.name];
     const asExpected = phrase === undefined ? record.passed : (!record.passed)
       && String(record.detail)
@@ -287,7 +287,7 @@ for (const item of selected) {
         )
     };
   });
-  const accepted = (status !== 0) && verdicts.every(verdict => verdict.asExpected);
+  const accepted = (status !== 0) && verdicts.every(function everyVerdict(verdict) { return verdict.asExpected; });
   note({
     name: item.name,
     phase: 'damaged',

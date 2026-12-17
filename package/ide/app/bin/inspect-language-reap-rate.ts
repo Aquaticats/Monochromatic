@@ -85,7 +85,7 @@ if (![
   runs,
   parallel,
   rounds
-].every(value => Number.isInteger(value) && (value >= 1))) throw new Error('runs, parallel, and rounds must be positive whole numbers');
+].every(function everyValue(value) { return Number.isInteger(value) && (value >= 1); })) throw new Error('runs, parallel, and rounds must be positive whole numbers');
 const artifact = mkdtempSync(join(
   privateRoot,
   'ide-language-reap-rate-'
@@ -100,13 +100,13 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
     ].includes(relative(origin, path)
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -227,11 +227,11 @@ function measure(label: string): void {
       out,
       'runs'
     ))
-      .filter(name => name.endsWith('.failed'))
-      .map(name => name.slice(
+      .filter(function filterName(name) { return name.endsWith('.failed'); })
+      .map(function mapName(name) { return name.slice(
         0,
         -7
-      ));
+      ); });
     // What a failed run left behind decides who can do something about it:
     // - zombie: the process ended and nobody collected it, which is the worker's reaping;
     // - running: the kernel had not ended the killed process when the test stopped waiting (state D or R);
@@ -336,12 +336,12 @@ function total({
   prefix: string;
   test: string;
   kind: 'zombie' | 'running' | 'other'
-}): number { return results.filter(item => item.label.startsWith(prefix) && (item.test === test))
+}): number { return results.filter(function filterItem(item) { return item.label.startsWith(prefix) && (item.test === test); })
   .reduce(
-  (
+  function reduceSum(
     sum,
     item
-  ) => sum + item[kind],
+  ) { return sum + item[kind]; },
   0
   ) }
 for (const test of tests) {
@@ -359,11 +359,11 @@ for (const test of tests) {
       'zombie',
       'running',
       'other'
-    ] as const).map(kind => total({
+    ] as const).map(function mapKind(kind) { return total({
       prefix: variant,
       test,
       kind
-    }) + ' ' + kind)
+    }) + ' ' + kind; })
       .join(', ')}`);
 }
 console.log(`Language reap rates: ${  join(

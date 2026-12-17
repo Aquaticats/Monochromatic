@@ -93,7 +93,7 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
@@ -102,7 +102,7 @@ cpSync(
       path
     )
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -259,7 +259,7 @@ function run({
     ? (result.status === 0) && output.includes(test)
       && output.includes('test result: ok. 1 passed')
     : (result.status !== 0) && output.includes(test)
-      && expect.every(text => output.includes(text));
+      && expect.every(function everyText(text) { return output.includes(text); });
   results.push({
     name,
     test,
@@ -454,10 +454,10 @@ const cases: Guard[] = [
     ]
   },
 ];
-for (const name of only ?? []) if (!cases.some(item => item.name === name)) throw new Error(`Unknown case: ${  name}`);
-const selected = cases.filter(item => (!only) || only.has(item.name));
+for (const name of only ?? []) if (!cases.some(function someItem(item) { return item.name === name; })) throw new Error(`Unknown case: ${  name}`);
+const selected = cases.filter(function filterItem(item) { return (!only) || only.has(item.name); });
 // Unmodified sources: every test a selected case relies on passes.
-for (const test of new Set(selected.map(item => item.test))) run({
+for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) run({
   name: `baseline-${  test.split('::')
     .at(-1)}`,
   test,
@@ -471,7 +471,7 @@ for (const item of selected) {
     ),
     before: item.before,
     after: item.after,
-    body: () =>{  run({
+    body: function bodyValue() {  run({
       name: `${item.name  }-removed`,
       test: item.test,
       expect: item.failure

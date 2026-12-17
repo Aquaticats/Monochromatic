@@ -64,7 +64,7 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
@@ -73,7 +73,7 @@ cpSync(
       path
     )
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -446,7 +446,7 @@ const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
-const selected = only ? cases.filter(item => only.has(item.name)) : cases;
+const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
      .usage_only}`);
@@ -581,7 +581,7 @@ function run({
     && /1 (?:test|passed)/.test(output);
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
   const line = output.split('\n')
-    .find(text => (item.failure !== '') && text.includes(item.failure));
+    .find(function findText(text) { return (item.failure !== '') && text.includes(item.failure); });
   results.push({
     name: item.name,
     phase,

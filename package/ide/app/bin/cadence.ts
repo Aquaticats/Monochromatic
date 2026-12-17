@@ -178,10 +178,10 @@ export function analyzeCadence({
     start: (last + 1) - run,
     length: run
   });
-  const pattern = hashes.map((
+  const pattern = hashes.map(function mapHash(
     hash,
     slot
-  ) => ((slot === 0) || (hash !== hashes[slot - 1]) ? 'X' : '.'))
+  ) { return ((slot === 0) || (hash !== hashes[slot - 1]) ? 'X' : '.'); })
     .join('');
   return {
     total: hashes.length,
@@ -205,18 +205,18 @@ export function analyzeCadence({
 export function formatCadence(cadence: Cadence): readonly string[] {
   const marked = cadence.pattern
     .split('')
-    .map((
+    .map(function mapMark(
       mark,
       slot
-    ) => (slot === cadence.firstSlot ? '[' : '') + mark
-      + (slot === cadence.lastSlot ? ']' : ''))
+    ) { return (slot === cadence.firstSlot ? '[' : '') + mark
+      + (slot === cadence.lastSlot ? ']' : ''); })
     .join('');
   return [
     `frames recorded: ${  String(cadence.total)  }, input window: slots ${  String(cadence.firstSlot)  } to ${  String(cadence.lastSlot)}`,
     `in window: ${  String(cadence.changed + cadence.identical)  } compared, ${  String(cadence.changed)  } changed, ${  String(cadence.identical)  } identical`,
     `longest identical run: ${  String(cadence.longestIdenticalRun)}`,
     `identical runs (length@first slot): [${  cadence.identicalRuns
-      .map(run => `${String(run.length)  }@${  String(run.start)}`)
+      .map(function mapRun(run) { return `${String(run.length)  }@${  String(run.start)}`; })
       .join(', ')  }]`,
     `pattern (X changed, . identical): ${  marked}`,
   ];

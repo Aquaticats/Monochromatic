@@ -199,10 +199,10 @@ const framesDirectory = join(
 // endregion
 
 // region session
-function control(line: string): Promise<string> { return new Promise((
+function control(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
   resolveReply,
   reject
-) => {
+) {
   const connection = createConnection(socket);
   let reply = '';
   connection.on(
@@ -211,11 +211,11 @@ function control(line: string): Promise<string> { return new Promise((
   );
   connection.on(
     'close',
-    () =>{  reject(new Error(`closed without a reply to ${  line}`)); }
+    function valueCallback() {  reject(new Error(`closed without a reply to ${  line}`)); }
   );
   connection.on(
     'data',
-    chunk => {
+    function chunkCallback(chunk) {
       reply += chunk;
       if (reply.includes('\n')) {
         connection.end();
@@ -280,10 +280,10 @@ const host = spawn(
     ]
   }
 );
-const exited = new Promise(done => host.on(
+const exited = new Promise(function doneCallback(done) { return host.on(
   'exit',
   done
-));
+); });
 // What the compositor reported and when, collected while the input runs and read by the report.
 type CadenceRun = {
   record: string;
@@ -366,9 +366,9 @@ try {
   )}`);
 } finally {
   await endSession({
-    ask: () => control('quit'),
+    ask: function askValue() { return control('quit'); },
     exited,
-    kill: (signal) => host.kill(signal),
+    kill: function killSignal(signal) { return host.kill(signal); },
     leftovers: {
       compositorProcess: host.pid,
       application: binary,
@@ -383,14 +383,14 @@ try {
 // The try block above assigns the run; a failure inside it ends the script before this point.
 if (run === undefined) throw new Error('The compositor session ended without a recorded run');
 const names = readdirSync(framesDirectory)
-  .filter(name => name.endsWith('.bmp'))
+  .filter(function filterName(name) { return name.endsWith('.bmp'); })
   .sort();
-const hashes = names.map(name => frameHash(
+const hashes = names.map(function mapName(name) { return frameHash(
   readFileSync(join(
     framesDirectory,
     name
   )),
-));
+); });
 const window = inputWindow({
   offsetMs: run.offsetMs,
   inputMs: run.inputMs

@@ -439,8 +439,8 @@ const cases: LanguageCase[] = [
 
 // Processes whose working directory is inside the fixture, read from /proc.
 function leftovers() { return readdirSync('/proc')
-  .filter(name => isProcessNumberName(name))
-  .flatMap(pid => {
+  .filter(function filterName(name) { return isProcessNumberName(name); })
+  .flatMap(function flatMapPid(pid) {
     try {
       const cwd = readlinkSync(join(
         '/proc',
@@ -514,7 +514,7 @@ type SnapshotEntry = {
 }
 function snapshot(root: string): Record<string, SnapshotEntry> {
   const entries: Record<string, SnapshotEntry> = {};
-  const walk = (directory: string): void => {
+  const walk = function directoryCallback(directory: string): void {
     for (const name of readdirSync(directory)
       .sort()) {
       const path = join(
@@ -605,11 +605,11 @@ for (const item of cases) {
     .project);
   const tree = {
     added: Object.keys(after)
-      .filter(key => !(key in before)),
+      .filter(function filterKey(key) { return !(key in before); }),
     removed: Object.keys(before)
-      .filter(key => !(key in after)),
+      .filter(function filterKey(key) { return !(key in after); }),
     changed: Object.keys(after)
-      .filter(key => (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key]))),
+      .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
   };
   writeFileSync(
     join(results, `${item.name  }.events.jsonl`),
@@ -622,11 +622,11 @@ for (const item of cases) {
   if (run.error) throw run.error;
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map((line): LanguageEvent => JSON.parse(line));
-  const steps = events.filter(event => event.step !== undefined);
+    .map(function mapLine(line): LanguageEvent { return JSON.parse(line); });
+  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
   function indexOf(label: string): number { return item.plan
     .steps
-    .findIndex(step => step.label === label) }
+    .findIndex(function findIndexStep(step) { return step.label === label; }) }
   function result(label: string): StepResult { return steps[indexOf(label)]
     ?.result
     ?? {} }
@@ -641,7 +641,7 @@ for (const item of cases) {
       start,
       end
     )
-      .flatMap(event => (event.reply ? [event.reply] : []));
+      .flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply] : []); });
   }
   function lastOf<Key extends 'hints' | 'diagnostics'>({
     label,
@@ -655,13 +655,13 @@ for (const item of cases) {
       0,
       end
     )
-      .filter(event => event[key])
+      .filter(function filterEvent(event) { return event[key]; })
       .at(-1)?.[key];
   }
   function targets(label: string): LanguageTarget[] { return repliesOf(label)
-    .flatMap(reply => reply.outcome.targets ?? []) }
+    .flatMap(function flatMapReply(reply) { return reply.outcome.targets ?? []; }) }
   function hoverText(label: string): string { return repliesOf(label)
-    .map(reply => reply.outcome.text ?? '')
+    .map(function mapReply(reply) { return reply.outcome.text ?? ''; })
     .join('\n') }
   const checks: [
     string,
@@ -693,19 +693,19 @@ for (const item of cases) {
     [
       'definition opens the other project file',
       targets('definition')
-        .some(target => target.path?.endsWith(item.definition) && (target.outsideProject === false) && Array.isArray(target.range))
+        .some(function someTarget(target) { return target.path?.endsWith(item.definition) && (target.outsideProject === false) && Array.isArray(target.range); })
     ],
     [
       'references include both files',
       targets('references')
-        .some(target => target.sameDocument)
+        .some(function someTarget(target) { return target.sameDocument; })
         && targets('references')
-          .some(target => target.path?.endsWith(item.definition))
+          .some(function someTarget(target) { return target.path?.endsWith(item.definition); })
     ],
     [
       `dependency definition is ${  item.externalOutside ? 'flagged outside project' : 'inside the project'}`,
       targets('external')
-        .some(target => target.path?.endsWith(item.external) && (target.outsideProject === item.externalOutside))
+        .some(function someTarget(target) { return target.path?.endsWith(item.external) && (target.outsideProject === item.externalOutside); })
     ],
     [
       'hover on a blank line is an empty result',
@@ -741,7 +741,7 @@ for (const item of cases) {
     [
       'definition after the reload still resolves',
       targets('definition-reloaded')
-        .some(target => target.path?.endsWith(item.definition))
+        .some(function someTarget(target) { return target.path?.endsWith(item.definition); })
     ],
     [
       'inlay hints after the reload describe the new revision',
@@ -790,17 +790,17 @@ for (const item of cases) {
   ], [
     'only the reloaded file changed',
     tree.changed
-      .every(path => path === item.plan.steps[0]?.file)
+      .every(function everyPath(path) { return path === item.plan.steps[0]?.file; })
   ]);
   // Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).
   // Each record is a full snapshot, so the largest one counts, not the sum over records.
-  const compilerItems = events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
-    .map(diagnostics => (diagnostics.items ?? []).filter(diagnostic => diagnostic.source === item.compilerSource))
+  const compilerItems = events.flatMap(function flatMapEvent(event) { return (event.diagnostics ? [event.diagnostics] : []); })
+    .map(function mapDiagnostics(diagnostics) { return (diagnostics.items ?? []).filter(function filterDiagnostic(diagnostic) { return diagnostic.source === item.compilerSource; }); })
     .reduce<DiagnosticItem[]>(
-    (
+    function largestCallback(
       largest,
       found
-    ) => (found.length > largest.length ? found : largest),
+    ) { return (found.length > largest.length ? found : largest); },
     []
     );
   if (item.compilerSource) checks.push([
@@ -809,20 +809,20 @@ for (const item of cases) {
   ]);
   const record = {
     compilerDiagnosticItems: compilerItems.length,
-    compilerCodes: [...new Set(compilerItems.map(diagnostic => diagnostic.code))],
+    compilerCodes: [...new Set(compilerItems.map(function mapDiagnostic(diagnostic) { return diagnostic.code; }))],
     name: item.name,
     exit: run.status,
     tree,
     staleCase: result('stale'),
-    fence: events.find(event => event.done)
+    fence: events.find(function findEvent(event) { return event.done; })
       ?.fence,
     leftovers: left,
     projectEntries: readdirSync(item.plan.project)
       .sort(),
-    checks: checks.map(([name, passed]) => ({
+    checks: checks.map(function mapName([name, passed]) { return ({
       name,
       passed
-    })),
+    }); }),
   };
   summary.cases
     .push(record);

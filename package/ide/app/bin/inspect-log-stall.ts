@@ -126,13 +126,13 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
     ].includes(relative(origin, path)
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -302,10 +302,10 @@ const file = join(
 );
 writeFileSync(
   file,
-  `${Array.from({ length: 400 }, (
+  `${Array.from({ length: 400 }, function _Callback(
     _,
     index
-  ) => 'line ' + index + ' of a file whose caret moves while the log is not read')
+  ) { return 'line ' + index + ' of a file whose caret moves while the log is not read'; })
     .join('\n')
      }\n`
 );
@@ -400,10 +400,10 @@ async function pictureHash({
 
 // The longest distance between two neighbouring edges, or null when there are fewer than two.
 function longestGap(edges: number[]): number | null { return edges.length > 1 ? Math.max(...edges.slice(1)
-  .map((
+  .map(function mapAt(
     at,
     index
-  ) => at - (edges[index] ?? at))) : null }
+  ) { return at - (edges[index] ?? at); })) : null }
 
 async function session(variant: Variant): Promise<Variant> {
   const directory = join(
@@ -505,16 +505,16 @@ async function session(variant: Variant): Promise<Variant> {
   const exited = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null
-  }>(done => host.on(
+  }>(function doneCallback(done) { return host.on(
     'exit',
-    (
+    function codeCallback(
       code,
       signal
-    ) =>{  done({
+    ) {  done({
       code,
       signal
     }); }
-  ));
+  ); });
   // [milliseconds into the measurement, picture hash] for each photograph, and the times the picture changed.
   const probes: [
     number,
@@ -561,7 +561,7 @@ async function session(variant: Variant): Promise<Variant> {
       * 1_000);
     measuredFrom = Date.now();
     let down = true;
-    const typing = (async () => {
+    const typing = (async function valueCallback() {
       while (variant.windowShown && (performance.now() < end)) {
         const response = await control({
           socketPath,
@@ -613,7 +613,7 @@ async function session(variant: Variant): Promise<Variant> {
       fifo,
       constants.O_RDONLY | constants.O_NONBLOCK
     );
-    const drainOnce = () => {
+    const drainOnce = function valueCallback() {
       const buffer = Buffer.alloc(65_536);
       for (;;) {
         let count: number;
@@ -717,12 +717,12 @@ async function session(variant: Variant): Promise<Variant> {
     // The IDE stamps each key it handles on the window's thread; the longest pause between two of them inside
     // the measured interval is the window's own account of how long it could not handle input.
     const handled = text.split('\n')
-      .filter(line => line.includes('monochromatic_ide::native::input:'))
-      .map(line => Date.parse(line.slice(
+      .filter(function filterLine(line) { return line.includes('monochromatic_ide::native::input:'); })
+      .map(function mapLine(line) { return Date.parse(line.slice(
         0,
         27
-      )))
-      .filter(at => (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? -Infinity)));
+      )); })
+      .filter(function filterAt(at) { return (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? -Infinity)); });
     variant.keysHandled = handled.length;
     variant.measured = (measuredFrom === undefined) || (measuredTo === undefined) ? null : {
       from: new Date(measuredFrom).toISOString(),
@@ -737,11 +737,11 @@ async function session(variant: Variant): Promise<Variant> {
     variant.longestInputPauseMs = longestGap(edges);
     variant.probes = probes;
     variant.gapWarnings = text.split('\n')
-      .filter(line => line.includes('were not written because the log output did not accept them'))
-      .map(line => line.slice(
+      .filter(function filterLine(line) { return line.includes('were not written because the log output did not accept them'); })
+      .map(function mapLine(line) { return line.slice(
         0,
         220
-      ));
+      ); });
   }
   // The longest time the picture stood still, counted from the start of the measurement and to its end, so a picture
   // that stops changing for good shows that stillness too. The resolution is one photograph, about 200 ms.
@@ -819,9 +819,9 @@ const checks: [
   ],
   [
     'no process the compositor started outlived it',
-    results.every(item => item.leftovers
+    results.every(function everyItem(item) { return item.leftovers
       ?.length
-      === 0)
+      === 0; })
   ],
 ];
 for (const [check, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + check);
@@ -838,5 +838,5 @@ writeFileSync(
     checks
   }, null, 2)
 );
-if (!checks.every(([, passed]) => passed)) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
+if (!checks.every(function everyValue([, passed]) { return passed; })) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
 console.log(`Log stall check passed: ${  resultsPath}`);

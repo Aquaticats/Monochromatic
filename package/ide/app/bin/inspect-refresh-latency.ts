@@ -81,7 +81,7 @@ if (other) {
     source,
     {
       recursive: true,
-      filter: path => ![
+      filter: function filterPath(path) { return ![
         'target',
         '.git',
         'node_modules'
@@ -90,7 +90,7 @@ if (other) {
         path
       )
         .split(sep)[0]
-        ?? '')
+        ?? ''); }
     }
   );
   cpSync(
@@ -128,7 +128,7 @@ if (other) {
     source,
     {
       recursive: true,
-      filter: path => ![
+      filter: function filterPath(path) { return ![
         'target',
         '.git',
         'node_modules'
@@ -137,7 +137,7 @@ if (other) {
         path
       )
         .split(sep)[0]
-        ?? '')
+        ?? ''); }
     }
   );
 }
@@ -229,7 +229,7 @@ for (let run = 1; run <= runs; run++) {
       2
     )
   );
-  for (const item of results.filter(entry => entry.run === run)) {
+  for (const item of results.filter(function filterEntry(entry) { return entry.run === run; })) {
     if (item.median_ms === undefined) console.log(JSON.stringify(item));
     else console.log([
       run,

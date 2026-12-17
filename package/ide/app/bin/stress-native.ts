@@ -260,7 +260,7 @@ function videoMemory(): {
     total: number
   } | undefined;
   for (const card of readdirSync('/sys/class/drm')
-    .filter(entry => /^card[0-9]+$/.test(entry))) {
+    .filter(function filterEntry(entry) { return /^card[0-9]+$/.test(entry); })) {
     try {
       const total = Number(readFileSync(
         `/sys/class/drm/${card}/device/mem_info_vram_total`,
@@ -315,7 +315,7 @@ function execute(
   container: string,
   command: readonly string[],
   logFile: string
-): Promise<number> { return new Promise(done => {
+): Promise<number> { return new Promise(function doneCallback(done) {
   const child = spawn(
     'podman',
     [
@@ -344,8 +344,8 @@ function execute(
     );
   child.on(
     'close',
-    status => {
-      log.end(() =>{  done(status ?? 1); });
+    function statusCallback(status) {
+      log.end(function endValue() {  done(status ?? 1); });
     }
   );
 }); }
@@ -452,11 +452,10 @@ try {
   );
   const runs = Array.from(
     { length: options.copies },
-    (
+    function _Callback(
       _,
       copy
-    ) =>
-      execute(
+    ) { return execute(
         name,
         [
           'cargo',
@@ -484,23 +483,23 @@ try {
           logs,
           `copy-${copy}.log`
         )
-      )
+      ); }
   );
   await Promise.all(runs);
   clearInterval(sampler);
   sample();
   const tally: Tally = summarize(Array.from(
     { length: options.copies },
-    (
+    function _Callback(
       _,
       copy
-    ) => readFileSync(
+    ) { return readFileSync(
       join(
         logs,
         `copy-${copy}.log`
       ),
       'utf8'
-    )
+    ); }
   ));
   console.log(`Stress run: filter ${options.filter}, ${options.copies} copies x ${options.count} iterations, 2 CPUs, retries ${options.retries}, threads ${options.threads} per copy, ${Math.round((Date.now() - began) / 1_000)} s`);
   console.log(`Logs: ${logs}`);

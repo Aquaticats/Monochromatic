@@ -72,10 +72,10 @@ export const QUIT_PATIENCE_MS = 2_000;
  
  @returns a promise no value resolves
  */
-export function wait(ms: number): Promise<void> { return new Promise<void>(done => setTimeout(
+export function wait(ms: number): Promise<void> { return new Promise<void>(function doneCallback(done) { return setTimeout(
   done,
   ms
-)) }
+); }) }
 
 /**
  What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.
@@ -124,10 +124,10 @@ export function flat(png: Buffer): boolean {
  @returns a function that sends one line and resolves with the trimmed reply
  */
 export function controlTo(socket: string): (line: string) => Promise<string> {
-  return (line: string): Promise<string> => new Promise((
+  return function lineCallback(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
     resolveReply,
     reject
-  ) => {
+  ) {
     const connection = createConnection(socket);
     let reply = '';
     connection.on(
@@ -136,14 +136,14 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
     );
     connection.on(
       'close',
-      () =>{  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
+      function valueCallback() {  reject(new Error(`the compositor closed the control connection without replying to ${  line}`)); }
     );
     connection.on(
       'data',
-      chunk => { reply += chunk; if (reply.includes('\n')) { connection.end(); resolveReply(reply.trim()); } }
+      function chunkCallback(chunk) { reply += chunk; if (reply.includes('\n')) { connection.end(); resolveReply(reply.trim()); } }
     );
     connection.write(`${line  }\n`);
-  });
+  }); };
 }
 
 /**
@@ -362,12 +362,12 @@ export async function captureSession(
   child.stdout
     .on(
     'data',
-    chunk => chunks.push(chunk)
+    function chunkCallback(chunk) { return chunks.push(chunk); }
     );
   child.stderr
     .on(
     'data',
-    chunk => chunks.push(chunk)
+    function chunkCallback(chunk) { return chunks.push(chunk); }
     );
   const exited = once(
     child,
@@ -387,9 +387,9 @@ export async function captureSession(
     // what a signal-ended compositor leaves behind is swept before the script returns.
     if (child.exitCode === null) {
       await endSession({
-        ask: () => control('quit'),
+        ask: function askValue() { return control('quit'); },
         exited,
-        kill: (signal) => child.kill(signal),
+        kill: function killSignal(signal) { return child.kill(signal); },
         patienceMs: QUIT_PATIENCE_MS,
         leftovers
       });

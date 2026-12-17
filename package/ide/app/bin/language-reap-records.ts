@@ -81,10 +81,10 @@ export function reportedLeftoverChildren(log: string): string | undefined {
     at + 1
   )) {
     const rest = at + droppedWithChildren.length;
-    const opener = listOpeners.find(candidate => log.startsWith(
+    const opener = listOpeners.find(function findCandidate(candidate) { return log.startsWith(
       candidate,
       rest
-    ));
+    ); });
     if (opener === undefined) continue;
     const captureStart = rest + opener.length;
     let lineEnd = captureStart;

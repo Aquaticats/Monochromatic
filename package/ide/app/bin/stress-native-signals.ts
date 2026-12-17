@@ -37,16 +37,16 @@ export function stopForSignal({
 export function registerStopHandlers(cleanUp: () => void): void {
   process.on(
     'SIGINT',
-    () => stopForSignal({
+    function valueCallback() { return stopForSignal({
       signal: 'SIGINT',
       cleanUp
-    })
+    }); }
   );
   process.on(
     'SIGTERM',
-    () => stopForSignal({
+    function valueCallback() { return stopForSignal({
       signal: 'SIGTERM',
       cleanUp
-    })
+    }); }
   );
 }

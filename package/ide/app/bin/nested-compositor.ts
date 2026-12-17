@@ -133,11 +133,11 @@ export function demandCurrentCompositor(): void {
      result.stdout
      }${result.stderr}`);
   const older = oldestCompositor.reduce<boolean | null>(
-    (
+    function verdictCallback(
       verdict,
       part,
       index
-    ) => verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part),
+    ) { return verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part); },
     null
   );
   if (older === true) {
@@ -273,11 +273,11 @@ export function sweepSessionLeftovers({
   const directories = (prefix === undefined) || (!existsSync(runtimeDirectory))
     ? []
     : readdirSync(runtimeDirectory)
-      .filter(name => name.startsWith(prefix))
-      .map(name => join(
+      .filter(function filterName(name) { return name.startsWith(prefix); })
+      .map(function mapName(name) { return join(
         runtimeDirectory,
         name
-      ));
+      ); });
   const canonicalApplication = existsSync(application) ? realpathSync(application) : application;
   const canonicalProject = project === undefined ? undefined : (existsSync(project) ? realpathSync(project) : resolve(project));
   const found: string[] = [];
@@ -296,9 +296,9 @@ export function sweepSessionLeftovers({
         .split('\0');
     } catch { continue; }
     const parts = command.filter(Boolean);
-    const busProcess = directories.some(directory => parts.some(part => part.includes(directory + sep)));
+    const busProcess = directories.some(function someDirectory(directory) { return parts.some(function somePart(part) { return part.includes(directory + sep); }); });
     const hostedApplication = (exe === canonicalApplication)
-      && ((canonicalProject === undefined) || parts.some(part => (part === canonicalProject) || part.startsWith(canonicalProject + sep)));
+      && ((canonicalProject === undefined) || parts.some(function somePart(part) { return (part === canonicalProject) || part.startsWith(canonicalProject + sep); }));
     if ((!busProcess) && (!hostedApplication)) continue;
     found.push(parts.join(' ')
       .slice(

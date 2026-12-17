@@ -41,8 +41,8 @@ export function stepEvent({
   readonly steps: readonly PlanStep[];
   readonly label: string
 }): ServerEvent | undefined {
-  const position = steps.findIndex(step => step.label === label);
-  return position === -1 ? undefined : events.find(event => event.step === position);
+  const position = steps.findIndex(function findIndexStep(step) { return step.label === label; });
+  return position === -1 ? undefined : events.find(function findEvent(event) { return event.step === position; });
 }
 
 /**

@@ -159,7 +159,7 @@ for (const scheme of [
            }.log`),
         ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
       },
-      async control => {
+      async function controlCallback(control) {
         await wait(5_000);
         await settleScreenshot({
           control,

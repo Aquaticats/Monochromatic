@@ -60,7 +60,7 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
@@ -69,7 +69,7 @@ cpSync(
       path
     )
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -217,7 +217,7 @@ const cases: Guard[] = [
   {
     name: 'eof-cancellation',
     file: 'src/search_process.rs',
-    alter: text => {
+    alter: function alterText(text) {
       const start = text.indexOf('        let waited = tokio::select! {');
       const end = text.indexOf(
         '        if let Some(status) = waited {',
@@ -351,7 +351,7 @@ const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
-const selected = only ? cases.filter(item => only.has(item.name)) : cases;
+const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${  process.env
   .usage_only}`);
 const results: RunResult[] = [];

@@ -83,13 +83,13 @@ function copy(name: string): string {
     target,
     {
       recursive: true,
-      filter: path => ![
+      filter: function filterPath(path) { return ![
         'target',
         '.git',
         'node_modules'
       ].includes(relative(origin, path)
         .split(sep)[0]
-        ?? '')
+        ?? ''); }
     }
   );
   mkdirSync(
@@ -264,7 +264,7 @@ for (let run = 1; run <= runs; run++) {
         scope + '-run-' + run + '.log'
       )}`);
     const line = output.split('\n')
-      .find(text => text.startsWith('{"case":"watch-scope"'));
+      .find(function findText(text) { return text.startsWith('{"case":"watch-scope"'); });
     if (line === undefined) throw new Error(`Run ${  run
        } of the ${
        scope
@@ -275,11 +275,11 @@ for (let run = 1; run <= runs; run++) {
       )}`);
     const measured: WatchScopeMeasurement = JSON.parse(line);
     const stale = measured.stale_ms
-      .filter(value => value > 0)
-      .sort((
+      .filter(function filterValue(value) { return value > 0; })
+      .sort(function sortLeft(
         left,
         right
-      ) => left - right);
+      ) { return left - right; });
     const staleMedian = median(stale) ?? 0;
     results.push({
       run,

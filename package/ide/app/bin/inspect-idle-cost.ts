@@ -108,8 +108,8 @@ const runs = positive({
 });
 const folderCounts = (process.env.usage_folders ?? '1,12,100').split(',')
   .map(Number);
-if (folderCounts.some(count => (!Number.isInteger(count)) || (count < 1)
-  || (count > 200))) throw new Error('folders must be whole numbers from 1 to 200');
+if (folderCounts.some(function someCount(count) { return (!Number.isInteger(count)) || (count < 1)
+  || (count > 200); })) throw new Error('folders must be whole numbers from 1 to 200');
 
 // The IDE writes its log from a writer thread, but a log on a busy disk still delays the records this
 // measurement times. The live log therefore goes to memory-backed storage and is copied to the artifact after.
@@ -142,13 +142,13 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
     ].includes(relative(origin, path)
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -359,14 +359,14 @@ function cpuTicks(pid: string): number {
 }
 // The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
 function inotifyWatches(pid: string): number { return readdirSync(`/proc/${  pid  }/fd`)
-  .filter(fd => {
+  .filter(function filterFd(fd) {
     try { return readlinkSync(`/proc/${  pid  }/fd/${  fd}`) === 'anon_inode:inotify'; } catch { return false; }
   })
   .reduce(
-  (
+  function reduceTotal(
     total,
     fd
-  ) => total + inotifyWatchCount({ fdinfo: readFileSync(`/proc/${  pid  }/fdinfo/${  fd}`, 'utf8') }),
+  ) { return total + inotifyWatchCount({ fdinfo: readFileSync(`/proc/${  pid  }/fdinfo/${  fd}`, 'utf8') }); },
   0
   ) }
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
@@ -380,11 +380,11 @@ function io(pid: string): ProcessIo { return Object.fromEntries(readFileSync(
 )
   .trim()
   .split('\n')
-  .map(line => line.split(': '))
-  .map(([key, value]) => [
+  .map(function mapLine(line) { return line.split(': '); })
+  .map(function mapKey([key, value]) { return [
     key,
     Number(value)
-  ])) as ProcessIo }
+  ]; })) as ProcessIo }
 const ticksPerSecond = Number(spawnSync(
   'getconf',
   ['CLK_TCK'],
@@ -396,21 +396,21 @@ const ticksPerSecond = Number(spawnSync(
 function pressure(): Record<string, number> { return [
   'cpu',
   'io'
-].map(resource => pressureShares({
+].map(function mapResource(resource) { return pressureShares({
   resource,
   text: readFileSync(
     `/proc/pressure/${  resource}`,
     'utf8'
   )
-}))
+}); })
   .reduce(
-  (
+  function reduceAll(
     all,
     shares
-  ) => ({
+  ) { return ({
     ...all,
     ...shares
-  }),
+  }); },
   {}
   ) }
 async function control({
@@ -443,10 +443,10 @@ function round({
 }): number { return Number(value.toFixed(digits)) }
 // The distance from each value to the one before it.
 function differences(values: number[]): number[] { return values.slice(1)
-  .map((
+  .map(function mapValue(
     value,
     index
-  ) => value - (values[index] ?? value)) }
+  ) { return value - (values[index] ?? value); }) }
 function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
   23
@@ -464,7 +464,7 @@ async function expandAll({
   logPath: string;
   count: number
 }): Promise<void> {
-  const key = async (name: string): Promise<void> => {
+  const key = async function nameCallback(name: string): Promise<void> {
     const response = await control({
       socketPath,
       line: `key ${  name}`
@@ -474,13 +474,13 @@ async function expandAll({
        response}`);
     await wait(8);
   };
-  const watching = () => withoutColourSequences(readFileSync(
+  const watching = function valueCallback() { return withoutColourSequences(readFileSync(
     logPath,
     'utf8'
   ))
     .split('\n')
-    .filter(line => line.includes('watching directory'))
-    .length;
+    .filter(function filterLine(line) { return line.includes('watching directory'); })
+    .length; };
   for (let attempt = 0; (attempt < 6) && (watching() < count + 1); attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
@@ -595,7 +595,7 @@ async function session<Value>({
         .trim()
         .split('\n')
         .filter(Boolean)
-        .find(child => {
+        .find(function findChild(child) {
           try {
             return readFileSync(
               `/proc/${  child  }/cmdline`,
@@ -612,7 +612,7 @@ async function session<Value>({
         'utf8'
       ))
         .split('\n')
-        .filter(line => line.includes('watching directory'))
+        .filter(function filterLine(line) { return line.includes('watching directory'); })
         .length;
       if (pid && (watching >= 1)) break;
       await wait(200);
@@ -636,9 +636,9 @@ async function session<Value>({
     };
     if (host.exitCode === null) {
       await endSession({
-        ask: () => control({ socketPath, line: 'quit' }),
+        ask: function askValue() { return control({ socketPath, line: 'quit' }); },
         exited,
-        kill: (signal) => host.kill(signal),
+        kill: function killSignal(signal) { return host.kill(signal); },
         leftovers
       });
     } else {
@@ -681,10 +681,10 @@ type IdleSample = {
   pressure_after: Record<string, number>;
   rejected?: string;
 }
-function sample(sweep: number) { return async (
+function sample(sweep: number) { return async function pidCallback(
   pid: string,
   logPath: string
-): Promise<IdleSample> => {
+): Promise<IdleSample> {
   const before = {
     ticks: cpuTicks(pid),
     io: io(pid),
@@ -714,7 +714,7 @@ function sample(sweep: number) { return async (
     .slice(before.log));
   const lines = appended.split('\n')
     .filter(Boolean);
-  const own = lines.filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::'));
+  const own = lines.filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); });
   const stamps = [
     before.wall,
     ...own.map(stampOf)
@@ -722,14 +722,14 @@ function sample(sweep: number) { return async (
     after.wall
   ];
   const silence = Math.max(...differences(stamps)) / 1_000;
-  const sweeps = own.filter(line => line.includes('started the safety reread'))
+  const sweeps = own.filter(function filterLine(line) { return line.includes('started the safety reread'); })
     .map(stampOf);
   const gaps = differences(sweeps)
-    .sort((
+    .sort(function sortLeft(
       left,
       right
-    ) => left - right);
-  const listed = own.filter(line => line.includes('read directory snapshot'));
+    ) { return left - right; });
+  const listed = own.filter(function filterLine(line) { return line.includes('read directory snapshot'); });
   return {
     inotify_watches: inotifyWatches(pid),
     cpu_ms_per_s: round({
@@ -798,7 +798,7 @@ function save() {  writeFileSync(
     profile,
     seconds,
     runs,
-    variants: variants.map(item => item.sweep),
+    variants: variants.map(function mapItem(item) { return item.sweep; }),
     results
   }, null, 2)
 ) }
@@ -852,7 +852,7 @@ try {
         variant,
         count,
         tag,
-        measure: async pid => {
+        measure: async function measurePid(pid) {
           const tracer = spawn(
             'strace',
             [
@@ -906,7 +906,7 @@ try {
         'write',
         'futex',
         'total'
-      ].map(name => `${name  }=${  calls[name] ?? 0}`)
+      ].map(function mapName(name) { return `${name  }=${  calls[name] ?? 0}`; })
         .join(' ');
       console.log(`${JSON.stringify({
         sweep_s: variant.sweep,
@@ -929,10 +929,10 @@ try {
 // Lowest, middle, and highest accepted run per build and folder count; the spread between runs of one
 // build is the noise that a difference between builds has to exceed.
 function spread(values: number[]): string {
-  const sorted = [...values].sort((
+  const sorted = [...values].sort(function sortLeft(
     left,
     right
-  ) => left - right);
+  ) { return left - right; });
   return sorted.length === 0 ? 'none' : [
     sorted[0],
     sorted[Math.floor(sorted.length / 2)],
@@ -941,9 +941,9 @@ function spread(values: number[]): string {
 }
 for (const count of folderCounts) {
   for (const variant of variants) {
-    const all = results.filter(row => (row.folders === count) && (row.sweep_s === variant.sweep)
-      && (row.run !== 'strace'));
-    const kept = all.filter(row => !row.rejected);
+    const all = results.filter(function filterRow(row) { return (row.folders === count) && (row.sweep_s === variant.sweep)
+      && (row.run !== 'strace'); });
+    const kept = all.filter(function filterRow(row) { return !row.rejected; });
     console.log([
       'SUMMARY',
       `folders=${  count}`,
@@ -951,8 +951,8 @@ for (const count of folderCounts) {
          }s`,
       `accepted=${  kept.length}`,
       `rejected=${  all.length - kept.length}`,
-      ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => `${name  }=${
-         spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]])))}`)
+      ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(function mapName(name) { return `${name  }=${
+         spread(kept.flatMap(function flatMapRow(row) { return (row[name] === undefined ? [] : [row[name]]); }))}`; })
     ].join(' '));
   }
 }

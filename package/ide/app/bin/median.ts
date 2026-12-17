@@ -19,10 +19,10 @@
  */
 export function median(values: readonly number[]): number | undefined {
   if (values.length === 0) return undefined;
-  const sorted = [...values].sort((
+  const sorted = [...values].sort(function sortLeft(
     left,
     right
-  ) => left - right);
+  ) { return left - right; });
   const middle = Math.floor(sorted.length / 2);
   // An odd-length list has one middle sample; an even-length list has two and their midpoint is the median.
   if ((sorted.length % 2)

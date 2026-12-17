@@ -230,7 +230,7 @@ write({
     '[workspace]',
     'resolver = "3"',
     `members = [${
-       crates.map(name => '"crates/' + name + '"')
+       crates.map(function mapName(name) { return '"crates/' + name + '"'; })
         .join(', ')
        }]`,
     ''
@@ -245,8 +245,8 @@ write({
     '# It is not intended for manual editing.',
     'version = 4',
     '',
-    ...crates.flatMap(name => ['[[package]]', `name = "${  name
-       }"`, 'version = "0.1.0"', ''])
+    ...crates.flatMap(function flatMapName(name) { return ['[[package]]', `name = "${  name
+       }"`, 'version = "0.1.0"', '']; })
   ].join('\n')
 });
 filler(rust);
@@ -352,7 +352,7 @@ cpSync(
 filler(ts);
 function countDirectories(root: string): number {
   let count = 0;
-  const walk = (directory: string): void => {
+  const walk = function directoryCallback(directory: string): void {
     for (const entry of readdirSync(
       directory,
       { withFileTypes: true }
@@ -382,7 +382,7 @@ function descendants(root: number | undefined): WatchRow[] {
   if (root === undefined) return [];
   const parents = new Map<number, number>();
   for (const pid of readdirSync('/proc')
-    .filter(name => isProcessNumberName(name))) {
+    .filter(function filterName(name) { return isProcessNumberName(name); })) {
     try {
       const stat = readFileSync(
         `/proc/${  pid
@@ -539,28 +539,28 @@ const allCases: WatchCase[] = [
 const rounds = Number(process.env
   .SERVER_WATCH_ROUNDS
   ?? '1');
-const chosen = allCases.filter(item => (!selected) || selected.has(item.name));
+const chosen = allCases.filter(function filterItem(item) { return (!selected) || selected.has(item.name); });
 const cases = Array.from(
   { length: rounds },
-  (
+  function _Callback(
     _,
     round
-  ) => chosen.map(item => ({
+  ) { return chosen.map(function mapItem(item) { return ({
     ...item,
     name: rounds > 1 ? `${item.name  }-${  round + 1}` : item.name
-  }))
+  }); }); }
 )
   .flat();
 // Directory inodes of each project, classified, so watched inodes can be named.
 function classify(root: string): Map<number, string> {
   const kinds = new Map<number, string>();
-  const walk = ({
+  const walk = function directoryCallback({
     directory,
     kind
   }: {
     directory: string;
     kind: string
-  }): void => {
+  }): void {
     for (const entry of readdirSync(
       directory,
       { withFileTypes: true }
@@ -750,12 +750,12 @@ for (const item of cases) {
   run.stdout
     .on(
     'data',
-    chunk => { stdout += chunk; }
+    function chunkCallback(chunk) { stdout += chunk; }
     );
   run.stderr
     .on(
     'data',
-    chunk => { stderr += chunk; }
+    function chunkCallback(chunk) { stderr += chunk; }
     );
   const done = once(
     run,
@@ -811,7 +811,7 @@ for (const item of cases) {
   );
   const events = stdout.split('\n')
     .filter(Boolean)
-    .map((line): ServerEvent => JSON.parse(line));
+    .map(function mapLine(line): ServerEvent { return JSON.parse(line); });
   const ready = readyFromEvents({
     events,
     steps
@@ -836,15 +836,15 @@ for (const item of cases) {
   const updatedAfter = updated?.result
     ?.within
     && changed ? updated.ms - changed.ms : null;
-  const processes = [...peaks.values()].sort((
+  const processes = [...peaks.values()].sort(function sortLeft(
     left,
     right
-  ) => right.watches - left.watches);
+  ) { return right.watches - left.watches; });
   const totalWatches = processes.reduce(
-    (
+    function reduceSum(
       sum,
       row
-    ) => sum + row.watches,
+    ) { return sum + row.watches; },
     0
   );
   const record = {
@@ -867,8 +867,8 @@ for (const item of cases) {
     exit: status,
     ready,
     total_watches: totalWatches,
-    processes: processes.filter(row => row.instances > 0)
-      .map(row => `${row.comm  }=${  row.watches  } watches/${  row.instances  } instances`)
+    processes: processes.filter(function filterRow(row) { return row.instances > 0; })
+      .map(function mapRow(row) { return `${row.comm  }=${  row.watches  } watches/${  row.instances  } instances`; })
       .join(', '),
     watched_kinds: kinds,
     folders: record.folders,

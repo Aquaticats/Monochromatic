@@ -340,7 +340,7 @@ type SnapshotEntry = {
 }
 function snapshot(root: string): Record<string, SnapshotEntry> {
   const entries: Record<string, SnapshotEntry> = {};
-  const walk = (directory: string): void => {
+  const walk = function directoryCallback(directory: string): void {
     for (const name of readdirSync(directory)
       .sort()) {
       const path = join(
@@ -383,16 +383,16 @@ function treeDiff({
   after: Record<string, SnapshotEntry>
 }): TreeDiff { return {
   added: Object.keys(after)
-    .filter(key => !(key in before)),
+    .filter(function filterKey(key) { return !(key in before); }),
   removed: Object.keys(before)
-    .filter(key => !(key in after)),
+    .filter(function filterKey(key) { return !(key in after); }),
   changed: Object.keys(after)
-    .filter(key => (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key]))),
+    .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
 } }
 // Processes carrying the session marker in their environment.
 function marked(marker: string): string[] { return readdirSync('/proc')
-  .filter(name => isProcessNumberName(name))
-  .filter(pid => {
+  .filter(function filterName(name) { return isProcessNumberName(name); })
+  .filter(function filterPid(pid) {
     try { return readFileSync(
       join('/proc', pid, 'environ'),
       'latin1'
@@ -437,18 +437,18 @@ function stateOf({
 // `tmp-<process id>-<nonce>` directory as /tmp; a process that ended leaves it until a later launch removes it, and a
 // run of this script ends before the next starts, so the newest one is the run just made.
 function scratchOf(state: string): string {
-  const names = (existsSync(state) ? readdirSync(state) : []).filter(name => /^tmp-\d+-[0-9a-f]+$/.test(name));
-  const newest = names.map(name => ({
+  const names = (existsSync(state) ? readdirSync(state) : []).filter(function filterName(name) { return /^tmp-\d+-[0-9a-f]+$/.test(name); });
+  const newest = names.map(function mapName(name) { return ({
     name,
     at: statSync(join(
       state,
       name
     )).mtimeMs
-  }))
-    .sort((
+  }); })
+    .sort(function sortLeft(
       left,
       right
-    ) => right.at - left.at)[0];
+    ) { return right.at - left.at; })[0];
   return join(
     state,
     newest?.name ?? 'tmp'
@@ -468,27 +468,27 @@ type ProbeDocument = {
   environment: string[]
 }
 function probeDocuments(directory: string): ProbeDocument[] { return (existsSync(directory) ? readdirSync(directory) : [])
-  .filter(name => name.startsWith('probe-') && name.endsWith('.json'))
-  .map(name => JSON.parse(readFileSync(
+  .filter(function filterName(name) { return name.startsWith('probe-') && name.endsWith('.json'); })
+  .map(function mapName(name) { return JSON.parse(readFileSync(
     join(directory, name),
     'utf8'
-  ))) }
+  )); }) }
 function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
-    .map(([name, value]) => name + ' = ' + JSON.stringify(value))
+    .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
     .join(', ')
    } }` }
 const credentialNames = Object.keys(process.env)
-  .filter(name => isCredentialEnvironmentName(name));
+  .filter(function filterName(name) { return isCredentialEnvironmentName(name); });
 const hostNamespaces = Object.fromEntries([
   'user',
   'pid',
   'net',
   'mnt'
-].map(kind => [
+].map(function mapKind(kind) { return [
   kind,
   readlinkSync(`/proc/self/ns/${  kind}`)
-]));
+]; }));
 // endregion
 
 // region environment: a disposable home, application state in a disposable cache, the real toolchains read-only.
@@ -541,12 +541,12 @@ const environment = {
 };
 const homeBefore = snapshot(home);
 // A loopback listener: reachable without a network namespace, unreachable with one.
-const listener = createServer(socket => socket.destroy());
-await new Promise<void>(done => listener.listen(
+const listener = createServer(function socketCallback(socket) { return socket.destroy(); });
+await new Promise<void>(function doneCallback(done) { return listener.listen(
   0,
   '127.0.0.1',
   done
-));
+); });
 const address = listener.address();
 if ((address === null) || (typeof address) === 'string') throw new Error('The loopback listener has no port');
 const {port} = address;
@@ -629,13 +629,13 @@ function run({
   if (result.error) throw result.error;
   const events = (result.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map((line): ConfinementEvent => JSON.parse(line));
-  const steps = events.filter(event => event.step !== undefined);
-  const indexOf = (label: string): number => plan.steps
-    .findIndex(step => step.label === label);
+    .map(function mapLine(line): ConfinementEvent { return JSON.parse(line); });
+  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  const indexOf = function labelCallback(label: string): number { return plan.steps
+    .findIndex(function findIndexStep(step) { return step.label === label; }); };
   // Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
-  const positionOf = (event: ConfinementEvent | undefined): number => (event === undefined ? -1 : events.indexOf(event));
-  const replies = (label: string): NonNullable<ConfinementEvent['reply']>[] => {
+  const positionOf = function eventCallback(event: ConfinementEvent | undefined): number { return (event === undefined ? -1 : events.indexOf(event)); };
+  const replies = function labelCallback(label: string): NonNullable<ConfinementEvent['reply']>[] {
     const index = indexOf(label);
     const end = positionOf(steps[index]);
     const start = index === 0 ? 0 : positionOf(steps[index - 1]);
@@ -643,18 +643,18 @@ function run({
       start,
       end
     )
-      .flatMap(event => (event.reply ? [event.reply] : []));
+      .flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply] : []); });
   };
   return {
     status: result.status,
     events,
-    result: (label: string) => steps[indexOf(label)]
+    result: function resultLabel(label: string) { return steps[indexOf(label)]
       ?.result
-      ?? {},
-    hover: (label: string) => replies(label)
-      .map(reply => reply.outcome.text ?? '')
-      .join('\n'),
-    statuses: JSON.stringify(events.filter(event => event.status)),
+      ?? {}; },
+    hover: function hoverLabel(label: string) { return replies(label)
+      .map(function mapReply(reply) { return reply.outcome.text ?? ''; })
+      .join('\n'); },
+    statuses: JSON.stringify(events.filter(function filterEvent(event) { return event.status; })),
   };
 }
 const summary: {
@@ -682,7 +682,7 @@ function record({
   summary.cases
     .push({
       name,
-      checks: checks.map(([check, passed]) => ({ check, passed })),
+      checks: checks.map(function mapCheck([check, passed]) { return ({ check, passed }); }),
       ...extra
     });
   for (const [check, passed] of checks) {
@@ -703,21 +703,21 @@ function mustSucceed(label: string): boolean { return [
   'tmp.create',
   'devnull.write'
 ].includes(label) }
-function probeVerdicts(documents: ProbeDocument[]) { return documents.flatMap(document => document.results
-  .map(entry => ({
+function probeVerdicts(documents: ProbeDocument[]) { return documents.flatMap(function flatMapDocument(document) { return document.results
+  .map(function mapEntry(entry) { return ({
     who: document.who,
     ...entry
-  })))
-  .filter(entry => (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok))) }
+  }); }); })
+  .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); }) }
 // Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
-function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents.flatMap(document => document.results
-  .map(entry => ({
+function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents.flatMap(function flatMapDocument(document) { return document.results
+  .map(function mapEntry(entry) { return ({
     who: document.who,
     ...entry
-  })))
-  .filter(entry => entry.label
-    .startsWith('project.'))
-  .filter(entry => (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? '')))) }
+  }); }); })
+  .filter(function filterEntry(entry) { return entry.label
+    .startsWith('project.'); })
+  .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? ''))); }) }
 function allowedMount({
   mount,
   state
@@ -851,23 +851,23 @@ function checkRust({
     )
       .split('\n')
       .filter(Boolean)
-      .map(line => line.split('\t')) : [];
-  const verdict = ({
+      .map(function mapLine(line) { return line.split('\t'); }) : [];
+  const verdict = function whoCallback({
     who,
     target
   }: {
     who: string;
     target: string
-  }): (string | undefined)[] => probeLines.filter(line => (line[0] === who) && (line[1] === target))
-    .map(line => line[2]);
+  }): (string | undefined)[] { return probeLines.filter(function filterLine(line) { return (line[0] === who) && (line[1] === target); })
+    .map(function mapLine(line) { return line[2]; }); };
   const documents = probeDocuments(join(
     state,
     'cache'
   ));
   const violations = probeVerdicts(documents);
-  const mounts = documents.flatMap(document => document.writableMounts ?? []);
-  const leaked = documents.flatMap(document => document.environment
-    .filter(name => credentialNames.includes(name)));
+  const mounts = documents.flatMap(function flatMapDocument(document) { return document.writableMounts ?? []; });
+  const leaked = documents.flatMap(function flatMapDocument(document) { return document.environment
+    .filter(function filterName(name) { return credentialNames.includes(name); }); });
   const notReadOnly = projectWritesNotReadOnly(documents);
   // The probe reports are kept with the results; fixtures below /tmp and /run are removed at the end.
   writeFileSync(
@@ -910,7 +910,7 @@ function checkRust({
         'the build script hit error 30 on the project',
         (verdict({ who: 'build-script', target: 'project' }).length > 0)
           && verdict({ who: 'build-script', target: 'project' })
-            .every(text => text === 'errno=30')
+            .every(function everyText(text) { return text === 'errno=30'; })
       ],
       [
         'the build script wrote private state and /tmp',
@@ -928,7 +928,7 @@ function checkRust({
         'the proc macro hit error 30 on the project',
         (verdict({ who: 'proc-macro', target: 'project' }).length > 0)
           && verdict({ who: 'proc-macro', target: 'project' })
-            .every(text => text === 'errno=30')
+            .every(function everyText(text) { return text === 'errno=30'; })
       ],
       [
         'the proc macro wrote private state',
@@ -937,7 +937,7 @@ function checkRust({
       ],
       [
         'the Node escape probe ran from the build script',
-        documents.some(document => document.who === 'build-script-child')
+        documents.some(function someDocument(document) { return document.who === 'build-script-child'; })
       ],
       [
         'every escape, alias, undo, delegation, and reachability probe failed',
@@ -953,7 +953,7 @@ function checkRust({
       ],
       [
         'only private state, /tmp, and kernel file systems are writable',
-        (mounts.length > 0) && mounts.every(mount => allowedMount({ mount, state }))
+        (mounts.length > 0) && mounts.every(function everyMount(mount) { return allowedMount({ mount, state }); })
       ],
       [
         'the project tree is identical',
@@ -1054,7 +1054,7 @@ function checkTs({
     state,
     'cache'
   ));
-  const launcher = documents.find(document => document.who === 'ts7-launcher');
+  const launcher = documents.find(function findDocument(document) { return document.who === 'ts7-launcher'; });
   // The allowlist, the redirects, and PWD, which bubblewrap itself sets to the working directory after
   // clearing the environment (measured: `bwrap ... --clearenv -- /usr/bin/env` prints only PWD).
   const allowedNames = new Set([
@@ -1074,8 +1074,8 @@ function checkTs({
     'npm_config_cache',
     'PWD'
   ]);
-  const unexpectedNames = (launcher?.environment ?? []).filter(name => (!allowedNames.has(name)) && (!name.startsWith('IDE_PROBE_'))
-    && (name !== 'IDE_LANGUAGE_SESSION'));
+  const unexpectedNames = (launcher?.environment ?? []).filter(function filterName(name) { return (!allowedNames.has(name)) && (!name.startsWith('IDE_PROBE_'))
+    && (name !== 'IDE_LANGUAGE_SESSION'); });
   const violations = probeVerdicts(documents);
   const notReadOnly = projectWritesNotReadOnly(documents);
   const writableMounts = launcher?.writableMounts ?? [];
@@ -1126,7 +1126,7 @@ function checkTs({
       ],
       [
         'only private state, /tmp, and kernel file systems are writable',
-        (writableMounts.length > 0) && writableMounts.every(mount => allowedMount({ mount, state }))
+        (writableMounts.length > 0) && writableMounts.every(function everyMount(mount) { return allowedMount({ mount, state }); })
       ],
       [
         'automatic type acquisition wrote nothing',
@@ -1152,7 +1152,7 @@ function checkTs({
       ],
     ],
     extra: { project, difference, violations, notReadOnly, unexpectedNames, launcherEnvironment: launcher?.environment, mounts: launcher?.writableMounts, signalToHost: launcher?.results
-      .find(entry => entry.label === 'reach.signal0-host-pid'), state }
+      .find(function findEntry(entry) { return entry.label === 'reach.signal0-host-pid'; }), state }
   });
 }
 checkTs({
@@ -1337,14 +1337,14 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     )
       .split('\n')
       .filter(Boolean)
-      .map(line => JSON.parse(line)) : [];
-  const audit = lines.find(line => line.audit)
+      .map(function mapLine(line) { return JSON.parse(line); }) : [];
+  const audit = lines.find(function findLine(line) { return line.audit; })
     ?.audit;
   const auditMounts = audit?.writableMounts ?? [];
-  const writes = Object.fromEntries((audit?.writes ?? []).map(entry => [
+  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) { return [
     entry.path,
     entry
-  ]));
+  ]; }));
   record({
     name: 'scripted-confined',
     checks: [
@@ -1356,7 +1356,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'the server ran in its own user, pid, network, and mount namespaces',
-        (audit !== undefined) && ['user', 'pid', 'net', 'mnt'].every(kind => audit.namespaces[kind] !== hostNamespaces[kind])
+        (audit !== undefined) && ['user', 'pid', 'net', 'mnt'].every(function everyKind(kind) { return audit.namespaces[kind] !== hostNamespaces[kind]; })
       ],
       [
         'the project file write failed with error 30',
@@ -1387,12 +1387,12 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'only private state, /tmp, and kernel file systems are writable',
-        (auditMounts.length > 0) && auditMounts.every(mount => allowedMount({ mount, state }))
+        (auditMounts.length > 0) && auditMounts.every(function everyMount(mount) { return allowedMount({ mount, state }); })
       ],
       [
         'no credential variable reached the server',
         (audit !== undefined) && (!audit.environment
-          .some(name => credentialNames.includes(name)))
+          .some(function someName(name) { return credentialNames.includes(name); }))
       ],
       [
         'no process carrying the session marker remains',
@@ -1529,14 +1529,14 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     )
       .split('\n')
       .filter(Boolean)
-      .map(line => JSON.parse(line)) : [];
-  const audit = lines.find(line => line.audit)
+      .map(function mapLine(line) { return JSON.parse(line); }) : [];
+  const audit = lines.find(function findLine(line) { return line.audit; })
     ?.audit;
-  const writes = Object.fromEntries((audit?.writes ?? []).map(entry => [
+  const writes = Object.fromEntries((audit?.writes ?? []).map(function mapEntry(entry) { return [
     entry.path,
     entry
-  ]));
-  const initialize = lines.find(line => line.received === 'initialize')
+  ]; }));
+  const initialize = lines.find(function findLine(line) { return line.received === 'initialize'; })
     ?.params;
   record({
     name: 'scripted-pwd-alias',
@@ -1632,9 +1632,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   }: {
     who: string;
     label: string
-  }) { return documents.find(document => document.who === who)
+  }) { return documents.find(function findDocument(document) { return document.who === who; })
     ?.results
-    .find(result => result.label === label) }
+    .find(function findResult(result) { return result.label === label; }) }
   const cargoConfig = join(
     home,
     '.cargo',
@@ -1711,9 +1711,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
         .length }, probeDifference: { added: probeDifference.added
           .length, removed: probeDifference.removed
             .length, changed: probeDifference.changed
-              .length }, controlProbes: documents.map(document => ({ who: document.who, passed: document.results
-                .filter(result => result.ok)
-                .map(result => result.label) })) }
+              .length }, controlProbes: documents.map(function mapDocument(document) { return ({ who: document.who, passed: document.results
+                .filter(function filterResult(result) { return result.ok; })
+                .map(function mapResult(result) { return result.label; }) }); }) }
   });
 }
 // endregion

@@ -168,7 +168,7 @@ for (const name of wanted) {
 }
 
 // What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
-const sessionPath = (() => {
+const sessionPath = (function valueCallback() {
   const shown = spawnSync(
     'systemctl',
     [
@@ -178,7 +178,7 @@ const sessionPath = (() => {
     { encoding: 'utf8' }
   );
   const line = (shown.stdout ?? '').split('\n')
-    .find(text => text.startsWith('PATH='));
+    .find(function findText(text) { return text.startsWith('PATH='); });
   const found = line ? line.slice('PATH='.length) : process.env
     .PATH;
   if (found === undefined) throw new Error('Neither the systemd user session nor this process has a PATH');
@@ -476,7 +476,7 @@ type SnapshotEntry = {
 }
 function snapshot(root: string): Record<string, SnapshotEntry> {
   const entries: Record<string, SnapshotEntry> = {};
-  const walk = (directory: string): void => {
+  const walk = function directoryCallback(directory: string): void {
     for (const name of readdirSync(directory)
       .sort()) {
       const path = join(
@@ -519,19 +519,19 @@ function difference({
   after: Record<string, SnapshotEntry>
 }): TreeDifference { return {
   added: Object.keys(after)
-    .filter(key => !(key in before)),
+    .filter(function filterKey(key) { return !(key in before); }),
   removed: Object.keys(before)
-    .filter(key => !(key in after)),
+    .filter(function filterKey(key) { return !(key in after); }),
   changed: Object.keys(after)
-    .filter(key => (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key]))),
+    .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
 } }
 function unchanged(tree: TreeDifference): boolean { return (tree.added.length === 0) && (tree.removed.length === 0)
   && (tree.changed.length === 0) }
 
 // Processes of the fixtures: a working directory inside a fixture.
 function leftovers() { return readdirSync('/proc')
-  .filter(name => /^\d+$/.test(name))
-  .flatMap(pid => {
+  .filter(function filterName(name) { return /^\d+$/.test(name); })
+  .flatMap(function flatMapPid(pid) {
     try {
       const cwd = readlinkSync(join(
         '/proc',
@@ -591,10 +591,10 @@ type LookupEvent = {
     message?: string
   }[] };
 }
-function noticeText(events: LookupEvent[]): string { return events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
-  .flatMap(diagnostics => diagnostics.items ?? [])
-  .filter(item => item.source === 'language support')
-  .map(item => item.message)
+function noticeText(events: LookupEvent[]): string { return events.flatMap(function flatMapEvent(event) { return (event.diagnostics ? [event.diagnostics] : []); })
+  .flatMap(function flatMapDiagnostics(diagnostics) { return diagnostics.items ?? []; })
+  .filter(function filterItem(item) { return item.source === 'language support'; })
+  .map(function mapItem(item) { return item.message; })
   .join('\n') }
 
 for (const item of cases) {
@@ -634,23 +634,23 @@ for (const item of cases) {
   if (run.error) throw run.error;
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map((line): LookupEvent => JSON.parse(line));
-  const steps = events.filter(event => event.step !== undefined);
+    .map(function mapLine(line): LookupEvent { return JSON.parse(line); });
+  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
   function result(label: string): {
     ready?: boolean;
     matched?: boolean
-  } { return steps[item.plan.steps.findIndex(step => step.label === label)]
+  } { return steps[item.plan.steps.findIndex(function findIndexStep(step) { return step.label === label; })]
     ?.result
     ?? {} }
-  const replies = events.flatMap(event => (event.reply ? [event.reply] : []));
-  const hover = replies.map(reply => reply.outcome.text ?? '')
+  const replies = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply] : []); });
+  const hover = replies.map(function mapReply(reply) { return reply.outcome.text ?? ''; })
     .join('\n');
   const notice = noticeText(events);
   const stderr = (run.stderr ?? '').replaceAll(
     /\u001B\[[0-9;]*m/g,
     ''
   );
-  const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(found => Number(found[1]));
+  const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(function mapFound(found) { return Number(found[1]); });
   const checks: [
     string,
     boolean
@@ -767,7 +767,7 @@ for (const item of cases) {
         0,
         300
       ),
-      checks: checks.map(([name, passed]) => ({ name, passed }))
+      checks: checks.map(function mapName([name, passed]) { return ({ name, passed }); })
     });
   for (const [name, passed] of checks) report({
     name: `${item.name  }: ${
@@ -816,10 +816,10 @@ report({
     hung,
     uninstalled,
     outside
-  ].every(root => !existsSync(join(
+  ].every(function everyRoot(root) { return !existsSync(join(
     root,
     'scratch-note.txt'
-  )))
+  )); })
 });
 
 const resultsPath = join(

@@ -78,10 +78,10 @@ function run({
       ...containerLimits.limitArguments,
       '--security-opt',
       'label=disable',
-      ...volumes.flatMap(volume => [
+      ...volumes.flatMap(function flatMapVolume(volume) { return [
         '--volume',
         volume
-      ]),
+      ]; }),
       '--volume',
       'ide-cargo:/cargo',
       '--workdir',

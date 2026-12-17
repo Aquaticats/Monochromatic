@@ -60,7 +60,7 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
@@ -69,7 +69,7 @@ cpSync(
       path
     )
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -2683,7 +2683,7 @@ const only = process.env
   .usage_only ? new Set(process.env
     .usage_only
     .split(',')) : undefined;
-const selected = only ? cases.filter(item => only.has(item.name)) : cases;
+const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
      .usage_only}`);
@@ -2787,7 +2787,7 @@ function run({
   const failedAsExpected = (result.status !== 0)
     && output.includes(item.test)
     && [item.failure].flat()
-      .some(expected => output.includes(expected));
+      .some(function someExpected(expected) { return output.includes(expected); });
   const passedAsExpected = (result.status === 0) && output.includes(item.test)
     && ranOneTest(output);
   const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
@@ -2827,7 +2827,7 @@ for (const item of selected) {
   const edits = [
     item,
     ...(item.also ?? [])
-  ].map(edit => ({
+  ].map(function mapEdit(edit) { return ({
     path: join(
       source,
       edit.file
@@ -2840,7 +2840,7 @@ for (const item of selected) {
       'utf8'
     ),
     edit
-  }));
+  }); });
   try {
     for (const {
       path,

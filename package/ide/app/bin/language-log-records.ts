@@ -166,10 +166,10 @@ const BARE_SHUTDOWN_PHRASES = [
  @returns whether the text holds one of the phrases in some case
  */
 export function isBareShutdownError(text: string): boolean {
-  return BARE_SHUTDOWN_PHRASES.some(phrase => holdsIgnoringAsciiCase(
+  return BARE_SHUTDOWN_PHRASES.some(function somePhrase(phrase) { return holdsIgnoringAsciiCase(
     text,
     phrase
-  ));
+  ); });
 }
 
 /// The module path helix-lsp writes at the start of a record about one server's transport.
@@ -249,7 +249,7 @@ function someHelixTransportTail(
 export function isServerStandardErrorLine(line: string): boolean {
   return someHelixTransportTail(
     line,
-    tail => {
+    function tailCallback(tail) {
       if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
       const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
       if (!quoted.endsWith('"')) return false;
@@ -280,7 +280,7 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
 export function isServerStandardErrorEnd(line: string): boolean {
   return someHelixTransportTail(
     line,
-    tail => tail === STANDARD_ERROR_END
+    function tailCallback(tail) { return tail === STANDARD_ERROR_END; }
   );
 }
 
@@ -307,7 +307,7 @@ const MOOT_ERROR_ANSWER_REST = '): ';
 export function isMootErrorAnswer(line: string): boolean {
   return someHelixTransportTail(
     line,
-    tail => {
+    function tailCallback(tail) {
       if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
       const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
       const digit = afterWording.slice(0, 1);

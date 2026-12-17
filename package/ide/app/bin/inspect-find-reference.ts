@@ -51,7 +51,7 @@ writeFileSync(
   '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Disposable find reference</title><pre id="sample"></pre>'
 );
 const environment = Object.fromEntries(Object.entries(process.env)
-  .filter(([key]) => !key.startsWith('AGENT_BROWSER_')));
+  .filter(function filterKey([key]) { return !key.startsWith('AGENT_BROWSER_'); }));
 const options = [
   '--config',
   config,
@@ -281,7 +281,7 @@ try {
   const result = (output.result ?? output) as FindOutput;
   function rowNamed(name: string): FindRow {
     const row = result.results
-      .find(item => item.name === name);
+      .find(function findItem(item) { return item.name === name; });
     if (row === undefined) throw new Error(`The browser reported no result for ${  name}`);
     return row;
   }

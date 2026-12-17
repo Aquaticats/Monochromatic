@@ -239,8 +239,8 @@ type ProcessInfo = {
   name: string
 }
 function processes(): ProcessInfo[] { return readdirSync('/proc')
-  .filter(name => isProcessNumberName(name))
-  .flatMap(pid => {
+  .filter(function filterName(name) { return isProcessNumberName(name); })
+  .flatMap(function flatMapPid(pid) {
     try {
       const stat = readFileSync(
         join('/proc', pid, 'stat'),
@@ -265,21 +265,21 @@ function descendants(root: number | undefined): ProcessInfo[] {
   const found: ProcessInfo[] = [];
   let frontier: (number | undefined)[] = [root];
   while (frontier.length > 0) {
-    const next = all.filter(item => frontier.includes(item.parent));
+    const next = all.filter(function filterItem(item) { return frontier.includes(item.parent); });
     found.push(...next);
-    frontier = next.map(item => item.pid);
+    frontier = next.map(function mapItem(item) { return item.pid; });
   }
   return found;
 }
 // Which of the recorded processes still exist (same process number and same start time).
 function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
   const now = processes();
-  return recorded.filter(item => now.some(current => (current.pid === item.pid) && (current.start === item.start)));
+  return recorded.filter(function filterItem(item) { return now.some(function someCurrent(current) { return (current.pid === item.pid) && (current.start === item.start); }); });
 }
 // Processes carrying the session marker in their environment, or working inside the fixture.
 function marked(marker: string): string[] { return readdirSync('/proc')
-  .filter(name => isProcessNumberName(name))
-  .flatMap(pid => {
+  .filter(function filterName(name) { return isProcessNumberName(name); })
+  .flatMap(function flatMapPid(pid) {
     let found = false;
     try { found = readFileSync(
       join('/proc', pid, 'environ'),
@@ -326,7 +326,7 @@ const helixShapes: [
 ];
 function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
-    .map(([name, value]) => name + ' = ' + JSON.stringify(value))
+    .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
     .join(', ')
    } }` }
 // endregion
@@ -362,8 +362,8 @@ const cases: LifecycleCase[] = [
     at: offsetOf({ text: tsMain, needle: 'greet("world")', within: 1 }),
     warm: 60,
     hover: 'greet',
-    definition: (marker: string) => `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
-       }\n`
+    definition: function definitionMarker(marker: string) { return `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
+       }\n`; }
   },
   {
     name: 'rust',
@@ -373,8 +373,8 @@ const cases: LifecycleCase[] = [
     at: offsetOf({ text: rustMain, needle: 'area(2, 3)', within: 1 }),
     warm: 120,
     hover: 'area',
-    definition: (marker: string) => `[language-server.rust-analyzer]\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
-       }\n`
+    definition: function definitionMarker(marker: string) { return `[language-server.rust-analyzer]\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
+       }\n`; }
   },
 ];
 const summary: {
@@ -400,7 +400,7 @@ function record({
   summary.cases
     .push({
       name,
-      checks: checks.map(([check, passed]) => ({ check, passed })),
+      checks: checks.map(function mapCheck([check, passed]) { return ({ check, passed }); }),
       ...extra
     });
   for (const [check, passed] of checks) {
@@ -465,29 +465,29 @@ for (const item of cases) {
   if (run.error) throw run.error;
   const events = (run.stdout ?? '').split('\n')
     .filter(Boolean)
-    .map((line): LifecycleEvent => JSON.parse(line));
-  const steps = events.filter(event => event.step !== undefined);
-  const hoverText = events.flatMap(event => (event.reply ? [event.reply.outcome.text ?? ''] : []))
+    .map(function mapLine(line): LifecycleEvent { return JSON.parse(line); });
+  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  const hoverText = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply.outcome.text ?? ''] : []); })
     .join('\n');
   const lines = logRecords(run.stderr ?? '');
-  const errors = lines.filter(line => levelOf(line) === 'ERROR');
-  const bare = lines.filter(line => isBareShutdownError(line) && bareLevels.has(levelOf(line)));
+  const errors = lines.filter(function filterLine(line) { return levelOf(line) === 'ERROR'; });
+  const bare = lines.filter(function filterLine(line) { return isBareShutdownError(line) && bareLevels.has(levelOf(line)); });
   // Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
-  const relabelled = lines.flatMap(line => helixShapes.filter(([, matches]) => matches(line))
-    .map(([shape]) => ({
+  const relabelled = lines.flatMap(function flatMapLine(line) { return helixShapes.filter(function filterValue([, matches]) { return matches(line); })
+    .map(function mapShape([shape]) { return ({
       shape,
       level: levelOf(line),
       line
-    })));
-  const loud = relabelled.filter(entry => !([
+    }); }); });
+  const loud = relabelled.filter(function filterEntry(entry) { return !([
     'INFO',
     'DEBUG'
-  ] as (string | undefined)[]).includes(entry.level));
-  const shapes = Object.fromEntries(helixShapes.map(([shape]) => [
+  ] as (string | undefined)[]).includes(entry.level); });
+  const shapes = Object.fromEntries(helixShapes.map(function mapShape([shape]) { return [
     shape,
-    relabelled.filter(entry => entry.shape === shape)
-      .map(entry => entry.level)
-  ]));
+    relabelled.filter(function filterEntry(entry) { return entry.shape === shape; })
+      .map(function mapEntry(entry) { return entry.level; })
+  ]; }));
   const state = join(
     base,
     'app-cache',
@@ -502,7 +502,7 @@ for (const item of cases) {
         encoding: 'utf8'
       }
     )
-      .some(path => path.endsWith(item.server));
+      .some(function somePath(path) { return path.endsWith(item.server); });
   const left = marked(marker);
   record({
     name: `${item.name  } quiet shutdown`,
@@ -547,16 +547,16 @@ for (const item of cases) {
         left.length === 0
       ],
     ],
-    extra: { errors, bare, warnings: lines.filter(line => levelOf(line) === 'WARN'), left, records: lines.length, shapes, relabelled: relabelled.map(entry => entry.line
+    extra: { errors, bare, warnings: lines.filter(function filterLine(line) { return levelOf(line) === 'WARN'; }), left, records: lines.length, shapes, relabelled: relabelled.map(function mapEntry(entry) { return entry.line
       .slice(
       0,
       300
-      )) }
+      ); }) }
   });
   for (const line of new Set([
     ...errors,
     ...bare,
-    ...loud.map(entry => entry.line)
+    ...loud.map(function mapEntry(entry) { return entry.line; })
   ])) console.log(`     ${  line.slice(
     0,
     300
@@ -606,29 +606,29 @@ for (const item of cases) {
   child.stdout
     .on(
     'data',
-    chunk => { output += chunk; }
+    function chunkCallback(chunk) { output += chunk; }
     );
   child.stderr
     .on(
     'data',
-    chunk => { log += chunk; }
+    function chunkCallback(chunk) { log += chunk; }
     );
   const ended = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null
-  }>(done => child.on(
+  }>(function doneCallback(done) { return child.on(
     'exit',
-    (
+    function codeCallback(
       code,
       signal
-    ) =>{  done({
+    ) {  done({
       code,
       signal
     }); }
-  ));
+  ); });
   function answered() { return output.split('\n')
     .filter(Boolean)
-    .some(line => { try { const event = JSON.parse(line); return (event.step === 2) && (event.result.matched === true); } catch { return false; } }) }
+    .some(function someLine(line) { try { const event = JSON.parse(line); return (event.step === 2) && (event.result.matched === true); } catch { return false; } }) }
   const deadline = Date.now() + ((item.warm * 2 + 30)
     * 1_000);
   while ((!answered()) && (child.exitCode === null)
@@ -660,7 +660,7 @@ for (const item of cases) {
     ticks.push({
       second,
       descendants: surviving(before)
-        .map(entry => `${entry.pid  } ${  entry.name}`),
+        .map(function mapEntry(entry) { return `${entry.pid  } ${  entry.name}`; }),
       marked: marked(marker)
     });
   }
@@ -674,7 +674,7 @@ for (const item of cases) {
   );
   const last = ticks.at(-1);
   if (last === undefined) throw new Error('No tick was recorded after the application was ended');
-  const firstEmpty = ticks.find(tick => (tick.descendants.length === 0) && (tick.marked.length === 0))
+  const firstEmpty = ticks.find(function findTick(tick) { return (tick.descendants.length === 0) && (tick.marked.length === 0); })
     ?.second;
   record({
     name: `${item.name  } SIGKILL of the application`,
@@ -689,7 +689,7 @@ for (const item of cases) {
       ],
       [
         'a bubblewrap process and a server process were running',
-        before.some(entry => entry.name === 'bwrap') && (before.length >= 2)
+        before.some(function someEntry(entry) { return entry.name === 'bwrap'; }) && (before.length >= 2)
           && (markedBefore.length > 0)
       ],
       [
@@ -705,13 +705,13 @@ for (const item of cases) {
           === 0
       ],
     ],
-    extra: { before: before.map(entry => `${entry.pid  } ${
+    extra: { before: before.map(function mapEntry(entry) { return `${entry.pid  } ${
        entry.name
        } parent ${
-       entry.parent}`), markedBefore, ticks, firstEmptySecond: firstEmpty }
+       entry.parent}`; }), markedBefore, ticks, firstEmptySecond: firstEmpty }
   });
   console.log(`     processes before: ${
-     before.map(entry => entry.name)
+     before.map(function mapEntry(entry) { return entry.name; })
       .join(', ')
      }; first empty tick: ${
      firstEmpty ?? 'none'

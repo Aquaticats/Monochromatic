@@ -133,13 +133,13 @@ cpSync(
   source,
   {
     recursive: true,
-    filter: path => ![
+    filter: function filterPath(path) { return ![
       'target',
       '.git',
       'node_modules'
     ].includes(relative(origin, path)
       .split(sep)[0]
-      ?? '')
+      ?? ''); }
   }
 );
 mkdirSync(
@@ -323,7 +323,7 @@ function lines(): string[] { return withoutColourSequences(readFileSync(
   .split('\n')
   .filter(Boolean) }
 function own(): string[] { return lines()
-  .filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::')) }
+  .filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); }) }
 function stampOf(line: string): number { return Date.parse(`${line.slice(
   0,
   23
@@ -423,7 +423,7 @@ try {
       .trim()
       .split('\n')
       .filter(Boolean);
-    pid = children.find(child => {
+    pid = children.find(function findChild(child) {
       try { return readFileSync(
         `/proc/${  child  }/cmdline`,
         'utf8'
@@ -438,15 +438,15 @@ try {
     await wait(200);
   }
   while (!own()
-    .some(line => line.includes('started inotify file-change watching'))) {
+    .some(function someLine(line) { return line.includes('started inotify file-change watching'); })) {
     if (performance.now() > deadline) throw new Error('The IDE did not start watching in 120 s');
     await wait(200);
   }
   await wait(1_500);
   // Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
   function listed() { return new Set(own()
-    .filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-'))
-    .map(line => listedDirectoryPath(line))).size }
+    .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
+    .map(function mapLine(line) { return listedDirectoryPath(line); })).size }
   for (let attempt = 0; (attempt < 6) && (listed() < folders); attempt++) {
     for (const name of [
       'tab',
@@ -518,31 +518,31 @@ try {
   const window = own()
     .slice(startLines);
   const all = own();
-  const listing = all.find(line => line.includes('read directory snapshot') && line.includes(unwatched)
+  const listing = all.find(function findLine(line) { return line.includes('read directory snapshot') && line.includes(unwatched)
     && line.includes('entries=9')
-    && (stampOf(line) >= createdAt));
+    && (stampOf(line) >= createdAt); });
   const trace = readFileSync(
     tracePath,
     'utf8'
   )
     .split('\n')
-    .filter(line => line.includes('inotify_add_watch('));
+    .filter(function filterLine(line) { return line.includes('inotify_add_watch('); });
   results.observed_seconds = Math.round((Date.now() - observedFrom) / 1_000);
-  results.limit_warnings = all.filter(line => line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'))
+  results.limit_warnings = all.filter(function filterLine(line) { return line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'); })
     .length;
-  results.directory_failure_warnings = all.filter(line => line.includes('directory watch failed'))
+  results.directory_failure_warnings = all.filter(function filterLine(line) { return line.includes('directory watch failed'); })
     .length;
-  results.warn_lines = all.filter(line => line.includes(' WARN '))
-    .map(line => line.slice(
+  results.warn_lines = all.filter(function filterLine(line) { return line.includes(' WARN '); })
+    .map(function mapLine(line) { return line.slice(
       27,
       220
-    ));
-  results.watching_lines = all.filter(line => line.includes('watching directory'))
+    ); });
+  results.watching_lines = all.filter(function filterLine(line) { return line.includes('watching directory'); })
     .length;
-  results.sweeps_in_window = window.filter(line => line.includes('started the safety reread'))
+  results.sweeps_in_window = window.filter(function filterLine(line) { return line.includes('started the safety reread'); })
     .length;
   results.watch_calls_in_window = trace.length;
-  results.failed_watch_calls_in_window = trace.filter(line => line.includes('ENOSPC'))
+  results.failed_watch_calls_in_window = trace.filter(function filterLine(line) { return line.includes('ENOSPC'); })
     .length;
   results.created_file_listed_after_ms = listing ? stampOf(listing) - createdAt : null;
   save();
@@ -581,15 +581,15 @@ try {
     'utf8'
   )
     .split('\n')
-    .filter(line => line.includes('inotify_add_watch('))
-    .map(line => straceLineMilliseconds(line));
+    .filter(function filterLine(line) { return line.includes('inotify_add_watch('); })
+    .map(function mapLine(line) { return straceLineMilliseconds(line); });
   results.scroll_retry_lines = own()
-    .filter(line => line.includes('the tree scrolled while shown folders lack a watch') && (stampOf(line) >= scrolledAt))
+    .filter(function filterLine(line) { return line.includes('the tree scrolled while shown folders lack a watch') && (stampOf(line) >= scrolledAt); })
     .length;
-  results.watch_calls_before_scroll = scrollCalls.filter(at => at < scrolledAt)
+  results.watch_calls_before_scroll = scrollCalls.filter(function filterAt(at) { return at < scrolledAt; })
     .length;
-  results.first_watch_call_after_scroll_ms = scrollCalls.filter(at => at >= scrolledAt)
-    .map(at => at - scrolledAt)[0]
+  results.first_watch_call_after_scroll_ms = scrollCalls.filter(function filterAt(at) { return at >= scrolledAt; })
+    .map(function mapAt(at) { return at - scrolledAt; })[0]
     ?? null;
   save();
   // Raise the namespace's limit from inside the namespace, then wait for a retry to watch everything.
@@ -613,12 +613,12 @@ try {
   const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
   while ((Date.now() - raisedAt) < 70_000 && (!own()
-    .some(line => line.includes(limitEndedLine)))) await wait(500);
+    .some(function someLine(line) { return line.includes(limitEndedLine); }))) await wait(500);
   const back = own()
-    .find(line => line.includes(limitEndedLine));
+    .find(function findLine(line) { return line.includes(limitEndedLine); });
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
   results.available_again_lines = own()
-    .filter(line => line.includes(limitEndedLine))
+    .filter(function filterLine(line) { return line.includes(limitEndedLine); })
     .length;
   save();
 } finally {
@@ -629,9 +629,9 @@ try {
   };
   if (host.exitCode === null) {
     await endSession({
-      ask: () => control({ socketPath, line: 'quit' }),
+      ask: function askValue() { return control({ socketPath, line: 'quit' }); },
       exited,
-      kill: (signal) => host.kill(signal),
+      kill: function killSignal(signal) { return host.kill(signal); },
       leftovers
     });
   } else {

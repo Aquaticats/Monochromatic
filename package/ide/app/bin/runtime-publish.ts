@@ -267,16 +267,16 @@ export async function withExclusiveLock<Result>(
   holder.stdin
     .on(
     'error',
-    () => {}
+    function valueCallback() {}
     );
-  const failedToStart = async (): Promise<never> => {
+  const failedToStart = async function valueCallback(): Promise<never> {
     const [error] = await once(
       holder,
       'error'
     );
     throw error;
   };
-  const reportsHeld = async (): Promise<void> => {
+  const reportsHeld = async function valueCallback(): Promise<void> {
     for await (const chunk of holder.stdout) {
       if (String(chunk)
         .includes('held')) {
@@ -286,7 +286,7 @@ export async function withExclusiveLock<Result>(
     throw new Error(`flock ended before it held ${lockFile}`);
   };
   const waiting = setTimeout(
-    () => {
+    function valueCallback() {
       console.error(`Waiting for another runtime preparation to release ${lockFile}`);
     },
     1_000
