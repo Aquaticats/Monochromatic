@@ -1406,11 +1406,16 @@ not a DRY violation but worth normalizing during a drive-by edit.
 - `package/claude-code-plugin/source/src/cli/spawn-claude.ts`
 - plus more
 
-This conforms to the project rule "never `process.exit()`:
-throw errors instead;
-always `console.error()` in catch blocks",
-so it is not a DRY violation.
-Listed so the next audit does not re-flag the pattern.
+This violates rule `PP6` and rule `TLG`.
+Rule `PP6` says:
+"Put error text in the thrown error,
+not a preceding `console.log`/`console.error`;
+set `process.exitCode` only for non-standard exit codes."
+The error text belongs in the thrown custom error,
+the CLI boundary maps it to exit status `1`,
+and each catch block either rethrows or logs the caught value through a tagged logger
+(rule `LG2`).
+Listed so the next audit reports the pattern instead of blessing it.
 
 ### Sibling-component duplication
 
