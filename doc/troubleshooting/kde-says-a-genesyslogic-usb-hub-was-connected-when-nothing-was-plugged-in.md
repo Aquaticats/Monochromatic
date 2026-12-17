@@ -86,6 +86,29 @@ So the hub goes through a sleep and a wake tens of thousands of times a day whil
 and a wake that fails very rarely is enough to explain the drops.
 That makes a failed wake more plausible and still does not prove it.
 
+#### Why adb polls
+
+Platform-tools 37.0.3 made polling the default on Linux.
+Its [release notes](https://developer.android.com/tools/releases/platform-tools) say the new `libadbusb` library
+"uses periodic USB bus polling (1000ms default, configurable using the ADB_USB_LINUX_POLL_INTERVAL_MS environment variable)
+instead of netlink hotplug to avoid missing devices after in-place USB resets or concurrent start-server command races."
+Releases 37.0.0 and 37.0.1 waited for kernel or udev events instead.
+`adb server-status` on the running server prints `usb_backend: LIBADBUSB`,
+so it runs the new default.
+
+Each pass opens every USB device node,
+reads its descriptors,
+closes it and sleeps for 1000 ms.
+Opening a node wakes the device:
+`usbdev_open()` calls `usb_autoresume_device()` (`drivers/usb/core/devio.c:1058` in Linux 7.3).
+
+Separate servers on port 5399,
+each traced for eight seconds with no phone attached on 2026-12-17:
+
+- Default settings: `LIBADBUSB`, 150 opens.
+- `ADB_USB_LINUX_POLL_INTERVAL_MS=10000`: `LIBADBUSB`, 25 opens, which is one pass.
+- `ADB_USB_LEGACY=1`: `NATIVE`, no opens.
+
 #### The test that settles it
 
 Turn on the failed-resume message and wait for the next drop.
@@ -140,6 +163,11 @@ Stopping the adb server (`adb kill-server`) ends the constant waking until somet
 IntelliJ IDEA or any `adb` command does.
 It also cuts off every phone and emulator that server is serving.
 This was not tried.
+
+Setting `ADB_USB_LEGACY=1` in the environment of whatever starts the server ends the polling and keeps adb running.
+It brings back the missed-device cases the new library was made to avoid.
+Its effect on the polling was measured;
+its effect on the drops was not.
 
 The other candidate is to keep the USB 3 half awake,
 which also tests the likely cause:
