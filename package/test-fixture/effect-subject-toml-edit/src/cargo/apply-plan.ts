@@ -111,10 +111,11 @@ function applyEnforcement(
 /**
  Applies a plan to manifest text and returns the result.
  
- Absent-block eligibility is decided against the original parse (before any
- enforcement runs) so an inserted block is never double-counted. Blocks are
- appended after a single trailing newline; each block's `text` must end with a
- newline so blocks stay separated by one blank line.
+ Absent-block eligibility is decided against both the original parse and the
+ post-enforcement state, so a block whose table an enforcement creates is not
+ appended again. Blocks are appended after a single trailing newline; each
+ block's `text` must end with a newline so blocks stay separated by one blank
+ line.
  
  @param content - Original `Cargo.toml` text
  
@@ -144,16 +145,6 @@ export function applyCargoPlan(
    */
   const original = parseTomlEdit({ source: content, },);
   /**
-   Blocks whose target table is absent, so their canonical text is appended.
-   */
-  const pendingBlocks = plan.blocks
-    .filter(function isAbsent(block,): boolean {
-      return !tomlHas({
-        edit: original,
-        path: block.absentPath,
-      },);
-    },);
-  /**
    State after every guarded keyed enforcement folds in.
    */
   const edited = plan.enforcements
@@ -169,6 +160,21 @@ export function applyCargoPlan(
     },
     original,
     );
+  /**
+   Blocks whose target table is absent both before and after enforcement, so
+   their canonical text is appended once.
+   */
+  const pendingBlocks = plan.blocks
+    .filter(function isAbsent(block,): boolean {
+      return !tomlHas({
+        edit: original,
+        path: block.absentPath,
+      },)
+        && !tomlHas({
+          edit: edited,
+          path: block.absentPath,
+        },);
+    },);
   /**
    Serialized body before any block append.
    */
