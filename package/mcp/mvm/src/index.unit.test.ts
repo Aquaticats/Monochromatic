@@ -1,4 +1,8 @@
 import {
+  readFile,
+} from 'node:fs/promises';
+
+import {
   describe,
   expect,
   it,
@@ -190,6 +194,31 @@ await describe({
         expect(result.instructions,).toContain('there is no default',);
         expect((typeof result.ttlMs),).toBe('number',);
         expect(result.cacheScope,).toBe('private',);
+      },
+    },),
+
+    it({
+      name: 'reports the package.json version in server/discover serverInfo',
+      fn: async () => {
+        /** Replies to a lone discovery request. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'server/discover',
+            params: REQUEST_META,
+          },],
+        },);
+        const result = replies[0]?.result as {
+          _meta?: { 'io.modelcontextprotocol/serverInfo'?: { version?: string; }; };
+        };
+        /** Package version clients must be told. */
+        const manifest = JSON.parse(
+          await readFile(new URL('../package.json', import.meta.url,), 'utf8',),
+        ) as { version: string; };
+        expect(
+          result._meta?.['io.modelcontextprotocol/serverInfo']?.version,
+        ).toBe(manifest.version,);
       },
     },),
 

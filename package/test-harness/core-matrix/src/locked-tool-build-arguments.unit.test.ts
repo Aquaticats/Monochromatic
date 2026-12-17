@@ -64,6 +64,11 @@ const FIXTURE_ZIG_SHA256 = 'fixture-sha256';
 const FIXTURE_CARGO_ABOUT_VERSION = '1.2.3';
 
 /**
+ Version the fixture lock records for `cargo-nextest`.
+ */
+const FIXTURE_CARGO_NEXTEST_VERSION = '4.5.6';
+
+/**
  Lock text with a Zig archive for one platform and a `cargo-about` version.
  */
 const FIXTURE_LOCK = JSON.stringify({
@@ -73,6 +78,7 @@ const FIXTURE_LOCK = JSON.stringify({
       artifacts: { [FIXTURE_PLATFORM]: { url: FIXTURE_ZIG_URL, sha256: FIXTURE_ZIG_SHA256, }, },
     },
     'cargo:cargo-about': { version: FIXTURE_CARGO_ABOUT_VERSION, artifacts: {}, },
+    'cargo:cargo-nextest': { version: FIXTURE_CARGO_NEXTEST_VERSION, artifacts: {}, },
   },
 },);
 
@@ -118,6 +124,16 @@ await describe({
               tool: 'cargo-about',
               hostArchitecture: FIXTURE_HOST_ARCHITECTURE_WITHOUT_PLATFORM,
             },),).toEqual([`CARGO_ABOUT_VERSION=${FIXTURE_CARGO_ABOUT_VERSION}`,],);
+          },
+        },),
+        it({
+          name: 'returns only the version for cargo-nextest, whatever the host architecture',
+          fn: async () => {
+            expect(lockedToolBuildArgumentsFromText({
+              lockText: FIXTURE_LOCK,
+              tool: 'cargo-nextest',
+              hostArchitecture: FIXTURE_HOST_ARCHITECTURE_WITHOUT_PLATFORM,
+            },),).toEqual([`NEXTEST_VERSION=${FIXTURE_CARGO_NEXTEST_VERSION}`,],);
           },
         },),
         it({

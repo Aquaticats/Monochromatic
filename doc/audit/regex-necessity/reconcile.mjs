@@ -86,8 +86,9 @@ if (existsSync(LEDGER)) {
   }
 }
 
-// Pair each filed issue with its corrected payload on repoPath plus line; the
-// earlier run filed every site at a given line, so the group sizes match.
+// Pair each filed issue with the corrected payload of its own site: by siteId when the
+// filed ledger carries one, and otherwise by the titles both sides have, sorted the same
+// way. Titles embed pattern text, so they must never be paired against column order.
 const byLine = new Map();
 for (const record of previous) {
   const key = `${record.repoPath}:${record.line}`;
@@ -101,7 +102,13 @@ for (const record of previous) {
 for (const list of byLine.values()) list.sort((
   left,
   right
-) => (left.title < right.title ? -1 : 1));
+) => (left.title < right.title ? -1 : ((left.title > right.title ? 1 : (left.url < right.url ? -1 : 1)))));
+
+const payloadBySiteId = new Map();
+for (const payload of payloads) payloadBySiteId.set(
+  payload.siteId,
+  payload
+);
 
 const payloadByLine = new Map();
 for (const payload of payloads) {
@@ -116,7 +123,7 @@ for (const payload of payloads) {
 for (const list of payloadByLine.values()) list.sort((
   left,
   right
-) => (left.column - right.column) || (left.offset - right.offset));
+) => (left.title < right.title ? -1 : ((left.title > right.title ? 1 : ((left.column - right.column) || (left.offset - right.offset))))));
 
 function sleep(ms) { return new Promise((resolve) => setTimeout(
   resolve,
@@ -190,13 +197,17 @@ const bodyPath = join(
 
 for (const [key, filedList] of byLine) {
   const candidates = payloadByLine.get(key) ?? [];
-  for (const [index, filed] of filedList.entries()) {
-    const payload = candidates[index];
+  const claimedSiteIds = new Set();
+  for (const filed of filedList) {
+    const payload = typeof filed.siteId === 'string'
+      ? payloadBySiteId.get(filed.siteId)
+      : candidates.find((candidate) => (candidate.title === filed.title) && !claimedSiteIds.has(candidate.siteId));
     if (payload === undefined) {
       console.error(`no payload for filed issue ${filed.url}`);
       failed += 1;
       continue;
     }
+    claimedSiteIds.add(payload.siteId);
     if (done.has(payload.siteId)) {
       skipped += 1;
       continue;

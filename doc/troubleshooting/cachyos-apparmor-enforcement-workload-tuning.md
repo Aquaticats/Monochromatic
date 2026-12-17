@@ -6111,3 +6111,37 @@ What was measured,
 the ways that lost,
 the backup and the undo:
 [the page on that denial](gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md).
+
+## Git in the container of the editor, 2026-12-16T19:58:48-05:00
+
+The profile `git` attaches to `/usr/bin/git` by its path,
+also inside a container
+([how that was found](git-cannot-mkdir-inside-the-container-proof.md)).
+The container of `package/ide/app` keeps Cargo's home in a volume at `/cargo`,
+and its Git was denied there at 2026-12-16T19:41:25-05:00 and later:
+
+```text
+apparmor="DENIED" operation="open" profile="git" name="/cargo/git/db/helix-<hash>/HEAD" comm="git" requested_mask="r"
+```
+
+Cargo said `fatal: not a git repository: '/cargo/git/db/helix-<hash>/'`,
+and no build of the editor ran.
+
+`/etc/apparmor.d/local/git` has one more line:
+
+```apparmor
+owner /cargo/git/{,**} rwlk -> /cargo/git/{,**},
+```
+
+`/cargo` does not exist on the host,
+so the line takes effect in containers alone.
+A container of that image made a repository below `/cargo/git/db` after the reload and not before it,
+and was still refused below `/cargo/other`.
+The file as it was lies in `/var/lib/apparmor-profile-backups/git-2026-12-16-cargo-in-the-ide-container`.
+Undo:
+copy it back and run `sudo apparmor_parser --replace /etc/apparmor.d/git`.
+
+The audit log reached back fifteen minutes when this was read:
+the scan of mount namespaces that the event service makes for a worktree's removal is denied about 2,800 reads each time
+(the "Left alone" entry on `zed` in this document),
+and that fills the log.

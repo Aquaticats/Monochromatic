@@ -175,6 +175,31 @@ await describe({
       },
     },),
     it({
+      name: 'puts the rule a tool states for its union before the branch paths',
+      fn: async () => {
+        /** The rule as a tool would word it. */
+        const rule = 'Provide either `name` or `all: true`, not both.';
+        /** Two branches of which exactly one may be given. */
+        const schema = v.union(
+          [
+            strictArguments({ name: v.string(), },),
+            strictArguments({ all: v.literal(true,), },),
+          ],
+          rule,
+        );
+        /** Verdict for arguments that name both. */
+        const verdict = validateToolArguments({
+          schema,
+          args: {
+            name: 'vm1',
+            all: true,
+          },
+        },);
+        expect(String(verdict,).startsWith(rule,),).toBe(true,);
+        expect(String(verdict,),).toContain('name: Invalid key',);
+      },
+    },),
+    it({
       name: 'names the arguments when a root-level non-union failure has no nested issues',
       fn: async () => {
         /** Verdict for an argument bag a scalar-rooted schema cannot accept. */

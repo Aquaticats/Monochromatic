@@ -35,6 +35,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use std::path::PathBuf;
 
+/// A process number above the largest the kernel gives,
+///  so a holder recorded under it has ended.
+const A_PROCESS_NUMBER_NOBODY_HAS: u32 = 4_000_000_000;
+
 /// One holder of the test process itself,
 /// which is running.
 fn the_running_holder() -> AHolderOfAHeldWorktree {
@@ -80,18 +84,6 @@ fn a_running_recorded_holder_keeps_the_automatic_removal_away() {
     remove(root.as_path());
 }
 
-/// One process that has ended,
-/// and its process number.
-fn a_pid_that_has_ended() -> u32 {
-    let mut child = std::process::Command::new("sh")
-        .args(["-c", "exit 0"])
-        .spawn()
-        .expect("a short child");
-    let pid: u32 = child.id();
-    let _status = child.wait().expect("the child ends");
-    return pid;
-}
-
 /// What:
 ///  A held record whose holder has ended is cleared,
 ///  so the caller tries the removal at once.
@@ -103,7 +95,7 @@ fn a_record_whose_holder_gone_is_cleared_and_the_removal_goes_ahead() {
     let worktree: PathBuf = root.join("slot");
     std::fs::create_dir_all(worktree.as_path()).expect("the worktree directory");
     let holder: AHolderOfAHeldWorktree = AHolderOfAHeldWorktree {
-        pid: a_pid_that_has_ended(),
+        pid: A_PROCESS_NUMBER_NOBODY_HAS,
         namespace: String::from("mnt:[4026532001]"),
         mount_point: String::from("/srv/holder"),
         process_words: String::from("process (gone), which has ended"),
@@ -216,7 +208,7 @@ fn a_held_worktree_is_retried_only_after_its_recorded_holder_ends() {
         "the record of a live holder stands"
     );
     let holder: AHolderOfAHeldWorktree = AHolderOfAHeldWorktree {
-        pid: a_pid_that_has_ended(),
+        pid: A_PROCESS_NUMBER_NOBODY_HAS,
         namespace: String::from("mnt:[4026532001]"),
         mount_point: String::from("/srv/holder"),
         process_words: String::from("process (gone), which has ended"),

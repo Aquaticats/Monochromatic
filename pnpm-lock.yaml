@@ -5268,6 +5268,9 @@ importers:
       '@monochromatic-dev/hyperscript-core':
         specifier: workspace:*
         version: link:../../hyperscript/core
+      '@monochromatic-dev/or-throw-core':
+        specifier: workspace:*
+        version: link:../../or-throw/core
       hyphen:
         specifier: 'catalog:'
         version: 1.14.1

@@ -20,12 +20,13 @@ import {
 import spawn from 'nano-spawn';
 
 import {
+  assertOutcome,
+} from './assert-outcome.ts';
+import {
   buildRootPackageJson,
   buildWorkspaceYaml,
   CONSUMER_DIRS,
   consumerPackageJson,
-  EXPECTED_TIGHTENED,
-  FIXTURE_PACKAGE,
   FIXTURE_PNPM_ENV,
   type Scenario,
 } from './combos.ts';
@@ -172,7 +173,7 @@ async function enablePnpm(): Promise<void> {
 
 //endregion Setup steps
 
-//region Run and assert
+//region Run
 
 /**
  Runs catalog-tighten `--dry-run` from {@link TOOL_ENTRY} against the
@@ -230,79 +231,7 @@ async function runTool(): Promise<ToolResult> {
   }
 }
 
-/**
- Asserts the tool result matches the scenario's expectation, checking the
- output against {@link EXPECTED_TIGHTENED} and the {@link FIXTURE_PACKAGE}
- MISS and UNDCL lines, throwing a labelled error on mismatch.
- 
- @param scenario - scenario under test
- 
- @param result - tool result to check
- 
- @example
- ```ts
- const [scenario] = SCENARIOS;
- if (scenario === undefined)
-   throw new Error('the matrix declares no scenario',);
- assertOutcome({ scenario, result: { ok: true, output: '...' } });
- ```
- */
-function assertOutcome(
-  {
-    scenario,
-    result,
-  }: {
-    readonly scenario: Scenario;
-    readonly result: ToolResult;
-  },
-): void {
-  /**
-   Tool exit status and combined output for this scenario.
-   */
-  const {
-    ok,
-    output,
-  } = result;
-  /**
-   Whether the output reports a MISS for the fixture package (the MISS line is on stderr).
-   */
-  const reportedMiss = output.includes(`MISS  ${FIXTURE_PACKAGE}`,);
-  /**
-   Whether the output reports an UNDCL for the fixture package (store-present but undeclared; on stderr).
-   */
-  const reportedUndeclared = output.includes(`UNDCL ${FIXTURE_PACKAGE}`,);
-  /**
-   Whether the output reports the expected tightened line (on stdout).
-   */
-  const tightened = output.includes(EXPECTED_TIGHTENED,);
-
-  if (scenario.expect
-    === 'error') {
-    if (ok)
-      throw new Error(`[${scenario.label}] expected the tool to fail, but it exited 0:\n${output}`,);
-    return;
-  }
-  if (scenario.expect
-    === 'miss') {
-    if (!ok)
-      throw new Error(`[${scenario.label}] tool failed unexpectedly:\n${output}`,);
-    if ((!reportedMiss) || tightened)
-      throw new Error(`[${scenario.label}] expected a MISS, got:\n${output}`,);
-    return;
-  }
-  if (scenario.expect
-    === 'undeclared') {
-    if (!ok)
-      throw new Error(`[${scenario.label}] tool failed unexpectedly:\n${output}`,);
-    if ((!reportedUndeclared) || tightened)
-      throw new Error(`[${scenario.label}] expected an UNDCL, got:\n${output}`,);
-    return;
-  }
-  if ((!ok) || (!tightened))
-    throw new Error(`[${scenario.label}] expected "${EXPECTED_TIGHTENED}", got:\n${output}`,);
-}
-
-//endregion Run and assert
+//endregion Run
 
 //region Main
 

@@ -185,7 +185,7 @@ fn results_grow_in_place_while_a_slow_scan_adds_tracks() {
     let running = service().expect("the service is installed");
     feed_library(
         &running,
-        Arc::new(library(6, 100, 99)),
+        Arc::new(library(6, 100, 2)),
         100,
         Duration::from_millis(80),
     );
@@ -214,6 +214,11 @@ fn results_grow_in_place_while_a_slow_scan_adds_tracks() {
         results, 500,
         "the cap of five hundred applies to the grown library"
     );
+    assert_eq!(
+        scan.titles()[0],
+        "Trk",
+        "the whole-name match ranks first once it arrives"
+    );
 }
 
 /// What:
@@ -228,7 +233,7 @@ fn no_match_is_not_claimed_before_the_scan_is_complete() {
     let running = service().expect("the service is installed");
     feed_library(
         &running,
-        Arc::new(library(5, 100, 99)),
+        Arc::new(library(5, 100, 2)),
         100,
         Duration::from_millis(100),
     );

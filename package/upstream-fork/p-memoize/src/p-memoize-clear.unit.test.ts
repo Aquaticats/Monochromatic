@@ -277,8 +277,7 @@ await describe({
         /**
          Wrapped function resolving a constant.
          */
-        async function fixture(key: object,): Promise<number> {
-          void key;
+        async function fixture(_key: object,): Promise<number> {
           return 1;
         };
         const memoized: MemoizedFunction<[object], number> = pMemoize({

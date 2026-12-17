@@ -6,8 +6,9 @@ import {
 import {
   argsToOptions,
   parseArgs,
-} from './cli.ts';
-import type { ParsedArgs, } from './cli-types.ts';
+  type ParsedArgs,
+} from '../dist/final/node/index.mjs';
+
 
 /**
  Runs {@link parseArgs} against a synthetic argv with output / exit

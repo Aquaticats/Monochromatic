@@ -238,6 +238,9 @@ The source carries these lint-rule suppressions:
 - `no-await-in-loop` in `p-map-iterable.ts`:
   the consumer collects pulls one at a time,
   in yield order.
+- `promise/prefer-catch` in `p-map.source-protocol.unit.test.ts`:
+  a foreign thenable forwards both handlers exactly as the Promise protocol calls it,
+  and a catch chain would route a throw from `onFulfilled` to `onRejected`.
 
 #### Exports
 

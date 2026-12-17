@@ -114,7 +114,14 @@ async function withCommands({ stages, config, }: { stages: readonly Stage[]; con
 }
 
 async function exists(path: string,): Promise<boolean> {
-  return await stat(path,).then(() => true, () => false);
+  try {
+    await stat(path,);
+    return true;
+  }
+  catch (error) {
+    if (Error.isError(error)) return false;
+    throw error;
+  }
 }
 
 /** Where the stand-ins for the privileged and mount-reading commands of a fixture run keep their records. */

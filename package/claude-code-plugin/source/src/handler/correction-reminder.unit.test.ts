@@ -24,6 +24,53 @@ function makeEvent(prompt: string,): UserPromptSubmitInput {
   };
 }
 
+/**
+ Correction phrases the hook must recognise, each written as the prompt that
+ carries it alone.
+ */
+const RECOGNISED_CORRECTION_PROMPTS: readonly string[] = [
+  'demonstrably false',
+  'demonstrably wrong',
+  'you missed',
+  "didn't you",
+  'didnt you',
+  "you're wrong",
+  'youre wrong',
+  'you are wrong',
+  "shouldn't have",
+  'shouldnt have',
+  'should not have',
+  'why would you',
+  "that's wrong",
+  'thats wrong',
+  'this is wrong',
+  'you got that wrong',
+  'you got this wrong',
+  'you got it wrong',
+  "you're not paying attention",
+  'youre not paying attention',
+  'please be more careful',
+  'are you paying attention',
+  'are you not paying attention',
+  "aren't you paying attention",
+  'arent you paying attention',
+];
+
+/**
+ Phrases that name the opposite condition or combine an unrelated feeling with
+ attention, so they must not trigger the correction reminder.
+ */
+const REJECTED_CORRECTION_PROMPTS: readonly string[] = [
+  "you're not feeling well",
+  "you're not feeling attention",
+  "you're not paying well",
+  'youre not feeling well',
+  'youre not feeling attention',
+  'youre not paying well',
+  "aren't you not paying attention",
+  'arent you not paying attention',
+];
+
 await describe({
   name: 'correction-reminder handler',
   children: [
@@ -83,6 +130,22 @@ await describe({
               true,
             );
           },
+        },),
+        ...RECOGNISED_CORRECTION_PROMPTS.map(function recognisePhrase(phrase,) {
+          return it({
+            name: `recognises the shipped correction phrase "${phrase}"`,
+            fn: async () => {
+              expect(detectCorrection(phrase,),).toBe(true,);
+            },
+          },);
+        },),
+        ...REJECTED_CORRECTION_PROMPTS.map(function rejectPhrase(phrase,) {
+          return it({
+            name: `ignores the retired phrase "${phrase}"`,
+            fn: async () => {
+              expect(detectCorrection(phrase,),).toBe(false,);
+            },
+          },);
         },),
         it({
           name: 'returns false for a neutral prompt',

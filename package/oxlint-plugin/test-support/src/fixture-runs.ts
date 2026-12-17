@@ -120,6 +120,16 @@ export type TempFixtureFile = {
 export type OxlintFixMode = 'fixes' | 'fixes-and-suggestions';
 
 /**
+ Longest one fixture lint may run before its oxlint child is killed, in milliseconds.
+
+ The 13-file package lint recorded in `doc/troubleshooting/oxlint-prefer-readonly-incremental-cache.md`
+ (section `Final Linux x64 measurements over 13 files and 479 rules all reported zero diagnostics`)
+ took 1.41 to 2.03 seconds wall, and single fixture runs are a fraction of that;
+ a minute leaves wide room for a loaded host while cutting off a child that can never finish.
+ */
+const OXLINT_FIXTURE_TIMEOUT_MS = 60_000;
+
+/**
  Options for running oxlint against a fixture target.
  */
 export type RunOxlintFixtureParams = {
@@ -152,6 +162,10 @@ export type RunOxlintFixtureParams = {
    `NODE_OPTIONS`. Absent variables keep the environment of the test process.
    */
   readonly environment?: Readonly<Record<string, string>>;
+  /**
+   Longest the oxlint process may run, in milliseconds. Defaults to {@link OXLINT_FIXTURE_TIMEOUT_MS}.
+   */
+  readonly timeoutMs?: number;
 };
 
 /**
@@ -254,6 +268,25 @@ function fixFlags(fix: OxlintFixMode,): readonly string[] {
 // a source fixture into a disposable directory its disposer removes.
 
 /**
+ Whether a spawn failure was caused by the timeout's abort signal.
+
+ @param error - rejected value from `spawn`
+
+ @returns `true` when nano-spawn reports the child was canceled by its signal
+
+ @example
+ ```ts
+ isCanceledProcessError({ isCanceled: true });
+ ```
+ */
+function isCanceledProcessError(error: unknown,): boolean {
+  return ((typeof error) === 'object')
+    && (error !== null)
+    && ('isCanceled' in error)
+    && (error.isCanceled === true);
+}
+
+/**
  Runs oxlint with a fixture config and filters diagnostics to one plugin.
 
  Oxlint reports a plugin that threw, and a source it could not parse, as a diagnostic with no rule code. Keeping
@@ -291,6 +324,7 @@ export async function runOxlintFixture(
     threads,
     fix,
     environment,
+    timeoutMs = OXLINT_FIXTURE_TIMEOUT_MS,
   } = params;
   /**
    Captures the output of oxlint whether diagnostics make the process exit non-zero or not.
@@ -319,6 +353,8 @@ export async function runOxlintFixture(
         {
           cwd: OXLINT_PLUGIN_TEST_ROOT,
           ...environment === undefined ? {} : { env: environment, },
+          signal: AbortSignal.timeout(timeoutMs,),
+          killSignal: 'SIGKILL',
         },
       );
       return {
@@ -328,6 +364,12 @@ export async function runOxlintFixture(
       };
     }
     catch (error: unknown) {
+      if (isCanceledProcessError(error,)) {
+        throw new Error(
+          `oxlint did not finish within ${String(timeoutMs,)} ms while linting ${target} with the config ${fixtureConfig}; its process was killed.`,
+          { cause: error, },
+        );
+      }
       return outputFromSpawnError({ error, },);
     }
   }
