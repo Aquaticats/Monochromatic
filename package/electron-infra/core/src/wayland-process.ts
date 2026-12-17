@@ -8,10 +8,6 @@
  */
 
 import { once, } from 'node:events';
-import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
 import { createRequire, } from 'node:module';
 import { join, } from 'node:path';
 import {
@@ -19,7 +15,7 @@ import {
   type ChildProcess,
 } from 'node:child_process';
 
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   nestedScreenSize,
   shutdownDeadlineMs,
@@ -106,12 +102,11 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
   /**
    Temporary root directory for this test run.
    */
-  const root = await mkdtemp(
-    join(
-      scratchRoot(),
-      'electron-wayland-',
-    ),
-  );
+  const directory = await usingTempDirectory({ prefix: 'electron-wayland-', },);
+  /**
+   Absolute path of the fixture root.
+   */
+  const { path: root, } = directory;
 
   return {
     root,
@@ -123,14 +118,8 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
       root,
       'state.json',
     ),
-    [Symbol.asyncDispose]: async function removeFixture(): Promise<void> {
-      await rm(
-        root,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
+    async [Symbol.asyncDispose](): Promise<void> {
+      await directory[Symbol.asyncDispose]();
     },
   };
 }

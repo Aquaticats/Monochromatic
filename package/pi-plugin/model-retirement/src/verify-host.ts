@@ -93,6 +93,10 @@ async function verifyInDisposableHost(): Promise<string[]> {
     overriddenContextWindow: OVERRIDDEN_CONTEXT_WINDOW,
   },);
   /**
+   Disposal that removes the throwaway home however this run ends.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  /**
    Throwaway home holding the fixture models file.
    */
   const host = await createDisposableHome({
@@ -104,14 +108,9 @@ async function verifyInDisposableHost(): Promise<string[]> {
       contextWindow: OVERRIDDEN_CONTEXT_WINDOW,
     },),
   },);
-  /**
-   Disposal that removes the throwaway home however this run ends.
-   */
-  await using cleanup = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await removeDisposableHome({ root: host.root, },);
-    },
-  };
+  cleanup.defer(async function removeHost(): Promise<void> {
+    await removeDisposableHome({ root: host.root, },);
+  },);
   /**
    Probe source, loaded before the built extension so it sees both states.
    */

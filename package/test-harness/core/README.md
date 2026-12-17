@@ -48,6 +48,68 @@ for the same browser-neutral reason as `scratch-root.ts`.
 so both paths answer one
 definition.
 
+## Scratch root and temporary directories
+
+`@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath
+module that owns where fixtures live and how temporary directories are
+created and removed.
+`scratchRoot()` returns the canonical root under the user cache directory,
+moved by `MONOCHROMATIC_TEST_SCRATCH`,
+never the system temporary directory.
+`usingTempDirectory({ prefix, parent?, canonicalize? })` creates a private
+directory under that root and removes it recursively with `force` when the
+`await using` scope ends;
+`usingTempDirectorySync()` is its synchronous variant for callers whose
+store API is synchronous.
+
+Removal failures propagate to the caller;
+nothing in the helper swallows a
+failed `rm` or emits a bare shutdown error.
+Pass `canonicalize: true` when the path is compared with real paths or comes
+from a symlinked parent such as macOS `/var` to `/private/var`;
+directories created under `scratchRoot()` already have a canonical parent.
+The built artifact is published as `./scratch-root`.
+
+This module deliberately does not call `@monochromatic-dev/scratch-parent`,
+the shipped tool helper:
+a test fixture root must stay outside every checkout,
+honours `MONOCHROMATIC_TEST_SCRATCH`,
+and canonicalises the path,
+while the shipped helper may place a tool's scratch under the nearest project
+`node_modules/.monochromatic`.
+The shipped helper cannot depend on the test harness,
+and this published harness cannot depend on the private scratch-parent package.
+
+## Process state overrides
+
+`@monochromatic-dev/test-harness-core/process-state` is the Node-only subpath
+module for process-global state that must be put back when a scope ends.
+Every helper snapshots the state it replaces,
+restores it when the scope
+exits through a value or an error,
+and restores absence when the state was
+not set before.
+
+- `withEnvironmentVariable(change)` and `withEnvironmentVariables({ changes })`
+  set a value or delete the variable when `value` is omitted,
+  restoring the previous value or absence in reverse order.
+- `withProcessArguments({ append })` appends arguments and restores the whole
+  argument vector from before the scope,
+  so another writer's changes do not
+  leave the appended arguments behind.
+- `withWorkingDirectory({ path })` enters a directory and returns to the
+  previous working directory on disposal.
+- `replacePropertyValue({ target, name, value })` replaces one property value
+  and restores its previous own descriptor,
+  or removes it again when no own
+  property existed.
+- `disposableWithEffect({ effect, dispose })` returns a disposable whose
+  `disposalEffect` states whether disposal `releases` a shared membership or
+  `cancels` work,
+  so callers can read the contract instead of guessing it.
+
+The built artifact is published as `./process-state`.
+
 ## Fuzz run count
 
 `@monochromatic-dev/test-harness-core/ts/fuzz-run-count.ts` is the Node-only

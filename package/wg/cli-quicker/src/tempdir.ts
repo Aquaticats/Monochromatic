@@ -1,27 +1,15 @@
-import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-
 import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
+import {
+  type TemporaryDirectory,
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 /**
  A private temp directory removed automatically when the scope exits.
  
  Implements {@link Symbol.asyncDispose} so it can be bound with `await using`,
  guaranteeing cleanup without an explicit `try...finally`.
  */
-export type TempDir = {
-  /**
-   Absolute path of the created directory.
-   */
-  readonly path: string;
-
-  /**
-   Removes the directory and its contents; invoked by `await using` scope exit.
-   */
-  [Symbol.asyncDispose]: () => Promise<void>;
-};
+export type TempDir = TemporaryDirectory;
 
 /**
  Creates a root-only temp directory that deletes itself on scope exit.
@@ -38,23 +26,8 @@ export type TempDir = {
  ```
  */
 export async function makeTempDir(): Promise<TempDir> {
-  /**
-   Freshly created private temp directory path.
-   */
-  const path = await mkdtemp(join(
-    await scratchParent({ name: 'wg-quicker', },),
-    'wg-quicker-',
-  ),);
-  return {
-    path,
-    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
-      await rm(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
+  return usingTempDirectory({
+    parent: await scratchParent({ name: 'wg-quicker', },),
+    prefix: 'wg-quicker-',
+  },);
 }

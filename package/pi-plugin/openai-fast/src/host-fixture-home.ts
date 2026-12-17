@@ -3,12 +3,8 @@
  
  @module
  */
-import {
-  mkdir,
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { mkdir, } from 'node:fs/promises';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
 //region Workspace ownership: remove only test-created storage.
@@ -62,10 +58,11 @@ export async function fixtureHome(): Promise<FixtureHome> {
   /**
    Newly created storage is owned immediately, even if initialization fails.
    */
-  const root = await mkdtemp(join(
-    scratchRoot(),
-    'openai-fast-host-',
-  ),);
+  const directory = await usingTempDirectory({ prefix: 'openai-fast-host-', },);
+  /**
+   Root directory of the fixture home.
+   */
+  const { path: root, } = directory;
   /**
    Every derived storage path remains inside the owned temporary root.
    */
@@ -74,14 +71,32 @@ export async function fixtureHome(): Promise<FixtureHome> {
     'agent',
   );
   /**
+   Synthetic project directory given to createAgentSession.
+   */
+  const cwd = join(
+    root,
+    'workspace',
+  );
+  /**
+   Owned disposables, transferred to the returned home once initialization
+   succeeds.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
+  await Promise.all([
+    mkdir(cwd,),
+    mkdir(agentDir,),
+  ],);
+  /**
+   Ownership transferred from the setup scope.
+   */
+  const owned = cleanup.move();
+  /**
    Frozen resource retains cleanup authority without mutable path fields.
    */
-  const home: FixtureHome = Object.freeze({
+  return Object.freeze({
     root,
-    cwd: join(
-      root,
-      'workspace',
-    ),
+    cwd,
     agentDir,
     modelsPath: join(
       agentDir,
@@ -95,32 +110,10 @@ export async function fixtureHome(): Promise<FixtureHome> {
       agentDir,
       'sessions',
     ),
-    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
-      await rm(
-        root,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
+    async [Symbol.asyncDispose](): Promise<void> {
+      await owned.disposeAsync();
     },
   },);
-  /**
-   Ownership transfers only after both directories initialize successfully.
-   */
-  await using initialization = {
-    transferred: false,
-    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
-      if (!this.transferred)
-        await home[Symbol.asyncDispose]();
-    },
-  };
-  await Promise.all([
-    mkdir(home.cwd,),
-    mkdir(home.agentDir,),
-  ],);
-  initialization.transferred = true;
-  return home;
 }
 
 //endregion Workspace ownership

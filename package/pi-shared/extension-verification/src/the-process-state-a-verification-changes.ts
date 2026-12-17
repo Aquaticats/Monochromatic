@@ -11,9 +11,8 @@
  @module
  */
 
-import { mkdtemp, } from 'node:fs/promises';
-import { join, } from 'node:path';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 //region What a verification changed
 
@@ -26,15 +25,11 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
  await using state = await installProcessState({ prefix: 'extension-verification-of-Advisor-extension-' });
  ```
  */
-export type VerificationProcessState = {
+export type VerificationProcessState = AsyncDisposable & {
   /**
    Folder the verification called `HOME`.
    */
   readonly home: string;
-  /**
-   Puts back `HOME` as the verification found it.
-   */
-  [Symbol.dispose]: () => void;
 };
 
 //endregion What a verification changed
@@ -66,31 +61,21 @@ export async function installProcessState(
   },
 ): Promise<VerificationProcessState> {
   /**
-   Folder the verification calls `HOME`.
+   Folder the verification calls `HOME`, removed when the scope ends.
    */
-  const home = await mkdtemp(join(
-    scratchRoot(),
-    prefix,
-  ),);
+  const directory = await usingTempDirectory({ prefix, },);
   /**
-   `HOME` as the verification found it, absent when the variable was unset.
+   `HOME` override restored when the scope ends.
    */
-  const previousHome = process.env
-    .HOME;
-  process.env
-    .HOME = home;
-
+  const environment = withEnvironmentVariable({
+    name: 'HOME',
+    value: directory.path,
+  },);
   return {
-    home,
-    [Symbol.dispose]: function restoreProcessState(): void {
-      if (previousHome === undefined)
-        Reflect.deleteProperty(
-          process.env,
-          'HOME',
-        );
-      else
-        process.env
-          .HOME = previousHome;
+    home: directory.path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      environment[Symbol.dispose]();
+      await directory[Symbol.asyncDispose]();
     },
   };
 }

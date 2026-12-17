@@ -18,12 +18,12 @@
 
 import {
   existsSync,
-  mkdtempSync,
   readFileSync,
-  rmSync,
 } from 'node:fs';
-import { tmpdir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  type SyncTemporaryDirectory,
+  usingTempDirectorySync,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import type {
   JsonRecord,
@@ -265,31 +265,8 @@ const ABSENT_FILE = 'absent' as const;
  using dir = createTempStoreDir();
  ```
  */
-export function createTempStoreDir(): {
-  readonly path: string;
-  [Symbol.dispose]: () => void;
-} {
-  /**
-   Absolute path of the created directory.
-   */
-  // oxlint-disable-next-line no-restricted-syntax/no-sync -- Synchronous conf adapters mirror the fork's sync contract (package/upstream-fork/conf/DECISION.sync-api.md); the disposable directory must exist before the synchronous store constructor runs.
-  const path = mkdtempSync(join(
-    tmpdir(),
-    TEMP_DIR_PREFIX,
-  ),);
-  return {
-    path,
-    [Symbol.dispose]: function removeTempStoreDir(): void {
-      // oxlint-disable-next-line no-restricted-syntax/no-sync -- The synchronous store contract's disposable directory is removed when the adapter's `using` scope exits; see package/upstream-fork/conf/DECISION.sync-api.md.
-      rmSync(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
+export function createTempStoreDir(): SyncTemporaryDirectory {
+  return usingTempDirectorySync({ prefix: TEMP_DIR_PREFIX, },);
 }
 
 /**

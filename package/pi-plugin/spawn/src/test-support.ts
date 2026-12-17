@@ -4,12 +4,11 @@
  @module
  */
 
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+  type TemporaryDirectory,
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 //region Disposable helpers
 
@@ -26,12 +25,7 @@ const CLEAR_ENV: unique symbol = Symbol('spawn pi test environment variable clea
 /**
  Async-disposable temporary directory handle.
  */
-type TempDirHandle = AsyncDisposable & {
-  /**
-   Temporary directory path.
-   */
-  readonly path: string;
-};
+type TempDirHandle = TemporaryDirectory;
 
 /**
  Creates temporary directory removed on async disposal.
@@ -45,33 +39,14 @@ type TempDirHandle = AsyncDisposable & {
  await using dir = await tempDir({ prefix: 'spawn-pi-' });
  ```
  */
-async function tempDir(
+function tempDir(
   {
     prefix,
   }: {
     readonly prefix: string;
   },
 ): Promise<TempDirHandle> {
-  /**
-   Temporary directory path created for test.
-   */
-  const dirPath = await mkdtemp(join(
-    scratchRoot(),
-    prefix,
-  ),);
-
-  return {
-    path: dirPath,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        dirPath,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
+  return usingTempDirectory({ prefix, },);
 }
 
 /**
@@ -97,31 +72,12 @@ function envVar(
     readonly value: string | typeof CLEAR_ENV;
   },
 ): Disposable {
-  /**
-   Previous value restored on disposal.
-   */
-  const previous = process.env[name];
-
-  if (value === CLEAR_ENV)
-    Reflect.deleteProperty(
-      process.env,
+  return value === CLEAR_ENV
+    ? withEnvironmentVariable({ name, },)
+    : withEnvironmentVariable({
       name,
-    );
-  else
-    process.env[name] = value;
-
-  return {
-    [Symbol.dispose](): void {
-      if (previous === undefined) {
-        Reflect.deleteProperty(
-          process.env,
-          name,
-        );
-      }
-      else
-        process.env[name] = previous;
-    },
-  };
+      value,
+    },);
 }
 
 //endregion Disposable helpers

@@ -58,6 +58,8 @@ await describe({
          Disposed request retained for signal inspection.
          */
         const request = registry.open();
+        expect(request.disposalEffect,)
+          .toBe('releases',);
         request[Symbol.dispose]();
         registry.abortAll();
         expect(request.signal.aborted,)

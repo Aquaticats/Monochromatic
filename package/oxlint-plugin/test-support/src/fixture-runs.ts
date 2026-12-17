@@ -1,13 +1,6 @@
-import {
-  copyFile,
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import {
-  join,
-  resolve,
-} from 'node:path';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { copyFile, } from 'node:fs/promises';
+import { resolve, } from 'node:path';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn from 'nano-spawn';
 import {
   OXLINT_PLUGIN_TEST_ROOT,
@@ -462,34 +455,34 @@ export async function createTempFixtureFile(
     tempPrefix,
   } = params;
   /**
-   Unique temp directory owning this fixture copy.
+   Unique temp directory owning this fixture copy, removed again if copying
+   fails.
    */
-  const dirPath = await mkdtemp(join(
-    scratchRoot(),
-    tempPrefix,
-  ),);
+  const directory = await usingTempDirectory({ prefix: tempPrefix, },);
+  /**
+   Disposables transferred to the returned fixture file.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   /**
    Absolute path to temp fixture copy.
    */
   const filePath = resolve(
-    dirPath,
+    directory.path,
     fileName,
   );
   await copyFile(
     sourcePath,
     filePath,
   );
-
+  /**
+   Disposables restored by the returned fixture file scope.
+   */
+  const owned = cleanup.move();
   return {
     filePath,
-    [Symbol.asyncDispose]: async function cleanup(): Promise<void> {
-      await rm(
-        dirPath,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
+    async [Symbol.asyncDispose](): Promise<void> {
+      await owned.disposeAsync();
     },
   };
 }

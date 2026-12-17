@@ -144,22 +144,23 @@ async function readGuardedContent({
  */
 async function verifyInDisposableHost(): Promise<string[]> {
   /**
+   Disposal that removes both throwaway homes however this run ends.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  /**
    Throwaway home holding the RPC run.
    */
   const rpcHost = await createDisposableHome();
+  cleanup.defer(async function removeRpcHost(): Promise<void> {
+    await removeDisposableHome({ root: rpcHost.root, },);
+  },);
   /**
    Throwaway home holding the `--list-models` run.
    */
   const listHost = await createDisposableHome();
-  /**
-   Disposal that removes both throwaway homes however this run ends.
-   */
-  await using cleanup = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await removeDisposableHome({ root: rpcHost.root, },);
-      await removeDisposableHome({ root: listHost.root, },);
-    },
-  };
+  cleanup.defer(async function removeListHost(): Promise<void> {
+    await removeDisposableHome({ root: listHost.root, },);
+  },);
   /**
    Probe source, loaded before the built extension so it sees both states.
    */

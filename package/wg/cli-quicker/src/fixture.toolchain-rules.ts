@@ -1,13 +1,15 @@
 import {
   mkdir,
-  mkdtemp,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import {
+  type TemporaryDirectory,
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   SYNC_STAND_IN_SOURCE,
@@ -63,12 +65,7 @@ export type FixtureRule = Readonly<Record<string, unknown>>;
 /**
  Disposable directory removed on disposal.
  */
-export type Scratch = AsyncDisposable & {
-  /**
-   Absolute directory path.
-   */
-  readonly path: string;
-};
+export type Scratch = TemporaryDirectory;
 
 /**
  Creates a disposable scratch directory under the test scratch root.
@@ -82,26 +79,8 @@ export type Scratch = AsyncDisposable & {
  await using scratch = await createScratch({ prefix: 'wg-quicker-x-' });
  ```
  */
-export async function createScratch({ prefix, }: { readonly prefix: string; },): Promise<Scratch> {
-  /**
-   Fresh directory path.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    prefix,
-  ),);
-  return {
-    path,
-    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
-      await rm(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
+export function createScratch({ prefix, }: { readonly prefix: string; },): Promise<Scratch> {
+  return usingTempDirectory({ prefix, },);
 }
 
 /**
@@ -131,9 +110,15 @@ export type RulesFixture = AsyncDisposable & {
  */
 export async function createRulesFixture(): Promise<RulesFixture> {
   /**
-   Scratch directory holding both paths.
+   Scratch directory holding both paths, removed again if creating the rules
+   directory fails.
    */
   const scratch = await createScratch({ prefix: 'wg-quicker-toolchain-rules-', },);
+  /**
+   Disposables transferred to the returned fixture.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(scratch,);
   /**
    Rules directory inside the scratch.
    */
@@ -142,14 +127,18 @@ export async function createRulesFixture(): Promise<RulesFixture> {
     'rules',
   );
   await mkdir(directory,);
+  /**
+   Disposables restored by the returned fixture scope.
+   */
+  const owned = cleanup.move();
   return {
     directory,
     backups: join(
       scratch.path,
       'backups',
     ),
-    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
-      await scratch[Symbol.asyncDispose]();
+    async [Symbol.asyncDispose](): Promise<void> {
+      await owned.disposeAsync();
     },
   };
 }
@@ -173,46 +162,22 @@ export async function withStandInSync<Result>(
   { body, }: { readonly body: () => Promise<Result>; },
 ): Promise<Result> {
   /**
-   Scratch directory holding the stand-in program.
+   Scratch directory holding the stand-in program, removed after its search
+   path entry is restored.
    */
-  const directory = await mkdtemp(
-    join(
-      scratchRoot(),
-      'wg-quicker-sync-',
-    ),
-  );
+  await using directory = await usingTempDirectory({ prefix: 'wg-quicker-sync-', },);
   await writeStandInProgram({
-    directory,
+    directory: directory.path,
     name: 'sync',
     source: SYNC_STAND_IN_SOURCE,
   },);
   /**
-   Search path the process had before this scope.
+   Search path that exposes only the stand-in for the scope.
    */
-  const previousPath = process.env
-    .PATH;
-  process.env
-    .PATH = directory;
-  /**
-   Restores the search path and removes the scratch directory when the scope ends.
-   */
-  await using restore = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      if (previousPath === undefined)
-        delete process.env
-          .PATH;
-      else
-        process.env
-          .PATH = previousPath;
-      await rm(
-        directory,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
+  using _path = withEnvironmentVariable({
+    name: 'PATH',
+    value: directory.path,
+  },);
   return await body();
 }
 

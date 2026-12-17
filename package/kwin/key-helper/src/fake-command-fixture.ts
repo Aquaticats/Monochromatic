@@ -12,7 +12,6 @@
 
 import {
   chmod,
-  mkdtemp,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -25,7 +24,8 @@ import {
   wait,
   withTimeout,
 } from '@monochromatic-dev/async-time-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { flushLogs, } from '../dist/final/node/testing.mjs';
 
@@ -100,28 +100,25 @@ export type FakeCommandShape = {
 };
 
 /**
- A stand-in installed on `PATH`, plus the way to put `PATH` back.
+ A stand-in installed on `PATH`, plus the way to put `PATH` back and remove
+ its directory.
  
  @example
  ```ts
- const fake = await installFakeCommand({ name: 'ydotool', exitCode: 7, standardError: '' });
+ await using fake = await installFakeCommand({ name: 'ydotool', exitCode: 7, standardError: '' });
  const arguments = await fake.readArguments();
- fake.remove();
  ```
  */
-export type FakeCommand = {
+export type FakeCommand = AsyncDisposable & {
   /**
    Arguments the stand-in was given, in order.
    */
   readonly readArguments: () => Promise<readonly string[]>;
   /**
-   Put `PATH` and the fixture's environment variables back as they were.
+   Put `PATH` and the fixture's environment variables back and remove the
+   directory.
    */
-  readonly remove: () => void;
-  /**
-   Dispose the stand-in, which restores `PATH` for the next case.
-   */
-  readonly [Symbol.dispose]: () => void;
+  readonly remove: () => Promise<void>;
 };
 
 //endregion What a case holds
@@ -206,7 +203,7 @@ async function readRecordedArguments({ argumentsPath }: {
  
  @example
  ```ts
- const fake = await installFakeCommand({ name: 'kstart', exitCode: 3, standardError: '' });
+ await using fake = await installFakeCommand({ name: 'kstart', exitCode: 3, standardError: '' });
  ```
  */
 export async function installFakeCommand({
@@ -216,24 +213,28 @@ export async function installFakeCommand({
   extraLines = [],
 }: FakeCommandShape): Promise<FakeCommand> {
   /**
-   Disposable folder holding the stand-in and its recording file.
+   Disposable folder holding the stand-in and its recording file, removed
+   again when installation fails before ownership transfers to the caller.
    */
-  const directory = await mkdtemp(join(
-    scratchRoot(),
-    'key-helper-fake-command-',
-  ));
+  const directory = await usingTempDirectory({ prefix: 'key-helper-fake-command-', },);
+  /**
+   Owned disposables, transferred to the returned stand-in once installation
+   succeeds so a failed setup still removes the directory.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   /**
    File the stand-in writes its argument vector into.
    */
   const argumentsPath = join(
-    directory,
+    directory.path,
     'arguments.txt',
   );
   /**
    Path the stand-in is installed at.
    */
   const executablePath = join(
-    directory,
+    directory.path,
     name,
   );
   await writeFile(
@@ -246,33 +247,52 @@ export async function installFakeCommand({
     EXECUTABLE_FILE_MODE,
   );
   /**
-   `PATH` as it was, restored when the stand-in is disposed.
+   Search path before the stand-in is installed, absent when the process had
+   none.
    */
   const originalPath = process.env
-    .PATH
-    ?? '';
-  process.env[ARGUMENTS_VARIABLE] = argumentsPath;
-  process.env[STANDARD_ERROR_VARIABLE] = standardError;
-  process.env
-    .PATH = `${directory}${delimiter}${originalPath}`;
+    .PATH;
   /**
-   Restoration shared by `remove` and the disposer, so a case that calls one
-   cannot leave `PATH` changed for the next.
+   Search path with the stand-in directory first.
    */
-  function remove(): void {
-    process.env
-      .PATH = originalPath;
-    delete process.env
-      .KEY_HELPER_FAKE_ARGUMENTS;
-    delete process.env
-      .KEY_HELPER_FAKE_STANDARD_ERROR;
-  }
+  const searchPath = originalPath === undefined
+    ? directory.path
+    : `${directory.path}${delimiter}${originalPath}`;
+  /**
+   Environment overrides restored when the stand-in is disposed.
+   */
+  const environment = withEnvironmentVariables({
+    changes: [
+      {
+        name: ARGUMENTS_VARIABLE,
+        value: argumentsPath,
+      },
+      {
+        name: STANDARD_ERROR_VARIABLE,
+        value: standardError,
+      },
+      {
+        name: 'PATH',
+        value: searchPath,
+      },
+    ],
+  },);
+  cleanup.use(environment,);
+  /**
+   Disposables transferred from the setup scope, so disposing the stand-in
+   restores the environment before removing its directory.
+   */
+  const owned = cleanup.move();
   return {
     readArguments: async function recorded(): Promise<readonly string[]> {
       return await readRecordedArguments({ argumentsPath, });
     },
-    remove,
-    [Symbol.dispose]: remove,
+    async remove(): Promise<void> {
+      await owned.disposeAsync();
+    },
+    async [Symbol.asyncDispose](): Promise<void> {
+      await owned.disposeAsync();
+    },
   };
 }
 
