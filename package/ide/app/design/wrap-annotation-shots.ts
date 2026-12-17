@@ -75,10 +75,10 @@ function at(needle: string): number {
    */
   const index = sample.indexOf(needle);
   if (index === (-1)) throw new Error(`missing ${  needle}`);
-  return [...sample.slice(
+  return Array.from(sample.slice(
     0,
     index
-  )].length;
+  )).length;
 }
 /**
  The long message value.

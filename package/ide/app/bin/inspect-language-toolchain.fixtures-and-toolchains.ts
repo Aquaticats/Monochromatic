@@ -147,10 +147,10 @@ export function offsetOf({
    */
   const index = text.indexOf(needle);
   if (index === (-1)) throw new Error(`fixture text lacks ${  needle}`);
-  return [...text.slice(
+  return Array.from(text.slice(
     0,
     index
-  )].length + within;
+  )).length + within;
 }
 
 /**

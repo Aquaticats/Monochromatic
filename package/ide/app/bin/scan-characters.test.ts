@@ -56,7 +56,7 @@ void test('rejects the characters beside whitespace in the code unit table', () 
 });
 
 void test('accepts the letters, digits and underscore a word character names', () => {
-  const named = ['a', 'z', 'A', 'Z', '_', ...digits];
+  const named = ['a', 'z', 'A', 'Z', '_', ...Array.from(digits)];
   for (const character of named) assert.equal(isWordCharacter(character), true, character);
 });
 
@@ -66,7 +66,7 @@ void test('rejects the characters beside the word characters in the code unit ta
 });
 
 void test('accepts the digits and the lowercase letters a hexadecimal print holds', () => {
-  for (const character of [...digits, 'a', 'f', 'c']) assert.equal(isLowercaseHexadecimalDigit(character), true, character);
+  for (const character of [...Array.from(digits), 'a', 'f', 'c']) assert.equal(isLowercaseHexadecimalDigit(character), true, character);
 });
 
 void test('rejects an uppercase hexadecimal letter, a letter past f, and anything else', () => {
