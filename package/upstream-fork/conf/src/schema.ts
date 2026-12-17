@@ -10,6 +10,7 @@
  @module
  */
 
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 import {
   Ajv2020 as Ajv,
   type ValidateFunction as AjvValidateFunction,
@@ -73,7 +74,7 @@ export function captureSchemaDefaults(schema: Readonly<Record<string, ValueSchem
   /**
    Declared defaults keyed by property name.
    */
-  const declaredDefaults: Record<string, unknown> = {};
+  const declaredDefaults = nullRecord();
   for (const [propertyName, propertySchema,] of Object.entries(schema)) {
     if (((typeof propertySchema) !== 'object') || (propertySchema === null))
       continue;
@@ -150,7 +151,7 @@ export function createSchemaValidator<T extends Record<string, unknown>>(options
     && (ajvOptions === undefined))
     return {
       validate: validateNothing,
-      schemaDefaults: {},
+      schemaDefaults: nullRecord(),
     };
   if ((schema !== undefined) && ((typeof schema) !== 'object'))
     throw new InvalidSchemaError();
