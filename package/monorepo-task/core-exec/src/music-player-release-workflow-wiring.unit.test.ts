@@ -371,6 +371,18 @@ await describe({
           },
         },),
         it({
+          name: 'requires both platform test jobs to pass before publishing even with complete assets',
+          fn: async function platformTestsGatePublication() {
+            const release = flattened('release',);
+            expect(release,).toContain('needs: [detect, checksums, test-alpine, test-windows]',);
+            expect(release,).toContain('!cancelled() && !failure()',);
+            expect(release,).toContain(
+              "needs.detect.outputs.dry_run == 'true' || " +
+                "(needs.test-alpine.result == 'success' && needs.test-windows.result == 'success')",
+            );
+          },
+        },),
+        it({
           name: 'checks the repository out before any step runs a program from it, in every job',
           fn: async function checkoutBeforeRepositoryPrograms() {
             const jobsThatRunAProgramUncheckedOut = jobsOf(LINES,)
