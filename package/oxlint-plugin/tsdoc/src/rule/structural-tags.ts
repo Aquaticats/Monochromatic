@@ -236,6 +236,4 @@ export const tagLines: CreateOnceRule = {
 // surface.
 
 export { emptyTags, } from './empty-tags.ts';
-
-export { escapeInlineTags, } from './tag-escaping.ts';
 //endregion Re-exports
