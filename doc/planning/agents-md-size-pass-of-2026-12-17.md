@@ -129,7 +129,7 @@ Among sessions active since that date,
 so a rule about Rust that must hold does not move there.
 The counts come from pattern matches on tool input and say nothing about Pi or Codex sessions.
 
-## Proposed text, not yet approved: 2026-12-17T02:47:09-05:00
+## Proposed text, not yet approved: 2026-12-17T02:50:57-05:00
 
 Nothing here is in `AGENTS.md` or a skill yet.
 The text each rule replaces is in `AGENTS.md` at `0fc00ece152`.
@@ -137,8 +137,8 @@ A rule named nowhere here was read and stays as it is.
 
 Measured on the whole proposed file:
 308 rules become 283,
-50908 bytes become 45471,
-and 19695 Opus 5.5 tokens become 17288.
+50908 bytes become 45801,
+and 19695 Opus 5.5 tokens become 17423.
 
 While reading an earlier draft the user asked for more:
 
@@ -160,12 +160,6 @@ Claude wrote the draft,
 so this was a second pass and not an independent review.
 DeepSeek and Astra had begun reading a later draft and were stopped when the user asked for these changes;
 they read this version instead.
-
-`CRN` is open:
-its old text could be read as allowing a retired code to be used again.
-The new text reads it as changing a code only when it misleads,
-because the guard refuses retired codes.
-The user has not confirmed that reading.
 
 What DeepSeek and Astra found:
 
@@ -193,7 +187,9 @@ What DeepSeek and Astra found:
 - Both readers are from other vendors than Claude,
    which wrote the text,
    so these two reads were independent.
-   The wordings taken from them have had no second reader.
+   The wordings taken from them have had no second reader,
+   and the user wants none:
+   "No need another review pass from anyone else."
 
 ### Checklist and delegation
 
@@ -304,7 +300,7 @@ Moves to the pi-as-subagent skill.
 ```text
 DQB:
 Before briefing component work,
-grep `doc/decision/` and `doc/planning/`.
+grep [`doc/decision/`](../../../doc/decision/) and [`doc/planning/`](../../../doc/planning/).
 State each decision and amendment bearing on it as the project's own,
 with its path and lines.
 ```
@@ -669,23 +665,50 @@ never `mise run --cd` or a reflexive root `mise run test`.
 
 #### AAW
 
-Moves to the troubleshooting-doc skill,
-text unchanged.
+```text
+AAW:
+For an AppArmor denial,
+widen the profile's `local/` file and reload the profile.
+Never move the work.
+Log the rule in the [AppArmor tuning record](../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
+```
+
+Moves to the troubleshooting-doc skill.
 
 #### AAQ
 
-Moves to the troubleshooting-doc skill,
-text unchanged.
+```text
+AAQ:
+Before saying AppArmor denied nothing on this machine,
+read `/var/log/audit/audit.log`,
+where its denials go,
+never the kernel log.
+```
+
+Moves to the troubleshooting-doc skill.
 
 #### OSW
 
-Moves to the troubleshooting-doc skill,
-text unchanged.
+```text
+OSW:
+For an OpenSnitch deny,
+add an allow rule for the program its log names.
+Never move the work.
+Log the rule and its saved copy in [`doc/troubleshooting/`](../../../doc/troubleshooting/).
+```
+
+Moves to the troubleshooting-doc skill.
 
 #### OSQ
 
-Moves to the troubleshooting-doc skill,
-text unchanged.
+```text
+OSQ:
+Before saying the firewall blocked nothing,
+check `/var/log/opensnitchd.log` for `Added new rule: deny`;
+a prompt nobody answers becomes one.
+```
+
+Moves to the troubleshooting-doc skill.
 
 ### Editing code
 
@@ -854,8 +877,8 @@ records of a past moment may quote one.
 DL1:
 Repo-wide docs:
 `doc/<family>/<kebab-topic>.md`,
-runbooks in `doc/runbook/`,
-handovers in `doc/handover/`.
+runbooks in [`doc/runbook/`](doc/runbook/),
+handovers in [`doc/handover/`](doc/handover/).
 If a family has an index,
 it is `doc/<family>/README.md`.
 ```
@@ -885,7 +908,7 @@ the reason.
 SK1:
 "Resolve issue N" authorizes a fix and commit.
 Use `Refs #N` in commits and pull requests.
-See `doc/agent/issue-tracker.md`.
+See [issue tracker](doc/agent/issue-tracker.md).
 ```
 
 No longer says:
@@ -1024,7 +1047,7 @@ even familiar terms;
 separate facts,
 assumptions and limits,
 and try removing constraints first.
-See `doc/agent/understanding.md`.
+See [understanding before design](doc/agent/understanding.md).
 ```
 
 #### RXH
@@ -1075,7 +1098,7 @@ or label it a guess.
 ```text
 TRB:
 An external tool prints a diagnostic:
-`rg` its message in `doc/troubleshooting/`,
+`rg` its message in [`doc/troubleshooting/`](doc/troubleshooting/),
 apply an authorized repair unasked,
 follow recorded workarounds as written,
 then recheck the tool.
@@ -1402,7 +1425,7 @@ processes and installs it touched before acting.
 
 ```text
 UPN:
-Upgrade one named tool with `mise run chromapm:update -- <id>` and review the changes in `chromapm.lock.json`.
+Upgrade one named tool with `mise run chromapm:update -- <id>` and review the changes in [`chromapm.lock.json`](chromapm.lock.json).
 Full updates are for the scheduled run or an explicit request.
 ```
 
@@ -1651,7 +1674,7 @@ transcript size check).
 ```text
 WC2:
 Before adding or editing a root file or a package `Cargo.toml`,
-check `file-enforcer.config.jsonc`.
+check [`file-enforcer.config.jsonc`](file-enforcer.config.jsonc).
 Managed files:
 edit the source,
 run `file-enforcer write`,
@@ -1828,9 +1851,8 @@ stating their purpose and explanation.
 
 ```text
 ST3:
-Import across workspace packages by the package's `/ts` subpath (TypeScript source),
-never built output;
-see `doc/decision/workspace-ts-source-imports.md`.
+Import across workspace packages by the package's [`/ts` subpath](doc/decision/workspace-ts-source-imports.md) (TypeScript source),
+never built output.
 ```
 
 #### ST8
@@ -1919,7 +1941,7 @@ Make class members `#private` by default.
 DM1:
 Internal dependencies use `workspace:*`;
 external ones use `catalog:`,
-with versions in the `pnpm-workspace.yaml` catalog.
+with versions in the [`pnpm-workspace.yaml`](pnpm-workspace.yaml) catalog.
 ```
 
 #### LFW
@@ -2219,7 +2241,7 @@ says only what holds now.
 History (who decided,
 when,
 what went wrong) goes where someone asks why,
-such as `doc/decision/`.
+such as [`doc/decision/`](doc/decision/).
 ```
 
 #### DL3
@@ -2305,13 +2327,8 @@ Keep codes with their rules.
 Rename only misleading ones,
 updating all uses.
 Retired/rejected codes go in `forbidden-strings.append.local.txt`,
-renamed identifiers in `forbidden-strings.append.txt`.
+renamed IDs in [`forbidden-strings.append.txt`](forbidden-strings.append.txt).
 ```
-
-No longer says:
-the word "reuse":
-read here as "rename",
-to be confirmed by the user.
 
 #### NCD
 
@@ -2422,11 +2439,11 @@ never combine `-delete` with `-prune`.
 DRR:
 Give brief evidence,
 ranking and risks,
-even in delegated advice;
-propose in `doc/planning/`.
+even if delegated;
+propose in [`doc/planning/`](doc/planning/).
 Only explicit acceptance,
-not review or sub-question answers,
-unlocks `doc/decision/` or dependent work.
+not review or partial answers,
+unlocks [`doc/decision/`](doc/decision/) or dependent work.
 ```
 
 #### XRT
@@ -2598,9 +2615,8 @@ or takes several values after one flag.
 
 ```text
 SK3:
-Keep no domain context files;
+Keep no [domain context files](doc/agent/domain.md);
 read the current code on every probe.
-See `doc/agent/domain.md`.
 ```
 
 #### RLM
@@ -2644,8 +2660,8 @@ CKB:
 Retract a corrected claim.
 Rebuild evidence and recheck the fix from the corrected input,
 with sources,
-commands or cross-vendor reviewer,
-never same-session self-review (`doc/agent/self-review.md`).
+commands or a cross-vendor reviewer,
+never [same-session self-review](doc/agent/self-review.md).
 ```
 
 #### SZ2
@@ -2698,7 +2714,7 @@ ask with options that same turn.
 ```text
 QWP:
 When the owner sets a priority,
-keep owner questions off its path in `doc/handover/questions-for-the-owner.md`.
+keep owner questions off its path in [questions for the owner](doc/handover/questions-for-the-owner.md).
 Say they wait,
 and ask them the turn work on the priority is moving.
 ```
@@ -2870,7 +2886,7 @@ Containers use the newest CachyOS `latest` image the host CPU runs,
 via `ARG CACHYOS_IMAGE`;
 Alpine on non-x86-64.
 Image choice and minimum release:
-`doc/decision/container-base-distro.md`.
+[container base distro](doc/decision/container-base-distro.md).
 ```
 
 #### SGD
@@ -2881,8 +2897,7 @@ Use singular folder names.
 A package is `@monochromatic-dev/` plus its path under `package/`,
 `/` as `-`.
 Rename both and consumers together.
-Exceptions:
-`doc/planning/singular-dir-name-invariant.md`.
+See the [exceptions](doc/planning/singular-dir-name-invariant.md).
 ```
 
 #### WR6
@@ -2945,8 +2960,7 @@ never describe operations as data for another part of the program to interpret a
 
 ```text
 SK2:
-Triage roles and their default label strings:
-see `doc/agent/triage-labels.md`.
+Use the canonical roles and default label strings in [triage labels](doc/agent/triage-labels.md).
 ```
 
 #### WTU
@@ -3001,7 +3015,7 @@ ORG:
 Organized by moment of decision,
 not topic;
 "Architecture decisions" and "Agent skills" hold cross-cutting reference.
-The reasoning behind a rule goes in `doc/philosophy/agents.md`,
+The reasoning behind a rule goes in [`AGENTS.md` philosophy](doc/philosophy/agents.md),
 never here.
 ```
 
@@ -3450,6 +3464,24 @@ leaks can endanger people or break networks.
    then `delta --side-by-side`,
    then `less -R -S`,
    in a new terminal window.
+
+## Answers of round 4: 2026-12-17T02:50:44-05:00
+
+- The proposed text:
+   "NOt yet.
+   Links like "doc/philosophy/agents.md" should be actual links."
+   A file or folder in Git that a rule sends the reader to is now a link,
+   as `MD4` already asks.
+   Names that point nowhere,
+   path patterns and paths Git does not track stay code.
+- `CRN`:
+   "Codes stay put",
+   as recommended.
+   A rule keeps its code,
+   which changes only when it misleads,
+   and a retired code is never used again.
+- More readers:
+   "No need another review pass from anyone else."
 
 ## To do once approved
 
