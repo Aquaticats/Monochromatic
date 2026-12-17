@@ -2200,6 +2200,7 @@ as before.
 A holder recorded there is one a fresh scan after the unmount still saw holding the clone;
 a copy that follows the host's unmount is gone after that unmount and is not recorded as a holder.
 A `git worktree remove` a person types still attempts the removal and prints its whole report.
+When the handler's unmount receipt reports a holder, the report names not only the tasks of other mount namespaces that hold a copy of the clone, but also the processes of this account in this command's own mount namespace shown to hold it through a path, such as a working directory or an open file under it, with each process's program, number and start time.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -9438,6 +9439,11 @@ A folder the wrapper did not name is left alone,
 so anything you keep in that folder stays.
 A member holds none of your branches or refs,
 so one removed is built again the next time a commit in that worktree needs it.
+The service also draws a finished repository ahead of the next commit under `monochromatic-git-policy-cli-shadow-drawn`:
+while that tree waits, the service renews its mark and keeps no claim or descriptor of it open,
+and it opens the tree and takes the claim only while the hand-out to a commit lasts.
+A marker the service makes ahead for the next index lock closes its file when making and flushing it ends,
+and a landing opens the file again when it takes that marker for the lock.
 The service's after-commit work records and the notices of a failed backup push are kept under `monochromatic-git-policy-cli/`.
 The timing record of each wrapped commit is appended to `monochromatic-git-policy-cli-commit-timing.jsonl` (see "Splitting a slow commit").
 A directory `cli-git-transactions` in the worktree's Git directory belongs to an earlier release:

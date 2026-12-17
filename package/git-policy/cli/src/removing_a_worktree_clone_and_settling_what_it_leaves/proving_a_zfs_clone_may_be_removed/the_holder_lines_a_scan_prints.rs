@@ -18,6 +18,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_process_number_of_a_scan_task,
     the_process_words_for_a_process_number,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_path_holders_in_the_commands_namespace::the_path_holders_the_commands_namespace_has;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_path_holders_the_commands_namespace_has::TheCommandsOwnNamespace;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::{
     the_only_podman_idle_pause,
     the_podman_pause_holder_line,
@@ -25,7 +27,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::escape_path;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::holder_scan_mode::PROC_ROOT;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The holders one scan found in the shape the held-worktree record keeps.
@@ -164,5 +169,52 @@ pub(super) fn add_other_namespaces(
                 Path::new(PROC_ROOT),
             ));
         }
+    }
+}
+
+/// What:
+///  Add the processes of the command's own mount namespace that hold the clone through a path,
+///  such as an open file under it.
+/// Why:
+///  A process of the same mount namespace as the removal holds no copy of the mount,
+///  so the all-namespace scan names it nowhere;
+///  a report that printed only the other namespaces left a person with the wrong process to stop,
+///  while an open file in the clone keeps its unmount refused just as a copy of the mount does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// addOwnNamespacePathHolders(lines, scan, '/proc');
+/// ```
+pub(super) fn add_own_namespace_path_holders(
+    lines: &mut Vec<String>,
+    scan: &HolderScan,
+    records_root: &Path,
+) {
+    let Some(namespace) = scan.own_namespace.as_deref() else {
+        return;
+    };
+    let mount_points: Vec<PathBuf> = scan
+        .own_mounts
+        .iter()
+        .map(|mount| return mount.mount_point.clone())
+        .collect();
+    if mount_points.is_empty() {
+        return;
+    }
+    let seen = the_path_holders_the_commands_namespace_has(&TheCommandsOwnNamespace {
+        records_root,
+        namespace,
+        mount_points: mount_points.as_slice(),
+    });
+    for holder in &seen.holders {
+        let Ok(pid) = u32::try_from(holder.proved.pid) else {
+            continue;
+        };
+        let words: String = the_process_words_for_a_process_number(pid, records_root);
+        lines.push(format!(
+            "{words} holds it in {} under {} in this command's own mount namespace",
+            holder.said(),
+            escape_path(&holder.mount_point)
+        ));
     }
 }
