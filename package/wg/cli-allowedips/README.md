@@ -128,6 +128,9 @@ Individual IPv4 and IPv6 addresses become `/32` and `/128` routes.
 Complete subtraction succeeds and writes nothing to stdout.
 An empty disallowed file returns the minimized allowed set.
 An allowed file that contributes no addresses is an error.
+A reader that closes standard output early (for example `head`)
+ends the write with `EPIPE`,
+which the command treats as a closed consumer and exits quietly.
 
 ## Validation
 
