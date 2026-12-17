@@ -9,6 +9,14 @@
 //region Measurement
 
 /**
+ Clock a measurement reads.
+ threadCpu is the calling thread's processor time,
+ which other processes and waiting cannot stretch;
+ wall is elapsed real time and is affected by everything else on the machine.
+ */
+export type MeasurementClock = 'threadCpu' | 'wall';
+
+/**
  Timing of one input size,
  best and worst of the measured rounds.
  */
@@ -18,12 +26,12 @@ export type SizeTiming = {
    */
   readonly size: number;
   /**
-   Fastest measured round,
+   Fastest measured round on the measurement's clock,
    the figure the ratio reads.
    */
   readonly bestMs: number;
   /**
-   Slowest measured round,
+   Slowest measured round on the measurement's clock,
    which shows the run-to-run spread the ratio must clear.
    */
   readonly worstMs: number;
@@ -33,10 +41,17 @@ export type SizeTiming = {
  Outcome of timing one function at a base size and at its double.
  */
 export type TwoSizeMeasurement = {
+  /**
+   Clock the timings and ratio were taken on.
+   */
+  readonly clock: MeasurementClock;
   readonly base: SizeTiming;
   readonly doubled: SizeTiming;
   /**
-   Doubled best time over base best time.
+   Trimmed mean of each doubled round over the base round before it.
+   Adjacent pairs share frequency and contention drift,
+   and trimming one fastest and one slowest pair at three or more rounds
+   keeps one outlying pair from deciding the verdict.
    Linear work lands near 2,
    quadratic work near 4.
    */
@@ -44,12 +59,103 @@ export type TwoSizeMeasurement = {
 };
 
 /**
- Smallest base timing this harness reads reliably.
- A base below it cannot carry a ratio,
- so the measurement refuses rather than flooring the denominator
- and suppressing the growth figure.
+ Smallest wall-clock base timing this harness reads reliably.
  */
 const MIN_BASE_MS = 0.01;
+
+/**
+ Smallest thread-CPU base timing this harness reads reliably.
+ The operating system accounts thread CPU time about once per millisecond on
+ this host, so shorter calls can read zero or a whole tick of error.
+ */
+const MIN_THREAD_CPU_BASE_MS = 1;
+
+/**
+ Microseconds in a millisecond,
+ since process.threadCpuUsage answers microseconds.
+ */
+const MICROSECONDS_PER_MILLISECOND = 1_000;
+
+/**
+ Fastest and slowest paired ratios trimmed from the verdict mean.
+ */
+const TRIMMED_EXTREMES = 2;
+
+/**
+ Smallest round count that trims one fastest and one slowest paired ratio.
+ */
+const MIN_TRIMMED_ROUNDS = TRIMMED_EXTREMES + 1;
+
+/**
+ Reads the wall clock in milliseconds.
+
+ @returns Elapsed real time in milliseconds
+ */
+function readWallNowMs(): number {
+  return performance.now();
+}
+
+/**
+ Reads this thread's processor time in milliseconds.
+
+ @returns This thread's user plus system time in milliseconds
+ */
+function readThreadCpuNowMs(): number {
+  /**
+   This thread's cumulative CPU usage in microseconds.
+   */
+  const usage = process.threadCpuUsage();
+  return (usage.user + usage.system) / MICROSECONDS_PER_MILLISECOND;
+}
+
+/**
+ Resolved clock and its reader in milliseconds.
+
+ @param clock - Which clock the caller selected
+
+ @returns The clock's name and a reader of its time in milliseconds
+ */
+function resolveClock(clock: MeasurementClock,): {
+  readonly name: MeasurementClock;
+  readonly nowMs: () => number;
+} {
+  if (clock === 'wall') {
+    return {
+      name: 'wall',
+      nowMs: readWallNowMs,
+    };
+  }
+  if (((typeof process) === 'undefined')
+    || ((typeof process.threadCpuUsage) !== 'function')) {
+    throw new TwoSizeRatioInputError('This runtime has no per-thread CPU clock (process.threadCpuUsage), so timing cannot exclude work by other processes; pass clock: \'wall\' to time the wall clock openly, accepting that other work on the machine can distort it.',);
+  }
+  return {
+    name: 'threadCpu',
+    nowMs: readThreadCpuNowMs,
+  };
+}
+
+/**
+ Label for the clock in diagnostics.
+
+ @param clock - Clock a measurement used
+
+ @returns Plain name for the clock in a sentence
+ */
+function clockDescription(clock: MeasurementClock,): string {
+  return clock === 'wall' ? 'wall clock time' : 'thread CPU time';
+}
+
+/**
+ Smallest base timing the measurement clock reads reliably.
+
+ @param clock - Clock a measurement used
+
+ @returns Floor in milliseconds for that clock
+ */
+function minimumBaseMs(clock: MeasurementClock,): number {
+  return clock === 'threadCpu' ? MIN_THREAD_CPU_BASE_MS : MIN_BASE_MS;
+}
 
 /**
  Rounds discarded before measurement,
@@ -150,19 +256,23 @@ function isThenable(value: unknown,): boolean {
 
  @param input - Input that call consumes
 
+ @param nowMs - Clock reader the call is timed on
+
  @returns Elapsed milliseconds of that one call
  */
 function timeOne<Input>({
   run,
   input,
+  nowMs,
 }: {
   run: (input: Input,) => unknown;
   input: Input;
+  nowMs: () => number;
 },): number {
   /**
-   Timestamp before the call.
+   Timestamp before the call on the chosen clock.
    */
-  const started = performance.now();
+  const started = nowMs();
   /**
    Return value of the call,
    inspected only to reject work that finishes after the timing does.
@@ -172,10 +282,62 @@ function timeOne<Input>({
     throw new TwoSizeRatioInputError('run returned a thenable, so its work outlives the timing call; time synchronous work, or await it outside this helper.',);
   }
   /**
-   Timestamp after the call.
+   Timestamp after the call on the chosen clock.
    */
-  const finished = performance.now();
+  const finished = nowMs();
   return finished - started;
+}
+
+/**
+ Trimmed mean of paired growth ratios.
+
+ Folds the ratios one element at a time in constant stack,
+ trimming the fastest and slowest pair when at least three rounds ran.
+
+ @param pairRatios - Growth ratios of adjacent base-and-doubled pairs; at least one
+
+ @returns Mean of the retained paired ratios
+ */
+function trimmedPairedRatio(pairRatios: readonly number[],): number {
+  /**
+   Sum of every pair ratio seen.
+   */
+  let sum = 0;
+  /**
+   Smallest pair ratio seen.
+   */
+  let smallestRatio = Number.POSITIVE_INFINITY;
+  /**
+   Largest pair ratio seen.
+   */
+  let largestRatio = Number.NEGATIVE_INFINITY;
+  for (const pairRatio of pairRatios) {
+    sum += pairRatio;
+    if (pairRatio < smallestRatio) smallestRatio = pairRatio;
+    if (pairRatio > largestRatio) largestRatio = pairRatio;
+  }
+  /**
+   Round count that decides whether the fastest and slowest pairs are trimmed.
+   */
+  const count = pairRatios.length;
+  if (count < MIN_TRIMMED_ROUNDS) {
+    /**
+     Mean when too few rounds ran to trim both extremes.
+     */
+    const untrimmedMean = sum / count;
+    return untrimmedMean;
+  }
+  /**
+   Sum left after removing the fastest and slowest pair.
+   */
+  const trimmedSum = sum
+    - smallestRatio
+    - largestRatio;
+  /**
+   Mean of the retained paired ratios.
+   */
+  const ratio = trimmedSum / (count - TRIMMED_EXTREMES);
+  return ratio;
 }
 
 /**
@@ -188,9 +350,12 @@ function timeOne<Input>({
  and nothing stronger.
  Keep `repeats` independent of `size`,
  since measurement cost is proportional to both.
- Rounds alternate between the two sizes
- so host load drift hits both arms alike,
- each size keeps its best and worst round,
+ Rounds alternate between the two sizes,
+ each doubled round is paired with the base round just before it,
+ and the ratio is the trimmed mean of those paired ratios,
+ so drift in processor frequency or contention hits both arms alike
+ and one outlying pair cannot decide the verdict.
+ Each size keeps its best and worst round,
  and two warmup rounds at the doubled size run first and are discarded
  (the cold series in `doc/handover/superlinear-cost-dismissal-gate.md`
  is what that buys).
@@ -201,9 +366,11 @@ function timeOne<Input>({
 
  @param size - Base input size; pick one whose base timing clears the clock floor
 
- @param repeats - Measured rounds per size; best of these feeds the ratio, and it must stay independent of size
+ @param repeats - Measured rounds per size; these feed the trimmed paired ratio, and it must stay independent of size
 
- @returns Timing of both sizes and their ratio
+ @param clock - Clock to time on; defaults to this thread's processor time, while explicit wall time is affected by other work on the machine
+
+ @returns Timing of both sizes, their ratio and the clock used
 
  @example
  ```ts
@@ -218,12 +385,14 @@ export function measureTwoSizeRatio<Input>({
   grow,
   run,
   size = 2_000,
-  repeats = 5,
+  repeats = 9,
+  clock = 'threadCpu',
 }: {
   grow: (size: number,) => Input;
   run: (input: Input,) => unknown;
   size?: number;
   repeats?: number;
+  clock?: MeasurementClock;
 },): TwoSizeMeasurement {
   if (repeats < 1) {
     throw new TwoSizeRatioInputError(`repeats must be at least one, since zero rounds leave both round lists empty and the ratio NaN, which passes vacuously; got ${String(repeats)}.`,);
@@ -237,6 +406,10 @@ export function measureTwoSizeRatio<Input>({
   if (!Number.isFinite(size)) {
     throw new TwoSizeRatioInputError(`size must be finite, since the ratio reads two input sizes; got ${String(size)}.`,);
   }
+  /**
+   Resolved clock and its millisecond reader.
+   */
+  const resolvedClock = resolveClock(clock,);
   for (let round = 0; round < WARMUP_ROUNDS; round += 1) {
     /**
      Input of one discarded warmup round.
@@ -245,6 +418,7 @@ export function measureTwoSizeRatio<Input>({
     timeOne({
       run,
       input: warmupInput,
+      nowMs: resolvedClock.nowMs,
     },);
   }
   /**
@@ -255,6 +429,10 @@ export function measureTwoSizeRatio<Input>({
    Measured rounds at the doubled size.
    */
   const doubledRounds: number[] = [];
+  /**
+   Growth of each adjacent base-and-doubled pair.
+   */
+  const pairRatios: number[] = [];
   for (let round = 0; round < repeats; round += 1) {
     /**
      Input of one base-size round.
@@ -266,6 +444,7 @@ export function measureTwoSizeRatio<Input>({
     const baseMs = timeOne({
       run,
       input: baseInput,
+      nowMs: resolvedClock.nowMs,
     },);
     baseRounds.push(baseMs,);
     /**
@@ -278,8 +457,14 @@ export function measureTwoSizeRatio<Input>({
     const doubledMs = timeOne({
       run,
       input: doubledInput,
+      nowMs: resolvedClock.nowMs,
     },);
     doubledRounds.push(doubledMs,);
+    /**
+     Growth of this adjacent base-and-doubled pair.
+     */
+    const pairRatio = doubledMs / baseMs;
+    pairRatios.push(pairRatio,);
   }
   /**
    Best and worst of the base-size rounds.
@@ -289,8 +474,12 @@ export function measureTwoSizeRatio<Input>({
     bestMs: smallest(baseRounds,),
     worstMs: largest(baseRounds,),
   };
-  if (base.bestMs < MIN_BASE_MS) {
-    throw new TwoSizeRatioInputError(`base timing ${base.bestMs} ms is below the ${MIN_BASE_MS} ms this harness reads reliably, so no growth figure is readable from it; raise size until the base timing clears that floor.`,);
+  /**
+   Floor of the clock that took the timings.
+   */
+  const baseFloorMs = minimumBaseMs(resolvedClock.name,);
+  if (base.bestMs < baseFloorMs) {
+    throw new TwoSizeRatioInputError(`base ${clockDescription(resolvedClock.name)} timing ${base.bestMs} ms is below the ${baseFloorMs} ms this harness reads reliably, so no growth figure is readable from it; raise size until the base timing clears that floor.`,);
   }
   /**
    Best and worst of the doubled-size rounds.
@@ -301,68 +490,21 @@ export function measureTwoSizeRatio<Input>({
     worstMs: largest(doubledRounds,),
   };
   /**
-   Denominator of the ratio,
-   floored so a clock-floor base timing cannot fabricate growth.
+   Trimmed mean of the paired ratios,
+   linear in the number of rounds with constant stack.
    */
-  const denominator = Math.max(
-    base.bestMs,
-    MIN_BASE_MS,
-  );
-  /**
-   Doubled best time,
-   the numerator of the ratio.
-   */
-  const doubledBestMs = doubled.bestMs;
+  const ratio = trimmedPairedRatio(pairRatios,);
   return {
+    clock: resolvedClock.name,
     base,
     doubled,
-    ratio: doubledBestMs / denominator,
+    ratio,
   };
 }
 
 //endregion Measurement
 
 //region Assertion
-
-/**
- Conservative growth figure the verdict compares:
- doubled best time over base worst time,
- so noise in the base arm can only make the verdict more forgiving
- and a failure stands above the measured spread.
-
- @param measurement - Two-size measurement to judge
-
- @returns Conservative ratio printed in the failure and compared against the bound
- */
-function conservativeRatio(measurement: TwoSizeMeasurement,): number {
-  /**
-   Destructured sizes and timings,
-   each read once for the conservative figure below.
-   */
-  const {
-    base,
-    doubled,
-  } = measurement;
-  /**
-   Base worst time,
-   the denominator before the clock-floor minimum is applied.
-   */
-  const baseWorstMs = base.worstMs;
-  /**
-   Doubled best time,
-   the numerator of the conservative figure.
-   */
-  const doubledBestMs = doubled.bestMs;
-  /**
-   Floor for the denominator,
-   so a clock-floor base timing cannot fabricate growth.
-   */
-  const denominatorFloor = Math.max(
-    baseWorstMs,
-    MIN_BASE_MS,
-  );
-  return doubledBestMs / denominatorFloor;
-}
 
 /**
  Thrown when measured growth outruns the allowed doubling ratio.
@@ -398,9 +540,14 @@ export class TwoSizeRatioError extends Error {
      each named once for the message below.
      */
     const {
+      clock,
       base,
       doubled,
     } = measurement;
+    /**
+     Clock named for the message.
+     */
+    const clockText = clockDescription(clock,);
     /**
      Base input size,
      named for the message.
@@ -412,10 +559,10 @@ export class TwoSizeRatioError extends Error {
      */
     const doubledSize = doubled.size;
     /**
-     Conservative growth figure the verdict actually compared,
+     Growth figure the verdict actually compared,
      named for the printed figure.
      */
-    const ratioText = conservativeRatio(measurement,)
+    const ratioText = measurement.ratio
       .toFixed(RATIO_DECIMALS,);
     /**
      Base best time,
@@ -453,7 +600,7 @@ export class TwoSizeRatioError extends Error {
      Doubled worst figure in milliseconds.
      */
     const doubledWorstText = doubledWorstMs.toFixed(MS_DECIMALS,);
-    super(`Time growth from ${baseSize} to ${doubledSize} inputs is ${ratioText}x per doubling on the conservative criterion (doubled best over base worst), above the ${maxRatio}x bound: base best ${baseBestText} ms (worst ${baseWorstText} ms), doubled best ${doubledBestText} ms (worst ${doubledWorstText} ms). Author an input whose shape reaches the suspected path (a positive control), prove the path is exercised, and land the one-pass rewrite this bound demands.`);
+    super(`Time growth by ${clockText} from ${baseSize} to ${doubledSize} inputs is ${ratioText}x per doubling on the trimmed paired ratio (each doubled round over the base round before it, fastest and slowest pairs trimmed), above the ${maxRatio}x bound: base best ${baseBestText} ms (worst ${baseWorstText} ms), doubled best ${doubledBestText} ms (worst ${doubledWorstText} ms). Author an input whose shape reaches the suspected path (a positive control), prove the path is exercised, and land the one-pass rewrite this bound demands.`);
     this.name = 'TwoSizeRatioError';
     this.measurement = measurement;
     this.maxRatio = maxRatio;
@@ -478,7 +625,9 @@ export class TwoSizeRatioError extends Error {
 
  @param size - Base input size; pick one whose base timing clears the clock floor
 
- @param repeats - Measured rounds per size; best of these feeds the ratio, and it must stay independent of size
+ @param repeats - Measured rounds per size; these feed the trimmed paired ratio, and it must stay independent of size
+
+ @param clock - Clock to time on; defaults to this thread's processor time, while explicit wall time is affected by other work on the machine
 
  @param maxRatio - Largest acceptable time ratio per doubling
 
@@ -498,14 +647,16 @@ export function expectLinearTimeGrowth<Input>({
   grow,
   run,
   size = 2_000,
-  repeats = 5,
+  repeats = 9,
   maxRatio = 2.5,
+  clock = 'threadCpu',
 }: {
   grow: (size: number,) => Input;
   run: (input: Input,) => unknown;
   size?: number;
   repeats?: number;
   maxRatio?: number;
+  clock?: MeasurementClock;
 },): TwoSizeMeasurement {
   if (maxRatio <= 0) {
     throw new TwoSizeRatioInputError(`maxRatio must be positive, since a non-positive bound rejects everything; got ${String(maxRatio)}.`,);
@@ -521,8 +672,9 @@ export function expectLinearTimeGrowth<Input>({
     run,
     size,
     repeats,
+    clock,
   },);
-  if (conservativeRatio(measurement,) > maxRatio) {
+  if (measurement.ratio > maxRatio) {
     throw new TwoSizeRatioError({
       measurement,
       maxRatio,
