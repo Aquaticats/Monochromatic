@@ -88,20 +88,56 @@ fn the_management_word_is_the_crate_name_and_the_earlier_word_is_named() {
 }
 
 /// What:
-///  The bytes with each maximal run of digits on a line starting `zfs: ` replaced by `#`.
+///  The bytes with each run of digits that is a live pool number, a live count or a process start time
+///  replaced by one `#`, on the lines the ZFS route prints.
 /// Why:
-///  Every number on those lines is a live host or pool fact that can move between two runs,
-///  and the words, paths and structure around them stay byte for byte comparable.
+///  The doctor's ZFS route numbers that move between two runs are the clone dataset properties,
+///  the pool's dataset counts and the holder processes' start times;
+///  every other digit and every non-digit byte stays comparable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const masked = bytes.toString('latin1').split('\n').map((line) =>
-///   line.startsWith('zfs: ') ? line.replace(/\d+/g, '#') : line).join('\n');
+/// const masked = zfsLines(bytes).map((line) => maskLiveNumbers(line));
 /// ```
 fn masked_zfs_numbers(bytes: &[u8]) -> Vec<u8> {
+    // What: The property labels whose following number is read live from the pool.
+    // Why:  `used`, `referenced`, `logicalreferenced` and `written` move as another process writes a clone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const PROPERTY_LABELS = ['`used` ', '`referenced` ', '`logicalreferenced` ', '`written` '];
+    // ```
+    const PROPERTY_LABELS: &[&[u8]] = &[
+        b"`used` ",
+        b"`referenced` ",
+        b"`logicalreferenced` ",
+        b"`written` ",
+    ];
+    // What: The phrases after a count the live pool or process table reports.
+    // Why:  A clone or worktree another session adds or removes changes these counts between two runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const LIVE_COUNTS = [' encrypted dataset(s)', ' clone(s)', ' dataset(s)', ' report entries)', ' namespace(s) hold'];
+    // ```
+    const LIVE_COUNTS: &[&[u8]] = &[
+        b" encrypted dataset(s)",
+        b" clone(s)",
+        b" dataset(s)",
+        b" report entries)",
+        b" namespace(s) hold",
+    ];
+    // What: The words that start a holder process's start time.
+    // Why:  That time is computed from the live clock and uptime, so its milliseconds move between runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const RUN_SINCE = 'which has run since ';
+    // ```
+    const RUN_SINCE: &[u8] = b"which has run since ";
     let mut masked: Vec<u8> = Vec::with_capacity(bytes.len());
     // What: One line of the answer including its line feed.
-    // Why:  The ZFS route prints one line per check or clone, so the line decides whether numbers are live.
+    // Why:  The ZFS route prints one line per check or clone, so the route's prefix decides whether a number is live.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -112,33 +148,69 @@ fn masked_zfs_numbers(bytes: &[u8]) -> Vec<u8> {
             masked.extend_from_slice(line);
             continue;
         }
-        // What: Whether the previous byte of this line was a digit, so one run gets one marker.
-        // Why:  A count of different length must normalize to the same text as another run's count.
+        // What: Whether this point of the line is inside a holder process's start-time text.
+        // Why:  The timestamp ends at its trailing `Z`, and every number between is its digits.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let inDigits = false;
+        // let inRunSince = false;
         // ```
-        let mut in_digits: bool = false;
-        for &byte in line {
-            if byte.is_ascii_digit() {
-                if !in_digits {
-                    masked.push(b'#');
-                }
-                in_digits = true;
-            } else {
+        let mut in_run_since: bool = false;
+        let mut index: usize = 0;
+        while index < line.len() {
+            let byte: u8 = line[index];
+            if !byte.is_ascii_digit() {
                 masked.push(byte);
-                in_digits = false;
+                if line[..index + 1].ends_with(RUN_SINCE) {
+                    in_run_since = true;
+                }
+                if byte == b'Z' {
+                    in_run_since = false;
+                }
+                index += 1;
+                continue;
             }
+            // What: The first index after this run of digits.
+            // Why:  One marker replaces the whole run so two numbers of different lengths compare equal.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let runEnd = index + 1; while (/\d/.test(line[runEnd])) runEnd++;
+            // ```
+            let mut run_end: usize = index + 1;
+            while run_end < line.len() && line[run_end].is_ascii_digit() {
+                run_end += 1;
+            }
+            let before: &[u8] = &line[..index];
+            let after: &[u8] = &line[run_end..];
+            // What: Whether this digit run follows a live pool property, precedes a live count or is a start time.
+            // Why:  Only those numbers move by themselves; every other number stays in the comparison.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const live = PROPERTY_LABELS.some((label) => before.endsWith(label)) || LIVE_COUNTS.some((phrase) => after.startsWith(phrase)) || inRunSince;
+            // ```
+            let follows_a_property: bool = PROPERTY_LABELS
+                .iter()
+                .any(|label| return before.ends_with(label));
+            let precedes_a_count: bool = LIVE_COUNTS
+                .iter()
+                .any(|phrase| return after.starts_with(phrase));
+            if follows_a_property || precedes_a_count || in_run_since {
+                masked.push(b'#');
+            } else {
+                masked.extend_from_slice(&line[index..run_end]);
+            }
+            index = run_end;
         }
     }
     return masked;
 }
 
 /// What:
-///  The answer with every number on a ZFS route line replaced by one marker.
+///  The answer with the live numbers on ZFS route lines replaced by one marker each.
 /// Why:
-///  The doctor's ZFS route reads live pool numbers and process start times,
+///  The doctor's ZFS route reads pool numbers and process start times
 ///  which move between two runs on one machine,
 ///  while every other byte of the answer is the command word's to compare.
 ///
