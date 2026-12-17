@@ -19,16 +19,52 @@ export const MINIMUM_DRAWN_SAMPLED_COLORS = 9;
 /**
  The eight bytes every PNG starts with.
  */
-const pngSignature = Buffer.from([
-  0x89,
-  0x50,
-  0x4e,
-  0x47,
-  0x0d,
-  0x0a,
-  0x1a,
-  0x0a
-]);
+const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
+
+/**
+ The bytes of the chunk length and type before the data.
+ */
+const CHUNK_HEADER_BYTES = 8;
+
+/**
+ The offset of the chunk type within a chunk.
+ */
+const CHUNK_TYPE_OFFSET_BYTES = 4;
+
+/**
+ The bytes of the CRC after the chunk data.
+ */
+const CHUNK_CRC_BYTES = 4;
+
+/**
+ The byte offset of the image height within the IHDR data.
+ */
+const IHDR_HEIGHT_OFFSET_BYTES = 4;
+
+/**
+ The byte offset of the bit depth within the IHDR data.
+ */
+const IHDR_BIT_DEPTH_OFFSET_BYTES = 8;
+
+/**
+ The byte offset of the color type within the IHDR data.
+ */
+const IHDR_COLOR_TYPE_OFFSET_BYTES = 9;
+
+/**
+ The PNG scanline average filter type.
+ */
+const FILTER_AVERAGE = 3;
+
+/**
+ The PNG scanline Paeth filter type.
+ */
+const FILTER_PAETH = 4;
+
+/**
+ The right shift that halves the sum for the average filter.
+ */
+const AVERAGE_SHIFT = 1;
 
 /**
  The bytes per pixel of the 8-bit RGBA images the compositor writes.
@@ -58,7 +94,7 @@ const ihdrLength = 13;
 /**
  The minimum PNG layout that carries the signature and one chunk header.
  */
-const minimumPngLength = pngSignature.length + 8;
+const minimumPngLength = pngSignature.length + CHUNK_HEADER_BYTES;
 
 /**
  The Paeth predictor byte, chosen by the smallest distance from the estimate to the three neighboring bytes.
@@ -136,7 +172,7 @@ export function sampledColors(png: Buffer): number {
    The compressed image data chunks.
    */
   const compressed: Buffer[] = [];
-  for (let offset = pngSignature.length; (offset + 8) <= png.length;) {
+  for (let offset = pngSignature.length; (offset + CHUNK_HEADER_BYTES) <= png.length;) {
     /**
      The length of the current chunk data.
      */
@@ -146,18 +182,18 @@ export function sampledColors(png: Buffer): number {
      */
     const type = png.toString(
       'latin1',
-      offset + 4,
-      offset + 8
+      offset + CHUNK_TYPE_OFFSET_BYTES,
+      offset + CHUNK_HEADER_BYTES
     );
     /**
      The start of the current chunk data.
      */
-    const dataStart = offset + 8;
+    const dataStart = offset + CHUNK_HEADER_BYTES;
     /**
      The end of the current chunk and its CRC.
      */
     const chunkEnd = dataStart + length
-      + 4;
+      + CHUNK_CRC_BYTES;
     if (chunkEnd > png.length) throw new Error('a PNG chunk extends past the end of the screenshot');
     if (type === 'IHDR') {
       if (length < ihdrLength) throw new Error('the PNG IHDR chunk is too short');
@@ -169,9 +205,9 @@ export function sampledColors(png: Buffer): number {
         dataStart + length
       );
       width = header.readUInt32BE(0);
-      height = header.readUInt32BE(4);
-      bitDepth = header[8] ?? 0;
-      colorType = header[9] ?? 0;
+      height = header.readUInt32BE(IHDR_HEIGHT_OFFSET_BYTES);
+      bitDepth = header[IHDR_BIT_DEPTH_OFFSET_BYTES] ?? 0;
+      colorType = header[IHDR_COLOR_TYPE_OFFSET_BYTES] ?? 0;
     } else if (type === 'IDAT') {
       compressed.push(png.subarray(
         dataStart,
@@ -239,8 +275,8 @@ export function sampledColors(png: Buffer): number {
       let predicted = 0;
       if (filter === 1) predicted = left;
       else if (filter === 2) predicted = up;
-      else if (filter === 3) predicted = (left + up) >> 1;
-      else if (filter === 4) predicted = paethPredictor(
+      else if (filter === FILTER_AVERAGE) predicted = (left + up) >> AVERAGE_SHIFT;
+      else if (filter === FILTER_PAETH) predicted = paethPredictor(
         left,
         up,
         upLeft
