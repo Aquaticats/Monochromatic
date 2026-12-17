@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Measure what the idle IDE costs with expanded folders: CPU time, read system calls, directory listings,
 // and log output over a fixed interval, for the shipped safety sweep and for a comparison interval.
 // Both builds come from one disposable package copy; only the `SAFETY_SWEEP` constant differs.

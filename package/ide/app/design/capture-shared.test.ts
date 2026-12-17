@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the capture helpers the two design scripts share.
 // What: the PNG flat-frame probe and the settled-screenshot loop, exercised without a compositor: a screenshot is a
 //       real file the fake control socket writes.

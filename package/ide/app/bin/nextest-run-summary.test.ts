@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the nextest summary reader the guard scripts ask whether their run was the one they meant.
 // What: each expected value is what the unanchored `1 (?:test|passed)` pattern the predicate replaced returned for the
 // same output.

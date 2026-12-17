@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The runner starts containers and samples pressure in step order, each step waiting for the one before. */
 // Run a filtered set of the IDE's native tests many times at once on two starved CPUs and count failures per test.
 // What: builds the test binary once in a container with the normal build bound, then starts a second GPU container
 // that is limited to 2 CPUs and 2 GiB of memory, runs several `cargo nextest run --stress-count` invocations inside it

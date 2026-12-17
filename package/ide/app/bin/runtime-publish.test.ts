@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the runtime publishing helpers that the mise task `runtime` uses.
 // What: staging names are unique, a write lands atomically or not at all, an unchanged file is left alone, a failed
 // write leaves no staging file, and concurrent processes publishing the same tree all succeed and agree. The lock

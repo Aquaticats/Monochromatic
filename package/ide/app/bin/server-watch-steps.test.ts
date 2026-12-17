@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the labelled step readings behind the server-watch inspection.
 // What: a `ready` step not at the second position, a plan whose steps are in either order the inspection builds,
 //       and a missing `ready` step or event.

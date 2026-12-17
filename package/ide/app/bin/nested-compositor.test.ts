@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the version reader behind demandCurrentCompositor and of how a check ends a session.
 // What: each expected value is what the previous regular expression `(\d+)\.(\d+)\.(\d+)` returned for the same text;
 // an exhaustive comparison against that expression over every string up to eight characters of a six-symbol

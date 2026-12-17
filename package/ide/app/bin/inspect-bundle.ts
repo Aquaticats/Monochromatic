@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Check one single application executable: the `bundle` task's output, or any copy of it.
 // The checked file is only read. It is compared with the runtime directory it was built from, and its startup
 // checks run copies of it, each alone in a folder below the private agent scratch root, hosted in the repository's

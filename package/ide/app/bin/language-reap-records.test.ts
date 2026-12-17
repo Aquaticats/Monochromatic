@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the two log records the language-reap-rate measurement reads.
 // What: the test executable path cargo names in its build stderr, and the leftover child list a failed test run
 // prints; each expected value is what the pattern the reader replaced answered for the same text.

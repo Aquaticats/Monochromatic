@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the registry source path reader behind the `crate-licenses` bundle check.
 // What: each expected value is what the regular expression the scan replaced returned for the same text.
 // Why: the check fails when a crate whose source the executable names has no license text embedded, so a path the scan

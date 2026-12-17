@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- One compositor session is driven step by step: input, screenshots and shutdown follow the previous step's result. */
 // The nested-compositor session both design capture scripts drive.
 // What: the PNG flat-frame probe, one control-socket request, the readiness wait, the settled-screenshot loop,
 //       the disposable project a session opens, and the session lifecycle: spawn with a scrubbed environment,

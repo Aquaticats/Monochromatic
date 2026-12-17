@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the crate license section reader behind the `crate-licenses` bundle check.
 // What: each expected value is what the multiline pattern the reader replaced returned for the same printed text.
 // Why: the check compares each printed section with the crate list the build embedded and requires the text in full,

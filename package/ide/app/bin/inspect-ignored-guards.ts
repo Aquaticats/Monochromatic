@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed ignored-entry regressions failing after guard removal in a disposable package copy.
 // Guards: the dimmed name and its 0.8 opacity, the row label that names the entry as ignored, the flag on the row
 // model, nested .gitignore files, negation across files, an ignored directory's contents, the top of the work tree,

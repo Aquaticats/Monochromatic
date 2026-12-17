@@ -1,3 +1,4 @@
+/* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the copyright-line read the bundle check asks of a font notice and a grammar notice.
 // What: which lines count as a copyright line naming the project authors, over the notices the bundle ships and over
 // the folds, separators and mid-line phrases a text can hold, and which texts mention copyright in either case.
