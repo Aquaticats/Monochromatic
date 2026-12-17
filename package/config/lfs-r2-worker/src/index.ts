@@ -128,6 +128,12 @@ export {
   SELECT_PRESENT_SQL,
 } from './presence-index.ts';
 export {
+  headWorkerObjectUrl,
+  type HeadFetch,
+  MARKDOWN_URL_REQUEST_TIMEOUT_MS,
+  type WorkerHeadAnswer,
+} from './markdown-url-check.ts';
+export {
   IMAGE_MEDIA_TYPES,
   mediaTypeForPath,
   OCTET_STREAM,

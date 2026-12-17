@@ -193,6 +193,10 @@ The task performs a `HEAD` request for each `<oid>/<path>` URL found in reposito
 an `image/*` content type,
 the URL oid equal to the local pointer's oid,
 and `Content-Length` equal to the pointer size.
+Each request is aborted after 60 seconds,
+the same bound as the repository's browserslist registry fetch,
+and a stalled or failed URL is reported as a `FAIL` line naming the URL and why the request ended
+instead of hanging the task.
 
 ## Deploy
 
