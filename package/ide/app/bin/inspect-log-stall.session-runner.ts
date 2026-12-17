@@ -98,7 +98,9 @@ export async function session(variant: Variant): Promise<Variant> {
    The exited value.
    */
   const exited = new Promise<{
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
     readonly code: number | null;
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
     readonly signal: NodeJS.Signals | null
   }>(function doneCallback(_resolve) { host.on(
     'exit',

@@ -11,7 +11,7 @@ import { once } from 'node:events';
 export type ProcessOptions = {
   readonly cwd?: string | URL;
   readonly env?: NodeJS.ProcessEnv;
-  readonly encoding?: BufferEncoding | 'buffer' | null;
+  readonly encoding?: BufferEncoding | 'buffer';
   readonly input?: string | ArrayBufferView;
   readonly maxBuffer?: number;
   readonly timeout?: number;
@@ -22,10 +22,13 @@ export type ProcessOptions = {
  What an awaited child process left behind, shaped like `spawnSync`'s answer.
  */
 export type ProcessResult<Output extends string | Buffer> = {
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
   readonly status: number | null;
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
   readonly signal: NodeJS.Signals | null;
   readonly stdout: Output;
   readonly stderr: Output;
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
   readonly error: Error | undefined;
 };
 

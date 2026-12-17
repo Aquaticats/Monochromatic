@@ -124,6 +124,7 @@ async function inspect({
   readonly file: string;
   readonly checks: readonly string[]
 }): Promise< {
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
   readonly status: number | null;
   readonly records: readonly CheckRecord[]
 } > {

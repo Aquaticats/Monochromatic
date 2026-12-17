@@ -98,6 +98,7 @@ async function run({
   readonly volumes: readonly string[];
   readonly command: readonly string[];
 }): Promise<{
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
   readonly status: number | null;
   readonly output: string;
   readonly seconds: number

@@ -42,6 +42,7 @@ type ConfinementEvent = {
  The Outcome type.
  */
 export type Outcome = {
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process spawnSync returns, where status/code and signal are number | null and error is Error | undefined.
   readonly status: number | null;
   readonly events: readonly ConfinementEvent[];
   readonly result: (label: string) => {
