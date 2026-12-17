@@ -195,7 +195,10 @@ They live under `doc/` and outside the package's `tsconfig.json` project,
 which is where the repository's other `doc/**/*.ts` analysis scripts also live
 (`doc/handover/ts-index-imports-build-all.analyse-resolution.ts`,
 `doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/analyse.ts`).
-Passing one of those to `mise run //package/linter/monochromatic-lint:lint:scripts:oxlint` (retired on 2026-12-17; the whole package, including `doc/**/*.ts`, now runs under `mise run //package/linter/monochromatic-lint:lint:oxlint` and `lint:types:tooling`) fails the same way
+Passing one of those to `mise run //package/linter/monochromatic-lint:lint:scripts:oxlint` (retired on 2026-12-17;
+the whole package,
+including `doc/**/*.ts`,
+now runs under `mise run //package/linter/monochromatic-lint:lint:oxlint` and `lint:types:tooling`) fails the same way
 this round measured for the six:
 the type-aware rule has no project of the package to read the file's types from.
 The package's Oxlint profile also forbids regular expressions (`no-restricted-syntax(no-regex)`)

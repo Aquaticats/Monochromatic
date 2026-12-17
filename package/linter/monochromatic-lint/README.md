@@ -3718,7 +3718,8 @@ A work counter that the sidecar names (`super::counted_work`) stays in the origi
 
 ## Script linting
 
-The verification scripts in `bin`, the package task file and the evidence scripts under `doc` are TypeScript and belong to this package's `tsconfig.json` project.
+The verification scripts in `bin`,
+the package task file and the evidence scripts under `doc` are TypeScript and belong to this package's `tsconfig.json` project.
 `mise run //package/linter/monochromatic-lint:lint:types:tooling` type-checks them,
 and `mise run //package/linter/monochromatic-lint:lint:oxlint` lints the whole package.
 
