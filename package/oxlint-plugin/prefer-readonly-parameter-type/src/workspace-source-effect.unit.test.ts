@@ -99,5 +99,17 @@ await describe({
         ],);
       },
     },),
+    it({
+      name: 'records both copied source directories and the source revision in README',
+      fn: () => {
+        const readme = readFileSync(
+          new URL('../../../test-fixture/effect-subject-toml-edit/README.md', import.meta.url,),
+          'utf8',
+        );
+        expect(readme,).toContain('package/file-enforcer/core/src/cargo/',);
+        expect(readme,).toContain('package/file-enforcer/core/src/types.ts',);
+        expect(readme,).toContain('e7b5130459^',);
+      },
+    },),
   ],
 },);
