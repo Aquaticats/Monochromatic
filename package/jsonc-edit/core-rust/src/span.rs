@@ -252,31 +252,16 @@ impl<'a> Cursor<'a> {
         // const bytes = new TextEncoder().encode(source);
         // ```
         let passed = &self.source.as_bytes()[self.offset..end];
-        // What: `rposition` finds the last byte for which the small function says yes.
-        // Why: The column counts from the last line end,
-        //      so everything in front of it only adds to the lines.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const lastLineEnd = passed.lastIndexOf('\n');
-        // ```
-        let since_line_end = match passed.iter().rposition(|byte| return *byte == b'\n') {
-            Some(last) => {
-                self.line += passed[..=last]
-                    .iter()
-                    .filter(|byte| return **byte == b'\n')
-                    .count();
+        for byte in passed {
+            if *byte == b'\n' {
+                self.line += 1;
                 self.column = 1;
-                &passed[last + 1..]
+            } else if (*byte & 0b1100_0000) != 0b1000_0000 {
+                // A character beyond ASCII has one first byte and up to three that continue it,
+                // and only the first one counts.
+                self.column += 1;
             }
-            None => passed,
-        };
-        // A character beyond ASCII has one first byte and up to three that continue it,
-        // and only the first one counts.
-        self.column += since_line_end
-            .iter()
-            .filter(|byte| return (**byte & 0b1100_0000) != 0b1000_0000)
-            .count();
+        }
         self.offset = end;
         return JsoncPosition {
             offset: self.offset,

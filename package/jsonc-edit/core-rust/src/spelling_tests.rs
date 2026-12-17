@@ -75,3 +75,21 @@ fn a_number_has_a_value_and_a_spelling() {
     assert_eq!(long.identity(), short.identity());
     assert_ne!(long, short);
 }
+
+/// Strings are looked at several bytes at a time,
+/// and the end of a run can be anywhere in such a step.
+#[test]
+fn a_run_of_plain_characters_ends_at_the_right_byte_wherever_it_ends() {
+    for length in 0..40 {
+        for plain in ["a", "\u{e9}", "\u{7f}", "\u{1f363}"] {
+            let run: String = plain.repeat(length);
+            let says: String = format!("{run}\"{run}");
+            let escaped = JsoncText::from_token(&format!("\"{run}\\\"{run}\"")).expect("a text");
+            assert_eq!(escaped.decoded().expect("a Rust text"), says);
+            assert!(JsoncText::from_token(&format!("\"{run}\"{run}x\"")).is_err());
+            let control: String = format!("\"{run}\u{1f}{run}\"");
+            let error = JsoncText::from_token(&control).expect_err("a control character");
+            assert_eq!(error.offset, 1 + run.len(), "{plain} {length}");
+        }
+    }
+}

@@ -141,57 +141,84 @@ fn hex_digit(byte: u8) -> Option<u16> {
 }
 
 /// What:
-/// How many bytes a string is looked at in one step.
+/// How many bytes a string is looked at in one step:
+/// as many as fit into one `u64`,
+/// a whole number of 64 bits.
+/// Its sibling `u128` would hold twice as many and is worked on in two halves.
 /// Why:
-/// Processors compare this many bytes with one instruction.
+/// One number can then be compared instead of eight bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const STEP = 32;
+/// const STEP = 8;
 /// ```
-const STEP: usize = 32;
+const STEP: usize = size_of::<u64>();
 
 /// What:
-/// Whether a byte ends a run of plain characters in a string:
-/// the closing quote,
-/// a backslash or a control character.
+/// Repeats a byte in every place of a 64-bit number.
 /// Why:
-/// A byte of 0x80 or more belongs to a character beyond ASCII and stands for itself as well.
+/// All eight bytes of a step are compared with it at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isSpecial = (byte: number): boolean => byte === 0x22 || byte === 0x5c || byte < 0x20;
+/// const everywhere = (byte: number): bigint => BigInt(byte) * 0x0101010101010101n;
 /// ```
-fn is_special(byte: u8) -> bool {
-    return byte == b'"' || byte == b'\\' || byte < 0x20;
+const fn everywhere(byte: u8) -> u64 {
+    return u64::from_ne_bytes([byte; STEP]);
 }
 
 /// What:
-/// Counts the bytes in front of the first special one.
-/// `chunks_exact` gives pieces of equal length,
-/// and `fold` combines the answers for all bytes of a piece into one.
+/// Marks the bytes of a step that end a run of plain characters in a string:
+/// the closing quote,
+/// a backslash or a control character.
+/// The highest bit of such a byte is set in the answer.
 /// Why:
-/// Asking every byte of a piece without stopping in between lets the compiler ask them all at once,
-/// which is several times faster than one after the other.
+/// Taking 1 from every byte borrows from the highest bit only where the byte was 0,
+/// and taking 0x20 does so where it was a control character.
+/// A borrow can also mark bytes behind the first one by mistake,
+/// so only the first mark counts.
+/// A byte of 0x80 or more belongs to a character beyond ASCII;
+/// `!bytes` keeps it from being marked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lengthOfPlainRun = (bytes: Uint8Array): number => bytes.findIndex(isSpecial);
+/// function marks(bytes: bigint): bigint;
+/// ```
+fn marks(bytes: u64) -> u64 {
+    let no_quote: u64 = bytes ^ everywhere(b'"');
+    let no_backslash: u64 = bytes ^ everywhere(b'\\');
+    let quotes: u64 = no_quote.wrapping_sub(everywhere(1)) & !no_quote;
+    let backslashes: u64 = no_backslash.wrapping_sub(everywhere(1)) & !no_backslash;
+    let controls: u64 = bytes.wrapping_sub(everywhere(0x20)) & !bytes;
+    return (quotes | backslashes | controls) & everywhere(0x80);
+}
+
+/// What:
+/// Counts the bytes in front of the first one that ends a run of plain characters.
+/// `first_chunk` gives the next eight bytes,
+/// or `None` when fewer are left.
+/// Why:
+/// Most of a document is strings,
+/// and most of a string is such a run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lengthOfPlainRun = (bytes: Uint8Array): number => bytes.findIndex(endsARun);
 /// ```
 fn length_of_plain_run(bytes: &[u8]) -> usize {
     let mut length: usize = 0;
-    for piece in bytes.chunks_exact(STEP) {
-        let has_special: bool = piece
-            .iter()
-            .fold(false, |found, byte| return found | is_special(*byte));
-        if has_special {
-            break;
+    while let Some(step) = bytes[length..].first_chunk::<STEP>() {
+        // The first byte is the lowest one in the number,
+        // so the lowest mark belongs to the first byte that ends the run.
+        let found: u64 = marks(u64::from_le_bytes(*step));
+        if found != 0 {
+            return length + found.trailing_zeros() as usize / 8;
         }
         length += STEP;
     }
     while bytes
         .get(length)
-        .is_some_and(|byte| return !is_special(*byte))
+        .is_some_and(|byte| return *byte != b'"' && *byte != b'\\' && *byte >= 0x20)
     {
         length += 1;
     }
