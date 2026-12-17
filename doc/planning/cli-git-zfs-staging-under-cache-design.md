@@ -3,7 +3,8 @@
 Note added 2026-12-16T16:27:09-05:00:
 [the slot-unmount design](cli-git-zfs-removal-unmounts-at-the-slot-design.md)
 proposes to unmount the clone at its slot and drop the move and the private checkout this design
-rests on, because that private setting is what makes an unmount here miss the copies other programs
+rests on,
+because that private setting is what makes an unmount here miss the copies other programs
 hold (issue 6992).
 It rests on
 [the real-pool trial](cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md).

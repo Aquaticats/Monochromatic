@@ -2,7 +2,8 @@
 
 Note added 2026-12-16T16:27:09-05:00:
 the removal design is proposed to unmount the clone at its slot and no longer use this staging
-surface, because the private checkout this staging needs is what makes an unmount here miss the
+surface,
+because the private checkout this staging needs is what makes an unmount here miss the
 copies other programs hold (issue 6992).
 The proposal is
 [the slot-unmount design](../planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md),

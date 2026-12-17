@@ -1,8 +1,10 @@
 # cli-git ZFS checkout propagation: who repairs it, by which trigger, in which states, and how far
 
 Note added 2026-12-16T16:27:09-05:00:
-the direction of the repair is proposed to reverse: the checkout is left shared and a private
-checkout is made shared, because the private setting is what makes an unmount here miss the copies
+the direction of the repair is proposed to reverse:
+the checkout is left shared and a private
+checkout is made shared,
+because the private setting is what makes an unmount here miss the copies
 other programs hold (issue 6992).
 The proposal is
 [the slot-unmount design](../planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md),

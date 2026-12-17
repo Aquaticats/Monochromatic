@@ -12,38 +12,56 @@ that said a real pool had not been tried.
 A 2 GiB file-backed pool `trialunmount` with `mountpoint=none`.
 Two children hold the checkout datasets and the clone datasets.
 A `tmpfs` at `/root/trial/home` is made shared and stands for `/home`.
-Three parents sit beneath it, each a `tmpfs` with one legacy-mountpoint checkout dataset mounted
+Three parents sit beneath it,
+each a `tmpfs` with one legacy-mountpoint checkout dataset mounted
 at `<parent>/checkout`:
 
-- `shared`: its own `tmpfs` is shared, standing for a checkout whose mount is shared.
-- `private`: its own `tmpfs` is private, and the ZFS checkout is mounted before it stays private,
+- `shared`:
+  its own `tmpfs` is shared,
+  standing for a checkout whose mount is shared.
+- `private`:
+  its own `tmpfs` is private,
+  and the ZFS checkout is mounted before it stays private,
   standing for today's checkout.
-- `worktrees`: its own `tmpfs` is private, the ZFS checkout is mounted,
+- `worktrees`:
+  its own `tmpfs` is private,
+  the ZFS checkout is mounted,
   and then a bind of `.claude/worktrees` onto itself is made shared,
   standing for a shared mount below the private checkout for the worktrees alone.
 
-Each checkout has `.claude/worktrees/slot`, a file at `trial-file`, a file at the clone root,
+Each checkout has `.claude/worktrees/slot`,
+a file at `trial-file`,
+a file at the clone root,
 and a snapshot `@base`.
-For each of the three kinds and three modes, one clone is made from `@base`,
-mounted at the slot with `mount -t zfs`, and a stand-in is started while the clone stands:
+For each of the three kinds and three modes,
+one clone is made from `@base`,
+mounted at the slot with `mount -t zfs`,
+and a stand-in is started while the clone stands:
 
-- `idle`: `unshare --user --map-root-user --mount --propagation slave sh -c 'exec sleep 60'`.
+- `idle`:
+  `unshare --user --map-root-user --mount --propagation slave sh -c 'exec sleep 60'`.
   It has a user namespace and a mount namespace of its own and its copies follow the host,
   as Steam's container does.
-- `open`: the same stand-in, and the host opens `trial-file` through
+- `open`:
+  the same stand-in,
+  and the host opens `trial-file` through
   `/proc/<standin>/root<slot>/trial-file` on a descriptor held by the shell.
-- `detached`: the same command with `--propagation private` and a shell that makes
+- `detached`:
+  the same command with `--propagation private` and a shell that makes
   its tree private before sleeping.
   It detaches its view on purpose.
 
-Each case prints the host clone row and the stand-in's copy row, runs `umount <slot>`,
-prints the host and stand-in rows after it, runs `zfs destroy <clone>`,
+Each case prints the host clone row and the stand-in's copy row,
+runs `umount <slot>`,
+prints the host and stand-in rows after it,
+runs `zfs destroy <clone>`,
 and when destroy refuses ends the stand-in and retries destroy.
 
 ## What each case said before and after
 
 The first two runs failed on the trial's own dataset naming and on the ordering of the
-`worktrees` bind against the checkout mount; their logs were discarded and the script was fixed.
+`worktrees` bind against the checkout mount;
+their logs were discarded and the script was fixed.
 The fifth run completed every case and printed:
 
 ```text
@@ -184,16 +202,20 @@ zfs destroy trialunmount/clones/worktrees-detached after standin ended status=0 
 - Under a shared checkout and under a shared bind at `.claude/worktrees` below a private checkout,
   an idle stand-in's copy follows the host's unmount and goes in the same call.
   `zfs destroy` then succeeds without the stand-in ending.
-- Under a private checkout, an idle stand-in's copy stays after the host unmount,
+- Under a private checkout,
+  an idle stand-in's copy stays after the host unmount,
   and `zfs destroy` answers `dataset is busy` until the stand-in ends.
-- With a file open through the copy, the host unmount refuses `target is busy`
+- With a file open through the copy,
+  the host unmount refuses `target is busy`
   under both shared parents.
   The copy goes with the host's next unmount after the descriptor closes.
 - A stand-in that made its view private keeps its copy under every parent,
   and `zfs destroy` refuses until it ends.
 
-The trial did not exercise the wrapper's staging move, its holder preflight,
+The trial did not exercise the wrapper's staging move,
+its holder preflight,
 or a forced removal.
 It establishes that an unmount at the slot under a shared parent reaches the copies
-that follow the host, and that the open-file and detached-view cases still stop
+that follow the host,
+and that the open-file and detached-view cases still stop
 the unmount or the destroy as the design says.
