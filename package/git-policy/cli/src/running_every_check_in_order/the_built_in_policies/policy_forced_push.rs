@@ -228,7 +228,7 @@ pub(crate) fn check_forced_push(
     notices: &mut Vec<String>,
     probe: Option<PushProbe>,
 ) -> PolicyOutcome {
-    let Some(probe) = probe else {
+    let Some(passed_probe) = probe else {
         notices.push(unchecked_push_message(
             "the manual-push probe was not passed to this command",
         ));
@@ -241,7 +241,7 @@ pub(crate) fn check_forced_push(
         environment,
         start_directory,
         notices,
-        &mut |git, prefix, arguments| return probe(git, prefix, arguments),
+        &mut |git, prefix, arguments| return passed_probe(git, prefix, arguments),
     );
 }
 
