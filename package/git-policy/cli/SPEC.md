@@ -688,7 +688,10 @@ Those figures rest on a measurement of one plugin build through mise on 2026-12-
 22,486 ms,
 6 processes and 905,332 KiB of summed resident memory,
 and on the brief's measurement of all nine plugin bundles taking 110 seconds together on a busy machine.
-The merge prints on standard error the task it runs.
+The merge prints on standard error the task it runs before it starts,
+and after it ends the files it built and how long it took.
+A task's tree and elapsed time are looked at every half second,
+and its exit is noticed at once through its pidfd.
 On any failure the main checkout is unchanged before the conflict is handed on,
 and the merge is the real conflict the conflict path makes,
 with the reason printed on standard error.

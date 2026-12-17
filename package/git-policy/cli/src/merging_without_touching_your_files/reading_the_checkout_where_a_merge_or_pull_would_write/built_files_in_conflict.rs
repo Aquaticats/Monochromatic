@@ -76,6 +76,8 @@ use std::path::{
 /// The set of built paths a task wrote,
 /// kept sorted for one deterministic tree update.
 use std::collections::BTreeSet;
+/// How long one task took, said on standard error beside the files it built.
+use std::time::Instant;
 
 /// The tag every line of this step carries.
 pub(crate) const TAG: &str = "builtFilesConflict";
@@ -208,9 +210,11 @@ pub(crate) async fn resolve_built_file_conflicts(
             Ok(found) => found,
             Err(error) => return failed(format!("task {} could not run: {error}", entry.task)),
         };
+        let task_began: Instant = Instant::now();
         if let Err(error) = run_task_under_bounds(&mut command, BUILT_FILE_TASK_BOUNDS).await {
             return failed(format!("task {} failed: {error}", entry.task));
         }
+        let task_seconds: f64 = task_began.elapsed().as_secs_f64();
         let after_root: PathBuf = folder.root.clone();
         let after = match run_blocking_job_within_the_budget(move || {
             return snapshot_of(after_root.as_path());
@@ -231,6 +235,18 @@ pub(crate) async fn resolve_built_file_conflicts(
         let changes = changes_between(&before, &after);
         match judge_changes(entry.task.as_str(), matcher, changes.as_slice()) {
             Ok(paths) => {
+                let word: &str = if paths.len() == 1 { "file" } else { "files" };
+                say_line(
+                    format!(
+                        "git merge: task {} built {} {} in {:.2} seconds: {}",
+                        entry.task,
+                        paths.len(),
+                        word,
+                        task_seconds,
+                        paths.join(", ")
+                    )
+                    .as_str(),
+                );
                 for path in paths {
                     produced.insert(path);
                 }

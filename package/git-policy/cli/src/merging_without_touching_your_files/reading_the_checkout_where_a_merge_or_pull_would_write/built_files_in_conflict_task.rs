@@ -107,14 +107,20 @@ pub(crate) const BUILT_FILE_TASK_BOUNDS: TaskBounds = TaskBounds {
     processes: 64,
 };
 
-/// How often the watchdog looks at a running task:
-/// the same ten milliseconds the library's child waits look at a child.
+/// How often the watchdog looks at a running task's tree and elapsed time.
+/// Why not the ten milliseconds the library's child waits use:
+/// measured on 2026-12-17 in the package's control, looking every ten milliseconds scanned
+/// `/proc` a hundred times a second and used 500 ms of the wrapper's processor time
+/// for a task that ran 800 ms.
+/// Half a second still stops a task within half a second of the 120 second bound,
+/// the 4 GiB memory bound and the 64 process bound, and the child's exit is still
+/// noticed at once through its pidfd while `owned.wait` is awaited.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TASK_BOUND_POLL = 10;
+/// const TASK_BOUND_POLL = 500;
 /// ```
-const TASK_BOUND_POLL: Duration = Duration::from_millis(10);
+const TASK_BOUND_POLL: Duration = Duration::from_millis(500);
 
 /// The most bytes of one `/proc/<pid>/status` file this reads,
 /// the same one mebibyte the plain-file reader allows for a small file.

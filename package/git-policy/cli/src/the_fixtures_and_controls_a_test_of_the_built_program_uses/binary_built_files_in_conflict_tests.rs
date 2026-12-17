@@ -117,6 +117,12 @@ fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
         "the merge names the task it runs on standard error: {said}"
     );
     assert!(
+        said.contains("built 1 file")
+            && said.contains("plugin/built.txt")
+            && said.contains(" seconds"),
+        "the merge says what the task built and how long it took: {said}"
+    );
+    assert!(
         !repo.join(".git/MERGE_HEAD").exists(),
         "the merge is committed, not left open"
     );
