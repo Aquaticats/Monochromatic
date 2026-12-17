@@ -290,6 +290,10 @@ it may have been asking,
 so the line stays at the prompt.
 `--session` is a name for the running shell that begins with its process number;
 each mistake in a rule file is told once to each session.
+A hook that `init` printed also passes `--hook` with a mark of its own text.
+When the program is updated while a shell is open,
+that mark no longer fits,
+and the person is told once to open a new terminal.
 The hooks this program prints are in `src/answering_the_shell_and_the_person/`.
 
 ## The source

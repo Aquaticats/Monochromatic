@@ -317,16 +317,27 @@ use crate::answering_the_shell_and_the_person::answer_for_the_hook::typed_line_m
 use crate::answering_the_shell_and_the_person::desktop_notification::send_notification;
 
 /// What:
-/// A function that picks the mistakes a session was not told yet.
+/// What a session has not been told yet.
 /// Why:
-/// A mistake in a rule file would be a nuisance at every Enter,
-/// so each session is told once.
+/// The mistakes and the old hook become messages in different ways.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { newMistakes } from './mistakes_already_shown.ts';
+/// import { News } from './mistakes_already_shown.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::mistakes_already_shown::new_mistakes;
+use crate::answering_the_shell_and_the_person::mistakes_already_shown::News;
+
+/// What:
+/// Finds what a session has not been told yet,
+/// and remembers that it has been told now.
+/// Why:
+/// A person reads each of these once and not at every Enter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { newsFor } from './mistakes_already_shown.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::mistakes_already_shown::news_for;
 
 /// What:
 /// Everything the question shows:
@@ -388,6 +399,17 @@ use crate::answering_the_shell_and_the_person::asking_on_the_terminal::ask;
 /// import { hookText } from './hook_text_for_each_shell.ts';
 /// ```
 use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_text;
+
+/// What:
+/// The mark of the hook that belongs to this program.
+/// Why:
+/// A shell that was opened before an update still has the earlier hook.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hookMark } from './hook_text_for_each_shell.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_mark;
 
 /// What:
 /// The whole command line.
@@ -485,6 +507,14 @@ struct TypedLine {
         long_help = None
     )]
     session: Option<String>,
+    /// The mark that `init` wrote into the hook.
+    #[arg(
+        long,
+        value_name = "mark",
+        help = "Mark of the hook that calls, so an old one is noticed after an update",
+        long_help = None
+    )]
+    hook: Option<String>,
     /// How many lines at the start the shell has already.
     /// It takes an unfinished command line by line,
     /// while a pasted or recalled one arrives whole,
@@ -539,7 +569,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     let answer: Result<String, String> = match CommandLine::parse_from(arguments).task {
         Task::Init {
             shell,
-        } => Ok(hook_text(shell).to_string()),
+        } => Ok(hook_text(shell)),
         Task::Check(typed) => check(&typed),
         Task::Explain {
             shell,
@@ -625,12 +655,29 @@ fn check(typed: &TypedLine) -> Result<String, String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const messages = newMistakes(program, typed.shell, typed.session).map((m) => formatMistake(program, m));
+    // const messages = news.mistakes.map((mistake) => formatMistake(program, mistake));
     // ```
-    let mut messages: Vec<String> = new_mistakes(&program, typed.shell, typed.session.as_deref())
+    // Only a hook names a session.
+    // The first ones had no mark at all.
+    let has_old_hook: bool =
+        typed.session.is_some() && typed.hook.as_ref() != Some(&hook_mark(typed.shell));
+    let news: News = news_for(
+        &program,
+        typed.shell,
+        typed.session.as_deref(),
+        has_old_hook,
+    );
+    let mut messages: Vec<String> = news
+        .mistakes
         .iter()
         .map(|mistake| return format_mistake(&program, mistake))
         .collect();
+    if news.old_hook {
+        messages.push(String::from(
+            "before-enter: the program was updated after this shell was opened; \
+             open a new terminal, or rules that ask will not ask here",
+        ));
+    }
     let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
     let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
     let new_from: usize = floor.unwrap_or(0);
