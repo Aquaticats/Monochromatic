@@ -216,7 +216,9 @@ async function verifyPiGuardrailRuntime({
     literalOutcome.summary,
     editorOutcome.summary,
     `tool calls Pi dispatched: ${literalOutcome.recordedCalls
-      .map(callSentence,)
+      .map(function callSentenceOf(call) {
+        return callSentence(call,);
+      },)
       .join('; ',)}`,
   ].join('\n',);
 }
