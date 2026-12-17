@@ -6,31 +6,29 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T10:28:20-05:00)
+## Current player work (2026-12-17T10:42:56-05:00)
 
 The owner said "Do it, release." for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
 Codex reproduced the [heading defect](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
 with the public 0.1.17 APK and synthetic media on a private Android emulator.
 The physical phone and tablet are disconnected.
 The owner added "The CJK characters sit higher or lower than “Shuffle”."
-The 130% test found baselines at 649 and 652 px.
-Codex is verifying both fixes in `fix/music-player-center-android-deck-heading`.
-Compare actual ink in both check states and at 130%, 150% and 200%.
-Keep the separate reveal actions and stable controls.
-Use the [single production run](../runbook/release-the-music-player.md) for 0.1.18 and verify the public APK.
+Codex checked [the CJK label](../troubleshooting/music-player-android-shuffle-cjk-alignment.md)
+in both states at 130%, 150% and 200% against the installed APK.
+The heading and CJK changes passed 18 focused tests and Android lint.
+The [test profile fix](../troubleshooting/music-player-test-session-overwrite.md)
+passed 39 focused tests and the original disposable session checksum still matches.
+The version commit is `ad36c7bfef5` on `fix/music-player-center-android-deck-heading`.
+Check the release review, publish via the [production workflow](../runbook/release-the-music-player.md)
+and verify the public files and installed APK.
 Keep issue 7020 open until a user has used the distributed fix.
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision.
 
-### Protect desktop sessions
+### Check the position after a paused restart
 
-Codex reproduced the idle engine test writing its test folder into an existing session
-using a disposable `XDG_CONFIG_HOME`.
-Keep every desktop test inside an isolated profile until the test configuration path is fixed.
-The owner approved "Restart the paused player now".
-Normal shutdown saved the live library, track, repeat mode and 1.408 seconds.
-The same 0.1.16 install reopened paused on the right track and mode.
-Its UI log reports zero seconds.
-Check that discrepancy without disturbing playback.
+The installed 0.1.16 saved 1.408 seconds and reopened on the correct track and mode, paused.
+Check why the window logged zero seconds using a disposable profile in a nested desktop.
+Keep the live session undisturbed.
 
 ### Handle files the desktop decoder rejects
 
