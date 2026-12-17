@@ -14,6 +14,16 @@ import {
   runGit,
 } from './git-dates-command.ts';
 
+/**
+ Host marker searched in a remote URL.
+ */
+const GITHUB_HOST_MARKER = 'github.com';
+
+/**
+ Suffix stripped from a GitHub repository segment when a character remains before it.
+ */
+const GIT_SUFFIX = '.git';
+
 //region Repository probes
 
 /**
@@ -68,19 +78,52 @@ export async function detectShallow(): Promise<boolean> {
 }
 
 /**
- Parses `owner/repo` from the `origin` remote URL.
+ Parses `owner/repo` from the text after a GitHub host marker.
  
- Accepts both SSH (`git@github.com:owner/repo.git`) and HTTPS
- (`https://github.com/owner/repo.git`) remotes. Strips the optional
- trailing `.git` suffix.
+ Accepts exactly two slash-separated segments ending at the end of the text,
+ stripping a trailing `.git` from the second only when that leaves at least
+ one character. The second segment keeps dots, so `owner/next.js` stays whole.
  
- @returns `owner/repo` identifier, or {@link ABSENT} when the remote is not GitHub
+ @param candidate - remote URL text after `github.com:` or `github.com/`
  
- @example
- ```ts
- const slug = await getGithubSlug(); // 'Aquaticat/Monochromatic'
- ```
+ @returns `owner/repo` identifier, or {@link ABSENT} when no two-segment slug ends the text
  */
+function parseOwnerRepoFromMarker(candidate: string,): string | typeof ABSENT {
+  /**
+   Position of the only slash, or -1 when there is none.
+   */
+  const ownerEnd = candidate.indexOf('/',);
+  if (ownerEnd <= 0)
+    return ABSENT;
+  if (candidate.includes(
+    '/',
+    ownerEnd + 1,
+  ))
+    return ABSENT;
+  /**
+   Repository segment after the slash, which must not be empty.
+   */
+  const repository = candidate.slice(ownerEnd + 1,);
+  if (repository.length === 0)
+    return ABSENT;
+  /**
+   Repository segment without its trailing `.git` when a non-empty stem precedes it.
+   */
+  const repositoryStem = (repository.endsWith(GIT_SUFFIX,)
+    && (repository.length > GIT_SUFFIX.length))
+    ? repository.slice(
+      0,
+      -GIT_SUFFIX.length,
+    )
+    : repository;
+  return `${
+    candidate.slice(
+      0,
+      ownerEnd,
+    )
+  }/${repositoryStem}`;
+}
+
 /**
  Parses `owner/repo` from a GitHub remote URL.
  
@@ -99,13 +142,34 @@ export async function detectShallow(): Promise<boolean> {
  ```
  */
 export function githubSlugFromRemoteUrl(url: string,): string | typeof ABSENT {
-  /**
-   Regex capture extracting `owner/repo` from either supported URL form.
-   */
-  const match = /github\.com[:/](?<slug>[^/]+\/[^/]+?)(?:\.git)?$/u.exec(url,);
-  return match?.groups
-    ?.slug
-    ?? ABSENT;
+  for (let searchFrom = 0;;) {
+    /**
+     Next GitHub host marker at or after the search cursor, or -1 when none remains.
+     */
+    const markerIndex = url.indexOf(
+      GITHUB_HOST_MARKER,
+      searchFrom,
+    );
+    if (markerIndex === (-1))
+      return ABSENT;
+    /**
+     Index of the separator immediately after the host marker.
+     */
+    const separatorIndex = markerIndex + GITHUB_HOST_MARKER.length;
+    /**
+     Character after the host marker, which must be `:` or `/`.
+     */
+    const separator = url.charAt(separatorIndex,);
+    if ((separator === ':') || (separator === '/')) {
+      /**
+       Slug parsed from the text after the separator.
+       */
+      const slug = parseOwnerRepoFromMarker(url.slice(separatorIndex + 1,),);
+      if (slug !== ABSENT)
+        return slug;
+    }
+    searchFrom = markerIndex + 1;
+  }
 }
 
 /**
