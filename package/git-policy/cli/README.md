@@ -4404,9 +4404,15 @@ so the step makes a private checkout shared:
 - and it files its answer in `/run/git-worktree-clone-mount-propagation/result`,
   which `doctor` will print beside the live tag once its line is wired.
 
+When root's copy of the program is older than `0.6.1-alpha.110`,
+a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
+because every root run and boot would make the checkout private again.
 No command opens `/dev/zfs` or writes a checkout for this,
 so nothing here runs on your machine,
-and the guest arm beside the folder is what proves the kernel half.
+and the guest arm beside the folder proves the kernel half.
+The `changeover` arm of `e2e/zfs-step-19-guest.ts` rehearses replacing an older root copy,
+the shared checkout and a removal under a following copy,
+the next boot and the way back.
 Whether the provisional systemd trigger stays is the guest measurement the accepted design asks for,
 and this release ships neither the trigger nor its findings.
 
