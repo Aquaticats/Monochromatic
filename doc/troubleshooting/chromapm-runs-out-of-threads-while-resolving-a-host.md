@@ -1,5 +1,11 @@
 # `mpm-shadow 0.2.7-alpha.47` aborts when a host lookup cannot start a thread
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/Cargo.toml` is now `package/chromapm/cli/Cargo.toml`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/http/the_real_client_over_hyper.rs` is now `package/chromapm/cli/src/toolchain/http/the_real_client_over_hyper.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 At 2026-12-13T13:40:01+00:00 Codex ran the published GNU Linux binary without a lockfile

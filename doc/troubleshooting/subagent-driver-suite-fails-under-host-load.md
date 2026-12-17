@@ -1,5 +1,8 @@
 # The subagent driver's suite failed on a busy host, and its waits were why
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
+
 The agent that built the overdue-agent watch reported two failed runs of the suite in
 `package/pi-shared/subagent-driver` while the host's load average was 106,
 with waits of 60 s,

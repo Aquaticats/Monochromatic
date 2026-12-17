@@ -1,5 +1,9 @@
 # Git 2.55.0 line origins do not identify semantic archive revisions
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/glossary/src/corpus-run/git-command.ts` is now `package-paused/translation-repair/glossary/src/corpus-run/git-command.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 Archive evidence needs a verified before/after change at a current occurrence.

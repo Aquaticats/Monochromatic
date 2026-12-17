@@ -1,5 +1,9 @@
 # Nested Wayland quit must close the client before the compositor
 
+Note 2026-12-16T23:25:58-05:00:
+`package/cli/nested-wayland-session/src/control.rs` is now `package/nested-wayland-session/cli/src/control.rs`,
+moved 2026-10-29 in `592d78b143`.
+
 ## Symptom
 
 After a successful screenshot,

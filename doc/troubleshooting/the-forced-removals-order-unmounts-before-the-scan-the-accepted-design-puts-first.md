@@ -1,5 +1,22 @@
 # The forced removal unmounts the clone before the read its accepted design puts first
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/worktree_clone_mount_handler/sweep_unmount_answers.rs` is now `package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/sweep_unmount_answers.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `79d34c87b5`.
+`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs` is now `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_command_path.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `30fd037bb5`.
+`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs` is now `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_completion.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `30fd037bb5`.
+`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_self_cancelling_step.rs` is now `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_self_cancelling_step.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `30fd037bb5`.
+`package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/the_self_cancelling_seam.rs` is now `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_self_cancelling_seam.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `30fd037bb5`.
+
 ## Status
 
 Unapproved and non-final:

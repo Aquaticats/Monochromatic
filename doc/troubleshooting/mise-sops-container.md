@@ -1,4 +1,8 @@
 # mise 2026.7.0: any invocation fails with "no data key retrieved from metadata"
+
+Note 2026-12-16T23:25:58-05:00:
+`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
+
 inside containers that carry an age-encrypted env file but no age identity
 
 ## Symptom

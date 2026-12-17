@@ -1,5 +1,11 @@
 # Node 26 built-in `fetch` (undici 8.11.2) ends a slow reply at 300 s, whatever the abort signal says
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider-stream/src/stream-idle-guard.ts` is now `package-paused/translation-repair/provider-stream/src/stream-idle-guard.ts`,
+moved 2026-12-15 in `7626767621`.
+the files under `package/translation-repair/provider/src` are now under `package-paused/translation-repair/provider/src`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 A long non-streamed request to an LLM provider made with Node's global `fetch` fails after almost exactly 300 s:

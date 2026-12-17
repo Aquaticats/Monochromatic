@@ -1,5 +1,13 @@
 # One Git child of a commit takes seconds while its neighbours take milliseconds, and the record's stretch figure hides it
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/shadow/shadow_refs.rs` is now `package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_refs.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `690e266d37`.
+`package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
+
 Date:
 2026-11-12.
 Subject:
