@@ -44,9 +44,9 @@ use crate::strip::StripController;
 ///  and return both the window and its controller so the caller keeps the
 ///  controller alive with the window and can clear the one-window slot on close.
 /// Why:
-///  the controller must outlive this function because the pane activation
-///  closures hold only a weak reference, and the activation slot needs the
-///  window handle to connect its close request.
+///  the controller must outlive this function,
+///  because the pane activation closures hold only a weak reference;
+///  the activation slot also needs the window handle to connect its close request.
 pub(crate) fn build_window(app: &Application) -> (ApplicationWindow, StripController) {
     let start = start_directory();
     let controller = StripController::new(&start);

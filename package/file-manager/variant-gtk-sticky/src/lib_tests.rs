@@ -16,14 +16,9 @@ fn present_fake(window: &FakeWindow) {
     window.presented.set(window.presented.get() + 1);
 }
 
-fn counted_window(
-    builds: &Rc<Cell<u32>>,
-    presented: &Rc<Cell<u32>>,
-) -> FakeWindow {
+fn counted_window((builds, presented): (Rc<Cell<u32>>, Rc<Cell<u32>>)) -> FakeWindow {
     builds.set(builds.get() + 1);
-    return FakeWindow {
-        presented: Rc::clone(presented),
-    };
+    return FakeWindow { presented, };
 }
 
 #[test]
@@ -31,13 +26,13 @@ fn repeated_activation_builds_once_and_close_allows_a_new_window() {
     let slot: WindowSlot<FakeWindow> = WindowSlot::new();
     let builds = Rc::new(Cell::new(0));
     let presented = Rc::new(Cell::new(0));
-    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
-    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
-    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
+    activate_window(&slot, (Rc::clone(&builds), Rc::clone(&presented)), counted_window, present_fake);
+    activate_window(&slot, (Rc::clone(&builds), Rc::clone(&presented)), counted_window, present_fake);
+    activate_window(&slot, (Rc::clone(&builds), Rc::clone(&presented)), counted_window, present_fake);
     assert_eq!(builds.get(), 1);
     assert_eq!(presented.get(), 2);
     slot.close();
-    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
+    activate_window(&slot, (Rc::clone(&builds), Rc::clone(&presented)), counted_window, present_fake);
     assert_eq!(builds.get(), 2);
     assert_eq!(presented.get(), 2);
 }

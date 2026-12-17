@@ -98,8 +98,10 @@ mod band_tests;
 ///  which live in the prelude.
 use gtk4::prelude::*;
 /// What:
-///  imports the GTK `Application` and `ApplicationWindow` types and the `glib`
-///  module (`ExitCode`, timers, propagation).
+///  imports the GTK `Application` and `ApplicationWindow` types and the `glib` module,
+///  which supplies `ExitCode`,
+///  timers,
+///  and propagation.
 /// Why:
 ///  `run` constructs an `Application`,
 ///  the activation wrapper raises an existing `ApplicationWindow`,
@@ -130,15 +132,14 @@ use crate::constants::{
 /// What:
 ///  imports the single-window activation slot shared with the original app crate.
 /// Why:
-///  repeated activations must reuse an open window and drop its controller on
-///  close instead of keeping every activation's controller alive forever.
+///  repeated activations must reuse an open window and drop its controller on close,
+///  instead of keeping every activation's controller alive forever.
 use file_manager::window_slot::WindowSlot;
 
 /// What:
 ///  imports the strip controller kept alive by the activation slot.
 /// Why:
-///  the slot owns the window and its controller together so closing the
-///  window drops the controller.
+///  the slot owns the window and its controller together so closing the window drops the controller.
 use crate::strip::StripController;
 
 /// What:
@@ -174,19 +175,49 @@ fn present_activation_window(window_and_controller: &(ApplicationWindow, StripCo
 }
 
 /// What:
-///  present the open window when one exists, otherwise build and store one.
+///  the window and controller pair held by one activation slot.
+/// Why:
+///  naming the pair keeps the weak-slot state passed to activation building readable.
+type ActivationWindow = (ApplicationWindow, StripController);
+
+/// What:
+///  the weak slot handle an activation builder keeps for the window's close signal.
+/// Why:
+///  the close handler clears the slot without keeping the slot alive itself.
+type WeakWindowSlot = std::rc::Weak<WindowSlot<ActivationWindow>>;
+
+/// What:
+///  build a window and controller and connect the close signal that clears the slot.
+/// Why:
+///  a named function with its inputs as parameters avoids a capturing closure.
+fn build_activation_window((activated, close_slot): (Application, WeakWindowSlot)) -> ActivationWindow {
+    let (window, controller) = window::build_window(&activated);
+    window.connect_close_request(move |_| {
+        if let Some(slot) = close_slot.upgrade() {
+            slot.close();
+        }
+        return glib::Propagation::Proceed;
+    });
+    schedule_self_quit(&activated);
+    return (window, controller);
+}
+
+/// What:
+///  present the open window when one exists,
+///  otherwise build it from the context and store it.
 /// Why:
 ///  keeps the one-window policy out of the GTK callback so a unit test can
 ///  exercise repeated activation without a display.
-fn activate_window<T>(
+fn activate_window<Context, T>(
     slot: &WindowSlot<T>,
-    build: impl FnOnce() -> T,
+    context: Context,
+    build: fn(Context) -> T,
     present: fn(&T),
 ) {
     if slot.present_open(present) {
         return;
     }
-    slot.store(build());
+    slot.store(build(context));
 }
 
 /// What:
@@ -217,17 +248,8 @@ pub fn run() -> glib::ExitCode {
         let close_slot = std::rc::Rc::downgrade(&window_slot);
         activate_window(
             &window_slot,
-            || {
-                let (window, controller) = window::build_window(activated);
-                window.connect_close_request(move |_| {
-                    if let Some(slot) = close_slot.upgrade() {
-                        slot.close();
-                    }
-                    return glib::Propagation::Proceed;
-                });
-                schedule_self_quit(activated);
-                return (window, controller);
-            },
+            (activated.clone(), close_slot),
+            build_activation_window,
             present_activation_window,
         );
     });
