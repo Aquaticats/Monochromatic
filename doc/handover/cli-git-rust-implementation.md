@@ -11264,13 +11264,18 @@ and 6996 ends that.
     and they fail in the main checkout too.
     Three start a build and find no `mise` on the rented machine.
     One test of `doctor` was out of date and is mended.
-    The branches that end in `a-merge-in-conflict-is-parked-and-lands-later`,
-    `the-wrapper-package-passes-its-own-lint` and
-    `built-files-in-conflict-are-built-again` mend the rest.
+    The lint of the package and the faster built files are on `main` since 2026-12-17.
+    The branch that ends in `a-merge-in-conflict-is-parked-and-lands-later` is still at work and mends the twenty.
     Every landing in the wrapper now runs `native:test:binary:host` as well,
     which would have shown the twenty.
-    When the three have landed,
+    When it has landed,
     run the gate again.
+    The whole test run on `main` of 2026-12-17 showed nothing else:
+    beside the twenty,
+    every failure needs a btrfs disk or a ZFS guest,
+    or is one of four tests that read this computer and have a task
+    (`four-tests-of-the-wrapper-read-nothing-of-this-machine`).
+    Set `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` for such a run here.
     Two more wrapper mends are at work and go into the same alpha if they are ready:
     a forced push to `main` is refused
     (issue 7009,
@@ -11295,8 +11300,23 @@ and 6996 ends that.
     which needs the owner's word because it changes the host.
 6.  Measure the commit shapes (issue 6358).
 
+Four states can still destroy a person's files.
+The branches held for the ZFS switch had mends for them that never reached `main`
+([what they still hold](../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md)):
+a package repair deletes a file it did not make (issue 6426),
+and a discard can write outside the worktree,
+lose a changed executable bit behind an index mark,
+or be judged by another tree than Git writes (issue 6383).
+Each has a task of its own.
+
+The wrapper's check,
+Clippy and tests belong on a machine at Beam,
+because this computer's memory and disk are the bottleneck
+([the commands](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)).
+Name those commands in every brief that changes the wrapper.
+
 The setting `builtFiles` stays out of `monochromatic-git-policy-cli.config.jsonc` for now.
-Building them again was slow and is mended on the branch `feat/git-policy-cli-built-files-in-conflict-are-built-again`:
+Building them again was slow and is mended on `main` since 2026-12-17:
 a merge with one bundle went from 133 s to 14 s,
 one with nine from seven to seventeen minutes to one to two and a half.
 The setting goes in once a release that knows it is installed.
@@ -11418,12 +11438,10 @@ until the wrapper that parks a merge is installed.
 `mvm --backend beam run-commit -- <command>` runs any command on a fresh machine at Beam
 that holds one pushed commit of this repository
 ([README](../../package/mvm/cli/README.md)).
-Two callers who give the same name can remove each other's machine,
-so leave the name out until the second round of
-`any-work-of-this-repository-runs-on-beam` has landed,
-and let no agent use it before that.
-Containers need `CONTAINER_LIMIT_DISK_WEIGHT=off` there,
-which the branch `a-container-starts-where-the-kernel-has-no-disk-weight` takes away.
+A call without a name uses the machine that belongs to the worktree it is made in,
+a second caller of a machine at work is refused,
+and an idle machine pauses by itself.
+Containers start there without a setting of their own.
 
 The checks GitHub runs after a push to `main` rarely came to an end,
 because each push started a quick check of its own and those filled every runner place.
@@ -11435,13 +11453,32 @@ and replaced heavy checks are named as moved.
 A heavy check that ends was not seen yet.
 
 What still makes each finished run red is the lint of the whole tree.
-It finds missing line breaks in comments and pages,
-twelve files that are too long
-and three links between folders,
-nearly all of them in the wrapper's package.
-The branch `fix/the-wrapper-package-passes-its-own-lint` corrects those.
-After it has landed,
-read one finished run.
+Nearly all it found was in the wrapper's package and is corrected on `main` since 2026-12-17.
+Two files outside it are still too long:
+`package/linter/monochromatic-lint/src/lib.rs` and
+`package/music-player/android-app/rust/src/engine_worker.rs`.
+The job `quick checks` ends green even when a check inside it failed.
+The last job,
+`one status for this commit`,
+names the red ones,
+so read that one.
+In the run of 2026-12-17T05:31Z it named three:
+
+- the lint,
+  whose line breaks are corrected since,
+  so the two long files are what is left of it;
+- the list of files that start containers,
+  which missed four files and is corrected;
+- the host check of `env-local-json`,
+  whose tests ask for `mise`,
+  which that runner does not have.
+  The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` has it.
+
+The rule `rust/avoidable-closure` still warns at 2,283 places of the wrapper.
+GitHub's check leaves that rule out,
+but the package's own lint on this machine stays red through it.
+The places lie in 655 files,
+so they come after the release of the next alpha.
 The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` looks for anything else.
 Until a finished run is green,
 `main` is checked by what each landing runs here,

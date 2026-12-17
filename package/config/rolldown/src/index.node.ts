@@ -19,6 +19,7 @@ import {
 } from './atomic-output-dir.ts';
 import { binShebangPlugin, } from './bin-shebang.ts';
 import { browserslistTargets, } from './browserslist-targets.ts';
+import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
 import { checkoutBundlerPlugin, } from './checkout-bundler.ts';
 import { copiedAssetsPlugin, } from './copied-assets.ts';
 import {
@@ -109,6 +110,7 @@ export async function nodeExternal({ alwaysBundle, }: {
  and Node shebang injection for bin-targeted chunks.
  */
 const basePlugins = [
+  bundleImportResolutionPlugin(),
   dts({ generator: 'oxc', },),
   shebangExecutablePlugin(),
 ];

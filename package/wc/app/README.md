@@ -254,6 +254,16 @@ then runs `src/build.ts` to assemble the final HTML.
 Output:
 `dist/final/index.html`.
 
+## Browser tests
+
+The pixel test runs in the Playwright container in Chromium,
+Firefox and WebKit after the page is built:
+
+```sh
+mise run //package/wc/app:build
+mise run test:browser -- package/wc/app/src/page.browser.test.ts
+```
+
 ## Open
 
 The output is a single self-contained HTML file with no external dependencies,

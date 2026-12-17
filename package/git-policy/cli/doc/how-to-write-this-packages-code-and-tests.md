@@ -1824,8 +1824,13 @@ which kept that machine's memory full for hours
 the firewall is opened beforehand,
 and paused rounds resume by search").
 Since that day the crate's check,
-its clippy and its tests run on a machine rented on OVHcloud,
+its clippy and its tests run on a rented machine,
 and one task per action is all a round types.
+The machines are Beam's:
+spot first,
+and on demand when spot has none.
+Nothing is made on OVHcloud any more;
+the measurements further down name its size `c3-16-flex` because they were taken there.
 `bin/native-rented-machine.ts` is that script,
 and the five tasks beside the local ones are `native:rented:check`,
 `native:rented:clippy`,
@@ -1858,8 +1863,8 @@ so the sample reaches no provider and rents nothing,
 and a round types its own two letters where the sample has four letters and no hyphen.
 
 ```sh
-# package/git-policy/cli: the backend and the size the decision fixes, for every call below
-export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
+# package/git-policy/cli: the backend, for every call below
+export MVM_BACKEND=beam
 # package/git-policy/cli: the first call makes the machine, prepares it and builds
 mise run //package/git-policy/cli:native:rented:check -- sample-r1
 mise run //package/git-policy/cli:native:rented:clippy -- sample-r1
@@ -1880,13 +1885,13 @@ asks for spot first,
 and its kernel has no btrfs support,
 so the preparation prints that the btrfs fixture root is a plain directory and
 the controls that need btrfs report the filesystem they found.
-The four everyday actions take the default floors of 4 vCPUs and 8 GiB unless their call gives `--vcpus` and
-`--memory`;
-the gate asks for the 8 vCPUs and 16 GiB its work needs.
-The size is the one the decision fixes,
-which is `c3-16-flex`:
-its eight vCPUs built one driver's tests in 267 to 311 seconds,
-where the 2-vCPU size took 910 to 1,111.
+Every action that makes a machine asks for 8 vCPUs and 16 GiB,
+as the gate does
+(`bin/native-rented-gate-machine-size.ts`),
+because a whole-library run had 8,952 MiB in use at its highest
+and Beam's smallest machine has 8 GiB.
+Eight vCPUs built one driver's tests in 267 to 311 seconds,
+where two took 910 to 1,111.
 No task here names a backend,
 and no task counts the project's machines:
 the provider's quota in each region is the bound,
@@ -2035,7 +2040,7 @@ and so does every call that ends,
 so a person never has to remember a name:
 
 ```text
-git-policy rented machine: SIGTERM ended this call, so 'sample-r1' stands; delete it with: mvm --backend ovh destroy sample-r1
+git-policy rented machine: SIGTERM ended this call, so 'sample-r1' stands; delete it with: mvm --backend beam destroy sample-r1
 ```
 
 The machine keeps its build folder until it is destroyed,
@@ -2052,7 +2057,7 @@ and the owner's answer in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Rented machines that share a name").
 It lists the round's machines with the word `mvm` reads for a listing,
-`mise exec -- mvm --backend ovh list --prefix <the round's prefix>`,
+`mise exec -- mvm --backend beam list --prefix <the round's prefix>`,
 runs the guest recipe's destroy step once for each name that listing holds,
 and lists the prefix again.
 Its last line says nothing of the prefix is left standing only once that second listing named none;
@@ -2819,11 +2824,10 @@ which `package/git-policy/cli/README.md` lists under "The gate on a rented machi
 ```sh
 # package/git-policy/cli: one command per run, from the repository top level; the sample name and the sample prefix
 # word are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
-# eight vCPUs and sixteen gibibytes its work needs; OVHcloud takes the same size through its catalogue flavor.
+# eight vCPUs and sixteen gibibytes its work needs.
 mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
 mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
 mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
 ```
 
 A whole gate's call ends with the status of three parts,
@@ -2861,7 +2865,7 @@ because a longer word bounds no machine while the destroy ends every machine of 
 and a name outside the prefix the call gave is refused too.
 The word is `mvm`'s own for a listing,
 so a round reads one word for one thing on both command lines:
-`mise exec -- mvm --backend ovh list --prefix <the round's two letters>`.
+`mise exec -- mvm --backend beam list --prefix <the round's two letters>`.
 
 The gate's `destroy <machine>` is the four everyday actions' own destroy:
 it ends every machine of the round's prefix,
