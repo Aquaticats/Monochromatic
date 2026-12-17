@@ -651,6 +651,32 @@ await describe({
           programs: ['/usr/bin/scp',],
           commandLines: ['git status',],
         },);
+        expect(
+          parseOpenSnitchRulesArgs({
+            argv: [
+              'answer',
+              '--port',
+              '8443',
+              '--host',
+              'example.test',
+              '--address',
+              '2001:0db8::1',
+              '--protocol',
+              'udp',
+              '/usr/bin/curl',
+            ],
+          },),
+        ).toEqual({
+          action: 'answer',
+          port: 8_443,
+          host: 'example.test',
+          address: '2001:db8::1',
+          protocol: 'udp',
+          repositoryRoots: [],
+          dryRun: false,
+          programs: ['/usr/bin/curl',],
+          commandLines: [],
+        },);
       },
     },),
     it({
@@ -668,6 +694,16 @@ await describe({
             ['answer',],
             ['answer', '--dry-run', '/usr/bin/scp',],
             ['answer', '--repository-root', '/a', '/usr/bin/scp',],
+            ['answer', '--port', 'not-a-port', '/usr/bin/scp',],
+            ['answer', '--port', '65536', '/usr/bin/scp',],
+            ['answer', '--protocol', 'http', '/usr/bin/scp',],
+            ['answer', '--address', 'not-an-address', '/usr/bin/scp',],
+            ['answer', '--host', '', '/usr/bin/scp',],
+            ['answer', '--protocol', 'icmp', '--port', '443', '/usr/bin/scp',],
+            ['status', '--port', '443',],
+            ['status', '--host', 'example.test',],
+            ['status', '--address', '203.0.113.10',],
+            ['status', '--protocol', 'tcp',],
             ['apply', '--command-line', 'git status',],
           ].filter((argv,) => !usageFailure({ argv, },).includes('CliUsageError',)),
         ).toEqual([],);

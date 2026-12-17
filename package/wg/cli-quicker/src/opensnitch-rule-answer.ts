@@ -20,13 +20,10 @@ import {
   readBooleanField,
   readOperatorShape,
   readStringField,
-  type RuleSubject,
 } from './opensnitch-rule-operator.ts';
 import { prepareOperator, } from './opensnitch-rule-operator-compile.ts';
-import {
-  describeOperator,
-  evaluateOperator,
-} from './opensnitch-rule-operator-evaluate.ts';
+import { describeOperator, } from './opensnitch-rule-operator-evaluate.ts';
+import type { NetworkAliases, } from './opensnitch-network-aliases.ts';
 import type { RuleDirectoryEntry, } from './opensnitch-toolchain-rule-directory.ts';
 
 /**
@@ -105,6 +102,8 @@ export type OpenSnitchRuleSet = {
    */
   readonly unreadable: readonly RuleDirectoryEntry[];
 };
+
+export { answerSubject, } from './opensnitch-rule-answer-walk.ts';
 
 /**
  What the daemon answers for one subject.
@@ -310,6 +309,8 @@ function bytewiseCompare(
 
  @param entries - Rule directory entries in file-name order.
 
+ @param networkAliases - Alias table the daemon loaded at startup.
+
  @returns Enabled rules in walk order and any rule file that could not be read.
 
  @example
@@ -318,7 +319,13 @@ function bytewiseCompare(
  ```
  */
 export function buildRuleSet(
-  { entries, }: { readonly entries: readonly RuleDirectoryEntry[]; },
+  {
+    entries,
+    networkAliases,
+  }: {
+    readonly entries: readonly RuleDirectoryEntry[];
+    readonly networkAliases?: NetworkAliases;
+  },
 ): OpenSnitchRuleSet {
   /**
    Rules by the map key the daemon stores them under,
@@ -344,8 +351,11 @@ export function buildRuleSet(
     /**
      Preparation of the rule's operator.
      */
-    const prepared = prepareOperator({ shape: parsed.parsed
-      .shape, },);
+    const prepared = prepareOperator({
+      shape: parsed.parsed
+        .shape,
+      ...(networkAliases === undefined ? {} : { networkAliases, }),
+    },);
     if (prepared.kind === 'skip')
       continue;
     byName.set(
@@ -387,133 +397,5 @@ export function buildRuleSet(
       },
     ),
     unreadable,
-  };
-}
-
-/**
- Answers what the daemon would do for one program subject.
-
- @param ruleSet - Enabled rules in the daemon's walk order.
-
- @param subject - Program path and optional command line.
-
- @returns Allow, deny, reject, ask, or that the answer is not known.
-
- @example
- ```ts
- answerSubject({ ruleSet, subject: { processPath: '/usr/bin/scp' } });
- ```
- */
-export function answerSubject(
-  {
-    ruleSet,
-    subject,
-  }: {
-    readonly ruleSet: OpenSnitchRuleSet;
-    readonly subject: RuleSubject;
-  },
-): RuleAnswer {
-  /**
-   First rule file this run could not read.
-   */
-  const [unreadable,] = ruleSet.unreadable;
-  if (unreadable !== undefined) {
-    /**
-     Other unreadable rule files beyond the first.
-     */
-    const others = ruleSet.unreadable
-      .length
-      - 1;
-    return {
-      verdict: 'not known',
-      reason: `${unreadable.readFailure ?? `could not read ${unreadable.path}`}; `
-        + `run this command as root to read the daemon's rules${
-         others > 0 ? `; ${String(others,)} more rule file(s) could not be read` : ''}`,
-    };
-  }
-  /**
-   Last matching non-precedence rule the walk has seen.
-   */
-  const state: { last?: LoadedRule; } = {};
-  for (const rule of ruleSet.rules) {
-    if (rule.status === 'uncertain') {
-      return {
-        verdict: 'not known',
-        rule,
-        description: rule.description,
-        reason: rule.reason ?? 'rule cannot be decided here',
-      };
-    }
-    if (rule.operator === undefined) {
-      return {
-        verdict: 'not known',
-        rule,
-        description: rule.description,
-        reason: 'rule operator is not available here',
-      };
-    }
-    /**
-     Match outcome of the rule's operator for this subject.
-     */
-    const outcome = evaluateOperator({
-      operator: rule.operator,
-      subject,
-    },);
-    if (outcome.match === 'no match')
-      continue;
-    if (outcome.match === 'not known') {
-      return {
-        verdict: 'not known',
-        rule,
-        description: rule.description,
-        reason: outcome.reason ?? 'rule cannot be decided here',
-      };
-    }
-    if (rule.action === 'allow') {
-      if (rule.precedence) {
-        return {
-          verdict: 'allow',
-          rule,
-          description: rule.description,
-        };
-      }
-      state.last = rule;
-      continue;
-    }
-    if (rule.action === 'deny') {
-      return {
-        verdict: 'deny',
-        rule,
-        description: rule.description,
-      };
-    }
-    if (rule.action === 'reject') {
-      return {
-        verdict: 'reject',
-        rule,
-        description: rule.description,
-      };
-    }
-    return {
-      verdict: 'not known',
-      rule,
-      description: rule.description,
-      reason: `action ${JSON.stringify(rule.action,)} is not one of allow, deny, reject`,
-    };
-  }
-  /**
-   Last definite match of the walk, when there was one.
-   */
-  const {last} = state;
-  if (last !== undefined) {
-    return {
-      verdict: 'allow',
-      rule: last,
-      description: last.description,
-    };
-  }
-  return {
-    verdict: 'ask',
-    reason: 'no rule matches',
   };
 }
