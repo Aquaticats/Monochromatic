@@ -153,6 +153,42 @@ as the middle of the ratios of the parse times
 
 `package/jsonc-edit/core-rust.bench` times the crate against `serde_json`.
 
+## Faster without a change for the programs that use it
+
+What made parsing and writing faster after version 0.2.0:
+
+- A string is looked at eight bytes at a time until something special comes.
+- Nothing is joined where there is no comment,
+  which is the case for most keys and values.
+- A comment is written straight into the document,
+  without a text of its own in between.
+- A key is compared by its length first,
+  and the last entry with a key is looked for from the end.
+
+Measured on 2026-12-17 on a busy machine,
+in 61 alternating rounds against version 0.2.0,
+as the middle of the ratios
+(the release against itself gave 0.99 to 1.00):
+
+- parsing long texts 0.48,
+  plain texts 0.71,
+  other alphabets 0.75,
+  nested containers 0.78,
+  texts with escapes and numbers 0.79,
+  one long comment 0.82,
+  entries with comments 0.88;
+- writing entries with comments 0.28,
+  one long comment 0.73;
+- finding one of the middle keys of 2,000 entries 0.22.
+
+Two ideas were slower and were taken out again:
+
+- Looking at strings 32 bytes at a time and then searching the piece byte by byte
+  cost more than it saved for short texts and for texts with escapes.
+- Counting lines and columns in separate passes over each piece
+  cost more than one pass,
+  because the pieces between two places are short.
+
 ## Rejected alternatives
 
 - `biome_json_parser` 0.5.7 with a projection adapter:
