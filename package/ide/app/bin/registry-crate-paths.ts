@@ -74,7 +74,7 @@ function isVersionSuffixCharacter(character: string): boolean {
   /**
    The code unit value.
    */
-  const codeUnit = character.charCodeAt(0);
+  const codeUnit = character.codePointAt(0) ?? Number.NaN;
   return ((codeUnit >= ASCII_ZERO) && (codeUnit <= ASCII_NINE))
     || ((codeUnit >= ASCII_UPPERCASE_A) && (codeUnit <= ASCII_UPPERCASE_Z))
     || ((codeUnit >= ASCII_LOWERCASE_A) && (codeUnit <= ASCII_LOWERCASE_Z))
@@ -175,7 +175,7 @@ function releaseEnd({
   /**
    The suffix value.
    */
-  const suffix = text.charCodeAt(end);
+  const suffix = text.codePointAt(end);
   if ((suffix === ASCII_PLUS_SIGN) || (suffix === ASCII_HYPHEN_MINUS)) end = runEnd({
     text,
     from: end + 1,

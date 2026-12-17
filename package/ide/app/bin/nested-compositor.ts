@@ -95,8 +95,8 @@ export function readVersion(text: string): [
    @returns The isDigit result.
    */
   function isDigit(index: number): boolean {
-    return (index < text.length) && (text.charCodeAt(index) >= VALUE_48)
-      && (text.charCodeAt(index) <= VALUE_57);
+    return (index < text.length) && ((text.codePointAt(index) ?? Number.NaN) >= VALUE_48)
+      && ((text.codePointAt(index) ?? Number.NaN) <= VALUE_57);
   }
   /**
    The runEnd function.

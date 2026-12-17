@@ -8,12 +8,12 @@
 /**
  Code unit of `0`, the lowest ASCII digit.
  */
-const lowestDigitCodeUnit = '0'.charCodeAt(0);
+const lowestDigitCodeUnit = '0'.codePointAt(0) ?? Number.NaN;
 
 /**
  Code unit of `9`, the highest ASCII digit.
  */
-const highestDigitCodeUnit = '9'.charCodeAt(0);
+const highestDigitCodeUnit = '9'.codePointAt(0) ?? Number.NaN;
 
 /**
  Whether character is one of the ten ASCII digits.
@@ -33,7 +33,7 @@ export function isAsciiDigit(character: string): boolean {
   /**
    The code value.
    */
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? Number.NaN;
   return (code >= lowestDigitCodeUnit) && (code <= highestDigitCodeUnit);
 }
 
@@ -75,7 +75,7 @@ export function isLineTerminator(character: string): boolean {
   /**
    The code value.
    */
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? Number.NaN;
   return (code === lineFeedCodeUnit)
     || (code === carriageReturnCodeUnit)
     || (code === lineSeparatorCodeUnit)
@@ -182,7 +182,7 @@ export function isWhitespace(character: string): boolean {
   /**
    The code value.
    */
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? Number.NaN;
   return (code === tabCodeUnit)
     || (code === verticalTabCodeUnit)
     || (code === formFeedCodeUnit)
@@ -240,7 +240,7 @@ export function isWordCharacter(character: string): boolean {
   /**
    The code value.
    */
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? Number.NaN;
   return isAsciiDigit(character)
     || (code === underscoreCodeUnit)
     || ((code >= firstLowercaseLetterCodeUnit) && (code <= lastLowercaseLetterCodeUnit))
@@ -275,6 +275,6 @@ export function isLowercaseHexadecimalDigit(character: string): boolean {
   /**
    The code value.
    */
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? Number.NaN;
   return isAsciiDigit(character) || ((code >= firstHexadecimalLetterCodeUnit) && (code <= lastHexadecimalLetterCodeUnit));
 }

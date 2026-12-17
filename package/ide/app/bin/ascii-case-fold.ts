@@ -68,7 +68,7 @@ export function holdsIgnoringAsciiCase(
      */
     let offset = 0;
     while ((offset < phrase.length)
-      && (asciiLowerCase(text.charCodeAt(start + offset)) === phrase.charCodeAt(offset))) offset += 1;
+      && (asciiLowerCase(text.codePointAt(start + offset) ?? Number.NaN) === (phrase.codePointAt(offset) ?? Number.NaN))) offset += 1;
     if (offset === phrase.length) return true;
   }
   return false;

@@ -37,7 +37,7 @@ export function isProcessNumberName(name: string): boolean {
     /**
      The code unit value.
      */
-    const codeUnit = name.charCodeAt(index);
+    const codeUnit = name.codePointAt(index) ?? Number.NaN;
     if ((codeUnit < ASCII_ZERO) || (codeUnit > ASCII_NINE)) return false;
   }
   return true;

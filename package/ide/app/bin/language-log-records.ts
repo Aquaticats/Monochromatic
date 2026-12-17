@@ -145,7 +145,7 @@ export function withoutColourSequences(text: string): string {
      The end value.
      */
     let end = index + 2;
-    while ((end < text.length) && isGraphicRenditionParameter(text.charCodeAt(end))) end += 1;
+    while ((end < text.length) && isGraphicRenditionParameter(text.codePointAt(end) ?? Number.NaN)) end += 1;
     if (text[end] !== SELECT_GRAPHIC_RENDITION) {
       // Not this command: the scan resumes one character on, so an escape inside the rejected text still matches.
       index += 1;
@@ -226,10 +226,10 @@ export function levelOf(line: string): string | undefined {
    The field start value.
    */
   const fieldStart = index;
-  while ((index < line.length) && (!isPatternWhitespace(line.charCodeAt(index)))) index += 1;
+  while ((index < line.length) && (!isPatternWhitespace(line.codePointAt(index) ?? Number.NaN))) index += 1;
   // A field is one or more non-whitespace characters, and the level follows one or more whitespace characters.
   if ((index === fieldStart) || (index === line.length)) return undefined;
-  while ((index < line.length) && isPatternWhitespace(line.charCodeAt(index))) index += 1;
+  while ((index < line.length) && isPatternWhitespace(line.codePointAt(index) ?? Number.NaN)) index += 1;
   for (const level of LEVELS) {
     if (!line.startsWith(
       level,
@@ -239,7 +239,7 @@ export function levelOf(line: string): string | undefined {
      The after value.
      */
     const after = index + level.length;
-    if ((after < line.length) && isPatternWhitespace(line.charCodeAt(after))) return level;
+    if ((after < line.length) && isPatternWhitespace(line.codePointAt(after) ?? Number.NaN)) return level;
   }
   return undefined;
 }
@@ -346,7 +346,7 @@ function someHelixTransportTail(
      The name start value.
      */
     const nameStart = index;
-    while ((index < line.length) && (!isPatternWhitespace(line.charCodeAt(index)))) index += 1;
+    while ((index < line.length) && (!isPatternWhitespace(line.codePointAt(index) ?? Number.NaN))) index += 1;
     // A server's name is one or more non-whitespace characters, and every shape continues past one.
     if ((index !== nameStart) && answers(line.slice(index))) return true;
     searchFrom = prefixAt + 1;
@@ -380,7 +380,7 @@ export function isServerStandardErrorLine(line: string): boolean {
       const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
       if (!quoted.endsWith('"')) return false;
       for (let index = 0; index < (quoted.length - 1); index += 1) {
-        if (isLineTerminator(quoted.charCodeAt(index))) return false;
+        if (isLineTerminator(quoted.codePointAt(index) ?? Number.NaN)) return false;
       }
       return true;
     }

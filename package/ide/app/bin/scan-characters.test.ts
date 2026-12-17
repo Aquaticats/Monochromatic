@@ -11,8 +11,8 @@ void test('accepts the ten ASCII digits', () => {
 });
 
 void test('rejects the characters beside the digits in the code unit table', () => {
-  const below = String.fromCharCode('0'.charCodeAt(0) - 1);
-  const above = String.fromCharCode('9'.charCodeAt(0) + 1);
+  const below = String.fromCodePoint(('0'.codePointAt(0) ?? Number.NaN) - 1);
+  const above = String.fromCodePoint(('9'.codePointAt(0) ?? Number.NaN) + 1);
   for (const character of [below, above, '\u0000', 'a', 'A', '_', ' ']) assert.equal(isAsciiDigit(character), false, character);
 });
 
@@ -42,7 +42,7 @@ void test('rejects the characters a printed number never holds', () => {
 });
 
 void test('accepts every code unit whitespace names', () => {
-  const printing = Array.from({ length: (0x20_0A - 0x20_00) + 1 }, (_, offset) => String.fromCharCode(0x20_00 + offset));
+  const printing = Array.from({ length: (0x20_0A - 0x20_00) + 1 }, (_, offset) => String.fromCodePoint(0x20_00 + offset));
   const named = ['\u0009', '\u000B', '\u000C', '\u0020', '\u00A0', '\u1680', '\u202F', '\u205F', '\u3000', '\uFEFF', ...printing];
   for (const character of named) assert.equal(isWhitespace(character), true, JSON.stringify(character));
   // The line terminators are whitespace as well, and they are checked on their own above.
@@ -51,7 +51,7 @@ void test('accepts every code unit whitespace names', () => {
 
 void test('rejects the characters beside whitespace in the code unit table', () => {
   const beside = [0x1F_FF, 0x20_0B, 0x20_10, 0x20_2E, 0x20_30, 0x20_5E, 0x20_60, 0x2F_FF, 0x30_01, 0xFE_FF - 1, 0xFE_FF + 1];
-  for (const code of beside) assert.equal(isWhitespace(String.fromCharCode(code)), false, `code unit ${  code}`);
+  for (const code of beside) assert.equal(isWhitespace(String.fromCodePoint(code)), false, `code unit ${  code}`);
   for (const character of ['a', '0', '\u0085', '\u180E', '', '  ']) assert.equal(isWhitespace(character), false, JSON.stringify(character));
 });
 

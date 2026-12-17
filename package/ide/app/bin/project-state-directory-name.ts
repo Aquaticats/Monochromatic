@@ -110,7 +110,7 @@ export function projectStateDirectoryName(projectPath: string): string {
    */
   let keptFrom = 0;
   for (let index = 0; index < name.length; index += 1) {
-    if (isKeptInStateName(name.charCodeAt(index))) continue;
+    if (isKeptInStateName(name.codePointAt(index) ?? Number.NaN)) continue;
     kept.push(
       name.slice(
         keptFrom,

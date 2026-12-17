@@ -40,7 +40,7 @@ export function isLowercaseTestNamePart(word: string): boolean {
     /**
      The code unit value.
      */
-    const codeUnit = word.charCodeAt(index);
+    const codeUnit = word.codePointAt(index) ?? Number.NaN;
     if (!(((codeUnit >= ASCII_LOWERCASE_A) && (codeUnit <= ASCII_LOWERCASE_Z)) || (codeUnit === underscoreCodeUnit))) return false;
   }
   return true;
