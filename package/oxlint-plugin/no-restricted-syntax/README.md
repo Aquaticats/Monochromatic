@@ -103,7 +103,9 @@ only a non-computed `Identifier` property names a member statically,
 so computed accesses such as `values[key]` and `values['name']` do not count as static names.
 
 `isUnshadowedGlobalIdentifier` lives once in `rule/no-sync.syntax.ts` and serves
-`no-sync`, `prefer-error-is-error`, and `prefer-caught-value-text`.
+`no-sync`,
+`prefer-error-is-error`,
+and `prefer-caught-value-text`.
 
 `no-regex` is enabled by the shared `@monochromatic-dev/config-oxlint` package.
 Necessary regex sites must use scoped disable justifications.

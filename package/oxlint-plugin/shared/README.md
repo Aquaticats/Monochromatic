@@ -18,9 +18,12 @@ while computed accesses (including string-literal keys) and private identifiers
 yield `NO_STATIC_MEMBER_NAME`.
 
 `unwrapExpression` strips transparent wrappers
-(`ParenthesizedExpression`, `TSAsExpression`, `TSSatisfiesExpression`,
-`TSTypeAssertion`, `TSNonNullExpression`, `TSInstantiationExpression`)
-until it reaches the runtime expression.
+(`ParenthesizedExpression`,
+`TSAsExpression`,
+`TSSatisfiesExpression`,
+`TSTypeAssertion`,
+`TSNonNullExpression`,
+`TSInstantiationExpression`) until it reaches the runtime expression.
 
 `isTsdocBlock` answers whether a comment is a block whose body starts with `*`,
 for either plugin's comment type.
