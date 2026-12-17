@@ -1638,8 +1638,7 @@ A permission form the parser cannot read fails closed.
 The parser reads each workflow with the workspace's `yaml` library,
 which is declared in this package's dependencies from the catalog and keeps anchors and aliases as GitHub Actions
 reads them.
-[The GitHub Actions documentation on reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases)
-documents anchors and aliases;
+[GitHub's workflow reuse documentation][reuse] documents anchors and aliases;
 GitHub Actions does not support YAML merge keys (`<<`),
 so a merge key in a permission declaration,
 an unresolved alias,
@@ -1675,6 +1674,8 @@ the push-checks job holds no permission for the settings API,
 so a workflow that declares no permissions anywhere is treated as inheriting a default that grants
 `pull-requests: write`,
 which is the case this guard is written for.
+
+[reuse]: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
 
 ### The family this check stops counting
 
