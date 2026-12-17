@@ -3495,7 +3495,7 @@ fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
     super::manager_installs::write_record_at(
         &other
             .join(".cache")
-            .join("toolchain-launchers")
+            .join("chromapm-launchers")
             .join(".manager-installs.json"),
         &their_record,
     )
@@ -3520,7 +3520,7 @@ fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
         ScopeKind::Repo,
         &other
             .join(".cache")
-            .join("toolchain-launchers")
+            .join("chromapm-launchers")
             .join(".manager-installs.json"),
     );
     assert!(
