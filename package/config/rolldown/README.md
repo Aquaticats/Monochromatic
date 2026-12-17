@@ -105,5 +105,7 @@ and this package as a devDependency.
   Imports externalized by `NODE_ALWAYS_EXTERNAL` or declared dependencies stay untouched.
   The check runs in a post `resolveId` hook and raises before output is generated,
   so a failed build leaves no bundle carrying a stubbed unresolved import.
+  Only imports written in this repository are asked about:
+  an installed package may import something optional and handle its absence.
 - The client and neutral flavors' default configs still set `output.cleanDir: true` and write their files in place;
   no command the repository installs runs from `dist/client` or `dist/final/neutral`.

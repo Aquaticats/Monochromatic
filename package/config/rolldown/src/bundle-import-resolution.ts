@@ -94,6 +94,30 @@ function unresolvedBundleImportMessage({
 
 //endregion Constants and diagnostics
 
+//region Installed package detection
+
+/**
+ Whether a file belongs to an installed package and not to this repository's own source.
+
+ An installed package may import something optional and handle its absence, as `jspdf` does with `dompurify`.
+ The linked packages of this repository resolve to their real path, which lies outside every `node_modules`.
+
+ @param path - Importing file's path, as rolldown names it.
+
+ @returns Whether one of its folders is a `node_modules`.
+
+ @example
+ ```ts
+ isInstalledPackageFile('/repo/node_modules/jspdf/dist/jspdf.es.min.js'); // true
+ isInstalledPackageFile('/repo/package/done/app/src/index.ts'); // false
+ ```
+ */
+export function isInstalledPackageFile(path: string,): boolean {
+  return path.includes('/node_modules/',) || path.includes('\\node_modules\\',);
+}
+
+//endregion Installed package detection
+
 //region Plugin
 
 /**
@@ -128,6 +152,7 @@ export function bundleImportResolutionPlugin(): Plugin {
       ): Promise<null> {
         if ((importer === undefined)
           || isDeclarationFile(importer,)
+          || isInstalledPackageFile(importer,)
           || source.startsWith('.',)
           || isAbsolute(source,))
           return null;

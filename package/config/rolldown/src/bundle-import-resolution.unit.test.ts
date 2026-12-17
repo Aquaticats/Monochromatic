@@ -223,6 +223,26 @@ await describe({
       },
     },),
     it({
+      name: 'leaves an optional import of an installed package as it was',
+      fn: async function allowsOptionalImportOfInstalledPackage(): Promise<void> {
+        using fixture = createSourceFixture({
+          'node_modules/installed-package/package.json': JSON.stringify({
+            name: 'installed-package',
+            type: 'module',
+            exports: './index.js',
+          },),
+          'node_modules/installed-package/index.js':
+            "export const loadOptional = () => import('made-up-optional-package').catch(() => undefined);\n",
+          'src/index.ts': "export { loadOptional, } from 'installed-package';\n",
+        },);
+        /**
+         Error the build raised, or undefined when it succeeded.
+         */
+        const caught = await buildFixture({ fixture, },);
+        expect(caught,).toBeUndefined();
+      },
+    },),
+    it({
       name: 'keeps an intentionally external import external even when it is missing',
       fn: async function allowsExternalImport(): Promise<void> {
         using fixture = createSourceFixture({
