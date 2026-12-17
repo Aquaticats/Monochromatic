@@ -227,6 +227,18 @@ use std::time::Instant;
 /// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
+/// What:
+/// A function that gives a shell's name as text.
+/// Why:
+/// Programs,
+/// state files and messages all go by the name of the shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellName } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
+use before_enter::reading_shell_text::shell_names::shell_name;
+
 /// Import the program that runs in the terminal.
 /// What:
 /// `Child` is the started program,
@@ -324,23 +336,34 @@ fn find_bytes(
         return None;
     }
     return haystack
+        // What:
+        // `windows` gives every piece of that length,
+        // one byte further each time.
+        // Why:
+        // The bytes are no valid text while a character is still arriving,
+        // so a search in text is not possible.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return haystack.indexOf(needle);
+        // ```
         .windows(needle.len())
         .position(|window| return window == needle);
 }
 
 /// Finds the path of one shell on the test process's own path.
 pub fn shell_path(shell: Shell) -> Option<PathBuf> {
-    let name: &str = match shell {
-        Shell::Bash => "bash",
-        Shell::Zsh => "zsh",
-        Shell::Fish => "fish",
-    };
+    let name: &str = shell_name(shell);
     let path_value: std::ffi::OsString = std::env::var_os("PATH")?;
+    // The same places are searched as when a person types the name.
     for directory in std::env::split_paths(&path_value) {
         let candidate: PathBuf = directory.join(name);
         let Ok(metadata) = fs::metadata(&candidate) else {
             continue;
         };
+        // `0o111` are the bits that allow running a file,
+        // for its owner,
+        // its group and everyone.
         if metadata.is_file() && (metadata.permissions().mode() & 0o111) != 0 {
             return Some(candidate);
         }
@@ -353,11 +376,7 @@ pub fn skip_message(
     shell: Shell,
     case: &str,
 ) -> String {
-    let name: &str = match shell {
-        Shell::Bash => "bash",
-        Shell::Zsh => "zsh",
-        Shell::Fish => "fish",
-    };
+    let name: &str = shell_name(shell);
     return format!("skipping {name} case {case}: {name} is not installed");
 }
 
@@ -390,7 +409,7 @@ pub fn function_line(
 /// One live shell process and its disposable home.
 pub struct Session {
     shell: Shell,
-    home_owner: tempfile::TempDir,
+    _home_owner: tempfile::TempDir,
     home: PathBuf,
     program: PathBuf,
     arguments: Vec<String>,
@@ -440,14 +459,18 @@ impl Session {
         fs::create_dir_all(&config_dir).expect("make config folder");
         fs::create_dir_all(&state_dir).expect("make state folder");
         fs::create_dir_all(&data_dir).expect("make data folder");
+        // A link can be replaced by a stand-in later,
+        // without touching the program that was built.
         symlink(before_enter_binary(), bin_dir.join("before-enter"))
             .expect("link the before-enter binary");
         Session::write_rules_in(&home, rules);
         Session::write_start_file(shell, &home, extra_lines);
+        // The last chance for a test to change something before the shell reads it.
         prepare(&home);
         let program: PathBuf =
             shell_path(shell).expect("the test checks that its shell is installed before starting");
         let arguments: Vec<String> = match shell {
+            // bash reads the start file it is given here and not the one of the system.
             Shell::Bash => vec![
                 String::from("--noprofile"),
                 String::from("--rcfile"),
@@ -456,6 +479,8 @@ impl Session {
             ],
             Shell::Zsh | Shell::Fish => vec![String::from("-i")],
         };
+        // Nothing of the person who runs the tests gets in,
+        // because the shell sees only these.
         let environment: Vec<(String, String)> = vec![
             (String::from("HOME"), home.display().to_string()),
             (
@@ -482,7 +507,7 @@ impl Session {
         ];
         let mut session = Session {
             shell,
-            home_owner,
+            _home_owner: home_owner,
             home,
             program,
             arguments,
@@ -495,6 +520,7 @@ impl Session {
             scan: Vec::new(),
             answered_queries: 0,
         };
+        // From here on the shell runs.
         session.spawn_process();
         return session;
     }
@@ -527,50 +553,41 @@ impl Session {
         home: &Path,
         extra_lines: &[String],
     ) {
-        let mut text: String = String::new();
-        text.push_str("PS1='P> '\n");
-        match shell {
-            Shell::Bash => {
-                text.push_str(&format!(
-                    "HISTFILE={}\nHISTSIZE=1000\nHISTFILESIZE=1000\n",
+        // What each shell needs for the same prompt and a history of its own,
+        // and which file it reads at its start.
+        let (first_lines, path): (String, PathBuf) = match shell {
+            Shell::Bash => (
+                format!(
+                    "PS1='{PROMPT}'\nHISTFILE={}\nHISTSIZE=1000\nHISTFILESIZE=1000\n",
                     home.join("bash_history").display()
-                ));
-                for line in extra_lines {
-                    text.push_str(line);
-                    text.push('\n');
-                }
-                text.push_str(hook_line(Shell::Bash));
-                text.push('\n');
-                fs::write(home.join("bashrc"), text).expect("write bashrc");
-            }
-            Shell::Zsh => {
-                text.push_str(&format!(
-                    "HISTFILE={}\nHISTSIZE=1000\nSAVEHIST=1000\nunsetopt EXTENDED_HISTORY\n",
+                ),
+                home.join("bashrc"),
+            ),
+            Shell::Zsh => (
+                format!(
+                    "PS1='{PROMPT}'\nHISTFILE={}\nHISTSIZE=1000\nSAVEHIST=1000\nunsetopt EXTENDED_HISTORY\n",
                     home.join("zsh_history").display()
-                ));
-                for line in extra_lines {
-                    text.push_str(line);
-                    text.push('\n');
-                }
-                text.push_str(hook_line(Shell::Zsh));
-                text.push('\n');
-                fs::write(home.join(".zshrc"), text).expect("write zshrc");
-            }
-            Shell::Fish => {
-                text.clear();
-                text.push_str("function fish_prompt; echo -n 'P> '; end\n");
-                text.push_str("function fish_greeting; end\n");
-                for line in extra_lines {
-                    text.push_str(line);
-                    text.push('\n');
-                }
-                text.push_str(hook_line(Shell::Fish));
-                text.push('\n');
-                let config: PathBuf = home.join("config").join("fish");
-                fs::create_dir_all(&config).expect("make fish config folder");
-                fs::write(config.join("config.fish"), text).expect("write fish config");
-            }
+                ),
+                home.join(".zshrc"),
+            ),
+            Shell::Fish => (
+                format!(
+                    "function fish_prompt; echo -n '{PROMPT}'; end\nfunction fish_greeting; end\n"
+                ),
+                home.join("config").join("fish").join("config.fish"),
+            ),
+        };
+        // The hook comes last,
+        // as the README tells a person to do it.
+        let text: String = format!(
+            "{first_lines}{}\n{}\n",
+            extra_lines.join("\n"),
+            hook_line(shell)
+        );
+        if let Some(folder) = path.parent() {
+            fs::create_dir_all(folder).expect("make the folder of the start file");
         }
+        fs::write(path, text).expect("write the start file");
     }
 
     /// What:
@@ -579,6 +596,7 @@ impl Session {
     /// Restarting in the same home proves per-session behavior.
     fn spawn_process(&mut self) {
         let pair = native_pty_system()
+            // Wide enough that no line of a test is wrapped.
             .openpty(PtySize {
                 rows: 24,
                 cols: 120,
@@ -587,6 +605,7 @@ impl Session {
             })
             .expect("open pseudo-terminal");
         let mut command = CommandBuilder::new(&self.program);
+        // Without this the shell would also get the variables of the test run.
         command.env_clear();
         for (name, value) in &self.environment {
             command.env(name, value);
@@ -604,15 +623,29 @@ impl Session {
             .try_clone_reader()
             .expect("clone the pty reader");
         let writer = pair.master.take_writer().expect("take the pty writer");
+        // As long as this end is open here,
+        // reading never learns that the shell is gone.
         drop(pair.slave);
         let (sender, receiver) = mpsc::channel::<Vec<u8>>();
+        // What:
+        // `move` gives the function its own hold on what it uses from outside.
+        // Why:
+        // Reading waits until something arrives,
+        // and the test has to be able to type in the meantime.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reading = new Worker(readForever);
+        // ```
         thread::spawn(move || {
             let mut tty_reader = reader;
             let mut buffer: [u8; 4096] = [0; 4096];
             loop {
                 match tty_reader.read(&mut buffer) {
+                    // Nothing more will come once the shell has ended.
                     Ok(0) => break,
                     Ok(count) => {
+                        // The test is over when nobody takes the output any more.
                         if sender.send(buffer[..count].to_vec()).is_err() {
                             break;
                         }
@@ -627,6 +660,8 @@ impl Session {
         self.receiver = Some(receiver);
         let started: Instant = Instant::now();
         loop {
+            // A hook that breaks the start of the shell ends the test here,
+            // with everything the shell said.
             if Instant::now().duration_since(started) > Duration::from_secs(5) {
                 panic!(
                     "shell did not show its prompt: {}",
@@ -638,6 +673,7 @@ impl Session {
                 break;
             }
         }
+        // The line editor sets itself up after it has shown the prompt.
         self.wait_quiet(Duration::from_millis(200));
     }
 
@@ -647,6 +683,7 @@ impl Session {
     /// A new shell is a new session and must report mistakes again.
     pub fn restart(&mut self) {
         self.stop_child();
+        // What the earlier shell said must not be taken for an answer of the new one.
         self.raw.clear();
         self.scan.clear();
         self.spawn_process();
@@ -657,10 +694,23 @@ impl Session {
     /// Why:
     /// Tests must leave no shell process behind.
     fn stop_child(&mut self) {
+        // What:
+        // `take` moves the value out and leaves `None`.
+        // Why:
+        // A shell can only be ended once,
+        // also when this is called again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child;
+        // this.child = undefined;
+        // ```
         if let Some(mut child) = self.child.take() {
             let _ = child.kill();
             let _ = child.wait();
         }
+        // Letting go of these closes the terminal,
+        // which ends what the shell may have started.
         self.writer = None;
         self.master = None;
         self.receiver = None;
@@ -675,11 +725,7 @@ impl Session {
     /// What:
     /// Returns the state file path for this shell.
     pub fn state_file(&self) -> PathBuf {
-        let name: &str = match self.shell {
-            Shell::Bash => "bash",
-            Shell::Zsh => "zsh",
-            Shell::Fish => "fish",
-        };
+        let name: &str = shell_name(self.shell);
         return self
             .home
             .join("state")
@@ -705,6 +751,7 @@ impl Session {
         content: &str,
     ) {
         let path: PathBuf = self.home.join("bin").join("before-enter");
+        // Writing through the link would change the program that was built.
         let _ = fs::remove_file(&path);
         fs::write(&path, content).expect("write the before-enter stand-in");
         let mut permissions = fs::metadata(&path).expect("stat stand-in").permissions();
@@ -760,6 +807,7 @@ impl Session {
         &mut self,
         line: &str,
     ) {
+        // Enter sends this byte and not a line end.
         self.write_text(&format!("{line}\r"));
         self.wait_quiet(Duration::from_millis(250));
     }
@@ -783,12 +831,15 @@ impl Session {
         &mut self,
         timeout: Duration,
     ) -> bool {
+        // Waiting has a limit,
+        // because a shell that says nothing is the normal case.
         let received = match self.receiver.as_ref() {
             Some(receiver) => receiver.recv_timeout(timeout),
             None => return false,
         };
         return match received {
             Ok(chunk) => {
+                // fish waits for these answers before it goes on.
                 self.answer_queries(&chunk);
                 self.raw.extend_from_slice(&chunk);
                 true
@@ -808,8 +859,11 @@ impl Session {
         &mut self,
         chunk: &[u8],
     ) {
+        // A question can arrive in pieces,
+        // so it is looked for in everything that is not answered yet.
         self.scan.extend_from_slice(chunk);
         loop {
+            // The question that came first has to be answered first.
             let mut best: Option<(usize, usize, Vec<u8>)> = None;
             for (query, response) in QUERIES {
                 if let Some(position) = find_bytes(&self.scan, query)
@@ -820,6 +874,8 @@ impl Session {
                     best = Some((position, position + query.len(), response.to_vec()));
                 }
             }
+            // fish also asks for features by name.
+            // The answer repeats the names and says that they are not there.
             let dcs_start: Option<usize> = find_bytes(&self.scan, b"\x1bP+q");
             if let Some(start) = dcs_start {
                 if let Some(end_offset) = find_bytes(&self.scan[start..], b"\x1b\\") {
@@ -837,10 +893,12 @@ impl Session {
                     .as_ref()
                     .is_none_or(|(existing, _, _)| return start < *existing)
                 {
+                    // The rest of this question is still on its way.
                     break;
                 }
             }
-            let Some((start, end, response)) = best else {
+            // No question is left.
+            let Some((_, end, response)) = best else {
                 break;
             };
             if let Some(writer) = self.writer.as_mut() {
@@ -849,8 +907,9 @@ impl Session {
             }
             self.answered_queries += 1;
             self.scan.drain(..end);
-            let _ = start;
         }
+        // Longer than any question,
+        // so nothing is lost that could still become one.
         if self.scan.len() > 64 {
             let keep: usize = self.scan.len() - 64;
             self.scan.drain(..keep);
@@ -863,6 +922,7 @@ impl Session {
         &mut self,
         quiet: Duration,
     ) {
+        // A shell that never stops talking must not block the test.
         let deadline: Instant = Instant::now() + Duration::from_secs(4);
         loop {
             let now: Instant = Instant::now();
@@ -871,6 +931,8 @@ impl Session {
             }
             let remaining: Duration = deadline.duration_since(now);
             let wait: Duration = if quiet < remaining { quiet } else { remaining };
+            // Nothing came for that long,
+            // so the shell is done with what it was asked.
             if !self.poll_once(wait) {
                 break;
             }
@@ -886,6 +948,8 @@ impl Session {
     ) -> bool {
         let deadline: Instant = Instant::now() + timeout;
         loop {
+            // The command has run;
+            // what it still prints is read before the test goes on.
             if path.exists() {
                 self.wait_quiet(Duration::from_millis(80));
                 return true;
@@ -907,6 +971,8 @@ impl Session {
     ) -> bool {
         let deadline: Instant = Instant::now() + timeout;
         loop {
+            // Only what came after that point counts,
+            // because the same text may have been shown before.
             let start: usize = offset.min(self.raw.len());
             let text: String = String::from_utf8_lossy(&self.raw[start..]).to_string();
             if text.contains(needle) {
@@ -948,6 +1014,7 @@ impl Session {
         loop {
             self.poll_once(Duration::from_millis(20));
             let exited: bool = match self.child.as_mut() {
+                // `try_wait` asks without waiting.
                 Some(child) => matches!(child.try_wait(), Ok(Some(_))),
                 None => true,
             };
@@ -965,6 +1032,5 @@ impl Drop for Session {
     /// Kills the shell when the test ends.
     fn drop(&mut self) {
         self.stop_child();
-        let _ = &self.home_owner;
     }
 }
