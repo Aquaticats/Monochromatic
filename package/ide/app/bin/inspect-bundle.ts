@@ -183,7 +183,8 @@ async function filesBelow(directory: string): Promise< string[] > { return (awai
   .map(function mapEntry(entry) { return join(
     entry.parentPath,
     entry.name
-  ).slice(directory.length + 1); })
+  )
+    .slice(directory.length + 1); })
   .sort(); }
 /**
  The grammar library names the manifest lists, validated the way the build script reads them.
@@ -205,7 +206,9 @@ async function listedGrammars(): Promise< {
     'utf8'
   )));
   demand({
-    condition: Array.isArray(manifest.grammars) && (manifest.grammars.length > 0),
+    condition: Array.isArray(manifest.grammars) && (manifest.grammars
+      .length
+      > 0),
     message: 'runtime/manifest.json lists no grammar'
   });
   for (const library of manifest.grammars) demand({
@@ -419,7 +422,7 @@ const checks: Record<string, Check> = {
           0,
           8
         )
-          .join(', ')}`
+           .join(', ')}`
     });
     /**
      The embedded bytes value.
@@ -631,7 +634,8 @@ const checks: Record<string, Check> = {
      */
     const listed = (await expectedFiles())
       .filter(function filterRelative([relative]) { return relative !== 'LICENSES/crates.json'; })
-      .filter(function filterRelative([relative]) { return relative.startsWith('LICENSES/') || relative.startsWith('runtime/licenses/') || licenseNamed(relative); });
+      .filter(function filterRelative([relative]) { return relative.startsWith('LICENSES/') || relative.startsWith('runtime/licenses/')
+        || licenseNamed(relative); });
     /**
      The listing value.
      */
@@ -652,7 +656,7 @@ const checks: Record<string, Check> = {
          executable
          } --licenses: ${
          listing.error
-          ?.message}`
+           ?.message}`
     });
     demand({
       condition: listing.status === 0,
@@ -661,8 +665,8 @@ const checks: Record<string, Check> = {
          listing.status
          }: ${
          listing.stderr
-          .toString('utf8')
-          .slice(
+           .toString('utf8')
+           .slice(
           0,
           600
           )}`
@@ -674,8 +678,8 @@ const checks: Record<string, Check> = {
       message: `${executable
          } --licenses wrote to standard error: ${
          listing.stderr
-          .toString('utf8')
-          .slice(
+           .toString('utf8')
+           .slice(
           0,
           600
           )}`
@@ -719,7 +723,7 @@ const checks: Record<string, Check> = {
       condition: unprinted.length === 0,
       message: `--licenses does not print in full: ${
          unprinted.map(function mapRelative([relative]) { return relative; })
-          .join(', ')}`
+           .join(', ')}`
     });
     /**
      The missing value.
@@ -1261,7 +1265,7 @@ function spansOf({
     message: `${what
        } could not highlight: ${
        output.split('\n')
-        .find(function findLine(line) { return line.includes(unavailable); })}`
+         .find(function findLine(line) { return line.includes(unavailable); })}`
   });
   /**
    The spans value.
@@ -1860,7 +1864,8 @@ checks['concurrent-first-starts'] = async function valueCallback() {
   const writers = [
     left,
     right
-  ].filter(function filterRun(run) { return run.output.includes(unpackedPhrase); })
+  ].filter(function filterRun(run) { return run.output
+    .includes(unpackedPhrase); })
     .length;
   return {
     spans,
@@ -2145,7 +2150,7 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
        executable
        }: ${
        started.error
-        ?.message}`
+         ?.message}`
   });
   /**
    The left value.
@@ -2229,7 +2234,9 @@ checks['crate-licenses'] = async function valueCallback() {
     'utf8'
   )));
   demand({
-    condition: Array.isArray(list.licenses) && (list.licenses.length > 0),
+    condition: Array.isArray(list.licenses) && (list.licenses
+      .length
+      > 0),
     message: `${crateLicensesFile  } lists no license text`
   });
   /**
@@ -2252,7 +2259,7 @@ checks['crate-licenses'] = async function valueCallback() {
        executable
        } --licenses: ${
        listing.error
-        ?.message}`
+         ?.message}`
   });
   demand({
     condition: listing.status === 0,
@@ -2261,8 +2268,8 @@ checks['crate-licenses'] = async function valueCallback() {
        listing.status
        }: ${
        listing.stderr
-        .toString('utf8')
-        .slice(
+         .toString('utf8')
+         .slice(
         0,
         600
         )}`
@@ -2288,7 +2295,7 @@ checks['crate-licenses'] = async function valueCallback() {
        sections.length
        } crate license sections, the list holds ${
        list.licenses
-        .length}`
+         .length}`
   });
   /**
    The covered value.
@@ -2388,7 +2395,7 @@ checks['crate-licenses'] = async function valueCallback() {
         0,
         12
       )
-        .join(', ')}`
+         .join(', ')}`
   });
   /**
    The named value.

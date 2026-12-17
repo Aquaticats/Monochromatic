@@ -20,7 +20,8 @@ export async function pathExists(path: string): Promise<boolean> {
     return true;
   }
   catch (error) {
-    if (Error.isError(error) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) return false;
+    if (Error.isError(error) && ('code' in error)
+      && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) return false;
     throw error;
   }
 }

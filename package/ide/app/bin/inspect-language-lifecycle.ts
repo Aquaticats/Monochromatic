@@ -299,7 +299,7 @@ type ProcessInfo = {
 async function processes(): Promise< ProcessInfo[] > {
   const entries = await Promise.all((await readdir('/proc'))
   .filter(function filterName(name) { return isProcessNumberName(name); })
-  .map(async function mapPid(pid) {
+    .map(async function mapPid(pid) {
     try {
       /**
        The stat value.
@@ -384,7 +384,7 @@ async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
 async function marked(marker: string): Promise< string[] > {
   const entries = await Promise.all((await readdir('/proc'))
   .filter(function filterName(name) { return isProcessNumberName(name); })
-  .map(async function mapPid(pid) {
+    .map(async function mapPid(pid) {
     /**
      The found value.
      */
@@ -461,8 +461,8 @@ const helixShapes: [
  */
 function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
-    .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
-    .join(', ')
+     .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
+     .join(', ')
    } }`; }
 // endregion
 
@@ -688,7 +688,10 @@ for (const item of cases) {
   /**
    The hover text value.
    */
-  const hoverText = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply.outcome.text ?? ''] : []); })
+  const hoverText = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply
+    .outcome
+    .text
+    ?? ''] : []); })
     .join('\n');
   /**
    The lines value.
@@ -766,7 +769,10 @@ for (const item of cases) {
       ],
       [
         'hover names the called function',
-        (steps[2]?.result?.matched === true) && hoverText.includes(item.hover)
+        (steps[2]
+          ?.result
+          ?.matched
+          === true) && hoverText.includes(item.hover)
       ],
       [
         'the server ran with private sandbox state',
@@ -802,7 +808,7 @@ for (const item of cases) {
       records: lines.length,
       shapes,
       relabelled: relabelled.map(function mapEntry(entry) { return entry.line
-      .slice(
+        .slice(
       0,
       300
       ); })
@@ -938,7 +944,9 @@ for (const item of cases) {
          The parsed event record of this line.
          */
         const event = JSON.parse(line);
-        return (event.step === 2) && (event.result.matched === true);
+        return (event.step === 2) && (event.result
+          .matched
+          === true);
       }
       catch (error) {
         return false;
@@ -947,7 +955,8 @@ for (const item of cases) {
   /**
    The deadline value.
    */
-  const deadline = Date.now() + ((item.warm * 2 + 30)
+  const deadline = Date.now() + ((item.warm * 2
+    + 30)
     * 1_000);
   while ((!answered()) && (child.exitCode === null)
     && (Date.now() < deadline)) await wait(100);
@@ -1022,7 +1031,11 @@ for (const item of cases) {
   /**
    The first empty value.
    */
-  const firstEmpty = ticks.find(function findTick(tick) { return (tick.descendants.length === 0) && (tick.marked.length === 0); })
+  const firstEmpty = ticks.find(function findTick(tick) { return (tick.descendants
+    .length
+    === 0) && (tick.marked
+    .length
+    === 0); })
     ?.second;
   (await record({
     name: `${item.name  } SIGKILL of the application`,
@@ -1065,7 +1078,7 @@ for (const item of cases) {
   }));
   console.log(`     processes before: ${
      before.map(function mapEntry(entry) { return entry.name; })
-      .join(', ')
+       .join(', ')
      }; first empty tick: ${
      firstEmpty ?? 'none'
      } s`);

@@ -61,12 +61,12 @@ const caches = {
   shipped: (await disposable({
     name: 'the shipped-scope target cache',
     value: process.env
-    .usage_cache
+      .usage_cache
   })),
   viewport: (await disposable({
     name: 'the viewport-scope target cache',
     value: process.env
-    .usage_viewport_cache
+      .usage_viewport_cache
   }))
 };
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
@@ -340,7 +340,9 @@ for (let run = 1; run <= runs; run++) {
        } scope failed; inspect ${
        join(
         artifact,
-        scope + '-run-' + run + '.log'
+        scope + '-run-'
+          + run
+          + '.log'
       )}`);
     /**
      The line value.
@@ -353,7 +355,9 @@ for (let run = 1; run <= runs; run++) {
        } scope printed no watch-scope record; inspect ${
        join(
         artifact,
-        scope + '-run-' + run + '.log'
+        scope + '-run-'
+          + run
+          + '.log'
       )}`);
     /**
      The measured value.

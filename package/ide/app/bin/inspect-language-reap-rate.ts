@@ -446,7 +446,9 @@ function total({
   prefix: string;
   test: string;
   kind: 'zombie' | 'running' | 'other'
-}): number { return results.filter(function filterItem(item) { return item.label.startsWith(prefix) && (item.test === test); })
+}): number { return results.filter(function filterItem(item) { return item.label
+  .startsWith(prefix)
+  && (item.test === test); })
   .reduce(
   function reduceSum(
     sum,
@@ -474,7 +476,7 @@ for (const test of tests) {
       test,
       kind
     }) + ' ' + kind; })
-      .join(', ')}`);
+       .join(', ')}`);
 }
 console.log(`Language reap rates: ${  join(
   artifact,

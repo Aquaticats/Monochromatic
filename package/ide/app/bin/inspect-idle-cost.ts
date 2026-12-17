@@ -123,7 +123,9 @@ const runs = positive({
 /**
  The folder counts value.
  */
-const folderCounts = (process.env.usage_folders ?? '1,12,100').split(',')
+const folderCounts = (process.env
+  .usage_folders
+  ?? '1,12,100').split(',')
   .map(Number);
 if (folderCounts.some(function someCount(count) { return (!Number.isInteger(count)) || (count < 1)
   || (count > 200); })) throw new Error('folders must be whole numbers from 1 to 200');
@@ -371,7 +373,7 @@ async function fixture(count: number): Promise< {
       project,
       `folder-${
          String(index)
-          .padStart(
+           .padStart(
             3,
             '0'
           )}`
@@ -495,7 +497,8 @@ async function inotifyWatches(pid: string): Promise< number > {
   const fds = await Promise.all((await readdir(`/proc/${  pid  }/fd`)).map(async function inotifyFd(fd) {
     try { return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : ''; } catch { return ''; }
   }));
-  const counts = await Promise.all(fds.filter(function present(fd) { return fd !== ''; }).map(async function watchCount(fd) {
+  const counts = await Promise.all(fds.filter(function present(fd) { return fd !== ''; })
+    .map(async function watchCount(fd) {
     return inotifyWatchCount({ fdinfo: (await readFile(
       `/proc/${  pid  }/fdinfo/${  fd}`,
       'utf8'
@@ -676,12 +679,15 @@ async function expandAll({
     .split('\n')
     .filter(function filterLine(line) { return line.includes('watching directory'); })
     .length; };
-  for (let attempt = 0; (attempt < 6) && ((await watching()) < count + 1); attempt++) {
+  for (let attempt = 0; (attempt < 6) && ((await watching()) < count
+    + 1); attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
     await key('home');
-    for (let step = 0; (step < 2 * (9 * count
-      + 12)) && ((await watching()) < count + 1); step++) {
+    for (let step = 0; (step < 2
+      * (9 * count
+      + 12)) && ((await watching()) < count
+        + 1); step++) {
       await key('right');
       await key('down');
     }
@@ -835,7 +841,8 @@ async function session<Value>({
           )).split('\0')[0] === variant.binary;
         } catch (error) {
           // A helper can exit between the listing and this read; anything else is a real failure.
-          if (!((Error.isError(error,)) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
+          if (!((Error.isError(error,)) && ('code' in error)
+            && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
           return false;
         }
       }));

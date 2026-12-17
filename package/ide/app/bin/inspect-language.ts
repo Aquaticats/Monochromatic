@@ -935,7 +935,9 @@ for (const item of cases) {
    @returns The targets result.
    */
   function targets(label: string): LanguageTarget[] { return repliesOf(label)
-    .flatMap(function flatMapReply(reply) { return reply.outcome.targets ?? []; }); }
+    .flatMap(function flatMapReply(reply) { return reply.outcome
+      .targets
+      ?? []; }); }
   /**
    The hoverText function.
   
@@ -944,7 +946,9 @@ for (const item of cases) {
    @returns The hoverText result.
    */
   function hoverText(label: string): string { return repliesOf(label)
-    .map(function mapReply(reply) { return reply.outcome.text ?? ''; })
+    .map(function mapReply(reply) { return reply.outcome
+      .text
+      ?? ''; })
     .join('\n'); }
   /**
    The checks value.
@@ -972,26 +976,34 @@ for (const item of cases) {
     ],
     [
       'hover names the called function',
-      (result('hover').matched === true)
+      (result('hover')
+        .matched
+        === true)
         && hoverText('hover')
           .includes(item.hover)
     ],
     [
       'definition opens the other project file',
       targets('definition')
-        .some(function someTarget(target) { return target.path?.endsWith(item.definition) && (target.outsideProject === false) && Array.isArray(target.range); })
+        .some(function someTarget(target) { return target.path
+          ?.endsWith(item.definition)
+          && (target.outsideProject === false)
+          && Array.isArray(target.range); })
     ],
     [
       'references include both files',
       targets('references')
         .some(function someTarget(target) { return target.sameDocument; })
         && targets('references')
-          .some(function someTarget(target) { return target.path?.endsWith(item.definition); })
+          .some(function someTarget(target) { return target.path
+            ?.endsWith(item.definition); })
     ],
     [
       `dependency definition is ${  item.externalOutside ? 'flagged outside project' : 'inside the project'}`,
       targets('external')
-        .some(function someTarget(target) { return target.path?.endsWith(item.external) && (target.outsideProject === item.externalOutside); })
+        .some(function someTarget(target) { return target.path
+          ?.endsWith(item.external)
+          && (target.outsideProject === item.externalOutside); })
     ],
     [
       'hover on a blank line is an empty result',
@@ -1001,7 +1013,9 @@ for (const item of cases) {
     ],
     [
       'inlay hints arrived',
-      (result('hints').enough === true) && ((lastOf({
+      (result('hints')
+        .enough
+        === true) && ((lastOf({
         label: 'hints',
         key: 'hints'
       })
@@ -1011,7 +1025,9 @@ for (const item of cases) {
     ],
     [
       'diagnostics name the type error',
-      (result('diagnostics').within === true)
+      (result('diagnostics')
+        .within
+        === true)
         && JSON.stringify(lastOf({
           label: 'diagnostics',
           key: 'diagnostics'
@@ -1020,21 +1036,28 @@ for (const item of cases) {
     ],
     [
       'hover after the reload names the same function',
-      (result('hover-reloaded').matched === true)
+      (result('hover-reloaded')
+        .matched
+        === true)
         && hoverText('hover-reloaded')
           .includes(item.hover)
     ],
     [
       'definition after the reload still resolves',
       targets('definition-reloaded')
-        .some(function someTarget(target) { return target.path?.endsWith(item.definition); })
+        .some(function someTarget(target) { return target.path
+          ?.endsWith(item.definition); })
     ],
     [
       'inlay hints after the reload describe the new revision',
-      (result('hints-reloaded').enough === true) && (lastOf({
+      (result('hints-reloaded')
+        .enough
+        === true) && (lastOf({
         label: 'hints-reloaded',
         key: 'hints'
-      })?.revision === 1)
+      })
+        ?.revision
+        === 1)
     ],
     [
       'diagnostics stay empty after the fix',
@@ -1050,13 +1073,17 @@ for (const item of cases) {
     ],
     [
       'hover works after the stale case',
-      (result('hover-restored').matched === true)
+      (result('hover-restored')
+        .matched
+        === true)
         && hoverText('hover-restored')
           .includes(item.hover)
     ],
     [
       'diagnostics return with the restored error',
-      (result('diagnostics-restored').within === true)
+      (result('diagnostics-restored')
+        .within
+        === true)
         && JSON.stringify(lastOf({
           label: 'diagnostics-restored',
           key: 'diagnostics'
@@ -1076,12 +1103,19 @@ for (const item of cases) {
   checks.push(
     [
     'the servers added and removed nothing in the project',
-    (tree.added.length === 0) && (tree.removed.length === 0)
+    (tree.added
+      .length
+      === 0) && (tree.removed
+      .length
+      === 0)
   ],
     [
     'only the reloaded file changed',
     tree.changed
-      .every(function everyPath(path) { return path === item.plan.steps[0]?.file; })
+      .every(function everyPath(path) { return path
+        === item.plan
+          .steps[0]
+          ?.file; })
   ]
   );
 /**
@@ -1114,7 +1148,8 @@ for (const item of cases) {
     fence: events.find(function findEvent(event) { return event.done; })
       ?.fence,
     leftovers: left,
-    projectEntries: (await readdir(item.plan.project))
+    projectEntries: (await readdir(item.plan
+      .project))
       .sort(),
     checks: checks.map(function mapName([name, passed]) { return ({
       name,

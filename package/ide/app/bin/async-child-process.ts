@@ -86,7 +86,8 @@ export async function spawnProcess(
     timeout,
     stdio = 'pipe',
   } = options;
-  const outputEncoding = (encoding === undefined || encoding === null || encoding === 'buffer') ? undefined : encoding;
+  const outputEncoding = (encoding === undefined || encoding === null
+    || encoding === 'buffer') ? undefined : encoding;
   const child = spawn(
     program,
     [...args],
@@ -111,7 +112,8 @@ export async function spawnProcess(
       const bytes = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
       chunks.push(bytes);
       state.bytes += bytes.length;
-      if ((maxBuffer !== undefined) && (state.bytes > maxBuffer) && !state.timedOut) {
+      if ((maxBuffer !== undefined) && (state.bytes > maxBuffer)
+        && !state.timedOut) {
         state.error = new Error(`standard output of ${program} exceeded ${String(maxBuffer)} bytes`);
         child.kill('SIGTERM');
       }
@@ -127,9 +129,12 @@ export async function spawnProcess(
     child.stderr
   );
   if (child.stdin !== null) {
-    if (input === undefined) child.stdin.end();
-    else if (typeof input === 'string') child.stdin.end(input);
-    else child.stdin.end(new Uint8Array(
+    if (input === undefined) child.stdin
+      .end();
+    else if (typeof input === 'string') child.stdin
+      .end(input);
+    else child.stdin
+      .end(new Uint8Array(
       input.buffer,
       input.byteOffset,
       input.byteLength
@@ -149,14 +154,16 @@ export async function spawnProcess(
     once(
       child,
       'error'
-    ).then(function spawnFailed([cause]) { return {
+    )
+      .then(function spawnFailed([cause]) { return {
       kind: 'error' as const,
       cause
     }; }),
     once(
       child,
       'close'
-    ).then(function childClosed([status, signal]) { return {
+    )
+      .then(function childClosed([status, signal]) { return {
       kind: 'close' as const,
       status,
       signal
@@ -240,7 +247,8 @@ export async function execFileProcess(
   );
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
-    const detail = typeof result.stderr === 'string' ? result.stderr : result.stderr.toString('utf8');
+    const detail = typeof result.stderr === 'string' ? result.stderr : result.stderr
+      .toString('utf8');
     throw new Error(`${program} exited with status ${String(result.status)}: ${detail}`);
   }
   return result.stdout;

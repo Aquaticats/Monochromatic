@@ -159,7 +159,8 @@ const refresh = (await spawnProcess(
   { encoding: 'utf8' }
 ));
 if ((refresh.error !== undefined) && ('code' in refresh.error)
-  && (refresh.error.code
+  && (refresh.error
+    .code
     === 'ENOENT')) console.log(`update-desktop-database is not installed; the MIME cache of ${  applications  } was not refreshed`);
 else if (refresh.status !== 0) throw new Error(`update-desktop-database ${  applications  } failed: ${  refresh.stderr
   || refresh.error

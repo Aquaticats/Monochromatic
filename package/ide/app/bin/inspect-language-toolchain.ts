@@ -239,7 +239,7 @@ const sessionPath = await (async function valueCallback() {
 })();
 console.log(`launcher-like PATH entries: ${
    sessionPath.split(':')
-    .length}`);
+     .length}`);
 
 /**
  The script value.
@@ -796,8 +796,14 @@ function difference({
 
  @returns The unchanged result.
  */
-function unchanged(tree: TreeDifference): boolean { return (tree.added.length === 0) && (tree.removed.length === 0)
-  && (tree.changed.length === 0); }
+function unchanged(tree: TreeDifference): boolean { return (tree.added
+  .length
+  === 0) && (tree.removed
+  .length
+  === 0)
+  && (tree.changed
+    .length
+    === 0); }
 
 /**
  Processes of the fixtures: a working directory inside a fixture.
@@ -826,7 +832,9 @@ async function leftovers() { return (await readdir('/proc'))
           'cmdline'
         ),
         'utf8'
-      )).split('\0').join(' ').trim();
+      )).split('\0')
+        .join(' ')
+        .trim();
       /**
        The inside value.
        */
@@ -992,7 +1000,9 @@ for (const item of cases) {
   function result(label: string): {
     ready?: boolean;
     matched?: boolean
-  } { return steps[item.plan.steps.findIndex(function findIndexStep(step) { return step.label === label; })]
+  } { return steps[item.plan
+    .steps
+    .findIndex(function findIndexStep(step) { return step.label === label; })]
     ?.result
     ?? {}; }
   /**
@@ -1002,7 +1012,9 @@ for (const item of cases) {
   /**
    The hover value.
    */
-  const hover = replies.map(function mapReply(reply) { return reply.outcome.text ?? ''; })
+  const hover = replies.map(function mapReply(reply) { return reply.outcome
+    .text
+    ?? ''; })
     .join('\n');
   /**
    The notice value.
@@ -1048,7 +1060,9 @@ for (const item of cases) {
     checks.push(
       [
       'hover names the function',
-      (result('hover').matched === true) && hover.includes('greet')
+      (result('hover')
+        .matched
+        === true) && hover.includes('greet')
     ],
       [
       'the notice does not mention the toolchain',
@@ -1066,7 +1080,9 @@ for (const item of cases) {
     ],
       [
       'hover on a wiki link shows the linked note',
-      (result('hover').matched === true) && hover.includes('Other note')
+      (result('hover')
+        .matched
+        === true) && hover.includes('Other note')
     ]
     );
   }

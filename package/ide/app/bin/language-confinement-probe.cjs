@@ -585,8 +585,11 @@ async function runProbe(who) {
     () => fs.readFileSync(
       '/proc/self/mountinfo',
       'utf8'
-    ).split('\n')
-      .map(line => line.split(' ')).filter(fields => (fields.length > 5) && fields[5].split(',').includes('rw')).map(fields => fields[4])
+    )
+      .split('\n')
+      .map(line => line.split(' '))
+      .filter(fields => (fields.length > 5) && fields[5].split(',').includes('rw'))
+      .map(fields => fields[4])
   )
     .value
     ?? null;

@@ -167,7 +167,7 @@ async function filler(root: string): Promise<void> {
     root,
     relative: `target/debug/build/dep-${
        String(index)
-        .padStart(
+         .padStart(
         4,
         '0'
         )
@@ -177,7 +177,7 @@ async function filler(root: string): Promise<void> {
     root,
     relative: `.git/objects/${
        index.toString(16)
-        .padStart(
+         .padStart(
         2,
         '0'
         )}`
@@ -205,7 +205,7 @@ for (let crate = 0; crate < 40; crate++) {
    */
   const name = `c${
      String(crate)
-      .padStart(
+       .padStart(
       3,
       '0'
       )}`;
@@ -233,7 +233,7 @@ for (let crate = 0; crate < 40; crate++) {
      */
     const moduleName = `m${
        String(module)
-        .padStart(
+         .padStart(
         2,
         '0'
         )}`;
@@ -267,7 +267,7 @@ for (let pkg = 0; pkg < 1_000; pkg++) (await folder({
   root: rust,
   relative: `crates/c000/node_modules/pkg-${
      String(pkg)
-      .padStart(
+       .padStart(
       4,
       '0'
       )
@@ -281,7 +281,7 @@ for (let pkg = 0; pkg < 1_000; pkg++) (await folder({
     'resolver = "3"',
     `members = [${
        crates.map(function mapName(name) { return '"crates/' + name + '"'; })
-        .join(', ')
+         .join(', ')
        }]`,
     ''
   ].join('\n')
@@ -339,7 +339,7 @@ for (let pkg = 0; pkg < 3_000; pkg++) {
    */
   const name = `pkg-${
      String(pkg)
-      .padStart(
+       .padStart(
       4,
       '0'
       )}`;
@@ -372,7 +372,7 @@ for (let group = 0; group < 40; group++) {
      */
     const pkg = `pkg-${
        String((group * 25) + file)
-        .padStart(
+         .padStart(
         4,
         '0'
         )}`;
@@ -380,13 +380,13 @@ for (let group = 0; group < 40; group++) {
       root: ts,
       relative: `src/g${
          String(group)
-          .padStart(
+           .padStart(
           2,
           '0'
           )
          }/f${
          String(file)
-          .padStart(
+           .padStart(
           2,
           '0'
           )
@@ -847,7 +847,7 @@ for (const item of cases) {
     join(
       item.project,
       item.change
-      .file
+        .file
     ),
     item.change
       .original

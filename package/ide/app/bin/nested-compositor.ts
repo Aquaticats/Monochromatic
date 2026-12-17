@@ -158,7 +158,7 @@ export async function demandCurrentCompositor(): Promise<void> {
   if (result.error) {
     throw new Error(`The nested compositor is not on PATH (${
        result.error
-        .message
+         .message
        }). Run \`mise run chromapm:install\``
       + ` so the cargo:monochromatic-nested-wayland-session tool is installed, and start the check through \`mise run\`.`);
   }

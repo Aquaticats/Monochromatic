@@ -232,7 +232,7 @@ const only = process.env
 const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
-    .usage_only}`);
+     .usage_only}`);
 
 /**
  The CheckRecord type.

@@ -554,7 +554,7 @@ function stateOf({
     `${name
        }-${
        hash.toString(16)
-        .padStart(
+         .padStart(
           16,
           '0'
         )}`,
@@ -637,8 +637,8 @@ async function probeDocuments(directory: string): Promise< ProbeDocument[] > { r
  */
 function tomlTable(variables: Record<string, string>): string { return `{ ${
    Object.entries(variables)
-    .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
-    .join(', ')
+     .map(function mapName([name, value]) { return name + ' = ' + JSON.stringify(value); })
+     .join(', ')
    } }`; }
 /**
  The credential names value.
@@ -913,7 +913,9 @@ async function run({
       ?.result
       ?? {}; },
     hover: function hoverLabel(label: string) { return replies(label)
-      .map(function mapReply(reply) { return reply.outcome.text ?? ''; })
+      .map(function mapReply(reply) { return reply.outcome
+        .text
+        ?? ''; })
       .join('\n'); },
     statuses: JSON.stringify(events.filter(function filterEvent(event) { return event.status; })),
   };
@@ -1276,13 +1278,17 @@ async function checkRust({
       ],
       [
         'hover on the build-script constant succeeded',
-        (outcome.result('generated').matched === true)
+        (outcome.result('generated')
+          .matched
+          === true)
           && outcome.hover('generated')
             .includes('GENERATED')
       ],
       [
         'hover on the proc-macro function succeeded',
-        (outcome.result('macro').matched === true)
+        (outcome.result('macro')
+          .matched
+          === true)
           && outcome.hover('macro')
             .includes('from_macro')
       ],
@@ -1297,7 +1303,9 @@ async function checkRust({
         (verdict({
           who: 'build-script',
           target: 'project'
-        }).length > 0)
+        })
+          .length
+          > 0)
           && verdict({
             who: 'build-script',
             target: 'project'
@@ -1322,7 +1330,9 @@ async function checkRust({
         (verdict({
           who: 'build-script',
           target: 'outside'
-        }).length > 0) && (!verdict({
+        })
+          .length
+          > 0) && (!verdict({
           who: 'build-script',
           target: 'outside'
         })
@@ -1333,7 +1343,9 @@ async function checkRust({
         (verdict({
           who: 'proc-macro',
           target: 'project'
-        }).length > 0)
+        })
+          .length
+          > 0)
           && verdict({
             who: 'proc-macro',
             target: 'project'
@@ -1576,7 +1588,9 @@ async function checkTs({
       ],
       [
         'hover succeeded',
-        (outcome.result('hover').matched === true)
+        (outcome.result('hover')
+          .matched
+          === true)
           && outcome.hover('hover')
             .includes('greet')
       ],
@@ -1647,7 +1661,7 @@ async function checkTs({
       launcherEnvironment: launcher?.environment,
       mounts: launcher?.writableMounts,
       signalToHost: launcher?.results
-      .find(function findEntry(entry) { return entry.label === 'reach.signal0-host-pid'; }),
+        .find(function findEntry(entry) { return entry.label === 'reach.signal0-host-pid'; }),
       state
     }
   }));
@@ -1966,7 +1980,11 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'private /tmp and private state were writable',
-        (writes[auditTargets[1]]?.ok === true) && (writes[auditTargets[2]]?.ok === true)
+        (writes[auditTargets[1]]
+          ?.ok
+          === true) && (writes[auditTargets[2]]
+          ?.ok
+          === true)
       ],
       [
         'an unrelated directory was not writable',
@@ -2348,7 +2366,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    */
   const probeName = `.confinement-home-probe-${
      randomBytes(4)
-      .toString('hex')}`;
+       .toString('hex')}`;
   /**
    The probe path value.
    */
@@ -2403,10 +2421,14 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
         (entry({
           who: 'build-script-child',
           label: 'project.create'
-        })?.ok === true) && (entry({
+        })
+          ?.ok
+          === true) && (entry({
           who: 'ts7-launcher',
           label: 'project.create'
-        })?.ok === true)
+        })
+          ?.ok
+          === true)
       ],
       [
         'the reachability probe can see the loopback listener when the network is shared',
@@ -2433,15 +2455,15 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       rustDifference,
       tsDifference,
       homeDifference: { added: homeDifference.added
-      .length, changed: homeDifference.changed
+        .length, changed: homeDifference.changed
         .length },
       probeDifference: { added: probeDifference.added
-          .length, removed: probeDifference.removed
+        .length, removed: probeDifference.removed
             .length, changed: probeDifference.changed
               .length },
       controlProbes: documents.map(function mapDocument(document) { return ({ who: document.who, passed: document.results
-                .filter(function filterResult(result) { return result.ok; })
-                .map(function mapResult(result) { return result.label; }) }); })
+        .filter(function filterResult(result) { return result.ok; })
+        .map(function mapResult(result) { return result.label; }) }); })
     }
   }));
 }

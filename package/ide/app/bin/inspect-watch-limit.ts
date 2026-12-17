@@ -263,7 +263,7 @@ for (let index = 0; index < folders; index++) {
     project,
     `folder-${
        String(index)
-        .padStart(
+         .padStart(
           3,
           '0'
         )}`
@@ -602,7 +602,8 @@ try {
       socketPath,
       name
     });
-    for (let step = 0; (step < 2 * (9 * folders
+    for (let step = 0; (step < 2
+      * (9 * folders
       + 2)) && ((await listed()) < folders); step++) {
       await key({
         socketPath,
@@ -667,7 +668,7 @@ try {
     (await realpath(project)),
     `folder-${
        String(folders - 1)
-        .padStart(
+         .padStart(
           3,
           '0'
         )}`
