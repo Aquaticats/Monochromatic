@@ -68,7 +68,10 @@ export default {
   'format:oxlint': { extends: 'format:oxlint', },
   'test:unit': {
     extends: 'test:unit',
-    depends: ['build:js:node',],
+    depends: [
+      'build:js:node',
+      'build:js:client',
+    ],
   },
 
   //endregion Lint and unit tests, which the repository's fanout tasks reach
