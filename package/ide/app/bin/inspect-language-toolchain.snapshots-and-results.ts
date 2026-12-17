@@ -141,7 +141,7 @@ export function unchanged(tree: TreeDifference): boolean {
 
  @internal
  */
-export async function leftovers(): Promise<Array<Promise<string[]>>> {
+export async function leftovers(): Promise<Promise<string[]>[]> {
   return (await readdir('/proc'))
     .filter(function filterName(name) { return /^\d+$/u.test(name); })
     .flatMap(async function flatMapPid(pid) {
