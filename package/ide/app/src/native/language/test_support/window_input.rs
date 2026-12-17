@@ -24,11 +24,11 @@ use crate::native::{
     AppWindow,
     render,
 };
-/// The side of a soft-wrap offset a caret position is read on.
-use ide_app::document::ReadingAffinity;
 /// Window events as a seat delivers them,
-///  and the point they are delivered at.
+///  the point they are delivered at,
+///  and the window handle they reach.
 use slint::{
+    ComponentHandle,
     LogicalPosition,
     platform::{
         Key,
@@ -39,7 +39,7 @@ use slint::{
 
 /// Place the caret at `position` through the document,
 ///  as a click would.
-pub(super) fn caret(
+pub(in crate::native::language) fn caret(
     reader: &LanguageReader,
     position: usize,
 ) {
@@ -54,25 +54,25 @@ pub(super) fn caret(
 }
 
 /// Caret head in source characters.
-pub(super) fn head(reader: &LanguageReader) -> usize {
+pub(in crate::native::language) fn head(reader: &LanguageReader) -> usize {
     return reader.source.borrow().document.position().head;
 }
 
 /// Ctrl+B,
 ///  as a seat delivers it.
-pub(super) fn definition(reader: &LanguageReader) {
+pub(in crate::native::language) fn definition(reader: &LanguageReader) {
     chord(&reader.window, Key::Control, "b");
 }
 
 /// Ctrl+Q,
 ///  as a seat delivers it.
-pub(super) fn hover(reader: &LanguageReader) {
+pub(in crate::native::language) fn hover(reader: &LanguageReader) {
     chord(&reader.window, Key::Control, "q");
 }
 
 /// Escape,
 ///  as a seat delivers it.
-pub(super) fn escape(reader: &LanguageReader) {
+pub(in crate::native::language) fn escape(reader: &LanguageReader) {
     key(&reader.window, Key::Escape);
 }
 
@@ -89,7 +89,7 @@ pub(super) fn escape(reader: &LanguageReader) {
 /// ```ts
 /// function point(reader: LanguageReader, line: number, x: number): LogicalPosition;
 /// ```
-pub(super) fn point(
+pub(in crate::native::language) fn point(
     reader: &LanguageReader,
     line: usize,
     x: f32,
@@ -112,7 +112,7 @@ pub(super) fn point(
 /// ```ts
 /// function above(reader: LanguageReader, line: number, x: number, rise: number): LogicalPosition;
 /// ```
-pub(super) fn above(
+pub(in crate::native::language) fn above(
     reader: &LanguageReader,
     line: usize,
     x: f32,
@@ -136,7 +136,7 @@ pub(super) fn above(
 /// ```ts
 /// function rows(reader: LanguageReader): [hints: number, messages: number];
 /// ```
-pub(super) fn rows(reader: &LanguageReader) -> (usize, usize) {
+pub(in crate::native::language) fn rows(reader: &LanguageReader) -> (usize, usize) {
     let source = reader.source.borrow();
     // `let ... else` answers zeros when no frame or no annotations of it exist.
     let Some(view) = source.shaped.as_ref() else {
@@ -158,7 +158,7 @@ pub(super) fn rows(reader: &LanguageReader) -> (usize, usize) {
 }
 
 /// Move the pointer to a window point without a button held.
-pub(super) fn move_to(
+pub(in crate::native::language) fn move_to(
     window: &AppWindow,
     position: LogicalPosition,
 ) {
@@ -168,7 +168,7 @@ pub(super) fn move_to(
 }
 
 /// A left click at a window point.
-pub(super) fn click(
+pub(in crate::native::language) fn click(
     window: &AppWindow,
     position: LogicalPosition,
 ) {
@@ -185,7 +185,7 @@ pub(super) fn click(
 }
 
 /// A Ctrl+click at a window point.
-pub(super) fn control_click(
+pub(in crate::native::language) fn control_click(
     window: &AppWindow,
     position: LogicalPosition,
 ) {
@@ -199,7 +199,7 @@ pub(super) fn control_click(
 }
 
 /// Logical x of the caret before character `position` on its shaped row.
-pub(super) fn caret_x(
+pub(in crate::native::language) fn caret_x(
     reader: &LanguageReader,
     position: usize,
 ) -> f32 {
@@ -216,6 +216,6 @@ pub(super) fn caret_x(
 
 /// The popup text,
 ///  or empty when no popup is shown.
-pub(super) fn popup(reader: &LanguageReader) -> String {
+pub(in crate::native::language) fn popup(reader: &LanguageReader) -> String {
     return reader.window.get_language_popup_text().to_string();
 }
