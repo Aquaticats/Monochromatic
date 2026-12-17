@@ -63,6 +63,7 @@ use super::holder_preflight::{
     plan_the_forced_removal,
 };
 use super::holder_scan_file::ScanFile;
+use super::holders_that_use_the_clone::holder_uses_the_clone;
 use super::receiver_closure::{
     MountRow,
     NamespaceTable,
@@ -104,6 +105,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     MOUNT_TABLE_LIMIT,
     read_plain_text_at,
 };
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_answers::UnmountOutcome;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::{
@@ -303,12 +305,30 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         }
         // Read every forced refusal before the generic holder report. The plan is read-only.
         // Even a task with no open path can keep a private mount after a successful preflight.
-        if at.forced
-            && let Some(refusal) = self.the_preflight_of(&remaining, at)
-        {
-            return Some(refusal);
+        if at.forced {
+            if let Some(refusal) = self.the_preflight_of(&remaining, at) {
+                return Some(refusal);
+            }
+            return the_mounts_the_preflight_still_sees(&remaining, at, self.proc_root.as_path());
         }
-        return the_mounts_the_preflight_still_sees(&remaining, at, self.proc_root.as_path());
+        let live: TheLiveProcessTable<'_> = TheLiveProcessTable {
+            records_root: self.proc_root.as_path(),
+        };
+        let namespaces: &dyn AHolderNamespacesTasks = self.namespaces.unwrap_or(&live);
+        let using: Vec<NamespaceHolder> = remaining
+            .holders
+            .iter()
+            .filter(|holder| return holder_uses_the_clone(holder, namespaces))
+            .cloned()
+            .collect();
+        if using.is_empty() {
+            return None;
+        }
+        let stopped: HolderScan = HolderScan {
+            holders: using,
+            ..remaining
+        };
+        return the_mounts_the_preflight_still_sees(&stopped, at, self.proc_root.as_path());
     }
 
     /// What:

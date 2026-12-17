@@ -88,9 +88,6 @@
 //!   its holders' process identities and words,
 //!   and whether any recorded holder still runs.
 //!
-//! - `holders_that_use_the_clone.rs`:
-//!   which scanned holders only have the mount and which are shown to use the clone.
-//!
 //! - `the_holder_lines_a_scan_prints.rs`:
 //!   the names and record shapes one scan's holders print as.
 //!
@@ -351,7 +348,6 @@ pub mod forced_act_traces;
 pub(crate) mod held_worktree_record;
 
 pub mod fresh_holder_scan;
-mod holders_that_use_the_clone;
 mod the_holder_lines_a_scan_prints;
 
 pub mod holder_report;

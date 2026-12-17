@@ -392,7 +392,7 @@ impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_cl
 
 #[test]
 fn a_holder_that_only_has_the_mount_is_told_from_one_whose_task_uses_it() {
-    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::holders_that_use_the_clone::holders_using_the_clone;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holders_that_use_the_clone::holders_using_the_clone;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
         HowItHolds,
         TaskHolds,
