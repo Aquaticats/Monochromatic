@@ -1,12 +1,30 @@
 // parser cache checks for inspect-bundle.
 import { spawnProcess } from './async-child-process.ts';
 import { namesApplicationVersion } from './application-version-line.ts';
-import { join, sep } from 'node:path';
-import { readFile, stat } from 'node:fs/promises';
-import { demand, artifact, isFile } from './inspect-bundle.setup.ts';
+import {
+  join,
+  sep
+} from 'node:path';
+import {
+  readFile,
+  stat
+} from 'node:fs/promises';
+import {
+  demand,
+  artifact,
+  isFile
+} from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
 import { session } from './inspect-bundle.session.ts';
-import { loneCopy, spansOf, cachedSql, sqlLibrary, partials, keyFolder, elapsed } from './inspect-bundle.lone-copy-and-files.ts';
+import {
+  loneCopy,
+  spansOf,
+  cachedSql,
+  sqlLibrary,
+  partials,
+  keyFolder,
+  elapsed
+} from './inspect-bundle.lone-copy-and-files.ts';
 /**
  The unpacked phrase value.
  */

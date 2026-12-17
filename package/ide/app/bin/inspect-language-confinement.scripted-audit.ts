@@ -1,10 +1,22 @@
 // scripted audit for inspect-language-confinement.
 import { join } from 'node:path';
-import { mkdir, readFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { randomBytes } from 'node:crypto';
-import { base, write, VALUE_8, scripted } from './inspect-language-confinement.fixtures.ts';
-import { scratchOf, stateOf, tomlTable } from './inspect-language-confinement.observation-helpers.ts';
+import {
+  base,
+  write,
+  VALUE_8,
+  scripted
+} from './inspect-language-confinement.fixtures.ts';
+import {
+  scratchOf,
+  stateOf,
+  tomlTable
+} from './inspect-language-confinement.observation-helpers.ts';
 import { outside } from './inspect-language-confinement.environment.ts';
 import { type Plan } from './inspect-language-confinement.plan-and-run.ts';
 /**

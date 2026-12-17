@@ -1,10 +1,32 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // licenseTextsCheck for inspect-bundle.
-import { readFile, stat } from 'node:fs/promises';
-import { hasProjectAuthorsCopyrightLine, mentionsCopyright } from './copyright-lines.ts';
+import {
+  readFile,
+  stat
+} from 'node:fs/promises';
+import {
+  hasProjectAuthorsCopyrightLine,
+  mentionsCopyright
+} from './copyright-lines.ts';
 import { join } from 'node:path';
 import { spawnProcess } from './async-child-process.ts';
-import { demand, isFile, executable, listedGrammars, expectedFiles, notEmbedded, VALUE_MINUS_3, runtime, isDirectory, filesBelow, artifact, VALUE_64, BYTES_PER_KIBIBYTE, VALUE_600, VALUE_78 } from './inspect-bundle.setup.ts';
+import {
+  demand,
+  isFile,
+  executable,
+  listedGrammars,
+  expectedFiles,
+  notEmbedded,
+  VALUE_MINUS_3,
+  runtime,
+  isDirectory,
+  filesBelow,
+  artifact,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE,
+  VALUE_600,
+  VALUE_78
+} from './inspect-bundle.setup.ts';
 import type { Check } from './inspect-bundle.check-type.ts';
 
 export const licenseTextsCheck: Check = // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.

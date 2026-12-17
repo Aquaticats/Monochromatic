@@ -1,8 +1,20 @@
 // setup for inspect-log-stall.
-import { containerBounds, type ContainerBounds } from './container-bounds.ts';
-import { join, sep } from 'node:path';
+import {
+  containerBounds,
+  type ContainerBounds
+} from './container-bounds.ts';
+import {
+  join,
+  sep
+} from 'node:path';
 import { homedir } from 'node:os';
-import { copyFile, mkdtemp, realpath, stat, statfs } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdtemp,
+  realpath,
+  stat,
+  statfs
+} from 'node:fs/promises';
 import { demandCurrentCompositor } from './nested-compositor.ts';
 import { pathExists } from './async-file-system.ts';
 /**

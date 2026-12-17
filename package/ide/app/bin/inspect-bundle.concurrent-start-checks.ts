@@ -1,12 +1,30 @@
 // concurrent start checks for inspect-bundle.
 import { join } from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
+import {
+  readFile,
+  writeFile
+} from 'node:fs/promises';
 import { isRuntimeCacheLastUsedMarker } from './runtime-cache-key.ts';
-import { artifact, demand, isDirectory, filesBelow, VALUE_400 } from './inspect-bundle.setup.ts';
+import {
+  artifact,
+  demand,
+  isDirectory,
+  filesBelow,
+  VALUE_400
+} from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
-import { type SessionResult, unavailable } from './inspect-bundle.sweep-and-settle.ts';
+import {
+  type SessionResult,
+  unavailable
+} from './inspect-bundle.sweep-and-settle.ts';
 import { session } from './inspect-bundle.session.ts';
-import { loneCopy, spansOf, cachedSql, sqlLibrary, partials } from './inspect-bundle.lone-copy-and-files.ts';
+import {
+  loneCopy,
+  spansOf,
+  cachedSql,
+  sqlLibrary,
+  partials
+} from './inspect-bundle.lone-copy-and-files.ts';
 import { unpackedPhrase } from './inspect-bundle.parser-cache-checks.ts';
 // Two first starts at the same moment, sharing one empty cache, both highlight and leave one intact parser.
 // Each runs its own identical copy, so the leftover sweep of one session cannot stop the other's application.

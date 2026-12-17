@@ -1,16 +1,41 @@
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The runner starts containers and samples pressure in step order, each step waiting for the one before. */
 // containers for stress-native.
-import { containerBounds, diskWeightArguments, type ContainerBounds } from './container-bounds.ts';
-import { join, resolve } from 'node:path';
-import { homedir, loadavg } from 'node:os';
-import { mkdir, mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
-import { spawnProcess, type ProcessResult } from './async-child-process.ts';
+import {
+  containerBounds,
+  diskWeightArguments,
+  type ContainerBounds
+} from './container-bounds.ts';
+import {
+  join,
+  resolve
+} from 'node:path';
+import {
+  homedir,
+  loadavg
+} from 'node:os';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  stat
+} from 'node:fs/promises';
+import {
+  spawnProcess,
+  type ProcessResult
+} from './async-child-process.ts';
 import { registerStopHandlers } from './stress-native-signals.ts';
 import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import { gpuArguments } from './gpu-arguments.ts';
-import { PRIVATE_GROUP_OTHER_BITS, VALUE_64, BYTES_PER_KIBIBYTE, options, VALUE_60 } from './stress-native.options.ts';
+import {
+  PRIVATE_GROUP_OTHER_BITS,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE,
+  options,
+  VALUE_60
+} from './stress-native.options.ts';
 /**
  The limits value.
  */

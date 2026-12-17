@@ -1,12 +1,30 @@
 // rust check for inspect-language-confinement.
 import { pathExists } from './async-file-system.ts';
 import { join } from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
+import {
+  readFile,
+  writeFile
+} from 'node:fs/promises';
 import { isEmptyDirectoryDifference } from './home-write-control.ts';
 import { results } from './inspect-language-confinement.fixtures.ts';
-import { treeDiff, stateOf, probeDocuments, credentialNames, marked, stateRoot } from './inspect-language-confinement.observation-helpers.ts';
-import { probeVerdicts, projectWritesNotReadOnly, record, allowedMount } from './inspect-language-confinement.summary-and-verdicts.ts';
-import { type CaseRun, rustCase } from './inspect-language-confinement.rust-case.ts';
+import {
+  treeDiff,
+  stateOf,
+  probeDocuments,
+  credentialNames,
+  marked,
+  stateRoot
+} from './inspect-language-confinement.observation-helpers.ts';
+import {
+  probeVerdicts,
+  projectWritesNotReadOnly,
+  record,
+  allowedMount
+} from './inspect-language-confinement.summary-and-verdicts.ts';
+import {
+  type CaseRun,
+  rustCase
+} from './inspect-language-confinement.rust-case.ts';
 /**
  `stateBase` is the resolved state root the application derives from the run's XDG_CACHE_HOME.
  */

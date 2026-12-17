@@ -1,10 +1,25 @@
 // old cache check for inspect-bundle.
-import { lstat, mkdir, mkdtemp, readdir, utimes, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  utimes,
+  writeFile
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawnProcess } from './async-child-process.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 import { isRuntimeCacheKeyFolderName } from './runtime-cache-key.ts';
-import { artifact, MILLISECONDS_PER_DAY, executable, BYTES_PER_KIBIBYTE, demand, isFile, MILLISECONDS_PER_SECOND } from './inspect-bundle.setup.ts';
+import {
+  artifact,
+  MILLISECONDS_PER_DAY,
+  executable,
+  BYTES_PER_KIBIBYTE,
+  demand,
+  isFile,
+  MILLISECONDS_PER_SECOND
+} from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
 import { elapsed } from './inspect-bundle.lone-copy-and-files.ts';
 

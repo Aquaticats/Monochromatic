@@ -1,5 +1,11 @@
 // plans and cases for inspect-language.
-import { offsetOf, ts, tsMain, rust, rustMain } from './inspect-language.disposable-fixtures.ts';
+import {
+  offsetOf,
+  ts,
+  tsMain,
+  rust,
+  rustMain
+} from './inspect-language.disposable-fixtures.ts';
 /**
  One plan per language. `fixed` removes the type error and shifts every later position by one line.
  */

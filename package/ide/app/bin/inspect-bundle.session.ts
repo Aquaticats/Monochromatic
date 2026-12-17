@@ -1,16 +1,43 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session for inspect-bundle.
-import { compositor, demandCurrentCompositor, quietReply, silentFor } from './nested-compositor.ts';
+import {
+  compositor,
+  demandCurrentCompositor,
+  quietReply,
+  silentFor
+} from './nested-compositor.ts';
 import { join } from 'node:path';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  writeFile
+} from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { withoutColourSequences } from './language-log-records.ts';
 import { once } from 'node:events';
 import { createConnection } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
-import { MINIMUM_DRAWN_SAMPLED_COLORS, sampledColors } from './png-sampled-colors.ts';
-import { demand, artifact, VALUE_2_000, VALUE_5_000, VALUE_120_000, VALUE_60_000, VALUE_50, VALUE_240, VALUE_250, VALUE_300 } from './inspect-bundle.setup.ts';
-import { type SessionResult, settledOnSyntax, sweep } from './inspect-bundle.sweep-and-settle.ts';
+import {
+  MINIMUM_DRAWN_SAMPLED_COLORS,
+  sampledColors
+} from './png-sampled-colors.ts';
+import {
+  demand,
+  artifact,
+  VALUE_2_000,
+  VALUE_5_000,
+  VALUE_120_000,
+  VALUE_60_000,
+  VALUE_50,
+  VALUE_240,
+  VALUE_250,
+  VALUE_300
+} from './inspect-bundle.setup.ts';
+import {
+  type SessionResult,
+  settledOnSyntax,
+  sweep
+} from './inspect-bundle.sweep-and-settle.ts';
 /**
  The session function.
 

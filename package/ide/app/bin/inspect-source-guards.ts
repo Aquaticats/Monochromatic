@@ -20,7 +20,10 @@ import {
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
-import { cases, type Guard } from './inspect-source-guards.cases.data.ts';
+import {
+  cases,
+  type Guard
+} from './inspect-source-guards.cases.data.ts';
 import { replaceOne } from './inspect-source-guards.replace-one.ts';
 
 /**

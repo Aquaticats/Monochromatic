@@ -1,6 +1,14 @@
 // cases for inspect-bundle-guards.
-import { chmod, readFile, realpath, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import {
+  chmod,
+  readFile,
+  realpath,
+  writeFile
+} from 'node:fs/promises';
+import {
+  join,
+  resolve
+} from 'node:path';
 /**
  The DATA_FILE_MODE value used by this script.
  */

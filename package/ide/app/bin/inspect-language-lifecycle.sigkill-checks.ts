@@ -4,9 +4,24 @@ import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
-import { results, binary, VALUE_30, MILLISECONDS_PER_SECOND, VALUE_2_000, VALUE_5 } from './inspect-language-lifecycle.disposable-projects.ts';
-import { descendants, marked, surviving } from './inspect-language-lifecycle.observation-helpers.ts';
-import { cases, environment, record } from './inspect-language-lifecycle.cases-and-records.ts';
+import {
+  results,
+  binary,
+  VALUE_30,
+  MILLISECONDS_PER_SECOND,
+  VALUE_2_000,
+  VALUE_5
+} from './inspect-language-lifecycle.disposable-projects.ts';
+import {
+  descendants,
+  marked,
+  surviving
+} from './inspect-language-lifecycle.observation-helpers.ts';
+import {
+  cases,
+  environment,
+  record
+} from './inspect-language-lifecycle.cases-and-records.ts';
 // region part 2: SIGKILL of the application process while a server is ready and has answered.
 for (const item of cases) {
   /**

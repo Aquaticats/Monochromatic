@@ -34,10 +34,37 @@ import {
   join,
   resolve
 } from 'node:path';
-import { results, binary, VALUE_64, BYTES_PER_KIBIBYTE, MILLISECONDS_PER_SECOND, names, VALUE_40, VALUE_300, base, withToolchain, write, broken, hung, uninstalled, outside } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
+import {
+  results,
+  binary,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE,
+  MILLISECONDS_PER_SECOND,
+  names,
+  VALUE_40,
+  VALUE_300,
+  base,
+  withToolchain,
+  write,
+  broken,
+  hung,
+  uninstalled,
+  outside
+} from './inspect-language-toolchain.fixtures-and-toolchains.ts';
 import { cases } from './inspect-language-toolchain.plans-and-cases.ts';
 import { runPositiveControl } from './inspect-language-toolchain.positive-control.ts';
-import { snapshot, environment, difference, type LookupEvent, noticeText, unchanged, leftovers, summary, report, failed } from './inspect-language-toolchain.snapshots-and-results.ts';
+import {
+  snapshot,
+  environment,
+  difference,
+  type LookupEvent,
+  noticeText,
+  unchanged,
+  leftovers,
+  summary,
+  report,
+  failed
+} from './inspect-language-toolchain.snapshots-and-results.ts';
 
 
 

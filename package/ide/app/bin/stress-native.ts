@@ -37,8 +37,25 @@ import {
   type Tally
 } from './stress-native-report.ts';
 import { registerStopHandlers } from './stress-native-signals.ts';
-import { VALUE_5_000, options, MILLISECONDS_PER_SECOND, VALUE_30 } from './stress-native.options.ts';
-import { cleanUp, startContainer, buildName, limits, execute, logs, podman, name, runBound, sample, pressure } from './stress-native.containers.ts';
+import {
+  VALUE_5_000,
+  options,
+  MILLISECONDS_PER_SECOND,
+  VALUE_30
+} from './stress-native.options.ts';
+import {
+  cleanUp,
+  startContainer,
+  buildName,
+  limits,
+  execute,
+  logs,
+  podman,
+  name,
+  runBound,
+  sample,
+  pressure
+} from './stress-native.containers.ts';
 
 
 {

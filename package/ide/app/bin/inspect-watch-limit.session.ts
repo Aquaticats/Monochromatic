@@ -1,7 +1,16 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session for inspect-watch-limit.
-import { endSession, sweepSessionLeftovers } from './nested-compositor.ts';
-import { copyFile, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import {
+  endSession,
+  sweepSessionLeftovers
+} from './nested-compositor.ts';
+import {
+  copyFile,
+  readFile,
+  realpath,
+  rm,
+  writeFile
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawnProcess } from './async-child-process.ts';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -9,9 +18,40 @@ import { listedDirectoryPath } from './directory-snapshot-path.ts';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
-import { binary, artifact, VALUE_120_000, VALUE_200, VALUE_1_500, VALUE_6, folders, VALUE_9, VALUE_500, VALUE_2_000, VALUE_3_000, VALUE_3, seconds, MILLISECONDS_PER_SECOND, VALUE_27, VALUE_220, VALUE_70_000 } from './inspect-watch-limit.setup.ts';
+import {
+  binary,
+  artifact,
+  VALUE_120_000,
+  VALUE_200,
+  VALUE_1_500,
+  VALUE_6,
+  folders,
+  VALUE_9,
+  VALUE_500,
+  VALUE_2_000,
+  VALUE_3_000,
+  VALUE_3,
+  seconds,
+  MILLISECONDS_PER_SECOND,
+  VALUE_27,
+  VALUE_220,
+  VALUE_70_000
+} from './inspect-watch-limit.setup.ts';
 import { project } from './inspect-watch-limit.project.ts';
-import { host, control, socketPath, exited, log, livePath, live, own, key, stampOf, results, save } from './inspect-watch-limit.session-helpers.ts';
+import {
+  host,
+  control,
+  socketPath,
+  exited,
+  log,
+  livePath,
+  live,
+  own,
+  key,
+  stampOf,
+  results,
+  save
+} from './inspect-watch-limit.session-helpers.ts';
 {
   /**
    The  finally cleanup value.

@@ -1,11 +1,26 @@
 // guard control for inspect-language-confinement.
 import { join } from 'node:path';
 import { pathExists } from './async-file-system.ts';
-import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import {
+  readFile,
+  readdir,
+  rm,
+  writeFile
+} from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
-import { homeWriteControl, isEmptyDirectoryDifference } from './home-write-control.ts';
-import { base, VALUE_4 } from './inspect-language-confinement.fixtures.ts';
-import { snapshot, treeDiff, probeDocuments } from './inspect-language-confinement.observation-helpers.ts';
+import {
+  homeWriteControl,
+  isEmptyDirectoryDifference
+} from './home-write-control.ts';
+import {
+  base,
+  VALUE_4
+} from './inspect-language-confinement.fixtures.ts';
+import {
+  snapshot,
+  treeDiff,
+  probeDocuments
+} from './inspect-language-confinement.observation-helpers.ts';
 import { home } from './inspect-language-confinement.environment.ts';
 import { record } from './inspect-language-confinement.summary-and-verdicts.ts';
 import { rustCase } from './inspect-language-confinement.rust-case.ts';

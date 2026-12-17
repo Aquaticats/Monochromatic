@@ -1,8 +1,22 @@
 // setup for inspect-idle-cost.
 import { containerBounds } from './container-bounds.ts';
-import { join, relative, sep } from 'node:path';
+import {
+  join,
+  relative,
+  sep
+} from 'node:path';
 import { homedir } from 'node:os';
-import { copyFile, cp, mkdir, mkdtemp, readFile, realpath, stat, statfs, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  statfs,
+  writeFile
+} from 'node:fs/promises';
 import { demandCurrentCompositor } from './nested-compositor.ts';
 import { pathExists } from './async-file-system.ts';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';

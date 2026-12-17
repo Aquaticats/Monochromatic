@@ -2,7 +2,12 @@
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
-import { results, inspect, VALUE_64, BYTES_PER_KIBIBYTE } from './inspect-language-confinement.fixtures.ts';
+import {
+  results,
+  inspect,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE
+} from './inspect-language-confinement.fixtures.ts';
 import { environment } from './inspect-language-confinement.environment.ts';
 /**
  One step of a plan for ide-language-inspect, and the plan itself.

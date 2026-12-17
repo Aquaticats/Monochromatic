@@ -45,7 +45,10 @@ import {
 import { isProcessNumberName } from './process-number-name.ts';
 import { results } from './inspect-language-lifecycle.disposable-projects.ts';
 import './inspect-language-lifecycle.observation-helpers.ts';
-import { summary, failed } from './inspect-language-lifecycle.cases-and-records.ts';
+import {
+  summary,
+  failed
+} from './inspect-language-lifecycle.cases-and-records.ts';
 import './inspect-language-lifecycle.quiet-shutdown-checks.ts';
 import './inspect-language-lifecycle.sigkill-checks.ts';
 

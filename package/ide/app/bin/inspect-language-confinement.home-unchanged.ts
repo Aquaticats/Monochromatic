@@ -1,7 +1,13 @@
 // home unchanged for inspect-language-confinement.
 import { isEmptyDirectoryDifference } from './home-write-control.ts';
-import { treeDiff, snapshot } from './inspect-language-confinement.observation-helpers.ts';
-import { homeBefore, home } from './inspect-language-confinement.environment.ts';
+import {
+  treeDiff,
+  snapshot
+} from './inspect-language-confinement.observation-helpers.ts';
+import {
+  homeBefore,
+  home
+} from './inspect-language-confinement.environment.ts';
 import { record } from './inspect-language-confinement.summary-and-verdicts.ts';
 // region the disposable home stays unchanged by the confined sessions.
 {

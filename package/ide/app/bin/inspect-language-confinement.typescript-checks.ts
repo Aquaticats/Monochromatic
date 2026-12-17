@@ -1,13 +1,39 @@
 // typescript checks for inspect-language-confinement.
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { readdir, writeFile } from 'node:fs/promises';
+import {
+  readdir,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { isEmptyDirectoryDifference } from './home-write-control.ts';
-import { base, makeTypeScript, VALUE_8, tsIndex, VALUE_3_000, results } from './inspect-language-confinement.fixtures.ts';
-import { snapshot, tomlTable, sleep, treeDiff, stateOf, probeDocuments, marked, stateRoot, offsetOf } from './inspect-language-confinement.observation-helpers.ts';
+import {
+  base,
+  makeTypeScript,
+  VALUE_8,
+  tsIndex,
+  VALUE_3_000,
+  results
+} from './inspect-language-confinement.fixtures.ts';
+import {
+  snapshot,
+  tomlTable,
+  sleep,
+  treeDiff,
+  stateOf,
+  probeDocuments,
+  marked,
+  stateRoot,
+  offsetOf
+} from './inspect-language-confinement.observation-helpers.ts';
 import { run } from './inspect-language-confinement.plan-and-run.ts';
-import { probeVariables, probeVerdicts, projectWritesNotReadOnly, record, allowedMount } from './inspect-language-confinement.summary-and-verdicts.ts';
+import {
+  probeVariables,
+  probeVerdicts,
+  projectWritesNotReadOnly,
+  record,
+  allowedMount
+} from './inspect-language-confinement.summary-and-verdicts.ts';
 import { type CaseRun } from './inspect-language-confinement.rust-case.ts';
 /**
  region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.

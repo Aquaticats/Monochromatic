@@ -29,12 +29,31 @@ import {
 } from 'node:path';
 import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
-import { results, binary, VALUE_64, BYTES_PER_KIBIBYTE } from './inspect-language.disposable-fixtures.ts';
+import {
+  results,
+  binary,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE
+} from './inspect-language.disposable-fixtures.ts';
 import { cases } from './inspect-language.plans-and-cases.ts';
-import { leftovers, summary } from './inspect-language.leftovers-and-summary.ts';
-import { snapshot, env, type LanguageEvent, type StepResult, type LanguageReply, type LanguageTarget, type DiagnosticItem } from './inspect-language.snapshots-and-events.ts';
+import {
+  leftovers,
+  summary
+} from './inspect-language.leftovers-and-summary.ts';
+import {
+  snapshot,
+  env,
+  type LanguageEvent,
+  type StepResult,
+  type LanguageReply,
+  type LanguageTarget,
+  type DiagnosticItem
+} from './inspect-language.snapshots-and-events.ts';
 import { eventQueries } from './inspect-language.event-queries.ts';
-import { writePlan, writeReport } from './inspect-language.results.ts';
+import {
+  writePlan,
+  writeReport
+} from './inspect-language.results.ts';
 
 
 

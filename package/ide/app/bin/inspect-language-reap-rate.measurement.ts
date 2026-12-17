@@ -1,10 +1,27 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // measurement for inspect-language-reap-rate.
-import { mkdir, mkdtemp, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
-import { join, sep } from 'node:path';
-import { cargoLanguageTestExecutable, reportedLeftoverChildren } from './language-reap-records.ts';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
+import {
+  join,
+  sep
+} from 'node:path';
+import {
+  cargoLanguageTestExecutable,
+  reportedLeftoverChildren
+} from './language-reap-records.ts';
 import { pathExists } from './async-file-system.ts';
-import { spawnProcess, type ProcessResult } from './async-child-process.ts';
+import {
+  spawnProcess,
+  type ProcessResult
+} from './async-child-process.ts';
 import { containerBounds } from './container-bounds.ts';
 import { homedir } from 'node:os';
 /**

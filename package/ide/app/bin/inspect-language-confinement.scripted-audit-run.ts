@@ -1,14 +1,44 @@
 // scripted audit run for inspect-language-confinement.
 import { pathExists } from './async-file-system.ts';
 import { join } from 'node:path';
-import { mkdtemp, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  readFile,
+  realpath,
+  symlink,
+  writeFile
+} from 'node:fs/promises';
 import { isEmptyDirectoryDifference } from './home-write-control.ts';
-import { MILLISECONDS_PER_SECOND, VALUE_30, VALUE_3, base } from './inspect-language-confinement.fixtures.ts';
-import { snapshot, sleep, scratchOf, hostNamespaces, treeDiff, credentialNames, marked } from './inspect-language-confinement.observation-helpers.ts';
+import {
+  MILLISECONDS_PER_SECOND,
+  VALUE_30,
+  VALUE_3,
+  base
+} from './inspect-language-confinement.fixtures.ts';
+import {
+  snapshot,
+  sleep,
+  scratchOf,
+  hostNamespaces,
+  treeDiff,
+  credentialNames,
+  marked
+} from './inspect-language-confinement.observation-helpers.ts';
 import { run } from './inspect-language-confinement.plan-and-run.ts';
-import { record, allowedMount } from './inspect-language-confinement.summary-and-verdicts.ts';
+import {
+  record,
+  allowedMount
+} from './inspect-language-confinement.summary-and-verdicts.ts';
 import { replacedParents } from './inspect-language-confinement.replaced-parents.ts';
-import { scriptedPlanFor, scriptedProject, scriptedState, type ScriptedLine, auditTargets, scriptedMarker, scriptedReport } from './inspect-language-confinement.scripted-audit.ts';
+import {
+  scriptedPlanFor,
+  scriptedProject,
+  scriptedState,
+  type ScriptedLine,
+  auditTargets,
+  scriptedMarker,
+  scriptedReport
+} from './inspect-language-confinement.scripted-audit.ts';
 /**
  The scripted plan value.
  */

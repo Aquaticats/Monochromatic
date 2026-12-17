@@ -2,16 +2,48 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session runner for inspect-log-stall.
 import { join } from 'node:path';
-import { copyFile, mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  open,
+  readFile,
+  rm,
+  writeFile
+} from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
 import { spawn } from 'node:child_process';
-import { compositor, endedWithin } from './nested-compositor.ts';
+import {
+  compositor,
+  endedWithin
+} from './nested-compositor.ts';
 import { constants } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { withoutColourSequences } from './language-log-records.ts';
-import { BYTE_BUFFER_SIZE, VALUE_20, VALUE_500, VALUE_30_000, VALUE_10_000, VALUE_27, VALUE_220, VALUE_120_000, VALUE_120, VALUE_200, seconds, MILLISECONDS_PER_SECOND, VALUE_40, VALUE_50, VALUE_12 } from './inspect-log-stall.setup.ts';
+import {
+  BYTE_BUFFER_SIZE,
+  VALUE_20,
+  VALUE_500,
+  VALUE_30_000,
+  VALUE_10_000,
+  VALUE_27,
+  VALUE_220,
+  VALUE_120_000,
+  VALUE_120,
+  VALUE_200,
+  seconds,
+  MILLISECONDS_PER_SECOND,
+  VALUE_40,
+  VALUE_50,
+  VALUE_12
+} from './inspect-log-stall.setup.ts';
 import { type Variant } from './inspect-log-stall.build-and-variants.ts';
-import { control, finishSession, longestGap, pictureHash } from './inspect-log-stall.session-helpers.ts';
+import {
+  control,
+  finishSession,
+  longestGap,
+  pictureHash
+} from './inspect-log-stall.session-helpers.ts';
 import { prepareSession } from './inspect-log-stall.session-preparation.ts';
 /**
  The session function.

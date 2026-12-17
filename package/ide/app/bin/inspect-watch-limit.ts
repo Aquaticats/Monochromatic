@@ -42,7 +42,11 @@ import { containerBounds } from './container-bounds.ts';
 import { listedDirectoryPath } from './directory-snapshot-path.ts';
 import { straceLineMilliseconds } from './strace-timestamp.ts';
 import { withoutColourSequences } from './language-log-records.ts';
-import { VALUE_2_500, MILLISECONDS_PER_SECOND, artifact } from './inspect-watch-limit.setup.ts';
+import {
+  VALUE_2_500,
+  MILLISECONDS_PER_SECOND,
+  artifact
+} from './inspect-watch-limit.setup.ts';
 import './inspect-watch-limit.project.ts';
 import { results } from './inspect-watch-limit.session-helpers.ts';
 import './inspect-watch-limit.session.ts';

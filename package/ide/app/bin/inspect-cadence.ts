@@ -44,8 +44,34 @@ import {
   inputWindow,
   recordFps
 } from './cadence.ts';
-import { profile, size, VALUE_120_000, VALUE_300, settleMs, VALUE_500, scenario, width, VALUE_3, height, scrollDelta, steps, stepMs, VALUE_55, grab, dragEnd, VALUE_700 } from './inspect-cadence.arguments.ts';
-import { socket, artifact, fontConfig, binary, project, sourceFile, framesDirectory } from './inspect-cadence.disposable-inputs.ts';
+import {
+  profile,
+  size,
+  VALUE_120_000,
+  VALUE_300,
+  settleMs,
+  VALUE_500,
+  scenario,
+  width,
+  VALUE_3,
+  height,
+  scrollDelta,
+  steps,
+  stepMs,
+  VALUE_55,
+  grab,
+  dragEnd,
+  VALUE_700
+} from './inspect-cadence.arguments.ts';
+import {
+  socket,
+  artifact,
+  fontConfig,
+  binary,
+  project,
+  sourceFile,
+  framesDirectory
+} from './inspect-cadence.disposable-inputs.ts';
 
 
 

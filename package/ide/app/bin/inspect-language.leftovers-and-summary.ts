@@ -1,9 +1,16 @@
 // leftovers and summary for inspect-language.
-import { readFile, readdir, readlink } from 'node:fs/promises';
+import {
+  readFile,
+  readdir,
+  readlink
+} from 'node:fs/promises';
 import { isProcessNumberName } from './process-number-name.ts';
 import { join } from 'node:path';
 import { spawnProcess } from './async-child-process.ts';
-import { base, ts } from './inspect-language.disposable-fixtures.ts';
+import {
+  base,
+  ts
+} from './inspect-language.disposable-fixtures.ts';
 /**
  Processes whose working directory is inside the fixture, read from /proc.
  

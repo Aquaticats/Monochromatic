@@ -1,9 +1,24 @@
 // rust case for inspect-language-confinement.
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { base, makeRust, VALUE_8, rustMain, VALUE_3_000 } from './inspect-language-confinement.fixtures.ts';
-import { type SnapshotEntry, snapshot, tomlTable, sleep, offsetOf } from './inspect-language-confinement.observation-helpers.ts';
-import { type Outcome, run } from './inspect-language-confinement.plan-and-run.ts';
+import {
+  base,
+  makeRust,
+  VALUE_8,
+  rustMain,
+  VALUE_3_000
+} from './inspect-language-confinement.fixtures.ts';
+import {
+  type SnapshotEntry,
+  snapshot,
+  tomlTable,
+  sleep,
+  offsetOf
+} from './inspect-language-confinement.observation-helpers.ts';
+import {
+  type Outcome,
+  run
+} from './inspect-language-confinement.plan-and-run.ts';
 import { probeVariables } from './inspect-language-confinement.summary-and-verdicts.ts';
 /**
  region Rust: write denial through rust-analyzer, cargo, the build script, the proc macro, and a Node child.

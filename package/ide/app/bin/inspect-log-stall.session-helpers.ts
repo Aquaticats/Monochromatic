@@ -1,13 +1,22 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session helpers for inspect-log-stall.
 import { join } from 'node:path';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { spawnProcess } from './async-child-process.ts';
 import { createConnection } from 'node:net';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
-import { artifact, origin, cache, VALUE_10_000 } from './inspect-log-stall.setup.ts';
+import {
+  artifact,
+  origin,
+  cache,
+  VALUE_10_000
+} from './inspect-log-stall.setup.ts';
 import type { Variant } from './inspect-log-stall.build-and-variants.ts';
 /**
  region session

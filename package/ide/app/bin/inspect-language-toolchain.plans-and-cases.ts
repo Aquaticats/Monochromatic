@@ -1,5 +1,15 @@
 // plans and cases for inspect-language-toolchain.
-import { withToolchain, sessionPath, offsetOf, script, notes, broken, uninstalled, outside, hung } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
+import {
+  withToolchain,
+  sessionPath,
+  offsetOf,
+  script,
+  notes,
+  broken,
+  uninstalled,
+  outside,
+  hung
+} from './inspect-language-toolchain.fixtures-and-toolchains.ts';
 /**
  The PlanStep type.
  */

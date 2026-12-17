@@ -1,10 +1,24 @@
 // damaged cache checks for inspect-bundle.
 import { join } from 'node:path';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { artifact, demand, VALUE_300 } from './inspect-bundle.setup.ts';
+import {
+  mkdir,
+  readFile,
+  writeFile
+} from 'node:fs/promises';
+import {
+  artifact,
+  demand,
+  VALUE_300
+} from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
 import { session } from './inspect-bundle.session.ts';
-import { loneCopy, spansOf, cachedSql, sqlLibrary, partials } from './inspect-bundle.lone-copy-and-files.ts';
+import {
+  loneCopy,
+  spansOf,
+  cachedSql,
+  sqlLibrary,
+  partials
+} from './inspect-bundle.lone-copy-and-files.ts';
 import { rewrittenPhrase } from './inspect-bundle.parser-cache-checks.ts';
 // A cached parser with one changed byte is detected, written again from the embedded copy, and highlighting works.
 checks['damaged-cache-rebuilt'] = async function valueCallback() {

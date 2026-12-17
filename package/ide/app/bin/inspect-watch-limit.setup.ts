@@ -1,9 +1,22 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // setup for inspect-watch-limit.
 import { containerBounds } from './container-bounds.ts';
-import { join, relative, sep } from 'node:path';
+import {
+  join,
+  relative,
+  sep
+} from 'node:path';
 import { homedir } from 'node:os';
-import { copyFile, cp, mkdir, mkdtemp, realpath, stat, statfs, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  realpath,
+  stat,
+  statfs,
+  writeFile
+} from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
 import { demandCurrentCompositor } from './nested-compositor.ts';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';

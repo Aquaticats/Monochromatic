@@ -25,7 +25,11 @@ import {
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
-import { cases, type Guard, tree } from './inspect-ignored-guards.cases.data.ts';
+import {
+  cases,
+  type Guard,
+  tree
+} from './inspect-ignored-guards.cases.data.ts';
 import { replaceOne } from './inspect-ignored-guards.replace-one.ts';
 
 /**

@@ -1,11 +1,24 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // disposable inputs for inspect-cadence.
-import { join, resolve, sep } from 'node:path';
+import {
+  join,
+  resolve,
+  sep
+} from 'node:path';
 import { homedir } from 'node:os';
-import { mkdir, mkdtemp, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { demandCurrentCompositor } from './nested-compositor.ts';
-import { profile, PRIVATE_GROUP_OTHER_BITS } from './inspect-cadence.arguments.ts';
+import {
+  profile,
+  PRIVATE_GROUP_OTHER_BITS
+} from './inspect-cadence.arguments.ts';
 /**
  region disposable inputs
  As inspect:native: language servers run confined and cannot write into the project, and a directory below the

@@ -1,10 +1,22 @@
 // Session preparation for inspect-log-stall.
 import { join } from 'node:path';
 import type { FileHandle } from 'node:fs/promises';
-import { mkdir, mkdtemp, open } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  open
+} from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
-import { artifact, liveRoot } from './inspect-log-stall.setup.ts';
-import { file, fontConfig, project, runtime } from './inspect-log-stall.session-helpers.ts';
+import {
+  artifact,
+  liveRoot
+} from './inspect-log-stall.setup.ts';
+import {
+  file,
+  fontConfig,
+  project,
+  runtime
+} from './inspect-log-stall.session-helpers.ts';
 
 /**
  The paths, handles, environment and launcher a log-stall session needs.

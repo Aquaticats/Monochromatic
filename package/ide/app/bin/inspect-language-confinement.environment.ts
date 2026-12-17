@@ -1,11 +1,20 @@
 // environment for inspect-language-confinement.
 import { join } from 'node:path';
-import { cp, mkdir } from 'node:fs/promises';
+import {
+  cp,
+  mkdir
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { createServer } from 'node:net';
 import type { Server } from 'node:net';
-import { base, realHome } from './inspect-language-confinement.fixtures.ts';
-import { snapshot, type SnapshotEntry } from './inspect-language-confinement.observation-helpers.ts';
+import {
+  base,
+  realHome
+} from './inspect-language-confinement.fixtures.ts';
+import {
+  snapshot,
+  type SnapshotEntry
+} from './inspect-language-confinement.observation-helpers.ts';
 /**
  region environment: a disposable home, application state in a disposable cache, the real toolchains read-only.
  */

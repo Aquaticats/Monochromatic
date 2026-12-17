@@ -1,9 +1,19 @@
 // disposable fixtures for inspect-language.
-import { join, resolve } from 'node:path';
+import {
+  join,
+  resolve
+} from 'node:path';
 import { execFileProcess } from './async-child-process.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 import { homedir } from 'node:os';
-import { cp, mkdir, mkdtemp, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */

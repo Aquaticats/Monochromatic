@@ -51,8 +51,14 @@ import {
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { withoutColourSequences } from './language-log-records.ts';
-import { artifact, VALUE_5_000 } from './inspect-log-stall.setup.ts';
-import { type Variant, variants } from './inspect-log-stall.build-and-variants.ts';
+import {
+  artifact,
+  VALUE_5_000
+} from './inspect-log-stall.setup.ts';
+import {
+  type Variant,
+  variants
+} from './inspect-log-stall.build-and-variants.ts';
 import './inspect-log-stall.session-helpers.ts';
 import { session } from './inspect-log-stall.session-runner.ts';
 

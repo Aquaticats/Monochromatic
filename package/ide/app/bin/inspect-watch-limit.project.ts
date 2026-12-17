@@ -1,8 +1,16 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // project for inspect-watch-limit.
 import { join } from 'node:path';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { artifact, folders, VALUE_3, VALUE_8 } from './inspect-watch-limit.setup.ts';
+import {
+  mkdir,
+  writeFile
+} from 'node:fs/promises';
+import {
+  artifact,
+  folders,
+  VALUE_3,
+  VALUE_8
+} from './inspect-watch-limit.setup.ts';
 /**
  Sibling folders of eight files each beside the displayed file, as in the idle-cost measurement.
  */

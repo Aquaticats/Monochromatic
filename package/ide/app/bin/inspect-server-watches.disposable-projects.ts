@@ -1,10 +1,19 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // disposable projects for inspect-server-watches.
-import { join, resolve } from 'node:path';
+import {
+  join,
+  resolve
+} from 'node:path';
 import { execFileProcess } from './async-child-process.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 import { homedir } from 'node:os';
-import { mkdir, mkdtemp, realpath, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  realpath,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */

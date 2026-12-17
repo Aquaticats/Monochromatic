@@ -1,10 +1,27 @@
 // lone copy and files for inspect-bundle.
-import { join, sep } from 'node:path';
-import { chmod, copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
+import {
+  join,
+  sep
+} from 'node:path';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  readFile,
+  readdir
+} from 'node:fs/promises';
 import { preparedSyntaxSpanCount } from './prepared-syntax-record.ts';
 import { isRuntimeCacheKeyFolderName } from './runtime-cache-key.ts';
 import { loggedElapsedMicroseconds } from './logged-elapsed-time.ts';
-import { artifact, executable, EXECUTABLE_FILE_MODE, demand, source, isDirectory, runtime } from './inspect-bundle.setup.ts';
+import {
+  artifact,
+  executable,
+  EXECUTABLE_FILE_MODE,
+  demand,
+  source,
+  isDirectory,
+  runtime
+} from './inspect-bundle.setup.ts';
 import { unavailable } from './inspect-bundle.sweep-and-settle.ts';
 /**
  A copy of the executable alone in its own folder below the scratch root, so nothing can lie beside it.

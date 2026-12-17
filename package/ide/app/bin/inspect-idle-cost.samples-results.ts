@@ -1,6 +1,11 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // samples results for inspect-idle-cost.
-import { readFile, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  readFile,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { withoutColourSequences } from './language-log-records.ts';
 import { listedDirectoryPath } from './directory-snapshot-path.ts';
@@ -8,10 +13,36 @@ import { median } from './median.ts';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { isPrintedDecimal, isPrintedWholeNumber, reportedColumns } from './strace-summary.ts';
-import { MILLISECONDS_PER_SECOND, artifact, profile, runs, seconds, variants, folderCounts, VALUE_3, VALUE_5 } from './inspect-idle-cost.setup.ts';
-import { cpuTicks, io, pressure, stampOf, differences, inotifyWatches, round, ticksPerSecond } from './inspect-idle-cost.fixtures-and-probes.ts';
-import { live, session } from './inspect-idle-cost.session-and-wait.ts';
+import {
+  isPrintedDecimal,
+  isPrintedWholeNumber,
+  reportedColumns
+} from './strace-summary.ts';
+import {
+  MILLISECONDS_PER_SECOND,
+  artifact,
+  profile,
+  runs,
+  seconds,
+  variants,
+  folderCounts,
+  VALUE_3,
+  VALUE_5
+} from './inspect-idle-cost.setup.ts';
+import {
+  cpuTicks,
+  io,
+  pressure,
+  stampOf,
+  differences,
+  inotifyWatches,
+  round,
+  ticksPerSecond
+} from './inspect-idle-cost.fixtures-and-probes.ts';
+import {
+  live,
+  session
+} from './inspect-idle-cost.session-and-wait.ts';
 /**
  One sample of the idle IDE over the interval. `rejected` names why the interval cannot be used:
  the IDE logs every safety reread, so a silence longer than one sweep plus a second means the IDE or

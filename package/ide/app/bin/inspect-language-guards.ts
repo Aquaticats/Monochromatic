@@ -26,7 +26,10 @@ import {
   sep
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
-import { cases, type Guard } from './inspect-language-guards.cases.data.ts';
+import {
+  cases,
+  type Guard
+} from './inspect-language-guards.cases.data.ts';
 
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

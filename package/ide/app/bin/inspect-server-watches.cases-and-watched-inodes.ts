@@ -1,11 +1,22 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // cases and watched inodes for inspect-server-watches.
 import { join } from 'node:path';
-import { readFile, readdir, readlink, stat } from 'node:fs/promises';
+import {
+  readFile,
+  readdir,
+  readlink,
+  stat
+} from 'node:fs/promises';
 import { inotifyWatchInodes } from './inotify-fdinfo.ts';
 import { type PlanStep } from './server-watch-steps.ts';
-import { base, sampleSeconds } from './inspect-server-watches.disposable-projects.ts';
-import { rust, ts } from './inspect-server-watches.project-trees.ts';
+import {
+  base,
+  sampleSeconds
+} from './inspect-server-watches.disposable-projects.ts';
+import {
+  rust,
+  ts
+} from './inspect-server-watches.project-trees.ts';
 import { countDirectories } from './inspect-server-watches.process-watch-rows.ts';
 /**
  The env value.

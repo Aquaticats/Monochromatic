@@ -1,7 +1,15 @@
 // cases and records for inspect-language-lifecycle.
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
-import { base, ts, offsetOf, tsMain, rust, rustMain, results } from './inspect-language-lifecycle.disposable-projects.ts';
+import {
+  base,
+  ts,
+  offsetOf,
+  tsMain,
+  rust,
+  rustMain,
+  results
+} from './inspect-language-lifecycle.disposable-projects.ts';
 import { tomlTable } from './inspect-language-lifecycle.observation-helpers.ts';
 /**
  The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.

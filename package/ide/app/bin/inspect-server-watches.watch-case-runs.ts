@@ -5,10 +5,29 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
-import { readyFromEvents, stepEvent, stepOutcome, type ServerEvent } from './server-watch-steps.ts';
-import { sampleSeconds, MILLISECONDS_PER_SECOND, beforeSeconds, results, binary, VALUE_500 } from './inspect-server-watches.disposable-projects.ts';
+import {
+  readyFromEvents,
+  stepEvent,
+  stepOutcome,
+  type ServerEvent
+} from './server-watch-steps.ts';
+import {
+  sampleSeconds,
+  MILLISECONDS_PER_SECOND,
+  beforeSeconds,
+  results,
+  binary,
+  VALUE_500
+} from './inspect-server-watches.disposable-projects.ts';
 import { descendants } from './inspect-server-watches.process-watch-rows.ts';
-import { cases, type PlanStepWithAction, env, watchedInodes, inodes, summary } from './inspect-server-watches.cases-and-watched-inodes.ts';
+import {
+  cases,
+  type PlanStepWithAction,
+  env,
+  watchedInodes,
+  inodes,
+  summary
+} from './inspect-server-watches.cases-and-watched-inodes.ts';
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) (await writeFile(

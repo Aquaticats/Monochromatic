@@ -1,8 +1,18 @@
 // disposable inputs for inspect-watch-scope.
-import { containerBounds, type ContainerBounds } from './container-bounds.ts';
-import { join, sep } from 'node:path';
+import {
+  containerBounds,
+  type ContainerBounds
+} from './container-bounds.ts';
+import {
+  join,
+  sep
+} from 'node:path';
 import { homedir } from 'node:os';
-import { mkdtemp, realpath, stat } from 'node:fs/promises';
+import {
+  mkdtemp,
+  realpath,
+  stat
+} from 'node:fs/promises';
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
  */

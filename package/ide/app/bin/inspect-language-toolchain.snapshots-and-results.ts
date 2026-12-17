@@ -1,10 +1,19 @@
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // snapshots and results for inspect-language-toolchain.
-import { lstat, readFile, readdir, readlink } from 'node:fs/promises';
+import {
+  lstat,
+  readFile,
+  readdir,
+  readlink
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { base, outside, wanted } from './inspect-language-toolchain.fixtures-and-toolchains.ts';
+import {
+  base,
+  outside,
+  wanted
+} from './inspect-language-toolchain.fixtures-and-toolchains.ts';
 /**
  Every path with type, size, mode, times, link count, inode, content hash, and link target.
  */

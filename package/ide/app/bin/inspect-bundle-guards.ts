@@ -20,7 +20,10 @@ import {
   join,
   resolve
 } from 'node:path';
-import { cases, runtime } from './inspect-bundle-guards.cases.ts';
+import {
+  cases,
+  runtime
+} from './inspect-bundle-guards.cases.ts';
 
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

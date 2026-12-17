@@ -59,7 +59,12 @@ import {
   MINIMUM_DRAWN_SAMPLED_COLORS,
   sampledColors
 } from './png-sampled-colors.ts';
-import { names, only, artifact, executable } from './inspect-bundle.setup.ts';
+import {
+  names,
+  only,
+  artifact,
+  executable
+} from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
 import './inspect-bundle.sweep-and-settle.ts';
 import './inspect-bundle.session.ts';

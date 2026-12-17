@@ -24,7 +24,17 @@ import {
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { median } from './median.ts';
-import { artifact, origin, runs, VALUE_3, containerLimits, caches, cargoHome, VALUE_64, BYTES_PER_KIBIBYTE } from './inspect-watch-scope.disposable-inputs.ts';
+import {
+  artifact,
+  origin,
+  runs,
+  VALUE_3,
+  containerLimits,
+  caches,
+  cargoHome,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE
+} from './inspect-watch-scope.disposable-inputs.ts';
 
 /**
  The copy function.

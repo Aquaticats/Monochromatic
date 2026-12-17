@@ -27,7 +27,13 @@ import {
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
-import { cases, type Guard, watch, quiet, language } from './inspect-watch-guards.cases.data.ts';
+import {
+  cases,
+  type Guard,
+  watch,
+  quiet,
+  language
+} from './inspect-watch-guards.cases.data.ts';
 import { replaceOne } from './inspect-watch-guards.replace-one.ts';
 
 /**

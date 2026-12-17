@@ -1,9 +1,21 @@
 // observation helpers for inspect-language-lifecycle.
-import { readFile, readdir, readlink } from 'node:fs/promises';
+import {
+  readFile,
+  readdir,
+  readlink
+} from 'node:fs/promises';
 import { isProcessNumberName } from './process-number-name.ts';
 import { join } from 'node:path';
-import { isMootErrorAnswer, isServerStandardErrorEnd, isServerStandardErrorLine, withoutColourSequences } from './language-log-records.ts';
-import { VALUE_19, base } from './inspect-language-lifecycle.disposable-projects.ts';
+import {
+  isMootErrorAnswer,
+  isServerStandardErrorEnd,
+  isServerStandardErrorLine,
+  withoutColourSequences
+} from './language-log-records.ts';
+import {
+  VALUE_19,
+  base
+} from './inspect-language-lifecycle.disposable-projects.ts';
 /**
  region observation helpers
  Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.

@@ -1,8 +1,28 @@
 // inventoryCheck for inspect-bundle.
-import { lstat, stat } from 'node:fs/promises';
+import {
+  lstat,
+  stat
+} from 'node:fs/promises';
 import { isHexadecimalText } from './hexadecimal-text.ts';
 import { join } from 'node:path';
-import { demand, isFile, executable, OWNER_EXECUTE_BIT, binary, VALUE_4, ASCII_DELETE, ASCII_E, ASCII_L, ASCII_F, listedGrammars, helixRevisionLength, expectedFiles, notEmbedded, VALUE_8, runtime } from './inspect-bundle.setup.ts';
+import {
+  demand,
+  isFile,
+  executable,
+  OWNER_EXECUTE_BIT,
+  binary,
+  VALUE_4,
+  ASCII_DELETE,
+  ASCII_E,
+  ASCII_L,
+  ASCII_F,
+  listedGrammars,
+  helixRevisionLength,
+  expectedFiles,
+  notEmbedded,
+  VALUE_8,
+  runtime
+} from './inspect-bundle.setup.ts';
 import type { Check } from './inspect-bundle.check-type.ts';
 
 export const inventoryCheck: Check = async function inventoryValue() {

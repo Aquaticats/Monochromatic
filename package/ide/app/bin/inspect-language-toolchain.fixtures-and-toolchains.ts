@@ -1,8 +1,23 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // fixtures and toolchains for inspect-language-toolchain.
-import { join, resolve } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
-import { chmod, mkdir, mkdtemp, readFile, realpath, stat, symlink, writeFile } from 'node:fs/promises';
+import {
+  join,
+  resolve
+} from 'node:path';
+import {
+  homedir,
+  tmpdir
+} from 'node:os';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  stat,
+  symlink,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { spawnProcess } from './async-child-process.ts';
 /**

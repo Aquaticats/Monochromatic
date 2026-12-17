@@ -1,6 +1,10 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // process watch rows for inspect-server-watches.
-import { readFile, readdir, readlink } from 'node:fs/promises';
+import {
+  readFile,
+  readdir,
+  readlink
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { isProcessNumberName } from './process-number-name.ts';
 import { inotifyWatchCount } from './inotify-fdinfo.ts';

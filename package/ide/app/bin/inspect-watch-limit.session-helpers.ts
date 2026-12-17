@@ -2,15 +2,33 @@
 import { createConnection } from 'node:net';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
-import { mkdtemp, open, readFile, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  open,
+  readFile,
+  writeFile
+} from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import { join } from 'node:path';
 import { withoutColourSequences } from './language-log-records.ts';
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { compositor } from './nested-compositor.ts';
-import { VALUE_8, liveRoot, VALUE_23, artifact, limit, binary, folders, seconds } from './inspect-watch-limit.setup.ts';
-import { project, displayed, environment } from './inspect-watch-limit.project.ts';
+import {
+  VALUE_8,
+  liveRoot,
+  VALUE_23,
+  artifact,
+  limit,
+  binary,
+  folders,
+  seconds
+} from './inspect-watch-limit.setup.ts';
+import {
+  project,
+  displayed,
+  environment
+} from './inspect-watch-limit.project.ts';
 /**
  The control function.
 

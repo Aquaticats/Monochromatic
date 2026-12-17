@@ -2,9 +2,25 @@
 import { readFile } from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
 import { crateLicenseSections } from './crate-license-sections.ts';
-import { whitespaceSeparatedTokens, withoutUsedByPrefix } from './crate-license-listing.ts';
+import {
+  whitespaceSeparatedTokens,
+  withoutUsedByPrefix
+} from './crate-license-listing.ts';
 import { registryCratesNamedIn } from './registry-crate-paths.ts';
-import { demand, isFile, crateLicensesFile, linkedCratesFile, executable, artifact, VALUE_64, BYTES_PER_KIBIBYTE, VALUE_600, VALUE_78, VALUE_12, binary } from './inspect-bundle.setup.ts';
+import {
+  demand,
+  isFile,
+  crateLicensesFile,
+  linkedCratesFile,
+  executable,
+  artifact,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE,
+  VALUE_600,
+  VALUE_78,
+  VALUE_12,
+  binary
+} from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
 
 // The Rust crate license list: `--licenses` prints one section per text of target/crate-licenses.json, with its

@@ -1,9 +1,27 @@
 // build and variants for inspect-log-stall.
-import { join, relative, sep } from 'node:path';
-import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import {
+  join,
+  relative,
+  sep
+} from 'node:path';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  readFile,
+  writeFile
+} from 'node:fs/promises';
 import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { spawnProcess } from './async-child-process.ts';
-import { artifact, origin, cache, containerLimits, cargoHome, VALUE_64, BYTES_PER_KIBIBYTE } from './inspect-log-stall.setup.ts';
+import {
+  artifact,
+  origin,
+  cache,
+  containerLimits,
+  cargoHome,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE
+} from './inspect-log-stall.setup.ts';
 /**
  The source value.
  */

@@ -1,10 +1,23 @@
 // summary and verdicts for inspect-language-confinement.
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isMustFailLabel, mentionsReadOnlyFileSystem } from './confinement-probe-classification.ts';
-import { base, results, probeScript } from './inspect-language-confinement.fixtures.ts';
-import { credentialNames, type ProbeDocument } from './inspect-language-confinement.observation-helpers.ts';
-import { outside, port } from './inspect-language-confinement.environment.ts';
+import {
+  isMustFailLabel,
+  mentionsReadOnlyFileSystem
+} from './confinement-probe-classification.ts';
+import {
+  base,
+  results,
+  probeScript
+} from './inspect-language-confinement.fixtures.ts';
+import {
+  credentialNames,
+  type ProbeDocument
+} from './inspect-language-confinement.observation-helpers.ts';
+import {
+  outside,
+  port
+} from './inspect-language-confinement.environment.ts';
 /**
  The summary value.
  */

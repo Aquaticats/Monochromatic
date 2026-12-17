@@ -1,15 +1,38 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // session and wait for inspect-idle-cost.
-import { copyFile, mkdtemp, open, readFile, rm } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdtemp,
+  open,
+  readFile,
+  rm
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
-import { compositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
+import {
+  compositor,
+  endSession,
+  sweepSessionLeftovers
+} from './nested-compositor.ts';
 import { once } from 'node:events';
 import { spawnProcess } from './async-child-process.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 import { setTimeout as wait } from 'node:timers/promises';
-import { liveRoot, type Variant, artifact, VALUE_120_000, VALUE_200, MILLISECONDS_PER_SECOND, VALUE_5_000 } from './inspect-idle-cost.setup.ts';
-import { fixture, environment, control, expandAll } from './inspect-idle-cost.fixtures-and-probes.ts';
+import {
+  liveRoot,
+  type Variant,
+  artifact,
+  VALUE_120_000,
+  VALUE_200,
+  MILLISECONDS_PER_SECOND,
+  VALUE_5_000
+} from './inspect-idle-cost.setup.ts';
+import {
+  fixture,
+  environment,
+  control,
+  expandAll
+} from './inspect-idle-cost.fixtures-and-probes.ts';
 /**
  Run the IDE once, wait until every folder is watched and startup has settled, then call `measure(pid, log)`.
  The result also says whether the compositor had to force the IDE closed, which a stalled IDE causes.

@@ -1,7 +1,13 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // fixtures and probes for inspect-idle-cost.
 import { join } from 'node:path';
-import { mkdir, readFile, readdir, readlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  readdir,
+  readlink,
+  writeFile
+} from 'node:fs/promises';
 import { pathExists } from './async-file-system.ts';
 import { inotifyWatchCount } from './inotify-fdinfo.ts';
 import { spawnProcess } from './async-child-process.ts';
@@ -10,7 +16,20 @@ import { createConnection } from 'node:net';
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
 import { withoutColourSequences } from './language-log-records.ts';
-import { artifact, VALUE_3, VALUE_8, VALUE_40, origin, cache, VALUE_11, VALUE_12, VALUE_23, VALUE_6, VALUE_9, VALUE_500 } from './inspect-idle-cost.setup.ts';
+import {
+  artifact,
+  VALUE_3,
+  VALUE_8,
+  VALUE_40,
+  origin,
+  cache,
+  VALUE_11,
+  VALUE_12,
+  VALUE_23,
+  VALUE_6,
+  VALUE_9,
+  VALUE_500
+} from './inspect-idle-cost.setup.ts';
 /**
  One fixture per folder count: sibling folders of eight files each beside the displayed file.
  Folders one level below the root keep path resolution as short as in an ordinary project.

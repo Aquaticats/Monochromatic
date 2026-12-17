@@ -1,13 +1,35 @@
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // quiet shutdown checks for inspect-language-lifecycle.
 import { join } from 'node:path';
-import { readdir, writeFile } from 'node:fs/promises';
+import {
+  readdir,
+  writeFile
+} from 'node:fs/promises';
 import { spawnProcess } from './async-child-process.ts';
-import { isBareShutdownError, levelOf } from './language-log-records.ts';
+import {
+  isBareShutdownError,
+  levelOf
+} from './language-log-records.ts';
 import { pathExists } from './async-file-system.ts';
-import { results, binary, VALUE_64, BYTES_PER_KIBIBYTE, base, VALUE_300 } from './inspect-language-lifecycle.disposable-projects.ts';
-import { logRecords, bareLevels, helixShapes, marked } from './inspect-language-lifecycle.observation-helpers.ts';
-import { cases, environment, record } from './inspect-language-lifecycle.cases-and-records.ts';
+import {
+  results,
+  binary,
+  VALUE_64,
+  BYTES_PER_KIBIBYTE,
+  base,
+  VALUE_300
+} from './inspect-language-lifecycle.disposable-projects.ts';
+import {
+  logRecords,
+  bareLevels,
+  helixShapes,
+  marked
+} from './inspect-language-lifecycle.observation-helpers.ts';
+import {
+  cases,
+  environment,
+  record
+} from './inspect-language-lifecycle.cases-and-records.ts';
 /**
  region part 1: open, one request, close, and the worker's own shutdown.
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.

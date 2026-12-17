@@ -20,7 +20,11 @@ import {
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
-import { cases, type Guard, resize } from './inspect-sidebar-guards.cases.data.ts';
+import {
+  cases,
+  type Guard,
+  resize
+} from './inspect-sidebar-guards.cases.data.ts';
 
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.

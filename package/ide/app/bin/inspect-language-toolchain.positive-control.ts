@@ -1,5 +1,8 @@
 // Positive control for inspect-language-toolchain.
-import { cp, rm } from 'node:fs/promises';
+import {
+  cp,
+  rm
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathExists } from './async-file-system.ts';
 import {
