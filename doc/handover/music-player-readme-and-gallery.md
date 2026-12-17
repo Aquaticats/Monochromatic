@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T11:15:23-05:00)
+## Current player work (2026-12-17T11:56:48-05:00)
 
 The owner said "Do it, release." for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
 Codex reproduced the [heading defect](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
@@ -24,8 +24,9 @@ Claude Sonnet reported no publication blocker in the follow-up review.
 Codex confirmed the 200% screenshot showed complete glyphs.
 The 0.1.18 merge `817b31dade8` reached `origin/main`.
 The [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50095900952)
-is queued behind a separate branch's workflow.
-Codex started watching it. Verify the public files, provenance and installed APK.
+is building all targets. Codex confirmed the detector selected a production run.
+The Android job signed both builds on the first runner.
+Follow the desktop checks, then verify the public files, provenance and installed APK.
 Keep issue 7020 open until a user has used the distributed fix.
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision.
 
@@ -42,13 +43,13 @@ and checked `5f91db72036` on the running desktop app with disposable profiles.
 The 38 progress tests passed. Leave the live installed session undisturbed.
 
 The owner chose "Notify once per unchanged file".
-Codex reproduced a duplicate after restarting the notifier on a private bus and is checking persistence,
-redelivery on change or recovery, and refusal by the service.
-Keep marking each unreadable row.
-Codex verified [local access and decoding](../troubleshooting/symphonia-he-aac-sbr.md).
-The synthetic HE-AAC regression now passes full playback, seeking and both peak measurements.
-Verify the real input, process cleanup and absence of FFmpeg before release.
-Keep the original files untouched.
+Codex verified the [five-launch test](../troubleshooting/music-player-repeated-unplayable-notification.md)
+and [playback, seeking and peak measurement](../troubleshooting/symphonia-he-aac-sbr.md)
+on an isolated desktop with a byte-identical copy of the original input.
+The app reads the MP4's audio track through installed FFmpeg and measures in a single streaming pass.
+The release candidate includes `b913ad31ef7`, which keeps a cached peak from clearing a current failure.
+Desktop Clippy passed. Check the remaining nextest results, review and public release.
+Do not overwrite the installed profile or original media.
 
 ### Remove the remaining local worktrees
 
