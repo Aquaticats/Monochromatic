@@ -44,6 +44,9 @@ Prior art and measurements:
 - When parallel rules change the same text:
   "Emit a warning and have whatever natually would happen happen.
   This is considered user error creating undefined behavior."
+  Amended 2026-12-16T20:23:29-05:00:
+  "I changed my mind:
+  That specific warning also requests a hold."
 - An environment variable on the same line skips the rules for its own command.
   A key sequence was offered and refused,
   because in fish a pause inside it does something else.
@@ -143,9 +146,12 @@ and their changes are merged.
 Each rule is tried once for each line,
 so rules cannot undo each other forever.
 When two members of a parallel group change the same text,
-a warning names both and the result is undefined:
+a warning names both,
+the line is held whatever the rules say about `hold`,
+and the result is undefined:
 the program must not crash,
-and promises nothing else.
+and promises nothing else about the text.
+The hold shows the person that text before a second Enter runs it.
 
 ## What a rule sees
 
@@ -179,6 +185,7 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
 - A rewritten line replaces the typed one before it runs,
   and history keeps the rewritten one.
 - If any rule that acted holds,
+  or two parallel rules changed the same text,
   the line stays.
   Enter on the unchanged line runs it without checking again;
   an edited line is checked again.
@@ -242,6 +249,7 @@ and count files a command created rather than reading the screen.
 They cover:
 a line runs exactly once,
 a held line does not run,
+a clash between parallel rules holds the line,
 a rewritten line replaces the typed one,
 history holds one copy,
 a broken file,
