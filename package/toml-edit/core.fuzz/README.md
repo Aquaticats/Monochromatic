@@ -42,7 +42,7 @@ Implementation plan and status:
    the fixed-seed reachability driver over the runtime package's `/ts` source;
    `src/coverage-report.ts` calls the shared
    `@monochromatic-dev/fuzz-coverage-gate` for the V8 line-coverage projector
-   and baseline gate with this sidecar's title and conformance/test exclusions.
+   and baseline gate with this sidecar's title and test exclusions.
 - `coverage-baseline.json`:
    covered code lines per runtime source file;
    the gate fails on any per-file decrease.

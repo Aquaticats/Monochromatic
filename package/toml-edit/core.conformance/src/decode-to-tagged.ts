@@ -13,7 +13,7 @@
 
 import type { AST, } from 'toml-eslint-parser';
 
-import { keysOf as keyPath, } from '../path.ts';
+import { keysOf as keyPath, } from '@monochromatic-dev/toml-edit-core/ts/path.ts';
 
 import { leafToTagged, } from './decode-leaf.ts';
 import type {

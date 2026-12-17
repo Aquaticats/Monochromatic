@@ -709,11 +709,13 @@ jobs:
           TASKS: |
             //package/toml-edit/core:build
             //package/toml-edit/core:lint:types
+            //package/toml-edit/core.conformance:lint:types
+            //package/toml-edit/core.conformance:test:unit
             //package/toml-edit/core.fuzz:lint:types
             //package/toml-edit/core:test:unit
             //package/toml-edit/core.fuzz:test:unit
             //package/toml-edit/core.fuzz:fuzz -- --budget 3000
-            //package/toml-edit/core:test:conformance
+            //package/toml-edit/core.conformance:test:conformance
             //package/toml-edit/core.fuzz:fuzz:coverage
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
       - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1

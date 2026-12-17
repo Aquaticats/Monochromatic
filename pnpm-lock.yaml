@@ -5711,6 +5711,33 @@ importers:
         specifier: 'catalog:'
         version: 7.1.0-beta
 
+  package/toml-edit/core.conformance:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/ownership-marker-foreign-borrowed':
+        specifier: workspace:*
+        version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@monochromatic-dev/toml-edit-core':
+        specifier: workspace:*
+        version: link:../core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      toml-eslint-parser:
+        specifier: 'catalog:'
+        version: 1.0.3
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+
   package/toml-edit/core.fuzz:
     devDependencies:
       '@monochromatic-dev/config-typescript':

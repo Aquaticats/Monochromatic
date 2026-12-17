@@ -29,6 +29,7 @@ const OUTPUT_SENTINEL = 'previous=value\n';
 const FILTERS = [
   'package/toml-edit/core/**',
   'package/toml-edit/core.fuzz/**',
+  'package/toml-edit/core.conformance/**',
   'package/test-fixture/toml-edit/**',
   'doc/decision/toml-edit-fuzzing.md',
   '.github/workflows/toml-edit-fuzz.yml',

@@ -413,7 +413,7 @@ a907be03b808
 # Test and generated code where DRY does not apply.
 # Accepted 2026-10-09 from #656.
 # fail (mvm/cli/src/fixture.fake-virsh.ts) and failAdapter
-# (toml-edit/core/src/conformance/adapter-runtime.ts) both write a message plus newline to
+# (toml-edit/core.conformance/src/adapter-runtime.ts) both write a message plus newline to
 # process.stderr and set process.exitCode = 1.
 # Both are harness entry points: one is a fake virsh fixture,
 # the other the conformance adapter runtime.

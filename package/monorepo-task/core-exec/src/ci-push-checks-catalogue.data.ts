@@ -501,6 +501,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     marker: `${MARKER_MASTHEAD}-toml-edit-fuzz-v1`,
     reads: [
       'package/toml-edit/core/',
+      'package/toml-edit/core.conformance/',
       'package/toml-edit/core.fuzz/',
       'package/test-fixture/toml-edit/',
       'doc/decision/toml-edit-fuzzing.md',
