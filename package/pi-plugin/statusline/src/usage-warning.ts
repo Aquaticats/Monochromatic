@@ -48,7 +48,7 @@ function formatRelativeTime({
 }
 
 /**
- Projects usage at fixed window end through the shared policy.
+ Projects usage at fixed window end through the shared policy, anchored at the snapshot's sample time.
  
  @param snapshot - current limiter sample
  
@@ -56,14 +56,13 @@ function formatRelativeTime({
  
  @example
  ```ts
- projectUsagePercent({ snapshot, nowMs: Date.now() });
+ projectUsagePercent({ snapshot });
  ```
  */
 function projectUsagePercent({
   snapshot,
 }: Readonly<{
   snapshot: RateLimitSnapshot;
-  nowMs?: number;
 }>,): number {
   return projectSharedUsagePercent({ snapshot, },);
 }

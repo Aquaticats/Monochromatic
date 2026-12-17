@@ -4,7 +4,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { generateAllowedIpsWithLookup, } from '../dist/final/node/generate-with-lookup.mjs';
+import {
+  generateAllowedIpsWithLookup,
+  InputValidationError,
+} from '../dist/final/node/generate.mjs';
 import {
   captureError,
   fixtureAsnLookup,
@@ -33,16 +36,16 @@ async function waitForQueuedLogFlush(): Promise<void> {
 }
 
 /**
- Dependency parser failure paths that must propagate.
+ Invalid CIDR entries that must fail as input validation errors.
  */
 const INVALID_CIDR_CASES: readonly InvalidCidrCase[] = [
   {
     entry: '192.0.2.1/24junk',
-    expected: 'not a CIDR or IP',
+    expected: 'Invalid CIDR entry: 192.0.2.1/24junk',
   },
   {
     entry: '192.0.2.1/24/25',
-    expected: 'not a CIDR or IP',
+    expected: 'Invalid CIDR entry: 192.0.2.1/24/25',
   },
   {
     entry: '/24',
@@ -473,6 +476,7 @@ await describe({
               },);
             },
           },);
+          expect(error,).toBeInstanceOf(InputValidationError,);
           expect(String(error,),).toContain(expected,);
         },
       },);

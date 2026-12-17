@@ -20,7 +20,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { dirSize, } from './objects-size.ts';
+import { dirSize, } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Mode that lets the directory be listed but denies the execute bit `stat` needs

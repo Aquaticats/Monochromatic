@@ -204,7 +204,7 @@ function mimicBestEffort<Target extends { readonly name: string; }>(
   catch (error) {
     // The failure is cosmetic by design, so the wrapper stays as far as the
     // copy got.
-    void error;
+    void Boolean(error,);
     return to;
   }
 }

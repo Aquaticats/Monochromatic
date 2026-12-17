@@ -141,6 +141,23 @@ await describe({
         expect(await pipedAsync({ value: 10, fn1: doubleAsync, },),).toBe(20,);
       },
     },),
+
+    it({
+      name: 'throws PipeStepOverflowError naming an eleventh step forced past the types',
+      fn: async () => {
+        let caught: unknown;
+        try {
+          await pipedAsync({ value: 1, fn1: doubleAsync, fn11: doubleAsync, } as never,);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect((caught as Error).name,).toBe('PipeStepOverflowError',);
+        expect((caught as Error).message,).toBe(
+          'Pipeline supports fn1 through fn9; fn11 was provided.',
+        );
+      },
+    },),
   ],
 },);
 

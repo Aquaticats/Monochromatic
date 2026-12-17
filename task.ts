@@ -306,6 +306,13 @@ if (files.length > 0) { await runTestFiles(files, []) }
   'watch:build:js:node': {
     run: 'rolldown --watch --configLoader native --config rolldown.node.config.ts',
   },
+  'buildAndLint:types': {
+    description: 'Build this package, then type check it',
+    depends: [
+      'build',
+      'lint:types',
+    ],
+  },
   'watch:lint:types': {
     description: 'Type check in watch mode',
     run: 'tsc --watch',

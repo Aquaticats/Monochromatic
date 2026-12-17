@@ -15,6 +15,7 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "hb-subset-wasm": "catalog:",
     "sharp": "catalog:",

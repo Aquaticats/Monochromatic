@@ -359,9 +359,9 @@ function startAdvisorRouteStream(
 function toAssistantMessageEventStream(
   surface: DshAdvisorStreamSurface,
 ): AssistantMessageEventStream {
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- pi-ai AssistantMessageEventStream is a nominal class with private fields; the shared seam consumes only AsyncIterable and result(), which DshAdvisorStreamSurface implements, so the assertion restates the consumed contract at the one shim boundary. */
+  /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- pi-ai AssistantMessageEventStream is a nominal class with private fields; the shared seam consumes only AsyncIterable and result(), which DshAdvisorStreamSurface implements, so the assertion restates the consumed contract at the one shim boundary. */
   return surface as AssistantMessageEventStream;
-  /* oxlint-enable typescript/no-unsafe-type-assertion */
+  /* oxlint-enable typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment */
 }
 
 //endregion Request dispatch

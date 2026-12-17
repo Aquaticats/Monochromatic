@@ -12,13 +12,11 @@ import {
 import {
   PRIOR_ABSENT_TIP_BYTES,
   PRIOR_MULTIPLIER,
-} from './constants.ts';
-import {
   churnEstimate,
   deepenEstimate,
   priorAbsentEstimate,
   priorEstimate,
-} from './estimators.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 await describe({
   name: deepenEstimate.name,

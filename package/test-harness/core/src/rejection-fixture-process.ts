@@ -8,7 +8,7 @@ import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
 
-import { scratchRoot, } from './scratch-root.ts';
+import { scratchRoot, } from '../dist/final/node/scratch-root.mjs';
 import { fileURLToPath, } from 'node:url';
 
 /**

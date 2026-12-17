@@ -138,8 +138,12 @@ std::fs::write(path, edited.source())?;
 Parsing makes one linear pass over the source with an explicit stack of open elements,
 so call-stack use does not grow with nesting depth.
 Each construct is scanned once from its opening delimiter to its closing delimiter.
-A reference scan looks at a fixed number of bytes ahead,
-so a run of bare `&` characters does not turn quadratic.
+A reference scan runs from its `&` to the closing `;`;
+XML 1.0 section 4.1 defines `CharRef` as `'&#' [0-9]+ ';'` or `'&#x' [0-9a-fA-F]+ ';'`
+with no body length limit,
+so arbitrary leading zeros are accepted at no fixed cap.
+Decoding stops at the first malformed reference,
+so the scan visits each byte at most once and keeps decoding linear with O(1) extra memory and stack.
 Every edit copies the source once and re-parses it,
 which is linear in the document size.
 

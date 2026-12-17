@@ -10,12 +10,34 @@ import {
   statSync,
 } from 'node:fs';
 import { tmpdir, } from 'node:os';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core';
-import { scratchRoot, } from './scratch-root.ts';
+
+import { scratchRoot, } from '../dist/final/node/scratch-root.mjs';
+
+/**
+ Restores `MONOCHROMATIC_TEST_SCRATCH` to its value before a test when the
+ disposable leaves scope.
+ */
+function restoreScratchRootVariable(): Disposable {
+  /**
+   Environment value captured before the test changes it.
+   */
+  const previous = process.env.MONOCHROMATIC_TEST_SCRATCH;
+  return {
+    [Symbol.dispose](): void {
+      if (previous === undefined) {
+        delete process.env.MONOCHROMATIC_TEST_SCRATCH;
+      } else {
+        process.env.MONOCHROMATIC_TEST_SCRATCH = previous;
+      }
+    },
+  };
+}
 
 await describe({
   name: scratchRoot.name,
@@ -36,8 +58,12 @@ await describe({
         + 'shared tmpfs quota when a test leaks it',
       fn: async function staysOutOfTheSystemTemporaryDirectory() {
         const root = scratchRoot();
+        /**
+         Whether the scratch root is inside the system temporary directory.
+         */
+        const insideSystemTemporaryDirectory = root.startsWith(tmpdir(),);
 
-        expect(root.startsWith(tmpdir(),),).toBe(false,);
+        expect(insideSystemTemporaryDirectory,).toBe(false,);
       },
     },),
 
@@ -45,35 +71,23 @@ await describe({
       name: 'LANDS IN THE USER CACHE DIRECTORY without an override, outside every checkout, so a fixture is '
         + 'never found by a tool that walks upward looking for a repository',
       fn: async function landsInTheUserCache() {
-        const previous = process.env['MONOCHROMATIC_TEST_SCRATCH'];
-        delete process.env['MONOCHROMATIC_TEST_SCRATCH'];
-        try {
-          expect(scratchRoot().endsWith('monochromatic-dev/test-scratch',),).toBe(true,);
-        } finally {
-          if (previous !== undefined) {
-            process.env['MONOCHROMATIC_TEST_SCRATCH'] = previous;
-          }
-        }
+        using restore = restoreScratchRootVariable();
+        delete process.env.MONOCHROMATIC_TEST_SCRATCH;
+
+        expect(scratchRoot().endsWith('monochromatic-dev/test-scratch',),).toBe(true,);
       },
     },),
 
     it({
       name: 'FOLLOWS THE OVERRIDE VARIABLE when it names a directory, creating it if it is missing',
       fn: async function followsTheOverride() {
-        const previous = process.env['MONOCHROMATIC_TEST_SCRATCH'];
+        using restore = restoreScratchRootVariable();
         const base = scratchRoot();
         const overridden = `${base}/override-check`;
-        process.env['MONOCHROMATIC_TEST_SCRATCH'] = overridden;
-        try {
-          expect(scratchRoot(),).toBe(overridden,);
-          expect(existsSync(overridden,),).toBe(true,);
-        } finally {
-          if (previous === undefined) {
-            delete process.env['MONOCHROMATIC_TEST_SCRATCH'];
-          } else {
-            process.env['MONOCHROMATIC_TEST_SCRATCH'] = previous;
-          }
-        }
+        process.env.MONOCHROMATIC_TEST_SCRATCH = overridden;
+
+        expect(scratchRoot(),).toBe(overridden,);
+        expect(existsSync(overridden,),).toBe(true,);
       },
     },),
   ],

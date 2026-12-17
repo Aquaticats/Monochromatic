@@ -187,7 +187,6 @@ await describe({
       name: 'hands a nested reload-transaction write refusal to a plugin-manager settle listener, which re-runs the mount refresh outside that transaction',
       fn: async () => {
         using fetchGuard = unreachableFetchGuard();
-        void fetchGuard;
         const fake = fakeContextOf({
           refuseWritesWith: new Error(UPSTREAM_NESTED_TRANSACTION_MESSAGE,),
         },);
@@ -218,7 +217,6 @@ await describe({
       name: 'arms no plugin-manager settle listener when the mount refresh lands without a deferral',
       fn: async () => {
         using fetchGuard = unreachableFetchGuard();
-        void fetchGuard;
         const fake = fakeContextOf();
         apply(fake.ctx as never,);
         await settleMountRefresh();

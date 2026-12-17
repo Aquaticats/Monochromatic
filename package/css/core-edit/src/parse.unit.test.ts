@@ -14,6 +14,7 @@ import {
   isCssAtRule,
   isCssDeclaration,
   isCssRule,
+  MAX_DEPTH,
   parseCss,
   type StringCss,
   stringifyCss,
@@ -349,6 +350,61 @@ await describe({
             expect(function parseUnbalancedPrelude() {
               parse('@media )screen { }',);
             },).toThrow('at-rule prelude',);
+          },
+        },),
+
+        it({
+          name: 'accepts rule blocks nested to MAX_DEPTH and rejects one level deeper',
+          fn: async () => {
+            const accepted = `${'.a{'.repeat(MAX_DEPTH,)}top:0;${'}'.repeat(MAX_DEPTH,)}`;
+            expect(function parseAtLimit() {
+              parse(accepted,);
+            },).not.toThrow();
+            const rejected = `${'.a{'.repeat(MAX_DEPTH + 1,)}top:0;${'}'.repeat(MAX_DEPTH + 1,)}`;
+            expect(function parsePastLimit() {
+              parse(rejected,);
+            },).toThrow('nesting too deep',);
+          },
+        },),
+
+        it({
+          name: 'accepts at-rule blocks nested to MAX_DEPTH and rejects one level deeper',
+          fn: async () => {
+            const accepted = `${'@media all{'.repeat(MAX_DEPTH,)}top:0;${'}'.repeat(MAX_DEPTH,)}`;
+            expect(function parseAtRuleLimit() {
+              parse(accepted,);
+            },).not.toThrow();
+            const rejected = `${'@media all{'.repeat(MAX_DEPTH + 1,)}top:0;${'}'.repeat(MAX_DEPTH + 1,)}`;
+            expect(function parseAtRulePastLimit() {
+              parse(rejected,);
+            },).toThrow('nesting too deep',);
+          },
+        },),
+
+        it({
+          name: 'reports the offset of the offending block on a nesting-too-deep error',
+          fn: async () => {
+            const prefix = `${'.a{'.repeat(MAX_DEPTH,)}top:0;`;
+            let caught: unknown;
+            try {
+              parse(`${prefix}.b{top:0;`,);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(CssParseError,);
+            expect((caught as CssParseError).offset,).toBe(prefix.length + 2,);
+          },
+        },),
+
+        it({
+          name: 'parses deeply nested parentheses without counting them as blocks',
+          fn: async () => {
+            const depth = MAX_DEPTH * 2;
+            const source = `.a{color:${'('.repeat(depth,)}0${')'.repeat(depth,)}}`;
+            expect(function parseDeepParens() {
+              parse(source,);
+            },).not.toThrow();
           },
         },),
 

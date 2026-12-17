@@ -697,6 +697,12 @@ quote the owner's acceptance,
 rejection or requested edits,
 or say this report cites none.
 
+UQC:
+Close an issue only after verifying that users have used the fix in production.
+A merge,
+release,
+installation or agent test alone is insufficient.
+
 ### Package completeness
 
 RNQ:
@@ -1035,13 +1041,3 @@ a release run,
 the daily update):
 the Git wrapper exists for that concurrency;
 a collision is its defect to fix.
-
-GCG:
-Commit subjects:
-`<type>(<scope>): <subject>`;
-scope:
-package name minus `@monochromatic-dev/`,
-doc family (`docs(planning)`),
-root file or tool name (`mise`,
-`AGENTS.md`),
-or `*` for multi-package.

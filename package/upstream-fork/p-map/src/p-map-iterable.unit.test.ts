@@ -204,8 +204,9 @@ await describe({
                 throw new Error('mapper failed',);
               return value;
             },
-          }))
-            void mapped;
+          })) {
+            // Drain the iterator until the mapper failure is thrown.
+          }
         }
         catch (error) {
           caught = error;

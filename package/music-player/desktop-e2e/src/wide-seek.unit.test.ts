@@ -280,9 +280,9 @@ function standInSeeking(): {
         log(!current().playing,);
     },
     async waitState({ after, predicate, what, }: { readonly after?: number; readonly predicate: (state: UiState,) => boolean; readonly what: string; },) {
-      const match = states.find(function newerAndWanted(state,): boolean {
-        return ((after ?? 0) < state.seq)
-          && predicate(state as unknown as UiState,);
+      const match = states.find(function newerAndWanted(candidate,): boolean {
+        return ((after ?? 0) < candidate.seq)
+          && predicate(candidate as unknown as UiState,);
       },);
       if (match === undefined)
         throw new Error(`timed out waiting for ${what}`,);

@@ -263,17 +263,16 @@ const advisorToolCallbacks: AdvisorToolCallbacks = {
   /**
    Render one canonical advisor tool value as text content blocks.
 
-   @param args - tool arguments, unused by the renderer
+   @param _args - tool arguments, unused by the renderer
 
    @param value - canonical JSON value, however stale or malformed on replay
 
    @returns text content blocks for the model-facing tool result
    */
   render: function renderAdvisorToolResult(
-    args: unknown,
+    _args: unknown,
     value: JsonValue,
   ): ContentBlock[] {
-    void args;
     return renderAdvisorToolContent(value,);
   },
 };
