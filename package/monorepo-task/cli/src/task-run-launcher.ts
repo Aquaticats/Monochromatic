@@ -127,14 +127,33 @@ async function findCheckoutRoot(from: string,): Promise<string> {
 }
 
 /**
- The checkout root whose task CLI this invocation runs.
+ The checkout whose folder holds the caller's working folder.
  */
 const checkoutRoot = await findCheckoutRoot(process.cwd(),);
+/**
+ The checkout this launcher was installed in, from the path `.cache/toolchain-bin/task-run`.
+ */
+const installedRoot = dirname(dirname(import.meta.dirname,),);
+/**
+ Whether the caller's checkout carries the current launcher-compatible task CLI.
+ */
+const checkoutHasCurrentCli = await pathExists(join(
+  checkoutRoot,
+  'package',
+  'monorepo-task',
+  'cli',
+  'src',
+  'mise-handover.ts',
+),);
+/**
+ The checkout whose task CLI code runs; a checkout from before this launcher's code keeps the installed checkout's.
+ */
+const codeRoot = checkoutHasCurrentCli ? checkoutRoot : installedRoot;
 /**
  The source entry of the checkout's task CLI, imported so its own dependencies and repository root are that checkout's.
  */
 const entry = join(
-  checkoutRoot,
+  codeRoot,
   'package',
   'monorepo-task',
   'cli',
@@ -147,7 +166,7 @@ try {
 catch (error) {
   if (!isMissingPathError(error,))
     throw error;
-  console.error(`task-run: ${checkoutRoot} holds no package/monorepo-task/cli/src/run.ts`,);
+  console.error(`task-run: ${codeRoot} holds no package/monorepo-task/cli/src/run.ts`,);
   process.exit(1,);
 }
 /**
