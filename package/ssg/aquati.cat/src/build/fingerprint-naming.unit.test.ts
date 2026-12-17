@@ -102,6 +102,11 @@ const FINGERPRINTED_NAME_CASES = [
     expected: false,
     reason: 'empty text',
   },
+  {
+    name: '.hidden',
+    expected: false,
+    reason: 'a dotfile with no dot before its extension',
+  },
 ] as const;
 
 /**
