@@ -153,6 +153,10 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         return self.inner.index_vs_head();
     }
 
+    fn head_reference(&mut self) -> Result<Option<String>, String> {
+        return self.inner.head_reference();
+    }
+
     fn staged_selection(
         &mut self,
         pathspecs: Vec<OsString>,
@@ -302,6 +306,10 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
 
     fn index_vs_head(&mut self) -> Result<IndexVsHead, String> {
         return (**self).index_vs_head();
+    }
+
+    fn head_reference(&mut self) -> Result<Option<String>, String> {
+        return (**self).head_reference();
     }
 
     fn staged_selection(

@@ -73,6 +73,9 @@ pub enum PolicyId {
     /// `mono/dependent-version-bump`:
     ///  dependent package versions follow a bumped package.
     DependentVersionBump,
+    /// `mono/changed-package-version-bump`:
+    ///  a changed registry package version rises on main.
+    ChangedPackageVersionBump,
     /// `mono/catalog-specifiers`:
     ///  every dependency in a package manifest is a catalog or workspace reference.
     CatalogSpecifiers,
@@ -230,6 +233,14 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
     PolicyDescriptor {
         id: PolicyId::DependentVersionBump,
         name: "mono/dependent-version-bump",
+        default_severity: Severity::Error,
+        warn_safe: false,
+        accepts_options: false,
+        off_unless_listed: true,
+    },
+    PolicyDescriptor {
+        id: PolicyId::ChangedPackageVersionBump,
+        name: "mono/changed-package-version-bump",
         default_severity: Severity::Error,
         warn_safe: false,
         accepts_options: false,

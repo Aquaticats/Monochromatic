@@ -388,6 +388,29 @@ impl WorkspaceContent for LifecycleWorkspace<'_> {
     }
 
     /// What:
+    /// Every tracked path of `HEAD` with its mode,
+    /// in tree order.
+    /// Why:
+    ///  A manifest whose base version is missing is a package added by this commit,
+    /// which takes no automatic rise.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// baseTrackedPaths(): Promise<TrackedPath[]>;
+    /// ```
+    fn base_tracked_paths(&mut self) -> Result<Vec<TrackedPath>, ContentUnavailable> {
+        let version: Rc<CandidateVersion> = self.head()?;
+        let mut paths: Vec<TrackedPath> = Vec::new();
+        for candidate in version.candidates() {
+            paths.push(TrackedPath {
+                path: candidate.path.clone(),
+                mode: tracked_mode(candidate.mode),
+            });
+        }
+        return Ok(paths);
+    }
+
+    /// What:
     /// A tracked file's candidate-state bytes,
     /// corrected ones first.
     /// Why:

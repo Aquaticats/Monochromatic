@@ -72,6 +72,8 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_writes::write_the_rounds_merge;
+/// The version rises a merge on main applies to the merge tree before committing.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_version_rises::raise_changed_versions_on_merge;
 /// The values an isolated merge passes between its steps,
 /// the command's own ending,
 /// and the markers of other operations in progress.
@@ -387,6 +389,22 @@ pub(crate) fn attempt_round(
         !staged_work && !carrying && open_merge.is_none(),
         main_checkout,
     )?;
+    let tree: String = match raise_changed_versions_on_merge(
+        &session,
+        root,
+        git_dir,
+        common_dir,
+        head,
+        tree.as_str(),
+    ) {
+        Ok(rewritten) => rewritten,
+        Err(message) => {
+            return Err(refused(
+                1,
+                format!("monochromatic-git-policy-cli: git merge {reference}: {message}\n"),
+            ));
+        }
+    };
     let incoming: Vec<Vec<u8>> = diff_paths(
         session
             .run(&[

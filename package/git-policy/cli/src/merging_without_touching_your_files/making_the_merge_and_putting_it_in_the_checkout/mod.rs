@@ -11,6 +11,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `merge_isolation_version_rises.rs`:
+//!   the version rises of registry packages whose shipped content changed in a merge on main.
 //! - `merge_isolation_apply_moved.rs`:
 //!   what a landed merge does when its branch moved while its own carry ran:
 //!   the person's work is merged with the branch as it is now.
@@ -45,6 +47,9 @@
 //! ```ts
 //! // making_the_merge_and_putting_it_in_the_checkout/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The version rises of registry packages whose shipped content changed in a merge on main.
+pub(crate) mod merge_isolation_version_rises;
+
 /// What one round of an isolated merge writes of its merge,
 /// once the paths it changes are judged.
 pub mod merge_isolation_round_writes;
