@@ -1,7 +1,10 @@
 # Migrate classes to factory functions
 
 Tracks the migration to `no-restricted-syntax/no-class`.
-The rule is shipped at severity `'warn'` so the current footprint shows in lint output without blocking CI.
+The rule is shipped at severity `'warn'`,
+which `options.denyWarnings: true` in the shared config makes CI-failing just like `'error'`:
+`warn` changes how the finding is presented,
+not whether lint fails.
 After every file in this document has been migrated or justified,
 flip the severity to `'error'` in `package/config/oxlint/src/rule/restriction.ts`.
 
@@ -144,7 +147,7 @@ group B is test fixtures.
 1. `package/watch-restart/cli/src/hash-cache.ts` -- `HashCache`
 1. `package/pi-plugin/morph-compact/src/morph-client.ts` -- `MorphCompactClient`
 1. `package/zip-writer/core/src/index.ts` -- `ZipWriter`
-1. `package/figma/kiwi/src/index.ts` -- `BinaryReader` (see "Lint blind spot" below)
+1. `package/figma/kiwi/src/binary-reader.ts` -- `BinaryReader` (migrated to `createBinaryReader`)
 
 ### Completed in editord
 
@@ -170,22 +173,11 @@ Migrated on 2026-05-20:
 1. `package/pi-plugin/morph-compact/src/ipc-socket-unix.unit.test.ts` -- `SocketServerDisposable`
 1. `package/test-harness/core/src/sinon.unit.test.ts` -- `Greeter`
 
-## Lint blind spot
+## Figma Kiwi coverage
 
-`package/figma/kiwi` does not declare a `lint:oxlint` mise task;
-its `mise.toml` only wires up `build`,
-`watch:build`,
-`lint`,
-and `lint:types`.
-The class in `src/index.ts` (`BinaryReader`) is therefore not caught by the no-class rule today.
-Two options:
-
-- Migrate `BinaryReader` to a factory manually and verify by reading the source,
-   since lint won't flag it.
-- Add a `[tasks."lint:oxlint"] extends = "lint:oxlint"` entry to the package's `mise.toml` and let lint catch it.
-
-Choose during migration;
-either way the class needs to go.
+`package/figma/kiwi` declares `lint:oxlint` in its `mise.toml`,
+and `BinaryReader` is now the `createBinaryReader` factory in `src/binary-reader.ts`.
+There is no lint blind spot for this package.
 
 ## Per-file workflow
 
@@ -228,7 +220,7 @@ not above the TSDoc block.
 ## Verified scope
 
 Counts produced by running `mise run //<pkg>:lint:oxlint` against each package below,
-sum = 15 remaining caught warnings plus 1 unlinted class (BinaryReader):
+sum = 15 remaining caught warnings:
 
 - `package/watch-restart/cli`:
    5 (`Watcher`,
@@ -251,9 +243,6 @@ sum = 15 remaining caught warnings plus 1 unlinted class (BinaryReader):
    1 (`Greeter`)
 - `package/webapp-forge/server`:
    1 (`DisposableServer`)
-- `package/figma/kiwi`:
-   1 (`BinaryReader`,
-   lint-blind)
 
 Existing `*Error` classes in `package/toml-edit/core/src/errors.ts` pass
 via the suffix allowlist and are not in scope.
