@@ -149,8 +149,10 @@ it timed a cached build with `--no-pantsd` against `task-run`
 for a build of about half a second,
 and its logs named neither container nor host.
 The comparison below ran both sides in one `podman` container
-(`localhost/wp-pants-base:2.33.2`, 4 CPUs, 12 GiB, 2,048 processes)
-on a bind mount of this computer's ZFS home pool:
+(`localhost/wp-pants-base:2.33.2`,
+4 CPUs,
+12 GiB,
+2,048 processes) on a bind mount of this computer's ZFS home pool:
 `task-run` in one checkout of the merged tree,
 Pants in two other checkouts A and B sharing one fresh local store per round.
 Each cold round used a new local store and `--pants-workdir`,
@@ -161,82 +163,141 @@ Five rounds ran the four arms in turns.
 Medians (minimum to maximum) of wall and CPU seconds:
 
 - `package/pi-shared/model-pool:lint:oxlint`:
-  `task-run` 11.21 (2.46 to 21.29) wall, 5.51 (4.33 to 7.18) CPU;
-  Pants cold 21.41 (9.51 to 43.07) wall, 15.52 (14.32 to 20.58) CPU;
-  Pants hit `--no-pantsd` 7.62 (4.35 to 14.91) wall, 5.26 (4.32 to 6.10) CPU;
-  Pants hit warm 0.48 (0.27 to 0.78) wall, 0.43 (0.40 to 0.53) CPU.
+  `task-run` 11.21 (2.46 to 21.29) wall,
+  5.51 (4.33 to 7.18) CPU;
+  Pants cold 21.41 (9.51 to 43.07) wall,
+  15.52 (14.32 to 20.58) CPU;
+  Pants hit `--no-pantsd` 7.62 (4.35 to 14.91) wall,
+  5.26 (4.32 to 6.10) CPU;
+  Pants hit warm 0.48 (0.27 to 0.78) wall,
+  0.43 (0.40 to 0.53) CPU.
 - `package/pi-shared/model-pool:lint:types`:
-  `task-run` 3.78 (1.91 to 9.30) wall, 2.30 (2.01 to 2.89) CPU;
-  Pants cold 12.00 (10.05 to 25.04) wall, 11.82 (10.68 to 12.95) CPU;
-  Pants hit `--no-pantsd` 9.46 (5.55 to 28.38) wall, 6.65 (6.28 to 8.47) CPU;
-  Pants hit warm 0.51 (0.21 to 0.70) wall, 0.49 (0.45 to 0.55) CPU.
+  `task-run` 3.78 (1.91 to 9.30) wall,
+  2.30 (2.01 to 2.89) CPU;
+  Pants cold 12.00 (10.05 to 25.04) wall,
+  11.82 (10.68 to 12.95) CPU;
+  Pants hit `--no-pantsd` 9.46 (5.55 to 28.38) wall,
+  6.65 (6.28 to 8.47) CPU;
+  Pants hit warm 0.51 (0.21 to 0.70) wall,
+  0.49 (0.45 to 0.55) CPU.
 - `package/pi-shared/model-pool:test:unit`:
-  `task-run` 8.89 (6.38 to 30.02) wall, 5.88 (5.44 to 6.37) CPU;
-  Pants cold 17.14 (7.68 to 24.70) wall, 11.16 (10.07 to 13.28) CPU;
-  Pants hit `--no-pantsd` 7.93 (4.15 to 11.14) wall, 6.14 (5.40 to 6.33) CPU;
-  Pants hit warm 0.52 (0.38 to 1.05) wall, 0.44 (0.38 to 0.57) CPU.
+  `task-run` 8.89 (6.38 to 30.02) wall,
+  5.88 (5.44 to 6.37) CPU;
+  Pants cold 17.14 (7.68 to 24.70) wall,
+  11.16 (10.07 to 13.28) CPU;
+  Pants hit `--no-pantsd` 7.93 (4.15 to 11.14) wall,
+  6.14 (5.40 to 6.33) CPU;
+  Pants hit warm 0.52 (0.38 to 1.05) wall,
+  0.44 (0.38 to 0.57) CPU.
 - `package/pi-shared/subagent-driver:lint:oxlint`
   (the chosen package taking over 30 s here):
-  `task-run` 36.14 (24.44 to 59.77) wall, 32.09 (28.79 to 35.74) CPU;
-  Pants cold 105.36 (83.84 to 131.00) wall, 127.36 (111.13 to 135.82) CPU;
-  Pants hit `--no-pantsd` 10.85 (6.88 to 13.27) wall, 6.43 (5.72 to 8.43) CPU;
-  Pants hit warm 0.64 (0.30 to 1.04) wall, 0.47 (0.45 to 0.51) CPU.
+  `task-run` 36.14 (24.44 to 59.77) wall,
+  32.09 (28.79 to 35.74) CPU;
+  Pants cold 105.36 (83.84 to 131.00) wall,
+  127.36 (111.13 to 135.82) CPU;
+  Pants hit `--no-pantsd` 10.85 (6.88 to 13.27) wall,
+  6.43 (5.72 to 8.43) CPU;
+  Pants hit warm 0.64 (0.30 to 1.04) wall,
+  0.47 (0.45 to 0.51) CPU.
 
-Let `t` be `task-run`'s time, `c` the cold Pants time, `h` a hit time,
+Let `t` be `task-run`'s time,
+`c` the cold Pants time,
+`h` a hit time,
 and `p` the share of starts that find a finished result from another checkout.
-A miss costs `c - t` more than `task-run`; a hit saves `t - h`.
-Average Pants time is `(1 - p) c + p h`, so it comes out even at
+A miss costs `c - t` more than `task-run`;
+a hit saves `t - h`.
+Average Pants time is `(1 - p) c + p h`,
+so it comes out even at
 `p* = (c - t) / (c - h)` when `h < t < c`,
 and a task gains at `p` when `t > (1 - p) c + p h`.
-A hit with `--no-pantsd` takes 7.6 to 10.8 s, so only tasks longer than that save;
+A hit with `--no-pantsd` takes 7.6 to 10.8 s,
+so only tasks longer than that save;
 a warm hit takes 0.5 to 0.6 s and saves on any longer task.
-With the wall medians above (`--no-pantsd` hit; warm hit):
+With the wall medians above (`--no-pantsd` hit;
+warm hit):
 
-- `lint:oxlint`: miss +10.20 s, hit saves 3.59 / 10.73 s, break-even `p*` 0.739 / 0.487.
-- `lint:types`: miss +8.21 s, hit saves -5.68 (slower) / 3.28 s, break-even none / 0.715.
-- `test:unit`: miss +8.26 s, hit saves 0.96 / 8.36 s, break-even `p*` 0.896 / 0.497.
-- `subagent-driver lint:oxlint`: miss +69.22 s, hit saves 25.29 / 35.50 s,
+- `lint:oxlint`:
+  miss +10.20 s,
+  hit saves 3.59 / 10.73 s,
+  break-even `p*` 0.739 / 0.487.
+- `lint:types`:
+  miss +8.21 s,
+  hit saves -5.68 (slower) / 3.28 s,
+  break-even none / 0.715.
+- `test:unit`:
+  miss +8.26 s,
+  hit saves 0.96 / 8.36 s,
+  break-even `p*` 0.896 / 0.497.
+- `subagent-driver lint:oxlint`:
+  miss +69.22 s,
+  hit saves 25.29 / 35.50 s,
   break-even `p*` 0.732 / 0.661.
-In CPU time the break-even shares are 0.975, none, 0.896 and 0.732
-with `--no-pantsd`, and 0.663, 0.840, 0.493 and 0.751 warm.
+In CPU time the break-even shares are 0.975,
+  none,
+  0.896 and 0.732
+with `--no-pantsd`,
+  and 0.663,
+  0.840,
+  0.493 and 0.751 warm.
 
 ## How often agents can find a result
 
 A script read the Pi session files of 2026-12-15 and 2026-12-16 (America/Toronto),
 pairing each bash tool call's command with its duration
 and reading no message text or tool output.
-Of 75,014 bash calls, 5,021 carried 7,354 literal `//package/<package>:<task>` starts
-(1,466 carried more than one), 2,479 were single-task start commands,
+Of 75,014 bash calls,
+5,021 carried 7,354 literal `//package/<package>:<task>` starts
+(1,466 carried more than one),
+2,479 were single-task start commands,
 and those 5,021 commands took 40.6 hours in all.
 The most started tasks were
-`package/git-policy/cli:format:rust` (252 starts, 8,177 s),
-`package/monorepo-task/core-exec:test:unit` (240, 3,727 s),
-`core-exec:build` (201, 6,000 s),
-`core-exec:lint:oxlint` (120, 1,496 s),
-`core-exec:lint:types` (119, 2,023 s),
-`package/pi-shared/subagent-driver:build` (97, 3,323 s),
-`git-policy/cli:native:test:host` (88, 10,492 s),
-`subagent-driver:test:unit` (79, 3,849 s),
-`subagent-driver:lint:types` (69, 1,543 s),
-`done/app:build` (68, 1,740 s)
-and `subagent-driver:lint:oxlint` (64, 1,623 s).
+`package/git-policy/cli:format:rust` (252 starts,
+8,177 s),
+`package/monorepo-task/core-exec:test:unit` (240,
+3,727 s),
+`core-exec:build` (201,
+6,000 s),
+`core-exec:lint:oxlint` (120,
+1,496 s),
+`core-exec:lint:types` (119,
+2,023 s),
+`package/pi-shared/subagent-driver:build` (97,
+3,323 s),
+`git-policy/cli:native:test:host` (88,
+10,492 s),
+`subagent-driver:test:unit` (79,
+3,849 s),
+`subagent-driver:lint:types` (69,
+1,543 s),
+`done/app:build` (68,
+1,740 s) and `subagent-driver:lint:oxlint` (64,
+1,623 s).
 
 A start could take another checkout's result if its package closure
-(the package, its transitive workspace dependencies, the lockfile,
+(the package,
+its transitive workspace dependencies,
+the lockfile,
 and oxlint configuration for lint tasks)
 matched a closure that another checkout had already run it on.
 For 216 of 308 worktree paths a branch or surviving worktree gave a commit;
-92 paths did not, and uncommitted edits are not visible from commands alone.
+92 paths did not,
+and uncommitted edits are not visible from commands alone.
 
-- Lower bound: 84 of 2,044 single-task direct starts with a known commit
-  (4.1%), 43.3 minutes of 15.1 hours,
+- Lower bound:
+  84 of 2,044 single-task direct starts with a known commit
+  (4.1%),
+  43.3 minutes of 15.1 hours,
   had an earlier start of the same package task in another checkout
   with the same closure tree fingerprint.
   Counting every direct no-argument start with a known commit gives 140 of 4,786 (2.9%).
-- Upper bound: 4,514 of 7,354 starts (61.4%), 30.1 of 40.6 hours,
+- Upper bound:
+  4,514 of 7,354 starts (61.4%),
+  30.1 of 40.6 hours,
   had any earlier start of the same package task in another checkout,
-  ignoring closure, arguments and unknown worktrees.
-Of the 6,461 known-commit starts, 219 (3.4%) had an earlier start in another checkout
+  ignoring closure,
+  arguments and unknown worktrees.
+Of the 6,461 known-commit starts,
+  219 (3.4%) had an earlier start in another checkout
 with the same closure fingerprint.
 
 At both bounds a task result is found less often than the break-even share
@@ -450,7 +511,8 @@ and a 4 GiB cap each obscures the real 3.1 GiB resident cost.
    A warm hit took 0.48 to 0.64 s wall and 0.43 to 0.47 s CPU
    against `task-run`'s 3.78 to 36.14 s wall;
    a hit with `--no-pantsd` took 7.62 to 10.85 s wall and its break-even reuse share
-   is 0.73 to 0.90 or unreachable, above the 0.61 upper bound on reuse,
+   is 0.73 to 0.90 or unreachable,
+   above the 0.61 upper bound on reuse,
    so keeping a daemon lowers the break-even reuse share to 0.49 to 0.72,
    still above the lower bound and met at the upper bound by two of four tasks.
 3. Keep side-effect tasks such as formatters and committed-file generators
