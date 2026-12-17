@@ -1175,6 +1175,7 @@ await describe({
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
             expect(script,).toContain('kernel.org has no source tarball linux-$KERNEL_RELEASE.tar.xz',);
             expect(script,).toContain('still answers no btrfs after loading the modules in $BTRFS_MODULE_DIR',);
+            expect(script,).toContain('the btrfs tests did not run; run them on a machine whose kernel has btrfs',);
           },
         },),
         it({
