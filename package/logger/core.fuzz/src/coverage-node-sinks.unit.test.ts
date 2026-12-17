@@ -20,6 +20,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { exerciseNodeSinks, } from './coverage-node-sinks.ts';
@@ -37,24 +38,11 @@ await describe({
          */
         const overrideDirectory = join(fixture.path, 'override',);
         await mkdir(overrideDirectory, { recursive: true, },);
-        /**
-         Previous override restored on dispose.
-         */
-        const previous = process.env
-          .MONOCHROMATIC_LOG_DIRECTORY;
-        process.env
-          .MONOCHROMATIC_LOG_DIRECTORY = overrideDirectory;
         {
-          using _restore = {
-            [Symbol.dispose](): void {
-              if (previous === undefined)
-                delete process.env
-                  .MONOCHROMATIC_LOG_DIRECTORY;
-              else
-                process.env
-                  .MONOCHROMATIC_LOG_DIRECTORY = previous;
-            },
-          };
+          using _override = withEnvironmentVariable({
+            name: 'MONOCHROMATIC_LOG_DIRECTORY',
+            value: overrideDirectory,
+          },);
           await exerciseNodeSinks();
         }
         expect(await readdir(overrideDirectory,),).toEqual([],);

@@ -334,7 +334,7 @@ type RepositoryOptions = {
    */
   readonly row: boolean;
   /**
-   Whether `.cache/toolchain-bin/chromapm` is a link to the stale 0.2.0 stand-in
+   Whether `.cache/chromapm-bin/chromapm` is a link to the stale 0.2.0 stand-in
    */
   readonly staleLink: boolean;
 };
@@ -377,7 +377,7 @@ function makeRepository(
     JSON.stringify({ tools: { 'chromapm': { version: LOCKED_VERSION, artifacts, }, }, },),
   );
   if (options.staleLink) {
-    mkdirSync(join(root, '.cache', 'toolchain-bin',), { recursive: true, },);
+    mkdirSync(join(root, '.cache', 'chromapm-bin',), { recursive: true, },);
     writeExecutable({ path: join(directory, 'cargo-bin', 'chromapm',), content: STALE_STUB, },);
     symlinkSync(join(directory, 'cargo-bin', 'chromapm',), join(root, TOOLCHAIN_BIN_LINK,),);
   }

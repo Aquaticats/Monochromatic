@@ -52,7 +52,7 @@ fn dependencies_and_builds_are_kept() {
             "package/x/dist/index.js",
             "package/x/build/out.bin",
             ".cache",
-            ".cache/toolchain-bin/node",
+            ".cache/chromapm-bin/node",
             ".cache/forbidden-strings.rules.txt",
             "mise.local.toml",
             ".env.local.json",

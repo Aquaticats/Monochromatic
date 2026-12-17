@@ -3,6 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { withProcessArguments, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import {
   sinks,
   type LogRecord,
@@ -65,17 +66,7 @@ const APPENDED_ARGUMENT = '--appended-during-verbose-scope';
  @returns Disposable that restores `process.argv` on scope exit.
  */
 function withVerboseArgv(): Disposable {
-  // Snapshot the whole vector: restoring it keeps a `--verbose` that was there
-  // before the scope and any argument another writer appends during it, where
-  // filtering would drop the former and popping would drop the latter.
-  const before = [...process.argv,];
-  process.argv
-    .push('--verbose',);
-  return {
-    [Symbol.dispose](): void {
-      process.argv = [...before,];
-    },
-  };
+  return withProcessArguments({ append: ['--verbose',], },);
 }
 
 await describe({

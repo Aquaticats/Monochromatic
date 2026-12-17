@@ -9374,7 +9374,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   and a clean or an install through them would delete or rewrite the files of the checkout they name,
   so the repair leaves them alone and the worktree's first build recompiles what it needs.
 - Toolchain:
-  when a launcher record under `.cache/toolchain-launchers` names a toolchain lock other than the worktree's,
+  when a launcher record under `.cache/chromapm-launchers` names a toolchain lock other than the worktree's,
   `chromapm install --frozen-lockfile` with `MONOCHROMATIC_WORKTREE_ROOT` set to the worktree.
   Look for `chromapm` on PATH,
   then at the worktree link.
@@ -9477,7 +9477,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   so the service searches nowhere instead of searching its own:
   with no path,
   the add selects the worktree's own link to the program its layout needs,
-  under `.cache/toolchain-bin`.
+  under `.cache/chromapm-bin`.
   An empty entry is recorded as it stands,
   because it means the working directory of whatever runs,
   which no record can name for another process,

@@ -200,7 +200,7 @@ export const names: {
  */
 const programGiven = join(
   repoRoot,
-  '.cache/toolchain-bin',
+  '.cache/chromapm-bin',
   names.program
 );
 if (!(await pathExists(programGiven))) throw new Error(`This check needs the installed ${  names.program
@@ -354,7 +354,7 @@ async function worktree({
   (await mkdir(
     join(
       root,
-      '.cache/toolchain-bin'
+      '.cache/chromapm-bin'
     ),
     { recursive: true }
   ));
@@ -368,7 +368,7 @@ async function worktree({
       target,
       join(
         root,
-        '.cache/toolchain-bin',
+        '.cache/chromapm-bin',
         name
       )
     ));
@@ -378,7 +378,7 @@ async function worktree({
    */
   const link = join(
     root,
-    '.cache/toolchain-bin',
+    '.cache/chromapm-bin',
     names.program
   );
   if (program === undefined) (await symlink(

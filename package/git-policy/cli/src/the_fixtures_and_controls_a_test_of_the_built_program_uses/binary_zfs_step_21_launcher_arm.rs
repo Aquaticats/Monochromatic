@@ -66,7 +66,7 @@ fn launcher_in_a_control_folder(
 ) -> u128 {
     let control: PathBuf = fixture.control("launcher", round);
     let _gone: std::io::Result<()> = std::fs::remove_dir_all(control.as_path());
-    let launchers: PathBuf = control.join(".cache").join("toolchain-launchers");
+    let launchers: PathBuf = control.join(".cache").join("chromapm-launchers");
     std::fs::create_dir_all(launchers.as_path()).expect("the control's launcher folder");
     std::fs::write(
         launchers.join(format!("{LAUNCHER}.launch")),
@@ -79,7 +79,7 @@ fn launcher_in_a_control_folder(
     let stand_in: PathBuf = fixture
         .root()
         .join(".cache")
-        .join("toolchain-bin")
+        .join("chromapm-bin")
         .join("chromapm");
     let started: Instant = Instant::now();
     let mut command: std::process::Command = std::process::Command::new(stand_in);
@@ -131,7 +131,7 @@ fn launcher_after_an_add(
     let slot: PathBuf = fixture.slot(name.as_str());
     let record: String = std::fs::read_to_string(
         slot.join(".cache")
-            .join("toolchain-launchers")
+            .join("chromapm-launchers")
             .join(format!("{LAUNCHER}.launch")),
     )
     .expect("the record the install left");

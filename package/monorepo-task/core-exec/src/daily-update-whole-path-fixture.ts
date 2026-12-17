@@ -392,7 +392,7 @@ export async function runWholePath({
   const pendingText = await readTextOrEmpty(join(
     root,
     '.cache',
-    'toolchain-daily-update-pending-issues.json',
+    'chromapm-daily-update-pending-issues.json',
   ),);
   /**
    Text every dependency file holds after the run, so a restored group can be told from a landed one.

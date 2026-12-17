@@ -6,61 +6,15 @@
 
 import {
   mkdir,
-  mkdtemp,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
 import { verifyDefaultCompletionExhaustion, } from './pi-runtime-verifier-completion.ts';
 import { verifyDiscoveredGoalFlow, } from './pi-runtime-verifier-goal-flow.ts';
 import { verifyInjectedReviewerOutcomes, } from './pi-runtime-verifier-review.ts';
 import { verifyOrdinaryToolsAfterAbort, } from './pi-runtime-verifier-tools.ts';
-
-//region Temporary directory
-
-/**
- Disposable async temporary directory owner.
- */
-type AsyncTemporaryDirectory = {
-  readonly path: string;
-  readonly [Symbol.asyncDispose]: () => Promise<void>;
-};
-
-/**
- Create disposable directory removed through `await using`.
- 
- @returns asynchronous temporary directory owner
- 
- @example
- ```ts
- await using temporary = await createTemporaryDirectory();
- ```
- */
-async function createTemporaryDirectory(): Promise<AsyncTemporaryDirectory> {
-  /**
-   Unique root containing every verifier-controlled resource.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    'pi-goal-runtime-',
-  ),);
-  return {
-    path,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
-}
-
-//endregion Temporary directory
 
 //region Verification
 
@@ -78,7 +32,7 @@ async function verifyPiGoalRuntime(): Promise<string> {
   /**
    Disposable root removed after every success or failure path.
    */
-  await using temporary = await createTemporaryDirectory();
+  await using temporary = await usingTempDirectory({ prefix: 'pi-goal-runtime-', },);
   /**
    Disposable Pi global directory.
    */

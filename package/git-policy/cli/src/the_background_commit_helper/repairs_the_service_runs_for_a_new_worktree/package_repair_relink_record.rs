@@ -54,7 +54,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 ///   The record must say which programs the add resolved,
 /// and "the add held no search path" is not "this record is too old to carry one".
 /// With no path,
-/// the add selects the worktree's own `.cache/toolchain-bin` link to the toolchain program (`chromapm`),
+/// the add selects the worktree's own `.cache/chromapm-bin` link to the toolchain program (`chromapm`),
 /// while a record that names none makes the service search its own path and start another program;
 /// so the three answers travel as three,
 /// not as the two an optional field could carry.

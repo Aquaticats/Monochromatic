@@ -171,7 +171,7 @@ async function runCapture({
 }
 
 /**
- Runs the installer into a fixture checkout's `.cache/toolchain-bin`.
+ Runs the installer into a fixture checkout's `.cache/chromapm-bin`.
 
  @param root - Fixture checkout root
 
@@ -244,7 +244,7 @@ await describe({
         const launcher = join(
           directory.path,
           '.cache',
-          'toolchain-bin',
+          'chromapm-bin',
           'task-run',
         );
         const metadata = await stat(launcher,);
@@ -314,7 +314,7 @@ await describe({
         const launcher = join(
           installedDirectory.path,
           '.cache',
-          'toolchain-bin',
+          'chromapm-bin',
           'task-run',
         );
         const result = await runCapture({

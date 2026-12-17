@@ -70,7 +70,7 @@ export type RentedMachinePins = {
    them.
 
    `bin/the-crate-split-rounds-left-linter-reading.ts` starts the linter by the name `monochromatic-lint`, which this
-   workstation resolves through the gitignored `.cache/toolchain-bin` its mise environment puts first on the search path.
+   workstation resolves through the gitignored `.cache/chromapm-bin` its mise environment puts first on the search path.
    A rented machine carries neither that folder nor a distribution package of the program, so a gate installs the release
    this repository publishes rather than compiling one (`AGENTS.md` rule `CM7`).
    */

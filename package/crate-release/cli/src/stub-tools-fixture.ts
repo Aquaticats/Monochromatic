@@ -1,10 +1,7 @@
 import {
   chmod,
   mkdir,
-  mkdtemp,
   readFile,
-  realpath,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -13,6 +10,7 @@ import {
   join,
   resolve,
 } from 'node:path';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { scratchSegments } from './constants.ts';
 
@@ -153,14 +151,23 @@ export async function createStubFixture(): Promise<StubFixture> {
     }
   );
   /**
-   Fresh fixture directory.
+   Fresh fixture directory, canonicalised because tests compare it with Git's
+   real repository path, and owned from creation so failed setup removes it.
    */
-  const directory = await realpath(
-    await mkdtemp(join(
-      scratch,
-      'crate-release-'
-    )),
-  );
+  const directoryHandle = await usingTempDirectory({
+    parent: scratch,
+    prefix: 'crate-release-',
+    canonicalize: true,
+  },);
+  /**
+   Canonical path of the fixture directory.
+   */
+  const { path: directory, } = directoryHandle;
+  /**
+   Disposables transferred to the returned fixture.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directoryHandle,);
   /**
    Directory of the stub executables.
    */
@@ -197,6 +204,10 @@ export async function createStubFixture(): Promise<StubFixture> {
       executableMode
     );
   }));
+  /**
+   Disposables restored by the returned fixture scope.
+   */
+  const owned = cleanup.move();
   return {
     directory,
     script: async function script({
@@ -273,13 +284,7 @@ export async function createStubFixture(): Promise<StubFixture> {
       };
     },
     [Symbol.asyncDispose]: async function dispose(): Promise<void> {
-      await rm(
-        directory,
-        {
-          recursive: true,
-          force: true
-        }
-      );
+      await owned.disposeAsync();
     },
   };
 }

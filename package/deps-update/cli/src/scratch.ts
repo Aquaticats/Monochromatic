@@ -12,9 +12,7 @@
 import {
   copyFile,
   mkdir,
-  mkdtemp,
   readdir,
-  rm,
 } from 'node:fs/promises';
 import {
   dirname,
@@ -24,6 +22,7 @@ import {
 } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 /**
  Module logger for scratch workspace lifecycle.
@@ -180,29 +179,24 @@ export async function createScratchWorkspace({
     { recursive: true, },
   );
   /**
-   Fresh private directory for this run.
+   Fresh private directory for this run, owned from creation so failed setup
+   still removes it.
    */
-  const dir = await mkdtemp(join(
-    scratchParent,
-    'deps-update-',
-  ),);
-  cl.debug(`scratch workspace ${dir}`,);
+  const directory = await usingTempDirectory({
+    parent: scratchParent,
+    prefix: 'deps-update-',
+  },);
   /**
    Disposal handle, created before copying so a failed copy still cleans up.
    */
   const scratch: ScratchWorkspace = {
-    dir,
+    dir: directory.path,
     [Symbol.asyncDispose]: async function removeScratch(): Promise<void> {
-      cl.debug(`removing ${dir}`,);
-      await rm(
-        dir,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
+      cl.debug(`removing ${directory.path}`,);
+      await directory[Symbol.asyncDispose]();
     },
   };
+  cl.debug(`scratch workspace ${directory.path}`,);
   /**
    Removes the scratch directory if copying throws; `move()` disarms it on success.
    */
@@ -250,7 +244,7 @@ export async function createScratchWorkspace({
         path,
       ),
       to: join(
-        dir,
+        scratch.dir,
         path,
       ),
     },);

@@ -7,12 +7,10 @@ import { promisify, } from 'node:util';
 import { randomUUID, } from 'node:crypto';
 import {
   mkdir,
-  mkdtemp,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
   join,
@@ -92,26 +90,14 @@ async function verifyScenario(mode: typeof SCENARIOS[number],): Promise<void> {
   //region Disposable host layout
 
   /**
-   Each host owns its home, session, configuration, and dispatch trace.
+   Each host owns its home, session, configuration, and dispatch trace, and
+   removes the fixture after the child has exited.
    */
-  const root = await mkdtemp(join(
-    scratchRoot(),
-    'advisor-host-',
-  ),);
+  await using rootDirectory = await usingTempDirectory({ prefix: 'advisor-host-', },);
   /**
-   Remove only this freshly created fixture after the child has exited.
+   Root directory of this host fixture.
    */
-  await using cleanup = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        root,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
+  const { path: root, } = rootDirectory;
   /**
    Fake home prevents global extension discovery or credential access.
    */

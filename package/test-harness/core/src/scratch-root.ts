@@ -21,8 +21,15 @@
 
 import {
   mkdirSync,
+  mkdtempSync,
   realpathSync,
+  rmSync,
 } from 'node:fs';
+import {
+  mkdtemp,
+  realpath,
+  rm,
+} from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
@@ -100,4 +107,190 @@ export function scratchRoot(): string {
   // `/var/home`) makes a fixture's real path differ from the one this function would otherwise return.
   /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: canonicalising the path synchronously is what lets scratchRoot return the canonical directory string; see DECISION.sync-scratch-root-and-native-then.md. */
   return realpathSync(root,);
+}
+
+/**
+ Directory created for a scope and removed when the scope ends.
+ */
+export type TemporaryDirectory = AsyncDisposable & {
+  /**
+   Absolute path of the created directory.
+   */
+  readonly path: string;
+};
+
+/**
+ Directory created synchronously for a scope and removed when the scope ends.
+ */
+export type SyncTemporaryDirectory = Disposable & {
+  /**
+   Absolute path of the created directory.
+   */
+  readonly path: string;
+};
+
+/**
+ Resolves symbolic links in a newly created directory, removing it again when
+ resolution throws so a setup failure leaves neither the path nor an error
+ masked.
+
+ @param created - directory just created
+
+ @returns canonical path of the directory
+ */
+async function canonicalizeTempDirectory(created: string,): Promise<string> {
+  try {
+    return await realpath(created,);
+  }
+  catch (error) {
+    await rm(
+      created,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    throw error;
+  }
+}
+
+/**
+ Synchronous counterpart of `canonicalizeTempDirectory`.
+
+ @param created - directory just created
+
+ @returns canonical path of the directory
+ */
+function canonicalizeTempDirectorySync(created: string,): string {
+  try {
+    /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: canonicalising the path synchronously keeps the returned string usable by the synchronous caller; see DECISION.sync-scratch-root-and-native-then.md. */
+    return realpathSync(created,);
+  }
+  catch (error) {
+    /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: a failed canonicalisation still removes the directory before rethrowing to the synchronous caller; see DECISION.sync-scratch-root-and-native-then.md. */
+    rmSync(
+      created,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    throw error;
+  }
+}
+
+/**
+ Creates a private directory for a scope under `parent`; disposing removes it
+ recursively with `force`, and a failed removal rethrows instead of being
+ swallowed.
+
+ Canonicalising the path is a caller's choice because it changes the string a
+ caller compares: pass `canonicalize: true` when the path is compared with real
+ paths or comes from a symlinked parent such as macOS `/var` to `/private/var`.
+ Directories created under `scratchRoot` already have that canonical parent.
+
+ @param parent - existing parent directory, defaulting to `scratchRoot()`
+
+ @param prefix - filename prefix of the new directory
+
+ @param canonicalize - whether to resolve symbolic links in the returned path
+
+ @returns disposable directory; removal failures propagate to the caller
+
+ @example
+ ```ts
+ await using directory = await usingTempDirectory({ prefix: 'fixture-' });
+ ```
+ */
+export async function usingTempDirectory({
+  parent = scratchRoot(),
+  prefix,
+  canonicalize = false,
+}: {
+  readonly parent?: string;
+  readonly prefix: string;
+  readonly canonicalize?: boolean;
+},): Promise<TemporaryDirectory> {
+  /**
+   Directory as created, before optional canonicalisation.
+   */
+  const created = await mkdtemp(join(
+    parent,
+    prefix,
+  ),);
+  /**
+   Path returned to the caller, canonical when requested.
+   */
+  const path = canonicalize
+    ? await canonicalizeTempDirectory(created,)
+    : created;
+  return {
+    path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        path,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+}
+
+/**
+ Synchronous counterpart of {@link usingTempDirectory} for callers whose store
+ API is synchronous; disposal removes the directory recursively with `force`,
+ and a failed removal throws instead of being swallowed.
+
+ @param parent - existing parent directory, defaulting to `scratchRoot()`
+
+ @param prefix - filename prefix of the new directory
+
+ @param canonicalize - whether to resolve symbolic links in the returned path
+
+ @returns synchronous disposable directory
+
+ @example
+ ```ts
+ using directory = usingTempDirectorySync({ prefix: 'store-' });
+ ```
+ */
+export function usingTempDirectorySync({
+  parent = scratchRoot(),
+  prefix,
+  canonicalize = false,
+}: {
+  readonly parent?: string;
+  readonly prefix: string;
+  readonly canonicalize?: boolean;
+},): SyncTemporaryDirectory {
+  /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: callers such as the upstream conf store constructor need the directory before the next statement; see DECISION.sync-scratch-root-and-native-then.md. */
+  /**
+   Directory as created, before optional canonicalisation.
+   */
+  const created = mkdtempSync(join(
+    parent,
+    prefix,
+  ),);
+  /* oxlint-enable no-restricted-syntax/no-sync */
+  /**
+   Path returned to the caller, canonical when requested.
+   */
+  const path = canonicalize
+    ? canonicalizeTempDirectorySync(created,)
+    : created;
+  return {
+    path,
+    [Symbol.dispose](): void {
+      /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: disposal follows the synchronous store scope that created the directory; see DECISION.sync-scratch-root-and-native-then.md. */
+      rmSync(
+        path,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
 }

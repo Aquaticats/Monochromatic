@@ -1,3 +1,8 @@
+import {
+  disposableWithEffect,
+  type DisposableWithEffect,
+} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+
 //region Registry
 
 /**
@@ -13,7 +18,7 @@ export type RequestRegistry = {
   /**
    Opens one active request cancellation scope.
    */
-  readonly open: () => Disposable & {
+  readonly open: () => DisposableWithEffect<'releases'> & {
     readonly signal: AbortSignal;
     readonly abort: () => void;
   };
@@ -40,7 +45,7 @@ export function createRequestRegistry(): RequestRegistry {
    */
   const controllers = new Set<AbortController>();
   return {
-    open(): Disposable & {
+    open(): DisposableWithEffect<'releases'> & {
       readonly signal: AbortSignal;
       readonly abort: () => void;
     } {
@@ -49,13 +54,21 @@ export function createRequestRegistry(): RequestRegistry {
        */
       const controller = new AbortController();
       controllers.add(controller,);
+      /**
+       Scope releases only this request from the registry without cancelling
+       its signal.
+       */
+      const scope = disposableWithEffect({
+        effect: 'releases',
+        dispose(): void {
+          controllers.delete(controller,);
+        },
+      },);
       return {
+        ...scope,
         signal: controller.signal,
         abort(): void {
           controller.abort();
-        },
-        [Symbol.dispose](): void {
-          controllers.delete(controller,);
         },
       };
     },

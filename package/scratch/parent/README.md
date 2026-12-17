@@ -31,6 +31,13 @@ as the XDG Base Directory Specification requires.
 The directory is created on demand and its absolute path is returned,
 and no path ever lies under the system temporary directory.
 
+`@monochromatic-dev/test-harness-core/scratch-root` keeps its own root:
+fixtures must stay outside every checkout and follow `MONOCHROMATIC_TEST_SCRATCH`,
+which a project-scoped tool scratch parent must not do.
+Neither package calls the other,
+because shipped code may not depend on the test harness
+and the published harness may not depend on this private package.
+
 ## Export
 
 `@monochromatic-dev/scratch-parent` exports `scratchParent({ name })` from the built Node entry,

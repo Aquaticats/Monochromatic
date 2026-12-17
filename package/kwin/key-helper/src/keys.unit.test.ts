@@ -144,7 +144,7 @@ await describe({
         it({
           name: 'runs ydotool key with the translated combo',
           fn: async () => {
-            using fake = await installFakeCommand({
+            await using fake = await installFakeCommand({
               name: 'ydotool',
               exitCode: 0,
               standardError: '',
@@ -156,7 +156,7 @@ await describe({
         it({
           name: 'logs a ydotool that exited nonzero, with its status and stderr',
           fn: async ctx => {
-            using fake = await installFakeCommand({
+            await using fake = await installFakeCommand({
               name: 'ydotool',
               exitCode: FAILURE_EXIT_CODE,
               standardError: FAILURE_TEXT,
@@ -179,7 +179,7 @@ await describe({
         it({
           name: 'logs nothing when ydotool succeeds',
           fn: async ctx => {
-            using _fake = await installFakeCommand({
+            await using _fake = await installFakeCommand({
               name: 'ydotool',
               exitCode: 0,
               standardError: '',
@@ -199,7 +199,7 @@ await describe({
         it({
           name: 'logs an unknown token instead of running ydotool',
           fn: async ctx => {
-            using fake = await installFakeCommand({
+            await using fake = await installFakeCommand({
               name: 'ydotool',
               exitCode: 0,
               standardError: '',

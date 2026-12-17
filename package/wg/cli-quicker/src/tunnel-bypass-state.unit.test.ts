@@ -1,9 +1,8 @@
+import { writeFile, } from 'node:fs/promises';
 import {
-  mkdtemp,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+  type TemporaryDirectory,
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
 import {
@@ -276,14 +275,6 @@ const INVALID_STATE_CASES: readonly InvalidStateCase[] = [
 ];
 
 /**
- Disposable state fixture directory.
- */
-type TempDir = {
-  readonly path: string;
-  readonly [Symbol.asyncDispose]: () => Promise<void>;
-};
-
-/**
  Creates disposable state fixture directory.
  
  @returns Directory removed recursively on disposal.
@@ -293,26 +284,8 @@ type TempDir = {
  await using directory = await makeTempDir();
  ```
  */
-async function makeTempDir(): Promise<TempDir> {
-  /**
-   Fresh path under the test harness scratch root.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    'wg-quicker-state-',
-  ),);
-  return {
-    path,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        path,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
-    },
-  };
+function makeTempDir(): Promise<TemporaryDirectory> {
+  return usingTempDirectory({ prefix: 'wg-quicker-state-', },);
 }
 
 /**

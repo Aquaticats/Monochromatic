@@ -429,7 +429,7 @@ The semantic wrap of shipped text runs in the repository's pinned Rust linter,
 `monochromatic-lint`,
 which `mise run chromapm:install` installs as a cargo tool from `chromapm.lock.json`.
 A pass started under `mise run` finds it on the PATH,
-in the tree's `.cache/toolchain-bin`;
+in the tree's `.cache/chromapm-bin`;
 without it,
 or with another version,
 the first wrap stops the run with a message naming the install commands

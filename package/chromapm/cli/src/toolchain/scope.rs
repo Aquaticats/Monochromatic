@@ -32,6 +32,12 @@ use std::path::{
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
+/// Imports the one place that says what the `.cache` folders are called.
+use super::the_folder_names::{
+    CACHE_DIRECTORY_NAME,
+    EXPOSURE_DIRECTORY_NAME,
+    LAUNCHER_DIRECTORY_NAME,
+};
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -51,8 +57,9 @@ pub const LOCK_FILE_NAME: &str = "chromapm.lock.json";
 pub const REPO_MISE_ENV_FILE_RELATIVE: &str = ".config/mise/conf.d/30-toolchain-env.local.toml";
 
 /// The exposure directory of the repository scope,
-/// relative to the worktree (the IDE launcher parses this value).
-pub const EXPOSURE_DIR_RELATIVE: &str = ".cache/toolchain-bin";
+/// relative to the worktree (the IDE launcher parses this value),
+/// re-exported from the module that states the folder's name.
+pub use super::the_folder_names::EXPOSURE_DIR_RELATIVE;
 
 /// What:
 /// An environment as plain data:
@@ -550,11 +557,13 @@ pub fn repo_scope(
         lock_file: root.join(LOCK_FILE_NAME),
         // All writers for this scope serialize updates to its links on this inode.
         guard_file: root.join(".cache").join("chromapm.guard"),
-        exposure_dir: root.join(".cache").join("toolchain-bin"),
+        exposure_dir: root.join(CACHE_DIRECTORY_NAME).join(EXPOSURE_DIRECTORY_NAME),
         exposure_dir_relative: EXPOSURE_DIR_RELATIVE.to_string(),
         mise_env_file: Some(root.join(REPO_MISE_ENV_FILE_RELATIVE)),
         link_dir: root.join(".cache").join("monochromatic-git-policy-cli-bin"),
-        launcher_dir: root.join(".cache").join("toolchain-launchers"),
+        launcher_dir: root
+            .join(CACHE_DIRECTORY_NAME)
+            .join(LAUNCHER_DIRECTORY_NAME),
         toolchain_bin_dir: toolchain_root.join("bin"),
         bin_config_file: toolchain_root.join("bin.config.json"),
         toolchain_root,

@@ -216,7 +216,7 @@ fn repository_with_node_modules(fixture: &Fixture) -> PathBuf {
 }
 
 /// What:
-///  A repository whose ignored `.cache/toolchain-launchers` holds two records naming this checkout's lock:
+///  A repository whose ignored `.cache/chromapm-launchers` holds two records naming this checkout's lock:
 ///  one for a launcher name the repository's lock declares,
 ///  and one for a name it declares nowhere,
 ///  which is what the 0.6.0 rename left in this repository's own checkout.
@@ -227,7 +227,7 @@ fn repository_with_node_modules(fixture: &Fixture) -> PathBuf {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const repo = repository(fixture, 'repo'); writeFile('.gitignore', '.cache/\n'); writeFile('chromapm.lock.json', declaring('own')); writeRecords('.cache/toolchain-launchers', ['own', 'legacy']);
+/// const repo = repository(fixture, 'repo'); writeFile('.gitignore', '.cache/\n'); writeFile('chromapm.lock.json', declaring('own')); writeRecords('.cache/chromapm-launchers', ['own', 'legacy']);
 /// ```
 fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
@@ -247,7 +247,7 @@ fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
         repo.as_path(),
         &["commit", "--quiet", "--message=lock"],
     );
-    let launchers: PathBuf = repo.join(".cache/toolchain-launchers");
+    let launchers: PathBuf = repo.join(".cache/chromapm-launchers");
     std::fs::create_dir_all(launchers.as_path()).expect("launchers");
     for name in ["own", "legacy"] {
         std::fs::write(launchers.join(name), b"#!/bin/sh\nexit 0\n").expect("launcher");
@@ -266,7 +266,7 @@ fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
 fn fake_chromapm(fixture: &Fixture) {
     let script: String = String::from(
         "#!/bin/sh\n\
-         printf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/toolchain-launchers/own.launch\"\n\
+         printf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\n\
          echo 'chromapm install: 1 installed, 0 unchanged, 0 failed'\n\
          exit 0\n",
     );
@@ -288,7 +288,7 @@ fn fake_chromapm(fixture: &Fixture) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const created = add(fixture, repo, [], 'one', '../one'); assertInvalid: !existsSync(one + '/.cache/toolchain-launchers/legacy.launch');
+/// const created = add(fixture, repo, [], 'one', '../one'); assertInvalid: !existsSync(one + '/.cache/chromapm-launchers/legacy.launch');
 /// ```
 #[test]
 fn a_launcher_record_the_lock_declares_nowhere_is_removed_and_never_fails_the_relink() {
@@ -298,7 +298,7 @@ fn a_launcher_record_the_lock_declares_nowhere_is_removed_and_never_fails_the_re
     let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     settle_service_work(repo.as_path());
-    let launchers: PathBuf = fixture.root.join("one/.cache/toolchain-launchers");
+    let launchers: PathBuf = fixture.root.join("one/.cache/chromapm-launchers");
     assert!(
         !launchers.join("legacy.launch").exists(),
         "the record no install rewrites is left in the new worktree"
@@ -314,7 +314,7 @@ fn a_launcher_record_the_lock_declares_nowhere_is_removed_and_never_fails_the_re
         "the install did not rewrite its own record: {rewritten}"
     );
     assert!(
-        repo.join(".cache/toolchain-launchers/legacy.launch")
+        repo.join(".cache/chromapm-launchers/legacy.launch")
             .exists(),
         "the source keeps its own records"
     );

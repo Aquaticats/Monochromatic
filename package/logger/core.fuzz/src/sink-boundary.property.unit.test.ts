@@ -25,6 +25,7 @@ import {
   sinks,
 } from '@monochromatic-dev/logger-core';
 import { createFileSink, } from '@monochromatic-dev/logger-core/node';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import {
   assert,
   asyncProperty,
@@ -76,29 +77,15 @@ const CONSOLE_METHODS = [
  ```
  */
 function verboseConsole(): Disposable {
-  /**
-   Previous values, absent when the variable was unset.
-   */
-  const previous: {
-    verbose?: string;
-    warn?: string;
-  } = {};
-  if (process.env.MONOCHROMATIC_VERBOSE !== undefined)
-    previous.verbose = process.env.MONOCHROMATIC_VERBOSE;
-  if (process.env.MONOCHROMATIC_WARN !== undefined)
-    previous.warn = process.env.MONOCHROMATIC_WARN;
-  process.env.MONOCHROMATIC_VERBOSE = 'true';
-  delete process.env.MONOCHROMATIC_WARN;
-  return {
-    [Symbol.dispose](): void {
-      if (previous.verbose === undefined)
-        delete process.env.MONOCHROMATIC_VERBOSE;
-      else
-        process.env.MONOCHROMATIC_VERBOSE = previous.verbose;
-      if (previous.warn !== undefined)
-        process.env.MONOCHROMATIC_WARN = previous.warn;
-    },
-  };
+  return withEnvironmentVariables({
+    changes: [
+      {
+        name: 'MONOCHROMATIC_VERBOSE',
+        value: 'true',
+      },
+      { name: 'MONOCHROMATIC_WARN', },
+    ],
+  },);
 }
 
 /**

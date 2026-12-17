@@ -1802,7 +1802,7 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     let worktree: PathBuf = root.join("worktree");
     let nested: PathBuf = worktree.join("package/example");
     std::fs::create_dir_all(nested.as_path()).expect("a workspace below the worktree root");
-    let own: PathBuf = worktree.join(".cache/toolchain-bin/cargo");
+    let own: PathBuf = worktree.join(".cache/chromapm-bin/cargo");
     std::fs::create_dir_all(own.parent().expect("the link has a directory"))
         .expect("the toolchain directory");
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(

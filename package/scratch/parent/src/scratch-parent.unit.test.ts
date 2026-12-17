@@ -8,9 +8,7 @@
 
 import {
   mkdir,
-  mkdtemp,
   realpath,
-  rm,
   stat,
   symlink,
 } from 'node:fs/promises';
@@ -21,7 +19,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  withEnvironmentVariables,
+  withWorkingDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { scratchParent, } from '../dist/final/node/index.mjs';
 
@@ -52,13 +54,18 @@ async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
+   Disposables transferred to the returned fixture once setup succeeds.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  /**
    Fixture root under the harness scratch root, outside every checkout.
    */
-  const directory = await mkdtemp(join(scratchRoot(), `scratch-parent-${name}-`,),);
+  const directory = await usingTempDirectory({ prefix: `scratch-parent-${name}-`, },);
+  cleanup.use(directory,);
   /**
    Scratch volume the fixture's home and cache live in.
    */
-  const volume = join(directory, 'volume',);
+  const volume = join(directory.path, 'volume',);
   /**
    Working directory the case runs from, after it changes into it.
    */
@@ -73,26 +80,24 @@ async function fixtureOf({ name, }: { readonly name: string; },): Promise<{
   const cache = join(volume, 'cache',);
   await mkdir(work, { recursive: true, },);
   await mkdir(home, { recursive: true, },);
-  const previousCwd = process.cwd();
-  const { HOME: previousHome, XDG_CACHE_HOME: previousCache, } = process.env;
-  process.chdir(work,);
-  process.env.HOME = home;
+  cleanup.use(withWorkingDirectory({ path: work, },),);
+  cleanup.use(withEnvironmentVariables({
+    changes: [
+      { name: 'HOME', value: home, },
+      { name: 'XDG_CACHE_HOME', },
+    ],
+  },),);
+  /**
+   Disposables restored by the returned fixture scope.
+   */
+  const owned = cleanup.move();
   return {
-    directory,
+    directory: directory.path,
     work,
     home,
     cache,
     async [Symbol.asyncDispose](): Promise<void> {
-      process.chdir(previousCwd,);
-      if (previousHome === undefined)
-        delete process.env.HOME;
-      else
-        process.env.HOME = previousHome;
-      if (previousCache === undefined)
-        delete process.env.XDG_CACHE_HOME;
-      else
-        process.env.XDG_CACHE_HOME = previousCache;
-      await rm(directory, { force: true, recursive: true, },);
+      await owned.disposeAsync();
     },
   };
 }

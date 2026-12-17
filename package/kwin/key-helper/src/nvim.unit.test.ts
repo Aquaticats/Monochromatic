@@ -19,9 +19,7 @@
 
 import { once } from 'node:events';
 import {
-  mkdtemp,
   rename,
-  rm,
   utimes,
   writeFile,
 } from 'node:fs/promises';
@@ -37,7 +35,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+import {
+  type TemporaryDirectory,
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   findNewestNvimSocket,
@@ -123,23 +125,9 @@ const NVIM_INPUT_METHOD = 'nvim_input';
 const UNREADABLE_MESSAGE_ID = 0;
 
 /**
- An empty disposable folder that removes itself when disposed.
- 
- @example
- ```ts
- await using folder = await makeFolder();
- ```
+ Prefix of the disposable folders each case enters.
  */
-type ScratchFolder = {
-  /**
-   Absolute path of the folder.
-   */
-  readonly path: string;
-  /**
-   Remove the folder and everything inside it.
-   */
-  readonly [Symbol.asyncDispose]: () => Promise<void>;
-};
+const FOLDER_PREFIX = 'key-helper-nvim-';
 
 /**
  A listening stand-in Neovim that records the requests it received.
@@ -180,23 +168,8 @@ type FakeNvim = {
  await using folder = await makeFolder();
  ```
  */
-async function makeFolder(): Promise<ScratchFolder> {
-  /**
-   Absolute path of the new folder.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    'key-helper-nvim-',
-  ));
-  return {
-    path,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        path,
-        { recursive: true, force: true, },
-      );
-    },
-  };
+function makeFolder(): Promise<TemporaryDirectory> {
+  return usingTempDirectory({ prefix: FOLDER_PREFIX, },);
 }
 
 /**
@@ -412,23 +385,11 @@ async function startFakeNvim({
  using _runtimeDirectory = overrideRuntimeDirectory({ value: folder.path });
  ```
  */
-function overrideRuntimeDirectory({ value }: { readonly value: string; }): {
-  readonly [Symbol.dispose]: () => void;
-} {
-  /**
-   The variable's value before this case, or `undefined` when it was unset.
-   */
-  const original = process.env.XDG_RUNTIME_DIR;
-  process.env.XDG_RUNTIME_DIR = value;
-  return {
-    [Symbol.dispose](): void {
-      if (original === undefined) {
-        delete process.env.XDG_RUNTIME_DIR;
-        return;
-      }
-      process.env.XDG_RUNTIME_DIR = original;
-    },
-  };
+function overrideRuntimeDirectory({ value }: { readonly value: string; }): Disposable {
+  return withEnvironmentVariable({
+    name: 'XDG_RUNTIME_DIR',
+    value,
+  },);
 }
 
 //endregion Runtime directory override

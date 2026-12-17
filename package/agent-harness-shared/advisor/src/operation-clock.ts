@@ -2,6 +2,10 @@
  Abort-aware operation waits that never require a provider to acknowledge cancellation. @module
  */
 import type { ForeignHostCapability, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
+import {
+  disposableWithEffect,
+  type DisposableWithEffect,
+} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 
 /**
  Distinguishes local scheduling cutoffs from actual provider completion.
@@ -92,18 +96,18 @@ export async function waitForAdvisorEvent<T>({
 }
 
 /**
- Own a cancellation capability whose scope exit always requests provider cleanup.
+ Own a cancellation capability whose scope exit always requests provider cleanup
+ and states that disposal cancels rather than only releasing a membership.
  
- @returns controller and deterministic disposal
+ @returns controller and deterministic disposal carrying the cancel effect
  
  @example
  ```ts
  using cancellation = createAdvisorCancellation();
  ```
  */
-export function createAdvisorCancellation(): {
+export function createAdvisorCancellation(): DisposableWithEffect<'cancels'> & {
   readonly controller: AbortController;
-  readonly [Symbol.dispose]: () => void
 } {
   /**
    Controller is private to the current operation, never reused between calls.
@@ -111,7 +115,12 @@ export function createAdvisorCancellation(): {
   const controller = new AbortController();
   return {
     controller,
-    [Symbol.dispose](): void { controller.abort(); },
+    ...disposableWithEffect({
+      effect: 'cancels',
+      dispose(): void {
+        controller.abort();
+      },
+    },),
   };
 }
 

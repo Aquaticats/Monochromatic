@@ -29,6 +29,8 @@ const CARGO_HOME_BINARIES: ReadonlySet<string> = new Set([
  Cache directories holding exposure links and launchers.
  */
 const EXPOSURE_DIRECTORIES: ReadonlySet<string> = new Set([
+  'chromapm-bin',
+  'chromapm-launchers',
   'toolchain-bin',
   'toolchain-launchers',
 ],);
@@ -67,7 +69,8 @@ export function coversInstallRoot(
 }
 
 /**
- Reports whether a path is a file directly in `.cache/toolchain-bin` or `.cache/toolchain-launchers`
+ Reports whether a path is a file directly in `.cache/chromapm-bin` or `.cache/chromapm-launchers`, or in the
+ older `.cache/toolchain-bin` or `.cache/toolchain-launchers` links
  of a checkout or of one of its linked worktrees.
 
  @param path - Executable path the daemon would compare.
@@ -78,7 +81,7 @@ export function coversInstallRoot(
 
  @example
  ```ts
- coversExposureLink({ path: '/home/me/repo/.cache/toolchain-bin/node', repositoryRoots: ['/home/me/repo',] });
+ coversExposureLink({ path: '/home/me/repo/.cache/chromapm-bin/node', repositoryRoots: ['/home/me/repo',] });
  ```
  */
 export function coversExposureLink(

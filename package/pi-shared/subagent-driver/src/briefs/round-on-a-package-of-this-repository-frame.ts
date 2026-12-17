@@ -20,6 +20,8 @@
 /**
  The frame's text, with one `@NAME@` placeholder for each part it fills.
  */
+import { LINTER_COMMAND_IN_A_BRIEF, } from './linter-command-in-a-brief.ts';
+
 export const ROUND_ON_A_PACKAGE_OF_THIS_REPOSITORY_FRAME: string =
   `# @TITLE@
 
@@ -46,7 +48,7 @@ Run no editor. Never run \`mise run chromapm:install\` or \`pnpm install\` in yo
 Work only in your worktree: an absolute path you write starts with its folder, never with the main checkout's. Do not edit anything under \`doc/handover/\` or \`doc/decision/\`.
 Commit each step with \`git commit --message <text> -- <paths>\`, naming every new file in the paths and reading the message from a file (\`--file\`) when it holds backticks, and push. Write a \`Closes #<number>\` line in a commit body only for an issue your task names, and only when that issue's own check passes on your branch; write none for any other issue.
 A time you write into a record is the clock's (\`date --iso-8601=seconds\`) or a commit's own (\`git log --format=%cI\`), never a round figure. A count is measured by a command you name. A quotation is copied from its file and checked against it by a script before you commit.
-Before you end, merge \`origin/main\` again and re-run your checks; run the repository's linter from your worktree's root on every file you changed (\`@CHECKOUT@/.cache/toolchain-bin/monochromatic-lint <path>\`), with no finding on a line you wrote; and render each Markdown file you changed once (\`pandoc --from=gfm --to=html5\`) and read it.
+Before you end, merge \`origin/main\` again and re-run your checks; run the repository's linter from your worktree's root on every file you changed (${LINTER_COMMAND_IN_A_BRIEF}), with no finding on a line you wrote; and render each Markdown file you changed once (\`pandoc --from=gfm --to=html5\`) and read it.
 
 @REPORT@
 Write the same report to \`@SCRATCH@/keep/report.md\` before you end.

@@ -2,7 +2,7 @@
  What a run keeps about the families it held back, so the next night can say when a hold started and a person can read why
  one is standing.
 
- The record lives beside the update's other state, `.cache/toolchain-daily-update-holds.json`, and never in the repository's
+ The record lives beside the update's other state, `.cache/chromapm-daily-update-holds.json`, and never in the repository's
  tracked files: the hold itself is a retry the run performs, and a night on which the family moves again leaves nothing
  behind but a deleted record. A record that cannot be read is not a failure: the run says so in one line and continues, with
  the hold it meets tonight starting tonight.

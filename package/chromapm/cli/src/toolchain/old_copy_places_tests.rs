@@ -184,9 +184,9 @@ fn the_places_of_a_repository_run_are_local_bin_the_global_farm_and_every_checko
     for checkout in [&rig.scope.root, &second] {
         fs::create_dir_all(checkout.join(".cache").join("cli-git-bin"))
             .expect("make a link directory");
-        fs::create_dir_all(checkout.join(".cache").join("toolchain-bin"))
+        fs::create_dir_all(checkout.join(".cache").join("chromapm-bin"))
             .expect("make the exposure directory");
-        fs::create_dir_all(checkout.join(".cache").join("toolchain-launchers"))
+        fs::create_dir_all(checkout.join(".cache").join("chromapm-launchers"))
             .expect("not a link directory");
         fs::write(
             checkout.join(".cache").join("forbidden-strings-bin"),
@@ -223,7 +223,7 @@ fn the_places_of_a_repository_run_are_local_bin_the_global_farm_and_every_checko
         assert!(
             kinds.contains(&(
                 PlaceKind::Checkout,
-                checkout.join(".cache").join("toolchain-bin")
+                checkout.join(".cache").join("chromapm-bin")
             )),
             "{kinds:?}"
         );

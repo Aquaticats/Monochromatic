@@ -53,7 +53,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// The suffix of the link directories a checkout keeps under `.cache`
 /// (`monochromatic-git-policy-cli-bin`,
 /// `search-shadow-bin`,
-/// `toolchain-bin`).
+/// `chromapm-bin`).
 /// The directories are found by this suffix,
 /// not by a list,
 /// because the postinstall step of a tool decides its own directory name.
@@ -154,7 +154,17 @@ fn add_checkout_directories(
     let mut directories: Vec<PathBuf> = Vec::new();
     for entry in entries.flatten() {
         let name: String = entry.file_name().to_string_lossy().to_string();
-        if name.ends_with(LINK_DIRECTORY_SUFFIX) && entry.path().is_dir() {
+        // What: `entry.file_type()` answers a link as a link and not as the folder it points at.
+        // Why: the older folder name is a symbolic link to the new folder,
+        //  and counting both spellings would scan one link directory twice and re-point each link twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (name.endsWith(LINK_DIRECTORY_SUFFIX) && entry.fileType().isDirectory()) directories.push(entry.path())
+        // ```
+        if name.ends_with(LINK_DIRECTORY_SUFFIX)
+            && entry.file_type().is_ok_and(|kind| return kind.is_dir())
+        {
             directories.push(entry.path());
         }
     }
