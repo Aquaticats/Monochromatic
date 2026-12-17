@@ -213,16 +213,16 @@ async function streamBeamCommand({
 
 /**
  Runs one command line on an ephemeral Beam machine in a checkout of the
- caller's pushed commit, keeping the worktree's volume between runs.
+ caller's pushed commit, keeping the worktree's template between runs.
 
  Refuses before any machine is made when the worktree has uncommitted changes or
  the commit is not pushed. Streams the command's output unchanged, returns its
  exit code, brings back named result files and destroys the machine, even when
  the command fails or the run is interrupted.
 
- @param name - name of the worktree's persistent Beam volume, or omitted for the name derived from the worktree path
+ @param name - name of the worktree's persistent Beam template, or omitted for the name derived from the worktree path
 
- @param prefix - two-letter prefix for the ephemeral machine and derived volume name
+ @param prefix - two-letter prefix for the ephemeral machine and derived template name
 
  @param vcpus - least virtual CPUs a fresh machine may have
 

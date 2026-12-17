@@ -1,13 +1,13 @@
 /**
  The guest preparation `mvm --backend beam run-commit` embeds before the
  caller's command: the pinned toolchain, the C compiler a Rust build needs, and
- the workspace's dependency install, each kept under `/root` so a prepared
- Beam volume carries them to the next run.
+ the workspace's dependency install, each kept under `/root` so the worktree's
+ Beam template carries them to the next run.
 
- Every tool lives under `/root/.mvm/toolchain` or `/root/.cargo`, both on the
- volume mounted at `/root`; the links under `/usr/local/bin`, the podman
- configuration under `/etc/containers` and the `task-run` launcher are written
- each run because the machine's own root filesystem is new on every run.
+ Every tool lives under `/root/.mvm/toolchain` or `/root/.cargo`, and the links
+ under `/usr/local/bin`, the podman configuration under `/etc/containers` and
+ the `task-run` launcher are checked each run because a fresh machine starts
+ from the template's root filesystem.
 
  @module
  */
@@ -21,7 +21,7 @@ import {
 //region Constants
 
 /**
- Root of the toolchain downloads kept on the run's Beam volume.
+ Root of the toolchain downloads kept in the worktree's Beam template.
  */
 export const RUN_COMMIT_TOOLCHAIN_ROOT = '/root/.mvm/toolchain';
 
@@ -51,17 +51,17 @@ const PODMAN_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/podman`;
 const LINTER_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/linter`;
 
 /**
- Folder holding the preparation markers on the run's volume.
+ Folder holding the preparation markers in the worktree's Beam template.
  */
 const MARKER_DIRECTORY = '/root/.mvm';
 
 /**
- Marker recording which toolchain pins the volume was prepared for.
+ Marker recording which toolchain pins the template was prepared for.
  */
 const TOOLCHAIN_MARKER = `${MARKER_DIRECTORY}/prepared-toolchain`;
 
 /**
- Marker recording which workspace lock the volume's dependencies were installed for.
+ Marker recording which workspace lock the template's dependencies were installed for.
  */
 const WORKSPACE_MARKER = `${MARKER_DIRECTORY}/prepared-workspace`;
 
@@ -142,7 +142,7 @@ function downloadLinesOf({
 }
 
 /**
- The lines that install all pinned tools when the volume's marker does not
+ The lines that install all pinned tools when the template's marker does not
  match the current pins.
 
  @param pins - releases and digests to install
@@ -330,7 +330,7 @@ function taskRunLinesOf(): readonly string[] {
 
 /**
  The lines that install the workspace dependencies when the workspace lock
- differs from the one the volume last installed.
+ differs from the one the template last installed.
 
  @returns the shell lines
 

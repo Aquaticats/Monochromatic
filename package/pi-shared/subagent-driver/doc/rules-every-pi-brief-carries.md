@@ -417,6 +417,21 @@ and fails the same way again,
 is repaired by deleting that unit's `fingerprint/` folder and building once more.
 Say in the report that it happened and in which tree.
 
+## Running heavy work on Beam
+
+When a build or test command would take more than about a minute locally,
+run it on Beam with the round's two-letter prefix:
+
+```sh
+mvm --backend beam run-commit --prefix <two lowercase letters> -- <command>
+```
+
+The command runs only on a pushed commit and refuses a dirty worktree.
+A first run of a worktree template costs about 160 to 170 s for toolchain and workspace preparation;
+later runs of that template cost about 40 to 55 s of machine, template and teardown overhead
+(measured on 2026-12-17 for one TypeScript and one Rust package).
+Work that is faster locally stays local.
+
 ## What another program prints
 
 - A constant,

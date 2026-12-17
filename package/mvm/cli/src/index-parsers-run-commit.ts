@@ -102,7 +102,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'NAME', },),
           {
             description:
-              message`Name the persistent Beam volume that keeps the prepared checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
+              message`Name the persistent Beam template that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
           },
         ),
       ),
@@ -112,7 +112,7 @@ export const runCommitCmd: SubcommandParser = command(
           string({ metavar: 'LETTERS', },),
           {
             description:
-              message`Two lowercase letters prefixed to the worktree-derived machine name when --name is omitted, such as a round's qd- prefix`,
+              message`Two lowercase letters prefixed to the worktree-derived template name and the ephemeral machine name, such as a round's qd- prefix`,
           },
         ),
       ),

@@ -1,6 +1,6 @@
 /**
- The machine name a run without `--name` uses: a stable hash of the worktree's
- canonical path, so the same worktree finds its warm machine again and another
+ The template name a run without `--name` uses: a stable hash of the worktree's
+ canonical path, so the same worktree finds its warm template again and another
  worktree never does, while the name shows no account or folder path.
 
  @module
@@ -101,8 +101,8 @@ export function ephemeralRunCommitMachineNameOf({
 }
 
 /**
- The cache name derived from one worktree's canonical path, used for its Beam
- volume.
+ The template name derived from one worktree's canonical path, used for its
+ prepared Beam template.
 
  @param root - any directory inside the worktree
 
