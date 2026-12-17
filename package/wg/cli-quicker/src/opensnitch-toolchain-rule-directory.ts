@@ -54,6 +54,12 @@ export type RuleDirectoryEntry = {
    zero when the file could not be read.
    */
   readonly size: number;
+
+  /**
+   Why the file could not be read from disk,
+   absent when reading succeeded.
+   */
+  readonly readFailure?: string;
 };
 
 /**
@@ -74,6 +80,49 @@ export function isRecord(value: unknown,): value is RuleRecord {
   if (value === null)
     return false;
   return !Array.isArray(value,);
+}
+
+/**
+ Result of reading one rule file's text from disk.
+ */
+type RuleFileText = {
+  /**
+   Complete file text.
+   */
+  readonly text: string;
+} | {
+  /**
+   Why the file could not be read,
+   naming the file and the system's answer.
+   */
+  readonly failure: string;
+};
+
+/**
+ Reads one rule file's text,
+ reporting an unreadable file instead of throwing.
+
+ @param path - Absolute rule file path.
+
+ @returns File text,
+ or why it could not be read.
+
+ @example
+ ```ts
+ await readRuleText({ path: '/etc/opensnitchd/rules/x.json' });
+ ```
+ */
+async function readRuleText({ path, }: { readonly path: string; },): Promise<RuleFileText> {
+  try {
+    return { text: await readFile(
+      path,
+      'utf8',
+    ), };
+  }
+  catch (error) {
+    l.warn(`Cannot read rule ${path}: ${String(error,)}`,);
+    return { failure: `could not read ${path}: ${String(error,)}`, };
+  }
 }
 
 /**
@@ -113,14 +162,30 @@ async function readRuleEntry(
     0,
     -RULE_FILE_SUFFIX.length,
   );
-  try {
-    /**
-     File text kept for its byte length.
-     */
-    const text = await readFile(
+  /**
+   File text kept for its byte length.
+   */
+  const read = await readRuleText({ path, },);
+  if ('failure' in read) {
+    return {
+      stem,
       path,
-      'utf8',
-    );
+      size: 0,
+      readFailure: read.failure,
+    };
+  }
+  /**
+   Complete file text.
+   */
+  const { text, } = read;
+  /**
+   Byte length of the file text.
+   */
+  const size = Buffer.byteLength(
+    text,
+    'utf8',
+  );
+  try {
     /**
      Parsed JSON value.
      */
@@ -128,19 +193,16 @@ async function readRuleEntry(
     return {
       stem,
       path,
-      size: Buffer.byteLength(
-        text,
-        'utf8',
-      ),
+      size,
       ...(isRecord(parsed,) ? { rule: parsed, } : {}),
     };
   }
   catch (error) {
-    l.warn(`Cannot read rule ${path}: ${String(error,)}`,);
+    l.warn(`Cannot parse rule ${path}: ${String(error,)}`,);
     return {
       stem,
       path,
-      size: 0,
+      size,
     };
   }
 }

@@ -6,7 +6,8 @@
 //!  the unmount at the slot through the descriptor on the folder it hangs in,
 //!  and the read after it.
 //! Why:
-//!  The clone is unmounted where it stands, at its slot,
+//!  The clone is unmounted where it stands,
+//!  at its slot,
 //!  so the mount's parent may be shared and the unmount reaches the copies other mount namespaces hold
 //!  (`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`,
 //!  and the real-pool trial it rests on).
@@ -162,12 +163,14 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
             return UnmountOutcome::Retained {
                 step: String::from("mount-table"),
                 errno: refusal.errno,
-                said: refusal.message("the slot's topmost mount could not be read before the unmount"),
+                said: refusal
+                    .message("the slot's topmost mount could not be read before the unmount"),
                 mount: Some(checked.facts.clone()),
             };
         }
     };
-    let topmost: Option<MountFacts> = topmost_at_slot(before.as_slice(), request.expected.canonical_slot.as_path());
+    let topmost: Option<MountFacts> =
+        topmost_at_slot(before.as_slice(), request.expected.canonical_slot.as_path());
     match topmost {
         Some(row)
             if row.mount_id == request.expected.mount_id
@@ -243,7 +246,8 @@ pub fn unmount_the_clone(request: &UnmountRequest<'_>) -> UnmountOutcome {
             mount: Some(row.clone()),
         };
     }
-    if let Some(row) = topmost_at_slot(after.as_slice(), request.expected.canonical_slot.as_path()) {
+    if let Some(row) = topmost_at_slot(after.as_slice(), request.expected.canonical_slot.as_path())
+    {
         return UnmountOutcome::Retained {
             step: String::from("post-unmount"),
             errno: 0,

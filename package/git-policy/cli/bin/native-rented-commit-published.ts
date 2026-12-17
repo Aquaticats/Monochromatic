@@ -27,12 +27,12 @@ export type RemoteRefsAnswer =
      */
     readonly shas: ReadonlySet<string>;
   }
-  | {
+    | {
     /**
      The remote did not answer, which is what the archive path answers.
      */
-    readonly kind: 'unanswered';
-  };
+      readonly kind: 'unanswered';
+    };
 
 /**
  The worktree's full commit hash, checked to be a full hash.
@@ -65,7 +65,8 @@ export async function headCommitOf({ root, }: { readonly root: string; },): Prom
   /**
    The full hash Git printed.
    */
-  const commit = outcome.stdout.trim();
+  const commit = outcome.stdout
+    .trim();
   if (!isFullCommitHashOf({ text: commit, },))
     throw new RentedMachineError(`the worktree at '${root}' answered '${commit}' for its commit, which is not a full hash`,);
   return commit;
@@ -93,8 +94,8 @@ function firstWordOf({ line, }: { readonly line: string; },): string {
    */
   const at = trimmed.split('')
     .findIndex(function isSpace(character: string,): boolean {
-    return (character <= ' ') || (character === '\t');
-  },);
+      return (character <= ' ') || (character === '\t');
+    },);
   return (at === (-1)) ? trimmed : trimmed.slice(
     0,
     at,
@@ -139,7 +140,8 @@ export async function remoteRefsOf({
    Every sha the remote's refs printed.
    */
   const shas = new Set<string>();
-  for (const line of outcome.stdout.split('\n',)) {
+  for (const line of outcome.stdout
+    .split('\n',)) {
     /**
      The sha at the line's start.
      */
@@ -203,7 +205,8 @@ export async function isPublishedAtRemoteOf({
   },);
   if (outcome.status !== 0)
     return false;
-  return outcome.stdout.split('\n',)
+  return outcome.stdout
+    .split('\n',)
     .map(function trimmed(line: string,): string {
       return line.trim();
     },)

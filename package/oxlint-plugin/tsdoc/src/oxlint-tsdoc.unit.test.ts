@@ -65,6 +65,32 @@ async function lint(fixturePath: string,): Promise<readonly OxlintDiagnostic[]> 
  
  @returns sorted array of unique `tsdoc(rule-name)` codes
  */
+
+/**
+ Returns the one-based line of the first fixture line containing `needle`.
+ 
+ @param params - fixture path and text to find
+ 
+ @returns one-based line number
+ 
+ @throws {@link Error} when the fixture no longer contains the text
+ */
+function fixtureLineContaining({
+  fixturePath,
+  needle,
+}: {
+  readonly fixturePath: string;
+  readonly needle: string;
+},): number {
+  const lines = readFileSync(resolve(FIXTURES, fixturePath,), 'utf8',).split('\n',);
+  const index = lines.findIndex(function containsNeedle(line,): boolean {
+    return line.includes(needle,);
+  },);
+  if (index === (-1))
+    throw new Error(`Fixture ${fixturePath} no longer contains: ${needle}`,);
+  return index + 1;
+}
+
 //endregion Helpers
 
 await describe({
@@ -72,6 +98,27 @@ await describe({
   children: [
     //region Valid fixtures: expect zero tsdoc violations
 
+    describe({
+      name: 'fixture config scope',
+      children: [
+        it({
+          name: 'reports no native eslint diagnostic from the fixture config',
+          fn: async () => {
+            const diagnostics = await runOxlintFixture({
+              codePrefix: 'eslint(',
+              configFlag: '--config',
+              fixtureConfig: FIXTURE_CONFIG,
+              target: resolve(
+                FIXTURES,
+                'invalid',
+                'param-issues.ts',
+              ),
+            },);
+            expect(diagnostics,).toEqual([],);
+          },
+        },),
+      ],
+    },),
     describe({
       name: 'valid fixtures',
       children: [
@@ -101,6 +148,18 @@ await describe({
           fn: async () => {
             const diagnostics = await lint('valid/documented-locals.ts',);
             expect(diagnostics,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'every valid fixture file produces no tsdoc diagnostics',
+          fn: async () => {
+            const diagnostics = await lint('valid',);
+            expect(diagnostics.map(function describeDiagnostic(diagnostic,) {
+              return {
+                file: diagnostic.filename,
+                code: diagnostic.code,
+              };
+            },),).toEqual([],);
           },
         },),
       ],
@@ -159,9 +218,27 @@ await describe({
             const rules = uniqueRules(diagnostics,);
 
             expect(rules,).toContain('tsdoc(multiline-blocks)',);
+            expect(rules,).toContain('tsdoc(check-alignment)',);
             expect(rules,).toContain('tsdoc(no-multi-asterisks)',);
             expect(rules,).toContain('tsdoc(tag-lines)',);
             expect(rules,).toContain('tsdoc(empty-tags)',);
+
+            const alignmentDiagnostics = diagnostics.filter(
+              function isCheckAlignment(diagnostic,): boolean {
+                return diagnostic.code === 'tsdoc(check-alignment)';
+              },
+            );
+            expect(alignmentDiagnostics.map(function placement(diagnostic,): readonly [string, number] {
+              return [diagnostic.code, diagnostic.labels?.[0]?.span.line ?? 0,];
+            },),).toEqual([
+              [
+                'tsdoc(check-alignment)',
+                fixtureLineContaining({
+                  fixturePath: 'invalid/structural-issues.ts',
+                  needle: '* Misaligned continuation asterisk.',
+                },),
+              ],
+            ],);
 
             const multilineDiagnostics = diagnostics.filter(
               function isMultilineBlocks(diagnostic,): boolean {
@@ -281,7 +358,26 @@ await describe({
 
             expect(rules,).toContain('tsdoc(check-param-names)',);
             expect(rules,).toContain('tsdoc(require-param)',);
+            expect(rules,).toContain('tsdoc(require-param-name)',);
             expect(rules,).toContain('tsdoc(require-param-description)',);
+
+            const paramNameDiagnostics = diagnostics.filter(
+              function isRequireParamName(diagnostic,): boolean {
+                return diagnostic.code === 'tsdoc(require-param-name)';
+              },
+            );
+            const paramNameCommentLine = fixtureLineContaining({
+              fixturePath: 'invalid/param-issues.ts',
+              needle: '@param - a description with no parameter name',
+            },) - 1;
+            expect(paramNameDiagnostics.map(function placement(diagnostic,): readonly [string, number] {
+              return [diagnostic.code, diagnostic.labels?.[0]?.span.line ?? 0,];
+            },),).toEqual([
+              [
+                'tsdoc(require-param-name)',
+                paramNameCommentLine,
+              ],
+            ],);
           },
         },),
       ],
@@ -399,12 +495,7 @@ await describe({
           name: 'does not report on functions with @example or exempt tags',
           fn: async () => {
             const diagnostics = await lint('valid/require-example-valid.ts',);
-            const requireExampleDiags = diagnostics.filter(
-              function isRequireExample(d,): boolean {
-                return d.code === 'tsdoc(require-example)';
-              },
-            );
-            expect(requireExampleDiags,).toEqual([],);
+            expect(diagnostics,).toEqual([],);
           },
         },),
       ],

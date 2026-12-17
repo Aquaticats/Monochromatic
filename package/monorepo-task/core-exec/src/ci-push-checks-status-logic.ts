@@ -17,9 +17,10 @@
  timeout or a person ended, and the steps of a replaced job never ran, so it publishes no outcome at all. The last job
  reads the annotation GitHub wrote on each cancelled job's check run first, and a job counts as replaced only when one of
  those messages is exactly the replacement message for that job's own concurrency group (`replacementOf`). Its checks then
- print as `moved`, and the commit is green unless something else failed (owner, 2026-12-06T17:28Z, "Not red"). Only the
- entry and `ci-push-checks-status-annotations.ts` read anything: `verdictOf` reads nothing from the environment, so a case
- drives the comparison with the plan, the jobs and the annotations it writes down.
+ print as `moved`, and the commit is green unless something else failed (owner, 2026-12-06T17:28Z, "Not red"). A run
+ whose quick job was replaced wrote no plan at all, so it reads green and says its whole set of checks moved to the later
+ run that covers it. Only the entry and `ci-push-checks-status-annotations.ts` read anything: `verdictOf` reads nothing
+ from the environment, so a case drives the comparison with the plan, the jobs and the annotations it writes down.
 
  @module
  */
@@ -35,6 +36,7 @@ import {
   answerFor,
   quotedOf,
 } from './ci-push-checks-status-replacement-answers.ts';
+import { replacedQuickRunReport, } from './ci-push-checks-status-replaced-quick.ts';
 
 
 //region The words the answer is written in
@@ -273,8 +275,8 @@ export type JobReplacement =
 /**
  The jobs of the run whose result is `cancelled`, which are the only ones this program has a question to ask GitHub about.
 
- The quick job is left out: it takes no concurrency group, so no waiting request can replace it and there is no annotation
- to read.
+ Every job of the workflow takes a concurrency group, the quick job included, so any of them can be a waiting job a newer
+ push replaced, and each has an annotation to read.
 
  @param input - the plan's answers and every job's own answer
 
@@ -292,8 +294,6 @@ export function cancelledJobsOf({ input, }: { readonly input: StatusInput; },): 
   const cancelled: string[] = [];
   for (const job of input.jobs) {
     if (job.result !== CANCELLED_JOB_RESULT) continue;
-    // The quick job takes no concurrency group, so nothing can have replaced it and there is no annotation to read.
-    if (job.job === QUICK_JOB) continue;
     cancelled.push(job.job,);
   }
   return cancelled;
@@ -324,12 +324,6 @@ export function replacementOf({
   readonly input: StatusInput;
   readonly job: string;
 },): JobReplacement {
-  if (job === QUICK_JOB) {
-    return {
-      replaced: false,
-      why: 'the quick job takes no concurrency group, so no waiting request can replace it',
-    };
-  }
   /**
    The job's own answer, which the workflow hands over for every job the catalogue names.
    */
@@ -462,6 +456,11 @@ export type RunReport = {
    What was wrong with the run as a whole, when anything was.
    */
   readonly problem: string;
+  /**
+   The sentence that replaces the per-check lines when the quick job itself was replaced while it waited, or an empty
+   string when the quick job ran.
+   */
+  readonly replacedRun: string;
 };
 
 /**
@@ -639,6 +638,21 @@ export function reportOf({
  */
 export function verdictOf({ input, }: { readonly input: StatusInput; },): RunReport {
   /**
+   The quick job's own answer, when the workflow handed one over.
+   */
+  const quickAnswer = input.jobs
+    .find(function isQuick(job: JobAnswer,): boolean {
+      return job.job === QUICK_JOB;
+    },);
+  /**
+   Whether GitHub's own annotation replaced this run's quick job while it waited.
+   */
+  const quickReplacement = replacementOf({
+    input,
+    job: QUICK_JOB,
+  },);
+  if ((quickAnswer !== undefined) && quickReplacement.replaced) return replacedQuickRunReport();
+  /**
    The plan's own list of the checks it would run, which is the first thing every answer is compared with.
    */
   const planRead = (input.plan['checks-run'] ?? undefined) !== undefined;
@@ -706,6 +720,7 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
     problem: planRead
       ? ''
       : 'The plan step wrote no checks-run line, so nothing says what this run had to prove. Read the quick job\'s log.',
+    replacedRun: '',
   };
 }
 

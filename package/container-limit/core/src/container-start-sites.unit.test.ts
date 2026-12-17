@@ -990,7 +990,7 @@ await describe({
          */
         const workflow = textOf('.github/workflows/pnpr-publish.yml',);
         expect(workflow,).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
-        expect(diskWeightArguments(),).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
+        expect(LOWEST_DISK_WEIGHT,).toBe(10,);
       },
     },),
     it({

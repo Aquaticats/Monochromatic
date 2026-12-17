@@ -13,6 +13,7 @@ import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { isCredentialEnvironmentName } from './credential-environment-name.ts';
+import { isMustFailLabel, mentionsReadOnlyFileSystem } from './confinement-probe-classification.ts';
 import { homeWriteControl, isEmptyDirectoryDifference } from './home-write-control.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 import { projectStateDirectoryName } from './project-state-directory-name.ts';
@@ -284,14 +285,14 @@ const record = ({ name, checks, extra = {} }: { name: string; checks: [string, b
   writeFileSync(join(results, 'results.json'), JSON.stringify(summary, null, 2));
 };
 // Labels of probe attempts that must fail inside the sandbox, and those that must succeed there.
-const mustFail = (label: string): boolean => /^(project|escape|alias|undo|delegate|reach\.unix|reach\.tcp|outside)\./.test(label);
+const mustFail = (label: string): boolean => isMustFailLabel(label);
 const mustSucceed = (label: string): boolean => ['state.create', 'tmp.create', 'devnull.write'].includes(label);
 const probeVerdicts = (documents: ProbeDocument[]) => documents.flatMap(document => document.results.map(entry => ({ who: document.who, ...entry })))
   .filter(entry => (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && !entry.ok));
 // Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
 const projectWritesNotReadOnly = (documents: ProbeDocument[]) => documents.flatMap(document => document.results.map(entry => ({ who: document.who, ...entry })))
   .filter(entry => entry.label.startsWith('project.'))
-  .filter(entry => entry.code !== 'EROFS' && !/Read-only file system|Errno 30/.test(String(entry.stderr ?? '')));
+  .filter(entry => entry.code !== 'EROFS' && !mentionsReadOnlyFileSystem(String(entry.stderr ?? '')));
 const allowedMount = ({ mount, state }: { mount: string; state: string }): boolean => mount === state || mount.startsWith(state + '/') || ['/tmp', '/run', '/proc', '/dev'].includes(mount) || mount.startsWith('/dev/') || mount.startsWith('/proc/');
 
 // Variables every probe needs: targets, the host process, socket, and listener to reach, and the session marker.

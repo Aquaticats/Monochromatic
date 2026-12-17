@@ -1815,8 +1815,10 @@ fn btrfs_a_trash_whose_record_a_kill_prevented_is_recorded_and_emptied_by_the_ne
 ///  loses only its copied Git administration,
 ///  and goes with the worktree when the worktree is removed.
 /// Why:
-///   A ZFS clone's trash shares blocks with the source snapshot, so removing its set-aside entries frees nothing;
-///  the service still takes the small copied Git administration away, leaves the manifest and entries,
+///   A ZFS clone's trash shares blocks with the source snapshot,
+///  so removing its set-aside entries frees nothing;
+///  the service still takes the small copied Git administration away,
+///  leaves the manifest and entries,
 ///  and a worktree removal takes the whole folder including the trash without needing the service.
 #[test]
 fn the_trash_of_a_zfs_clone_stays_after_the_service_and_goes_with_the_worktree() {
@@ -1926,9 +1928,11 @@ fn return_identity(
 
 /// What:
 ///  A kept trash whose copied Git administration is gone is silent on every later command:
-///  no record is written, no service is woken and nothing is named as a failure.
+///  no record is written,
+///  no service is woken and nothing is named as a failure.
 /// Why:
-///   A worktree made as a ZFS clone keeps its trash until removal, and `doctor` and every later command must say nothing about it.
+///   A worktree made as a ZFS clone keeps its trash until removal,
+///  and `doctor` and every later command must say nothing about it.
 #[test]
 fn a_kept_trash_without_its_copied_administration_is_not_named_or_recorded() {
     let name: String = "8".repeat(40);
@@ -1981,10 +1985,12 @@ fn a_kept_trash_without_its_copied_administration_is_not_named_or_recorded() {
 }
 
 /// What:
-///  A trash made by a copy or a snapshot is still emptied wholly, with its parent,
+///  A trash made by a copy or a snapshot is still emptied wholly,
+///  with its parent,
 ///  as both were before a ZFS clone's trash started staying.
 /// Why:
-///   Only a ZFS clone's blocks are shared with the source it came from; a copied or snapshot worktree's removal frees space,
+///   Only a ZFS clone's blocks are shared with the source it came from;
+///  a copied or snapshot worktree's removal frees space,
 ///  and its manifest is not marked kept.
 #[test]
 fn a_copied_or_snapshots_trash_is_still_emptied_wholly() {
@@ -2015,9 +2021,11 @@ fn a_copied_or_snapshots_trash_is_still_emptied_wholly() {
 
 /// What:
 ///  A ZFS clone with nothing set aside keeps its trash place once the service has taken the
-///  copied Git administration away, and the removal of its worktree takes the rest.
+///  copied Git administration away,
+///  and the removal of its worktree takes the rest.
 /// Why:
-///   Every ZFS clone's trash stands until the clone's worktree goes, whether or not a set-aside directory was in it;
+///   Every ZFS clone's trash stands until the clone's worktree goes,
+///  whether or not a set-aside directory was in it;
 ///  the service removes only the copied Git administration the add made there.
 #[test]
 fn a_clones_trash_with_only_its_copied_administration_keeps_its_place() {
@@ -2065,7 +2073,8 @@ fn a_clones_trash_with_only_its_copied_administration_keeps_its_place() {
 }
 
 /// What:
-///  A ZFS clone's kept trash, with its copied Git administration still standing,
+///  A ZFS clone's kept trash,
+///  with its copied Git administration still standing,
 ///  goes when its worktree is removed without any service run.
 /// Why:
 ///   Removing the worktree takes the clone dataset (and the trash inside it) in one step,
@@ -2118,10 +2127,12 @@ fn a_clones_kept_trash_goes_with_the_worktree_when_the_service_never_ran() {
 
 /// What:
 ///  A kept trash whose copied Git administration still stands and that no record accounts for is recorded
-///  once with words about the copied administration and the kept entries, and the service is woken for it.
+///  once with words about the copied administration and the kept entries,
+///  and the service is woken for it.
 /// Why:
 ///   A kill between the trash's publication and its record leaves the service's copy of the Git administration
-///  waiting, while the set-aside entries stay until the worktree is removed.
+///  waiting,
+///  while the set-aside entries stay until the worktree is removed.
 #[test]
 fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_copy() {
     let name: String = "a".repeat(39) + "b";
@@ -2177,7 +2188,8 @@ fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_c
 ///  A clone whose kept trash still stands is removed at the first try while the commit service runs.
 /// Why:
 ///  The service must not keep descriptors inside a clone's trash that block the removal of its worktree;
-///  with the trash kept, the service takes only the copied Git administration and holds nothing of what stays.
+///  with the trash kept,
+///  the service takes only the copied Git administration and holds nothing of what stays.
 #[test]
 fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_the_service_runs() {
     struct WaitingHandler {

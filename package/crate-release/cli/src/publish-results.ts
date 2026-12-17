@@ -242,7 +242,7 @@ export function parseCratesIoCheck({
 /**
  List the asset names of a GitHub release from its JSON.
 
- @param body - JSON text printed by `gh release view --json assets`
+ @param body - JSON text printed by the GitHub API for one release
 
  @returns the asset names in order; empty when the text is not JSON or holds no assets
 

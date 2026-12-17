@@ -61,3 +61,15 @@ run = ["mise run build", "node src/tunnel-lifecycle.integration.test.ts"]
 [tasks."test:integration:watcher-readiness"]
 description = "Build wg-quicker and verify a slowly starting route watcher is accepted, in a container without a system manager"
 run = ["mise run build", "node src/tunnel-lifecycle-watcher-readiness.integration.test.ts"]
+
+[tasks."test:integration:shell-quote"]
+description = "Build wg-quicker and verify shell quoting with the real bash and sh on PATH"
+run = ["mise run build", "node src/shell-quote.integration.test.ts"]
+
+[tasks."test:integration:teardown-manual"]
+description = "Build wg-quicker and verify the printed by-hand commands are read by bash as their words"
+run = ["mise run build", "node src/tunnel-teardown-manual.integration.test.ts"]
+
+[tasks."test:integration:link-delete"]
+description = "Build wg-quicker and verify the link delete with the real ip on PATH"
+run = ["mise run build", "node src/tunnel-teardown.integration.test.ts"]

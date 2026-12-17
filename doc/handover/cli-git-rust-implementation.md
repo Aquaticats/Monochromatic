@@ -11223,7 +11223,7 @@ and what the probe shows.
   and this is evidence for it
 ## Git wrapper and shadows
 
-### Where the work stands at 2026-12-16T22:16:47-05:00
+### Where the work stands at 2026-12-16T23:53:20-05:00
 
 This section holds what is open now.
 Rewrite it when the state changes,
@@ -11257,12 +11257,32 @@ The installed service tries again and again to remove worktrees another program 
 it took 28 % of one processor over five hours that evening,
 and 6996 ends that.
 
-1.  The whole gate runs on a rented machine
-    (`native:rented:gate`).
-    Read its verdict.
+1.  The whole gate ran on a machine at Beam on 2026-12-16 and is red:
+    the lint of the package,
+    and 24 tests.
+    Twenty of them are tests of merges that meet a parked merge (issue 7000),
+    and they fail in the main checkout too.
+    Three start a build and find no `mise` on the rented machine.
+    One test of `doctor` was out of date and is mended.
+    The lint of the package and the faster built files are on `main` since 2026-12-17.
+    The branch that ends in `a-merge-in-conflict-is-parked-and-lands-later` is still at work and mends the twenty.
+    Every landing in the wrapper now runs `native:test:binary:host` as well,
+    which would have shown the twenty.
+    When it has landed,
+    run the gate again.
+    Two more wrapper mends are at work and go into the same alpha if they are ready:
+    a forced push to `main` is refused
+    (issue 7009,
+    [decision](../decision/the-git-wrapper-refuses-a-forced-push-to-main.md)),
+    and a new worktree is handed over with package links that work (issue 7010).
+    Until 7010 is released,
+    a fresh worktree's links can lead nowhere for minutes or for good,
+    and `mise exec -- pnpm install --offline --frozen-lockfile` from its root repairs them in seconds.
 2.  Release,
     install,
     and see that the service stays quiet.
+    The wrapper names one exact version of the scanner,
+    so it has to name `forbidden-strings` 0.7.0 by then.
 3.  Time ten worktree adds,
     then close 6974.
 4.  Try each issue named here with the installed program,
@@ -11275,30 +11295,76 @@ and 6996 ends that.
 6.  Measure the commit shapes (issue 6358).
 
 The setting `builtFiles` stays out of `monochromatic-git-policy-cli.config.jsonc` for now.
-The files come out byte for byte as an ordinary build makes them,
-but a merge with one bundle took three minutes and one with nine took seven to seventeen.
-The branch `feat/git-policy-cli-built-files-in-conflict-are-built-again` is back with its agent for that.
+Building them again was slow and is mended on `main` since 2026-12-17:
+a merge with one bundle went from 133 s to 14 s,
+one with nine from seven to seventeen minutes to one to two and a half.
+The setting goes in once a release that knows it is installed.
 
 #### The way to `task-run` and to Pants
 
-1.  `task-run` becomes a command in every checkout
-    (the branch that ends in `every-checkout-can-start-task-run`).
-2.  Both task lists of every package match
-    (the branch that ends in `every-test-a-package-lists-runs-on-github-too`,
-    issue 3384).
-    A test holds it.
-3.  Then the rules `CM3` and `CM5` in `AGENTS.md`,
-    the brief template and the skills name `task-run`.
+Agents start a package's task with `task-run` since 2026-12-16 (rules `CM3`,
+`CM5` and `CM6` in `AGENTS.md`).
+It is a command in every checkout,
+and it hands a package without a `task.ts` over to `mise run`.
+The tasks of the root stay with `mise run`.
 
-The Pants pilot is the first stage of the migration
-(the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`).
-Its first part showed that the tasks of one package run alike,
-and that a warm start takes 0.2 s.
-It also showed that results are reused only in a sandbox,
-which refuses the links into pnpm's shared store.
-Its second part tries a task that makes these links itself,
-and the whole repository instead of a sample.
-A finding that Pants cannot work here goes to the owner first.
+The owner wants Pants in place and `task-run` gone as soon as possible:
+no work goes into `task-run` beyond keeping today's tasks starting,
+and the tasks for Pants come first when a place for an agent is free.
+Beside the pilot three branches prepare the move:
+`every-task-is-sorted-by-what-it-needs-from-pants`,
+`a-generator-writes-the-pants-files-from-the-task-files` and
+`the-push-checks-start-through-pants-without-mise`.
+None of them goes to `main` before the owner has seen the numbers of the pilot.
+
+The Pants pilot is the first stage of the migration.
+Its page is `doc/planning/task-slice-pants-pilot.md`
+on the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`.
+Two parts have ended:
+
+- All nine tasks of one package run in a sandbox that makes its own package links,
+  and a second checkout takes over the finished result byte for byte.
+- A program writes the Pants files of 2,930 of 3,253 package tasks,
+  and of none of the 71 root tasks yet.
+- The process Pants leaves behind holds 143 to 161 MiB for each checkout and never ends by itself.
+- A build of half a second looks slower with Pants:
+  a reused result took 3.6 s without the process Pants leaves behind,
+  against 0.45 s for `task-run` building afresh.
+  The two sides did not run in the same place:
+  Pants in a container with 4 processors and 12 GiB,
+  `task-run` on the machine itself with 3 processors and 4 GiB,
+  in turns and timed by the same script.
+  So the third part measures both in one place.
+  With that process running,
+  a build took 1.9 s,
+  but there the task ran again,
+  so nobody has measured a reused result with it yet.
+- A second generator,
+  on the branch `feat/a-generator-writes-the-pants-files-from-the-task-files`,
+  was tried with four unlike packages.
+  All 36 tasks that end did so with the same exit code under `mise` and Pants,
+  and 34 left the same files.
+  The other two differ only in what `cargo-shadow` writes,
+  because Pants starts Cargo without it.
+  Pants prints what a task says on standard error,
+  with a prefix.
+- Every one of the 3,325 tasks is sorted on the branch `docs/every-task-is-sorted-by-what-it-needs-from-pants`.
+  444 of them never end (watchers and servers),
+  so Pants cannot reuse a result of theirs.
+  2,510 share their text with others,
+  in 99 groups.
+- On GitHub it starts on Linux.
+  There is no Pants for Windows,
+  on macOS the task finds no `node`,
+  and it cannot choose the checks of a push yet.
+
+The third part measures what decides the matter:
+the tasks that take 10 to 160 s,
+from which length on reuse gains,
+and how often agents would find a finished result.
+The owner is asked with those numbers,
+and nothing is built around them before the answer.
+`pants-findings-for-the-generator.md` waits for it too.
 
 #### Releases the owner chose
 
@@ -11311,20 +11377,24 @@ so each release is followed by a use of the installed program and then by closin
   in the released version too.
 - `logger-core` 0.5.0 and `fs-path-core` 0.2.3 are on npm.
   Issues 2349 and 2352 wait for a use of the installed package that shows their mend.
-- `forbidden-strings`:
-  its sources are ready.
-  Release it from 0.6.2,
-  install it,
-  let it check a real commit,
-  and close its issues.
-- The editor:
-  0.2.0,
-  from a branch with a dry run first
-  ([runbook](../runbook/release-the-ide.md)).
-  Look at the window of exactly that build before the release.
+- `forbidden-strings` 0.7.0 and `forbidden-regex` 0.1.3 are on crates.io,
+  and the programs for eight platforms are on GitHub.
+  The issues that waited for them are closed.
+  The scanner inside the wrapper becomes the new one with the next wrapper alpha.
+- The editor 0.2.0 is published for x86-64 and ARM64.
+  Nobody has opened its window on ARM64,
+  and the release says so
+  ([the owner's answer](../decision/ide-releases.md)).
 - The music player has the most mends waiting,
   and another session works there.
   Its release is not part of this list.
+
+- The linter has a rule for code blocks nobody closed (`markdown/non-closing-fence-delimiter`,
+  issue 289),
+  which its settings do not name yet.
+  The installed linter ends every lint on a rule it does not know,
+  so first release and install it,
+  then add the rule.
 
 `@monochromatic-dev/type-guard-core` is on `main` and not on npm.
 Publish it before the first release of `config-rolldown` or `watch-restart-cli`,
@@ -11341,10 +11411,41 @@ if their built files import it then.
 How many run at once and what bounds them is in [agents at once on this machine](agents-at-once-on-this-machine.md).
 The scripts of the coordinating session share one lock for everything they write to `main`,
 until the wrapper that parks a merge is installed.
-The Beam pilot runs on the branch that ends in `any-work-of-this-repository-runs-on-beam`:
-one command for any command line,
-a dozen real tasks of different kinds,
-and the kinds of machine compared.
+
+#### Work on Beam, and the checks of a push
+
+`mvm --backend beam run-commit -- <command>` runs any command on a fresh machine at Beam
+that holds one pushed commit of this repository
+([README](../../package/mvm/cli/README.md)).
+A call without a name uses the machine that belongs to the worktree it is made in,
+a second caller of a machine at work is refused,
+and an idle machine pauses by itself.
+Containers start there without a setting of their own.
+
+The checks GitHub runs after a push to `main` rarely came to an end,
+because each push started a quick check of its own and those filled every runner place.
+Since 40854c9f5aa one quick check runs and one waits
+([README](../../package/monorepo-task/core-exec/README.md)).
+Seen on GitHub on 2026-12-17:
+overtaken runs are green and take no runner,
+and replaced heavy checks are named as moved.
+A heavy check that ends was not seen yet.
+
+What still makes each finished run red is the lint of the whole tree.
+Nearly all it found was in the wrapper's package and is corrected on `main` since 2026-12-17.
+Two files outside it are still too long:
+`package/linter/monochromatic-lint/src/lib.rs` and
+`package/music-player/android-app/rust/src/engine_worker.rs`.
+Read the next finished run for what is left.
+The rule `rust/avoidable-closure` still warns at 2,283 places of the wrapper.
+GitHub's check leaves that rule out,
+but the package's own lint on this machine stays red through it.
+The places lie in 655 files,
+so they come after the release of the next alpha.
+The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` looks for anything else.
+Until a finished run is green,
+`main` is checked by what each landing runs here,
+so every landing runs the lint of the packages it touches.
 
 ### Current workstation at 2026-12-15T13:59:02+00:00
 

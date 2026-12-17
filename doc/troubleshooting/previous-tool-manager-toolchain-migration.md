@@ -1,5 +1,9 @@
 # MPM toolchain migration: recorded workarounds and rollback path
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/toolchain/tool_env.rs` is now `package/chromapm/cli/src/toolchain/tool_env.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Note 2026-11-09T16:38:44-05:00:
 these citations in this record name paths that no longer exist.
 `package/file-enforcer/core/src/toolchain` is not in the tree;

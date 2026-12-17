@@ -238,6 +238,14 @@ export class UpInterruptedError extends Error {
 }
 
 /**
+ What a program this package runs is for, for the message a person reads when it is missing.
+ Each entry names the program and what wg-quicker needs it for.
+ */
+const PROGRAM_PURPOSES: Readonly<Record<string, string>> = {
+  wg: 'wg is WireGuard\'s userspace tool, which wg-quicker runs to configure and inspect the interface; install wireguard-tools and run the command again.',
+};
+
+/**
  Error raised when an external command's program could not be started,
  for example because it is not installed.
  The command never ran,
@@ -295,7 +303,12 @@ export class CommandSpawnError extends Error {
     const rendered: readonly string[] = [
       ...args,
     ];
-    super(`Command could not be started: ${command} ${rendered.join(' ',)}\n${reason}`,);
+    /**
+     What the missing program is for, when this package knows it.
+     */
+    const purpose = PROGRAM_PURPOSES[command];
+    super(`Command could not be started: ${command} ${rendered.join(' ',)}\n${reason}${
+      purpose === undefined ? '' : `\n${purpose}`}`,);
     this.command = command;
     this.args = rendered;
   }

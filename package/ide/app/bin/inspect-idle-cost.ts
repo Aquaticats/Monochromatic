@@ -11,6 +11,7 @@ import { homedir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { compositor, demandCurrentCompositor, endSession, sweepSessionLeftovers } from './nested-compositor.ts';
+import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
 import { withoutColourSequences } from './language-log-records.ts';
 import { safetySweepDeclaration } from './refresh-policy-sweep.ts';
@@ -60,6 +61,7 @@ if (!existsSync(join(cache, 'crate-licenses.json'))) copyFileSync(join(origin, '
 const source = join(artifact, 'package');
 cpSync(origin, source, { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') });
 mkdirSync(join(source, 'target'), { recursive: true });
+bringWhatTheBuildEmbeds({ origin, cache, profile });
 console.log('IDLE_COST_ARTIFACT=' + artifact + ' profile=' + profile);
 
 // Build the shipped interval first, then the comparison interval from the same copy.

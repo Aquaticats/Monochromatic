@@ -4,6 +4,7 @@ import {
   mkdtemp,
   readFile,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -48,7 +49,7 @@ const note = (name) => appendFileSync(record, name + '\\n');
    It names itself in the record first, so the interrupt is sent only once it runs:
    a signal that arrives before the command starts reaches none of it,
    and the step then waits the command out instead of being interrupted. */
-const blocked = { wait: () => run({ command: 'sh', args: ['-c', 'printf "command-running\\n" >> "$0"; sleep 30', record] }) };
+const blocked = { wait: () => run({ command: process.execPath, args: [BLOCKED_SCRIPT, record] }) };
 using interruption = watchForInterruption();
 try {
   await bringUp({
@@ -205,6 +206,14 @@ await describe({
          */
         const record = join(directory, 'events.txt',);
         /**
+         Stand-in command of the step: it records that it runs, then waits to be interrupted.
+         */
+        const blockedScript = join(directory, 'blocked.cjs',);
+        await writeFile(
+          blockedScript,
+          `const fs = require('node:fs');\nfs.appendFileSync(process.argv[2], 'command-running\\n');\nsetInterval(() => {}, 1000);\n`,
+        );
+        /**
          The built modules the child imports, beside each other in the build output.
          */
         const modules = new URL('../dist/final/node/', import.meta.url,).pathname;
@@ -218,6 +227,7 @@ await describe({
             '--input-type=module',
             '--eval',
             CHILD_SOURCE
+              .replace('BLOCKED_SCRIPT', JSON.stringify(blockedScript,),)
               .replace('INTERRUPT_MODULE', `${modules}interrupt-signal.mjs`,)
               .replace('RUNNER_MODULE', `${modules}runner.mjs`,)
               .replace('TUNNEL_UP_MODULE', `${modules}tunnel-up.mjs`,),

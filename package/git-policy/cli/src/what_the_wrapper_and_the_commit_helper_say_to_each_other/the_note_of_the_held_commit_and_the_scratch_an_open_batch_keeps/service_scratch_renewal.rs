@@ -62,7 +62,8 @@ use std::time::Duration;
 pub struct ScratchRenewal {
     /// The claim this command keeps on the tree while it lives,
     /// which is what a sweep reads before it takes the tree for abandoned.
-    ///  Nothing reads it here: holding it is the whole of the claim,
+    ///  Nothing reads it here:
+    /// holding it is the whole of the claim,
     ///  and it ends with this value or with the process.
     _held: Option<
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
@@ -100,7 +101,8 @@ impl ScratchRenewal {
     }
 
     /// What:
-    ///  `start_marking`, with the claim on the tree already taken,
+    ///  `start_marking`,
+    ///  with the claim on the tree already taken,
     ///  so a holder that took the claim for another reason hands it to this value in one step.
     /// Why:
     ///  A drawn tree a commit takes is claimed before the commit asks anything of it,

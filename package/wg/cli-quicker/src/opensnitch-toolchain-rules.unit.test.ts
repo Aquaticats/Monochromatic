@@ -4,7 +4,6 @@ import {
   readdir,
   readFile,
   stat,
-  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -37,8 +36,10 @@ import {
   NOW,
   readRule,
   ROOTS,
+  withStandInSync,
   writeDaemonRule,
 } from './fixture.toolchain-rules.ts';
+import { writeStandInProgram, } from './fixture.stand-in-programs.ts';
 
 /**
  Name of the install-roots allowance rule.
@@ -130,6 +131,18 @@ async function failureText({ call, }: { readonly call: () => Promise<unknown>; }
   return '';
 }
 
+/**
+ Applies the toolchain rules over a scratch `sync` stand-in, so the test needs
+ no program of the computer.
+
+ @param call - Arguments of `applyToolchainRules`.
+
+ @returns Report of the apply.
+ */
+async function applyRules(call: Parameters<typeof applyToolchainRules>[0],): Promise<Awaited<ReturnType<typeof applyToolchainRules>>> {
+  return await withStandInSync({ body: () => applyToolchainRules(call,), },);
+}
+
 await describe({
   name: applyToolchainRules.name,
   concurrency: 1,
@@ -138,7 +151,7 @@ await describe({
       name: 'creates one mode 0600 file per rule named exactly like its rule',
       fn: async () => {
         await using fixture = await createRulesFixture();
-        expect(await applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },),).toEqual({
+        expect(await applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },),).toEqual({
           created: [INSTALL_ROOTS, EXPOSURE_LINKS, RUST_TOOLS,],
           updated: [],
           unchanged: [],
@@ -211,7 +224,7 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
       name: 'leaves byte-identical files untouched on a second run',
       fn: async () => {
         await using fixture = await createRulesFixture();
-        await applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
+        await applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
         /**
          File whose bytes and modification time must not change.
          */
@@ -227,7 +240,7 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
         /**
          Report of the second run.
          */
-        const report = await applyToolchainRules({
+        const report = await applyRules({
           rulesDirectory: fixture.directory,
           roots: ROOTS,
           now: new Date('2026-10-31T12:01:00Z',),
@@ -243,7 +256,7 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
       name: 'rewrites a changed rule in place on the same inode and keeps its creation time',
       fn: async () => {
         await using fixture = await createRulesFixture();
-        await applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
+        await applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
         /**
          Rule file rewritten by the second run.
          */
@@ -255,7 +268,7 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
         /**
          Report of the rewrite with a shorter data-home list.
          */
-        const report = await applyToolchainRules({
+        const report = await applyRules({
           rulesDirectory: fixture.directory,
           roots: { ...ROOTS, dataHomes: ['/d',], },
           now: new Date('2026-10-31T12:01:00Z',),
@@ -277,14 +290,14 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
       fn: async () => {
         await using fixture = await createRulesFixture();
         await using bin = await createScratch({ prefix: 'wg-quicker-failed-sync-', },);
-        await applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
+        await applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
         /** Both install and exposure rules need rewriting; the first one must sync before the next is touched. */
         const changedRoots = { ...ROOTS, dataHomes: [bin.path,], repositoryRoots: [bin.path,], };
         /** File the second rewrite must leave untouched. */
         const exposure = join(fixture.directory, `${EXPOSURE_LINKS}.json`,);
         /** Saved bytes for the assertion after the failed sync. */
         const originalExposure = await readFile(exposure, 'utf8',);
-        await symlink('/usr/bin/false', join(bin.path, 'sync',),);
+        await writeStandInProgram({ directory: bin.path, name: 'sync', source: 'process.exit(1);', },);
         /** Original command path for this test process. */
         const previousPath = process.env.PATH;
         using restorePath = {
@@ -314,7 +327,7 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
         await writeDaemonRule({ directory: fixture.directory, rule: { name: INSTALL_ROOTS, description: 'mine', }, },);
         expect(
           await failureText({
-            call: () => applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },),
+            call: () => applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },),
           },),
         ).toContain('was not written by wg-quicker',);
         expect((await readRule({ directory: fixture.directory, name: INSTALL_ROOTS, },)).description,).toBe('mine',);
@@ -333,7 +346,7 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
          Failure text of the apply run.
          */
         const failure = await failureText({
-          call: () => applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },),
+          call: () => applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },),
         },);
         expect(failure,).toContain('could not be read or parsed',);
         expect(failure,).toContain('whether wg-quicker wrote it is unknown',);
@@ -348,7 +361,7 @@ if (args.at(-1) === ${JSON.stringify(rulesDirectory,)}) throw new Error('directo
         expect(
           await failureText({
             call: () =>
-              applyToolchainRules({ rulesDirectory: join(fixture.directory, 'missing',), roots: ROOTS, now: NOW, },),
+              applyRules({ rulesDirectory: join(fixture.directory, 'missing',), roots: ROOTS, now: NOW, },),
           },),
         ).toContain('Cannot list OpenSnitch rules directory',);
       },
@@ -363,7 +376,7 @@ await describe({
       name: 'removes only the files the allowance wrote',
       fn: async () => {
         await using fixture = await createRulesFixture();
-        await applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
+        await applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
         await writeDaemonRule({ directory: fixture.directory, rule: { name: '000-allow-cargo', action: 'allow', }, },);
         await writeDaemonRule({
           directory: fixture.directory,
@@ -425,7 +438,7 @@ await describe({
         ];
         await Promise.all(fixtures.map((rule,) => writeDaemonRule({ directory: fixture.directory, rule, },)),);
         await writeFile(join(fixture.directory, 'broken.json',), '{',);
-        await applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
+        await applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
         /**
          Inspection of the populated directory.
          */
@@ -530,7 +543,7 @@ await describe({
           directory: fixture.directory,
           rule: { name: 'reject-always-simple-var-home-tester-node', operator: exactPathOperator({ data: COVERED_NODE, },), },
         },);
-        await applyToolchainRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
+        await applyRules({ rulesDirectory: fixture.directory, roots: ROOTS, now: NOW, },);
         /**
          Every rule file parsed back from disk.
          */
@@ -622,11 +635,60 @@ await describe({
           rustupHome: '/u',
           backupDirectory: '/k',
           dryRun: true,
+          programs: [],
+          commandLines: [],
         },);
         expect(parseOpenSnitchRulesArgs({ argv: ['apply',], },),).toEqual({
           action: 'apply',
           repositoryRoots: [],
           dryRun: false,
+          programs: [],
+          commandLines: [],
+        },);
+        expect(
+          parseOpenSnitchRulesArgs({
+            argv: [
+              'answer',
+              '--rules-directory',
+              '/r',
+              '/usr/bin/scp',
+              '--command-line',
+              'git status',
+            ],
+          },),
+        ).toEqual({
+          action: 'answer',
+          rulesDirectory: '/r',
+          repositoryRoots: [],
+          dryRun: false,
+          programs: ['/usr/bin/scp',],
+          commandLines: ['git status',],
+        },);
+        expect(
+          parseOpenSnitchRulesArgs({
+            argv: [
+              'answer',
+              '--port',
+              '8443',
+              '--host',
+              'example.test',
+              '--address',
+              '2001:0db8::1',
+              '--protocol',
+              'udp',
+              '/usr/bin/curl',
+            ],
+          },),
+        ).toEqual({
+          action: 'answer',
+          port: 8_443,
+          host: 'example.test',
+          address: '2001:db8::1',
+          protocol: 'udp',
+          repositoryRoots: [],
+          dryRun: false,
+          programs: ['/usr/bin/curl',],
+          commandLines: [],
         },);
       },
     },),
@@ -642,6 +704,20 @@ await describe({
             ['apply', '--rules-directory', 'relative',],
             ['apply', '--repository-root', 'relative',],
             ['apply', '--rules-directory',],
+            ['answer',],
+            ['answer', '--dry-run', '/usr/bin/scp',],
+            ['answer', '--repository-root', '/a', '/usr/bin/scp',],
+            ['answer', '--port', 'not-a-port', '/usr/bin/scp',],
+            ['answer', '--port', '65536', '/usr/bin/scp',],
+            ['answer', '--protocol', 'http', '/usr/bin/scp',],
+            ['answer', '--address', 'not-an-address', '/usr/bin/scp',],
+            ['answer', '--host', '', '/usr/bin/scp',],
+            ['answer', '--protocol', 'icmp', '--port', '443', '/usr/bin/scp',],
+            ['status', '--port', '443',],
+            ['status', '--host', 'example.test',],
+            ['status', '--address', '203.0.113.10',],
+            ['status', '--protocol', 'tcp',],
+            ['apply', '--command-line', 'git status',],
           ].filter((argv,) => !usageFailure({ argv, },).includes('CliUsageError',)),
         ).toEqual([],);
       },

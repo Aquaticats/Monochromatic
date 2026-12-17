@@ -1,5 +1,45 @@
 # The wrapper's unit-test watchdog ended tests that were waiting for the disk
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/foundation/private_storage.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `681e11f752`.
+`package/git-policy/cli/src/native/lfs/lfs_upload_tests.rs` is now `package/git-policy/cli/src/uploading_large_files/running_the_large_file_upload_before_a_push/lfs_upload_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `b0740795c2`.
+`package/git-policy/cli/src/native/lock/single_owner_claim.rs` is now `package/git-policy/cli/src/converting_the_main_checkout/single_owner_claim.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1be08262`.
+`package/git-policy/cli/src/native/process/signal_relay.rs` is now `package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-09 in `b5e650de3c`.
+`package/git-policy/cli/src/native/process/signal_relay_tests.rs` is now `package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/passing_signals_to_the_child_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-09 in `b5e650de3c`.
+`package/git-policy/cli/src/native/push/push_progress.rs` is now `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/measuring_progress_of_a_program_and_what_it_started.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-09 in `b5e650de3c`.
+`package/git-policy/cli/src/native/subvolume/fs_btrfs_ioctl.rs` is now `package/git-policy/cli/src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/btrfs_folder_copy_calls.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `d675b8ba5f`.
+`package/git-policy/cli/src/native/subvolume/subvolume_index_files.rs` is now `package/git-policy/cli/src/converting_the_main_checkout/subvolume_index_files.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `d675b8ba5f`.
+`package/git-policy/cli/src/native/testing/run_progress.rs` left the tree on 2026-12-08 in `0438c730a8`.
+`package/git-policy/cli/src/native/testing/test_process_owner.rs` left the tree on 2026-12-08 in `0438c730a8`.
+`package/git-policy/cli/src/native/testing/test_support.rs` is now `package/git-policy/cli/src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `dcea34460e`.
+`package/git-policy/cli/src/native/testing/test_support_tests.rs` is now `package/git-policy/cli/src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `dcea34460e`.
+`package/git-policy/cli/src/native/worktree/worktree_convert_journal.rs` is now `package/git-policy/cli/src/converting_the_main_checkout/worktree_convert_journal.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_lifecycle_tests.rs` is now `package/git-policy/cli/src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy_lifecycle_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `9cc7df8f05`.
+
 `package/git-policy/cli`'s unit tests run one process per test (`cargo nextest`),
 and the first fixture a test makes arms a watchdog
 (`package/git-policy/cli/src/native/testing/test_support.rs`).

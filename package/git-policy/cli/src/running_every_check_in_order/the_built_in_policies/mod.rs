@@ -133,6 +133,8 @@
 //!   in its own file so the registry of shipped policies stays readable.
 //! - `policy_name_description.rs`:
 //!   the name-description check.
+//! - `worktree_place_destination_operands.rs`:
+//!   the destination operand of a `git worktree move` region.
 //! - `worktree_place_destination.rs`:
 //!   the destination of a `git worktree add` or `git worktree move`,
 //!   and the repository's worktree place.
@@ -312,6 +314,10 @@ pub mod rule_name_description_worktree_add;
 
 /// Which branch and worktree names one command creates.
 pub mod rule_name_description;
+
+/// The destination operand of a `git worktree move` region.
+#[cfg(unix)]
+pub(crate) mod worktree_place_destination_operands;
 
 /// The destination of a `git worktree add` or `git worktree move`,
 /// and the repository's worktree place.

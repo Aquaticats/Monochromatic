@@ -23,7 +23,9 @@ import { homedir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { compositor, demandCurrentCompositor, endedWithin } from './nested-compositor.ts';
+import { bringWhatTheBuildEmbeds } from './bring-what-the-build-embeds.ts';
 import { containerBounds } from './container-bounds.ts';
+import { withoutColourSequences } from './language-log-records.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
@@ -52,6 +54,7 @@ if (!existsSync(join(cache, 'crate-licenses.json'))) copyFileSync(join(origin, '
 const source = join(artifact, 'package');
 cpSync(origin, source, { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') });
 mkdirSync(join(source, 'target'), { recursive: true });
+bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' });
 console.log('LOG_STALL_ARTIFACT=' + artifact + ' load=' + readFileSync('/proc/loadavg', 'utf8').trim());
 
 // region builds
@@ -264,7 +267,7 @@ const session = async (variant: Variant): Promise<Variant> => {
     // Processes the compositor started for this session (its private bus) must be gone with it.
     variant.leftovers = spawnSync('pgrep', ['--full', 'monochromatic-nested-wayland-session-' + host.pid + '-'], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean);
     for (const pid of variant.leftovers) spawnSync('kill', [pid]);
-    const text = Buffer.concat(drained).toString().replaceAll(/\u001b\[[0-9;]*m/g, '');
+    const text = withoutColourSequences(Buffer.concat(drained).toString());
     writeFileSync(join(directory, 'ide-log-drained.log'), text);
     copyFileSync(compositorLogPath, join(directory, 'compositor.log'));
     rmSync(live, { recursive: true, force: true });

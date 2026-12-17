@@ -1893,6 +1893,12 @@ whenever the parent has presented nothing for 50 ms and no recording is running.
 The log records when this fallback starts and when the parent presents again.
 While a recording runs,
 the recorder's own timer sets the pace instead.
+The fallback timer is scheduled on an absolute 60 Hz grid:
+a tick the host runs late does not move the next tick,
+so its lateness does not stretch the frame after it.
+A tick whose deadline is already past when it runs skips the missed deadlines instead of firing a burst,
+and a client commit that lands after a tick found no pending callback is answered at that commit,
+so a late tick costs the client no frame after it.
 
 ### Headless pacing
 
@@ -1901,6 +1907,9 @@ so a timer is the only source of frame notices.
 It fires at the output's 60 Hz refresh (one tick every 16.666 ms) from the first tick on,
 with no stall threshold and no wait for a parent,
 and sends a frame callback on every tick to every surface that asked for one.
+The tick grid is absolute and drift-free like the fallback timer,
+and a client commit that arrives after a tick found no pending callback is answered at once,
+so a tick delayed by a busy host does not halve or stretch the client's frame rate.
 While a recording runs,
 the recorder's timer sends them at the capture rate instead,
 as in the nested window.

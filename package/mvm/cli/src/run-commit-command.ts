@@ -1,0 +1,61 @@
+/**
+ What `mvm run-commit` does with the arguments it parsed: hands the command line
+ to the Beam backend, which streams the command's output, and ends the process
+ with the command's own exit status.
+
+ When the command succeeded and the destroy did not confirm the ephemeral machine
+ gone, the status is the run's own, because the machine may still stand and bill.
+
+ @module
+ */
+
+import type { Backend, } from './backend/types.ts';
+import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.ts';
+import type { MvmArgs, } from './index-parsers.ts';
+
+/**
+ The parsed arguments of one `run-commit`, narrowed to that command.
+ */
+type RunCommitArgs = Extract<MvmArgs, { cmd: 'runCommit'; }>;
+
+/**
+ Runs one command line on the selected backend and sets the process exit code.
+
+ @param args - parsed command: optional machine name, floors and words
+
+ @param backend - selected backend, which must implement `runCommit`
+
+ @throws Error when the selected backend does not implement `runCommit`
+
+ @example
+ ```ts
+ await runCommitInAMachine({ args: { cmd: 'runCommit', words: ['true'] }, backend });
+ ```
+ */
+export async function runCommitInAMachine({
+  args,
+  backend,
+}: {
+  readonly args: RunCommitArgs;
+  readonly backend: Backend;
+},): Promise<void> {
+  if (backend.runCommit === undefined) {
+    throw new Error(
+      'mvm run-commit runs only on the beam backend: select it with --backend beam or MVM_BACKEND=beam',
+    );
+  }
+  /**
+   The command's own exit status and whether its ephemeral machine is confirmed gone.
+   */
+  const outcome = await backend.runCommit({
+    ...(args.name === undefined ? {} : { name: args.name, }),
+    ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
+    ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+    ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    words: args.words,
+  },);
+  if (outcome.exitCode !== 0)
+    process.exitCode = outcome.exitCode;
+  else if (!outcome.machineGone)
+    process.exitCode = MACHINE_MAY_STILL_STAND_EXIT_STATUS;
+}

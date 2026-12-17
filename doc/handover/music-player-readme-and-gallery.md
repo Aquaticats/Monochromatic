@@ -6,6 +6,64 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
+## Current player work (2026-12-17T00:18:32-05:00)
+
+The owner asked "update handover now and update it as you go."
+Codex owns the work and checks here.
+This revision cites no acceptance of the release or the new fixes.
+
+### Reproduce and fix the selection jump
+
+The owner reported "Select a song,
+scroll down,
+select another song,
+there is a chance the scrollbar just scrolls back up and selects the original song or the song just after the original song."
+The owner clarified "Right pane desktop wide screen,
+playing."
+and "wheel."
+Codex reproduced the setup with silent audio in a 1280 by 644 window at scale 3.
+The initial selection of row 14 from row 1 after 12 wheel notches worked at offset 720.
+Codex reproduced the jump with playback started from the deck and keyboard focus outside the list.
+The wheel took the right pane to offset 720.
+Clicking row 12 selected it while a focus reveal returned the view to offset 0.
+The same click then selected row 2.
+The control with focus already in the list kept its offset.
+Protect keyboard reveal while making each pointer click target its own row.
+Worktree `music-player-preserve-scrolled-selection` holds the separate fix.
+Keep this distinct from the deck layout issue.
+
+### Check the clock width and visual review process
+
+The owner asked whether flexbox would prevent the misalignment,
+how to prevent the review mistake and how to improve the fixed clock slots.
+"Inter has tabular number mode."
+Codex measured Inter's proportional digits and tabular advances in the bundled font.
+Check digit transitions and the renderer's support.
+The owner approved the tighter screenshot rule,
+which landed in `80d62de22fb` and passed the generated-file and rendered checks.
+
+### Publish Music Player 0.1.16
+
+The owner chose "Publish 0.1.16 after the checks pass".
+Codex is watching all-platform run 49981931999 on `chore/music-player-release-0-1-16`.
+The deck,
+animation and icon changes passed local checks.
+The next checks are the rehearsal files,
+the production run on `main`,
+the public downloads,
+provenance and the installed Linux launcher.
+Keep issue 6942 open until a user has used the published correction.
+
+### Verify Android recovery and cache writes
+
+Codex reproduced HTTP 429 for the Kotlin Compose plugin in run 49981048907.
+A new Gradle process,
+a dependency refresh and an empty Gradle home all failed there.
+Another runner got HTTP 200.
+The fresh-runner handoff passed in fixture run 49981820746.
+Complete the source-backed troubleshooting note,
+review the real Android job and verify the first Gradle download cache saved by `main`.
+
 ## State
 
 Music player 0.1.15 is published (`music-player-v0.1.15`,

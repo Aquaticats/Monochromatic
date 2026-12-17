@@ -41,7 +41,7 @@ const invalidFixturesDir = join(fixturesRootDir, 'invalid',);
 const EXPECTED_VALID_FIXTURE_COUNT = 91;
 
 /** Expected count of parser-rejected TOML fixture inputs. */
-const EXPECTED_INVALID_FIXTURE_COUNT = 108;
+const EXPECTED_INVALID_FIXTURE_COUNT = 110;
 
 /** Valid fixture file names in stable lexical order. */
 const validFixtureFiles = (await readdir(validFixturesDir,))

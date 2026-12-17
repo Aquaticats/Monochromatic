@@ -993,6 +993,72 @@ not in `AGENTS.md`.
 The interview that settled this wording is recorded in `doc/planning/agents-md-ownership-and-brief-rules.md`;
 the rejected drafts `CWN` and `LKF` are reserved codes.
 
+#### Before briefing an agent: why a task past one hour is split again (A1T)
+
+The owner,
+2026-12-16T22:46:05-05:00:
+"No subagent should run that (this) long.
+If something is projected to run >1h,
+we're not breaking down the task enough."
+
+The whole `before-enter` program had gone to one agent as one brief:
+rule files,
+conditions,
+groups,
+command splitting and the command line together.
+It ran for 77 minutes,
+held thousands of lines uncommitted for most of them,
+and told of an accidental push only in its final report.
+Its successor got the hooks of three shells and their tests as one task and was on the same course.
+A shorter task commits sooner,
+reports sooner and can be looked at before the next one builds on it.
+
+#### Pre-response checklist: why code may change under its reviewers (MWR)
+
+The owner,
+recorded 2026-12-17T00:06:01-05:00:
+"You'll inevitably find things to change while adding comments,
+so don't hold back yourself from changing things and just notify the reviewers."
+
+It was said while the comments of `package/before-enter/cli` were being written and a review of it had started.
+Writing down what a step is for had already shown code written several times over,
+a crash on characters of more than one byte and a file written at every Enter.
+Holding such changes back until a review ends leaves known faults in place,
+and a reviewer who is told what moved loses little.
+PX1 told agents not to change the inputs of a running verification.
+That still holds for a command,
+whose result means nothing once its input has changed,
+so its sentence now says so.
+
+#### When documenting: why history stays out of what is read often (HZH)
+
+The owner,
+recorded 2026-12-16T23:35:48-05:00:
+"History doesn't belong in the skill itself.
+Add an AGENTS.md rule to say history doesn't belong in read hotspots."
+
+The first wording listed the places known that day (`AGENTS.md`,
+skills,
+briefs,
+READMEs).
+The owner:
+""read hotspots" shouldn't be limited to just what you think are today and written in."
+So the rule names the property and no list:
+what is read often is a hotspot,
+also when it is a kind of file,
+a message or an output that does not exist yet.
+
+A sentence about who decided something and when,
+or how often something went wrong,
+costs every reader attention and changes nothing in what they do.
+The same sentence is worth keeping for whoever asks why a rule exists,
+so it goes where that question is answered,
+such as `doc/decision/`,
+`doc/troubleshooting/`,
+or this page for rules of `AGENTS.md`.
+The first case was `.agents/skills/dum-dum-non-ts/SKILL.md`,
+whose history is now `doc/decision/comments-and-constructs-in-non-typescript-code.md`.
+
 #### Before briefing an agent: why BRQ quotes sources and demotes derivations
 
 On 2026-10-31 (issue #1819) three instructions reached workers in the coordinating session's own wording:

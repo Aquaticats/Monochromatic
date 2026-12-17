@@ -9,13 +9,19 @@
 @mixin --bold-text {
   font-weight: bold;
 
-  color: black;
+  color: var(--text);
 }
 
 @mixin --card {
   @apply --flex-center;
 
-  padding: 1rem;
+  padding-block: 1rem;
 
-  border: 1px solid gray;
+  padding-inline: 1rem;
+
+  border-width: 1px;
+
+  border-style: solid;
+
+  border-color: var(--border);
 }

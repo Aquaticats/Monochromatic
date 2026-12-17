@@ -1,5 +1,13 @@
 # A kill leaves the pack directory holding files Git calls garbage
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/binary/binary_commit_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_commit_tests.rs`,
+moved 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/binary/binary_fault_support.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_fault_support.rs`,
+moved 2026-12-10 in `c1a4756ef4`.
+the files under `package/git-policy/cli/src/native` are now under `package/git-policy/cli/src`,
+moved 2026-12-08 in `0438c730a8`.
+
 Status:
 unapproved and non-final.
 The owner declares completion.

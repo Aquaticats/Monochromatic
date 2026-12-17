@@ -1,5 +1,11 @@
 # Pi 0.87.1 subagents expose an empty live scope that prevented auto-mode judge selection
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/src/ask-user.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/bypass.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-shared/model-selection/src/scope-resolver.ts` is now `package/agent-harness-shared/model-selection/src/scope-resolver.ts`,
+moved 2026-10-20 in `b710410e81`.
+
 Note 2026-11-09T16:51:44-05:00:
 `package/pi-shared/model-selection/src/sdk-scope.unit.test.ts` is now
 `package/agent-harness-shared/model-selection/src/sdk-scope.unit.test.ts`,

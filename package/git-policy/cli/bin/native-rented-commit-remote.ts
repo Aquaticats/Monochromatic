@@ -42,7 +42,8 @@ export async function remoteNameOf({ root, }: { readonly root: string; },): Prom
   /**
    The current branch's name, or empty text on a detached HEAD.
    */
-  const branch = (branchOutcome.status === 0) ? branchOutcome.stdout.trim() : '';
+  const branch = (branchOutcome.status === 0) ? branchOutcome.stdout
+    .trim() : '';
   /**
    The settings that name a push remote, in Git's own order.
    */
@@ -64,9 +65,9 @@ export async function remoteNameOf({ root, }: { readonly root: string; },): Prom
    The first named remote, when a setting names one that is not the local repository.
    */
   const named = values.find(function namesARemote(value: string | typeof NOT_FOUND,): boolean {
-    return (typeof value === 'string') && (value !== '.');
+    return ((typeof value) === 'string') && (value !== '.');
   },);
-  if (typeof named === 'string')
+  if ((typeof named) === 'string')
     return named;
   /**
    What `git remote` printed, one name per line.
@@ -80,7 +81,8 @@ export async function remoteNameOf({ root, }: { readonly root: string; },): Prom
   /**
    Every remote name the repository holds.
    */
-  const remotes = remotesOutcome.stdout.split('\n',)
+  const remotes = remotesOutcome.stdout
+    .split('\n',)
     .map(function trimmed(line: string,): string {
       return line.trim();
     },)
@@ -131,7 +133,8 @@ export async function branchHoldingOf({
   /**
    The current branch's name, when the worktree is on one.
    */
-  const current = (currentOutcome.status === 0) ? currentOutcome.stdout.trim() : '';
+  const current = (currentOutcome.status === 0) ? currentOutcome.stdout
+    .trim() : '';
   if (current.length > 0) {
     /**
      Whether the current branch holds the commit.
@@ -166,7 +169,8 @@ export async function branchHoldingOf({
   /**
    The first branch name Git printed.
    */
-  const first = branchesOutcome.stdout.split('\n',)
+  const first = branchesOutcome.stdout
+    .split('\n',)
     .map(function trimmed(line: string,): string {
       return line.trim();
     },)

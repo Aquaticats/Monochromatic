@@ -216,10 +216,14 @@ which the `--no-ssh` create disables (`beam vm new` without
 which this workstation's
 AppArmor profile refuses).
 
-A machine whose maker is killed after Beam took the create is removed by SIGINT or
-SIGTERM cleanup;
-a SIGKILL leaves only the machine Beam pauses at its idle
-`--ttl`.
+A machine whose maker is killed or signaled while Beam took the create is not
+removed by name:
+a refusal,
+an interruption or an answer that never came does
+not prove the machine is the maker's own,
+so it stays and the message names
+`mvm --backend beam list` and `mvm --backend beam destroy <name>`;
+the TTL still pauses an idle machine.
 `mvm --backend beam destroy` removes a paused machine whole,
 and `mvm --backend beam list` reports its `paused` state.
 The backend reads only a machine's name,
@@ -236,6 +240,50 @@ so no key,
 address,
 provider identifier or account name
 reaches mvm's output.
+
+### Running any command on Beam in a checkout of a pushed commit
+
+`mvm --backend beam run-commit` runs one command line in a checkout of the current worktree's commit and returns that command's output and exit code.
+It knows nothing of tasks,
+so any shell command line works:
+
+```sh
+# Run one command line on the worktree's own machine, creating it when absent
+mvm --backend beam run-commit -- uname -a
+
+# Give the worktree machine a round's two-letter prefix
+mvm --backend beam run-commit --prefix qd -- pnpm test
+
+# Reuse one explicitly named machine across runs for a prepared checkout and build folders
+mvm --backend beam run-commit --name build-box -- pnpm test
+```
+
+Only a pushed commit can be checked out,
+because the machine fetches it anonymously from the public remote the worktree configures;
+the remote URL is stripped of credentials,
+query and fragment.
+Before any machine is made the command refuses a worktree with uncommitted or untracked changes and a commit the remote does not hold,
+naming the push command to run.
+The guest resets tracked files to that exact commit and deletes untracked files,
+but keeps ignored files,
+so ignored dependency and build folders survive between calls to one machine.
+A run without `--name` derives its machine name from the canonical path of the worktree:
+the same worktree finds its warm machine again and another worktree never does,
+and the name is a hash under `wt-` (or the two lowercase letters given with `--prefix`),
+showing no account or folder path.
+A run that names a machine uses it when present and creates it when absent;
+a created machine is left standing.
+A failed create removes no machine when it cannot know the machine is its own;
+the error names `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
+Two callers on one machine are kept out of its checkout:
+a second local caller is refused with a message saying to wait for the first command to finish or use another `--name`,
+and the guest script also holds `flock` on the checkout for callers on other hosts.
+A caller killed in the middle leaves a lock the next caller clears when the old owner is gone.
+The command prints the command's output while it runs,
+writes mvm's own progress to standard error,
+and exits with the command's status.
+The command transfers no named files;
+output and exit code are what it brings back.
 
 ## Usage
 

@@ -4,7 +4,7 @@
 // pattern with a line-start anchor, which the repository lint bans where one pass over the lines reads the same
 // text.
 // Tested in inotify-fdinfo.test.ts.
-import { isLineTerminator } from './scan-characters.ts';
+import { isLineTerminator, isLowercaseHexadecimalDigit, isWhitespace } from './scan-characters.ts';
 
 /** Text that opens the fdinfo line of one inotify watch. */
 const watchLineStart = 'inotify wd:';
@@ -36,4 +36,51 @@ export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
     lineStart = cursor + 1;
   }
   return watches;
+}
+
+/// The words that open the fdinfo line of one inotify watch with an inode.
+const watchInodePrefix = 'inotify wd:';
+
+/// The field name that carries the watched inode after the watch descriptor.
+const inodeField = ' ino:';
+
+/**
+ Watched inodes one inotify descriptor holds.
+ 
+ What: one pass over the text's lines, finding each line-start watch record whose watch descriptor is followed by an
+ inode field and reading the maximal run of lowercase hexadecimal digits after `ino:`; the answer a global
+ `/^inotify wd:\S+ ino:([0-9a-f]+)/gm` match gave to the same text.
+ 
+ Why: the server-watch measurement names each watched directory by inode, so the inode of every watch in the
+ descriptor is read from the line that states it.
+ 
+ @param options - `fdinfo` holds the whole text of the descriptor's fdinfo file.
+ 
+ @returns The inodes in the order their watch lines appear.
+ 
+ @example
+ ```ts
+ inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:1a2b sdev:fd\n' }); // [0x1a2b]
+ ```
+ */
+export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
+  const inodes: number[] = [];
+  let lineStart = 0;
+  while (lineStart <= fdinfo.length) {
+    if (fdinfo.startsWith(watchInodePrefix, lineStart)) {
+      let cursor = lineStart + watchInodePrefix.length;
+      const descriptorStart = cursor;
+      while (cursor < fdinfo.length && !isWhitespace(fdinfo[cursor] ?? '')) cursor++;
+      if (cursor > descriptorStart && fdinfo.startsWith(inodeField, cursor)) {
+        const digitsStart = cursor + inodeField.length;
+        let digitsEnd = digitsStart;
+        while (digitsEnd < fdinfo.length && isLowercaseHexadecimalDigit(fdinfo[digitsEnd] ?? '')) digitsEnd++;
+        if (digitsEnd > digitsStart) inodes.push(parseInt(fdinfo.slice(digitsStart, digitsEnd), 16));
+      }
+    }
+    let cursor = lineStart;
+    while (cursor < fdinfo.length && !isLineTerminator(fdinfo[cursor] ?? '')) cursor++;
+    lineStart = cursor + 1;
+  }
+  return inodes;
 }

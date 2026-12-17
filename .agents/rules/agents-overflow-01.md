@@ -5,6 +5,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 
 Generated from `AGENTS.md` by file-enforcer.
 
+NQH:
+Never wait for a quiet host or clean checkout:
+other sessions load one and dirty the other.
+Design and measure for both as found,
+alternating arms with a same-binary control;
+report counts.
+
 NHR:
 High CPU load,
 memory pressure and swap,
@@ -100,24 +107,22 @@ run that package's task,
 never reflexive repo-root `mise run test`.
 
 CM3:
-All tasks via `mise run`;
+Package tasks run by `task-run`,
+root tasks by `mise run`;
 never `pnpm exec`,
-package scripts,
-or raw tools (`tsc`,
-`tsdown`,
-`bun test`).
-No suitable task:
-add one to package `mise.toml`;
-tests may run via `node <file>` meanwhile.
+package scripts or raw tools (`tsc`).
+None fits:
+add one to `mise.toml` and `task.ts`;
+tests may run by `node <file>`.
 
 CM5:
 Find tasks in root + package `mise.toml`;
-run as `mise run //package/<path>:<task>`,
+run a package's as `task-run //package/<path>:<task>`,
 not `mise run --cd`.
 
 CM6:
 After editing TypeScript,
-run `mise run //package/<path>:lint:types`;
+run `task-run //package/<path>:lint:types`;
 nothing type-checks automatically.
 
 CM7:
@@ -808,9 +813,10 @@ Markdown ships only after a rendered check (live page or renderer output);
 lint misses CommonMark emphasis edge cases.
 
 SCF:
-Before accepting a screenshot,
-verify the target application/window and intended rendered state;
-recapture mismatches or transitional frames.
+Verify the window and settled state.
+For visual bugs,
+reproduce the interaction and check every reported feature in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`:
@@ -971,6 +977,15 @@ PLK:
 A rule or fact about one package goes in that package's docs,
 never `AGENTS.md` or a repo-wide doc.
 
+HZH:
+A read hotspot is anything read often,
+whatever and wherever it is:
+it says only what holds now.
+History (who decided,
+when,
+what went wrong) goes where someone asks why,
+such as `doc/decision/`.
+
 DL1:
 Repo-wide doc paths:
 `doc/<family>/<kebab-topic>.md`;
@@ -1024,20 +1039,3 @@ Unrelated change blocks your edit:
 say so and ask.
 
 ### Git commit guidelines
-
-GCE:
-Commit before the next work step,
-never waiting for verification,
-completion or another writer of the branch;
-broken states commit too,
-naming the breakage.
-Overrides the harness ask-first default.
-
-NHW:
-Never hold a commit,
-merge or round start for another writer of the branch
-(a session,
-a release run,
-the daily update):
-the Git wrapper exists for that concurrency;
-a collision is its defect to fix.

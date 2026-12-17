@@ -1,12 +1,13 @@
 /**
  Bash command guardrails adopted from Claude Code guardrail.
  
- Five guards run on every Bash tool call:
+ These guards run on every Bash tool call:
  `bun test` is refused because it reads no package task,
  a command that starts an interactive editor is refused because under this tool its call would never end,
  a mutating Git subcommand spelled as a path to the real Git binary is refused
  because that path skips the repository's Git wrapper,
  a deletion whose path the shell computes is refused,
+ a here-document is refused because a line of its own text can end it and run the rest,
  and a slice-less `systemd-run --user` call gets `--slice=agent.slice` or is refused when that word cannot be placed without doubt.
  Read-only Git probes through the same path stay allowed.
  
@@ -17,6 +18,8 @@ import {
   BUN_TEST_BAN_REASON,
   findLiteralRmPathsInCommand,
   hasNotUnderstoodShellSyntax,
+  HERE_DOCUMENT_BAN_REASON,
+  holdsHereDocument,
   invokesBunTest,
   invokesMutatingGitThroughRealGitPath,
   literalRmPathRefusal,
@@ -88,7 +91,7 @@ function isCommandRecord(value: Readonly<Record<string, unknown>>,): value is { 
  
  The real-Git check resolves the host's real Git executable, so the answer is asynchronous.
  Ordering is the guards' precedence: `bun test` first, then the editor that would wait,
- then the absolute real-Git path, then a computed deletion path, then the `systemd-run` slice rule.
+ then the absolute real-Git path, then a computed deletion path, then a here-document, then the `systemd-run` slice rule.
  
  @param input - pi Bash tool input
  
@@ -169,6 +172,13 @@ async function evaluateBashGuard({
     return {
       block: true,
       reason: literalRmPathRefusal({ findings: literalRmPathFindings, },),
+    };
+  }
+
+  if (holdsHereDocument(command,)) {
+    return {
+      block: true,
+      reason: HERE_DOCUMENT_BAN_REASON,
     };
   }
 

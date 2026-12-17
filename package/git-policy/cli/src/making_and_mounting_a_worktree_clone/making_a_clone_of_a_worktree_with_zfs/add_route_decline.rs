@@ -123,7 +123,8 @@ impl Decline {
     /// What:
     ///  The decline of a source with an unfinished merge.
     /// Why:
-    ///  The clone would carry the open merge's `MERGE_HEAD` and unmerged index, which the fill's restore does not prove;
+    ///  The clone would carry the open merge's `MERGE_HEAD` and unmerged index,
+    ///  which the fill's restore does not prove;
     ///  the ladder settles its own source check and gives the add to Git's own checkout.
     ///
     /// In TS you'd write (pseudocode):

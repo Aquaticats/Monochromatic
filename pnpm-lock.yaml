@@ -1168,6 +1168,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-hook-type':
         specifier: workspace:*
         version: link:../hook-type
+      '@monochromatic-dev/env-local-json-core':
+        specifier: workspace:*
+        version: link:../../env-local-json/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -3747,6 +3750,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@oxlint/plugins':
         specifier: 'catalog:'
         version: 1.98.0
@@ -4926,9 +4932,6 @@ importers:
 
   package/runtime-error/bun:
     dependencies:
-      '@monochromatic-dev/async-time-core':
-        specifier: workspace:*
-        version: link:../../async-time/core
       '@monochromatic-dev/const-core':
         specifier: workspace:*
         version: link:../../const/core
@@ -5358,6 +5361,9 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      type-fest:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   package/test-fixture/oxlint-stylistic: {}
 
@@ -5716,6 +5722,9 @@ importers:
       '@monochromatic-dev/named-error-core':
         specifier: workspace:*
         version: link:../../named-error/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       ajv:
         specifier: 'catalog:'
         version: 8.20.0

@@ -170,9 +170,9 @@ never make unexplained internal labels the user's task.
 
 PX1:
 Take authorized steps unasked,
-including recovery and missing reproductions/checks.
-While verifying,
-advance independent work without changing inputs.
+including recovery and missing repros/checks.
+While a command verifies,
+advance independent work without changing its inputs.
 Stop at completion or an external blocker.
 
 PXQ:
@@ -307,6 +307,12 @@ A reviewer told to find issues returns issues whether or not any are worth fixin
 weigh each finding with your own judgement,
 fix those that earn it,
 and dismiss the rest.
+
+MWR:
+Explaining or reading code always turns up things to change:
+change them,
+also while a review of that code runs,
+and tell its reviewers what moved.
 
 SZ1:
 Size a remedy to its state:
@@ -741,7 +747,9 @@ A1T:
 One agent gets one thing:
 a brief holds a single task,
 and a different task goes to a fresh agent,
-never into a running or resumed one.
+never a running or resumed one.
+A task projected past one hour is not split enough:
+split it further.
 
 GPW:
 Before work runs unattended,
@@ -1074,24 +1082,22 @@ run that package's task,
 never reflexive repo-root `mise run test`.
 
 CM3:
-All tasks via `mise run`;
+Package tasks run by `task-run`,
+root tasks by `mise run`;
 never `pnpm exec`,
-package scripts,
-or raw tools (`tsc`,
-`tsdown`,
-`bun test`).
-No suitable task:
-add one to package `mise.toml`;
-tests may run via `node <file>` meanwhile.
+package scripts or raw tools (`tsc`).
+None fits:
+add one to `mise.toml` and `task.ts`;
+tests may run by `node <file>`.
 
 CM5:
 Find tasks in root + package `mise.toml`;
-run as `mise run //package/<path>:<task>`,
+run a package's as `task-run //package/<path>:<task>`,
 not `mise run --cd`.
 
 CM6:
 After editing TypeScript,
-run `mise run //package/<path>:lint:types`;
+run `task-run //package/<path>:lint:types`;
 nothing type-checks automatically.
 
 CM7:
@@ -1782,9 +1788,10 @@ Markdown ships only after a rendered check (live page or renderer output);
 lint misses CommonMark emphasis edge cases.
 
 SCF:
-Before accepting a screenshot,
-verify the target application/window and intended rendered state;
-recapture mismatches or transitional frames.
+Verify the window and settled state.
+For visual bugs,
+reproduce the interaction and check every reported feature in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`:
@@ -1944,6 +1951,15 @@ Package docs stay beside code.
 PLK:
 A rule or fact about one package goes in that package's docs,
 never `AGENTS.md` or a repo-wide doc.
+
+HZH:
+A read hotspot is anything read often,
+whatever and wherever it is:
+it says only what holds now.
+History (who decided,
+when,
+what went wrong) goes where someone asks why,
+such as `doc/decision/`.
 
 DL1:
 Repo-wide doc paths:
