@@ -12,7 +12,7 @@ import type { ScriptRun } from './run-fixture-program.ts';
 /**
  Repository package directory, three levels above this package's `src`.
  */
-export const packageRoot: string = resolve(
+const packageRoot: string = resolve(
   import.meta.dirname,
   '..',
   '..',
@@ -23,7 +23,7 @@ export const packageRoot: string = resolve(
  Root of this package's frozen copies of the product adapters, replaced by `<PACKAGE>` so goldens show the product's
  package-relative path rather than the copy's location.
  */
-export const goldenFixturesRoot: string = resolve(
+const goldenFixturesRoot: string = resolve(
   import.meta.dirname,
   'golden',
   'fixtures',
