@@ -84,6 +84,7 @@ pub(crate) fn healthy_mounts() -> MountCheckFacts {
         checkout_path: PathBuf::from(CHECKOUT),
         checkout_dataset: String::from(CHECKOUT_DATASET),
         rows: parse_mount_table(healthy_mount_text().as_bytes()),
+        root_copy_version_line: None,
     };
 }
 

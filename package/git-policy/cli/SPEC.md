@@ -11282,9 +11282,9 @@ The immutable covered entry's verdict is read the same way,
 against a real folder carrying the kernel's flag on a real dataset,
 with the account's own refused rename and removal beside it.
 The [shutdown check](./doc/the-step-19-stop-line-runs-the-pass-in-a-real-shutdown.md) covers an idle and a busy clone.
-Both sweep modes call the propagation step.
-The [guest check](../../../doc/planning/cli-git-zfs-private-propagation-guest-measurements.md)
-records what happened when the checkout mount was replaced.
+Both sweep modes call the shared-propagation step.
+The [real-pool trial](../../../doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md)
+records what happened when the checkout mount was replaced and a clone was unmounted.
 
 #### How `doctor` checks the saved Kopia job
 

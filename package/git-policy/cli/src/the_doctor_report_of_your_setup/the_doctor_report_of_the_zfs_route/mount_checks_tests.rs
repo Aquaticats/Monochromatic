@@ -36,6 +36,7 @@ fn facts(rows: &[String]) -> MountCheckFacts {
         checkout_path: PathBuf::from(CHECKOUT),
         checkout_dataset: String::from(CHECKOUT_DATASET),
         rows: parse_mount_table(rows.join("\n").as_bytes()),
+        root_copy_version_line: None,
     };
 }
 
@@ -162,6 +163,29 @@ fn a_private_checkout_is_a_finding_with_the_command() {
     assert_eq!(field, "propagation");
     assert!(detail.contains("private"), "{detail}");
     assert!(detail.contains("mount --make-shared"), "{detail}");
+}
+
+/// A private checkout with an old root copy names that copy and the changeover as the cure.
+#[test]
+fn an_old_root_copy_is_named_as_the_cause_with_the_changeover() {
+    let mut table: MountCheckFacts =
+        facts(&[mount_row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET, "")]);
+    table.root_copy_version_line =
+        Some(String::from("monochromatic-git-policy-cli zfs-root 0.6.1-alpha.106"));
+    let super::CheckOutcome::Finding {
+        field,
+        detail,
+    } = check_checkout_propagation(&table)
+    else {
+        panic!("a private checkout with an old root copy is a finding");
+    };
+    assert_eq!(field, "propagation");
+    assert!(detail.contains("0.6.1-alpha.106"), "{detail}");
+    assert!(detail.contains("install --mode=0755"), "{detail}");
+    assert!(detail.contains("write-boot-units --checkout"), "{detail}");
+    assert!(detail.contains("reload the manager"), "{detail}");
+    assert!(detail.contains("mount --make-rshared"), "{detail}");
+    assert!(!detail.contains("--make-shared"), "{detail}");
 }
 
 /// A slave checkout is a finding as well,
