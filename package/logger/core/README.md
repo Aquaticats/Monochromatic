@@ -242,6 +242,13 @@ and once every sink has answered one `warn` record naming the dropped count is w
    just under 10 MiB on Deno);
    the one web storage sink whose records remain inspectable after tab close
   or a full browser restart
+- **stderr**:
+   writes every unsuppressed record to `process.stderr` in the console sink's
+   `[level] [ISO timestamp] message` shape,
+   with the same verbose and `MONOCHROMATIC_WARN`
+   rules and control-character neutralization;
+   `createStderrSink()` lets a CLI that prints its result on stdout keep its
+   reasoning off stdout without hand-rolling a `Logger`
 - **noop**:
    discards all records;
    a stand-in that disables logging without removing log calls
@@ -251,6 +258,7 @@ The cross-platform ones,
 `createConsoleSink()`,
 `createSessionStorageSink()`,
 `createLocalStorageSink()`,
+`createStderrSink()`,
 and `createNoopSink()`,
 are exported under the `sinks` namespace of the root entry.
 `createFileSink()` is exported from `@monochromatic-dev/logger-core/node`,
@@ -528,6 +536,9 @@ See the repository file `DECISIONS.md` for rationale on:
    foreign throw and flush rejection controls
 - `src/sink/index.ts`:
    cross-platform sink factory namespace
+- `src/sink/stderr.ts`:
+   `createStderrSink()`,
+   formatted stderr output for CLIs that keep stdout clean
 - `src/sink/console.ts`:
    `createConsoleSink()`,
    verbose-mode gating and microtask batching
