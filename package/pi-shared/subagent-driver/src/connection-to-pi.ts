@@ -7,7 +7,6 @@
 
 import { spawn, } from 'node:child_process';
 import { Writable, } from 'node:stream';
-import { setTimeout as wait, } from 'node:timers/promises';
 import { SECRET_VALUES_FD, } from './secret-values-handed-to-pi.ts';
 import {
   COMMAND_ANSWER_MILLISECONDS,
@@ -35,6 +34,10 @@ import {
   type WaitingForAnAnswer,
 } from './wait-for-an-answer.ts';
 import { keepStandardError, } from './keep-standard-error.ts';
+import {
+  settleStandardError,
+  wentWithin,
+} from './waits-of-a-pi-connection.ts';
 import {
   exitKnown,
   exitOfChild,
@@ -286,52 +289,6 @@ export function startConnectionToPi(
   }
 
   /**
-   Waits for Pi to go, within a bound. The timer holds nothing open once Pi has gone.
-
-   @param grace - longest wait
-
-   @returns whether Pi went in time
-   */
-  async function wentWithin(grace: number,): Promise<boolean> {
-    /**
-     Which came first.
-     */
-    const outcome = await Promise.race([
-      closed.promise,
-      wait(
-        grace,
-        'still-running' as const,
-        { ref: false, },
-      ),
-    ],);
-    return outcome === 'closed';
-  }
-
-  /**
-   Waits for Pi's standard error copy to end, so a failure of it is reported while the run still has a feed to report it to.
-
-   @param grace - longest wait
-   */
-  async function settleStandardError(grace: number,): Promise<void> {
-    /**
-     Which came first: the copy's end, or the bound.
-     */
-    const outcome = await Promise.race([
-      standardErrorKept,
-      wait(
-        grace,
-        'still-copying' as const,
-        { ref: false, },
-      ),
-    ],);
-    if (outcome === 'still-copying') {
-      listeners.onProblem(
-        `Pi's standard error was still being copied ${String(grace,)} ms after the run ended, so the rest of it is not in ${standardErrorFile}.`,
-      );
-    }
-  }
-
-  /**
    Sends Pi a signal, saying so when the operating system refuses it. A refused signal is a problem of this channel, never a
    notification that Pi went.
 
@@ -360,15 +317,24 @@ export function startConnectionToPi(
       child.stdin
         .end();
     }
-    if (await wentWithin(stageMilliseconds,)) {
+    if (await wentWithin({
+      closed: closed.promise,
+      grace: stageMilliseconds,
+    },)) {
       return true;
     }
     signalPi('SIGTERM',);
-    if (await wentWithin(stageMilliseconds,)) {
+    if (await wentWithin({
+      closed: closed.promise,
+      grace: stageMilliseconds,
+    },)) {
       return true;
     }
     signalPi('SIGKILL',);
-    return await wentWithin(stageMilliseconds,);
+    return await wentWithin({
+      closed: closed.promise,
+      grace: stageMilliseconds,
+    },);
   }
 
   /**
@@ -386,12 +352,20 @@ export function startConnectionToPi(
      Whether Pi went during the stages, which is settled by its input closing and then by each signal in turn.
      */
     const leftDuringTheStages = (state.exit !== undefined) || (await leavePi(stageMilliseconds,));
-    await settleStandardError(stageMilliseconds,);
+    await settleStandardError({
+      standardErrorKept,
+      grace: stageMilliseconds,
+      onProblem: listeners.onProblem,
+      file: standardErrorFile,
+    },);
     /**
      Whether Pi's leaving was known once every stage of the ending was over: a Pi that left while its output was still held open
      is one that left, and the run's record says so rather than that the driver could not end it.
      */
-    const stopped = leftDuringTheStages || piHasGone({ child, state, });
+    const stopped = leftDuringTheStages || piHasGone({
+      child,
+      state,
+    },);
     // Pi's pipes are let go of either way: a tool Pi started can hold its output open long after Pi has gone, and a read that
     // never ends cannot keep the driver from ending.
     releaseHandles({ child, });
@@ -454,11 +428,17 @@ export function startConnectionToPi(
 
   return {
     ...(child.pid === undefined ? {} : { pid: child.pid, }),
-    hasExited: function hasExited() {
-      return piHasGone({ child, state, },);
+    hasExited: function hasExited(): boolean {
+      return piHasGone({
+        child,
+        state,
+      },);
     },
-    exitDetails: function exitDetails() {
-      return exitKnown({ child, state, },);
+    exitDetails: function exitDetails(): PiExit {
+      return exitKnown({
+        child,
+        state,
+      },);
     },
     write: records.write,
     send,
