@@ -39,13 +39,19 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     GitRunner,
     config_options,
 };
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree::resolve_tree;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree::{
+    TreePass,
+    announce,
+    resolve_tree_keeping_left,
+};
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
     AttributeProbe,
     attribute_tree_variables,
 };
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+/// The identifier the journal records this program's merge entries under.
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 /// Real Git.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Owned operating-system text.
@@ -60,19 +66,17 @@ use std::path::Path;
 ///   `merge-tree --write-tree` exits 1 for a conflicted merge and prints the tree with the conflicted files' stages;
 /// nothing is written to the worktree or the index.
 /// The conflicts get the word-level second pass,
-/// and the merge continues only when every conflicted file resolved;
-/// otherwise it is refused as before,
-/// naming the paths.
+/// and a merge that settles every conflict in a clean checkout goes to native Git,
+/// whose worktree pass and finish judge the ending commit and keep the rerere state native Git leaves;
+/// a conflict that no resolver settles in the main checkout is parked with the files the pass did settle,
+/// while in a linked worktree it is left as Git leaves it.
 /// The attributes of the first side's tip apply to the merge itself,
 /// and the tree the merge produced to the second pass,
 /// because no worktree is read.
-/// A conflict with a clean index is not computed here at all:
-/// native Git writes the markers for the person,
-/// and the second pass then runs on the stopped merge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function mergeTree({ session, shape, ends, places, repository, stagedWork, carrying }): Promise<{ tree: string; merged: Merged[] }>;
+/// async function mergeTree({ session, shape, ends, places, repository, stagedWork, carrying, openMerge, mainCheckout }): Promise<{ tree: string; merged: Merged[] }>;
 /// ```
 pub fn merge_tree(
     session: &Session,
@@ -82,6 +86,7 @@ pub fn merge_tree(
     repository: &[OsString],
     staged_work: bool,
     carrying: bool,
+    open_merge: bool,
     main_checkout: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
     return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(merge_tree_awaiting(
@@ -92,9 +97,10 @@ pub fn merge_tree(
         repository,
         staged_work,
         carrying,
+        open_merge,
         main_checkout,
     )) {
-        Ok(Err(Bail::Conflict(tree, conflicts))) => {
+        Ok(Err(Bail::Conflict(tree, conflicts, report))) => {
             let line: String = crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_park_conflict::park_a_conflict(
                 session,
                 shape,
@@ -105,7 +111,13 @@ pub fn merge_tree(
                 tree.as_str(),
                 conflicts.as_slice(),
             )?;
-            Err(refused(1, line))
+            let mut said: String = String::new();
+            for one in report {
+                said.push_str(one.as_str());
+                said.push('\n');
+            }
+            said.push_str(line.as_str());
+            Err(refused(1, said))
         }
         Ok(found) => found,
         Err(refusal) => Err(Bail::from(format!("{refusal}"))),
@@ -126,7 +138,7 @@ pub fn merge_tree(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, stagedWork });
+/// const { tree, merged } = await mergeTreeOnTheRuntime({ session, shape, ends, places, repository, stagedWork, carrying, openMerge, mainCheckout });
 /// ```
 pub async fn merge_tree_awaiting(
     session: &Session,
@@ -136,6 +148,7 @@ pub async fn merge_tree_awaiting(
     repository: &[OsString],
     staged_work: bool,
     carrying: bool,
+    open_merge: bool,
     main_checkout: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
     let (head, target, reference): (&str, &str, &str) = ends;
@@ -178,8 +191,9 @@ pub async fn merge_tree_awaiting(
         // A conflict with a clean index and nothing to carry is left to native Git, which writes the markers for the person to
         //  resolve; the second pass then runs on the stopped merge in the worktree. A checkout that holds the person's own work
         //  in the paths this merge changes cannot be handed to native Git, whose merge refuses such a path outright, so the pass
-        //  runs here and a conflict no resolution settles is refused with the paths named and nothing changed.
+        //  runs here. In the main checkout a merge whose conflicts the pass leaves parks on a side ref, with the files it settled.
         Some(1) => {
+            let clean_for_native: bool = !staged_work && !carrying && !open_merge;
             let built = crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict::resolve_built_file_conflicts(
                 session,
                 root,
@@ -192,7 +206,7 @@ pub async fn merge_tree_awaiting(
             if let crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict::BuiltFilesOutcome::Resolved { tree: rebuilt_tree } = built {
                 return Ok((rebuilt_tree, Vec::new()));
             }
-            if !staged_work && !carrying && !main_checkout {
+            if clean_for_native && !main_checkout {
                 return Err(Bail::Forward(None));
             }
             // The second pass runs from the top of the worktree with the person's configuration options only.
@@ -214,23 +228,54 @@ pub async fn merge_tree_awaiting(
                 repository: repository.to_vec(),
                 ..runner
             };
-            if let Some(resolved) = resolve_tree(
+            let pass: Option<TreePass> = resolve_tree_keeping_left(
                 &top_runner,
                 common_dir,
                 tree.as_str(),
                 conflicts.as_slice(),
                 &probe,
             )
-            .await
+            .await;
+            if let Some(found) = &pass
+                && found.left.is_empty()
             {
-                return Ok((resolved.tree, resolved.merged));
+                // A clean checkout goes to native Git, whose worktree pass and finish judge the commit and keep the rerere state.
+                if clean_for_native && main_checkout {
+                    return Err(Bail::Forward(None));
+                }
+                if let Some(resolved_tree) = &found.tree {
+                    return Ok((resolved_tree.clone(), found.merged.clone()));
+                }
             }
             if main_checkout {
-                let mut conflict_paths: Vec<Vec<u8>> = Vec::with_capacity(conflicts.len());
-                for conflict in &conflicts {
-                    conflict_paths.push(conflict.path.clone());
-                }
-                return Err(Bail::Conflict(tree, conflict_paths));
+                let (parked_tree, conflict_paths, report): (String, Vec<Vec<u8>>, Vec<String>) =
+                    match &pass {
+                        Some(found) => {
+                            let parked: String = match &found.tree {
+                                Some(resolved_tree) => resolved_tree.clone(),
+                                None => tree.clone(),
+                            };
+                            let report: Vec<String> = if found.merged.is_empty() {
+                                Vec::new()
+                            } else {
+                                announce(
+                                    "monochromatic-git-policy-cli: ",
+                                    (CLIENT_IDENTIFIER, "merge"),
+                                    found.merged.as_slice(),
+                                )
+                            };
+                            (parked, found.left.clone(), report)
+                        }
+                        None => {
+                            let mut conflict_paths: Vec<Vec<u8>> =
+                                Vec::with_capacity(conflicts.len());
+                            for conflict in &conflicts {
+                                conflict_paths.push(conflict.path.clone());
+                            }
+                            (tree.clone(), conflict_paths, Vec::new())
+                        }
+                    };
+                return Err(Bail::Conflict(parked_tree, conflict_paths, report));
             }
             let mut paths: Vec<String> = Vec::new();
             for conflict in &conflicts {

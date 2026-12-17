@@ -82,23 +82,50 @@ pub struct Resolved {
 }
 
 /// What:
-///  The tree of a merge whose conflicted files all resolve by word,
-/// or `None` when any does not or Git fails.
+///  What the word-level pass made of the conflicts of one merge tree:
+///  the tree with the resolved files in place when at least one resolved,
+///  the files it settled,
+///  and the paths still in conflict.
 /// Why:
-///   See the module comment.
-/// Every reason for `None` goes to the diagnostic log with the path it concerns.
+///  A parked merge keeps the files the pass settled in its saved tree,
+///  names their parts on standard error,
+///  and lists only the files still in conflict for the person to resolve.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function resolveTree(runner, commonDir, tree, conflicts): Promise<Resolved | undefined>;
+/// type TreePass = { tree: string | undefined; merged: Merged[]; left: Uint8Array[] };
 /// ```
-pub async fn resolve_tree(
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TreePass {
+    /// The tree with the merged files written,
+    /// or nothing when no file was merged.
+    pub tree: Option<String>,
+    /// The files the pass settled,
+    /// with their parts.
+    pub merged: Vec<Merged>,
+    /// The conflicted paths still left to the person.
+    pub left: Vec<Vec<u8>>,
+}
+
+/// What:
+///  The tree a merge's conflicted files resolve to by word where they can,
+/// and which paths remain conflicted.
+/// Why:
+///  See the module comment.
+///  A path left unresolved keeps its conflict and makes no tree change itself.
+/// Every failure goes to the diagnostic log with the path it concerns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function resolveTreeKeepingLeft(runner, commonDir, tree, conflicts): Promise<TreePass | undefined>;
+/// ```
+pub async fn resolve_tree_keeping_left(
     runner: &dyn GitRunner,
     common_dir: &Path,
     tree: &str,
     conflicts: &[Conflict],
     probe: &AttributeProbe<'_>,
-) -> Option<Resolved> {
+) -> Option<TreePass> {
     if conflicts.is_empty() {
         return None;
     }
@@ -115,17 +142,21 @@ pub async fn resolve_tree(
     };
     let mut merged: Vec<Merged> = Vec::new();
     let mut left: Vec<String> = Vec::new();
+    let mut left_paths: Vec<Vec<u8>> = Vec::new();
     for verdict in verdicts {
         match verdict {
             Verdict::Merged(file) => merged.push(*file),
             Verdict::Left {
                 path,
                 why,
-            } => left.push(format!(
-                "{} ({})",
-                path_message_text(path.as_slice()),
-                left_words(&why)
-            )),
+            } => {
+                left_paths.push(path.clone());
+                left.push(format!(
+                    "{} ({})",
+                    path_message_text(path.as_slice()),
+                    left_words(&why)
+                ));
+            }
         }
     }
     if !left.is_empty() {
@@ -137,7 +168,13 @@ pub async fn resolve_tree(
             )
             .as_str(),
         );
-        return None;
+    }
+    if merged.is_empty() {
+        return Some(TreePass {
+            tree: None,
+            merged,
+            left: left_paths,
+        });
     }
     let mut oids: Vec<String> = Vec::new();
     for file in &merged {
@@ -216,9 +253,10 @@ pub async fn resolve_tree(
         }
     }
     return match rewritten {
-        Ok(found) => Some(Resolved {
-            tree: found,
+        Ok(found) => Some(TreePass {
+            tree: Some(found),
             merged,
+            left: left_paths,
         }),
         Err(reason) => {
             debug(
@@ -227,6 +265,38 @@ pub async fn resolve_tree(
             );
             None
         }
+    };
+}
+
+/// What:
+///  The tree of a merge whose conflicted files all resolve by word,
+/// or `None` when any does not or Git fails.
+/// Why:
+///   See the module comment.
+/// Every reason for `None` goes to the diagnostic log with the path it concerns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function resolveTree(runner, commonDir, tree, conflicts): Promise<Resolved | undefined>;
+/// ```
+pub async fn resolve_tree(
+    runner: &dyn GitRunner,
+    common_dir: &Path,
+    tree: &str,
+    conflicts: &[Conflict],
+    probe: &AttributeProbe<'_>,
+) -> Option<Resolved> {
+    let pass: TreePass =
+        resolve_tree_keeping_left(runner, common_dir, tree, conflicts, probe).await?;
+    if !pass.left.is_empty() {
+        return None;
+    }
+    return match pass.tree {
+        Some(tree) => Some(Resolved {
+            tree,
+            merged: pass.merged,
+        }),
+        None => None,
     };
 }
 

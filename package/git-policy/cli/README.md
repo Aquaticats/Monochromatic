@@ -6272,6 +6272,11 @@ and `git worktree add --detach <path> <ref>` for any other ref,
 quoted for a shell where needed.
 A linked worktree keeps Git's way: a conflict stays open with Git's `MERGE_HEAD` and markers.
 
+When the word-level second pass settles some conflicted files and leaves others in conflict,
+the parked merge commit keeps the settled files,
+standard error lists the parts the pass settled,
+and the parking line names only the files still in conflict.
+
 A second merge of the same branch into the same target replaces the parked one:
 one record and its side ref remain, the newer ones.
 A parked merge whose branch is gone or that the target already contains is dropped,
