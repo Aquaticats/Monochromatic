@@ -106,7 +106,6 @@ export {
   branchHoldingOf,
   anonymousRemoteUrlOf,
   isFullCommitHashOf,
-  isPublishedAtRemoteOf,
   NO_BRANCH,
   pushCommandOf,
   remoteNameOf,
@@ -115,6 +114,7 @@ export {
   REMOTE_UNANSWERED,
   type AnonymousRemoteUrl,
 } from './commit-remote.ts';
+export { isPublishedAtRemoteOf, } from './commit-published-at-remote.ts';
 export {
   type GitAnswer,
   gitQueryOf,

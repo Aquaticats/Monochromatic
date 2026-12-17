@@ -14,7 +14,6 @@ import {
   anonymousRemoteUrlOf,
   branchHoldingOf,
   isFullCommitHashOf,
-  isPublishedAtRemoteOf,
   NO_BRANCH,
   pushCommandOf,
   remoteNameOf,
@@ -22,6 +21,7 @@ import {
   remoteUrlOf,
   REMOTE_UNANSWERED,
 } from './commit-remote.ts';
+import { isPublishedAtRemoteOf, } from './commit-published-at-remote.ts';
 import { VM_PREFIX, } from '../../config.ts';
 
 //region Shape
