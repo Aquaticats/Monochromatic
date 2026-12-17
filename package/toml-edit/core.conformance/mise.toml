@@ -1,0 +1,18 @@
+[tasks.lint]
+extends = "lint"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
+[tasks."test:unit"]
+extends = "test:unit"
+
+[tasks."test:conformance"]
+description = "Run the upstream toml-test suite against this package's decode and encode adapters for TOML 1.0 and 1.1"
+run = "node src/run-conformance.ts"

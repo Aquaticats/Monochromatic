@@ -8,6 +8,12 @@ Do not implement until those concerns are surfaced and resolved.
 Date of sketch:
 2026-05-11.
 
+Note 2026-12-17T11:10:00-05:00:
+`package/dev-script/` was eliminated on 2026-10-29 in `592d78b143`,
+so the suggested `package/dev-script/context-compressor/` is a path of the sketch's day;
+no `context-compressor` package exists in the tree today,
+and a new package follows rule `AP1` under today's `package/<category>/<name>` layout.
+
 ## The problem
 
 Claude Code's `/compact` is owned by the human user (manual trigger) and the

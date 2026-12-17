@@ -16,13 +16,13 @@
 /// and where.
 /// Why:
 /// These are what the lists hold,
-/// and two are the same when place and message are.
+/// and two are the same when part and message are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
 /// All rules,
@@ -39,7 +39,7 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
-/// Adds a mistake unless the exact same place and message already has one.
+/// Adds a mistake unless the same one is there already.
 /// Why:
 /// The same string or pattern can be reached through more than one resolution path.
 pub(crate) fn push_unique(
@@ -68,10 +68,28 @@ pub(crate) fn dedupe_mistakes(mistakes: Vec<Mistake>) -> Vec<Mistake> {
 }
 
 /// What:
-/// Formats a mistake with its file path,
-/// line and column.
+/// Words a mistake with the rule or string it is in.
 /// Why:
-/// The design requires every mistake reported with its file and line.
+/// A name can be searched for,
+/// and it stays right when lines are added in front of it.
+/// A mistake of the whole file has no such name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mistakeWithItsRule = ({ part, message }: Mistake) => part.label === '' ? message : `${part.label}: ${message}`;
+/// ```
+pub fn mistake_with_its_rule(mistake: &Mistake) -> String {
+    let label: &str = &mistake.part.label;
+    if label.is_empty() {
+        return mistake.message.clone();
+    }
+    return format!("{label}: {}", mistake.message);
+}
+
+/// What:
+/// Words a mistake with its file and the rule or string it is in.
+/// Why:
+/// The person has to open the file and find the rule.
 pub fn format_mistake(
     program: &CompiledProgram,
     mistake: &Mistake,
@@ -86,16 +104,12 @@ pub fn format_mistake(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const path = program.metas[mistake.place.file]?.path ?? '<unknown file>';
+    // const path = program.metas[mistake.part.file]?.path ?? '<unknown file>';
     // ```
     let path: String = program
         .metas
-        .get(mistake.place.file)
+        .get(mistake.part.file)
         .map(|meta| return meta.path.display().to_string())
         .unwrap_or_else(|| return String::from("<unknown file>"));
-    // Many terminals and editors turn `path:line:column` into a link.
-    return format!(
-        "{path}:{}:{}: {}",
-        mistake.place.line, mistake.place.column, mistake.message
-    );
+    return format!("{path}: {}", mistake_with_its_rule(mistake));
 }

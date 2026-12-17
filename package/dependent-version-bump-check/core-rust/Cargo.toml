@@ -35,7 +35,7 @@ path = "src/lib.rs"
 [dependencies]
 # Reads a package manifest's exact bytes into a tree that keeps every key and value, which the planner needs to
 # rewrite one version without touching the rest of the file.
-monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3" }
+monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.4" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

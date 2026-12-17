@@ -38,9 +38,20 @@ use regex::Regex;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
+
+/// What:
+/// A rule or string and the file it is in.
+/// Why:
+/// Every rule knows the file it came from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Part } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
+/// ```
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Part;
 
 /// What:
 /// A rule file's path and a number made from its text.
@@ -50,9 +61,9 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SourceMeta } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { SourceMeta } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::SourceMeta;
 
 /// What:
 /// Whether a rule looks at each command or at the whole line.
@@ -129,6 +140,8 @@ pub enum CompiledMember {
 /// env holds final values.
 #[derive(Clone, Debug)]
 pub struct CompiledRule {
+    /// What to call it and which file it is in.
+    pub part: Part,
     /// Its name,
     /// which every warning starts with.
     pub name: String,

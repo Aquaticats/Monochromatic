@@ -354,6 +354,101 @@ fn a_missing_root_scan_stops_the_first_delete_despite_a_clear_caller_scan() {
 }
 
 #[test]
+fn a_mount_only_holder_owes_the_destruction_and_sends_no_request() {
+    let fixture: RemovalFixture = a_fixture("completion-mount-only-holder");
+    let clone_guid = fixture.recorded().clone_guid;
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead =
+        ScriptedHead::succeeding(fixture.plan_folder(), clone_guid, Rc::clone(&hidden));
+    let mut holders: ScriptedHolders = ScriptedHolders::always(a_scan_with_a_holder());
+    holders.mount_only = true;
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let done = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect("a mount-only holder leaves an owed destruction");
+    assert_eq!(done.head, HeadWord::Owed, "the plan's head says owed");
+    assert!(
+        device.sent.borrow().is_empty(),
+        "no snapshot of the clone is destroyed before the clone can go"
+    );
+    assert!(
+        head.sent.borrow().is_empty(),
+        "no head destroy is sent while the clone is owed"
+    );
+    let plan: DestructionPlan =
+        read_the_plan(fixture.common(), clone_guid).expect("the plan stands");
+    assert_eq!(plan.head, HeadWord::Owed, "the durable plan says owed");
+    assert!(
+        !locate(&fixture, binding_name("fix-flaky-test").as_str()),
+        "the binding record leaves at once"
+    );
+    let text: String = done.text();
+    let waiting: &str = text
+        .lines()
+        .find(|line| return line.contains("space") && line.contains("freed later"))
+        .expect("one line says the space is freed later");
+    assert!(waiting.contains("waits for"), "{waiting}");
+    assert!(waiting.contains("mnt:[4026532001]"), "{waiting}");
+}
+
+#[test]
+fn a_mount_only_holder_stops_before_the_folder_and_git_entry_go_when_the_owed_property_refuses() {
+    let fixture: RemovalFixture = a_fixture("completion-mount-only-owed-property");
+    let clone_guid = fixture.recorded().clone_guid;
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let mut head: ScriptedHead =
+        ScriptedHead::succeeding(fixture.plan_folder(), clone_guid, Rc::clone(&hidden));
+    head.refuses_the_owed_mark = true;
+    let mut holders: ScriptedHolders = ScriptedHolders::always(a_scan_with_a_holder());
+    holders.mount_only = true;
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let stop: RemovalStop = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect_err("an unwritten owed property stops before the folder and Git entry go");
+    let text: String = stop.message();
+    assert!(text.contains("owed"), "{text}");
+    assert_eq!(settle.calls.get(), 0, "the settle is not asked");
+    assert!(
+        locate(&fixture, binding_name("fix-flaky-test").as_str()),
+        "the binding record still stands"
+    );
+}
+
+#[test]
 fn a_holder_seen_before_the_first_request_stops_the_removal_and_sends_nothing() {
     let fixture: RemovalFixture = a_fixture("completion-holder-first");
     let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
@@ -517,7 +612,7 @@ fn a_holder_seen_only_before_the_head_stops_after_the_batch() {
     );
     // The chunk's check is clear and the head's check meets a holder.
     let holders: ScriptedHolders =
-        ScriptedHolders::in_order(vec![a_clear_scan(), a_scan_with_a_holder()]);
+        ScriptedHolders::in_order(vec![a_clear_scan(), a_clear_scan(), a_scan_with_a_holder()]);
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let stop: RemovalStop = complete(&TheCompletion {
         fixture: &fixture,

@@ -293,6 +293,7 @@ Of the helper's listed names,
 the tray's search path resolved only `konsole` at this check.
 Konsole is no longer installed,
 so the helper now finds none of its names.
+
 [hello-command]: https://github.com/CachyOS/CachyOS-Welcome/blob/c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0/src/gui.rs?plain=1#L40-L53
 [hello-helper]: https://github.com/CachyOS/CachyOS-Welcome/blob/c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0/src/scripts/terminal-helper?plain=1#L48-L104
 

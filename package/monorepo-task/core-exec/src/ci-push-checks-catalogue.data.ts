@@ -501,6 +501,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     marker: `${MARKER_MASTHEAD}-toml-edit-fuzz-v1`,
     reads: [
       'package/toml-edit/core/',
+      'package/toml-edit/core.conformance/',
       'package/toml-edit/core.fuzz/',
       'package/test-fixture/toml-edit/',
       'doc/decision/toml-edit-fuzzing.md',
@@ -529,6 +530,34 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     alwaysRun: false,
     task: '//package/git-policy/cli.fuzz:lint:types',
   },
+  {
+    id: 'bash-poke-tui',
+    title: 'run the bash-poke terminal suite against a real Pi TUI',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'heavy-linux',
+    marker: `${MARKER_MASTHEAD}-bash-poke-tui-v1`,
+    reads: [
+      'package/pi-plugin/bash-poke/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/pi-plugin/bash-poke:test:tui',
+  },
+  {
+    id: 'tsc-filter',
+    title: 'run the real-tsc CLI integration tests of the tsc wrapper',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'heavy-linux',
+    marker: `${MARKER_MASTHEAD}-tsc-filter-v1`,
+    reads: [
+      'package/monorepo-task/core-exec/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/monorepo-task/core-exec:test:tsc-filter',
+  },
 ];
 
 /**
@@ -551,11 +580,9 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       tier: 'heavy',
       platform,
       job: platform === 'linux' ? 'host-evidence-linux' : `semantic-bridge-${platform}`,
-      marker: `${MARKER_MASTHEAD}-semantic-bridge-v2`,
+      marker: `${MARKER_MASTHEAD}-semantic-bridge-v3`,
       reads: [
-        'package/config/oxlint/',
         'package/ownership-marker/foreign-borrowed/',
-        'package/oxlint-plugin/no-restricted-syntax/',
         'package/oxlint-plugin/prefer-readonly-parameter-type/',
         'package/oxlint-plugin/shared/',
         'package/test-fixture/oxlint-no-restricted-syntax/',

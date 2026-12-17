@@ -36,6 +36,23 @@ They now differ by 0 to 0.5 px.
 This measures 花譜 on this device. Other fonts have different shapes.
 This record cites no owner acceptance of the new build.
 
+## Keep the deck steady across folders (2026-12-17T10:59:37-05:00)
+
+Claude Sonnet's release review identified a possible height change with the shared baseline.
+Codex verified it on the emulator, with 200% text and the same track paused.
+Browsing from Music to 花譜 and back put the deck top at 275, 270 and 275 px
+inside a crop starting at y 1210.
+The title, queue count, slider and buttons all moved by 5 px.
+The Robolectric test passed before this correction, so it cannot prove the fix on this device.
+
+Codex changed the label slot in `4af363a7f8b`.
+`TransportDeck.kt:1337` uses the larger of the measured verb height and the check's height,
+then centers the baseline-aligned content with `wrapContentHeight(unbounded = true)`.
+The visible lines use the button's padding without changing its measured height.
+The emulator now shows the deck top at 275 px in all cases and the slider at rows 572 to 669.
+The word centers still agree within half a pixel across the original scales and check states.
+This record cites no owner acceptance.
+
 ## Scope
 
 The player chose the alignment.

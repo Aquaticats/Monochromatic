@@ -13,6 +13,10 @@
  The one misspelled folder whose package lives at the singular path, `ownership-markers` in
  `readonly-semantic-bridge.yml`, is carried at the existing `ownership-marker` path so this control pins the change
  that actually selects the semantic-bridge checks (issue 3615).
+ Two paths the replaced workflow watched, `package/config/oxlint/**` and
+ `package/oxlint-plugin/no-restricted-syntax/**`, are recorded as unread instead, because the semantic-bridge host
+ tasks never read those folders and issue 1845 removed them from the check's reads; this control pins that they stay
+ unread.
 
  A workflow that watched every push is named with that fact, and its carried list is empty on purpose, so the three that
  filtered nothing can never pass unnoticed.
@@ -76,6 +80,10 @@ type ReplacedWorkflow = {
    The `pull_request` trigger's path list, as the file spelled it.
    */
   readonly requestPaths: readonly string[];
+  /**
+   Paths the old workflow watched that its replacement no longer reads, because the job never exercises them.
+   */
+  readonly unreadPaths?: readonly string[];
 };
 
 /**
@@ -169,9 +177,7 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
     checks: ['semantic-bridge-linux', 'semantic-bridge-macos', 'semantic-bridge-windows',],
     watchesEveryPush: false,
     pushPaths: [
-      'package/config/oxlint/**',
       'package/ownership-marker/foreign-borrowed/**',
-      'package/oxlint-plugin/no-restricted-syntax/**',
       'package/oxlint-plugin/prefer-readonly-parameter-type/**',
       'package/oxlint-plugin/shared/**',
       'package/test-fixture/oxlint-no-restricted-syntax/**',
@@ -179,14 +185,16 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
       '.github/workflows/readonly-semantic-bridge.yml',
     ],
     requestPaths: [
-      'package/config/oxlint/**',
       'package/ownership-marker/foreign-borrowed/**',
-      'package/oxlint-plugin/no-restricted-syntax/**',
       'package/oxlint-plugin/prefer-readonly-parameter-type/**',
       'package/oxlint-plugin/shared/**',
       'package/test-fixture/oxlint-no-restricted-syntax/**',
       'pnpm-lock.yaml',
       '.github/workflows/readonly-semantic-bridge.yml',
+    ],
+    unreadPaths: [
+      'package/config/oxlint/**',
+      'package/oxlint-plugin/no-restricted-syntax/**',
     ],
   },
   {
@@ -468,6 +476,11 @@ await describe({
             for (const watched of [...workflow.pushPaths, ...workflow.requestPaths,]) {
               for (const id of workflow.checks) {
                 expect(readsPathOf({ id, path: probedPathOf(watched,), },),).toBe(true,);
+              }
+            }
+            for (const unread of workflow.unreadPaths ?? []) {
+              for (const id of workflow.checks) {
+                expect(readsPathOf({ id, path: probedPathOf(unread,), },),).toBe(false,);
               }
             }
           },

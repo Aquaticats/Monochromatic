@@ -166,7 +166,7 @@ await describe({
           encoding: 'utf8',
           timeout: 60_000,
         },);
-        expect(result.status,).toBe(0,);
+        expect({ status: result.status, stderr: result.status === 0 ? '' : result.stderr, },).toEqual({ status: 0, stderr: '', },);
         expect(result.stderr,).not.toContain('tmpdir is not defined',);
         /**
          The plan path the body handed to changeset.
@@ -234,7 +234,7 @@ ${CHANGESET_TASK_SECTION}
           timeout: 60_000,
           maxBuffer: 8_000_000,
         },);
-        expect(result.status,).toBe(0,);
+        expect({ status: result.status, stderr: result.status === 0 ? '' : result.stderr, },).toEqual({ status: 0, stderr: '', },);
         /**
          The plan path the body handed to changeset.
          */

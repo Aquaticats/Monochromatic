@@ -30,6 +30,8 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// The facts interface whose location question the provider answers.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
+/// Whether one byte of a path is the separator between its names.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -67,20 +69,6 @@ pub(crate) enum WrittenPlace {
     /// A path that leaves the worktree,
     /// resolved as the operating system reads it.
     Outside(PathBuf),
-}
-
-/// What:
-///  Whether one byte of a path is the separator between its names.
-/// Why:
-///  A named function passes to `rposition` where a closure that captures nothing would
-///  (`rust/avoidable-closure`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// isSlash(0x2f) === true;
-/// ```
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// What:

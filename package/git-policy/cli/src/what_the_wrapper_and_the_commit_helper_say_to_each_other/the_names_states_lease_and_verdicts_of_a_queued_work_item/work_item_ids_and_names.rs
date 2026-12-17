@@ -52,6 +52,7 @@ pub(crate) fn is_valid_id(id: &str) -> bool {
         WorkKind::Relink,
         WorkKind::SubvolumeDelete,
         WorkKind::SnapshotAhead,
+        WorkKind::LandedSweep,
     ] {
         if let Some(rest) = id.strip_prefix(format!("{}-", kind.name()).as_str())
             && crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::is_id_suffix(&kind, rest)

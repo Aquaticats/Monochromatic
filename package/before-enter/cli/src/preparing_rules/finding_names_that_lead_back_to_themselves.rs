@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function markStringCycles(defs: StringDefAst[], defMap: Map<string, number>, mistakes: Mistake[]): void;
+//! function markStringCycles(defs: StringInFile[], defMap: Map<string, number>, mistakes: Mistake[]): void;
 //! function markRuleCycles(rules: CompiledRule[], refs: Reference[][], mistakes: Mistake[]): void;
 //! function disableDependents(rules: CompiledRule[], refs: Reference[][]): void;
 //! ```
@@ -52,22 +52,20 @@ use std::collections::HashSet;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
-/// A file,
-/// a line and a column.
+/// A rule or string and the file it is in.
 /// Why:
-/// Every use of a name keeps where it was written,
-/// and a circle is reported at the use that closes it.
+/// A circle is reported at the first rule or string in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Part } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Part;
 
 /// What:
 /// A function that makes a mistake out of a place and a text.
@@ -76,9 +74,9 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { mistakeIn } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::mistake_at;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::mistake_in;
 
 /// What:
 /// A string as a rule may write it:
@@ -90,9 +88,32 @@ use crate::reading_rule_files::json_values_with_their_places::mistake_at;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FormAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { WrittenText } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::FormAst;
+use crate::reading_rule_files::rules_as_written::WrittenText;
+
+/// What:
+/// A text that is made from others.
+/// Why:
+/// Only such a text can use a named string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TextByParts } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::TextByParts;
+
+/// What:
+/// Import a shape that rule files use:
+/// a text or an object.
+/// Why:
+/// A plain text uses no other string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type JsoncTextOr<T> = string | T;
+/// ```
+use monochromatic_jsonc_edit::JsoncTextOr;
 
 /// What:
 /// One named string as it was written.
@@ -102,9 +123,9 @@ use crate::reading_rule_files::rules_as_written::FormAst;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StringDefAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { StringInFile } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::StringDefAst;
+use crate::reading_rule_files::rules_as_written::StringInFile;
 
 /// What:
 /// One rule that is ready to run.
@@ -129,19 +150,6 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 /// import { pushUnique } from './listing_mistakes_once.ts';
 /// ```
 use crate::preparing_rules::listing_mistakes_once::push_unique;
-
-/// What:
-/// Names that lead from one to the next and back to the first.
-/// Why:
-/// Strings and rules are searched the same way,
-/// and each words its own mistake from this.
-struct Circle {
-    /// The use of a name that closes the circle.
-    place: Place,
-    /// Who is in it,
-    /// in the order in which they name each other.
-    members: Vec<usize>,
-}
 
 /// What:
 /// How far the search has come with one string or rule.
@@ -171,8 +179,10 @@ struct Search {
     /// sorted,
     /// so it does not matter where one was entered.
     seen: HashSet<Vec<usize>>,
-    /// The circles found so far.
-    circles: Vec<Circle>,
+    /// The circles found so far,
+    /// each as the positions of who is in it,
+    /// in the order in which they name each other.
+    circles: Vec<Vec<usize>>,
 }
 
 /// What:
@@ -180,11 +190,11 @@ struct Search {
 /// Why:
 /// Joining such a string would never end.
 pub(crate) fn mark_string_cycles(
-    defs: &mut [StringDefAst],
+    defs: &mut [StringInFile],
     def_map: &HashMap<String, usize>,
     mistakes: &mut Vec<Mistake>,
 ) {
-    let mut refs: Vec<Vec<(usize, Place)>> = Vec::with_capacity(defs.len());
+    let mut refs: Vec<Vec<usize>> = Vec::with_capacity(defs.len());
     // What:
     // `iter()` lends the strings one after another,
     // which leaves the list free to be changed further down.
@@ -193,11 +203,13 @@ pub(crate) fn mark_string_cycles(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const refs = defs.map((definition) => usedStrings(definition.form, defMap));
+    // const refs = defs.map((definition) => usedStrings(definition.text, defMap));
     // ```
     for definition in defs.iter() {
-        let mut used: Vec<(usize, Place)> = Vec::new();
-        collect_used_strings(&definition.form, def_map, &mut used);
+        let mut used: Vec<usize> = Vec::new();
+        if let Some(text) = &definition.text {
+            collect_used_strings(text, def_map, &mut used);
+        }
         refs.push(used);
     }
     for circle in find_circles(&refs) {
@@ -209,34 +221,33 @@ pub(crate) fn mark_string_cycles(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const names = circle.members.map((member) => defs[member].name);
+        // const names = circle.map((member) => defs[member].name);
         // ```
         let names: Vec<String> = circle
-            .members
             .iter()
             .map(|member| return defs[*member].name.clone())
             .collect();
-        push_unique(mistakes, circle_mistake("string", &circle.place, names));
-        for member in circle.members {
-            defs[member].disabled = true;
+        let part: &Part = &defs[circle[0]].part;
+        push_unique(mistakes, circle_mistake("string", part, names));
+        for member in circle {
+            defs[member].text = None;
         }
     }
 }
 
 /// What:
-/// Adds every named string that a string uses,
-/// with the place of each use.
+/// Adds every named string that a text uses.
 /// Why:
 /// A name that no string has leads nowhere,
 /// so it is left out here and reported when the strings are joined.
 fn collect_used_strings(
-    form: &FormAst,
+    written: &WrittenText,
     def_map: &HashMap<String, usize>,
-    used: &mut Vec<(usize, Place)>,
+    used: &mut Vec<usize>,
 ) {
     // What:
-    // `match` picks the case for the way the string is written,
-    // and `..` stands for fields that are not needed.
+    // `match` picks the case for the way the text is written,
+    // and `_` stands for a value that is not needed.
     // Why:
     // Only a joined string can hold further ones,
     // at any depth,
@@ -244,24 +255,16 @@ fn collect_used_strings(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if ('string' in form) { /* ... */ } else if ('concat' in form) { form.concat.forEach(/* ... */); }
+    // if ('string' in written) { /* ... */ } else if ('concat' in written) { written.concat.forEach(/* ... */); }
     // ```
-    match form {
-        FormAst::Literal {
-            ..
-        } => {}
-        FormAst::Name {
-            name,
-            place,
-        } => {
+    match written {
+        JsoncTextOr::Text(_) => {}
+        JsoncTextOr::Object(TextByParts::Name(name)) => {
             if let Some(target) = def_map.get(name) {
-                used.push((*target, place.clone()));
+                used.push(*target);
             }
         }
-        FormAst::Concat {
-            pieces,
-            ..
-        } => {
+        JsoncTextOr::Object(TextByParts::Pieces(pieces)) => {
             for piece in pieces {
                 collect_used_strings(piece, def_map, used);
             }
@@ -276,17 +279,17 @@ fn collect_used_strings(
 /// `refs` holds for each rule which others it asks about.
 pub(crate) fn mark_rule_cycles(
     rules: &mut [CompiledRule],
-    refs: &[Vec<(usize, Place)>],
+    refs: &[Vec<usize>],
     mistakes: &mut Vec<Mistake>,
 ) {
     for circle in find_circles(refs) {
         let names: Vec<String> = circle
-            .members
             .iter()
             .map(|member| return rules[*member].name.clone())
             .collect();
-        push_unique(mistakes, circle_mistake("rule", &circle.place, names));
-        for member in circle.members {
+        let part: &Part = &rules[circle[0]].part;
+        push_unique(mistakes, circle_mistake("rule", part, names));
+        for member in circle {
             rules[member].enabled = false;
         }
     }
@@ -298,7 +301,7 @@ pub(crate) fn mark_rule_cycles(
 /// Read from left to right it shows how the names lead back.
 fn circle_mistake(
     kind: &str,
-    place: &Place,
+    part: &Part,
     mut names: Vec<String>,
 ) -> Mistake {
     // What:
@@ -314,8 +317,8 @@ fn circle_mistake(
     if let Some(first) = names.first().cloned() {
         names.push(first);
     }
-    return mistake_at(
-        place,
+    return mistake_in(
+        part,
         format!("{kind} names form a circle: {}", names.join(" -> ")),
     );
 }
@@ -325,7 +328,7 @@ fn circle_mistake(
 /// Why:
 /// It starts from each of them,
 /// because a circle need not be reachable from the first.
-fn find_circles(refs: &[Vec<(usize, Place)>]) -> Vec<Circle> {
+fn find_circles(refs: &[Vec<usize>]) -> Vec<Vec<usize>> {
     // What:
     // `vec![value; count]` makes a list that holds the same value that many times.
     // Why:
@@ -356,15 +359,15 @@ fn find_circles(refs: &[Vec<(usize, Place)>]) -> Vec<Circle> {
 /// so a reference to it closes a circle.
 fn walk_from(
     index: usize,
-    refs: &[Vec<(usize, Place)>],
+    refs: &[Vec<usize>],
     search: &mut Search,
 ) {
     search.visits[index] = Visit::Open;
     search.path.push(index);
-    for (target, place) in &refs[index] {
+    for target in &refs[index] {
         match search.visits[*target] {
             Visit::New => walk_from(*target, refs, search),
-            Visit::Open => note_circle(*target, place, search),
+            Visit::Open => note_circle(*target, search),
             // Where it leads is known,
             // and it did not lead back to here.
             Visit::Done => {}
@@ -381,7 +384,6 @@ fn walk_from(
 /// so only what comes from there on is kept.
 fn note_circle(
     first: usize,
-    place: &Place,
     search: &mut Search,
 ) {
     // What:
@@ -404,10 +406,7 @@ fn note_circle(
     sorted.sort_unstable();
     // `insert` says no when the set holds these members already.
     if search.seen.insert(sorted) {
-        search.circles.push(Circle {
-            place: place.clone(),
-            members,
-        });
+        search.circles.push(members);
     }
 }
 
@@ -418,7 +417,7 @@ fn note_circle(
 /// and guessing one could make the rule act where it should not.
 pub(crate) fn disable_dependents(
     rules: &mut [CompiledRule],
-    refs: &[Vec<(usize, Place)>],
+    refs: &[Vec<usize>],
 ) {
     // What:
     // `loop` repeats until `break` or `return`.
@@ -435,7 +434,7 @@ pub(crate) fn disable_dependents(
         for index in 0..rules.len() {
             let asks_one_that_is_off: bool = refs[index]
                 .iter()
-                .any(|(target, _)| return !rules[*target].enabled);
+                .any(|target| return !rules[*target].enabled);
             if rules[index].enabled && asks_one_that_is_off {
                 rules[index].enabled = false;
                 changed = true;

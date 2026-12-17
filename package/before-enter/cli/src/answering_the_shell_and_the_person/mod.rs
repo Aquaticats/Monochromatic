@@ -19,6 +19,7 @@
 //! - `asking_on_the_terminal.rs`
 //! - `asking_about_a_held_line.rs`
 //! - `hook_text_for_each_shell.rs`
+//! - `telling_where_the_rules_are.rs`
 //! - `running_the_command_line.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -33,6 +34,7 @@
 //! export * from './asking_on_the_terminal';
 //! export * from './asking_about_a_held_line';
 //! export * from './hook_text_for_each_shell';
+//! export * from './telling_where_the_rules_are';
 //! export * from './running_the_command_line';
 //! ```
 
@@ -63,6 +65,10 @@ pub mod asking_about_a_held_line;
 /// Holds the code that each shell runs at startup.
 pub mod hook_text_for_each_shell;
 
+/// Writes where the rule folder is and what is in its files.
+pub mod telling_where_the_rules_are;
+
 /// Runs `init`,
-/// `check` and `explain`.
+/// `check`,
+/// `explain` and `info`.
 pub mod running_the_command_line;

@@ -363,12 +363,13 @@ These change the line at once:
   Shelly reads the first order as the name of a package.
 - `pnpm update -g` becomes `pnpm update --global --latest`.
   Without the option [Codex stayed on an old version](../troubleshooting/pnpm-global-codex-update.md).
-- `rm` becomes `trash-put` when the shell fills in a name.
-  In the owner's words:
-  "make rm + anything that's not just static act like trash."
 
 These ask:
 
+- `rm` offers `trash-put` when the shell fills in a name.
+  In the owner's words:
+  "make rm + anything that's not just static act like trash",
+  and later the same day "make rm non literal hold:true."
 - `helix` on a file in `/etc`,
   `/usr` or `/boot` offers `sudo helix`.
 - `spectacle` offers `lumine-capture`,
@@ -390,8 +391,23 @@ because the line shows what they stand for.
 `trash-put` comes from the package `trash-cli`.
 It takes the options of `rm` and works in `/tmp`,
 where `gio trash` refuses.
-`sudo rm` stays as typed,
-because its files would go to a trash folder of root that nobody looks at.
+`sudo rm` offers `sudo trash-put` in the same cases,
+by the owner's "Cover sudo rm and warn with where the trash lands."
+The question names the place,
+because root has a trash of its own.
+`trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
+from `/home` to `/home/.Trash-0`
+and from `/tmp` to `/tmp/.Trash-0` (tried on 2026-12-17):
+it uses the trash in root's home only for files on the same file system,
+and otherwise a folder at the top of the file system the files are on.
+`sudo trash-list` showed all of them,
+and `sudo trash-restore` in the old folder brought them back.
+Both kinds of trash are emptied of everything older than a day,
+[by timers and not by `systemd-tmpfiles`](../troubleshooting/systemd-tmpfiles-empties-a-freshly-trashed-folder-because-its-files-are-old.md).
+Other options of `sudo` before `rm`,
+such as `sudo -u name rm`,
+stay as typed,
+because the files would go to the trash of another account.
 
 The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
 
@@ -648,10 +664,18 @@ What a reviewer found in the first version of it is in
   a pattern that does not compile,
   and a name already taken,
   where the first one read keeps it.
+- When several keys of one rule are wrong,
+  the first one found is reported,
+  and the next one after it is mended.
 - Everything else still works.
 - Each mistake is reported once for each shell,
-  with its file and line,
+  with its file and the rule or string it is in,
   and again when a file changes.
+  Only a file that is not valid `.jsonc` is reported with a line,
+  because nothing in it has a name yet.
+  The owner:
+  "Mistakes don't really need line number and column to get found,
+  I believe?"
   A joined pattern is reported with its joined text.
 - A missing program is reported once for each shell.
 - In all these cases,
@@ -699,6 +723,24 @@ What a reviewer found in the first version of it is in
   without running anything.
   It lists every mistake in the rule files each time,
   because a rule that seems dead is the usual reason to ask.
+- `before-enter info` prints the rule folder,
+  how many rules there are,
+  and for each rule file its path,
+  how many rules and named strings it has and their names,
+  and its mistakes.
+  It answers while the folder is missing or the program is switched off,
+  because these are reasons why no rule acts.
+  It leaves out what `ls` tells,
+  such as the size of a file and the time of its last change.
+  `--help` names the folder and this command.
+  The owner asked:
+  "before-enter should show where its config file is and its metadata.",
+  and explained:
+  "By "metadata" I meant the path and whatever users can't find through standard file or ls calls,
+  like how many rules are there."
+  Neither rules nor mistakes have line numbers:
+  "No line numbers too,
+  that's too magical."
 - It starts once for each submitted line and leaves nothing running.
   What that costs is in the package's `README.md`,
   section "What it costs".

@@ -359,7 +359,8 @@ only blank stdout lines and emitted-file `TSFILE: ` metadata may remain.
 including a simulated Go panic that creates no actual thread pressure.
 `test:tsc-filter` runs the real-`tsc` CLI integration tests,
 excluded from `test:unit` by `.expensive.` because they spawn real compiler processes
-and can be flaky under parallel load:
+and can be flaky under parallel load.
+The push check `tsc-filter` runs it when a push changes what the package reads:
 
 ```sh
 mise run //package/monorepo-task/core-exec:test:tsc-filter
@@ -1224,6 +1225,10 @@ no reviewer from another vendor has read it.
   and the last job's comparison all read that one name.
   Then the frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
+  The `tsc-filter` check runs the real-`tsc` integration suite as its own step,
+  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
+  list names none) and runs the bash-poke terminal suite as its own step,
+  each with its own record step.
   The Oxlint package check is its own job,
   `oxlint-packages`,
   which needs only `quick`.
@@ -2262,10 +2267,17 @@ and the id in the step's name is what tells their records apart:
   `toml-edit-fuzz`.
 - `ci-push-checks-git-policy-fuzz-v1`:
   `git-policy-cli-fuzz`.
-- `ci-push-checks-semantic-bridge-v2`:
+- `ci-push-checks-bash-poke-tui-v1`:
+  `bash-poke-tui`.
+- `ci-push-checks-tsc-filter-v1`:
+  `tsc-filter`.
+- `ci-push-checks-semantic-bridge-v3`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:
   a `v1` record was written while the plural misspelling selected nothing for that package.
+  `v3` is the bump that dropped `package/config/oxlint/` and `package/oxlint-plugin/no-restricted-syntax/`
+  from their reads,
+  because the host tasks those checks run never read either folder (issue 1845).
 - `ci-push-checks-fs-id-v1`:
   the three `fs-id-<platform>` checks.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
@@ -2292,6 +2304,8 @@ What it reads is the union of three things:
 
 Every replaced workflow's own `paths:` list is kept path by path,
 and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.
+The exception is `readonly-semantic-bridge.yml`'s `package/config/oxlint/**` and `package/oxlint-plugin/no-restricted-syntax/**`,
+which the test records as unread because the job never exercises those folders (issue 1845).
 
 `unit-container-limit-core` runs on every push,
 because the ledger it tests reads every tracked file.

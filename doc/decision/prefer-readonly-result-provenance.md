@@ -778,7 +778,8 @@ and **read-only offers 33 to 35**.
 That last number has held at 33 through every increment in this work and is the failure mode every
 matched pair has been watching for.
 
-The new offer is `buildToml` in `package/toml-edit/core/src/conformance/encode.ts`,
+The new offer is `buildToml` in `package/toml-edit/core/src/conformance/encode.ts`
+(since 2026-12-17 `package/toml-edit/core.conformance/src/encode.ts`),
 whose body is `Object.entries(root,).reduce(applyEntry, emptyTomlEdit(),)`.
 Its own observer carries `@mutates entry - Tagged child conversion may invoke proxy and accessor hooks recursively`,
 so the rule would be offering `root` as deeply read-only while the author documents that converting a child may run

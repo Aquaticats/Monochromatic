@@ -286,7 +286,11 @@ fn edit_error_exposes_inner_failure_as_source() {
     };
     let missing_source = std::error::Error::source(&missing).expect("path source");
     assert_eq!(missing_source.to_string(), path.to_string());
-    assert!(missing_source.downcast_ref::<JsoncPathNotFoundError>().is_some());
+    assert!(
+        missing_source
+            .downcast_ref::<JsoncPathNotFoundError>()
+            .is_some()
+    );
     // The shape variant hands back the same type failure it wraps.
     let shape = JsoncTypeError {
         message: String::from("target is not an object"),

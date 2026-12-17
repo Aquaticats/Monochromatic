@@ -386,10 +386,13 @@ fn notify_starts_notify_send_without_waiting_for_it() {
     assert_eq!(output.status.code(), Some(0));
     assert!(common::stdout_text(&output).contains("look up"));
     let deadline = Instant::now() + Duration::from_secs(2);
-    while Instant::now() < deadline && !marker.exists() {
+    // The shell makes the file before anything is in it,
+    // so the test waits for the last word and not for the file.
+    let mut notified: String = String::new();
+    while Instant::now() < deadline && !notified.contains("look up") {
         std::thread::sleep(Duration::from_millis(20));
+        notified = fs::read_to_string(&marker).unwrap_or_default();
     }
-    let notified: String = fs::read_to_string(&marker).expect("notification ran");
     assert!(notified.contains("--app-name=before-enter"), "{notified}");
     assert!(notified.contains("notifier"), "{notified}");
     assert!(notified.contains("look up"), "{notified}");

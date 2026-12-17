@@ -6210,3 +6210,21 @@ Codex reloaded both profiles with `apparmor_parser --replace --skip-read-cache -
 `ffprobe` identified stereo HE-AAC at 44100 Hz.
 FFmpeg [decoded the whole track](symphonia-he-aac-sbr.md) to its null output with errors fatal.
 No original was rewritten.
+
+## Read the player's synthetic HE-AAC fixture at 2026-12-17T11:08:52-05:00
+
+FFmpeg printed `Error opening input: Permission denied` for the committed regression fixture.
+The test saw `core (probe): no suitable format reader found` because the audio pipe had no bytes.
+Codex verified the denied read in `/var/log/audit/audit.log` records 6425080 and 6428483.
+The user's XDG music directory is separate from the repository.
+Codex added read access to this one synthetic file in the main checkout and its worktrees.
+
+```text
+# /etc/apparmor.d/local/ffmpeg
+owner @{HOME}/Monochromatic/{,.claude/worktrees/*/}package/music-player/desktop-app/fixture/tone.he-aac.m4a r,
+```
+
+After `apparmor_parser --replace --skip-read-cache --write-cache --show-cache /etc/apparmor.d/ffmpeg`,
+`aa-status --json` showed the profile enforcing and the fixture produced 704592 bytes of streamed WAV.
+The [decoder check](symphonia-he-aac-sbr.md) then reached the end of that stream.
+This is a local test permission. This record cites no separate owner acceptance.

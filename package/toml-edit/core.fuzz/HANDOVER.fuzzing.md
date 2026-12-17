@@ -23,6 +23,11 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
+> Conformance-sidecar note:
+> on 2026-12-17 the conformance adapters and encoder boundary test moved from
+> `package/toml-edit/core/src/conformance/` to `package/toml-edit/core.conformance/`;
+> references to `src/conformance/` below are historical.
+
 This is the source-of-truth plan for the toml-edit fuzzing work.
 It replaces the brief-only version with resolved sequencing,
 explicit oracle design,

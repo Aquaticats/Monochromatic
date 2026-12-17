@@ -336,12 +336,22 @@ await describe({
           new URL('../../../../.github/actions/music-player-desktop/action.yml', import.meta.url,),
           'utf8',
         );
-        const compile = alpine.slice(alpine.indexOf('Build the release binary in the Alpine image',),);
-        expect(compile,).toContain('$RUNNER_TEMP/cargo:/cargo',);
-        expect(compile,).not.toContain('$CI_CACHE/cargo:/cargo',);
-        expect(native,).toContain('export CARGO_HOME',);
-        expect(native,).toContain('$RUNNER_TEMP/release-gnu-cargo',);
-        expect(native.indexOf('export CARGO_HOME',),).toBeLessThan(native.indexOf('cargo rustc --release',),);
+        const alpineSmoke = await readFile(
+          new URL('music-player-alpine-action-smoke.ts', import.meta.url,),
+          'utf8',
+        );
+        const nativeBuild = await readFile(
+          new URL('music-player-desktop-action-build.ts', import.meta.url,),
+          'utf8',
+        );
+        expect(alpine,).toContain('music-player-alpine-action.ts build-release',);
+        expect(alpineSmoke,).toContain('runnerTemp}/cargo:/cargo',);
+        expect(alpineSmoke,).not.toContain('CI_CACHE',);
+        expect(native,).toContain('music-player-desktop-action.ts build-binary',);
+        expect(nativeBuild,).toContain('release-gnu-cargo',);
+        expect(nativeBuild,).toContain('CARGO_HOME',);
+        expect(nativeBuild.indexOf('gnuCargoHome({ app, },)',),)
+          .toBeLessThan(nativeBuild.indexOf("file: 'cargo'",),);
       },
     },),
 

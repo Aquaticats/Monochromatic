@@ -16,8 +16,11 @@ export default {
     run: 'cargo build --locked',
   },
   'lint': {
-    description: 'Check the Rust implementation without code generation',
-    run: 'cargo check --locked',
+    description: 'Check the Rust implementation without code generation and lint its source with the repository linter',
+    run: [
+      'cargo check --locked',
+      'mise run //:lint:monochromatic-lint -- package/linter/monochromatic-lint',
+    ],
   },
   'lint:types': {
     description: 'Check Rust types and deny Clippy findings',
