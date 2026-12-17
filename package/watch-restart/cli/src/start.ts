@@ -4,10 +4,8 @@ import {
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  Child,
-  type SpawnFn,
-} from './child.ts';
+import { Child, } from './child.ts';
+import type { SpawnFn, } from './child-types.ts';
 import { composeFilters, } from './filter/compose.ts';
 import { contentHashFilter, } from './filter/content-hash.ts';
 import { extFilter, } from './filter/ext.ts';
