@@ -95,5 +95,13 @@ and this package as a devDependency.
   a config cleaning the shared output directory would delete its siblings' files.
   Nothing removes a file an earlier build emitted and this one does not,
   so a stale bundle stays until something deletes it.
+- A Node, neutral or client build refuses any bare import it would bundle when that import does not resolve
+  (`bundle-import-resolution.ts`).
+  The error names the importing file, the package that was not found,
+  and `mise exec -- pnpm install --offline --frozen-lockfile`,
+  the command that links missing workspace packages.
+  Imports externalized by `NODE_ALWAYS_EXTERNAL` or declared dependencies stay untouched.
+  The check runs in a post `resolveId` hook and raises before output is generated,
+  so a failed build leaves no bundle carrying a stubbed unresolved import.
 - The client and neutral flavors' default configs still set `output.cleanDir: true` and write their files in place;
   no command the repository installs runs from `dist/client` or `dist/final/neutral`.
