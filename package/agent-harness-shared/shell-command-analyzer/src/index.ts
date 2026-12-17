@@ -34,6 +34,10 @@ export {
   NOT_UNDERSTOOD_SHELL_SYNTAX_BAN_REASON,
 } from './not-understood-shell-syntax.ts';
 export {
+  HERE_DOCUMENT_BAN_REASON,
+  holdsHereDocument,
+} from './here-document-in-command.ts';
+export {
   extractParamRefs,
   looksLikePath,
 } from './refs.ts';

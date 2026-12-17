@@ -1,0 +1,56 @@
+# Claude Code and Pi refuse here-documents in a shell command
+
+Status:
+decided by the owner,
+recorded 2026-12-16T22:19:47-05:00.
+
+## What the owner asked for
+
+"Block shell with heredoc in Pi and Claude Code,
+and after that's live,
+remove the prose rule."
+
+## What happened before it
+
+On 2026-12-16 a Pi round wrote a file of test lines for `before-enter` through a here-document.
+One test line was the end word itself,
+so the file ended there and the shell ran every line after it,
+among them `npm i` and `git push -f origin main --tags`.
+`main` was not rewritten,
+three local tags reached GitHub,
+and the round deleted them again.
+Whether the Git wrapper should stop such a push is
+[issue 7009](https://github.com/Aquaticats/Monochromatic/issues/7009).
+
+A sentence against here-documents was added to every Pi brief that evening.
+A sentence is not a block,
+so the guardrails of both harnesses refuse the command,
+and the sentence is removed once they are live.
+
+## What is refused
+
+A here-document operator wherever a command stands:
+at the top level,
+in `$(...)`,
+backticks,
+parentheses and process substitutions,
+and in a script handed to another shell as in `bash -c '...'`.
+The command is read as text first,
+because bash could not parse the command of the accident and still ran most of it.
+
+## What stays allowed
+
+- Here-strings (`<<<`),
+  whose text cannot end early.
+- Bit shifts in arithmetic,
+  and `<<` inside quotes or a comment.
+- Running a script file that holds a here-document.
+  This session's reading of "shell",
+  open to the owner's veto:
+  the file was written whole by a file tool,
+  so a wrong end word shows in the file before anything runs.
+
+## Where it lives
+
+`holdsHereDocument` in `package/agent-harness-shared/shell-command-analyzer`,
+called by `package/claude-code-plugin/guardrail` and `package/pi-plugin/guardrail`.
