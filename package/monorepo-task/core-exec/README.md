@@ -110,6 +110,35 @@ on one line.
 mise run buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit.test.ts
 ```
 
+## Task inventory for the Pants migration
+
+`src/task-inventory.ts` reads every root and active package `mise.toml`,
+compares it with `mise tasks ls --all --hidden --json`,
+probes one `mise tasks info --json`
+per distinct usage string,
+scans repository references,
+and prints one JSON report
+of every task for the migration in
+[`doc/planning/every-task-is-sorted-by-what-it-needs-from-pants.md`](../../../doc/planning/every-task-is-sorted-by-what-it-needs-from-pants.md).
+Run it from the repository root:
+
+```sh
+# Repository root
+node package/monorepo-task/core-exec/src/task-inventory.ts --root . --format json
+```
+
+It derives start shape,
+waits,
+variables,
+explicit read and write paths,
+capability terms,
+lifetime,
+GitHub references,
+page mentions and shared text
+from task text and repository files;
+runtime behaviour still needs a run.
+`src/task-inventory.unit.test.ts` drives it against a small made-up repository.
+
 ## Binaries
 
 ### task-command

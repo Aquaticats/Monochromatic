@@ -353,6 +353,22 @@ recorded on 2026-09-11 from 169 source files.
 The two figures count the same catalog on different dates,
 not different units.
 
+Note added 2026-12-16T23:59:00-05:00:
+the task list the migration works from is
+[every task sorted by what it needs from Pants](every-task-is-sorted-by-what-it-needs-from-pants.md),
+produced by `package/monorepo-task/core-exec/src/task-inventory.ts`.
+Counted again then:
+3,325 tasks (71 root,
+3,254 package,
+29 hidden) in 254 root and package `mise.toml` files (248 with tasks,
+6 without),
+with no declaration mismatch against `mise tasks ls --all --hidden --json`;
+1,809 tasks use `{{vars.*}}`,
+330 carry a usage spec and 230 declare `depends`.
+The 2026-09-17 1,836-task count,
+the 1,811-task count of 2026-09-11
+and the 1,159 variables figure are superseded.
+
 ## The four carry-in items
 
 These are what adoption must build,
