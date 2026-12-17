@@ -450,7 +450,7 @@ so a strip at the hinge stays empty.
 
 ## What works today
 
-Version `0.1.17` ships a Slint desktop application and a Jetpack Compose Android application.
+Version `0.1.18` ships a Slint desktop application and a Jetpack Compose Android application.
 They provide corresponding product behaviour through separate platform implementations and share true-peak metering.
 Their platform UIs,
 storage access and audio output remain native to each platform.
@@ -805,7 +805,7 @@ Pre-release builds are attached to the GitHub releases of
 [`Aquaticats/Monochromatic`](https://github.com/Aquaticats/Monochromatic/releases),
 because this package still lives in that repository.
 Look for a release titled `Music Player <version> (pre-release)` with a tag named `music-player-v<version>`;
-the latest one is [`music-player-v0.1.17`](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.17).
+the latest one is [`music-player-v0.1.18`](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.18).
 The same page lists releases of other packages.
 If it lists no Music Player release yet,
 [build from source](#build-from-source).
@@ -830,7 +830,7 @@ A release holds one file per platform and a `SHA256SUMS` file:
   Each runs on the Alpine release it was built on or newer (musl libc),
   on x86_64 or aarch64,
   and its `INSTALL.txt` and the release notes name that release
-  (3.25 for 0.1.16 and 0.1.17,
+  (3.25 for 0.1.16 through 0.1.18,
    and 3.24 for 0.1.15 and earlier);
   the Linux archives above do not run on Alpine.
 - Android:

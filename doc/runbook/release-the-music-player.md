@@ -818,6 +818,32 @@ Invert theme and the expanded Text size controls worked and saved their values.
 This check left installed copies untouched.
 No user confirmation of use is recorded here.
 
+### Published Music Player 0.1.18 (2026-12-17T12:13:41-05:00)
+
+The owner requested "Do it, release." for the large-text heading correction on Android,
+then reported vertical misalignment of Shuffle and CJK names.
+Codex shipped both corrections and the desktop engine test isolation.
+Claude Sonnet reviewed the release and the folder-height correction.
+
+The [production workflow](https://github.com/Aquaticats/Monochromatic/actions/runs/50095900952)
+published [the immutable pre-release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.18)
+from `817b31dade8`.
+All target jobs passed on their original runners.
+The fresh Android runner skipped.
+Codex checked the public asset list, all 13 download digests,
+every entry of `SHA256SUMS` and all attestations against the source commit and signer workflow.
+Both APKs reported the correct ABI, version code 118 and the production certificate.
+The x64 Linux program printed 0.1.18.
+Its printed and bundled notices matched the published desktop notices.
+
+Codex upgraded the emulator from the public 0.1.17 APK through the public x86_64 APK.
+At 130%, 150% and 200%, the visible centers of Shuffle and 花譜 differed by at most half a pixel
+with and without the check.
+At 150% the folder and separator centers were 1 px apart and at 200% they were 2 px apart.
+Short and long titles kept the controls in place.
+No owner confirmation of using this release is recorded.
+[Issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020) remains open until a user tries the release.
+
 ## Platforms that are not tested
 
 The project has run only the Linux x86_64 build and the Android app on emulators.

@@ -55,6 +55,22 @@ app build script,
 settings or Gradle properties independently changed the key.
 Changing only the manifest left the key unchanged.
 
+### Production cache miss on 0.1.18 (2026-12-17T12:13:41-05:00)
+
+Codex compared the [0.1.18 Android job](https://github.com/Aquaticats/Monochromatic/actions/runs/50095900952/job/154473076665)
+with the 0.1.17 restore. Both requested the same Gradle key.
+The second job reported `Cache not found for input keys`, built both signed APKs on the original runner,
+and saved 473943380 bytes on `main`.
+The separate native cache restored 547911968 bytes from a matching prefix.
+
+The intervening [prune job](https://github.com/Aquaticats/Monochromatic/actions/runs/50039839320/job/154258835826)
+listed 21 entries and deleted seven. It logged no Gradle entry among either the kept or the deleted families.
+At 2026-12-17T11:59:18-05:00 the repository cache API listed 16 entries totaling 10347591057 bytes.
+The oldest access was at 16:34:05 UTC, after the new build had started.
+This shows turnover under the repository budget. It does not identify the operation that removed the old entry.
+The existing cold-build path and save on success remained necessary.
+No owner acceptance of this observation is recorded.
+
 ## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
 
 The owner,
