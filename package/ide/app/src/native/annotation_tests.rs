@@ -534,8 +534,8 @@ fn annotations_leave_reading_geometry_copy_and_find_unchanged() {
     }
     assert_eq!(expected.len(), actual.len());
     // A click past the end of line 0 lands on that line's end, as it does without annotations.
-    assert!(actual.contains(&"click 0 260: (23, 23)".to_string()));
-    assert!(actual.contains(&"click 0 600: (23, 23)".to_string()));
+    assert!(actual.iter().any(|line| return line == "click 0 260: (23, 23)"));
+    assert!(actual.iter().any(|line| return line == "click 0 600: (23, 23)"));
     let mut copied = None;
     for line in &actual {
         if line.starts_with("copy all") {
