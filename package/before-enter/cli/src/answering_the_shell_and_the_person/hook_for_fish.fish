@@ -64,10 +64,9 @@ function __before_enter_check
   set -g __before_enter_checking 1
   # When a rule holds the line the program asks on the terminal,
   # and the answer comes when the person has decided.
-  # It draws below the cursor,
-  # so the cursor has to stand at the end of the text.
-  commandline -f end-of-buffer
-  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session --ask)
+  # It draws below the text and has to know how much of it is below the cursor.
+  set -l below (math (commandline | count) - (commandline --line))
+  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session --ask --rows-below=$below)
   # `pipestatus` has the exit code of every part of the pipe;
   # the second part is the program.
   set -l code $pipestatus[2]

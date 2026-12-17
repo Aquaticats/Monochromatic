@@ -507,6 +507,17 @@ struct TypedLine {
         long_help = None
     )]
     ask: bool,
+    /// How many rows of the typed text are below the cursor.
+    /// The question is drawn behind them,
+    /// and only the shell knows where its cursor is.
+    #[arg(
+        long,
+        value_name = "count",
+        default_value_t = 0,
+        help = "Rows of the typed text below the cursor, which the question must not cover",
+        long_help = None
+    )]
+    rows_below: usize,
 }
 
 /// What:
@@ -636,7 +647,7 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
     }
     if typed.ask {
-        match ask_about(&line, &result.offers, &messages, floor) {
+        match ask_about(&line, &result.offers, &messages, floor, typed.rows_below) {
             Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }
@@ -656,6 +667,7 @@ fn ask_about(
     offers: &[Offer],
     messages: &[String],
     floor: usize,
+    rows_below: usize,
 ) -> Result<(AnswerWord, String), String> {
     // What:
     // `split_at` gives the text before and after a byte.
@@ -672,7 +684,7 @@ fn ask_about(
         .map(|offer| return (offer.line[floor..].to_string(), offer.rules.clone()))
         .collect();
     let question: Question = question_about(messages.to_vec(), changed, typed);
-    let (word, text): (AnswerWord, &str) = match ask(&question)? {
+    let (word, text): (AnswerWord, &str) = match ask(&question, rows_below)? {
         Decision::Run(place) => (AnswerWord::Run, &question.choices[place].line),
         Decision::Edit(place) => (AnswerWord::Edit, &question.choices[place].line),
         Decision::Drop => (AnswerWord::Drop, ""),

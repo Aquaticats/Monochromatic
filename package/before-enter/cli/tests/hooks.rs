@@ -1348,3 +1348,34 @@ fn rules_that_clash_and_hold_are_a_choice() {
         }
     }
 }
+
+/// A person can go up in a pasted text before pressing Enter,
+/// and the question must not cover the rows below.
+#[test]
+fn the_question_starts_below_the_whole_text_in_fish() {
+    if !shell_ready(
+        Shell::Fish,
+        "the_question_starts_below_the_whole_text_in_fish",
+    ) {
+        return;
+    }
+    let mut session = Session::start(Shell::Fish, &[("r.jsonc", ASK)], &[]);
+    session.write_text("\x1b[200~touch typed\ntouch two\ntouch three\x1b[201~");
+    session.wait_quiet(Duration::from_millis(300));
+    session.write_text("\x1b[A\x1b[A");
+    session.wait_quiet(Duration::from_millis(300));
+    let before: usize = session.output_len();
+    session.write_text("\r");
+    assert!(
+        session.wait_for_output_after(before, "\x1b7\x1b[2B\r\n", Duration::from_secs(3)),
+        "{:?}",
+        &session.output()[before..]
+    );
+    session.answer("\r");
+    let last: PathBuf = session.home().join("three");
+    assert!(
+        session.wait_for_file(&last, Duration::from_secs(3)),
+        "{}",
+        session.output()
+    );
+}

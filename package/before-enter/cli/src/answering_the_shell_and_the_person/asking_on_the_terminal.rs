@@ -275,6 +275,9 @@ struct Terminal {
     file: File,
     /// The settings the shell had.
     before: Termios,
+    /// How many rows of the typed text are below the cursor.
+    /// The question starts behind them.
+    rows_below: usize,
 }
 
 /// What:
@@ -294,9 +297,10 @@ impl Drop for Terminal {
         // `J` clears everything from the next row on,
         // `?7h` lets long rows go on in the next one again,
         // and `?25h` shows the cursor.
-        let _ = self
-            .file
-            .write_all(b"\x1b7\r\n\x1b[J\x1b8\x1b[?7h\x1b[?25h");
+        let end_of_text: String = down(self.rows_below);
+        let _ = self.file.write_all(
+            format!("\x1b7{end_of_text}\r\n\x1b[J\x1b8\x1b[?7h\x1b[?25h").as_bytes(),
+        );
         let _ = self.file.flush();
         let _ = tcsetattr(&self.file, OptionalActions::Drain, &self.before);
     }
@@ -307,8 +311,13 @@ impl Drop for Terminal {
 /// Why:
 /// It fails only when there is no terminal to ask on,
 /// and then the caller has to do without an answer.
-pub fn ask(question: &Question) -> Result<Decision, String> {
-    let mut terminal: Terminal = open_terminal()?;
+/// `rows_below` is how many rows of the typed text are below the cursor,
+/// which only the shell can know.
+pub fn ask(
+    question: &Question,
+    rows_below: usize,
+) -> Result<Decision, String> {
+    let mut terminal: Terminal = open_terminal(rows_below)?;
     let size = tcgetwinsize(&terminal.file)
         .map_err(|error| return format!("cannot read the size of the terminal: {error}"))?;
     let height: usize = usize::from(size.ws_row);
@@ -368,7 +377,7 @@ pub fn ask(question: &Question) -> Result<Decision, String> {
 /// Standard input is the typed line and standard output the answer for the hook,
 /// so the question needs a way of its own.
 /// `/dev/tty` is always the terminal a program was started from.
-fn open_terminal() -> Result<Terminal, String> {
+fn open_terminal(rows_below: usize) -> Result<Terminal, String> {
     let file: File = OpenOptions::new()
         .read(true)
         .write(true)
@@ -381,10 +390,23 @@ fn open_terminal() -> Result<Terminal, String> {
     let terminal: Terminal = Terminal {
         file,
         before,
+        rows_below,
     };
     tcsetattr(&terminal.file, OptionalActions::Now, &raw)
         .map_err(|error| return format!("cannot change the settings of the terminal: {error}"))?;
     return Ok(terminal);
+}
+
+/// What:
+/// The code that moves the cursor down by some rows,
+/// or nothing for none.
+/// Why:
+/// A terminal takes 0 in this code for 1.
+fn down(rows: usize) -> String {
+    if rows == 0 {
+        return String::new();
+    }
+    return format!("\x1b[{rows}B");
 }
 
 /// What:
@@ -397,12 +419,13 @@ fn make_room(
     terminal: &mut Terminal,
     rows: usize,
 ) -> Result<(), String> {
-    let down: String = "\x1bD".repeat(rows);
+    let rows: usize = rows + terminal.rows_below;
+    let room: String = "\x1bD".repeat(rows);
     // `?25l` hides the cursor,
     // which would seem to wait in the typed line.
     // `?7l` cuts long rows at the edge,
     // so that each row stays a single one.
-    return write_to(terminal, &format!("{down}\x1b[{rows}A\x1b[?25l\x1b[?7l"));
+    return write_to(terminal, &format!("{room}\x1b[{rows}A\x1b[?25l\x1b[?7l"));
 }
 
 /// What:
@@ -413,7 +436,7 @@ fn draw(
     terminal: &mut Terminal,
     rows: &[String],
 ) -> Result<(), String> {
-    let mut text: String = String::from("\x1b7");
+    let mut text: String = format!("\x1b7{}", down(terminal.rows_below));
     for row in rows {
         // `2K` clears the row before something new is written into it.
         text.push_str("\r\n\x1b[2K");
