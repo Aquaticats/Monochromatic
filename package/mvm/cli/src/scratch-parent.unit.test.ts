@@ -13,7 +13,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { scratchParent, } from './scratch-parent.ts';
+import { scratchParent, } from '../dist/final/node/index.mjs';
 
 /**
  Builds a scratch fixture whose working directory has no `node_modules` ancestor

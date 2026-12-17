@@ -12,7 +12,12 @@
  @module
  */
 
-export * from './agent-command.ts';
+/**
+ Modules whose public exports this entry re-exports directly, each carrying its own
+ module documentation.
+ */
+export * from './modules-the-package-entry-reexports.ts';
+
 /**
  Hetzner API paging and action reads, exposed for built-artifact verification.
 
@@ -462,9 +467,6 @@ export {
   ovhSshBaseOpts,
   ovhSshExecArgs,
 } from './backend/ovh/ssh.ts';
-export * from './backend/beam/exports-for-built-artifact-verification.ts';
-export * from './backend/registry.ts';
-export * from './backend/size-request.ts';
 /**
  The backend-neutral ephemeral run helper, exposed for built-artifact
  verification with a recording stand-in for its backend operations.
@@ -492,22 +494,6 @@ export type {
   SizesAnswer,
   SizesRequest,
 } from './backend/types.ts';
-export * from './branch-scan-additions.ts';
-export * from './branch-scan-addresses.ts';
-export * from './branch-scan-characters.ts';
-export * from './branch-scan-identifiers.ts';
-export * from './branch-scan-kept-listings-on-main.ts';
-export * from './branch-scan-kept-listings.ts';
-export * from './branch-scan-keys.ts';
-export * from './branch-scan-live-listing.ts';
-export * from './branch-scan-live-names.ts';
-export * from './branch-scan-main.ts';
-export * from './branch-scan-projects-and-accounts.ts';
-export * from './branch-scan-report.ts';
-export * from './branch-scan-tree.ts';
-export * from './branch-scan-what-a-branch-adds.ts';
-export * from './branch-scan.ts';
-export * from './clone.ts';
 /**
  The cloud-init user-data generators and the guest agent drop-in path, exposed
  for built-artifact verification.
@@ -541,8 +527,6 @@ export {
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
 } from './config.ts';
-export * from './create.ts';
-export * from './destroy.ts';
 /**
  The libvirt domain definition generator, exposed for built-artifact
  verification.
@@ -550,9 +534,6 @@ export * from './destroy.ts';
  @internal
  */
 export { domainXml, } from './domain-xml.ts';
-export * from './exec.ts';
-export * from './file-transfer-route.ts';
-export * from './file-transfer.ts';
 /**
  Download progress display, exposed for built-artifact verification of the
  poller's end when a stream fails.
@@ -561,45 +542,12 @@ export * from './file-transfer.ts';
  */
 export { writeWithProgress, } from './download-progress.ts';
 /**
- The folder a scan's Git reads run in, found from the folder the scan was started in
- without asking Git, exposed for built-artifact verification.
-
- @internal
- */
-export * from './folder-git-reads-run-in.ts';
-export * from './guest-exec-errors.ts';
-export * from './guest-exec.ts';
-export * from './guest-file-retry.ts';
-export * from './guest-file-transfer.ts';
-/**
  The ISO 9660 writer used for cloud-init seed images, exposed for
  built-artifact verification.
 
  @internal
  */
 export { createIso, } from './iso9660.ts';
-export * from './libvirt-errors.ts';
-export * from './libvirt-tools.ts';
-export * from './list.ts';
-export * from './listing-states.ts';
-export * from './machines-of-round.ts';
-export * from './meta.ts';
-export * from './meta-errors.ts';
-export * from './network-mode.ts';
-/**
- The move of the images an earlier mvm left in the data folder into the account's
- cache folder, exposed for built-artifact verification.
-
- @internal
- */
-export * from './move-images-into-the-cache-folder.ts';
-/**
- What a Flatpak running libvirt and QEMU can see of the images folder, exposed for
- built-artifact verification.
-
- @internal
- */
-export * from './flatpak-image-access.ts';
 /**
  The XDG cache folder rule, exposed for built-artifact verification.
 
@@ -607,40 +555,17 @@ export * from './flatpak-image-access.ts';
  */
 export { userCacheHome, } from './user-cache-home.ts';
 /**
- The existence probe, exposed for built-artifact verification.
+ The scratch parent directory, exposed for built-artifact verification.
 
  @internal
  */
-export * from './path-exists.ts';
-export * from './registry.ts';
-export * from './run.ts';
-export * from './session-daemon.ts';
-export * from './session-daemon-fallback.ts';
-export * from './session-daemon-memory.ts';
-export * from './session-daemon-question.ts';
-/**
- The retry of a start the unit name refuses, and the constants it schedules by,
- exposed for built-artifact verification: its own clock is handed in, so a case
- runs the policy on a clock it controls.
-
- @internal
- */
-export * from './session-daemon-retry.ts';
-export * from './spawn-errors.ts';
+export { scratchParent, } from './scratch-parent.ts';
 /**
  Host command runner, exposed for built-artifact verification.
 
  @internal
  */
 export { spawn, } from './spawn.ts';
-/**
- The definition each template bake writes for the machine that bakes it, exposed for
- built-artifact verification: each builder takes the bake's own arguments and no network
- word, so a test of what a bake defines runs no machine.
-
- @internal
- */
-export * from './template-definition.ts';
 /**
  The image downloads and the template cache, exposed for built-artifact
  verification.
@@ -661,14 +586,6 @@ export { ensureLinuxTemplate, } from './template-linux.ts';
  @internal
  */
 export { installVirtioFs, } from './template-windows.ts';
-export * from './update.ts';
-/**
- Guest agent readiness and shutdown waits, exposed for built-artifact verification.
-
- @internal
- */
-export * from './vm-sizes.ts';
-export * from './virsh-wait.ts';
 /**
  The virsh wrapper, exposed for built-artifact verification.
 
