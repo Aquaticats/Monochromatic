@@ -818,8 +818,7 @@ A release holds one file per platform and a `SHA256SUMS` file:
 - macOS:
    `music-player-<version>-macos-arm64.dmg`,
    for Apple silicon Macs only.
-  Intel Macs have no download:
-   build from source.
+  Intel Macs are not supported.
 - Linux:
    `music-player-<version>-linux-x64.tar.gz` and `music-player-<version>-linux-arm64.tar.gz`.
 - Alpine Linux:
