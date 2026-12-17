@@ -245,7 +245,8 @@ and the run goes on with the next session instead of ending without a report.
    `src/ui-state-log.ts` and `src/log-scan.ts` read the app's state from its log.
 - `src/pipewire.ts` holds the null sink and the routing proof.
 - `src/restore-on-exit.ts` puts back what a check changed for the whole session (a held modifier,
-   the window size, the playback mode or an open menu) however the check ends,
+   the window size,
+   the playback mode or an open menu) however the check ends,
    and `src/stop-session-unit.ts` stops a session unit,
    including one whose start failed after `systemd-run` succeeded.
 - `src/recorder.ts`,
