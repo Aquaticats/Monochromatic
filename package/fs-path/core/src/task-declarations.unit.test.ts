@@ -27,21 +27,32 @@ import {
  declaresTask("export default { 'build': {}, };", 'build'); // true
  ```
  */
-function declaresTask(source: string, name: string,): boolean {
-  return new RegExp(`(?:'${name}'|"${name}"|${name})\\s*:\\s*\\{`,).test(source,);
+function taskNames(taskFile: string,): readonly string[] {
+  return [...taskFile.matchAll(/^  (?:'([^']+)'|"([^"]+)"): \{/gm)]
+    .map((match,) => match[1] ?? match[2] ?? '',)
+    .toSorted();
+}
+
+function miseTaskNames(miseFile: string,): readonly string[] {
+  return [...miseFile.matchAll(/^\[tasks\.(?:"([^"]+)"|([A-Za-z0-9:_-]+))\]/gm)]
+    .map((match,) => match[1] ?? match[2] ?? '',)
+    .toSorted();
 }
 
 await describe({
   name: 'task.ts declarations',
   children: [
     it({
-      name: 'declares the buildAndTest task the package mise.toml defines',
+      name: 'names every task the package mise.toml declares and nothing else',
       fn: async () => {
         /**
-         Task file the mise-free task CLI loads for this package.
+         Task file the mise-free task CLI loads for this package and the mise source of truth beside it.
          */
-        const taskFile = await readFile(new URL('../task.ts', import.meta.url,), 'utf8',);
-        expect(declaresTask(taskFile, 'buildAndTest',),).toBe(true,);
+        const [taskFile, miseFile,] = await Promise.all([
+          readFile(new URL('../task.ts', import.meta.url,), 'utf8',),
+          readFile(new URL('../mise.toml', import.meta.url,), 'utf8',),
+        ],);
+        expect(taskNames(taskFile,),).toEqual(miseTaskNames(miseFile,),);
       },
     },),
   ],
