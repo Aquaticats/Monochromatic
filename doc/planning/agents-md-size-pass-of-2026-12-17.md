@@ -85,3 +85,19 @@ The user picked these in the question tool.
    "Leave it out",
    so `.config/file-enforcer/claude-preamble.md` is not touched.
    Recommended was including it.
+
+## Lint rules that overlap rules in the file: 2026-12-17T01:24:16-05:00
+
+Read from `monochromatic-lint.config.jsonc`,
+`package/config/oxlint/src` and the diagnostics in their sources.
+
+- `rust/folder-uses-links` and `rust/file-order-in-folder` enforce `LYD`,
+   `LYL` and `LYF` in the crates that switched them on.
+   Their help text names the fix,
+   so those three are candidates for one compact rule.
+- `no-restricted-syntax/catch-binding` refuses a `catch` with no binding.
+   It does not check that the value is logged or rethrown,
+   so `LG2` still says more than the linter.
+- `no-restricted-syntax/no-system-tmpdir` refuses the system temporary directory in TypeScript.
+   `XTD` also covers commands,
+   so it is not a pure restatement.
