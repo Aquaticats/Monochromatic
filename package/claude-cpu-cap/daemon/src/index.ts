@@ -27,6 +27,7 @@ export * from './installed-daemon-start-check.ts';
 export * from './io-weight-error.ts';
 export * from './io-weight.ts';
 export * from './memory-taken.ts';
+export * from './pantsd-idle-stop.ts';
 export * from './pass-metrics.ts';
 export * from './paths.ts';
 export * from './power.ts';

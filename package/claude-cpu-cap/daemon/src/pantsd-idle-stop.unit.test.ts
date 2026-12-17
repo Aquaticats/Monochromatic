@@ -16,13 +16,11 @@ import {
   PANTSD_IDLE_MS,
   pantsdIsBusy,
   parseTcpTable,
+  readProcessTable,
   socketInodesOf,
   stopIdlePantsDaemons,
   tcpRowsOf,
-} from './pantsd-idle-stop.ts';
-import {
-  readProcessTable,
-} from './process-table.ts';
+} from '../dist/final/node/index.mjs';
 import {
   recordingEnding,
   recordingLogger,
