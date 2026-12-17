@@ -68,7 +68,7 @@ pub fn is_of_source(
 /// ```ts
 /// const follows = (facts) => facts.optionalFields.some((field) => field.startsWith('shared:') || field.startsWith('master:'));
 /// ```
-pub fn a_copy_follows_the_host_unmount(facts: &MountFacts) -> bool {
+pub(crate) fn a_copy_follows_the_host_unmount(facts: &MountFacts) -> bool {
     return facts.optional_field("shared:").is_some() || facts.optional_field("master:").is_some();
 }
 
