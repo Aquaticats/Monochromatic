@@ -15,7 +15,6 @@ description = "Build the program the unit runs, then run the unit tests"
 run = ["mise run build", "mise run test:unit"]
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -25,15 +24,12 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
-depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks."check"]
@@ -78,7 +74,6 @@ if (status !== 0) throw new Error(`the control ended with ${String(status,)}`,);
 '''
 
 [tasks."check:installed"]
-depends = ["build:js:node"]
 description = "Fail when an installed unit, timer or script differs from the repository's, and print the install steps and the command that confirms the running timer"
 # The install is three steps, and none of them reloads or re-executes a service manager: the copies are
 # `install` calls, `enable` carries `--no-reload`, and `start` loads the unit files from disk as they now stand.

@@ -14,11 +14,9 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]

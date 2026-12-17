@@ -15,18 +15,9 @@ export default {
   'watch:build:js:node': { extends: 'watch:build:js:node', },
   'lint': { extends: 'lint', },
   'lint:types': { extends: 'lint:types', },
-  'lint:oxlint': {
-    extends: 'lint:oxlint',
-    depends: ['build:js:node'],
-  },
-  'format:oxlint': {
-    extends: 'format:oxlint',
-    depends: ['build:js:node'],
-  },
-  'test:unit': {
-    extends: 'test:unit',
-    depends: ['build:js:node'],
-  },
+  'lint:oxlint': { extends: 'lint:oxlint', },
+  'format:oxlint': { extends: 'format:oxlint', },
+  'test:unit': { extends: 'test:unit', },
   'buildAndTest': {
     description: 'Build the node MCP-server bin, then run unit tests against the built artifact',
     depends: [

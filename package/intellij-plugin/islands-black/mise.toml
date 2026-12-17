@@ -9,7 +9,6 @@ extends = "build:js"
 extends = "build:js:node"
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -21,14 +20,11 @@ extends = "buildAndLint:types"
 run = ["mise run build:js", "mise run lint:types"]
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
-depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks.test]
@@ -36,6 +32,5 @@ description = "Build the bundle the unit tests import, then run the whole unit s
 run = ["mise run build:js", "mise run test:unit"]
 
 [tasks.buildAndTest]
-depends = ["build:js:node"]
 description = "Alias of test, under the name packages here use for a build-then-test run"
 run = ["mise run test"]

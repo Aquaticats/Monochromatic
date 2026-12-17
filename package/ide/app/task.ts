@@ -385,7 +385,6 @@ arg "[only]" help="Comma-separated case names to run; default is every case"
   },
   "run:bundle": {
     description: "Run the single application executable; without a folder argument it opens the home folder",
-    depends: ["build"],
     run: "./dist/monochromatic-ide",
   },
   "test": {

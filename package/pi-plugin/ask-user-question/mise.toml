@@ -17,7 +17,6 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -27,15 +26,12 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
-depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks."verify:extension"]
@@ -47,7 +43,6 @@ description = "Open the default terminal with a scripted editor and verify real 
 run = ["mise run //package/pi-plugin/ask-user-question:build", "mise run //package/pi-plugin/ask-user-question:verify:terminal:run"]
 
 [tasks."verify:terminal:run"]
-depends = ["build:js:node"]
 hide = true
 shell = "node --input-type=module-typescript -e"
 run = '''

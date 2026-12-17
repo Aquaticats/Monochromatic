@@ -17,7 +17,6 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -27,7 +26,6 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 usage = 'arg "[args]" var=#true help="Package-relative source paths; omitted means the entire package"'
 run = """
@@ -164,7 +162,6 @@ if (problems.length > 0) process.exitCode = 1;
 '''
 
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 usage = 'arg "[args]" var=#true help="Package-relative source paths; omitted means the entire package"'
 run = """
@@ -176,14 +173,12 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', 
 """
 
 [tasks."test:unit"]
-depends = ["build:js:node"]
 extends = "test:unit"
 
 # This package owns its own suites. It has to: the forbidden-strings CI scan program's cases drive the scanner binary the
 # workflow downloads, so they run only where that crate's release build is present, and a root glob cannot build it. The
 # build below is the crate's own task, so a fresh clone gets a real scanner and every case reads the scanner's real answer.
 [tasks.test]
-depends = ["build:js:node"]
 description = "Build the release scanner the CI scan cases drive, then run this package's unit files"
 run = [
   "mise run //package/forbidden-strings/cli:build",
@@ -194,7 +189,6 @@ run = [
 # that crate's release build is present. This task is what CI runs for them, and it builds the scanner first so a case
 # reads the scanner's real answer rather than a stand-in's.
 [tasks."test:ci-scan"]
-depends = ["build:js:node"]
 description = "Build the release scanner, then run the forbidden-strings CI scan program's six case files"
 run = [
   "mise run //package/forbidden-strings/cli:build",

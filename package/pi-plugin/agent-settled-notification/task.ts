@@ -14,7 +14,6 @@ export default {
   },
   "check:bundle-imports": {
     "description": "Refuse a built bundle that asks for a package at run time, which Pi loads only where that package is beside it",
-    "depends": ["build:js:node"],
     "run": {
       "shell": "node --input-type=module-typescript -e",
       "run": `

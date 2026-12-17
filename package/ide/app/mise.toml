@@ -329,7 +329,6 @@ arg "[only]" help="Comma-separated case names to run; default is every case"
 run = "node bin/inspect-bundle-guards.ts"
 
 [tasks."run:bundle"]
-depends = ["build"]
 description = "Run the single application executable; without a folder argument it opens the home folder"
 run = "./dist/monochromatic-ide"
 

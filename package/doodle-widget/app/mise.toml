@@ -9,7 +9,6 @@ extends = "build:js:client"
 extends = "build:js:node"
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -21,7 +20,6 @@ extends = "lint:types"
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."test:unit"]
@@ -29,5 +27,4 @@ extends = "test:unit"
 depends = ["build:js:node"]
 
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"

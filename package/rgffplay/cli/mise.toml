@@ -36,7 +36,6 @@ extends = "lint:oxlint"
 extends = "format:oxlint"
 
 [tasks."test:unit"]
-depends = ["build:js:node"]
 extends = "test:unit"
 
 [tasks.buildAndTest]

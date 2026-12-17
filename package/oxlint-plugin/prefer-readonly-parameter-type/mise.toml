@@ -20,15 +20,12 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."lint:types"]
@@ -42,7 +39,6 @@ extends = "test:unit"
 depends = ["build"]
 
 [tasks."test:semantic-bridge-host"]
-depends = ["build:js:node"]
 description = "Exercise built semantic bridge lifecycle on current host"
 run = "node src/typescript-sync-adapter.unit.test.ts"
 run_windows = '"%LOCALAPPDATA%\mise\bin\mise.exe" exec node -- node src/typescript-sync-adapter.unit.test.ts'
@@ -54,7 +50,6 @@ run_windows = '"%LOCALAPPDATA%\mise\bin\mise.exe" exec node pnpm -- node src/ext
 
 # Runs oxlint at its own worker default, which is the quantity the guarded failure depends on.
 [tasks."test:external-channel-workers"]
-depends = ["build:js:node"]
 description = "Exercise external implementation loading under oxlint worker reservations on current host"
 run = "node src/external-channel-workers.unit.test.ts"
 run_windows = '"%LOCALAPPDATA%\mise\bin\mise.exe" exec node -- node src/external-channel-workers.unit.test.ts'

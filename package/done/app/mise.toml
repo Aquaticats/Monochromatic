@@ -23,7 +23,6 @@ extends = "watch:build:js:client"
 extends = "watch:build:js:node"
 
 [tasks."serve:site"]
-depends = ["build:js:client"]
 hide = true
 description = "Start Done once"
 run = "node src/server.ts"
@@ -45,7 +44,6 @@ description = "Start llama-server with default model (LFM2.5-1.2B-Instruct-Q4_K_
 run = "llama-server --hf-repo LiquidAI/LFM2.5-1.2B-Instruct-GGUF --hf-file LFM2.5-1.2B-Instruct-Q4_K_M.gguf --ctx-size 4096 --host 127.0.0.1 --port 8080"
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -56,12 +54,9 @@ hide = true
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
-depends = ["build"]
 extends = "test:unit"

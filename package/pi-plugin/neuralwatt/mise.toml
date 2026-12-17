@@ -19,7 +19,6 @@ extends = "watch:build:js:node"
 depends = ["generate:pi-default-limits", "//package/agent-harness-shared/neuralwatt-listing:generate:listing-recording"]
 
 [tasks.lint]
-run = ["mise run lint:types", "mise run lint:oxlint"]
 extends = "lint"
 
 [tasks."lint:types"]
@@ -30,11 +29,9 @@ depends = ["check:pi-default-limits", "//package/agent-harness-shared/neuralwatt
 extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
-depends = ["build:js:node"]
 extends = "lint:oxlint"
 
 [tasks."format:oxlint"]
-depends = ["build:js:node"]
 extends = "format:oxlint"
 
 [tasks."test:unit"]
