@@ -27,6 +27,8 @@
 //! - `worktree_process_mount_namespace.rs`:
 //!   whether a process this account may not look into stands in a mount namespace of its own,
 //!   which the module after it reads.
+//! - `this_accounts_holder_in_another_mount_namespace.rs`:
+//!   whether a task of this account holds an exact ZFS source in a mount namespace other than this command's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,6 +37,9 @@
 /// Whether a process this account may not look into stands in a mount namespace of its own,
 /// read from the mount table the kernel still answers for one.
 pub mod worktree_process_mount_namespace;
+
+/// Whether a task of this account holds an exact ZFS source in another mount namespace.
+pub(crate) mod this_accounts_holder_in_another_mount_namespace;
 
 /// The mark's property,
 /// its states and the one read of it.

@@ -36,6 +36,9 @@ digits,
 hyphens,
 or underscores,
 before it builds a path or a PowerShell script from it.
+The exported `vmDir` and `vmConfigPath` helpers apply the same validation and
+keep the resolved directory beneath `~/.local/share/vmsync`,
+so a direct caller cannot escape the managed root either.
 The refusal names the bad value and says what a valid name looks like.
 
 ## How it works
@@ -133,7 +136,9 @@ Hyper-V checkpoint-based differencing (`.avhdx`) for incremental sync is a futur
 
 ## Configuration
 
-`vmsync.jsonc` supports JSONC (JSON with `//` and `/* */` comments):
+`vmsync.jsonc` supports JSONC (JSON with `//` and `/* */` comments),
+parsed by `@monochromatic-dev/jsonc-edit-core-ts`,
+the repository's JSONC owner:
 
 ```jsonc
 {

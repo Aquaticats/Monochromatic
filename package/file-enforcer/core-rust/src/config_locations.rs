@@ -14,6 +14,16 @@
 //! ```
 
 /// What:
+///  Imports `Diagnostic` from `crate::diagnostic`.
+/// Why:
+///  A malformed pointer is reported with the same positioned error shape as every other config problem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Diagnostic } from './diagnostic';
+/// ```
+use crate::diagnostic::Diagnostic;
+/// What:
 ///  Imports `HashMap` from `std::collections`.
 ///  `HashMap<K, V>` is a key-to-value table (TS:
 /// `Map<K, V>`;
@@ -139,24 +149,53 @@ impl LocationNode {
     /// the member with that key for an object,
     /// the element at that index for an array,
     /// nothing for a scalar or a segment that does not resolve.
+    ///  It returns a `pointer-invalid` error for an array segment that is not a canonical index,
+    /// such as one with a leading zero.
     /// Why:
     ///  Lookup costs one table probe,
-    /// so a config with many keys is not scanned member by member.
+    /// so a config with many keys is not scanned member by member,
+    /// and a malformed array index cannot silently resolve as another element.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// child(segment: string): LocationNode | undefined
+    /// child(segment: string): LocationNode | undefined | never
     /// ```
     fn child(
         &self,
         segment: &str,
-    ) -> Option<&LocationNode> {
+    ) -> Result<Option<&LocationNode>, Diagnostic> {
         if let Some(by_key) = &self.by_key {
-            let index = by_key.get(segment)?;
-            return self.items.get(*index);
+            let index = match by_key.get(segment) {
+                Some(index) => index,
+                None => return Ok(None),
+            };
+            return Ok(self.items.get(*index));
         }
-        let index = segment.parse::<usize>().ok()?;
-        return self.items.get(index);
+        // What:
+        //  Reject `01` and every other non-canonical array index before parsing it as a number.
+        // Why:
+        //  `usize::parse` would read `01` as index 1, while RFC 6901 allows only `0` or a number with no leading zero.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (segment.length > 1 && segment.startsWith('0')) throw pointerInvalid(segment);
+        // ```
+        if segment.len() > 1 && segment.starts_with('0') {
+            let message = format!(
+                "JSON pointer array index {segment:?} has a leading zero; RFC 6901 allows 0 or a number without a leading zero"
+            );
+            return Err(Diagnostic::new("pointer-invalid", &message));
+        }
+        let index = match segment.parse::<usize>() {
+            Ok(index) => index,
+            Err(_) => {
+                let message = format!(
+                    "JSON pointer array index {segment:?} is not a non-negative integer without a leading zero"
+                );
+                return Err(Diagnostic::new("pointer-invalid", &message));
+            }
+        };
+        return Ok(self.items.get(index));
     }
 }
 
@@ -174,69 +213,78 @@ impl ConfigLocations {
     /// What:
     ///  Walk a pointer from the root and return the node it reaches,
     /// or the deepest node it did reach.
-    ///  The pair's boolean says whether the whole pointer resolved.
+    ///  The pair's boolean says whether the whole pointer resolved,
+    /// and a pointer without its leading slash or with a malformed array index is an error.
     /// Why:
     ///  Both lookups below share the walk;
-    /// the boolean keeps "this exact node" apart from "the nearest ancestor".
+    /// the boolean keeps "this exact node" apart from "the nearest ancestor",
+    /// and the error stops a malformed pointer from being read as another pointer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// walk(pointer: string): [LocationNode, boolean]
+    /// walk(pointer: string): [LocationNode, boolean] // throws on malformed pointer
     /// ```
     fn walk(
         &self,
         pointer: &str,
-    ) -> (&LocationNode, bool) {
-        let mut node = &self.root;
+    ) -> Result<(&LocationNode, bool), Diagnostic> {
+        if !pointer.is_empty() && !pointer.starts_with('/') {
+            let message = format!("JSON pointer {pointer:?} must be empty or start with '/'");
+            return Err(Diagnostic::new("pointer-invalid", &message));
+        }        let mut node = &self.root;
         if pointer.is_empty() {
-            return (node, true);
+            return Ok((node, true));
         }
         for raw in pointer.split('/').skip(1) {
             let segment = unescape_segment(raw);
-            let Some(found) = node.child(&segment) else {
-                return (node, false);
+            let Some(found) = node.child(&segment)? else {
+                return Ok((node, false));
             };
             node = found;
         }
-        return (node, true);
+        return Ok((node, true));
     }
 
     /// What:
     ///  The position where the value at `pointer` starts,
-    ///  or where its nearest existing ancestor starts when the pointer names something absent.
+    ///  or where its nearest existing ancestor starts when the pointer names something absent;
+    ///  a malformed pointer is an error.
     /// Why:
-    ///  A "missing required key" message should point at the object that lacks it.
+    ///  A "missing required key" message should point at the object that lacks it,
+    /// while a malformed pointer must not be answered with a position for a different node.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// valueAt(pointer: string): Location
+    /// valueAt(pointer: string): Location // throws on malformed pointer
     /// ```
     pub fn value_at(
         &self,
         pointer: &str,
-    ) -> Location {
-        return self.walk(pointer).0.value;
+    ) -> Result<Location, Diagnostic> {
+        return Ok(self.walk(pointer)?.0.value);
     }
 
     /// What:
     ///  The position of the key of the member at `pointer`;
     ///  falls back to [`ConfigLocations::value_at`] when the member is absent or has no key (the root,
-    /// an array element).
+    /// an array element),
+    ///  and a malformed pointer is an error.
     /// Why:
-    ///  An "unknown key" message should point at the key the person typed.
+    ///  An "unknown key" message should point at the key the person typed,
+    /// while a malformed pointer must not be answered with a position for a different key.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// keyAt(pointer: string): Location
+    /// keyAt(pointer: string): Location // throws on malformed pointer
     /// ```
     pub fn key_at(
         &self,
         pointer: &str,
-    ) -> Location {
-        let (node, exact) = self.walk(pointer);
+    ) -> Result<Location, Diagnostic> {
+        let (node, exact) = self.walk(pointer)?;
         if exact && let Some(key) = node.key {
-            return key;
+            return Ok(key);
         }
-        return node.value;
+        return Ok(node.value);
     }
 }

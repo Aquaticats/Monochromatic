@@ -182,7 +182,6 @@ export function valueDifferenceLines({
     prefix,
     sink,
     registry: createEntryKeyRegistry(),
-    ancestors: [],
   },);
   if (sink.suppressed > 0) {
     sink.lines

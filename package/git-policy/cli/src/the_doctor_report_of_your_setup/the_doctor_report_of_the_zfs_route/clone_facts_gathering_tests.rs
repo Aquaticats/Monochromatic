@@ -71,6 +71,12 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     AProvenHolder,
     TheHoldersOfOneClone,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::{
+    AHolderOfAHeldWorktree,
+    record_held_worktree,
+};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// The snapshots and bookmarks one clone holds.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::{
     LiveInventory,
@@ -556,6 +562,55 @@ fn an_absent_root_scan_file_is_unknown_and_says_absent() {
     assert!(reason.contains("is absent"), "{reason}");
     assert!(!reason.contains("no holder"), "{reason}");
     assert!(!reason.contains("found no holder"), "{reason}");
+}
+
+/// What:
+///  A held-worktree record names its holders in `doctor` even when the root scan file is absent.
+/// Why:
+///  The record is the statement of what kept the worktree,
+///  and `doctor` has each holder's details.
+#[test]
+fn a_held_record_names_its_holders_when_the_root_scan_is_absent() {
+    let healthy: CloneFacts = healthy_clone();
+    let mut reads: ScriptedReads = reads_of_the_healthy_clone(&healthy);
+    reads.scan = Err(String::from(
+        "the holders are unknown because the root holder scan file is absent",
+    ));
+    let root: PathBuf = fixture("doctor-held-worktree-record");
+    let common: PathBuf = root.join("common");
+    std::fs::create_dir_all(common.as_path()).expect("the common directory");
+    let worktree: PathBuf = healthy.state.readings.slot_path.clone();
+    record_held_worktree(
+        common.as_path(),
+        "one",
+        worktree.as_path(),
+        &[AHolderOfAHeldWorktree {
+            pid: A_HOLDERS_TASK,
+            namespace: String::from(A_HOLDERS_NAMESPACE),
+            mount_point: String::from("/srv/holder"),
+            process_words: String::from(
+                "process 777 (catatonit), which has run since 2026-12-15T17:20:14.000Z",
+            ),
+        }],
+    )
+    .expect("the held record is written");
+    let mut asked: CloneFactsRequest = request(&healthy);
+    asked.common_dir = common.clone();
+    let gathered: CloneFacts = gather_clone_facts(&asked, &reads);
+    assert_eq!(gathered.holders.holders.len(), 1, "{:?}", gathered.holders);
+    let outcome: CheckOutcome = check_holders(&gathered.holders);
+    let CheckOutcome::Finding {
+        detail,
+        ..
+    } = &outcome
+    else {
+        panic!("a held holder is a finding: {outcome:?}");
+    };
+    assert!(detail.contains(A_HOLDERS_NAMESPACE), "{detail}");
+    assert!(detail.contains("777"), "{detail}");
+    assert!(detail.contains("has run since"), "{detail}");
+    assert!(detail.contains("/srv/holder"), "{detail}");
+    remove(root.as_path());
 }
 
 /// What:

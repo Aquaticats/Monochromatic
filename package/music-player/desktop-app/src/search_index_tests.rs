@@ -504,3 +504,74 @@ fn a_folder_precedes_an_equal_track() {
         other => panic!("expected results, got {other:?}"),
     }
 }
+
+// What:     The title-length vector holds `u32` entries, so each reserved entry costs four bytes.
+// Why:      Counting twelve bytes per entry overstated the index by two thirds of that vector; an index holding only
+//           reserved lengths makes the reported figure the vector's own size.
+#[test]
+fn heap_bytes_charges_a_title_length_at_four_bytes() {
+    let mut index: SearchIndex = SearchIndex::new(1);
+    index.nlen = Vec::with_capacity(250);
+    let capacity: usize = index.nlen.capacity();
+    assert_eq!(
+        index.heap_bytes(),
+        capacity * std::mem::size_of::<u32>(),
+        "an index holding only reserved title lengths reports four bytes an entry"
+    );
+}
+
+// What:     The two bucket maps are heap allocations that belong to the index.
+// Why:      A bucket map with one empty list holds a table even when its lists have no capacity, and the reported
+//           figure must count it.
+#[test]
+fn heap_bytes_counts_the_bucket_maps() {
+    let mut index: SearchIndex = SearchIndex::new(1);
+    index.by_first.insert('a', Vec::new());
+    index.by_pair.insert(('a', 'b'), Vec::new());
+    assert!(
+        index.heap_bytes() > 0,
+        "maps holding one key each are counted"
+    );
+}
+
+// What:     The folder table and its slot map are heap allocations that belong to the index.
+// Why:      Each folder record owns its name and normalized text and the slot map clones the name as a key; an index
+//           whose folder holds a long name must report at least that text.
+#[test]
+fn heap_bytes_counts_the_folder_table_and_its_slot_map() {
+    let mut index: SearchIndex = SearchIndex::new(1);
+    let folder = FolderRecord {
+        name: "A".repeat(1000),
+        norm: String::new(),
+        nlen: 0,
+        nested_or_prefixed: false,
+    };
+    let record_name_bytes: usize = folder.name.capacity();
+    index.folders = vec![folder];
+    let slot_key = "B".repeat(1000);
+    let slot_key_bytes: usize = slot_key.capacity();
+    index.folder_slots.insert(slot_key, 0);
+    assert!(
+        index.heap_bytes() >= record_name_bytes + slot_key_bytes,
+        "the folder record's name and the slot map's key are counted"
+    );
+}
+
+// What:     The single-character answer cache is part of the index's memory.
+// Why:      Answering a one-letter query stores a ranked answer in the cache, so the reported figure must grow.
+#[test]
+fn heap_bytes_counts_the_single_character_cache() {
+    let names: Vec<String> = strings(&["Alpha/a.flac", "Beta/b.flac"]);
+    let index: SearchIndex = index_of(&names);
+    let before: usize = index.heap_bytes();
+    match index.search("a") {
+        SearchState::Results {
+            ..
+        } => {}
+        other => panic!("expected results, got {other:?}"),
+    }
+    assert!(
+        index.heap_bytes() > before,
+        "the cached single-character answer is counted"
+    );
+}

@@ -20,6 +20,8 @@
 //!
 //!  The deflates are 78 per cent of that 293 to 298 ms and each blob deflates on its own,
 //!  so they run on `available_parallelism` threads and nothing is shared between them.
+//!  A part the system refuses a thread for is deflated on the thread that asked,
+//!  so the refusal costs only the overlap and the pack holds the same bytes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,6 +37,11 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 /// The repository's object format,
 /// which decides the object-name length and the checksum.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+/// The scoped start that runs the deflate on the calling thread when the system refuses a thread.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::{
+    Started,
+    start_or_run_with,
+};
 /// `Vec<u8>` is the owned byte list every part of the pack is built from.
 use std::io::Write as _;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -301,15 +308,53 @@ fn deflate_in_parallel(
 }
 
 /// What:
+///  One run of slots of a window,
+///  deflated on a thread or on the thread that asked when the system refused one.
+/// Why:
+///  Each job owns its slice of slots and writes no other,
+///  so the same function serves a worker thread and the fallback run in turn,
+///  and the bytes it deflates are the same either way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deflatePart([partContents, partNames, chunk]) { partContents.forEach((content, at) => { chunk[at] = makeEntry(content, partNames[at]); }); }
+/// ```
+fn deflate_part(
+    (part_contents, part_names, chunk): (&[Vec<u8>], &[Vec<u8>], &mut [Option<Entry>])
+) {
+    for (at, content) in part_contents.iter().enumerate() {
+        chunk[at] = Some(Entry {
+            name: part_names[at].clone(),
+            size: content.len() as u64,
+            // What: the object's own bytes, with no `blob <size>` framing.
+            // Why:  a loose object carries the framing, and a pack entry does not: its type and size stand
+            //  in the entry header, and Git inflates the body straight into the object.
+            //  A body that carries the framing inflates to bytes the entry's size denies, and
+            //  `git index-pack` answers `pack has bad object ... inflate returned -5`.
+            //  Level 1 is Git's own default for the objects a commit writes.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // body: zlib.deflateSync(content, { level: 1 })
+            // ```
+            body: miniz_oxide::deflate::compress_to_vec_zlib(content.as_slice(), 1),
+        });
+    }
+}
+
+/// What:
 ///  One window of blobs,
 ///  deflated across the threads the machine reports.
 /// Why:
 ///  `std::thread::scope` lets a thread borrow the caller's slices,
 ///  so no blob's bytes are copied to reach a worker and none outlive the call.
+///  A job the system refuses a thread for runs on the thread that asked instead
+///  (`start_or_run_with`);
+///  a refused thread costs only the overlap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// threadScope((scope) => { for (const part of parts) scope.spawn(() => part.forEach(deflate)); });
+/// threadScope((scope) => { for (const part of parts) started.push(startOrRunWith(scope, part, deflatePart)); });
 /// ```
 fn deflate_a_window(
     contents: &[Vec<u8>],
@@ -325,38 +370,43 @@ fn deflate_a_window(
     let slots: &mut [Option<Entry>] = &mut entries[first..last];
     std::thread::scope(|scope| {
         let mut offset: usize = 0;
-        // What: one thread for each run of slots, taken from the slice itself.
-        // Why:  `chunks_mut` hands out disjoint mutable slices, so no two threads can reach one slot.
+        // What: one job for each run of slots, taken from the slice itself.
+        // Why:  `chunks_mut` hands out disjoint mutable slices, so no two jobs can reach one slot.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const chunk of chunks(slots, each)) scope.spawn(() => chunk.forEach(deflateInto));
+        // let started = []; for (const chunk of chunks(slots, each)) started.push(startOrRunWith(scope, [contents.slice(offset), names.slice(offset), chunk], deflatePart));
         // ```
+        let mut started: Vec<Started<'_, ()>> = Vec::new();
         for chunk in slots.chunks_mut(each) {
             let taken: usize = chunk.len();
             let part_contents: &[Vec<u8>] = &window_contents[offset..offset + taken];
             let part_names: &[Vec<u8>] = &window_names[offset..offset + taken];
             offset += taken;
-            scope.spawn(move || {
-                for (at, content) in part_contents.iter().enumerate() {
-                    chunk[at] = Some(Entry {
-                        name: part_names[at].clone(),
-                        size: content.len() as u64,
-                        // What: the object's own bytes, with no `blob <size>` framing.
-                        // Why:  a loose object carries the framing, and a pack entry does not: its type and size stand
-                        //  in the entry header, and Git inflates the body straight into the object.
-                        //  A body that carries the framing inflates to bytes the entry's size denies, and
-                        //  `git index-pack` answers `pack has bad object ... inflate returned -5`.
-                        //  Level 1 is Git's own default for the objects a commit writes.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // body: zlib.deflateSync(content, { level: 1 })
-                        // ```
-                        body: miniz_oxide::deflate::compress_to_vec_zlib(content.as_slice(), 1),
-                    });
-                }
-            });
+            // What: the start of one run of slots, on a thread or on this one when the system refuses the thread.
+            // Why:  the part is deflated the same way either way, and a refused thread is no end to the commit.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // started.push(startOrRunWith(scope, [partContents, partNames, chunk], deflatePart));
+            // ```
+            started.push(start_or_run_with(
+                scope,
+                (part_contents, part_names, chunk),
+                deflate_part,
+            ));
+        }
+        for work in started {
+            // What: the value or panic a job gave, raised here as the scope would have raised it.
+            // Why:  a job that ran inline is no scoped thread for `std::thread::scope` to join, so its panic is carried here.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (work.join() instanceof Panic) throw payload;
+            // ```
+            if let Err(payload) = work.join() {
+                std::panic::resume_unwind(payload);
+            }
         }
     });
 }
@@ -610,3 +660,8 @@ impl Pack {
         .is_ok();
     }
 }
+
+/// Controls for the pack writer's threads stay out of the release executable.
+#[cfg(test)]
+#[path = "commit_objects_pack_tests.rs"]
+mod tests;

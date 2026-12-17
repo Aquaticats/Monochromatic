@@ -30,6 +30,9 @@ pub mod cli;
 /// The line and section a shadowed tool adds after its own `--version` and `--help` output.
 pub mod announce;
 
+/// The rewrite that lets a walk following links read each file once and end instead of going round a link circle.
+pub mod follow_links;
+
 /// The shell's exit code for a child process that ended:
 /// its own code,
 /// or `128 + signal` when a signal ended it.

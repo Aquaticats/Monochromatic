@@ -233,6 +233,35 @@ await describe({
 
     //endregion inheritance
 
+    //region Option validation
+
+    it({
+      name: 'rejects out-of-contract concurrency values with a diagnostic naming the suite',
+      fn: async () => {
+        const suiteName = 'bad-concurrency-suite';
+        for (const concurrency of [2.5, Number.NaN,]) {
+          const rejection = describe({
+            name: suiteName,
+            concurrency,
+            children: [],
+          },);
+          let caughtError: unknown;
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- each out-of-contract value must reject before the next case runs
+            await rejection;
+          }
+          catch (error: unknown) {
+            caughtError = error;
+          }
+          expect(caughtError,).toBeInstanceOf(TypeError,);
+          expect((caughtError as Error).message,).toContain(suiteName,);
+          expect((caughtError as Error).message,).toContain(String(concurrency,),);
+        }
+      },
+    },),
+
+    //endregion Option validation
+
     it({
       name: 'respects suite timeout',
       fn: async () => {

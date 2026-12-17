@@ -23,6 +23,9 @@ import {
 import {
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
+  ENDED_COMMAND_FILE_NAME,
+  ENDED_COMMAND_NOTICE_ENTRY_NAME,
+  ENDED_COMMAND_NOTICE_VARIABLE,
   type EnvironmentOfARun,
   environmentOfARun,
   type PiRecord,
@@ -53,6 +56,11 @@ type BuiltEnvironment = {
    The folder the "real tools" are written into, which the run's own `PATH` names.
    */
   readonly toolFolder: string;
+
+  /**
+   The words added to Pi's command line, which load the guard's and the notice's extensions.
+   */
+  readonly piArguments: readonly string[];
 
   /**
    The `PATH` this run's own commands get without the guard.
@@ -129,6 +137,7 @@ async function buildTheEnvironment({ repository, }: {
     environment: environment.environment,
     runFolder,
     toolFolder,
+    piArguments: environment.piArguments,
     pathOfTheRun,
     noted,
   };
@@ -207,6 +216,19 @@ await describe({
             expect(built.environment[REAL_SYSTEMCTL_VARIABLE],).toBe(join(built.toolFolder, 'systemctl',),);
             expect(built.environment[REAL_SYSTEMD_RUN_VARIABLE],).toBe(join(built.toolFolder, 'systemd-run',),);
             expect(built.environment[CALLS_REFUSED_VARIABLE],).toBe(join(built.runFolder, CALLS_REFUSED_FILE_NAME,),);
+          },
+        },),
+        it({
+          name: 'names the file of ended commands and loads the notice extension beside the guard',
+          fn: async () => {
+            await using repository = await makeThrowawayRepository();
+            /**
+             What Pi is handed for the run.
+             */
+            const built = await buildTheEnvironment({ repository, },);
+            expect(built.environment[ENDED_COMMAND_NOTICE_VARIABLE],)
+              .toBe(join(built.runFolder, ENDED_COMMAND_FILE_NAME,),);
+            expect(built.piArguments.some((word,) => word.includes(ENDED_COMMAND_NOTICE_ENTRY_NAME,)),).toBe(true,);
           },
         },),
         it({

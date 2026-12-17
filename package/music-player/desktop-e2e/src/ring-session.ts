@@ -39,6 +39,7 @@ import {
 import { countChangedColor, } from './image-changed-color.ts';
 import {
   WIDE_POINTS,
+  WIDE_RING_AREAS,
   WIDE_WINDOW,
 } from './layout.ts';
 import {
@@ -86,17 +87,6 @@ const SETTINGS_FIRST_ROW = {
   x: 180,
   y: 144,
 } as const;
-
-/**
- Where the Open folder pill and its ring are, in pixels of the wide window: the ring is searched for only here, so a change
- elsewhere on the page (a pointer press that selects a folder) never counts as part of it.
- */
-const PILL_AREA: Box = {
-  x: 330,
-  y: 0,
-  width: 180,
-  height: 60,
-};
 
 /**
  Where the Play circle and its ring are, in pixels of the wide window.
@@ -504,7 +494,7 @@ export async function runRingSession(
         checkRingOnly({
           plain: pillPlain,
           ringed: pill,
-          area: PILL_AREA,
+          area: WIDE_RING_AREAS.openPill,
           primary,
           radius: 20,
           what: 'the Open folder pill',

@@ -119,8 +119,15 @@ mise run //package/music-player/android-app:test:instrumented:device
   Gradle's connected-test flow reinstalls the app and can clear its persisted SAF grant and warm peak cache.
 - `test:instrumented:device` installs both APKs with `adb install -r` and runs the silent
   `PeakSweepWorkerTest` class while retaining app data and grants.
+  Both installs and `am instrument` use the mise-provisioned `adb` from
+  `$ANDROID_HOME/platform-tools/adb`, the same adb Gradle uses, so the task neither depends on whichever
+  `adb` is first on `PATH` nor bounces the adb server.
   Android's `am instrument` can exit successfully when a test fails,
   so verify that its output reports `OK (` rather than `FAILURES!!!`.
+
+Core unit cases wait for observable conditions under a bounded wall-clock limit
+(`app/src/test/kotlin/dev/monochromatic/musicplayer/core/WaitUntilCondition.kt`);
+a fixed delay stays only where a case checks that nothing happens.
 
 ### Compose wiring tests
 
@@ -376,7 +383,8 @@ Settings and Search read the same answer.
 On the unfolded player each pane provides its own clearance
 ([`PaneClearanceLocals.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PaneClearanceLocals.kt),
 rule in [`core/PaneClearance.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PaneClearance.kt)):
-text in the left pane (folder names,
+text in the left pane (the folder header,
+folder names,
 the deck,
 the undo toast) ends half of `max(7.5 mm, crease width)` before the shared edge,
 text in the right pane (header,
@@ -1009,6 +1017,12 @@ truncated flag and highlight ranges):
 the old implementation is kept as a test oracle in `src/test/.../core/ReferenceSearch.kt`,
 and `SearchIndexParityTest` and `ScaleSearchTest` compare the two on randomized and synthetic libraries up to 1,000,000
 tracks.
+`ScaleSearchTest` prints the million-track query,
+heap and view timings without asserting them,
+because no decision records a numeric budget and a shared host cannot decide one.
+`SearchServiceTest` likewise prints the D111 keystroke latency and write-lock times;
+its typing case holds the scan on a latch and types a fixed set of queries instead of measuring how many fit
+inside the scan.
 
 A scan never blocks the screen (D111).
 `LibraryScanner` hands each batch of found tracks to `LibraryIngest`,

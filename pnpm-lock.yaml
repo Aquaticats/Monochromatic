@@ -4732,6 +4732,12 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
@@ -5300,6 +5306,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
       '@types/hyphen':
         specifier: 'catalog:'
         version: 1.14.0
@@ -6216,6 +6225,9 @@ importers:
       '@monochromatic-dev/const-core':
         specifier: workspace:*
         version: link:../../const/core
+      '@monochromatic-dev/jsonc-edit-core-ts':
+        specifier: workspace:*
+        version: link:../../jsonc-edit/core-ts
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core

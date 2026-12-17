@@ -15,6 +15,15 @@ import {
 } from '@monochromatic-dev/hyperscript-core/ts';
 
 /**
+ Page background color.
+ */
+const COLOR_PAGE = cssOklch({
+  l: 1,
+  c: 0,
+  h: 0,
+},);
+
+/**
  Muted text for descriptions and secondary content.
  */
 const COLOR_MUTED = cssOklch({
@@ -33,10 +42,11 @@ const COLOR_MUTED_LIGHT = cssOklch({
 },);
 
 /**
- Faint text for notes and annotations.
+ Faint text for notes and annotations, dark enough to reach WCAG AA contrast
+ on {@link COLOR_PAGE}.
  */
 const COLOR_FAINT = cssOklch({
-  l: 0.6,
+  l: 0.55,
   c: 0,
   h: 0,
 },);
@@ -80,6 +90,7 @@ export function renderStyles(): string {
           'system-ui',
           'sans-serif',
         ],),
+        'background-color': COLOR_PAGE,
         'padding-block': cssRem(2,),
         'padding-inline': cssRem(2,),
         'max-inline-size': cssRem(10 * ((2 * 2) + 2),),
@@ -202,7 +213,7 @@ export function renderStyles(): string {
           / 2,),
         'padding-inline': cssRem(1 / 2
           / 2,),
-        'overflow-wrap': 'break-word',
+        'overflow-wrap': 'normal',
       },
     },),
 

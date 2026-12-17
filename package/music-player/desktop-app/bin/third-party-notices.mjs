@@ -37,6 +37,7 @@ import {
   resolve
 } from 'node:path';
 import { parseArgs } from 'node:util';
+import { acceptedLicenses } from './accepted_licenses.ts';
 
 //region Arguments and paths
 const { values: options } = parseArgs({
@@ -689,8 +690,7 @@ const crateSection = [heading(
 crateSection.push(
   'Each entry below is one license text and the crates it covers. When a crate offers several licenses, the first of',
   `these is the one listed: ${
-     [...aboutConfig.matchAll(/^ {2}"([^"]+)",$/gm)].map(match => match[1])
-       .join(', ')
+     acceptedLicenses(aboutConfig).join(', ')
      }.`,
   '',
   ...(slintCrates.size > 0

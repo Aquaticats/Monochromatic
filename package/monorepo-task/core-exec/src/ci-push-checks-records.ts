@@ -560,6 +560,8 @@ export async function readRecordsOf({
       note,
     },);
     for (const [id, state,] of recorded) {
+      // The runs come newest first, so a check that already has its pass keeps it: an older one would only widen its range.
+      if (stateOf.has(id,)) continue;
       stateOf.set(
         id,
         {

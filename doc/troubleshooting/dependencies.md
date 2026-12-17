@@ -656,12 +656,12 @@ the deprecation message is purely an npm-registry-level annotation read by pnpm 
 Files:
 `package.json` (private,
 name `@monochromatic-dev/pnpm-override-shim-node-domexception`,
-CJS,
+`type: module` so its ESM unit test runs while the shipped entry stays CommonJS by extension,
 exports `./index.cjs` and `./index.d.cts`),
 `index.cjs`
 (`'use strict'; module.exports = globalThis.DOMException;`),
 `index.d.cts`
-(`declare const _: new (message?: string, name?: string) => Error; export = _;`),
+(`declare const _: typeof globalThis.DOMException; export = _;`),
 plus `mise.toml` and `README.md`.
 
 `pnpm-workspace.yaml`'s `overrides` block wires it in with

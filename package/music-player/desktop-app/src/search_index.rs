@@ -441,19 +441,41 @@ impl SearchIndex {
     }
 
     /// What:
-    /// `heap_bytes` estimates the memory the index holds.
+    /// `heap_bytes` estimates the memory the index holds:
+    /// both text arenas with their offsets,
+    /// the title-length vector,
+    /// the bucket vectors and their maps,
+    /// the folder records and their slot table,
+    /// and the single-character answer cache.
     /// Why:
-    /// the scale tests and the report state the cost per million tracks.
+    /// the scale tests and the report state the cost per million tracks,
+    /// so every heap allocation the index owns must be counted at its own size,
+    /// not as an assumed number per entry.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        let mut buckets: usize = 0;
+        let mut total: usize = self.paths.heap_bytes() + self.norm.heap_bytes();
+        total += self.nlen.capacity() * std::mem::size_of::<u32>();
         for list in self.by_first.values() {
-            buckets += list.capacity() * 4;
+            total += list.capacity() * std::mem::size_of::<u32>();
         }
         for list in self.by_pair.values() {
-            buckets += list.capacity() * 4;
+            total += list.capacity() * std::mem::size_of::<u32>();
         }
-        return self.paths.byte_len() + self.norm.byte_len() + self.nlen.capacity() * 12 + buckets;
+        total += self.by_first.capacity()
+            * (std::mem::size_of::<char>() + std::mem::size_of::<Vec<u32>>() + 1);
+        total += self.by_pair.capacity()
+            * (std::mem::size_of::<(char, char)>() + std::mem::size_of::<Vec<u32>>() + 1);
+        total += self.folders.capacity() * std::mem::size_of::<FolderRecord>();
+        for folder in &self.folders {
+            total += folder.name.capacity() + folder.norm.capacity();
+        }
+        total += self.folder_slots.capacity()
+            * (std::mem::size_of::<String>() + std::mem::size_of::<usize>() + 1);
+        for name in self.folder_slots.keys() {
+            total += name.capacity();
+        }
+        total += self.top.heap_bytes();
+        return total;
     }
 }
 

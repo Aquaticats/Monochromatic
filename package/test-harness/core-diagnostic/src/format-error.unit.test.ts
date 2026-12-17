@@ -123,18 +123,17 @@ await describe({
     it({
       name: 'bare chai/ fragment does not match chai-as-promised paths',
       fn: async () => {
-        /**
-         Sanity check that the four fragments do not cross-match.
-         A chai-as-promised frame that is not also matched by the
-         `node_modules/chai-as-promised/` fragment would survive.
-         Here both fragments would match; the assertion proves the
-         specific substring `node_modules/chai/` (with literal slash
-         after `chai`) is absent from chai-as-promised paths.
-         */
-        const path =
-          'node_modules/.pnpm/chai-as-promised@8.0.2_chai@6.2.2/node_modules/chai-as-promised/lib/chai-as-promised.js:340:16';
-        expect(path.includes('node_modules/chai/',),).toBe(false,);
-        expect(path.includes('node_modules/chai-as-promised/',),).toBe(true,);
+        const error = makeError({
+          message: 'boom',
+          frames: [
+            USER_FRAME,
+            'at thenWrapper (node_modules/chai-as-promised/lib/chai-as-promised.js:340:16)',
+            'at helper (node_modules/chai-utils/index.js:1:1)',
+          ],
+        },);
+        const joined = (await formatErrorDeep(error,)).join('\n',);
+        expect(joined,).not.toContain('chai-as-promised',);
+        expect(joined,).toContain('chai-utils',);
       },
     },),
 
@@ -175,9 +174,17 @@ await describe({
     it({
       name: 'bare sinon/ fragment does not match sinon-chai paths',
       fn: async () => {
-        const path = 'node_modules/sinon-chai/lib/sinon-chai.js:120:10';
-        expect(path.includes('node_modules/sinon/',),).toBe(false,);
-        expect(path.includes('node_modules/sinon-chai/',),).toBe(true,);
+        const error = makeError({
+          message: 'boom',
+          frames: [
+            USER_FRAME,
+            'at sinonChaiCalled (node_modules/sinon-chai/lib/sinon-chai.js:120:10)',
+            'at fakeCall (node_modules/sinon-extra/lib/sinon-extra.js:1:1)',
+          ],
+        },);
+        const joined = (await formatErrorDeep(error,)).join('\n',);
+        expect(joined,).not.toContain('sinon-chai',);
+        expect(joined,).toContain('sinon-extra',);
       },
     },),
 

@@ -3,7 +3,6 @@ package dev.monochromatic.musicplayer.core
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -37,11 +36,12 @@ class SweepPauseGateTest {
             gate.awaitResumed()
             passed.incrementAndGet()
         }
-        delay(SETTLE_MS)
+        waitUntil("the worker to wait at the gate") { gate.waitingWorkers == 1 }
         assertEquals("a paused gate must hold the worker", 0, passed.get())
         gate.resume()
         withTimeout(WAIT_MS) { worker.join() }
         assertEquals(1, passed.get())
+        assertEquals("the resumed worker left the gate", 0, gate.waitingWorkers)
     }
 
     /** Confirms cancelling a worker that waits at a paused gate ends it instead of hanging. */
@@ -52,9 +52,10 @@ class SweepPauseGateTest {
         gate.pause()
         /** Worker that waits at the gate. */
         val worker = launch(Dispatchers.Default) { gate.awaitResumed() }
-        delay(SETTLE_MS)
+        waitUntil("the worker to wait at the gate") { gate.waitingWorkers == 1 }
         withTimeout(WAIT_MS) { worker.cancelAndJoin() }
         assertTrue(worker.isCancelled)
+        assertEquals("the cancelled worker left the gate", 0, gate.waitingWorkers)
     }
 
     /** Confirms pause and resume are idempotent and the observable flag follows them. */
@@ -78,17 +79,15 @@ class SweepPauseGateTest {
         gate.pause()
         /** Workers that wait at the gate, started without delay so they all reach it. */
         val workers = List(WORKERS) { async(Dispatchers.Default) { gate.awaitResumed() } }
-        delay(SETTLE_MS)
+        waitUntil("every worker to wait at the gate") { gate.waitingWorkers == WORKERS }
         gate.resume()
         withTimeout(WAIT_MS) { workers.forEach { worker -> worker.await() } }
+        assertEquals("all released workers left the gate", 0, gate.waitingWorkers)
     }
 
     private companion object {
         /** Number of waiting workers in the release test. */
         private const val WORKERS = 6
-
-        /** Time for a worker to reach the gate, in milliseconds. */
-        private const val SETTLE_MS = 80L
 
         /** Upper bound for something that must finish, in milliseconds. */
         private const val WAIT_MS = 5_000L

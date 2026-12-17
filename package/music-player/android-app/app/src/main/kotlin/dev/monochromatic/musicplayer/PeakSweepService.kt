@@ -43,6 +43,7 @@ import dev.monochromatic.musicplayer.core.TrackSignatures
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import dev.monochromatic.musicplayer.core.shouldStartAnalysis
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,6 +61,9 @@ import kotlinx.coroutines.launch
 class PeakSweepService : Service() {
     /** Service-scoped coroutine scope for the sweep; cancelled in [onDestroy]. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Dispatcher the sweep coroutine launches on; tests hold it to observe a start race without running the sweep. */
+    internal var sweepDispatcher: CoroutineDispatcher = Dispatchers.Default
 
     /** Publisher of the run in progress, or null before the first start command; touched on the main thread. */
     private var publisher: AnalysisNotificationPublisher? = null
@@ -97,18 +101,24 @@ class PeakSweepService : Service() {
         /** Frame shown until the library is read and the total is known, an indeterminate bar. */
         val firstFrame: AnalysisNotificationContent = analysisNotificationContent(done = 0, total = 0, paused = false)
         promoteToForeground(firstFrame)
-        sweepJob = scope.launch {
+        /** Publisher of the first pass, assigned before the coroutine launches so a repeat start sees it. */
+        val firstPublisher: AnalysisNotificationPublisher = newPublisherFor(firstFrame)
+        publisher = firstPublisher
+        sweepJob = scope.launch(sweepDispatcher) {
             /** Number of passes made in this run; a start command that arrives during a pass makes another one. */
             var pass = 0
+            /** Publisher of the pass about to run; the first pass reuses [firstPublisher]. */
+            var passPublisher: AnalysisNotificationPublisher = firstPublisher
             do {
                 rerunRequested = false
                 if (pass > 0) {
                     promoteToForeground(firstFrame)
+                    passPublisher = newPublisherFor(firstFrame)
+                    publisher = passPublisher
                 }
                 pass += 1
                 /** Publisher of this pass, which the notification follows. */
-                val newPublisher: AnalysisNotificationPublisher = newPublisherFor(firstFrame)
-                publisher = newPublisher
+                val newPublisher: AnalysisNotificationPublisher = passPublisher
                 /** Posting loop, on the IO dispatcher because a post is a binder call. */
                 val poster: Job = launch(Dispatchers.IO) { newPublisher.run() }
                 /** True only when the pass walked its plan without being cut short. */

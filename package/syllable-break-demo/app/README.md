@@ -22,6 +22,10 @@ This demo compares three side-by-side approaches to the same input text in the s
    no word breaking;
    long words overflow the container.
 
+All three output boxes use `overflow-wrap: normal`,
+so the JS and CSS columns wrap only at their own break opportunities
+and the plain column visibly overflows.
+
 A textarea lets you enter arbitrary text,
 and a slider adjusts the container width (in `ch` units) so you can watch each strategy succeed or fail at
 different sizes.

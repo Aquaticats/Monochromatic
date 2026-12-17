@@ -10,15 +10,15 @@ component CamelliaWindow inherits AppWindow {
     current-folder: "Camellia";
     current-cell: "A";
     rail-cells: [
-        { key: "A", label: "A" },
-        { key: "B", label: "B" },
-        { key: "D", label: "D" },
-        { key: "E", label: "E" },
-        { key: "G", label: "G" },
-        { key: "H", label: "H" },
-        { key: "I", label: "I" },
-        { key: "K", label: "K" },
-        { key: "N", label: "N" },
+        { key: "A", label: "A", section-start: false },
+        { key: "B", label: "B", section-start: false },
+        { key: "D", label: "D", section-start: false },
+        { key: "E", label: "E", section-start: false },
+        { key: "G", label: "G", section-start: false },
+        { key: "H", label: "H", section-start: false },
+        { key: "I", label: "I", section-start: false },
+        { key: "K", label: "K", section-start: false },
+        { key: "N", label: "N", section-start: false },
     ];
     folder-names: [
         { name: "", section-start: true, heading: "A" },
@@ -109,8 +109,8 @@ export component CoverSearchLight inherits CamelliaWindow {
     route: 1;
     search-query: "an";
     search-rows: [
-        { kind: 1, title-segments: [{ text: "An", emphasized: true }, { text: "other Xronixle", emphasized: false }], parent-segments: [{ text: "Camellia", emphasized: false }], has-parent: true, current: true, playing: true, index: 0 },
-        { kind: 0, title-segments: [{ text: "Ca", emphasized: false }, { text: "n", emphasized: true }, { text: "tle", emphasized: false }], parent-segments: [], has-parent: false, current: false, playing: false, index: 1 },
+        { kind: 1, title-segments: [{ text: "An", emphasized: true }, { text: "other Xronixle", emphasized: false }], parent-segments: [{ text: "Camellia", emphasized: false }], has-parent: true, current: true, playing: true, index: 0 , spoken: "Another Xronixle, Track, Camellia" },
+        { kind: 0, title-segments: [{ text: "Ca", emphasized: false }, { text: "n", emphasized: true }, { text: "tle", emphasized: false }], parent-segments: [], has-parent: false, current: false, playing: false, index: 1 , spoken: "Cantle, Folder" },
     ];
     init => { Theme.scheme-override = 1; }
 }

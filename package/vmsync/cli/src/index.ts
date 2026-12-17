@@ -24,13 +24,6 @@ export { detectHypervisor, } from './config.ts';
 export { isVmNameChar, } from './config.ts';
 
 /**
- JSONC comment stripping, the step `readConfig` runs before parsing.
- 
- @internal
- */
-export { stripJsoncComments, } from './jsonc-comments.ts';
-
-/**
  The JSONC parse and field validation `readConfig` runs before returning a config.
  
  @internal

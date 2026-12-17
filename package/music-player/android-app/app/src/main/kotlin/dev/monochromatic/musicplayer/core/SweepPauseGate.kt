@@ -9,6 +9,7 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -34,9 +35,16 @@ class SweepPauseGate {
     /** Backing flag; a state flow so waiters resume at once and observers can mirror the flag. */
     private val pausedFlag: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
+    /** Number of workers suspended at the gate right now, so a test can wait for a hold before checking it. */
+    private val waiting: AtomicInteger = AtomicInteger(0)
+
     /** Observable pause flag, which the notification publisher reads to flip its action button. */
     val paused: StateFlow<Boolean>
         get() = pausedFlag
+
+    /** Number of workers currently suspended in [awaitResumed]. */
+    val waitingWorkers: Int
+        get() = waiting.get()
 
     /** Stops workers from claiming further tracks until [resume] is called. Safe to call repeatedly. */
     fun pause() {
@@ -63,7 +71,14 @@ class SweepPauseGate {
      */
     suspend fun awaitResumed() {
         if (pausedFlag.value) {
-            pausedFlag.first { isPaused -> !isPaused }
+            // Count the worker before it suspends, so a test can observe that it reached the gate.
+            waiting.incrementAndGet()
+            try {
+                pausedFlag.first { isPaused -> !isPaused }
+            } finally {
+                // Leave the count on resume or cancellation, so only suspended workers remain counted.
+                waiting.decrementAndGet()
+            }
         }
     }
 }

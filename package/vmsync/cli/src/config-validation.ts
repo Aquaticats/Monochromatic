@@ -1,10 +1,18 @@
 /**
  Runtime validation of `vmsync.jsonc` configs.
  
+ JSONC parsing is owned by `@monochromatic-dev/jsonc-edit-core-ts`; this module
+ validates the field shape and names the config file and field when a value is wrong.
+ 
  @module
  */
 
-import { stripJsoncComments, } from './jsonc-comments.ts';
+import {
+  jsoncGetValue,
+  parseJsonc,
+  type StringJsonc,
+} from '@monochromatic-dev/jsonc-edit-core-ts/ts';
+
 import type {
   SyncState,
   VmsyncConfig,
@@ -292,9 +300,19 @@ function parseJsoncFile(
 ): unknown {
   try {
     /**
-     Parsed JSON value of the comment-stripped text.
+     Parsed comment-preserving document owned by jsonc-edit.
      */
-    const value: unknown = JSON.parse(stripJsoncComments(source,),);
+    const document = parseJsonc({
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- config file text crosses the compile-time StringJsonc brand at the parser boundary, where parseJsonc validates the whole document.
+      source: source as StringJsonc,
+    },);
+    /**
+     Plain JSON value with comments discarded for field validation.
+     */
+    const value: unknown = jsoncGetValue({
+      state: { root: document, },
+      path: [],
+    },);
     return value;
   }
   catch (error) {

@@ -83,6 +83,11 @@
 //! - `bookmark_rule.rs`:
 //!   the decided rule `A: Live or planned`.
 //!
+//! - `held_worktree_record.rs`:
+//!   the record of a worktree whose clone a holder kept,
+//!   its holders' process identities and words,
+//!   and whether any recorded holder still runs.
+//!
 //! - `fresh_holder_scan.rs`:
 //!   the fresh all-namespace scan each destroy is preceded by.
 //!
@@ -329,6 +334,8 @@ mod a_stops_first_act;
 pub mod bookmark_rule;
 
 pub mod forced_act_traces;
+
+pub(crate) mod held_worktree_record;
 
 pub mod fresh_holder_scan;
 

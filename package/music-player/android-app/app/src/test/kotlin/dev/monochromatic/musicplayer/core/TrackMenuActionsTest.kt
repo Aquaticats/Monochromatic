@@ -17,6 +17,7 @@ package dev.monochromatic.musicplayer.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -106,6 +107,27 @@ class TrackMenuActionsTest {
                 label(action)[key.labelIndex].lowercaseChar(),
             )
         }
+    }
+
+    // What:     `fun aLabelWithoutItsWordFallsBackAndALabelWithoutTheLetterFails()` checks the index guard.
+    // Why:      A wording or translation change that drops the word would otherwise yield -1 plus an offset, and the
+    //           menu would quietly underline the wrong character; an absent letter must fail with the label named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(accessKeyIndex("Open", "play", "p")).toBe(1);
+    // expect(() => accessKeyIndex("Open", "play", "q")).toThrow(/Open/);
+    // ```
+    /** A label missing the row's word underlines its own letter, and one missing the letter fails with its name. */
+    @Test
+    fun aLabelWithoutItsWordFallsBackAndALabelWithoutTheLetterFails() {
+        assertEquals(1, accessKeyIndex(label = "Open", word = "play", letter = 'p'))
+        /** Failure thrown for a label that carries no access letter to underline. */
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            accessKeyIndex(label = "Open", word = "play", letter = 'q')
+        }
+        assertTrue("the message names the label", failure.message.orEmpty().contains("Open"))
+        assertTrue("the message names the missing letter", failure.message.orEmpty().contains("q"))
     }
 
     /** Pressing each action's letter with no modifier runs exactly that action. */

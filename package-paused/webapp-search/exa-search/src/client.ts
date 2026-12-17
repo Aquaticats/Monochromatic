@@ -8,6 +8,8 @@ import {
   baseUrl,
   changeApiKeyButton,
   costDollarsSpan,
+  exaMaxResults,
+  firstResult,
   numResults,
   numResultsInput,
   numTotalSearches,
@@ -17,6 +19,7 @@ import {
   searchForm,
   searchInput,
 } from './client-dom.ts';
+import { replicateElementAsContentOf, } from './client-replicate-element.ts';
 import { searchExa, } from './exa-fetch.ts';
 
 searchForm.addEventListener(
@@ -75,6 +78,12 @@ searchForm.addEventListener(
         costDollarsSpan.textContent = String(results.costDollars
           ?.total
           ?? 0,);
+
+        replicateElementAsContentOf({
+          templateElement: firstResult,
+          parentElement: resultsSection,
+          targetCount: exaMaxResults,
+        },);
 
         results.results
           .forEach(function forEachResult(

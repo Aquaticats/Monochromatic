@@ -11,22 +11,18 @@ import {
   readPnprPublishTarget,
 } from './publish-plan.ts';
 import {
-  FORBIDDEN_RETRY_WINDOW_MS,
-  publishWithForbiddenRetry,
-} from './publish-retry.ts';
-import {
-  buildIfDeclared,
-  packForPnpr,
-  publishTarball,
-  requestPublishToken,
-} from './publish-steps.ts';
+  type PlannedPublish,
+  publishPlannedPackage,
+} from './publish-planned-package.ts';
+import { preflightPnprPublishTrust, } from './publish-preflight.ts';
+import { FORBIDDEN_RETRY_WINDOW_MS, } from './publish-retry.ts';
+import { requestPublishToken, } from './publish-steps.ts';
 import {
   fetchPublishedVersions,
   readWorkspace,
   REPOSITORY_ROOT,
   type WorkspaceEntry,
 } from './registry-read.ts';
-import { chooseDistTag, } from './version-order.ts';
 
 //region Run
 
@@ -34,6 +30,34 @@ import { chooseDistTag, } from './version-order.ts';
  Logger root for the pnpr publish run.
  */
 const moduleLogger = tagged({ tag: 'pnpr-publish', },);
+
+/**
+ Reports one preflight retry round while the registry may still be loading a new trust list.
+
+ @param packageNames - Packages still refused.
+
+ @param retryNumber - Retry round number being reported.
+
+ @param delayMs - Pause before the next probe round.
+
+ @example
+ ```ts
+ reportPreflightRetry({ packageNames: ['@monochromatic-dev/x'], retryNumber: 1, delayMs: 20_000 });
+ ```
+ */
+function reportPreflightRetry(
+  {
+    packageNames,
+    retryNumber,
+    delayMs,
+  }: {
+    readonly packageNames: readonly string[];
+    readonly retryNumber: number;
+    readonly delayMs: number;
+  },
+): void {
+  moduleLogger.warn(`registry still refuses ${packageNames.join(', ',)} with HTTP 403; preflight retry ${retryNumber} in ${delayMs} ms in case the registry is still loading a new trust list`,);
+}
 
 /**
  Manifest fields whose workspace packages must publish first, because installers resolve them.
@@ -54,28 +78,6 @@ const DEPENDENCY_FIELDS = [
  */
 const DRY_RUN = process.argv
   .includes('--dry-run',);
-
-/**
- One package version waiting to publish.
- */
-type PlannedPublish = {
-  /**
-   Workspace package.
-   */
-  readonly entry: WorkspaceEntry;
-  /**
-   Manifest version to publish.
-   */
-  readonly version: string;
-  /**
-   Registry's current `latest`, absent for a new package.
-   */
-  readonly latest?: string;
-  /**
-   Workspace packages installers resolve alongside this one.
-   */
-  readonly dependencyNames: readonly string[];
-};
 
 /**
  Lists workspace dependency names across the runtime dependency fields.
@@ -262,6 +264,35 @@ async function publishMissingVersions(): Promise<void> {
    Packages that failed or were blocked, with the reason.
    */
   const failures = new Map<string, string>();
+  /**
+   Packages the preflight refused before any build, keyed by package name.
+   */
+  const preflightRefused = new Map<string, string>(
+    DRY_RUN || (order.length === 0)
+      ? []
+      : (await preflightPnprPublishTrust({
+        origin,
+        target,
+        packageNames: order,
+        requestToken: function requestPreflightToken() {
+          return requestPublishToken({ audience: target.origin, },);
+        },
+        // The first pass only observes; the retry window runs after other packages publish.
+        deadline: Date.now(),
+        now: Date.now,
+        sleep: wait,
+        onRetry: reportPreflightRetry,
+      },)).failures,
+  );
+  for (const [name, reason,] of preflightRefused)
+    moduleLogger.error(`${name}: ${reason}`,);
+  if (preflightRefused.size > 0) {
+    moduleLogger.error(`registry refuses ${preflightRefused.size} planned package name(s) before any build: ${[...preflightRefused.keys(),].join(', ',)}; publishing the other missing versions first, then retrying these names until the deployment window closes`,);
+  }
+  /**
+   Packages held back until the registry refusal retry pass could run.
+   */
+  const deferred = new Set<string>();
   for (const name of order) {
     /**
      Planned publish for this name.
@@ -283,51 +314,26 @@ async function publishMissingVersions(): Promise<void> {
       );
       continue;
     }
+    /**
+     Deferred dependencies that must publish or fail before this package can build.
+     */
+    const deferredBlockers = item.dependencyNames
+      .filter(function isDeferred(dependency,) {
+        return deferred.has(dependency,);
+      },);
+    if ((deferredBlockers.length > 0) || preflightRefused.has(name,)) {
+      deferred.add(name,);
+      continue;
+    }
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- builds must finish in dependency order before dependents build or publish.
-      await buildIfDeclared({ entry: item.entry, },);
-      /**
-       Rewritten tarball for this package.
-       */
-      // oxlint-disable-next-line eslint/no-await-in-loop -- packing reads the build output produced in this same ordered step.
-      const tarball = await packForPnpr({ entry: item.entry, },);
-      if (DRY_RUN) {
-        moduleLogger.info(`dry run: packed ${name}@${item.version} at ${tarball}`,);
-        continue;
-      }
-      /**
-       Dist-tag that keeps `latest` moving forward only.
-       */
-      const tag = chooseDistTag({
-        version: item.version,
-        ...(item.latest === undefined ? {} : { currentLatest: item.latest, }),
-      },);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- dependents must not publish before their dependencies exist in the registry.
-      await publishWithForbiddenRetry({
-        attempt: async function publishOnce() {
-          /**
-           Workload credential requested right before use, since it is short-lived.
-           */
-          const token = await requestPublishToken({ audience: target.origin, },);
-          await publishTarball({
-            tarball,
-            target,
-            origin,
-            tag,
-            token,
-          },);
-        },
+      await publishPlannedPackage({
+        item,
+        target,
+        origin,
         deadline: forbiddenRetryDeadline,
-        now: Date.now,
-        sleep: wait,
-        onRetry: function reportRetry({
-          retryNumber,
-          delayMs,
-        },) {
-          moduleLogger.warn(`${name}@${item.version}: pnpr refused the publish with E403; retry ${retryNumber} in ${delayMs} ms in case the registry is still loading a new trust list`,);
-        },
+        dryRun: DRY_RUN,
       },);
-      moduleLogger.info(`published ${name}@${item.version} with tag ${tag}`,);
     }
     catch (error) {
       moduleLogger.error(`${name}@${item.version} failed: ${String(error,)}`,);
@@ -335,6 +341,85 @@ async function publishMissingVersions(): Promise<void> {
         name,
         String(error,),
       );
+    }
+  }
+  if (deferred.size > 0) {
+    /**
+     Deferred names that remain refused after the deployment retry window.
+     */
+    const refusedDeferred = [...deferred,]
+      .filter(function wasRefused(name,) {
+        return preflightRefused.has(name,);
+      },);
+    /**
+     Final refusal outcomes for the deferred names that may clear while the registry redeploys.
+     */
+    const finalRefusals = refusedDeferred.length === 0
+      ? preflightRefused
+      : (await preflightPnprPublishTrust({
+        origin,
+        target,
+        packageNames: refusedDeferred,
+        requestToken: function requestRetryToken() {
+          return requestPublishToken({ audience: target.origin, },);
+        },
+        deadline: forbiddenRetryDeadline,
+        now: Date.now,
+        sleep: wait,
+        onRetry: reportPreflightRetry,
+      },)).failures;
+    for (const name of order) {
+      if (!deferred.has(name,))
+        continue;
+      /**
+       Planned publish for this name.
+       */
+      const item = byName.get(name,);
+      if (item === undefined)
+        throw new Error(`publish order contains unknown package ${name}`,);
+      /**
+       Failed dependencies that block this package.
+       */
+      const blockers = item.dependencyNames
+        .filter(function hasFailed(dependency,) {
+          return failures.has(dependency,);
+        },);
+      if (blockers.length > 0) {
+        failures.set(
+          name,
+          `blocked by ${blockers.join(', ',)}`,
+        );
+        continue;
+      }
+      /**
+       Final refusal reason for this package, when the retry pass kept refusing it.
+       */
+      const refusal = finalRefusals.get(name,);
+      if (refusal !== undefined) {
+        moduleLogger.error(`${name}@${item.version} failed: ${refusal}`,);
+        failures.set(
+          name,
+          refusal,
+        );
+        continue;
+      }
+      try {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- deferred packages still publish in dependency order.
+        await publishPlannedPackage({
+          item,
+          target,
+          origin,
+          deadline: forbiddenRetryDeadline,
+          dryRun: DRY_RUN,
+        },);
+      }
+      catch (error) {
+        moduleLogger.error(`${name}@${item.version} failed: ${String(error,)}`,);
+        failures.set(
+          name,
+          String(error,),
+        );
+      }
     }
   }
 

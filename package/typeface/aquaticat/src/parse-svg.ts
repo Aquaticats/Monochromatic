@@ -15,6 +15,11 @@ import {
 //region Types: data extracted from the master SVG
 
 /**
+ SVG fill rules a glyph path may declare.
+ */
+export type FillRule = 'nonzero' | 'evenodd';
+
+/**
  Raw path data extracted from a single SVG `<path>` element.
  */
 export type CellPath = {
@@ -30,6 +35,10 @@ export type CellPath = {
    Stroke width when `isStroked` is true, otherwise 0.
    */
   readonly strokeWidth: number;
+  /**
+   SVG fill rule, defaulting to `nonzero` when the path declares none.
+   */
+  readonly fillRule: FillRule;
 };
 
 /**
@@ -263,6 +272,19 @@ export function parseSvg(svgContent: string,): Cell[] {
     const strokeWidth = isStroked && (strokeWidthStr !== ATTRIBUTE_ABSENT)
       ? Number(strokeWidthStr,)
       : 0;
+    /**
+     Raw `fill-rule` attribute value; only `evenodd` changes how contours are wound.
+     */
+    const fillRuleAttr = attr({
+      attrs,
+      name: 'fill-rule',
+    },);
+    /**
+     Fill rule this path declares, defaulting to `nonzero`.
+     */
+    const fillRule: FillRule = fillRuleAttr === 'evenodd'
+      ? 'evenodd'
+      : 'nonzero';
 
     /**
      Most recently pushed cell, which owns every `<path>` until the next `<rect>` appears.
@@ -275,6 +297,7 @@ export function parseSvg(svgContent: string,): Cell[] {
         d,
         isStroked,
         strokeWidth,
+        fillRule,
       },);
   }
 

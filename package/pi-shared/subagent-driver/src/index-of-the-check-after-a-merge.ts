@@ -33,13 +33,25 @@ export {
 export {
   A_TURN_BEHAVIOUR,
   commandListOf,
+  GH_LOGIN_BEHAVIOUR,
+  GH_LOGIN_FILE_NAME,
   maskingArmedDescriptionOf,
   NOTHING_BEHAVIOUR,
   STAND_IN_PI_BEHAVIOURS,
   STAND_IN_PI_BEHAVIOUR_VARIABLE,
   STAND_IN_REPLY,
   standInSessionFileIn,
+  THE_ISSUE_THE_CHECK_ASKS_FOR,
+  THE_REPOSITORY_THE_ISSUE_IS_IN,
 } from './what-the-stand-in-pi-of-a-check-answers.ts';
+
+/**
+ The verdict one run folder answers about the `gh` login its stand-in Pi used, and the sentence it refuses with.
+ */
+export {
+  type GhLoginVerdict,
+  ghLoginOfARunFolder,
+} from './gh-login-of-a-run.ts';
 
 /**
  The folders and programs one check of a start makes: the throwaway repository, the `PATH` a session's processes get, and the

@@ -31,6 +31,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitRequest,
 };
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{Creation, UNVERIFIED_CREATION, creation_for_removal};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_finished_removal::finished_removing;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::{
+    a_recorded_holder_keeps_this_removal,
+    forget_a_gone_worktrees_held_record,
+    held_after_an_attempt,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::{
     KeptCommits,
     keep_held_commits,
@@ -210,7 +216,15 @@ pub(crate) fn remove_the_worktree_of(
             format!("{} is gone already; nothing to remove", target.display()).as_str(),
         );
         forget_begun(item.git_dir.as_path(), item.id().as_str());
+        forget_a_gone_worktrees_held_record(item.git_dir.as_path(), target.as_path());
         return Verdict::Done;
+    }
+    // A worktree whose earlier removal found its clone held is not tried again while a recorded holder still runs,
+    // and is tried once every one of them is gone.
+    if let Some(reason) =
+        a_recorded_holder_keeps_this_removal(item.git_dir.as_path(), target.as_path())
+    {
+        return Verdict::Skipped(reason);
     }
     // The instant this removal's record is claimed and nothing of the worktree has been read yet: a control that holds
     // this point measures the wait for a hand-over, never a proof of this removal's.
@@ -290,9 +304,18 @@ pub(crate) fn remove_the_worktree_of(
             &creation,
         ) {
             Ok(()) => finished_removing(item, pool),
-            Err(why) => {
-                keep_the_worktree(item, &target, Some(&registration.admin), &why, &kept.said)
-            }
+            Err(why) => match held_after_an_attempt(item.git_dir.as_path(), target.as_path()) {
+                Some(said) => keep_the_worktree(
+                    item,
+                    &target,
+                    Some(&registration.admin),
+                    said.as_str(),
+                    &kept.said,
+                ),
+                None => {
+                    keep_the_worktree(item, &target, Some(&registration.admin), &why, &kept.said)
+                }
+            },
         };
     }
     // A listed program whose working folder the kernel hides is gone past here as it is by the merge's own reading,
@@ -434,21 +457,4 @@ pub(crate) fn remove_the_worktree_of(
         );
     }
     return finished_removing(item, pool);
-}
-
-/// Finish the work item only after its own removal path reports success.
-fn finished_removing(
-    item: &WorkItem,
-    pool: Option<(PathBuf, PathBuf)>,
-) -> Verdict {
-    forget_begun(item.git_dir.as_path(), item.id().as_str());
-    // A pool names the worktree it serves in every member's config and sits in the common Git directory, which Git's removal
-    //  leaves alone, so the removal that just proved the worktree is gone takes it (`worktree_removal_clears_the_pool.rs`).
-    if let Some((common, admin)) = pool {
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_pool::clear_the_pool_of_a_removed_worktree(
-            common.as_path(),
-            admin.as_path(),
-        );
-    }
-    return Verdict::Done;
 }

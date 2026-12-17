@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/pnpm-override-shim-node-domexception",
   "description": "API-compatible shim for node-domexception; re-exports globalThis.DOMException after the deprecated upstream is overridden out via pnpm-workspace.yaml. Dormant: no workspace package depends on node-domexception today.",
   "private": false,
-  "type": "commonjs",
+  "type": "module",
   "main": "./index.cjs",
   "types": "./index.d.cts",
   "exports": {
@@ -19,6 +19,8 @@
   ],
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
     "typescript": "catalog:"
   },
   "dependencies": {},

@@ -497,6 +497,10 @@ and checks each package once:
    Every other variable is inherited,
    so the toolchain and build-directory settings of the caller reach the child `cargo`,
    and a package's setup may add the ones its own build needs.
+   Its `PATH` puts first the directory holding `rustup` on the inherited `PATH`
+   and keeps every other entry,
+   so the `cargo` that Dylint's library build starts is the rustup proxy
+   and restores `RUSTUP_TOOLCHAIN` after Dylint removes it.
    Dylint builds the library with the active toolchain.
 3. It reads cargo's JSON records,
    keeps the two lint codes,
@@ -531,11 +535,18 @@ the lint itself.
 
 The check needs the shared nightly toolchain with `rustc-dev`,
 `cargo-dylint` and `dylint-link`,
-and a `cargo` on the `PATH` the linter inherits that is a rustup proxy.
-The driver's build removes `RUSTUP_TOOLCHAIN` and expects the proxy to put it back,
-so a `PATH` whose first `cargo` is a wrapper that is not a proxy fails every Rust package
+and a `rustup` on the `PATH` the linter inherits.
+Dylint removes `RUSTUP_TOOLCHAIN` before it builds the library,
+and `dylint-link` reads it while linking;
+the linter puts the directory holding `rustup` first in the `PATH` of the `cargo dylint` child,
+so Dylint's internal `cargo build` starts the rustup proxy there
+and that proxy restores `RUSTUP_TOOLCHAIN` from the library directory's `rust-toolchain.toml`.
+When no directory on the inherited `PATH` holds `rustup`,
+the child keeps the inherited `PATH`,
+and a `PATH` whose first `cargo` is a wrapper that is not a proxy fails every Rust package
 with `Error: environment variable not found: RUSTUP_TOOLCHAIN` in the linker's own words
-(`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`).
+(`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`,
+`doc/troubleshooting/dylint-library-build-needs-a-rustup-proxy-cargo.md`).
 The Dylint library's directory carries a generated `rust-toolchain.toml`.
 The file names the lock's dated nightly.
 `mise run lint:monochromatic-lint` warms the driver before the offline run.
@@ -545,8 +556,9 @@ That body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`.
 What a person has to do is nothing.
 Section "Toolchain" of `package/linter/monochromatic-lint-closure/README.md` says what the file is.
 It also says who writes it.
-A full invocation of the binary that does not pass through that task sees neither the variable nor the warm,
-and reads whatever `PATH` and the driver cache hold.
+A full invocation of the binary that does not pass through that task sees the same proxy-first `PATH` for its `cargo dylint` child,
+no warm,
+and whatever the driver cache holds.
 On 2026-11-29 the lock's nightly could not build the library at all.
 The compiler it names is `rustc 1.102.0-nightly (6181cc4f0 2026-11-28)`,
 and `dylint_linting` 6.4.0 does not compile on it.

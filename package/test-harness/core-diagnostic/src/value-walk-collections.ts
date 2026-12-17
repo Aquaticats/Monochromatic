@@ -4,7 +4,7 @@
  each recursing into values both sides hold differently.
 
  Split out so each walk file stays under the line limit;
- the recursion arrives as {@link WalkChild} so this module never
+ the child pairs arrive as {@link ScheduleWalk} so this module never
  imports the dispatcher back.
 
  @module
@@ -23,23 +23,16 @@ import {
   entryKey,
 } from './value-entry-key.ts';
 import {
-  type Ancestors,
   type DifferenceSink,
   pushLine,
+  type WalkStep,
 } from './difference-sink.ts';
 
 /**
- Signature of the recursion the dispatcher hands in,
- matching the dispatcher's destructured parameter.
+ Signature of the child-pair handler the dispatcher hands in,
+ which queues each pair for the dispatcher's work stack.
  */
-export type WalkChild = (parameters: {
-  readonly actual: unknown;
-  readonly expected: unknown;
-  readonly prefix: string;
-  readonly sink: DifferenceSink;
-  readonly registry: EntryKeyRegistry;
-  readonly ancestors: Ancestors;
-}) => void;
+export type ScheduleWalk = (step: WalkStep,) => void;
 
 
 /**
@@ -61,9 +54,7 @@ export type WalkChild = (parameters: {
 
  @param registry - shared identity table for reference kinds
 
- @param ancestors - container pairs being walked above this one
-
- @param walkChild - recursion into shared values, handed in so this module never imports the dispatcher
+ @param scheduleChild - queues a shared value pair for the dispatcher's work stack
 
  @mutates actual - Key and value reads may invoke getters or proxy traps.
 
@@ -75,7 +66,7 @@ export type WalkChild = (parameters: {
 
  @example
  ```ts
- walkMap({ actual: m1, expected: m2, prefix: '', sink, registry, ancestors: [], walkChild, },);
+ walkMap({ actual: m1, expected: m2, prefix: '', sink, registry, scheduleChild, },);
  ```
  */
 export function walkMap({
@@ -84,16 +75,14 @@ export function walkMap({
   prefix,
   sink,
   registry,
-  ancestors,
-  walkChild,
+  scheduleChild,
 }: {
   readonly actual: ReadonlyMap<unknown, unknown>;
   readonly expected: ReadonlyMap<unknown, unknown>;
   readonly prefix: string;
   readonly sink: DifferenceSink;
   readonly registry: EntryKeyRegistry;
-  readonly ancestors: Ancestors;
-  readonly walkChild: WalkChild;
+  readonly scheduleChild: ScheduleWalk;
 },): void {
   /**
    Expected keys grouped by their pairing key,
@@ -164,13 +153,10 @@ export function walkMap({
     }
   }
   for (const pair of shared) {
-    walkChild({
+    scheduleChild({
       actual: actual.get(pair.actualKey,),
       expected: expected.get(pair.expectedKey,),
       prefix: `${prefix}${renderValue(pair.actualKey,)}: `,
-      sink,
-      registry,
-      ancestors,
     },);
   }
 }
@@ -230,9 +216,7 @@ function recordPropertyText({
 
  @param registry - shared identity table for reference kinds
 
- @param ancestors - container pairs being walked above this one
-
- @param walkChild - recursion into shared values, handed in so this module never imports the dispatcher
+ @param scheduleChild - queues a shared value pair for the dispatcher's work stack
 
  @mutates actual - Key and value reads may invoke getters or proxy traps.
 
@@ -244,7 +228,7 @@ function recordPropertyText({
 
  @example
  ```ts
- walkRecord({ actual: { a: 1, }, expected: { a: 2, }, prefix: '', sink, registry, ancestors: [], walkChild, },);
+ walkRecord({ actual: { a: 1, }, expected: { a: 2, }, prefix: '', sink, registry, scheduleChild, },);
  ```
  */
 export function walkRecord({
@@ -253,16 +237,14 @@ export function walkRecord({
   prefix,
   sink,
   registry,
-  ancestors,
-  walkChild,
+  scheduleChild,
 }: {
   readonly actual: object;
   readonly expected: object;
   readonly prefix: string;
   readonly sink: DifferenceSink;
   readonly registry: EntryKeyRegistry;
-  readonly ancestors: Ancestors;
-  readonly walkChild: WalkChild;
+  readonly scheduleChild: ScheduleWalk;
 },): void {
   /**
    Keys the expected record holds, by pairing key,
@@ -285,16 +267,21 @@ export function walkRecord({
   const shared: (string | symbol)[] = [];
   for (const key of enumerableKeys(actual,)) {
     /**
+     Pairing key shared by equal record keys.
+     */
+    const keyKey = entryKey({
+      value: key,
+      registry,
+    },);
+    if (expectedByKey.has(keyKey,)) {
+      shared.push(key,);
+      expectedByKey.delete(keyKey,);
+      continue;
+    }
+    /**
      Text labelling the key on every line naming it.
      */
     const label = renderValue(key,);
-    if (expectedByKey.has(entryKey({
-      value: key,
-      registry,
-    },))) {
-      shared.push(key,);
-      continue;
-    }
     pushLine({
       sink,
       line: `${prefix}key ${label}: only in actual: ${recordPropertyText({
@@ -303,22 +290,11 @@ export function walkRecord({
       },)}`,
     },);
   }
-  for (const [keyKey, key] of expectedByKey) {
+  for (const key of expectedByKey.values()) {
     /**
      Text labelling the key on every line naming it.
      */
     const label = renderValue(key,);
-    /**
-     Whether some shared key already pairs with this expected key.
-     */
-    const paired = shared.some(function isSameKey(known,) {
-      return entryKey({
-        value: known,
-        registry,
-      },) === keyKey;
-    },);
-    if (paired)
-      continue;
     pushLine({
       sink,
       line: `${prefix}key ${label}: only in expected: ${recordPropertyText({
@@ -353,13 +329,10 @@ export function walkRecord({
       },);
       continue;
     }
-    walkChild({
+    scheduleChild({
       actual: actualRead.value,
       expected: expectedRead.value,
       prefix: `${prefix}key ${renderValue(key,)}: `,
-      sink,
-      registry,
-      ancestors,
     },);
   }
 }
