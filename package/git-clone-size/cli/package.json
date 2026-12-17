@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "git-clone-size": "dist/final/node/index.mjs"
+    "git-clone-size": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "git-clone-size": "dist/final/node/index.published.mjs"
+    }
   },
   "exports": {
     "./ts": "./src/index.ts",

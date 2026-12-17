@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "cli-fy": "dist/final/node/index.mjs"
+    "cli-fy": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "cli-fy": "dist/final/node/index.published.mjs"
+    }
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",

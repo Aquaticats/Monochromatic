@@ -38,7 +38,7 @@ Two forms run the same command:
 # Root-linked bin, resolved through node_modules/.bin like mvm
 search-fetch --help
 
-# Built artifact by absolute path
+# Built entry by absolute path (a launcher for the source beside it in this checkout)
 node package/search-fetch/cli/dist/final/node/index.mjs --help
 ```
 

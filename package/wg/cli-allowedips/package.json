@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "wg-allowedips": "dist/final/node/index.mjs"
+    "wg-allowedips": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "wg-allowedips": "dist/final/node/index.published.mjs"
+    }
   },
   "files": [
     "dist/final",
