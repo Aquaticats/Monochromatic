@@ -401,7 +401,7 @@ export function handleStripKey(
     actions,
     event,
   }: {
-    readonly actions: Readonly<Record<string, () => boolean | void>>;
+    readonly actions: Readonly<Record<string, () => boolean>>;
     readonly event: KeyboardEvent;
   },
 ): void {
@@ -416,7 +416,7 @@ export function handleStripKey(
   if (action === undefined)
     return;
 
-  if (action() === false)
+  if (!action())
     return;
 
   event.preventDefault();
@@ -436,12 +436,13 @@ export function installKeyboard({ session, }: { readonly session: RendererSessio
   /**
    Key-name to action lookup for the strip.
    */
-  const actions: Readonly<Record<string, () => boolean | void>> = {
-    ArrowDown: function selectionDown(): void {
+  const actions: Readonly<Record<string, () => boolean>> = {
+    ArrowDown: function selectionDown(): boolean {
       moveSelection({
         delta: 1,
         session,
       },);
+      return true;
     },
     ArrowLeft: function columnLeft(): boolean {
       return moveColumnFocus({
@@ -455,17 +456,20 @@ export function installKeyboard({ session, }: { readonly session: RendererSessio
         session,
       },);
     },
-    ArrowUp: function selectionUp(): void {
+    ArrowUp: function selectionUp(): boolean {
       moveSelection({
         delta: -1,
         session,
       },);
+      return true;
     },
-    Backspace: function closeFocused(): void {
+    Backspace: function closeFocused(): boolean {
       closeActivePane({ session, },);
+      return true;
     },
-    Enter: function openSelected(): void {
+    Enter: function openSelected(): boolean {
       openSelectedEntry({ session, },);
+      return true;
     },
   };
 

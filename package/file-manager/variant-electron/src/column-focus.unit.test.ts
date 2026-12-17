@@ -33,6 +33,11 @@ import {
 const FAKE_ELEMENT_MARKER = Symbol('fake element created by the column-focus test',);
 
 /**
+ Sentinel stored when no keydown listener was captured.
+ */
+const NO_LISTENER: unique symbol = Symbol('keydown listener was not registered by installKeyboard',);
+
+/**
  Element stand-in carrying the members the renderer's reconciliation and
  state report read during one key event.
  */
@@ -202,40 +207,45 @@ function captureKeyboard({ session, }: { readonly session: RendererSession; },):
     globalThis,
     'addEventListener',
   );
-  let listener: ((event: KeyboardEvent,) => void) | undefined;
+  const capture: {
+    listener: ((event: KeyboardEvent,) => void) | typeof NO_LISTENER;
+  } = { listener: NO_LISTENER, };
 
   Reflect.set(
     globalThis,
     'addEventListener',
-    function capture(
+    function captureListener(
       type: string,
       registered: (event: KeyboardEvent,) => void,
     ): void {
       if (type === 'keydown')
-        listener = registered;
+        capture.listener = registered;
     },
   );
 
-  try {
+  {
+    using restore = {
+      [Symbol.dispose](): void {
+        if (originalAddEventListener === undefined)
+          Reflect.deleteProperty(
+            globalThis,
+            'addEventListener',
+          );
+        else
+          Reflect.set(
+            globalThis,
+            'addEventListener',
+            originalAddEventListener,
+          );
+      },
+    };
     installKeyboard({ session, },);
-  }
-  finally {
-    if (originalAddEventListener === undefined)
-      Reflect.deleteProperty(
-        globalThis,
-        'addEventListener',
-      );
-    else
-      Reflect.set(
-        globalThis,
-        'addEventListener',
-        originalAddEventListener,
-      );
   }
 
   return {
     dispatch(key: string,): boolean {
-      if (listener === undefined)
+      const { listener, } = capture;
+      if (listener === NO_LISTENER)
         throw new Error('installKeyboard registered no keydown listener',);
 
       const state = { prevented: false, };
@@ -336,7 +346,6 @@ await describe({
 
             expect(atLeft.session.strip.active,).toBe(atLeft.activeId,);
             expect(prevented,).toBe(false,);
-            void dom;
           },
         },),
         it({
@@ -350,7 +359,6 @@ await describe({
 
             expect(atRight.session.strip.active,).toBe(atRight.activeId,);
             expect(prevented,).toBe(false,);
-            void dom;
           },
         },),
         it({
@@ -375,7 +383,6 @@ await describe({
 
             expect(atRight.session.strip.active,).toBe(atRight.topId,);
             expect(prevented,).toBe(true,);
-            void dom;
           },
         },),
       ],

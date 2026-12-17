@@ -13,8 +13,9 @@
  so a child aligns to its parent's row and a sibling starts below the previous
  sibling's whole subtree.
  
- Types live in `strip-types.ts` and read-only queries in `strip-query.ts`;
- both are re-exported here so consumers import one module.
+ Types live in `strip-types.ts`, read-only queries in `strip-query.ts`, and
+ the focus and canonical-promotion helpers in `strip-focus.ts` and
+ `strip-canonical.ts`; all are re-exported here so consumers import one module.
  
  @example
  ```ts
@@ -28,6 +29,7 @@ import {
   canonicalPaneFor,
   paneById,
 } from './strip-query.js';
+import { promoteEarliestDuplicate, } from './strip-canonical.js';
 import { popPane, } from './strip-walk.js';
 import type {
   Pane,
@@ -60,6 +62,7 @@ export {
   firstPaneInColumn,
   paneById,
 } from './strip-query.js';
+export { focusPane, } from './strip-focus.js';
 
 //endregion Re-exported model surface
 
@@ -504,95 +507,6 @@ export function spawnChild(
     parent,
     registerDedup: !forceDuplicate,
     strip,
-  },);
-}
-
-/**
- Focuses a live pane; a stale id is ignored.
- 
- @param id - Pane to focus.
- 
- @param strip - Strip before the focus change.
- 
- @returns Strip after the focus change.
- 
- @example
- ```ts
- const opened = openRoot({ strip: createStrip(), location: directoryLocation({ path: '/home' }) });
- focusPane({ strip: opened.strip, id: opened.id });
- ```
- */
-export function focusPane(
-  {
-    id,
-    strip,
-  }: {
-    readonly id: PaneId;
-    readonly strip: Strip;
-  },
-): Strip {
-  if ((typeof paneById({
-    id,
-    strip,
-  },)) === 'symbol')
-    return strip;
-
-  return {
-    ...strip,
-    active: id,
-  };
-}
-
-/**
- Rebuilds surviving panes with the earliest live duplicate for `location`
- registered as the canonical dedup holder.
- 
- @param location - Location whose canonical pane just closed.
- 
- @param survivors - Live panes after the close.
- 
- @returns Survivors with the promotion applied when a duplicate exists.
- 
- @example
- ```ts
- promoteEarliestDuplicate({ location: directoryLocation({ path: '/home/docs' }), survivors: [] });
- ```
- */
-function promoteEarliestDuplicate(
-  {
-    location,
-    survivors,
-  }: {
-    readonly location: PaneLocation;
-    readonly survivors: readonly Pane[];
-  },
-): readonly Pane[] {
-  /**
-   Earliest surviving pane showing the closed pane's location.
-   */
-  const duplicate = survivors
-    .filter(function showsSameLocation(pane,): boolean {
-      return (pane.location.kind === location.kind)
-        && (pane.location.path === location.path);
-    },)
-    .toSorted(function bySpawnOrder(
-      left,
-      right,
-    ): number {
-      return left.id - right.id;
-    },)[0];
-
-  if (duplicate === undefined)
-    return survivors;
-
-  return survivors.map(function withPromotion(pane,): Pane {
-    if (pane.id !== duplicate.id)
-      return pane;
-
-    return {
-      ...pane,
-      registeredForDedup: true,
-    };
   },);
 }
 
