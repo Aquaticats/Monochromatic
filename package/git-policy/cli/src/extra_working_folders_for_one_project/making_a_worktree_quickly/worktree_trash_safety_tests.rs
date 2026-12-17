@@ -1355,9 +1355,9 @@ fn btrfs_a_stage_container_at_every_place_is_removed_from_the_new_worktree() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// put(repo, `${TRASH_PARENT}/${earlier}/wrapper/.cli-git-worktree-copy-<token>/payload/credentials`, 'token');
+/// put(repo, `${TRASH_PARENT}/${earlier}/.claude/worktrees/.cli-git-worktree-copy-<token>/payload/credentials`, 'token');
 /// chmod(join(repo, TRASH_PARENT, earlier), 0o600);
-/// await expect(pruneSnapshot(stage, source)).rejects.toContain(join(TRASH_PARENT, earlier, 'wrapper'));
+/// await expect(pruneSnapshot(stage, source)).rejects.toContain(join(TRASH_PARENT, earlier, '.claude/worktrees'));
 /// ```
 #[test]
 fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
@@ -1366,9 +1366,10 @@ fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
     };
     let repo: PathBuf = main_with_state(root.as_path());
     let earlier: String = "b".repeat(40);
-    let wrapper: String =
-        format!("{TRASH_PARENT}/{earlier}/wrapper/{STAGE_PREFIX}8f14e45fceea167a5a36dedd4bea2543");
-    let token: PathBuf = Path::new(wrapper.as_str()).join("payload/credentials");
+    let inside: String = format!(
+        "{TRASH_PARENT}/{earlier}/.claude/worktrees/{STAGE_PREFIX}8f14e45fceea167a5a36dedd4bea2543"
+    );
+    let token: PathBuf = Path::new(inside.as_str()).join("payload/credentials");
     put(
         repo.as_path(),
         token.to_str().expect("a path of text"),
@@ -1390,8 +1391,8 @@ fn btrfs_a_subtree_the_sweep_cannot_examine_is_left_where_it_is_and_named() {
     let outcome: Result<Pruned, String> = prune_snapshot(stage.as_path(), &source);
     let reason: String = outcome.clone().expect_err(format!("pruning must refuse a subtree it cannot examine, but it returned {outcome:?} and the credentials are {}", if stage.join(&token).exists() { "still there" } else { "gone" }).as_str());
     assert!(
-        reason.contains(format!("{TRASH_PARENT}/{earlier}/wrapper").as_str()),
-        "the reason names the subtree it could not examine: {reason}"
+        reason.contains(format!("{TRASH_PARENT}/{earlier}/.claude/worktrees").as_str()),
+        "the reason names the worktree folder it could not examine: {reason}"
     );
     // The mode is put back before anything is looked at inside the subtree: without its search bit no lookup below it succeeds.
     drop(restore_stage);
