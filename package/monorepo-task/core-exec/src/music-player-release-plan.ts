@@ -392,21 +392,6 @@ async function selectPlatforms(): Promise<void> {
       JSON.stringify(plan.matrices
         .desktop,),
     ],
-    [
-      'musl_matrix',
-      JSON.stringify(plan.matrices
-        .musl,),
-    ],
-    [
-      'alpine_matrix',
-      JSON.stringify(plan.matrices
-        .alpineTest,),
-    ],
-    [
-      'windows_matrix',
-      JSON.stringify(plan.matrices
-        .windowsTest,),
-    ],
     ...Object.entries(plan.jobs,)
       .map(function switchOf([job, runs,]: readonly [
         string,
