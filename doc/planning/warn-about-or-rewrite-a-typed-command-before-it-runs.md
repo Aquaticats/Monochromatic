@@ -31,12 +31,12 @@ zsh and fish are built in `package/before-enter/cli`.
 Two Claude Sonnet reviewers read and tried them
 (the same vendor as the author,
 so a second pass),
-and
-[what they found](../../package/before-enter/cli/doc/what-the-gate-review-found-before-the-first-release.md)
+and [what they found](../../package/before-enter/cli/doc/what-the-gate-review-found-before-the-first-release.md)
 is fixed or named there as left alone.
 Versions labelled `alpha` go to GitHub releases,
 and the owner's machine-wide tools install the newest one from there.
-Bash, zsh and fish load the hooks on the owner's machine.
+Bash,
+zsh and fish load the hooks on the owner's machine.
 
 Open:
 
