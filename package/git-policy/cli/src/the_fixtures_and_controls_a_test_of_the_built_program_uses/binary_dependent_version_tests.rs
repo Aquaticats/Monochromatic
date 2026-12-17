@@ -509,7 +509,7 @@ fn a_merge_bringing_a_release_and_a_new_package_lands_without_changes() {
         manifest("@s/new", "0.1.0", Some("@s/base"))
     );
     assert_eq!(
-        read(&fixture, repo.as_path(), "new"),
+        read(repo.as_path(), "new"),
         manifest("@s/new", "0.1.0", Some("@s/base"))
     );
     let parents: Vec<String> = git_text(
