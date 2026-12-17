@@ -170,8 +170,9 @@ fn a_private_checkout_is_a_finding_with_the_command() {
 fn an_old_root_copy_is_named_as_the_cause_with_the_changeover() {
     let mut table: MountCheckFacts =
         facts(&[mount_row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET, "")]);
-    table.root_copy_version_line =
-        Some(String::from("monochromatic-git-policy-cli zfs-root 0.6.1-alpha.106"));
+    table.root_copy_version_line = Some(String::from(
+        "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.106",
+    ));
     let super::CheckOutcome::Finding {
         field,
         detail,

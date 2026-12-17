@@ -951,9 +951,7 @@ fn mount_facts() -> MountCheckFacts {
         checkout_path: PathBuf::from(CHECKOUT),
         checkout_dataset: checkout_dataset(),
         rows: parse_mount_table(bytes.as_slice()),
-        root_copy_version_line: crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::old_root_copy_line(
-            Path::new(crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH),
-        ),
+        root_copy_version_line: None,
     };
 }
 

@@ -29,10 +29,9 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// One private checkout mount written in the kernel's grammar.
-fn a_private_checkout() -> crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts {
-    let line: String = format!(
-        "48 31 0:42 / /work/checkout rw,relatime - zfs pool/home/checkout rw,xattr\n"
-    );
+fn a_private_checkout() -> crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts{
+    let line: String =
+        format!("48 31 0:42 / /work/checkout rw,relatime - zfs pool/home/checkout rw,xattr\n");
     return parse_mount_table(line.as_bytes())
         .pop()
         .expect("one checkout mount");
@@ -71,10 +70,19 @@ fn the_shared_checkout_release_and_later_ones_are_not_older() {
 /// A line whose release cannot be read proves no old root copy.
 #[test]
 fn an_unreadable_version_line_proves_no_old_root_copy() {
-    for line in ["", "not a release", "monochromatic-git-policy-cli zfs-root 0.6.1-beta.1", "0.6.1-alpha.x"] {
+    for line in [
+        "",
+        "not a release",
+        "monochromatic-git-policy-cli zfs-root 0.6.1-beta.1",
+        "0.6.1-alpha.x",
+    ] {
         assert!(!root_copy_is_older_than_the_shared_checkout(line), "{line}");
     }
-    assert_eq!(release_of_version_line("monochromatic-git-policy-cli zfs-root 0.6.1-alpha.106").map(|found| return found.alpha), Some(Some(106)));
+    assert_eq!(
+        release_of_version_line("monochromatic-git-policy-cli zfs-root 0.6.1-alpha.106")
+            .map(|found| return found.alpha),
+        Some(Some(106))
+    );
 }
 
 /// The version line is read from what the file prints with `--version`.
@@ -89,10 +97,8 @@ fn the_version_line_is_read_from_the_files_own_answer() {
     assert_eq!(
         version_line_of(program.as_path()).as_deref(),
         Some(
-            format!(
-                "monochromatic-git-policy-cli zfs-root {FIRST_RELEASE_WITH_A_SHARED_CHECKOUT}"
-            )
-            .as_str()
+            format!("monochromatic-git-policy-cli zfs-root {FIRST_RELEASE_WITH_A_SHARED_CHECKOUT}")
+                .as_str()
         )
     );
     assert_eq!(version_line_of(folder.join("missing").as_path()), None);
@@ -114,7 +120,10 @@ fn the_decline_sentence_names_the_root_copy_and_the_changeover() {
     assert!(sentence.contains("0.6.1-alpha.106"), "{sentence}");
     assert!(sentence.contains(ROOT_COPY_PATH), "{sentence}");
     assert!(sentence.contains("install --mode=0755"), "{sentence}");
-    assert!(sentence.contains("write-boot-units --checkout"), "{sentence}");
+    assert!(
+        sentence.contains("write-boot-units --checkout"),
+        "{sentence}"
+    );
     assert!(sentence.contains("reload the manager"), "{sentence}");
     assert!(sentence.contains("mount --make-rshared"), "{sentence}");
     assert!(!sentence.contains("--make-shared"), "{sentence}");
@@ -134,7 +143,10 @@ fn the_doctor_sentence_names_the_root_copy_and_the_changeover() {
     assert!(sentence.contains("private"), "{sentence}");
     assert!(sentence.contains(ROOT_COPY_PATH), "{sentence}");
     assert!(sentence.contains("install --mode=0755"), "{sentence}");
-    assert!(sentence.contains("write-boot-units --checkout"), "{sentence}");
+    assert!(
+        sentence.contains("write-boot-units --checkout"),
+        "{sentence}"
+    );
     assert!(sentence.contains("reload the manager"), "{sentence}");
     assert!(sentence.contains("mount --make-rshared"), "{sentence}");
     assert!(!sentence.contains("--make-shared"), "{sentence}");
