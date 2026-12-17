@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T12:24:48-05:00)
+## Current player work (2026-12-17T12:38:31-05:00)
 
 ### Confirm Android use after publication
 
@@ -22,8 +22,8 @@ The owner chose "Publish 0.1.19 after checks (Recommended). Run the production w
 The owner specified "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
 The 0.1.19 merge `bd41947cadc` reached `origin/main` after 0.1.18 was public.
 Codex is watching the [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287).
-Verify the public files per the [release runbook](../runbook/release-the-music-player.md)
-and check Gradle cache reuse.
+Codex confirmed [Gradle cache reuse](../decision/ci-caching.md#confirmed-production-reuse-on-0119-2026-12-17t123831-0500).
+Follow the desktop checks and verify public files per the [release runbook](../runbook/release-the-music-player.md).
 The isolated emulator is paused at 150% text with the public 0.1.18 APK installed.
 
 Codex reproduced the [suppressed display update](../troubleshooting/music-player-paused-restore-position.md)
