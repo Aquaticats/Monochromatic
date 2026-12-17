@@ -33,6 +33,7 @@ FROM ${ALPINE} AS build
 #   alsa-lib-dev           libasound for the `alsa-fallback` feature (cpal's ALSA backend).
 #   fontconfig-dev, freetype-dev  linked by the Slint font stack.
 #   wayland-dev, libxkbcommon-dev, libdrm-dev, mesa-dev  build the repo's nested compositor from source.
+#   nodejs                 runs the license notice script and its parser in the unit tests.
 #   cargo-nextest          the test runner (RNQ); from Alpine so aarch64 needs no prebuilt download.
 #   dbus                   dbus-daemon: the notification tests start a private session bus of their own.
 #   font-dejavu            any font: with fontconfig present but no font installed, fontique panics with
@@ -44,7 +45,7 @@ RUN apk add --no-cache \
       pipewire-dev alsa-lib-dev \
       fontconfig-dev freetype-dev \
       wayland-dev libxkbcommon-dev libdrm-dev mesa-dev \
-      cargo-nextest \
+      cargo-nextest nodejs \
       dbus \
       font-dejavu
 
