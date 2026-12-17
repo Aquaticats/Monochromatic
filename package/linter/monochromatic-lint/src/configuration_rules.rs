@@ -192,14 +192,14 @@ fn count_option_in(
     // if (value.kind !== 'number') throw new ConfigError('...');
     // ```
     let JsoncKind::Number {
-        identity,
-        ..
+        number,
     } = &value.kind
     else {
         return Err(ConfigError::new(
             format!("{id} {name} must be a nonnegative integer.").as_str(),
         ));
     };
+    let identity = number.identity();
     if identity.is_negative() {
         return Err(ConfigError::new(
             format!("{id} {name} must be a nonnegative integer.").as_str(),
