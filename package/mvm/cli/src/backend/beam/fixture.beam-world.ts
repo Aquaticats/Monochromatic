@@ -61,6 +61,7 @@ export type BeamWorld = {
     readonly stdout: string;
     readonly stderr: string;
   };
+  readonly execDelayMs?: number;
 };
 
 /**
