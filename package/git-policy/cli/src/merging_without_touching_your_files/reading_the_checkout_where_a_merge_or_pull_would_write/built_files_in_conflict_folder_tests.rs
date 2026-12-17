@@ -5,6 +5,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
     ChangedPath,
     changes_between,
     snapshot_of,
+    time_until_writes_are_newer,
 };
 #[test]
 fn snapshot_reports_added_changed_and_deleted_files() {
@@ -12,6 +13,8 @@ fn snapshot_reports_added_changed_and_deleted_files() {
     std::fs::write(root.join("kept.txt"), b"one\n").expect("kept");
     std::fs::write(root.join("gone.txt"), b"gone\n").expect("gone");
     let before = snapshot_of(root.as_path()).expect("before");
+    let wait = time_until_writes_are_newer(&before);
+    std::thread::sleep(wait);
     std::fs::write(root.join("kept.txt"), b"two\n").expect("changed");
     std::fs::remove_file(root.join("gone.txt")).expect("removed");
     std::fs::write(root.join("new.txt"), b"new\n").expect("new");
@@ -48,6 +51,18 @@ fn copied_dependency_links_point_at_the_build_folders_own_tree_outside_it_stay_s
         .expect("package modules");
     std::fs::create_dir_all(source.join("package/config/rolldown")).expect("config package");
     std::fs::create_dir_all(root.join("store/rolldown")).expect("store");
+    std::fs::create_dir_all(source.join("node_modules/.cache/dprint")).expect("cache");
+    std::fs::write(
+        source.join("node_modules/.cache/dprint/cache.bin"),
+        b"cache\n",
+    )
+    .expect("cache file");
+    std::fs::create_dir_all(source.join("node_modules/.monochromatic/log")).expect("logs");
+    std::fs::write(
+        source.join("node_modules/.monochromatic/log/a.log"),
+        b"log\n",
+    )
+    .expect("log file");
     std::os::unix::fs::symlink(
         "../../package/config/rolldown",
         source.join("node_modules/@monochromatic-dev/config-rolldown"),
@@ -84,6 +99,14 @@ fn copied_dependency_links_point_at_the_build_folders_own_tree_outside_it_stay_s
     assert_eq!(
         store_target,
         std::fs::canonicalize(root.join("store/rolldown")).expect("store")
+    );
+    assert!(
+        !destination.join("node_modules/.cache").exists(),
+        "the copied dependencies leave the checkout's cache folder behind"
+    );
+    assert!(
+        !destination.join("node_modules/.monochromatic").exists(),
+        "the copied dependencies leave the checkout's monochromatic log folder behind"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

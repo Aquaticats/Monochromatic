@@ -56,6 +56,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_snapshot::{
     changes_between,
     snapshot_of,
+    time_until_writes_are_newer,
 };
 /// Running the task under the measured bounds.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_task::{
@@ -117,6 +118,16 @@ fn say_line(message: &str) {
     tracing::info!(tag = TAG, message = message);
 }
 
+fn say_timing(
+    started: Instant,
+    label: &str,
+) {
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        "builtFilesConflictTiming",
+        format!("{label}: {:.3} s", started.elapsed().as_secs_f64()).as_str(),
+    );
+}
+
 /// Report a failed rebuild on standard error and return the failed outcome.
 fn failed(reason: String) -> BuiltFilesOutcome {
     say_line(format!("git merge: rebuilding built files failed: {reason}").as_str());
@@ -145,6 +156,7 @@ pub(crate) async fn resolve_built_file_conflicts(
     tree: &str,
     conflicts: &[Conflict],
 ) -> BuiltFilesOutcome {
+    let all_started = Instant::now();
     let loaded = match load_repository_config(root) {
         Ok(found) => found,
         Err(_) => return BuiltFilesOutcome::NotBuiltFilesOnly,
@@ -174,10 +186,13 @@ pub(crate) async fn resolve_built_file_conflicts(
         object_directory: None,
         environment: Vec::new(),
     };
+    say_timing(all_started, "settings-and-selection");
+    let materialize_started = Instant::now();
     let folder = match materialize_build_folder(environment, tree, &runner, root).await {
         Ok(found) => found,
         Err(error) => return failed(format!("its build folder could not be made: {error}")),
     };
+    say_timing(materialize_started, "materialize-total");
     let mut produced: BTreeSet<String> = BTreeSet::new();
     // Every conflicted path, named on the line that says what is being built and why.
     let mut conflicted_names: Vec<String> = Vec::with_capacity(conflicts.len());
@@ -188,6 +203,7 @@ pub(crate) async fn resolve_built_file_conflicts(
     }
     let listed_conflicts: String = conflicted_names.join(", ");
     let first_root: PathBuf = folder.root.clone();
+    let before_snapshot_started = Instant::now();
     let mut before = match run_blocking_job_within_the_budget(move || {
         return snapshot_of(first_root.as_path());
     })
@@ -201,7 +217,17 @@ pub(crate) async fn resolve_built_file_conflicts(
             return failed(format!("the build folder could not be checked: {refusal}"));
         }
     };
+    say_timing(before_snapshot_started, "snapshot-before");
     for (entry, matcher) in &matched {
+        let wait_started = Instant::now();
+        loop {
+            let wait: std::time::Duration = time_until_writes_are_newer(&before);
+            if wait.is_zero() {
+                break;
+            }
+            tokio::time::sleep(wait).await;
+        }
+        say_timing(wait_started, "wait-for-newer-stamp");
         say_line(
             format!(
                 "git merge: rebuilding conflicted built files {listed_conflicts} by running task {} because the merge conflicts only on those built files",
@@ -222,7 +248,9 @@ pub(crate) async fn resolve_built_file_conflicts(
             return failed(format!("task {} failed: {error}", entry.task));
         }
         let task_seconds: f64 = task_began.elapsed().as_secs_f64();
+        say_timing(task_began, "task-total");
         let after_root: PathBuf = folder.root.clone();
+        let after_snapshot_started = Instant::now();
         let after = match run_blocking_job_within_the_budget(move || {
             return snapshot_of(after_root.as_path());
         })
@@ -239,6 +267,7 @@ pub(crate) async fn resolve_built_file_conflicts(
                 ));
             }
         };
+        say_timing(after_snapshot_started, "snapshot-after");
         let changes = changes_between(&before, &after);
         match judge_changes(entry.task.as_str(), matcher, changes.as_slice()) {
             Ok(paths) => {
@@ -272,6 +301,7 @@ pub(crate) async fn resolve_built_file_conflicts(
             ));
         }
     }
+    let read_started = Instant::now();
     let root_for_read: PathBuf = folder.root.clone();
     let produced_for_read: Vec<String> = produced.into_iter().collect();
     let files: Vec<(String, Vec<u8>, u32)> = match run_blocking_job_within_the_budget(move || {
@@ -290,6 +320,8 @@ pub(crate) async fn resolve_built_file_conflicts(
         Ok(Err(error)) => return failed(format!("the built files could not be read: {error}")),
         Err(refusal) => return failed(format!("the built files could not be read: {refusal}")),
     };
+    say_timing(read_started, "read-built-files");
+    let write_started = Instant::now();
     let mut written: Vec<(String, u32, String)> =
         Vec::<(String, u32, String)>::with_capacity(files.len());
     for (path, bytes, mode) in &files {
@@ -304,6 +336,8 @@ pub(crate) async fn resolve_built_file_conflicts(
     for (path, mode, oid) in &written {
         tuple_files.push((path.as_bytes(), *mode, oid.as_str()));
     }
+    say_timing(write_started, "write-blobs");
+    let tree_started = Instant::now();
     match tree_with_files(
         &runner,
         tree,
@@ -313,6 +347,8 @@ pub(crate) async fn resolve_built_file_conflicts(
     .await
     {
         Ok(resolved) => {
+            say_timing(tree_started, "tree-with-files");
+            say_timing(all_started, "resolve-total-before-drop");
             return BuiltFilesOutcome::Resolved {
                 tree: resolved,
             };

@@ -7,38 +7,48 @@
 //!  The build folder is a copy of the repository,
 //!  and the owner's answer makes a task that writes a file outside its built pattern a real conflict;
 //!  comparing two snapshots names every such file and keeps the main checkout out of it.
+//!  The snapshot records each file's length, mode and timestamps rather than hashing every byte:
+//!  hashing the whole tree took 36.9 seconds before and 37.3 seconds after one task,
+//!  while a task starts only after the wall clock passes the newest recorded stamp by the margin
+//!  the ZFS and Btrfs timestamp control measured,
+//!  so every write the task makes gets a newer stamp than the snapshot holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const before = snapshotOf(folder); await run(task, folder); const after = snapshotOf(folder);
+//! const before = snapshotOf(folder); await waitForNewerStamp(before); await run(task, folder); const after = snapshotOf(folder);
 //! const changed = changesBetween(before, after); // [{ path, kind }]
 //! ```
 
-/// The SHA-256 digest of a file's bytes,
-/// the digest type this crate already links.
-use sha2::{
-    Digest,
-    Sha256,
-};
 /// The map of a folder's files,
 /// sorted so a report of changes reads in one order.
 use std::collections::BTreeMap;
 /// The metadata of one directory entry.
 use std::fs::Metadata;
-/// Reading a file in chunks for its digest,
-/// and the stream's error type.
-use std::io::Read;
+/// The ctime and mtime of an entry, on Unix.
+use std::os::unix::fs::MetadataExt;
 /// A borrowed filesystem path and its owned sibling.
 use std::path::{
     Path,
     PathBuf,
 };
+/// A span of time and the wall clock.
+use std::time::{
+    Duration,
+    SystemTime,
+    UNIX_EPOCH,
+};
 
 /// One file's state in a snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum FileState {
-    /// A plain file with its length and a digest of every byte it holds.
-    File { length: u64, digest: [u8; 32] },
+    /// A plain file with its length,
+    /// mode and timestamps.
+    File {
+        length: u64,
+        mode: u32,
+        mtime_nanos: i128,
+        ctime_nanos: i128,
+    },
     /// A symbolic link and the path it names.
     Link(PathBuf),
 }
@@ -49,6 +59,7 @@ enum FileState {
 #[derive(Clone, Debug)]
 pub(crate) struct Snapshot {
     files: BTreeMap<String, FileState>,
+    newest_stamp_nanos: Option<i128>,
 }
 
 /// The kind of one change a task made.
@@ -73,32 +84,35 @@ pub(crate) struct ChangedPath {
     pub(crate) kind: ChangeKind,
 }
 
-/// The bytes one read of a file's digest asks the kernel for.
-/// The same eight kibibytes the captured-child snapshot uses for one read.
+/// How far past the newest stamp in the build folder the wall clock must pass before the task starts.
+/// Measured on 2026-12-17 with `timestamp-control.ts` on this host:
+/// waiting only until the wall clock passed the newest stamp left 4 of 100 same-size rewrites on ZFS
+/// with the old modification and change times,
+/// while a margin of 1 ms left 0 of 60 on ZFS and 0 of 60 on Btrfs;
+/// the chosen 10 ms margin gives ten times that measured edge and still waits a negligible span.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const DIGEST_BUFFER_BYTES = 8192;
+/// const TASK_STAMP_MARGIN_MS = 10;
 /// ```
-const DIGEST_BUFFER_BYTES: usize = 8192;
+pub(crate) const TASK_STAMP_MARGIN: Duration = Duration::from_millis(10);
 
-/// The SHA-256 digest of one plain file's bytes.
-fn digest_of(path: &Path) -> Result<[u8; 32], String> {
-    let mut file = match std::fs::File::open(path) {
-        Ok(found) => found,
-        Err(error) => return Err(format!("cannot open {}: {error}", path.display())),
+/// The nanosecond wall time of one entry's modification or change time.
+fn stamp_nanos(metadata: &Metadata) -> (i128, i128) {
+    let mtime: i128 =
+        i128::from(metadata.mtime()) * 1_000_000_000 + i128::from(metadata.mtime_nsec());
+    let ctime: i128 =
+        i128::from(metadata.ctime()) * 1_000_000_000 + i128::from(metadata.ctime_nsec());
+    return (mtime, ctime);
+}
+
+/// The wall clock now, in nanoseconds since the Unix epoch.
+fn now_nanos() -> i128 {
+    let now: SystemTime = SystemTime::now();
+    return match now.duration_since(UNIX_EPOCH) {
+        Ok(since) => i128::try_from(since.as_nanos()).unwrap_or(i128::MAX),
+        Err(before) => -i128::try_from(before.duration().as_nanos()).unwrap_or(i128::MIN),
     };
-    let mut hasher = Sha256::new();
-    let mut buffer: [u8; DIGEST_BUFFER_BYTES] = [0; DIGEST_BUFFER_BYTES];
-    loop {
-        let read = match file.read(buffer.as_mut_slice()) {
-            Ok(0) => break,
-            Ok(count) => count,
-            Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
-        };
-        hasher.update(buffer.get(..read).unwrap_or(&buffer));
-    }
-    return Ok(hasher.finalize().into());
 }
 
 /// The state of one plain file or link,
@@ -116,9 +130,12 @@ fn state_of_entry(
             Err(error) => Err(format!("cannot read the link {}: {error}", path.display())),
         };
     }
+    let (mtime_nanos, ctime_nanos) = stamp_nanos(metadata);
     return Ok(Some(FileState::File {
         length: metadata.len(),
-        digest: digest_of(path)?,
+        mode: metadata.mode() & 0o7777,
+        mtime_nanos,
+        ctime_nanos,
     }));
 }
 
@@ -128,6 +145,7 @@ fn walk_snapshot(
     folder: &Path,
     prefix: &str,
     files: &mut BTreeMap<String, FileState>,
+    newest_stamp_nanos: &mut Option<i128>,
 ) -> Result<(), String> {
     let entries = match std::fs::read_dir(folder) {
         Ok(found) => found,
@@ -160,13 +178,19 @@ fn walk_snapshot(
             Ok(found) => found,
             Err(error) => return Err(format!("cannot stat {}: {error}", path.display())),
         };
+        let (mtime_nanos, ctime_nanos) = stamp_nanos(&metadata);
+        for stamp in [mtime_nanos, ctime_nanos] {
+            if newest_stamp_nanos.map_or(true, |newest| stamp > newest) {
+                *newest_stamp_nanos = Some(stamp);
+            }
+        }
         let relative: String = if prefix.is_empty() {
             name
         } else {
             format!("{prefix}/{name}")
         };
         if metadata.is_dir() && !metadata.file_type().is_symlink() {
-            walk_snapshot(path.as_path(), relative.as_str(), files)?;
+            walk_snapshot(path.as_path(), relative.as_str(), files, newest_stamp_nanos)?;
             continue;
         }
         if let Some(state) = state_of_entry(path.as_path(), &metadata)? {
@@ -188,10 +212,28 @@ fn walk_snapshot(
 /// ```
 pub(crate) fn snapshot_of(root: &Path) -> Result<Snapshot, String> {
     let mut files: BTreeMap<String, FileState> = BTreeMap::new();
-    walk_snapshot(root, "", &mut files)?;
+    let mut newest_stamp_nanos: Option<i128> = None;
+    walk_snapshot(root, "", &mut files, &mut newest_stamp_nanos)?;
     return Ok(Snapshot {
         files,
+        newest_stamp_nanos,
     });
+}
+
+/// How long a task must wait before starting so its writes get timestamps newer than every stamp in the snapshot.
+/// The answer is zero when the wall clock has already passed the newest stamp by the measured margin.
+pub(crate) fn time_until_writes_are_newer(snapshot: &Snapshot) -> Duration {
+    let Some(newest) = snapshot.newest_stamp_nanos else {
+        return Duration::ZERO;
+    };
+    let margin: i128 = i128::try_from(TASK_STAMP_MARGIN.as_nanos()).unwrap_or(0);
+    let target: i128 = newest.saturating_add(margin);
+    let now: i128 = now_nanos();
+    if now >= target {
+        return Duration::ZERO;
+    }
+    let remaining: u128 = u128::try_from(target - now).unwrap_or(0);
+    return Duration::from_nanos(u64::try_from(remaining).unwrap_or(u64::MAX));
 }
 
 /// The order two changed paths sort in.

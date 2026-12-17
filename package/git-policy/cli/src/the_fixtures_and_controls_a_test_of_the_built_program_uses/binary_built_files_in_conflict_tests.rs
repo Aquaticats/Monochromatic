@@ -401,3 +401,30 @@ fn a_parked_merge_whose_source_conflict_went_away_is_built_again_and_lands() {
         "one merge commit landed"
     );
 }
+
+/// A task that rewrites an existing file outside its pattern with the same length is noticed and makes a real conflict.
+#[test]
+fn a_task_that_rewrites_a_file_of_the_same_length_parks_the_merge() {
+    let fixture: Fixture = fixture("built-files-same-length-rewrite");
+    let repo: PathBuf = conflicting_built_file_repository(
+        &fixture,
+        "cp plugin/src.txt plugin/built.txt && printf 'other sourc\\n' > plugin/src.txt",
+        false,
+    );
+    let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
+    assert!(
+        said.contains("task demo wrote other files") && said.contains("plugin/src.txt"),
+        "the message names the task and the rewritten file: {said}"
+    );
+    assert!(
+        said.contains("parked on refs/cli-git/kept/"),
+        "the message says the merge is parked: {said}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/src.txt")).expect("source"),
+        "base source\n",
+        "the main checkout's source file is unchanged"
+    );
+}

@@ -43,6 +43,17 @@ use std::path::{
 use std::os::unix::fs::PermissionsExt;
 /// An owned OS text for the environment the scratch folder is resolved from.
 use std::ffi::OsString;
+use std::time::Instant;
+
+fn say_timing(
+    started: Instant,
+    label: &str,
+) {
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        "builtFilesConflictTiming",
+        format!("{label}: {:.3} s", started.elapsed().as_secs_f64()).as_str(),
+    );
+}
 
 /// The most bytes one built file may hold when its bytes are taken into the merge tree.
 /// Measured on 2026-12-16:
@@ -81,9 +92,11 @@ pub(crate) struct BuildFolder {
 
 impl Drop for BuildFolder {
     fn drop(&mut self) {
+        let drop_started = Instant::now();
         let _root_removed = std::fs::remove_dir_all(self.root.as_path());
         let _index_removed = std::fs::remove_file(self.index.as_path());
         let _state_removed = std::fs::remove_dir_all(self.state.as_path());
+        say_timing(drop_started, "drop-removal");
     }
 }
 
@@ -130,6 +143,16 @@ fn copy_one_link(
     };
 }
 
+/// The dependency entries a build never reads as input:
+/// the root `node_modules/.cache` and `node_modules/.monochromatic` folders this checkout holds.
+/// Measured on 2026-12-17:
+/// they held 16,121 files and 730 MB of the 23,618 files and 796 MB under the installed dependencies,
+/// and copying them cost part of the 7.4 to 13.1 seconds one merge's dependency copy took;
+/// a build folder starts without them and a task that writes a cache makes its own there.
+fn skipped_dependency_name(name: &std::ffi::OsStr) -> bool {
+    return name == ".cache" || name == ".monochromatic";
+}
+
 /// Copy one directory of installed dependencies,
 /// keeping only links and small launcher files.
 fn copy_dependencies(
@@ -156,6 +179,9 @@ fn copy_dependencies(
             }
         };
         let from: PathBuf = entry.path();
+        if skipped_dependency_name(entry.file_name().as_os_str()) {
+            continue;
+        }
         let to: PathBuf = destination.join(entry.file_name());
         let metadata = match std::fs::symlink_metadata(from.as_path()) {
             Ok(found) => found,
@@ -276,6 +302,7 @@ pub(crate) async fn materialize_build_folder(
     runner: &ContextRunner<'_>,
     main_root: &Path,
 ) -> Result<BuildFolder, String> {
+    let materialize_started = Instant::now();
     let owned_environment: Vec<(OsString, OsString)> = environment.to_vec();
     let scratch: PathBuf = match run_blocking_job_within_the_budget(move || {
         return scratch_directory(owned_environment);
@@ -308,6 +335,8 @@ pub(crate) async fn materialize_build_folder(
         Ok(Err(reason)) => return Err(reason),
         Err(refusal) => return Err(format!("the build folder could not be made: {refusal}")),
     }
+    say_timing(materialize_started, "folder-created");
+    let read_started = Instant::now();
     let read: GitReply = match runner
         .run(&["read-tree", tree], None, Some(folder.index.as_path()))
         .await
@@ -321,6 +350,8 @@ pub(crate) async fn materialize_build_folder(
             String::from_utf8_lossy(read.stderr.as_slice()).trim()
         ));
     }
+    say_timing(read_started, "read-tree");
+    let checkout_started = Instant::now();
     let prefix: String = match folder.root.to_str() {
         Some(text) => format!("{text}/"),
         None => return Err(String::from("the build folder's path is not UTF-8 text")),
@@ -348,6 +379,8 @@ pub(crate) async fn materialize_build_folder(
             String::from_utf8_lossy(checked.stderr.as_slice()).trim()
         ));
     }
+    say_timing(checkout_started, "checkout-index");
+    let copy_started = Instant::now();
     let source: PathBuf = main_root.to_path_buf();
     let destination: PathBuf = folder.root.clone();
     match run_blocking_job_within_the_budget(move || {
@@ -359,6 +392,7 @@ pub(crate) async fn materialize_build_folder(
         Ok(Err(reason)) => return Err(reason),
         Err(refusal) => return Err(format!("the dependencies could not be copied: {refusal}")),
     }
+    say_timing(copy_started, "copy-node-modules");
     return Ok(folder);
 }
 
