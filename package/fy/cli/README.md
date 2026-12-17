@@ -53,8 +53,10 @@ and an ESM-only package resolves from its `node_modules` directory:
 
 1. CWD `node_modules`
 2. Monorepo root `node_modules` (walks up from CWD looking for a `mise.toml` with a `[monorepo]` table header)
-3. Global package locations: the npm and Bun global roots that carry a non-empty `.package-lock.json`,
-   and pnpm's global folders (`$PNPM_HOME/global`, or `<data-home>/pnpm/global`),
+3. Global package locations:
+   the npm and Bun global roots that carry a non-empty `.package-lock.json`,
+   and pnpm's global folders (`$PNPM_HOME/global`,
+   or `<data-home>/pnpm/global`),
    where each globally installed package has a `node_modules` folder of its own
 
 ## Error handling

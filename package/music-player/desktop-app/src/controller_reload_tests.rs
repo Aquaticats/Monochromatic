@@ -27,6 +27,12 @@ use crate::peakcache::CacheHandle;
 /// The sample rate of every test track (mono).
 const RATE: u32 = 8_000;
 
+/// How many consecutive pump-and-consume steps may take no sample before `play_to` fails.
+/// Why:
+/// a stalled pump that produces nothing would otherwise make `play_to` spin forever,
+/// hanging every test that calls it instead of failing with a message.
+const MAX_STALLED_PLAY_STEPS: usize = 10_000;
+
 /// What:
 /// `Seen` is what the tests keep of the updates the controller emits.
 /// Why:
@@ -162,10 +168,21 @@ impl Rig {
     ) {
         let wanted = (secs * f64::from(RATE)) as usize;
         let mut consumed = 0;
+        let mut stalled = 0;
         while consumed < wanted {
             pump_all(&mut self.controller);
             let taken = consume(&mut self.consumer, (wanted - consumed).min(2_000));
             consumed += taken.len();
+            if taken.is_empty() {
+                stalled += 1;
+                assert!(
+                    stalled < MAX_STALLED_PLAY_STEPS,
+                    "play_to stopped making progress at {:.3} s of {secs:.3} s",
+                    consumed as f64 / f64::from(RATE)
+                );
+            } else {
+                stalled = 0;
+            }
         }
         assert!(
             (self.controller.audible_secs() - secs).abs() < 1e-6,
@@ -548,5 +565,28 @@ fn a_file_replaced_while_the_next_track_is_staged_plays_on_from_its_place_and_st
             .filter(|seen| return **seen == Seen::NowPlaying("t2.wav".to_string()))
             .count(),
         1
+    );
+}
+
+/// What:
+/// `play_to` fails with a message instead of hanging when the player stops producing samples before the requested
+/// position.
+/// Why:
+/// the five tests that call `play_to` would otherwise hang forever when the pump stalls or a track ends early.
+#[test]
+fn play_to_fails_instead_of_hanging_when_the_pump_stops_producing() {
+    let mut rig = Rig::new("stalled", true);
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        rig.play_to(10.0);
+    }));
+    let panic = failed.expect_err("play_to must fail when the track ends before the wanted position");
+    let message = panic
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| return panic.downcast_ref::<&str>().copied())
+        .unwrap_or("a non-string panic");
+    assert!(
+        message.contains("play_to stopped making progress"),
+        "the failure names the stalled play_to: {message}"
     );
 }

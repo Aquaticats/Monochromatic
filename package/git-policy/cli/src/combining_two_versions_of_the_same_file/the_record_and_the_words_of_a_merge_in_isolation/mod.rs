@@ -23,6 +23,8 @@
 //!   and the record of one merge that recovery visited.
 //! - `merge_isolation_changes.rs`:
 //!   the raw differences of an isolated merge and the worktree state of each changed path.
+//! - `merge_isolation_journal_conflict.rs`:
+//!   the conflict paths and last-conflict marker of a merge parked because it conflicts.
 //! - `merge_isolation_journal.rs`:
 //!   the durable intent record of an isolated merge,
 //!   and whether the process that owns one still runs.
@@ -49,6 +51,9 @@
 //! ```
 /// The vocabulary a merge's recovery record is written in.
 pub mod merge_isolation_recovery_record;
+
+/// The conflict paths and last-conflict marker of a parked merge's intent record.
+pub mod merge_isolation_journal_conflict;
 
 /// The durable intent record of an isolated merge.
 pub mod merge_isolation_journal;

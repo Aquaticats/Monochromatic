@@ -66,6 +66,114 @@ function check(options: {
 
 //endregion Assertion helper
 
+//region ClampedSum expectations
+
+/**
+ Asserts the clampedSum fixture expectations: every active mutant is killed
+ and its equivalent `>` to `>=` swap is the one suppressed mutant.
+
+ @param options - Report fields under inspection and the fixture source.
+
+ @throws Error when an active clampedSum mutant was not killed or the suppression differs.
+
+ @example
+ ```ts
+ checkClampedSumExpectations({ report, fixtureSource });
+ ```
+ */
+export function checkClampedSumExpectations(options: {
+  readonly fixtureSource: string;
+  readonly report: Pick<RunReport, 'ignored' | 'mutants'>;
+},): void {
+  /**
+   One-based line numbers of the fixture functions, derived from the source
+   so a line move cannot change which mutants belong to which expectation.
+   */
+  const fixtureLines = options.fixtureSource
+    .split('\n',);
+  /**
+   One-based line where clampedSum's declaration begins.
+   */
+  const clampedSumStart = fixtureLines.findIndex(function isClampedSum(line,): boolean {
+    return line.startsWith('export function clampedSum(',);
+  },) + 1;
+  /**
+   One-based line where describeSign's declaration begins.
+   */
+  const describeSignStart = fixtureLines.findIndex(function isDescribeSign(line,): boolean {
+    return line.startsWith('export function describeSign(',);
+  },) + 1;
+  check({
+    that: (clampedSumStart > 0) && (describeSignStart > clampedSumStart),
+    message: 'fixture source must declare clampedSum before describeSign',
+  },);
+  /**
+   Active reported mutants belonging to clampedSum.
+   */
+  const clampedSumMutants = options.report
+    .mutants
+    .filter(function isClampedSumMutant(record,): boolean {
+      return (record.file === 'src/calc.ts')
+        && (record.line >= clampedSumStart)
+        && (record.line < describeSignStart);
+    },);
+  check({
+    that: clampedSumMutants.length > 0,
+    message: 'clampedSum must produce active mutants',
+  },);
+  /**
+   ClampedSum mutants that were not killed.
+   */
+  const survivingClampedSum = clampedSumMutants
+    .filter(function isNotKilled(record,): boolean {
+      return record.status !== 'killed';
+    },);
+  check({
+    that: survivingClampedSum.length === 0,
+    message: `every active clampedSum mutant must be killed, got ${survivingClampedSum
+      .map(function describeSurvivor(record,): string {
+        return `${record.file}:${String(record.line,)} ${record.operator} `
+          + `${record.original}->${record.replacement} (${record.status})`;
+      },)
+      .join(', ')}`,
+  },);
+  /**
+   Suppressed clampedSum mutants, which must be exactly the documented
+   equivalent `>` to `>=` swap.
+   */
+  const clampedSumIgnored = options.report
+    .ignored
+    .filter(function isClampedSumIgnored(record,): boolean {
+      return (record.file === 'src/calc.ts')
+        && (record.line >= clampedSumStart)
+        && (record.line < describeSignStart);
+    },);
+  check({
+    that: clampedSumIgnored.length === 1,
+    message: `clampedSum must suppress exactly its equivalent equality:>= mutant, got ${
+      String(clampedSumIgnored.length,)
+    }`,
+  },);
+  /**
+   The one suppressed clampedSum mutant, if present.
+   */
+  const equivalentMutant = clampedSumIgnored.at(0,);
+  check({
+    that: equivalentMutant?.operator === 'equality',
+    message: `the suppressed clampedSum mutant must be an equality swap, got ${
+      equivalentMutant?.operator ?? 'none'
+    }`,
+  },);
+  check({
+    that: equivalentMutant?.replacement === '>=',
+    message: `the suppressed clampedSum mutant must be >=, got ${
+      equivalentMutant?.replacement ?? 'none'
+    }`,
+  },);
+}
+
+//endregion ClampedSum expectations
+
 //region Check run
 
 /**
@@ -132,12 +240,20 @@ export async function runIntegrationCheck(): Promise<void> {
   // oxlint-disable-next-line no-unsafe-type-assertion -- shape checked at runtime above; writer is this package's own report builder
   const report = parsed as RunReport;
 
-  check({
-    that: report.totals
-      .killed
-      > 0,
-    message: `clampedSum mutants must die, got killed=${String(report.totals
-      .killed,)}`,
+  /**
+   Fixture source holding the two documented functions.
+   */
+  const fixtureSource = await readFile(
+    join(
+      cwd(),
+      FIXTURE_PACKAGE,
+      'src/calc.ts',
+    ),
+    'utf8',
+  );
+  checkClampedSumExpectations({
+    fixtureSource,
+    report,
   },);
   check({
     that: report.totals
@@ -188,7 +304,9 @@ export async function runIntegrationCheck(): Promise<void> {
   },);
   check({
     that: report.mutants
-      .filter(isActionableMutation,)
+      .filter(function actionable(record,): boolean {
+        return isActionableMutation(record,);
+      },)
       .every(function isConfirmed(record,): boolean {
         return record.confirmed;
       },),
@@ -198,6 +316,7 @@ export async function runIntegrationCheck(): Promise<void> {
   rl.info(`integration check passed; report at ${reportFile}`,);
 }
 
-await runIntegrationCheck();
+if (import.meta.main)
+  await runIntegrationCheck();
 
 //endregion Check run

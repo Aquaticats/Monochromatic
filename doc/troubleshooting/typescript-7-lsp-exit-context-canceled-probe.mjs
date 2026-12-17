@@ -115,6 +115,13 @@ for (const name of [
   name
 ));
 
+class MalformedFrameError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'MalformedFrameError';
+  }
+}
+
 function frame(message) {
   const body = JSON.stringify(message);
   return `Content-Length: ${  Buffer.byteLength(body)
@@ -178,11 +185,18 @@ async function run(
       for (;;) {
         const end = buffer.indexOf('\r\n\r\n');
         if (end === (-1)) return;
-        const length = Number(/Content-Length: (\d+)/.exec(buffer.subarray(
+        const header = buffer.subarray(
           0,
           end
         )
-          .toString())[1]);
+          .toString();
+        const match = /Content-Length: (\d+)/.exec(header);
+        if (match === null) {
+          throw new MalformedFrameError(
+            `Malformed LSP frame from the server: header block has no Content-Length header: ${JSON.stringify(header)}`
+          );
+        }
+        const length = Number(match[1]);
         if (buffer.length < (end
           + 4
           + length)) return;

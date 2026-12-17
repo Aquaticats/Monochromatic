@@ -116,6 +116,7 @@ fn main() {
 // ```
 #[cfg(windows)]
 fn embed_windows_icon() {
+    println!("cargo:rerun-if-changed=asset/music-player.ico");
     // What:     `winresource::WindowsResource::new()` calls the associated
     //           function `new` on the `WindowsResource` type from the
     //           `winresource` crate, producing a fresh builder value.

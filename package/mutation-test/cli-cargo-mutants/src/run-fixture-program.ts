@@ -8,9 +8,9 @@ import { join } from 'node:path';
 
 import { CargoMutantsToolingError } from './error.ts';
 import {
-  argumentSeparator,
-  callTerminator,
-} from './fake-programs.ts';
+  readTree,
+  splitCalls,
+} from './fixture-program-reading.ts';
 import type { FakePodman } from './fake-podman-fixture.ts';
 import {
   killGroup,
@@ -43,98 +43,6 @@ export type ScriptRun = {
     string
   ])[];
 };
-
-/**
- Read every file under a directory.
-
- @param root - directory to read
- 
- @param relative - path below the root that is being read
- 
- @returns pairs of relative path and text, in path order
- 
- @example
- ```ts
- await readTree({ root: '/evidence', relative: '' });
- ```
- */
-async function readTree({
-  root,
-  relative,
-}: {
-  readonly root: string;
-  readonly relative: string;
-}): Promise<readonly (readonly [
-  string,
-  string
-])[]> {
-  /**
-   Entries of the directory.
-   */
-  const entries = await readdir(
-    join(
-      root,
-      relative,
-    ),
-    { withFileTypes: true },
-  );
-  /**
-   Pairs of each entry, one for a file and the subtree for a directory.
-   */
-  const pairs = await Promise.all(entries.map(async function readEntry(entry) {
-    /**
-     Path of the entry below the root.
-     */
-    const path = join(
-      relative,
-      entry.name,
-    );
-    return entry.isDirectory()
-      ? readTree({
-        root,
-        relative: path,
-      })
-      : [[
-        path,
-        await readFile(
-          join(
-            root,
-            path,
-          ),
-          'utf8',
-        ),
-      ] as const];
-  }));
-  return pairs.flat()
-    .toSorted(function byPath(
-      [first],
-      [second]
-    ) {
-      return first.localeCompare(second);
-    });
-}
-
-/**
- Split the recorded calls into argument lists.
-
- @param log - text the stand-ins appended to, or empty when nothing was called
- 
- @returns one list per call
- 
- @example
- ```ts
- splitCalls('a\u0001b\u0002');
- ```
- */
-function splitCalls(log: string): readonly (readonly string[])[] {
-  return log.split(callTerminator)
-    .filter(function isCall(record) {
-      return record !== '';
-    })
-    .map(function splitArguments(record) {
-      return record.split(argumentSeparator);
-    });
-}
 
 /**
  Wait for a program to end, and end everything it started with it.

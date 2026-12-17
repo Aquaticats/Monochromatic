@@ -50,167 +50,200 @@ jobs:
       check-build-forbidden-strings-cli-runs: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-runs }}
       check-build-forbidden-strings-cli-since: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-since }}
       check-build-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-record }}
+      check-build-forbidden-strings-cli-carry: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-carry }}
       check-build-forbidden-strings-cli-fail: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-fail }}
       check-build-forbidden-strings-cli-reason: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-reason }}
       check-build-logger-core-runs: ${{ steps.plan.outputs.check-build-logger-core-runs }}
       check-build-logger-core-since: ${{ steps.plan.outputs.check-build-logger-core-since }}
       check-build-logger-core-record: ${{ steps.plan.outputs.check-build-logger-core-record }}
+      check-build-logger-core-carry: ${{ steps.plan.outputs.check-build-logger-core-carry }}
       check-build-logger-core-fail: ${{ steps.plan.outputs.check-build-logger-core-fail }}
       check-build-logger-core-reason: ${{ steps.plan.outputs.check-build-logger-core-reason }}
       check-build-monochromatic-lint-runs: ${{ steps.plan.outputs.check-build-monochromatic-lint-runs }}
       check-build-monochromatic-lint-since: ${{ steps.plan.outputs.check-build-monochromatic-lint-since }}
       check-build-monochromatic-lint-record: ${{ steps.plan.outputs.check-build-monochromatic-lint-record }}
+      check-build-monochromatic-lint-carry: ${{ steps.plan.outputs.check-build-monochromatic-lint-carry }}
       check-build-monochromatic-lint-fail: ${{ steps.plan.outputs.check-build-monochromatic-lint-fail }}
       check-build-monochromatic-lint-reason: ${{ steps.plan.outputs.check-build-monochromatic-lint-reason }}
       check-build-p-map-runs: ${{ steps.plan.outputs.check-build-p-map-runs }}
       check-build-p-map-since: ${{ steps.plan.outputs.check-build-p-map-since }}
       check-build-p-map-record: ${{ steps.plan.outputs.check-build-p-map-record }}
+      check-build-p-map-carry: ${{ steps.plan.outputs.check-build-p-map-carry }}
       check-build-p-map-fail: ${{ steps.plan.outputs.check-build-p-map-fail }}
       check-build-p-map-reason: ${{ steps.plan.outputs.check-build-p-map-reason }}
       check-build-toml-edit-core-runs: ${{ steps.plan.outputs.check-build-toml-edit-core-runs }}
       check-build-toml-edit-core-since: ${{ steps.plan.outputs.check-build-toml-edit-core-since }}
       check-build-toml-edit-core-record: ${{ steps.plan.outputs.check-build-toml-edit-core-record }}
+      check-build-toml-edit-core-carry: ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
       check-build-toml-edit-core-fail: ${{ steps.plan.outputs.check-build-toml-edit-core-fail }}
       check-build-toml-edit-core-reason: ${{ steps.plan.outputs.check-build-toml-edit-core-reason }}
       check-catalog-specifiers-runs: ${{ steps.plan.outputs.check-catalog-specifiers-runs }}
       check-catalog-specifiers-since: ${{ steps.plan.outputs.check-catalog-specifiers-since }}
       check-catalog-specifiers-record: ${{ steps.plan.outputs.check-catalog-specifiers-record }}
+      check-catalog-specifiers-carry: ${{ steps.plan.outputs.check-catalog-specifiers-carry }}
       check-catalog-specifiers-fail: ${{ steps.plan.outputs.check-catalog-specifiers-fail }}
       check-catalog-specifiers-reason: ${{ steps.plan.outputs.check-catalog-specifiers-reason }}
       check-committed-file-drift-runs: ${{ steps.plan.outputs.check-committed-file-drift-runs }}
       check-committed-file-drift-since: ${{ steps.plan.outputs.check-committed-file-drift-since }}
       check-committed-file-drift-record: ${{ steps.plan.outputs.check-committed-file-drift-record }}
+      check-committed-file-drift-carry: ${{ steps.plan.outputs.check-committed-file-drift-carry }}
       check-committed-file-drift-fail: ${{ steps.plan.outputs.check-committed-file-drift-fail }}
       check-committed-file-drift-reason: ${{ steps.plan.outputs.check-committed-file-drift-reason }}
       check-env-local-json-container-runs: ${{ steps.plan.outputs.check-env-local-json-container-runs }}
       check-env-local-json-container-since: ${{ steps.plan.outputs.check-env-local-json-container-since }}
       check-env-local-json-container-record: ${{ steps.plan.outputs.check-env-local-json-container-record }}
+      check-env-local-json-container-carry: ${{ steps.plan.outputs.check-env-local-json-container-carry }}
       check-env-local-json-container-fail: ${{ steps.plan.outputs.check-env-local-json-container-fail }}
       check-env-local-json-container-reason: ${{ steps.plan.outputs.check-env-local-json-container-reason }}
       check-env-local-json-host-runs: ${{ steps.plan.outputs.check-env-local-json-host-runs }}
       check-env-local-json-host-since: ${{ steps.plan.outputs.check-env-local-json-host-since }}
       check-env-local-json-host-record: ${{ steps.plan.outputs.check-env-local-json-host-record }}
+      check-env-local-json-host-carry: ${{ steps.plan.outputs.check-env-local-json-host-carry }}
       check-env-local-json-host-fail: ${{ steps.plan.outputs.check-env-local-json-host-fail }}
       check-env-local-json-host-reason: ${{ steps.plan.outputs.check-env-local-json-host-reason }}
       check-forbidden-strings-runs: ${{ steps.plan.outputs.check-forbidden-strings-runs }}
       check-forbidden-strings-since: ${{ steps.plan.outputs.check-forbidden-strings-since }}
       check-forbidden-strings-record: ${{ steps.plan.outputs.check-forbidden-strings-record }}
+      check-forbidden-strings-carry: ${{ steps.plan.outputs.check-forbidden-strings-carry }}
       check-forbidden-strings-fail: ${{ steps.plan.outputs.check-forbidden-strings-fail }}
       check-forbidden-strings-reason: ${{ steps.plan.outputs.check-forbidden-strings-reason }}
       check-fs-id-linux-runs: ${{ steps.plan.outputs.check-fs-id-linux-runs }}
       check-fs-id-linux-since: ${{ steps.plan.outputs.check-fs-id-linux-since }}
       check-fs-id-linux-record: ${{ steps.plan.outputs.check-fs-id-linux-record }}
+      check-fs-id-linux-carry: ${{ steps.plan.outputs.check-fs-id-linux-carry }}
       check-fs-id-linux-fail: ${{ steps.plan.outputs.check-fs-id-linux-fail }}
       check-fs-id-linux-reason: ${{ steps.plan.outputs.check-fs-id-linux-reason }}
       check-fs-id-macos-runs: ${{ steps.plan.outputs.check-fs-id-macos-runs }}
       check-fs-id-macos-since: ${{ steps.plan.outputs.check-fs-id-macos-since }}
       check-fs-id-macos-record: ${{ steps.plan.outputs.check-fs-id-macos-record }}
+      check-fs-id-macos-carry: ${{ steps.plan.outputs.check-fs-id-macos-carry }}
       check-fs-id-macos-fail: ${{ steps.plan.outputs.check-fs-id-macos-fail }}
       check-fs-id-macos-reason: ${{ steps.plan.outputs.check-fs-id-macos-reason }}
       check-fs-id-windows-runs: ${{ steps.plan.outputs.check-fs-id-windows-runs }}
       check-fs-id-windows-since: ${{ steps.plan.outputs.check-fs-id-windows-since }}
       check-fs-id-windows-record: ${{ steps.plan.outputs.check-fs-id-windows-record }}
+      check-fs-id-windows-carry: ${{ steps.plan.outputs.check-fs-id-windows-carry }}
       check-fs-id-windows-fail: ${{ steps.plan.outputs.check-fs-id-windows-fail }}
       check-fs-id-windows-reason: ${{ steps.plan.outputs.check-fs-id-windows-reason }}
       check-git-policy-cli-fuzz-runs: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-runs }}
       check-git-policy-cli-fuzz-since: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-since }}
       check-git-policy-cli-fuzz-record: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-record }}
+      check-git-policy-cli-fuzz-carry: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
       check-git-policy-cli-fuzz-fail: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-fail }}
       check-git-policy-cli-fuzz-reason: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-reason }}
       check-lint-runs: ${{ steps.plan.outputs.check-lint-runs }}
       check-lint-since: ${{ steps.plan.outputs.check-lint-since }}
       check-lint-record: ${{ steps.plan.outputs.check-lint-record }}
+      check-lint-carry: ${{ steps.plan.outputs.check-lint-carry }}
       check-lint-fail: ${{ steps.plan.outputs.check-lint-fail }}
       check-lint-reason: ${{ steps.plan.outputs.check-lint-reason }}
       check-local-file-drift-runs: ${{ steps.plan.outputs.check-local-file-drift-runs }}
       check-local-file-drift-since: ${{ steps.plan.outputs.check-local-file-drift-since }}
       check-local-file-drift-record: ${{ steps.plan.outputs.check-local-file-drift-record }}
+      check-local-file-drift-carry: ${{ steps.plan.outputs.check-local-file-drift-carry }}
       check-local-file-drift-fail: ${{ steps.plan.outputs.check-local-file-drift-fail }}
       check-local-file-drift-reason: ${{ steps.plan.outputs.check-local-file-drift-reason }}
       check-logger-fuzz-runs: ${{ steps.plan.outputs.check-logger-fuzz-runs }}
       check-logger-fuzz-since: ${{ steps.plan.outputs.check-logger-fuzz-since }}
       check-logger-fuzz-record: ${{ steps.plan.outputs.check-logger-fuzz-record }}
+      check-logger-fuzz-carry: ${{ steps.plan.outputs.check-logger-fuzz-carry }}
       check-logger-fuzz-fail: ${{ steps.plan.outputs.check-logger-fuzz-fail }}
       check-logger-fuzz-reason: ${{ steps.plan.outputs.check-logger-fuzz-reason }}
       check-oxlint-packages-runs: ${{ steps.plan.outputs.check-oxlint-packages-runs }}
       check-oxlint-packages-since: ${{ steps.plan.outputs.check-oxlint-packages-since }}
       check-oxlint-packages-packages: ${{ steps.plan.outputs.check-oxlint-packages-packages }}
       check-oxlint-packages-record: ${{ steps.plan.outputs.check-oxlint-packages-record }}
+      check-oxlint-packages-carry: ${{ steps.plan.outputs.check-oxlint-packages-carry }}
       check-oxlint-packages-fail: ${{ steps.plan.outputs.check-oxlint-packages-fail }}
       check-oxlint-packages-reason: ${{ steps.plan.outputs.check-oxlint-packages-reason }}
       check-pnpr-config-drift-runs: ${{ steps.plan.outputs.check-pnpr-config-drift-runs }}
       check-pnpr-config-drift-since: ${{ steps.plan.outputs.check-pnpr-config-drift-since }}
       check-pnpr-config-drift-record: ${{ steps.plan.outputs.check-pnpr-config-drift-record }}
+      check-pnpr-config-drift-carry: ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
       check-pnpr-config-drift-fail: ${{ steps.plan.outputs.check-pnpr-config-drift-fail }}
       check-pnpr-config-drift-reason: ${{ steps.plan.outputs.check-pnpr-config-drift-reason }}
       check-rust-frozen-lockfile-runs: ${{ steps.plan.outputs.check-rust-frozen-lockfile-runs }}
       check-rust-frozen-lockfile-since: ${{ steps.plan.outputs.check-rust-frozen-lockfile-since }}
       check-rust-frozen-lockfile-record: ${{ steps.plan.outputs.check-rust-frozen-lockfile-record }}
+      check-rust-frozen-lockfile-carry: ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
       check-rust-frozen-lockfile-fail: ${{ steps.plan.outputs.check-rust-frozen-lockfile-fail }}
       check-rust-frozen-lockfile-reason: ${{ steps.plan.outputs.check-rust-frozen-lockfile-reason }}
       check-semantic-bridge-linux-runs: ${{ steps.plan.outputs.check-semantic-bridge-linux-runs }}
       check-semantic-bridge-linux-since: ${{ steps.plan.outputs.check-semantic-bridge-linux-since }}
       check-semantic-bridge-linux-record: ${{ steps.plan.outputs.check-semantic-bridge-linux-record }}
+      check-semantic-bridge-linux-carry: ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
       check-semantic-bridge-linux-fail: ${{ steps.plan.outputs.check-semantic-bridge-linux-fail }}
       check-semantic-bridge-linux-reason: ${{ steps.plan.outputs.check-semantic-bridge-linux-reason }}
       check-semantic-bridge-macos-runs: ${{ steps.plan.outputs.check-semantic-bridge-macos-runs }}
       check-semantic-bridge-macos-since: ${{ steps.plan.outputs.check-semantic-bridge-macos-since }}
       check-semantic-bridge-macos-record: ${{ steps.plan.outputs.check-semantic-bridge-macos-record }}
+      check-semantic-bridge-macos-carry: ${{ steps.plan.outputs.check-semantic-bridge-macos-carry }}
       check-semantic-bridge-macos-fail: ${{ steps.plan.outputs.check-semantic-bridge-macos-fail }}
       check-semantic-bridge-macos-reason: ${{ steps.plan.outputs.check-semantic-bridge-macos-reason }}
       check-semantic-bridge-windows-runs: ${{ steps.plan.outputs.check-semantic-bridge-windows-runs }}
       check-semantic-bridge-windows-since: ${{ steps.plan.outputs.check-semantic-bridge-windows-since }}
       check-semantic-bridge-windows-record: ${{ steps.plan.outputs.check-semantic-bridge-windows-record }}
+      check-semantic-bridge-windows-carry: ${{ steps.plan.outputs.check-semantic-bridge-windows-carry }}
       check-semantic-bridge-windows-fail: ${{ steps.plan.outputs.check-semantic-bridge-windows-fail }}
       check-semantic-bridge-windows-reason: ${{ steps.plan.outputs.check-semantic-bridge-windows-reason }}
       check-toml-edit-fuzz-runs: ${{ steps.plan.outputs.check-toml-edit-fuzz-runs }}
       check-toml-edit-fuzz-since: ${{ steps.plan.outputs.check-toml-edit-fuzz-since }}
       check-toml-edit-fuzz-record: ${{ steps.plan.outputs.check-toml-edit-fuzz-record }}
+      check-toml-edit-fuzz-carry: ${{ steps.plan.outputs.check-toml-edit-fuzz-carry }}
       check-toml-edit-fuzz-fail: ${{ steps.plan.outputs.check-toml-edit-fuzz-fail }}
       check-toml-edit-fuzz-reason: ${{ steps.plan.outputs.check-toml-edit-fuzz-reason }}
       check-toolchain-lock-drift-runs: ${{ steps.plan.outputs.check-toolchain-lock-drift-runs }}
       check-toolchain-lock-drift-since: ${{ steps.plan.outputs.check-toolchain-lock-drift-since }}
       check-toolchain-lock-drift-record: ${{ steps.plan.outputs.check-toolchain-lock-drift-record }}
+      check-toolchain-lock-drift-carry: ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
       check-toolchain-lock-drift-fail: ${{ steps.plan.outputs.check-toolchain-lock-drift-fail }}
       check-toolchain-lock-drift-reason: ${{ steps.plan.outputs.check-toolchain-lock-drift-reason }}
       check-unit-container-limit-core-runs: ${{ steps.plan.outputs.check-unit-container-limit-core-runs }}
       check-unit-container-limit-core-since: ${{ steps.plan.outputs.check-unit-container-limit-core-since }}
       check-unit-container-limit-core-record: ${{ steps.plan.outputs.check-unit-container-limit-core-record }}
+      check-unit-container-limit-core-carry: ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
       check-unit-container-limit-core-fail: ${{ steps.plan.outputs.check-unit-container-limit-core-fail }}
       check-unit-container-limit-core-reason: ${{ steps.plan.outputs.check-unit-container-limit-core-reason }}
       check-unit-forbidden-strings-cli-runs: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-runs }}
       check-unit-forbidden-strings-cli-since: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-since }}
       check-unit-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-record }}
+      check-unit-forbidden-strings-cli-carry: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-carry }}
       check-unit-forbidden-strings-cli-fail: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-fail }}
       check-unit-forbidden-strings-cli-reason: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-reason }}
       check-unit-git-policy-cli-runs: ${{ steps.plan.outputs.check-unit-git-policy-cli-runs }}
       check-unit-git-policy-cli-since: ${{ steps.plan.outputs.check-unit-git-policy-cli-since }}
       check-unit-git-policy-cli-record: ${{ steps.plan.outputs.check-unit-git-policy-cli-record }}
+      check-unit-git-policy-cli-carry: ${{ steps.plan.outputs.check-unit-git-policy-cli-carry }}
       check-unit-git-policy-cli-fail: ${{ steps.plan.outputs.check-unit-git-policy-cli-fail }}
       check-unit-git-policy-cli-reason: ${{ steps.plan.outputs.check-unit-git-policy-cli-reason }}
       check-unit-logger-core-runs: ${{ steps.plan.outputs.check-unit-logger-core-runs }}
       check-unit-logger-core-since: ${{ steps.plan.outputs.check-unit-logger-core-since }}
       check-unit-logger-core-record: ${{ steps.plan.outputs.check-unit-logger-core-record }}
+      check-unit-logger-core-carry: ${{ steps.plan.outputs.check-unit-logger-core-carry }}
       check-unit-logger-core-fail: ${{ steps.plan.outputs.check-unit-logger-core-fail }}
       check-unit-logger-core-reason: ${{ steps.plan.outputs.check-unit-logger-core-reason }}
       check-unit-monochromatic-lint-runs: ${{ steps.plan.outputs.check-unit-monochromatic-lint-runs }}
       check-unit-monochromatic-lint-since: ${{ steps.plan.outputs.check-unit-monochromatic-lint-since }}
       check-unit-monochromatic-lint-record: ${{ steps.plan.outputs.check-unit-monochromatic-lint-record }}
+      check-unit-monochromatic-lint-carry: ${{ steps.plan.outputs.check-unit-monochromatic-lint-carry }}
       check-unit-monochromatic-lint-fail: ${{ steps.plan.outputs.check-unit-monochromatic-lint-fail }}
       check-unit-monochromatic-lint-reason: ${{ steps.plan.outputs.check-unit-monochromatic-lint-reason }}
       check-unit-p-map-runs: ${{ steps.plan.outputs.check-unit-p-map-runs }}
       check-unit-p-map-since: ${{ steps.plan.outputs.check-unit-p-map-since }}
       check-unit-p-map-record: ${{ steps.plan.outputs.check-unit-p-map-record }}
+      check-unit-p-map-carry: ${{ steps.plan.outputs.check-unit-p-map-carry }}
       check-unit-p-map-fail: ${{ steps.plan.outputs.check-unit-p-map-fail }}
       check-unit-p-map-reason: ${{ steps.plan.outputs.check-unit-p-map-reason }}
       check-unit-toml-edit-core-runs: ${{ steps.plan.outputs.check-unit-toml-edit-core-runs }}
       check-unit-toml-edit-core-since: ${{ steps.plan.outputs.check-unit-toml-edit-core-since }}
       check-unit-toml-edit-core-record: ${{ steps.plan.outputs.check-unit-toml-edit-core-record }}
+      check-unit-toml-edit-core-carry: ${{ steps.plan.outputs.check-unit-toml-edit-core-carry }}
       check-unit-toml-edit-core-fail: ${{ steps.plan.outputs.check-unit-toml-edit-core-fail }}
       check-unit-toml-edit-core-reason: ${{ steps.plan.outputs.check-unit-toml-edit-core-reason }}
       check-plugin-bundles-runs: ${{ steps.plan.outputs.check-plugin-bundles-runs }}
       check-plugin-bundles-since: ${{ steps.plan.outputs.check-plugin-bundles-since }}
       check-plugin-bundles-record: ${{ steps.plan.outputs.check-plugin-bundles-record }}
+      check-plugin-bundles-carry: ${{ steps.plan.outputs.check-plugin-bundles-carry }}
       check-plugin-bundles-fail: ${{ steps.plan.outputs.check-plugin-bundles-fail }}
       check-plugin-bundles-reason: ${{ steps.plan.outputs.check-plugin-bundles-reason }}
       catalog-specifiers-outcome: ${{ steps.catalog-specifiers.outcome }}
@@ -238,6 +271,108 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
+# A check with a known pass writes what the plan knows on into this run before any other quick work runs: an
+# unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
+# failed, cancelled or cut-off job cannot invent a pass and the pass outlives the run-list window.
+      - name: record build-forbidden-strings-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-forbidden-strings-cli-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-forbidden-strings-cli-carry != '' }}
+        run: echo build-forbidden-strings-cli carried forward its last pass at this commit
+      - name: record build-logger-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-logger-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-logger-core-carry != '' }}
+        run: echo build-logger-core carried forward its last pass at this commit
+      - name: record build-monochromatic-lint ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-monochromatic-lint-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-monochromatic-lint-carry != '' }}
+        run: echo build-monochromatic-lint carried forward its last pass at this commit
+      - name: record build-p-map ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-p-map-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-p-map-carry != '' }}
+        run: echo build-p-map carried forward its last pass at this commit
+      - name: record build-toml-edit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-build-toml-edit-core-carry != '' }}
+        run: echo build-toml-edit-core carried forward its last pass at this commit
+      - name: record catalog-specifiers ci-push-checks-manifests-v1 ${{ steps.plan.outputs.check-catalog-specifiers-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-carry != '' }}
+        run: echo catalog-specifiers carried forward its last pass at this commit
+      - name: record committed-file-drift ci-push-checks-committed-outputs-v1 ${{ steps.plan.outputs.check-committed-file-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-carry != '' }}
+        run: echo committed-file-drift carried forward its last pass at this commit
+      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1 ${{ steps.plan.outputs.check-env-local-json-container-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-env-local-json-container-carry != '' }}
+        run: echo env-local-json-container carried forward its last pass at this commit
+      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1 ${{ steps.plan.outputs.check-env-local-json-host-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-env-local-json-host-carry != '' }}
+        run: echo env-local-json-host carried forward its last pass at this commit
+      - name: record forbidden-strings ci-push-checks-changed-tree-v1 ${{ steps.plan.outputs.check-forbidden-strings-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-carry != '' }}
+        run: echo forbidden-strings carried forward its last pass at this commit
+      - name: record fs-id-linux ci-push-checks-fs-id-v1 ${{ steps.plan.outputs.check-fs-id-linux-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-linux-carry != '' }}
+        run: echo fs-id-linux carried forward its last pass at this commit
+      - name: record fs-id-macos ci-push-checks-fs-id-v1 ${{ steps.plan.outputs.check-fs-id-macos-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-macos-carry != '' }}
+        run: echo fs-id-macos carried forward its last pass at this commit
+      - name: record fs-id-windows ci-push-checks-fs-id-v1 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-carry != '' }}
+        run: echo fs-id-windows carried forward its last pass at this commit
+      - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1 ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-git-policy-cli-fuzz-carry != '' }}
+        run: echo git-policy-cli-fuzz carried forward its last pass at this commit
+      - name: record lint ci-push-checks-static-changed-v4 ${{ steps.plan.outputs.check-lint-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
+        run: echo lint carried forward its last pass at this commit
+      - name: record local-file-drift ci-push-checks-local-outputs-v1 ${{ steps.plan.outputs.check-local-file-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-carry != '' }}
+        run: echo local-file-drift carried forward its last pass at this commit
+      - name: record logger-fuzz ci-push-checks-logger-fuzz-v1 ${{ steps.plan.outputs.check-logger-fuzz-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-logger-fuzz-carry != '' }}
+        run: echo logger-fuzz carried forward its last pass at this commit
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v3 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
+        run: echo oxlint-packages carried forward its last pass at this commit
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-carry != '' }}
+        run: echo plugin-bundles carried forward its last pass at this commit
+      - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-carry != '' }}
+        run: echo pnpr-config-drift carried forward its last pass at this commit
+      - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
+        run: echo rust-frozen-lockfile carried forward its last pass at this commit
+      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v2 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
+        run: echo semantic-bridge-linux carried forward its last pass at this commit
+      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v2 ${{ steps.plan.outputs.check-semantic-bridge-macos-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-macos-carry != '' }}
+        run: echo semantic-bridge-macos carried forward its last pass at this commit
+      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v2 ${{ steps.plan.outputs.check-semantic-bridge-windows-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-windows-carry != '' }}
+        run: echo semantic-bridge-windows carried forward its last pass at this commit
+      - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1 ${{ steps.plan.outputs.check-toml-edit-fuzz-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-toml-edit-fuzz-carry != '' }}
+        run: echo toml-edit-fuzz carried forward its last pass at this commit
+      - name: record toolchain-lock-drift ci-push-checks-plan-lock-v1 ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-carry != '' }}
+        run: echo toolchain-lock-drift carried forward its last pass at this commit
+      - name: record unit-container-limit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-carry != '' }}
+        run: echo unit-container-limit-core carried forward its last pass at this commit
+      - name: record unit-forbidden-strings-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-forbidden-strings-cli-carry != '' }}
+        run: echo unit-forbidden-strings-cli carried forward its last pass at this commit
+      - name: record unit-git-policy-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-git-policy-cli-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-git-policy-cli-carry != '' }}
+        run: echo unit-git-policy-cli carried forward its last pass at this commit
+      - name: record unit-logger-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-logger-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-logger-core-carry != '' }}
+        run: echo unit-logger-core carried forward its last pass at this commit
+      - name: record unit-monochromatic-lint ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-monochromatic-lint-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-monochromatic-lint-carry != '' }}
+        run: echo unit-monochromatic-lint carried forward its last pass at this commit
+      - name: record unit-p-map ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-p-map-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-p-map-carry != '' }}
+        run: echo unit-p-map carried forward its last pass at this commit
+      - name: record unit-toml-edit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-toml-edit-core-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-unit-toml-edit-core-carry != '' }}
+        run: echo unit-toml-edit-core carried forward its last pass at this commit
       - name: Install the pinned forbidden-strings scanner
 # `gh attestation verify` needs the token as GH_TOKEN, and this step is one check's own prerequisite: `continue-on-error`
 # keeps its failure out of the job, and the scan below runs anyway and fails by itself, so the last job names that one
@@ -361,80 +496,6 @@ jobs:
       - name: record catalog-specifiers ci-push-checks-manifests-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-record == 'on-success' && steps.catalog-specifiers.outcome == 'success' }}
         run: echo Every tracked manifest passed the catalog policy at this commit
-# A check this push did not need is recorded as passing here, because nothing it reads changed since its own last pass:
-# a record a later run cannot read would make the check age out of the window the plan reads.
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v3 state=0
-        if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-record == 'always' }}
-        run: echo oxlint-packages was not needed at this commit
-      - name: record build-forbidden-strings-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-build-forbidden-strings-cli-record == 'always' }}
-        run: echo build-forbidden-strings-cli was not needed at this commit
-      - name: record build-logger-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-build-logger-core-record == 'always' }}
-        run: echo build-logger-core was not needed at this commit
-      - name: record build-monochromatic-lint ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-build-monochromatic-lint-record == 'always' }}
-        run: echo build-monochromatic-lint was not needed at this commit
-      - name: record build-p-map ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-build-p-map-record == 'always' }}
-        run: echo build-p-map was not needed at this commit
-      - name: record build-toml-edit-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-build-toml-edit-core-record == 'always' }}
-        run: echo build-toml-edit-core was not needed at this commit
-      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-env-local-json-container-record == 'always' }}
-        run: echo env-local-json-container was not needed at this commit
-      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-env-local-json-host-record == 'always' }}
-        run: echo env-local-json-host was not needed at this commit
-      - name: record fs-id-linux ci-push-checks-fs-id-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-linux-record == 'always' }}
-        run: echo fs-id-linux was not needed at this commit
-      - name: record fs-id-macos ci-push-checks-fs-id-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-macos-record == 'always' }}
-        run: echo fs-id-macos was not needed at this commit
-      - name: record fs-id-windows ci-push-checks-fs-id-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-record == 'always' }}
-        run: echo fs-id-windows was not needed at this commit
-      - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-git-policy-cli-fuzz-record == 'always' }}
-        run: echo git-policy-cli-fuzz was not needed at this commit
-      - name: record logger-fuzz ci-push-checks-logger-fuzz-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-logger-fuzz-record == 'always' }}
-        run: echo logger-fuzz was not needed at this commit
-      - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-record == 'always' }}
-        run: echo rust-frozen-lockfile was not needed at this commit
-      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-record == 'always' }}
-        run: echo semantic-bridge-linux was not needed at this commit
-      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-macos-record == 'always' }}
-        run: echo semantic-bridge-macos was not needed at this commit
-      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-windows-record == 'always' }}
-        run: echo semantic-bridge-windows was not needed at this commit
-      - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-toml-edit-fuzz-record == 'always' }}
-        run: echo toml-edit-fuzz was not needed at this commit
-      - name: record unit-forbidden-strings-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-forbidden-strings-cli-record == 'always' }}
-        run: echo unit-forbidden-strings-cli was not needed at this commit
-      - name: record unit-git-policy-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-git-policy-cli-record == 'always' }}
-        run: echo unit-git-policy-cli was not needed at this commit
-      - name: record unit-logger-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-logger-core-record == 'always' }}
-        run: echo unit-logger-core was not needed at this commit
-      - name: record unit-monochromatic-lint ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-monochromatic-lint-record == 'always' }}
-        run: echo unit-monochromatic-lint was not needed at this commit
-      - name: record unit-p-map ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-p-map-record == 'always' }}
-        run: echo unit-p-map was not needed at this commit
-      - name: record unit-toml-edit-core ci-push-checks-task-v1
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-toml-edit-core-record == 'always' }}
-        run: echo unit-toml-edit-core was not needed at this commit
   oxlint-packages:
     name: Oxlint package lint
     needs: quick
@@ -682,17 +743,28 @@ jobs:
         with:
           path: .cache/cargo-shadow
           key: rust-catalog-trust-${{ hashFiles('package/**/Cargo.lock') }}
-  semantic-bridge-linux:
-    name: readonly semantic bridge host evidence (linux)
+  host-evidence-linux:
+    name: Linux host evidence checks
     needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-semantic-bridge-linux-runs == 'true') }}
+# The four small Linux host-evidence checks share one checkout and one setup, and keep one record each: any one of them
+# selects this job, each check step starts only on its own plan answer, and each record step follows its own outcome.
+    if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-host-runs == 'true' || needs.quick.outputs.check-env-local-json-container-runs == 'true' || needs.quick.outputs.check-fs-id-linux-runs == 'true' || needs.quick.outputs.check-semantic-bridge-linux-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: ${{ github.workflow }}-semantic-bridge-linux-${{ github.event_name }}-${{ github.ref }}
+      group: ${{ github.workflow }}-host-evidence-linux-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: false
     outputs:
+      env-local-json-host-outcome: ${{ steps.env-local-json-host.outcome }}
+      env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
+      fs-id-linux-outcome: ${{ steps.fs-id-linux.outcome }}
       semantic-bridge-linux-outcome: ${{ steps.semantic-bridge-linux.outcome }}
+    env:
+      # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
+      # there (run 42447009237 of music-player-release.yml, 2026-11-08, whose log reads
+      # `crun: opening file 'io.weight' for writing: No such file or directory`); this tells package/container-limit/core
+      # to leave it out.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -700,8 +772,22 @@ jobs:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
+      - name: Install age
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age
+      - name: Install sops
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        run: |
+          curl -fsSL https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 --output /usr/local/bin/sops
+          sudo chmod +x /usr/local/bin/sops
+      - name: Verify podman
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-runs == 'true' }}
+        run: podman --version
       - name: run the readonly semantic bridge host evidence on linux
         id: semantic-bridge-linux
+        if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-linux-runs == 'true' }}
         continue-on-error: true
         env:
           TASKS: |
@@ -709,9 +795,47 @@ jobs:
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v1
+      - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-linux-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-linux-runs == 'true' && steps.semantic-bridge-linux.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on linux at this commit
+      - name: run the filesystem identity host evidence on linux
+        id: fs-id-linux
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-runs == 'true' }}
+        continue-on-error: true
+        run: node package/fs-id/core/src/host-evidence.ts
+      - name: record fs-id-linux ci-push-checks-fs-id-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-record == 'on-success' && needs.quick.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
+        run: echo The filesystem identity host evidence passed on linux at this commit
+      - name: run the env-local-json reader tests against real sops and age
+        id: env-local-json-host
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/test-harness/core-matrix:test
+            //package/env-local-json/core:build
+            //package/env-local-json/core:test:unit
+            //package/search-fetch/core:build
+            //package/search-fetch/core:test:unit
+            //package/search-fetch/mcp:buildAndTest
+            //package/search-fetch/pi-plugin:verify:extension
+            //package/search-fetch/cli:buildAndTest
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-record == 'on-success' && needs.quick.outputs.check-env-local-json-host-runs == 'true' && steps.env-local-json-host.outcome == 'success' }}
+        run: echo The env-local-json reader passed against real sops and age at this commit
+      - name: run the env-local-json reader container matrix
+        id: env-local-json-container
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-runs == 'true' }}
+        continue-on-error: true
+        env:
+          TASKS: |
+            //package/env-local-json/core:build
+            //package/env-local-json/core:test:container
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-record == 'on-success' && needs.quick.outputs.check-env-local-json-container-runs == 'true' && steps.env-local-json-container.outcome == 'success' }}
+        run: echo The env-local-json reader container matrix passed at this commit
   semantic-bridge-macos:
     name: readonly semantic bridge host evidence (macos)
     needs: quick
@@ -739,7 +863,7 @@ jobs:
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v1
+      - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-macos-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-macos-runs == 'true' && steps.semantic-bridge-macos.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on macos at this commit
   semantic-bridge-windows:
@@ -769,34 +893,9 @@ jobs:
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
             //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v1
+      - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-windows-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-windows-runs == 'true' && steps.semantic-bridge-windows.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on windows at this commit
-  fs-id-linux:
-    name: filesystem identity host evidence (linux)
-    needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-fs-id-linux-runs == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-fs-id-linux-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
-    outputs:
-      fs-id-linux-outcome: ${{ steps.fs-id-linux.outcome }}
-    steps:
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
-      - name: run the filesystem identity host evidence on linux
-        id: fs-id-linux
-        continue-on-error: true
-        run: node package/fs-id/core/src/host-evidence.ts
-      - name: record fs-id-linux ci-push-checks-fs-id-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-record == 'on-success' && needs.quick.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
-        run: echo The filesystem identity host evidence passed on linux at this commit
   fs-id-macos:
     name: filesystem identity host evidence (macos)
     needs: quick
@@ -850,98 +949,15 @@ jobs:
       - name: record fs-id-windows ci-push-checks-fs-id-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on windows at this commit
-  env-local-json-host:
-    name: env-local-json reader against real sops and age
-    needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-host-runs == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-env-local-json-host-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
-    outputs:
-      env-local-json-host-outcome: ${{ steps.env-local-json-host.outcome }}
-    steps:
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
-      - name: Install age
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends age
-      - name: Install sops
-        run: |
-          curl -fsSL https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 --output /usr/local/bin/sops
-          sudo chmod +x /usr/local/bin/sops
-      - name: run the env-local-json reader tests against real sops and age
-        id: env-local-json-host
-        continue-on-error: true
-        env:
-          TASKS: |
-            //package/test-harness/core-matrix:test
-            //package/env-local-json/core:build
-            //package/env-local-json/core:test:unit
-            //package/search-fetch/core:build
-            //package/search-fetch/core:test:unit
-            //package/search-fetch/mcp:buildAndTest
-            //package/search-fetch/pi-plugin:verify:extension
-            //package/search-fetch/cli:buildAndTest
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-host-record == 'on-success' && needs.quick.outputs.check-env-local-json-host-runs == 'true' && steps.env-local-json-host.outcome == 'success' }}
-        run: echo The env-local-json reader passed against real sops and age at this commit
-  env-local-json-container:
-    name: env-local-json reader container matrix
-    needs: quick
-    if: ${{ !cancelled() && (needs.quick.outputs.check-env-local-json-container-runs == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: ${{ github.workflow }}-env-local-json-container-${{ github.event_name }}-${{ github.ref }}
-      cancel-in-progress: false
-    outputs:
-      env-local-json-container-outcome: ${{ steps.env-local-json-container.outcome }}
-    env:
-      # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
-      # there (run 42447009237 of music-player-release.yml, 2026-11-08, whose log reads
-      # `crun: opening file 'io.weight' for writing: No such file or directory`); this tells package/container-limit/core
-      # to leave it out.
-      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
-    steps:
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
-      - name: Verify podman
-        run: podman --version
-      - name: run the env-local-json reader container matrix
-        id: env-local-json-container
-        continue-on-error: true
-        env:
-          TASKS: |
-            //package/env-local-json/core:build
-            //package/env-local-json/core:test:container
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-record == 'on-success' && needs.quick.outputs.check-env-local-json-container-runs == 'true' && steps.env-local-json-container.outcome == 'success' }}
-        run: echo The env-local-json reader container matrix passed at this commit
   status:
     name: one status for this commit
     needs:
       - quick
       - oxlint-packages
-      - env-local-json-container
-      - env-local-json-host
-      - fs-id-linux
       - fs-id-macos
       - fs-id-windows
       - heavy-linux
-      - semantic-bridge-linux
+      - host-evidence-linux
       - semantic-bridge-macos
       - semantic-bridge-windows
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, and
@@ -970,20 +986,14 @@ jobs:
           QUICK_RESULT: ${{ needs.quick.result }}
           OXLINT_PACKAGES_RESULT: ${{ needs.oxlint-packages.result }}
           OXLINT_PACKAGES_OUTPUTS: ${{ toJSON(needs.oxlint-packages.outputs) }}
-          ENV_LOCAL_JSON_CONTAINER_RESULT: ${{ needs.env-local-json-container.result }}
-          ENV_LOCAL_JSON_CONTAINER_OUTPUTS: ${{ toJSON(needs.env-local-json-container.outputs) }}
-          ENV_LOCAL_JSON_HOST_RESULT: ${{ needs.env-local-json-host.result }}
-          ENV_LOCAL_JSON_HOST_OUTPUTS: ${{ toJSON(needs.env-local-json-host.outputs) }}
-          FS_ID_LINUX_RESULT: ${{ needs.fs-id-linux.result }}
-          FS_ID_LINUX_OUTPUTS: ${{ toJSON(needs.fs-id-linux.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}
           FS_ID_WINDOWS_OUTPUTS: ${{ toJSON(needs.fs-id-windows.outputs) }}
           HEAVY_LINUX_RESULT: ${{ needs.heavy-linux.result }}
           HEAVY_LINUX_OUTPUTS: ${{ toJSON(needs.heavy-linux.outputs) }}
-          SEMANTIC_BRIDGE_LINUX_RESULT: ${{ needs.semantic-bridge-linux.result }}
-          SEMANTIC_BRIDGE_LINUX_OUTPUTS: ${{ toJSON(needs.semantic-bridge-linux.outputs) }}
+          HOST_EVIDENCE_LINUX_RESULT: ${{ needs.host-evidence-linux.result }}
+          HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
           SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}

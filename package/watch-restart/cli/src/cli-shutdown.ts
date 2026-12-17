@@ -28,23 +28,29 @@ export function installShutdownHandler(
     readonly handle: WatchRestartHandle;
   },
 ): void {
+  /**
+   Stops the orchestrator and ends the process, logging any stop failure.
+   */
+  async function doShutdown(): Promise<void> {
+    try {
+      await handle.stop();
+      // oxlint-disable-next-line unicorn/no-process-exit -- a shutdown handler must end the process even if stop leaves a hung handle keeping the event loop alive
+      process.exit(0,);
+    }
+    catch (error) {
+      /**
+       Human-readable error string used in the shutdown-failure stderr line.
+       */
+      const message = caughtValueText(error,);
+      console.error(`shutdown failed: ${message}`,);
+      // oxlint-disable-next-line unicorn/no-process-exit -- a shutdown handler must end the process even if stop leaves a hung handle keeping the event loop alive
+      process.exit(1,);
+    }
+  }
   process.once(
     signal,
     function onSignal(): void {
-      void (async function doShutdown(): Promise<void> {
-        try {
-          await handle.stop();
-          process.exit(0,);
-        }
-        catch (error) {
-          /**
-           Human-readable error string used in the shutdown-failure stderr line.
-           */
-          const message = caughtValueText(error,);
-          console.error(`shutdown failed: ${message}`,);
-          process.exit(1,);
-        }
-      })();
+      void doShutdown();
     },
   );
 }

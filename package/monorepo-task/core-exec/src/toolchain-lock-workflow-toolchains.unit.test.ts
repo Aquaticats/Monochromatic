@@ -134,6 +134,79 @@ const rustLockRow = '.tools.rust.version';
 
 //endregion
 
+//region Reading a downloaded script pipe out of a line
+
+/**
+ The characters a shell name is made of, so the scan stops at a space, a quote or a semicolon.
+ */
+const lowercaseLetters = 'abcdefghijklmnopqrstuvwxyz';
+
+/**
+ Shells a workflow could pipe a downloaded script into.
+ */
+const shells = new Set(['sh', 'bash',],);
+
+/**
+ The word after the first pipe on one line.
+
+ @param line - One line of a workflow file
+
+ @returns The word after the pipe, or an empty string when there is no pipe
+
+ @example
+ ```ts
+ commandAfterPipe('          curl -fsSL https://example.test/i.sh | sh'); // 'sh'
+ ```
+ */
+function commandAfterPipe(line: string,): string {
+  /**
+   Position of the first pipe character.
+   */
+  const pipeAt = line.indexOf('|',);
+  if (pipeAt === (-1)) return '';
+  /**
+   The text after that pipe.
+   */
+  const rest = line.slice(pipeAt + 1,);
+  /**
+   Offset of the first non-space character of that text.
+   */
+  const from = rest.length - rest.trimStart().length;
+  /**
+   Letters collected until a non-letter appears.
+   */
+  const word: string[] = [];
+  for (let index = from; index < rest.length; index += 1) {
+    /**
+     The character at this position.
+     */
+    const character = rest.charAt(index,);
+    if (!lowercaseLetters.includes(character,)) break;
+    word.push(character,);
+  }
+  return word.join('',);
+}
+
+/**
+ Whether any line of a workflow pipes a download into a shell.
+
+ @param workflow - One workflow file
+
+ @returns True when a shell runs the output of a pipe
+
+ @example
+ ```ts
+ pipesIntoShell('          curl -fsSL https://example.test/i.sh | sh'); // true
+ ```
+ */
+function pipesIntoShell(workflow: Workflow,): boolean {
+  return workflow.lines.some(function feedsAShell(line,) {
+    return shells.has(commandAfterPipe(line,),);
+  },);
+}
+
+//endregion Reading a downloaded script pipe out of a line
+
 //region Reading a rustup command out of a line
 
 /**
@@ -250,6 +323,47 @@ await describe({
       name: 'take both versions from chromapm.lock.json when a job passes neither, so emptying an input cannot leave a guess in place',
       fn: async function defaultsReadTheLock() {
         for (const { lockRow } of overridableInputs) expect(setupAction,).toContain(lockRow,);
+      },
+    }),
+
+    it({
+      name: 'never pipe a downloaded script into a shell, which would run whatever the endpoint serves on a runner with the job\'s credentials',
+      fn: async function noInstallerScripts() {
+        expect(workflows.filter(pipesIntoShell,)
+          .map(function pathOf(workflow,) {
+            return workflow.path;
+          },),).toEqual([],);
+      },
+    }),
+    it({
+      name: 'report a download piped into a shell and leave a download piped into a checksum command alone, so the check above cannot pass by reading nothing',
+      fn: async function detectorHasBothOutcomes() {
+        /**
+         A workflow that pipes a downloaded installer into a shell, as pnpr-publish did until 2026-12-17.
+         */
+        const installers: Workflow = {
+          path: '.github/workflows/example.yml',
+          text: '',
+          lines: [
+            '      - name: Install a tool',
+            '        run: |',
+            '          curl -fsSL https://example.test/install.sh | sh',
+          ],
+        };
+        /**
+         A workflow that verifies a downloaded archive, which pipes into a checksum command and not a shell.
+         */
+        const verified: Workflow = {
+          path: '.github/workflows/example.yml',
+          text: '',
+          lines: [
+            '      - name: Verify an archive',
+            '        run: |',
+            '          echo "$sum  $archive" | sha256sum --check --strict',
+          ],
+        };
+        expect(pipesIntoShell(installers,),).toBe(true,);
+        expect(pipesIntoShell(verified,),).toBe(false,);
       },
     }),
 

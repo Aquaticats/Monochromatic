@@ -619,6 +619,10 @@ the control spans the seek row and its outer edges line up with the elapsed and 
 and only its Shuffle segment takes the width left.
 The control keeps hugging its content where it shares a line with the transport buttons,
 because the edge alignment cannot hold on a line that also holds those buttons.
+For changes of playback mode,
+prevent large movements or many elements moving together.
+A small shift inside a button whose selection changed is welcome to keep its visible contents centered.
+The D135 and D136 amendment records how this applies to the mode control.
 The earlier left-hugging version was called "un-balanced."
 The earlier 24dp button gaps and full-width segmented control
 were replaced by the supplied Material component and target-spacing guidance.
@@ -4569,10 +4573,8 @@ there the Shuffle segment already spans its cell,
 so the folder name may use the cell's whole label width,
 and only a name wider than that gets D1's middle ellipsis on the name.
 The label width always leaves room for the check mark,
-whether Shuffle is selected or not,
-so the name neither cuts earlier than it must nor moves when the mode changes
-(adopted 2026-12-03 from the cross-vendor review,
-open to the human's veto).
+whether Shuffle is selected or not.
+Selection changes where the name sits inside its cell without changing how much of it fits.
 The cell width follows the window,
 never the name,
 so the deck still does not re-lay itself out while the person browses (D18).
@@ -4616,6 +4618,29 @@ that line stays as it was (the one-row control hugs its content beside the trans
 D18),
 and the edge alignment applies whenever the mode control has a row of its own.
 Applies to desktop and Android.
+
+#### Center visible mode content on desktop and Android (2026-12-16T19:49:57-05:00)
+
+The owner clarified the scope of movement in D18,
+D135 and D136 after using the player with the corrected middle ellipsis in issue 6942.
+"The \"Prevent movement\" should be more in terms of anything big or many things together."
+
+The owner chose "Center each unselected label and center the check plus text together when selected."
+Reserve the check and gap when measuring every label.
+Include them in the centered group only when the check is visible.
+Only the labels gaining or losing the check shift,
+by half the check and gap.
+The segment edges,
+number of rows,
+neighboring controls and the cut in a long folder name stay fixed.
+This replaces the requirement that every label keep its position.
+
+The owner approved animating the local shift and confirmed the result in the installed desktop player.
+"Nice,
+the animation works."
+The check fades while its label slides over 150 ms.
+A new selection during the slide continues from the current position.
+The selected state changes immediately.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 

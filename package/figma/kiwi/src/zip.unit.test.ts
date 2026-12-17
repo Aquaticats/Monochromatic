@@ -146,6 +146,11 @@ const METHOD_UNSUPPORTED = 99;
 const CANVAS_VERSION_OFFSET = 8;
 
 /**
+ Byte offset of the little-endian schema chunk length in a canvas.fig header.
+ */
+const CANVAS_SCHEMA_LENGTH_OFFSET = 12;
+
+/**
  Byte offset of the general-purpose bit flag in a ZIP local file header.
  */
 const LOCAL_GENERAL_PURPOSE_FLAG_OFFSET = 6;
@@ -471,9 +476,11 @@ function canvasFigBytes(): Uint8Array {
   const header = new Uint8Array(16,);
   header.set(new TextEncoder().encode(CANVAS_PRELUDE,), 0,);
   new DataView(header.buffer,).setUint32(CANVAS_VERSION_OFFSET, CANVAS_VERSION, true,);
+  const compressedSchema = new Uint8Array(deflateRawSync(EMPTY_SCHEMA_BYTES,),);
+  new DataView(header.buffer,).setUint32(CANVAS_SCHEMA_LENGTH_OFFSET, compressedSchema.length, true,);
   return concat([
     header,
-    new Uint8Array(deflateRawSync(EMPTY_SCHEMA_BYTES,),),
+    compressedSchema,
   ],);
 }
 
@@ -498,12 +505,14 @@ function canvasFigWithDocument(
   const header = new Uint8Array(16,);
   header.set(new TextEncoder().encode(CANVAS_PRELUDE,), 0,);
   new DataView(header.buffer,).setUint32(CANVAS_VERSION_OFFSET, CANVAS_VERSION, true,);
+  const compressedSchema = new Uint8Array(deflateRawSync(schemaBytes,),);
+  new DataView(header.buffer,).setUint32(CANVAS_SCHEMA_LENGTH_OFFSET, compressedSchema.length, true,);
   const compressedDocument = new Uint8Array(zstdCompressSync(documentBytes,),);
   const sizePrefix = new Uint8Array(UINT32_BYTE_LENGTH,);
   new DataView(sizePrefix.buffer,).setUint32(0, compressedDocument.length, true,);
   return concat([
     header,
-    new Uint8Array(deflateRawSync(schemaBytes,),),
+    compressedSchema,
     sizePrefix,
     compressedDocument,
   ],);
@@ -593,6 +602,19 @@ await describe({
             expect([...entries.keys(),],).toEqual(['meta.json', 'thumbnail.png',],);
             expect([...entries.get('meta.json',) as Uint8Array,],).toEqual([0x7B, 0x7D,],);
             expect(entries.get('thumbnail.png',),).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'omits directory entries whose names end with a slash',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [
+                { content: new Uint8Array(), name: 'images/', },
+                { content: utf8('image',), name: 'images/one.png', },
+              ],
+            },);
+            const entries = await extractZipEntries(archive,);
+            expect([...entries.keys(),],).toEqual(['images/one.png',],);
           },
         },),
         it({
@@ -844,6 +866,21 @@ await describe({
             expect(file.meta.fileName,).toBe('demo',);
             expect([...file.images.keys(),],).toEqual(['one.png', 'two.png',],);
             expect([...file.thumbnail,],).toEqual([0x89, 0x50,],);
+          },
+        },),
+        it({
+          name: 'ignores a directory entry under images instead of making an empty image name',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [
+                { content: canvasFigBytes(), name: 'canvas.fig', },
+                { content: utf8('{}',), name: 'meta.json', },
+                { content: new Uint8Array(), name: 'images/', },
+                { content: new Uint8Array([1,],), name: 'images/one.png', },
+              ],
+            },);
+            const file = await parseFigmaFile(archive,);
+            expect([...file.images.keys(),],).toEqual(['one.png',],);
           },
         },),
         it({

@@ -31,6 +31,10 @@ cost ranking,
 budget selection,
 and text token estimation without importing Pi.
 
+Explicit `resolveRequestedModel` lookup folds case for canonical `provider/model` slugs and bare model ids,
+matching the case-insensitive scope globs and exact-reference matching;
+display-name lookup stays exact.
+
 The former `/pi-coding-agent` helper now lives in `src/token-estimate.ts`
 (moved on 2026-11-05).
 The earlier README's separate feature-subpath description was stale:

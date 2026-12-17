@@ -133,6 +133,22 @@ test.describe('syllable break demo columns', () => {
     expect(plain.scrollWidth,).toBeGreaterThan(plain.clientWidth,);
   },);
 
+  test('throws on a missing required element instead of silently skipping it', async ({ page, },) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', function recordPageError(error,) {
+      pageErrors.push(error.message,);
+    },);
+    await page.goto(PAGE_URL,);
+    await page.evaluate(function removeOutput() {
+      document.querySelector<HTMLElement>('#output-zws',)?.remove();
+    },);
+    await page.locator('#input-text',)
+      .fill(OUT_OF_DICTIONARY_TOKEN,);
+    expect(pageErrors.some(function namesNonish(message,) {
+      return message.includes('Expected non-nullish value',);
+    },),).toBe(true,);
+  },);
+
   test('renders three distinct layouts for dictionary words', async ({ page, },) => {
     await page.goto(PAGE_URL,);
     await fillText(

@@ -235,7 +235,7 @@ export function reportReadonlyCallableEvidence({
           data: {
             parameterSubject,
             reason: classification.kind === 'projected-readonly-capability'
-              ? `{classification.reason}; caller-reachable state is mutated`
+              ? `${classification.reason}; caller-reachable state is mutated`
               : 'caller-reachable state is mutated',
           },
         },);

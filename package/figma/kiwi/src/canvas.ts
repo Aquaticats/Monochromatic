@@ -69,6 +69,16 @@ const PRELUDE_LENGTH = 8;
 const VERSION_LENGTH = 4;
 
 /**
+ Byte length of the little-endian uint32 schema chunk length that follows the version.
+ */
+const SCHEMA_CHUNK_LENGTH_LENGTH = 4;
+
+/**
+ Byte offset of the little-endian uint32 schema chunk length in the header.
+ */
+const SCHEMA_CHUNK_LENGTH_OFFSET = PRELUDE_LENGTH + VERSION_LENGTH;
+
+/**
  Byte length of zstd size prefix before frame data.
  */
 const ZSTD_SIZE_PREFIX_LENGTH = 4;
@@ -118,11 +128,15 @@ const ZSTD_MAGIC = new Uint8Array([
  
  @example
  ```ts
- const header: CanvasHeader = { fileType: 'fig', version: 101 };
+ const header: CanvasHeader = { fileType: 'fig', schemaChunkLength: 0, version: 101 };
  ```
  */
 export type CanvasHeader = {
   readonly fileType: FigmaFileType;
+  /**
+   Little-endian uint32 byte length of the deflate-compressed schema chunk that follows the header.
+   */
+  readonly schemaChunkLength: number;
   /**
    Little-endian uint32 format version stored right after the prelude.
    
@@ -154,7 +168,7 @@ export type CanvasFigSections = {
  
  @param data - Raw canvas.fig bytes.
  
- @returns {@link CanvasHeader} file type and format version.
+ @returns {@link CanvasHeader} file type, format version, and schema chunk length.
  
  @throws When data is shorter than the header, or the prelude is none of {@link CANVAS_FIG_MAGIC}.
  
@@ -190,8 +204,20 @@ export function parseCanvasHeader(data: Uint8Array,): CanvasHeader {
     0,
     true,
   );
+  /**
+   Byte length of the deflate-compressed schema chunk stored after the version.
+   */
+  const schemaChunkLength = new DataView(
+    data.buffer,
+    data.byteOffset + SCHEMA_CHUNK_LENGTH_OFFSET,
+    SCHEMA_CHUNK_LENGTH_LENGTH,
+  ).getUint32(
+    0,
+    true,
+  );
   return {
     fileType,
+    schemaChunkLength,
     version,
   };
 }
@@ -210,23 +236,57 @@ export function parseCanvasHeader(data: Uint8Array,): CanvasHeader {
  */
 export async function parseCanvasFig(canvasData: Uint8Array,): Promise<CanvasFigSections> {
   /**
-   File type and format version pulled from header.
+   File type, format version, and schema chunk length pulled from header.
    */
   const {
     fileType,
+    schemaChunkLength,
     version,
   } = parseCanvasHeader(canvasData,);
   /**
-   Start offset of zstd document frame.
+   End offset of the deflate-compressed schema chunk the header declares.
    */
-  const zstdOffset = findZstdOffset({ canvasData, },);
+  const schemaEnd = CANVAS_HEADER_SIZE + schemaChunkLength;
+  if (schemaEnd > canvasData.length) {
+    throw new Error(
+      `canvas.fig header declares a ${String(schemaChunkLength)}-byte schema chunk, `
+        + `but only ${String(canvasData.length - CANVAS_HEADER_SIZE)} bytes follow the header`,
+    );
+  }
   /**
-   Deflate-compressed schema slice.
+   Deflate-compressed schema slice bounded by the header's schema chunk length.
    */
   const compressedSchema = canvasData.subarray(
     CANVAS_HEADER_SIZE,
-    zstdOffset >= 0 ? zstdOffset - ZSTD_SIZE_PREFIX_LENGTH : undefined,
+    schemaEnd,
   );
+  /**
+   Bytes after the schema chunk: an optional 4-byte size prefix and zstd frame.
+   */
+  const remainingBytes = canvasData.length - schemaEnd;
+  /**
+   Start offset of the zstd document frame, after the 4-byte size prefix.
+   */
+  const zstdOffset = schemaEnd + ZSTD_SIZE_PREFIX_LENGTH;
+  if ((remainingBytes > 0) && (remainingBytes <= ZSTD_SIZE_PREFIX_LENGTH)) {
+    throw new Error(
+      `canvas.fig document size prefix at offset ${String(schemaEnd)} is truncated: `
+        + `${String(remainingBytes)} of ${String(ZSTD_SIZE_PREFIX_LENGTH)} bytes follow the schema chunk`,
+    );
+  }
+  /**
+   Whether a size-prefixed zstd document follows the schema chunk.
+   */
+  const hasDocument = remainingBytes > ZSTD_SIZE_PREFIX_LENGTH;
+  if (hasDocument && (!zstdMagicMatches({
+    canvasData,
+    offset: zstdOffset,
+  },))) {
+    throw new Error(
+      `canvas.fig document section at offset ${String(zstdOffset)} does not start with the zstd frame magic `
+        + `(schema chunk length ${String(schemaChunkLength)})`,
+    );
+  }
   /**
    Decompressed schema bytes.
    */
@@ -234,7 +294,7 @@ export async function parseCanvasFig(canvasData: Uint8Array,): Promise<CanvasFig
   /**
    Decompressed document bytes.
    */
-  const documentBytes = zstdOffset >= 0
+  const documentBytes = hasDocument
     ? await decompressZstd(zstdPayload({
       canvasData,
       zstdOffset,
@@ -296,30 +356,6 @@ function fileTypeFromMagic({ magic, }: { readonly magic: string; },): FigmaFileT
       + `accepted: ${JSON.stringify(CANVAS_FIG_MAGIC.fig,)} (fig), ${JSON.stringify(CANVAS_FIG_MAGIC.deck,)} (deck), `
       + `${JSON.stringify(CANVAS_FIG_MAGIC.jam,)} (jam), each followed by a little-endian uint32 version of any value`,
   );
-}
-
-/**
- Finds zstd frame offset in canvas data.
- 
- @param canvasData - Canvas bytes.
- 
- @returns Frame offset, or -1 when absent.
- 
- @example
- ```ts
- findZstdOffset({ canvasData: new Uint8Array() });
- // -1
- ```
- */
-function findZstdOffset({ canvasData, }: { readonly canvasData: Uint8Array; },): number {
-  for (let offset = CANVAS_HEADER_SIZE; offset < (canvasData.length - ZSTD_SIZE_PREFIX_LENGTH); offset++) {
-    if (zstdMagicMatches({
-      canvasData,
-      offset,
-    }))
-      return offset;
-  }
-  return -1;
 }
 
 /**

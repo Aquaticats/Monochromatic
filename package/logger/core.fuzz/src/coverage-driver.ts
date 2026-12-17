@@ -80,9 +80,45 @@ function silenceConsole(): Disposable {
 }
 
 /**
+ Removes the documented log-directory override for the run so every file sink
+ resolves its destination from the staged layout or working directory, never
+ from the caller's environment, and restores it on dispose.
+
+ @returns Disposable restoring the previous override.
+
+ @example
+ ```ts
+ using _fixedLogDirectory = withoutLogDirectoryOverride();
+ ```
+ */
+function withoutLogDirectoryOverride(): Disposable {
+  /**
+   Previous override, absent when the variable was unset.
+   */
+  const previous = process.env
+    .MONOCHROMATIC_LOG_DIRECTORY;
+  delete process.env
+    .MONOCHROMATIC_LOG_DIRECTORY;
+  return {
+    [Symbol.dispose](): void {
+      if (previous === undefined)
+        delete process.env
+          .MONOCHROMATIC_LOG_DIRECTORY;
+      else
+        process.env
+          .MONOCHROMATIC_LOG_DIRECTORY = previous;
+    },
+  };
+}
+
+/**
  Console silence held for the whole run.
  */
 using _quiet = silenceConsole();
+/**
+ Log-directory isolation held for the whole run.
+ */
+using _fixedLogDirectory = withoutLogDirectoryOverride();
 await exerciseOrchestration();
 await exerciseConsoleSink();
 await exerciseNodeSinks();

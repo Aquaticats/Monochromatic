@@ -104,6 +104,9 @@ pub enum Bail {
     /// for this reason (the branch moved,
     /// or another program took the index lock in the instant before Git did).
     Again(String),
+    /// The merge conflicts and is parked on a side ref:
+    /// the conflicted tree, and the paths in conflict.
+    Conflict(String, Vec<Vec<u8>>),
 }
 
 /// How many times one merge is computed again on a branch that moved underneath it before the wrapper stops.

@@ -130,6 +130,31 @@ const CONVERT_SCRIPT = fileURLToPath(new URL('convert.ts', import.meta.url,),);
 const PACKAGE_FOLDER = fileURLToPath(new URL('..', import.meta.url,),);
 
 /**
+ Reads this package's declared version from its manifest.
+ 
+ @returns version string the package manifest carries
+ 
+ @throws Error when the manifest has no string version
+ */
+async function readDeclaredVersion(): Promise<string> {
+  /**
+   Raw package manifest text.
+   */
+  const manifestText = await readFile(join(PACKAGE_FOLDER, 'package.json',), 'utf8',);
+  /**
+   Parsed manifest value, narrowed before reading its version.
+   */
+  const manifest: unknown = JSON.parse(manifestText,);
+  if (((typeof manifest) !== 'object') || (manifest === null))
+    throw new Error(`${join(PACKAGE_FOLDER, 'package.json',)} has no string version`,);
+  if (!('version' in manifest))
+    throw new Error(`${join(PACKAGE_FOLDER, 'package.json',)} has no string version`,);
+  if ((typeof manifest.version) !== 'string')
+    throw new Error(`${join(PACKAGE_FOLDER, 'package.json',)} has no string version`,);
+  return manifest.version;
+}
+
+/**
  Figma file value the shipped converter accepts.
  
  Taken from the artifact's own signature rather than from the parser's source
@@ -198,6 +223,8 @@ function buildMinimalFigmaExport(): Uint8Array {
   const header = new Uint8Array(CANVAS_HEADER_SIZE,);
   header.set(new TextEncoder().encode('fig-kiwi',), 0,);
   new DataView(header.buffer,).setUint32(8, CANVAS_FORMAT_VERSION, true,);
+  const compressedSchema = new Uint8Array(deflateRawSync(EMPTY_SCHEMA_BYTES,),);
+  new DataView(header.buffer,).setUint32(12, compressedSchema.length, true,);
   /**
    ZIP writer accumulating the two entries parseFigmaFile requires.
    */
@@ -206,7 +233,7 @@ function buildMinimalFigmaExport(): Uint8Array {
     'canvas.fig',
     new Uint8Array([
       ...header,
-      ...deflateRawSync(EMPTY_SCHEMA_BYTES,),
+      ...compressedSchema,
     ],),
   );
   zip.add(
@@ -2064,6 +2091,18 @@ await describe({
               options: { generatedBy: 'fixture-generator/9', },
             },);
             expect(doc.manifest.generatedBy,).toBe('fixture-generator/9',);
+          },
+        },),
+        it({
+          name: 'names this package and its declared version when no generator is given',
+          fn: async () => {
+            /**
+             Converter output with the default manifest generator.
+             */
+            const doc = convertFigmaToPenpot({
+              figmaFile: buildTestFigmaFile(),
+            },);
+            expect(doc.manifest.generatedBy,).toBe(`figma-to-penpot/${await readDeclaredVersion()}`,);
           },
         },),
       ],

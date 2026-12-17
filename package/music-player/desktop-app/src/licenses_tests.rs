@@ -111,3 +111,177 @@ fn release_notices_carry_the_slint_royalty_free_license() {
         "the notices no longer say the program is used under GPL-3.0-only"
     );
 }
+
+/// What:
+/// `third-party-notices.mjs` resolves its package and repository paths through `fileURLToPath` when the checkout
+/// path contains a space.
+/// Why:
+/// `URL.pathname` is percent-encoded,
+/// so a checkout under a path with a space failed to find the vendored license
+/// and stopped the notices task before writing the file.
+#[cfg(unix)]
+#[test]
+fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::{
+        Path,
+        PathBuf,
+    };
+    use std::process::Command;
+
+    /// Writes `contents` to `path`,
+    /// making the file executable when asked.
+    fn write_file(
+        path: &Path,
+        contents: &str,
+        executable: bool,
+    ) {
+        std::fs::create_dir_all(path.parent().expect("a named parent"))
+            .expect("the fixture parent is created");
+        std::fs::write(path, contents).expect("the fixture file is written");
+        if executable {
+            let mut permissions = std::fs::metadata(path)
+                .expect("the fixture exists")
+                .permissions();
+            permissions.set_mode(0o755);
+            std::fs::set_permissions(path, permissions).expect("the fixture is executable");
+        }
+    }
+
+    /// Copies a file of the checkout into the fixture tree.
+    fn copy(
+        from: &Path,
+        to: &Path,
+    ) {
+        std::fs::create_dir_all(to.parent().expect("a named parent"))
+            .expect("the fixture parent is created");
+        std::fs::copy(from, to).expect("the fixture file is copied");
+    }
+
+    let nanos: u128 = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| return elapsed.as_nanos());
+    let root: PathBuf = crate::test_scratch::scratch_root().join(format!(
+        "third-party-notices-path with space-{}-{nanos}",
+        std::process::id()
+    ));
+    let package: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let repository: PathBuf = package.join("../../..");
+    let fixture_repository = root.join("repo");
+    let fixture_desktop = fixture_repository.join("package/music-player/desktop-app");
+    for (from, to) in [
+        (
+            package.join("bin/third-party-notices.mjs"),
+            fixture_desktop.join("bin/third-party-notices.mjs"),
+        ),
+        (
+            package.join("bin/accepted_licenses.ts"),
+            fixture_desktop.join("bin/accepted_licenses.ts"),
+        ),
+        (
+            package.join("Cargo.toml"),
+            fixture_desktop.join("Cargo.toml"),
+        ),
+        (
+            package.join("LICENSES/OFL-1.1.txt"),
+            fixture_desktop.join("LICENSES/OFL-1.1.txt"),
+        ),
+        (
+            package.join("notices/slint-royalty-free-2.0.md"),
+            fixture_desktop.join("notices/slint-royalty-free-2.0.md"),
+        ),
+        (
+            package.join("notices/mingw-w64-runtime.txt"),
+            fixture_desktop.join("notices/mingw-w64-runtime.txt"),
+        ),
+        (
+            package.join("notices/winpthreads.txt"),
+            fixture_desktop.join("notices/winpthreads.txt"),
+        ),
+        (
+            repository.join("LICENSE"),
+            fixture_repository.join("LICENSE"),
+        ),
+        (
+            repository.join("LICENSES/GPL-3.0-or-later.txt"),
+            fixture_repository.join("LICENSES/GPL-3.0-or-later.txt"),
+        ),
+        (
+            repository.join("LICENSES/Apache-2.0.txt"),
+            fixture_repository.join("LICENSES/Apache-2.0.txt"),
+        ),
+    ] {
+        copy(&from, &to);
+    }
+    let script = fixture_desktop.join("bin/third-party-notices.mjs");
+    assert!(
+        script.is_file(),
+        "the script copy exists in the path with a space"
+    );
+    let crate_directory = root.join("crate");
+    write_file(
+        &crate_directory.join("about.toml"),
+        "targets = [\"x86_64-unknown-linux-gnu\"]\naccepted = [\"MIT\"]\n",
+        false,
+    );
+    let slint_manifest = root.join("slint/Cargo.toml");
+    write_file(&slint_manifest, "[package]\nname = \"slint\"\n", false);
+    copy(
+        &package.join("notices/slint-royalty-free-2.0.md"),
+        &root.join("slint/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md"),
+    );
+    let sysroot = root.join("sysroot");
+    write_file(
+        &sysroot.join("share/doc/rust/COPYRIGHT-library.html"),
+        "<p>Rust standard library notice.</p>\n",
+        false,
+    );
+    let bin = root.join("bin");
+    write_file(
+        &bin.join("cargo-about"),
+        "#!/usr/bin/env node\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nif (args.includes('--version')) { console.log('cargo-about 0.9.2'); process.exit(0); }\nconst out = args[args.indexOf('--output-file') + 1];\nfs.writeFileSync(out, JSON.stringify({\n  licenses: [{ id: 'MIT', name: 'MIT License', text: 'MIT license text', used_by: [{ crate: { name: 'fake-crate', version: '1.0.0' } }] }],\n  crates: [{ package: { name: 'slint', version: '1.19.1', manifest_path: process.env.FAKE_SLINT_MANIFEST }, license: 'LicenseRef-Slint-Royalty-free-2.0' }],\n}));\n",
+        true,
+    );
+    write_file(
+        &bin.join("cargo"),
+        "#!/usr/bin/env node\nconst args = process.argv.slice(2);\nif (args[0] === 'tree') { console.log('fake-crate v1.0.0'); }\n",
+        true,
+    );
+    write_file(
+        &bin.join("rustc"),
+        "#!/usr/bin/env node\nconst args = process.argv.slice(2);\nif (args[0] === '--print' && args[1] === 'sysroot') { console.log(process.env.FAKE_SYSROOT); } else { console.log('rustc 1.90.0 (fixture)'); }\n",
+        true,
+    );
+    let path = std::env::join_paths(
+        std::iter::once(bin.clone())
+            .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())),
+    )
+    .expect("the fixture PATH joins");
+    let output = root.join("out/THIRD-PARTY-LICENSES.txt");
+    let status = Command::new("node")
+        .arg(&script)
+        .args([
+            "--product",
+            "desktop",
+            "--crate",
+            crate_directory.to_str().expect("the crate path is UTF-8"),
+            "--output",
+            output.to_str().expect("the output path is UTF-8"),
+            "--skip-fetch",
+        ])
+        .env("PATH", path)
+        .env("FAKE_SLINT_MANIFEST", &slint_manifest)
+        .env("FAKE_SYSROOT", &sysroot)
+        .output()
+        .expect("node runs the script");
+    let stderr = String::from_utf8_lossy(&status.stderr);
+    std::fs::remove_dir_all(&root).ok();
+    assert!(
+        status.status.success(),
+        "the script runs from a path with a space: {stderr}"
+    );
+    assert!(
+        !stderr.contains("ENOENT"),
+        "no fixture path is percent-encoded: {stderr}"
+    );
+}

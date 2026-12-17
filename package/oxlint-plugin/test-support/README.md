@@ -98,6 +98,10 @@ const diagnostics = await runOxlintFixture({
   They are merged over the environment of the test process,
   so variables that are not listed keep their current values.
   Leave it out to run oxlint with the environment of the test process unchanged.
+- `requireEmptyStderr`:
+  when true,
+  a non-empty standard error fails the run with an `Error` naming the target and the captured text.
+  Leave it out for fixtures whose fault injection writes to stderr on purpose.
 - `timeoutMs`:
   longest the oxlint process may run before it is killed,
   in milliseconds.
@@ -143,7 +147,9 @@ that misbehave on demand.
 `src/run-oxlint-fixture.unit.test.ts` uses them to show the runner reports,
 stays quiet,
 fails on a plugin that throws,
+fails when stderr is required empty and a rule writes there,
 applies fixes,
-and passes `environment` through.
+passes `environment` through,
+and kills an oxlint process that exceeds `timeoutMs`.
 Oxlint sets up every rule of a plugin when it loads the plugin,
 so a rule that throws in `createOnce` has a plugin of its own.

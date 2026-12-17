@@ -1,0 +1,8 @@
+{
+  "status": 1,
+  "errorMessage": "MADE_UP_BASELINE_SKIP must be a test path, got Bad.",
+  "stdout": "",
+  "calls": [],
+  "containerfiles": [],
+  "evidenceFiles": []
+}

@@ -100,44 +100,14 @@ impl TheStepAControlAnswers {
     }
 
     /// What:
-    ///  Script a checkout whose mount is shared:
-    ///  the first read says `shared`,
+    ///  Script a checkout whose mount is private:
+    ///  the first read says `private`,
     ///  the table carries its row,
-    ///  and the read after the set says `private`,
+    ///  and the read after the set says `shared`,
     ///  so the step reaches `applied`.
     /// Why:
-    ///  The state the step exists for is a checkout that came back shared after a replacement mount,
-    ///  and a mode's control proves it runs that step before it reads any clone.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// step.answersASharedMount(); // reads: [shared, private]; table: [row of the shared mount]
-    /// ```
-    pub(crate) fn answers_a_shared_mount(&mut self) {
-        let shared: MountPropagation = MountPropagation::of_the_kernel_set(libc::MS_SHARED)
-            .expect("a shared set is one of the kernel's");
-        // What: `private` is the set the step proves after its own call, which the double answers for the second read.
-        // Why: a set that answered success and left the mount shared is a refusal, so the double must answer the state a proven set leaves.
-        let private: MountPropagation = MountPropagation::of_the_kernel_set(libc::MS_PRIVATE)
-            .expect("a private set is one of the kernel's");
-        // What: the two reads and the table row are made before the script takes them, because each reads this control's own checkout and dataset.
-        // Why: the script owns the answers, and a mode reads only what this control put there.
-        let first_read: DescriptorMount = self.facts_of(shared);
-        let read_after_the_set: DescriptorMount = self.facts_of(private);
-        let row: MountFacts = self.the_table_row_of(shared);
-        self.calls.reads = RefCell::new(vec![first_read, read_after_the_set]);
-        self.calls.table = vec![row];
-    }
-
-    /// What:
-    ///  Script a checkout whose mount is already private:
-    ///  the one read says `private`,
-    ///  the table carries its row,
-    ///  and nothing is set,
-    ///  so the step reaches `already-private`.
-    /// Why:
     ///  A control whose subject is a check after the step needs a step that answers,
-    ///  and `already-private` is the state a step leaves a mount it found as the route wants it.
+    ///  and a private mount is the state the step changes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -146,11 +116,12 @@ impl TheStepAControlAnswers {
     pub(crate) fn answers_a_private_mount(&mut self) {
         let private: MountPropagation = MountPropagation::of_the_kernel_set(libc::MS_PRIVATE)
             .expect("a private set is one of the kernel's");
-        // What: the one read and the table row are made before the script takes them, because each reads this control's own checkout and dataset.
-        // Why: the step runs no set on a mount that carries no shared flag, so one read is the whole script.
-        let read: DescriptorMount = self.facts_of(private);
+        let shared: MountPropagation = MountPropagation::of_the_kernel_set(libc::MS_SHARED)
+            .expect("a shared set is one of the kernel's");
+        let first_read: DescriptorMount = self.facts_of(private);
+        let read_after_the_set: DescriptorMount = self.facts_of(shared);
         let row: MountFacts = self.the_table_row_of(private);
-        self.calls.reads = RefCell::new(vec![read]);
+        self.calls.reads = RefCell::new(vec![first_read, read_after_the_set]);
         self.calls.table = vec![row];
     }
 
@@ -352,7 +323,7 @@ impl PropagationCalls for Scripted {
         return Ok(answer);
     }
 
-    fn make_private(
+    fn make_shared(
         &self,
         _descriptor: &std::fs::File,
     ) -> Result<(), CallFailure> {

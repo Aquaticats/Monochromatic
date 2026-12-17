@@ -35,6 +35,8 @@ import dev.monochromatic.musicplayer.core.TabletopRowHop
 // ```ts
 // import { verticalScroll } from "compose/foundation";
 // ```
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +49,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -101,6 +104,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -123,8 +127,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.roundToInt
 
 // What:     `private val DECK_VERTICAL_PADDING: Dp = 16.dp` names the deck's outer vertical inset.
 // Why:      The accepted deck keeps 16dp above the heading and below the mode control.
@@ -1145,6 +1151,45 @@ internal enum class ShuffleSegmentWidth {
     FILL_CELL,
 }
 
+/** Match the deck's 150 ms selection transition on desktop. Compose applies the system animator scale. */
+internal const val MODE_SLIDE_MILLIS = 150
+
+/** The same check slot determines both the space left for the name and how far its row slides. */
+private object ModeLabelRow {
+    /** Measure the icon and gap separately, just as Compose rounds them when drawing a check. */
+    @Composable
+    fun checkWidthPx(): Int = with(LocalDensity.current) {
+        SegmentedButtonDefaults.IconSize.roundToPx() + SEGMENT_ICON_END_SPACING.roundToPx()
+    }
+
+    /** Keep the same measured row. Move its contents by half the check slot and fade the check in step. */
+    @Composable
+    operator fun invoke(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
+        /** Read progress during placement and drawing so a frame never remeasures the folder name. */
+        val progress by animateFloatAsState(
+            targetValue = if (selected) 1f else 0f,
+            animationSpec = tween(durationMillis = MODE_SLIDE_MILLIS),
+            label = "Playback mode check",
+        )
+        /** Half the reserved slot centers an unselected label without changing the hit target. */
+        val shift = checkWidthPx() / 2f
+        Row(
+            modifier = modifier.offset { IntOffset(((progress - 1f) * shift).roundToInt(), 0) },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = CHECK_ICON,
+                contentDescription = null,
+                modifier = Modifier.padding(end = SEGMENT_ICON_END_SPACING)
+                    .size(SegmentedButtonDefaults.IconSize)
+                    .graphicsLayer { alpha = progress },
+            )
+            label()
+        }
+    }
+}
+
 // What:     `@Composable private fun shuffleModeLabel(...)` draws `Shuffle ` and the folder name in a segment.
 // Why:      The folder name may use whatever width the segment's label holds, and a wider name keeps its head and tail
 //           with a middle ellipsis, so the verb and the ends of the name stay readable (D1, D135, D136).
@@ -1163,6 +1208,7 @@ internal enum class ShuffleSegmentWidth {
  */
 @Composable
 private fun shuffleModeLabel(
+    selected: Boolean,
     folderName: String,
     widthPlan: ShuffleSegmentWidth,
     onOverflow: () -> Unit,
@@ -1190,6 +1236,7 @@ private fun shuffleModeLabel(
             referencePx = referenceWidthPixels,
         )
         shuffleLabelRow(
+            selected = selected,
             folderName = folderName,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
@@ -1204,13 +1251,14 @@ private fun shuffleModeLabel(
     }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         /** Pixel width the segment gives its label, which is the whole cell or the row's leftover. */
-        val labelRoomPixels: Int = with(LocalDensity.current) { maxWidth.roundToPx() }
+        val labelRoomPixels = (constraints.maxWidth - ModeLabelRow.checkWidthPx()).coerceAtLeast(0)
         /** Pixel width left for the folder name after the prefix. */
         val folderRoomPixels: Int = shuffleFolderRoomPx(
             labelRoomPx = labelRoomPixels,
             prefixPx = prefixWidthPixels,
         )
         shuffleLabelRow(
+            selected = selected,
             folderName = folderName,
             folderWidthPx = shuffleFolderTextWidthPx(
                 naturalPx = naturalFolderWidthPixels,
@@ -1249,6 +1297,7 @@ private fun shuffleModeLabel(
 /** Draws the fixed prefix and the folder name, cut in the middle at the given folder width. */
 @Composable
 private fun shuffleLabelRow(
+    selected: Boolean,
     folderName: String,
     folderWidthPx: Int,
     labelWidthPixels: Int,
@@ -1258,10 +1307,11 @@ private fun shuffleLabelRow(
 ) {
     /** Density used to convert the pixel widths back to Dp for the layout modifiers. */
     val density = LocalDensity.current
-    Row(
-        modifier = Modifier.width(with(density) { labelWidthPixels.toDp() }).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    /** Center the check beside the prefix even when the folder name is short. */
+    val rowWidth = labelWidthPixels + ModeLabelRow.checkWidthPx()
+    ModeLabelRow(
+        selected = selected,
+        modifier = Modifier.width(with(density) { rowWidth.toDp() }).clearAndSetSemantics {},
     ) {
         Text(
             text = SHUFFLE_PREFIX,
@@ -1297,7 +1347,7 @@ private fun shuffleLabelRow(
 
 // What:     `@Composable private fun variableWidthModeSegment(...)` draws one connected segment.
 // Why:      Each segment sizes to its own label, so unequal labels can share one row, and every segment reserves the
-//           check mark's room so a label never moves or narrows when the mode changes.
+//           check mark's room so a label never narrows when the mode changes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -1358,43 +1408,27 @@ private fun variableWidthModeSegment(
         ),
         contentPadding = contentPadding,
     ) {
-        // What:     `Box` with the check mark's size keeps the slot in every segment, drawn or not.
-        // Why:      The slot is reserved whether this segment is selected, so no label's width or place follows the
-        //           mode in effect, and the shuffle name never cuts earlier than its label requires.
-        //
-        // In TS you'd write (pseudocode):
-        // ```tsx
-        // <span style={{ paddingRight: 8, width: 18, display: "inline-block" }}>{selected ? checkIcon : null}</span>
-        // ```
-        Box(
-            modifier = Modifier
-                .padding(end = SEGMENT_ICON_END_SPACING)
-                .size(SegmentedButtonDefaults.IconSize),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isSelected) {
-                Icon(imageVector = CHECK_ICON, contentDescription = null)
-            }
-        }
         if (mode == PlaybackMode.SHUFFLE_PAGE) {
             shuffleModeLabel(
+                selected = isSelected,
                 folderName = shuffleFolderLabel,
                 widthPlan = shuffleWidth,
                 onOverflow = onOverflow,
             )
         } else {
-            Text(
-                text = modeLabelFor(mode, shuffleFolderLabel),
-                // The playback-mode label belongs to the mode control, which the deck moves whole (E3).
-                modifier = Modifier.clearAndSetSemantics {},
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                onTextLayout = { result ->
-                    if (result.hasVisualOverflow) {
-                        onOverflow()
-                    }
-                },
-            )
+            ModeLabelRow(selected = isSelected) {
+                Text(
+                    text = modeLabelFor(mode, shuffleFolderLabel),
+                    modifier = Modifier.clearAndSetSemantics {},
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                    onTextLayout = { result ->
+                        if (result.hasVisualOverflow) {
+                            onOverflow()
+                        }
+                    },
+                )
+            }
         }
     }
 }

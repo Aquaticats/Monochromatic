@@ -80,6 +80,7 @@ async function readMappingCandidate<TMapping>(
       },),
     ],);
     return {
+      filename,
       mapping: parseMapping(raw,),
       mtime: stats.mtimeMs,
     };
@@ -100,6 +101,9 @@ async function readMappingCandidate<TMapping>(
 
 /**
  Finds newest mapping as fallback for sandboxed process trees.
+ 
+ Equal modification times break on the lexicographically greatest filename, so
+ the result never depends on the filesystem's directory order.
  
  @param byPidDir - directory containing PID mapping files
  
@@ -155,7 +159,11 @@ async function findByMostRecent<TMapping>(
     ): MappingCandidate<TMapping> | typeof SESSION_NOT_FOUND {
       if (candidate === SESSION_NOT_FOUND)
         return current;
-      if ((current === SESSION_NOT_FOUND) || (candidate.mtime > current.mtime))
+      if (current === SESSION_NOT_FOUND)
+        return candidate;
+      if (candidate.mtime > current.mtime)
+        return candidate;
+      if ((candidate.mtime === current.mtime) && (candidate.filename > current.filename))
         return candidate;
       return current;
     },

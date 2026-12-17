@@ -52,6 +52,7 @@ use ide_app::tile_scene::{
 /// including the widths where one code row is all the cap allows.
 #[test]
 fn a_clip_made_for_the_cap_fits_the_stack_at_every_width_and_scale() {
+    let _side = crate::serial::TextureSideCase::reading();
     for scale in SCALES {
         for columns in COLUMNS {
             for wanted in WANTED {
@@ -92,6 +93,7 @@ fn a_clip_made_for_the_cap_fits_the_stack_at_every_width_and_scale() {
 /// the tile never goes under the view and the room that the re-center keeps clear.
 #[test]
 fn the_cap_holds_the_view_of_the_tallest_window_the_device_can_show() {
+    let _side = crate::serial::TextureSideCase::setting(8192);
     for side in [8192_u32, 16_384] {
         set_texture_dimension(side);
         for scale in [1.0_f32, 1.5, 2.0, 3.0] {
@@ -108,7 +110,6 @@ fn the_cap_holds_the_view_of_the_tallest_window_the_device_can_show() {
             }
         }
     }
-    set_texture_dimension(8192);
 }
 
 /// The guard leaves a frame that fits as it is,
@@ -119,6 +120,7 @@ fn the_cap_holds_the_view_of_the_tallest_window_the_device_can_show() {
 /// on whole code rows.
 #[test]
 fn the_guard_keeps_a_fitting_frame_and_cuts_a_larger_one_around_its_middle() {
+    let _side = crate::serial::TextureSideCase::reading();
     for scale in SCALES {
         for columns in COLUMNS {
             if !stack_fits(columns, (CODE_ROW * scale).ceil() as u64 * 2) {
@@ -172,6 +174,7 @@ fn the_guard_keeps_a_fitting_frame_and_cuts_a_larger_one_around_its_middle() {
 /// where the clip the caller asked for (none) would have been refused.
 #[test]
 fn a_frame_taller_than_its_map_held_is_cut_to_the_limit_and_painted() {
+    let _side = crate::serial::TextureSideCase::reading();
     let line = "word ".repeat(60);
     let text = format!("{}\n", line.trim_end()).repeat(300);
     let document = Document::new(&text);
@@ -229,6 +232,7 @@ fn a_frame_taller_than_its_map_held_is_cut_to_the_limit_and_painted() {
 /// and a clip that fits is left alone.
 #[test]
 fn a_clip_asked_for_that_passes_the_limit_is_cut_and_one_that_fits_is_kept() {
+    let _side = crate::serial::TextureSideCase::reading();
     let line = "word ".repeat(60);
     let text = format!("{}\n", line.trim_end()).repeat(300);
     let document = Document::new(&text);

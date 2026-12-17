@@ -371,7 +371,8 @@ pub(crate) fn attempt_round(
     // A merge another command left open makes the checkout unusable for native Git exactly as the person's own work in
     //  these paths does: its merge refuses the checkout before it opens anything, so what is judged here is judged here for
     //  both (`judging_here`).
-    let judging_here: bool = carrying || open_merge.is_some();
+    let main_checkout: bool = matches!(input.identity, WorktreeIdentity::MainWorktree { .. });
+    let judging_here: bool = carrying || open_merge.is_some() || main_checkout;
     if opens_editor && !staged_work && !judging_here {
         return Err(Bail::Forward(None));
     }
@@ -385,6 +386,7 @@ pub(crate) fn attempt_round(
         repository.as_slice(),
         staged_work,
         judging_here,
+        main_checkout,
     )?;
     let incoming: Vec<Vec<u8>> = diff_paths(
         session

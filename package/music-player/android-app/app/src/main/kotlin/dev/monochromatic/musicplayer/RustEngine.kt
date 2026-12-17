@@ -1217,6 +1217,8 @@ class RustEngine(context: Context) : AudioEngine {
         // this.resolveScope.cancel();
         // ```
         resolveScope.cancel()
+        // Stop an in-flight descriptor open and its watchdog, so neither outlives the engine.
+        descriptorOpener.close()
         // What:     `resumeOnFocusGain = false` clears the resume flag.
         // Why:      No resume should happen during/after teardown.
         //

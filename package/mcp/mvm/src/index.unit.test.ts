@@ -1,4 +1,8 @@
 import {
+  readFile,
+} from 'node:fs/promises';
+
+import {
   describe,
   expect,
   it,
@@ -21,23 +25,84 @@ const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
 const BIN_PATH = 'package/mcp/mvm/dist/final/node/index.mjs';
 
 /**
- Spawns the built bin with stdin closed (EOF) and returns its exit code.
+ Reports whether one stderr line carries the tagged logger's level, time, and tag prefix.
  
- @returns Numeric exit code; 0 when the server constructs and the transport loop ends cleanly
+ @param line - one line without its newline
+ 
+ @returns true when the line starts with `[level] [time] [tag] `
+ */
+function isTaggedLogLine(line: string,): boolean {
+  /** Offset just past the closing bracket and space of the level field. */
+  const levelEnd = line.indexOf('] ',);
+  if (levelEnd === (-1))
+    return false;
+  /** Level word between the opening bracket and its closing bracket. */
+  const level = line.slice(1, levelEnd,);
+  if ((level !== 'debug') && (level !== 'warn') && (level !== 'error'))
+    return false;
+  /** Offset where the time field's opening bracket must sit. */
+  const timeOpen = levelEnd + 2;
+  if (line.charAt(timeOpen,) !== '[')
+    return false;
+  /** Offset just past the closing bracket and space of the time field. */
+  const timeEnd = line.indexOf('] ', timeOpen,);
+  if (timeEnd === (-1))
+    return false;
+  /** Offset where the tag field's opening bracket must sit. */
+  const tagOpen = timeEnd + 2;
+  if (line.charAt(tagOpen,) !== '[')
+    return false;
+  return line.includes('] ', tagOpen,);
+}
+
+/**
+ Checks the diagnostic stream of one server run.
+ 
+ Anything the tagged logger did not write, such as a bare shutdown error or an
+ unhandled rejection, fails the test instead of passing unexamined.
+ 
+ @param stderr - Standard error captured from the subprocess
  
  @example
  ```ts
- const code = await runWithClosedStdin();
- // code === 0
+ assertLoggedDiagnostics(stderr);
  ```
  */
-async function runWithClosedStdin(): Promise<number> {
+function assertLoggedDiagnostics(stderr: string,): void {
+  const unexpected = stderr
+    .split('\n',)
+    .filter(function isUnexpectedLine(line,): boolean {
+      return (line.length > 0) && (!isTaggedLogLine(line,));
+    },);
+  if (unexpected.length > 0)
+    throw new Error(`server wrote non-diagnostic stderr:\n${stderr}`,);
+}
+
+/**
+ Spawns the built bin with stdin closed (EOF) and returns its exit code and stderr.
+ 
+ @returns Numeric exit code and captured standard error; the code is 0 when the server
+ constructs and the transport loop ends cleanly
+ 
+ @example
+ ```ts
+ const { exitCode, stderr } = await runWithClosedStdin();
+ // exitCode === 0
+ ```
+ */
+async function runWithClosedStdin(): Promise<{ readonly exitCode: number; readonly stderr: string; }> {
   try {
-    await spawn('node', [BIN_PATH,], { cwd: REPO_ROOT, stdin: 'ignore', },);
-    return 0;
+    const { stderr, } = await spawn('node', [BIN_PATH,], { cwd: REPO_ROOT, stdin: 'ignore', },);
+    return {
+      exitCode: 0,
+      stderr,
+    };
   }
   catch (error: unknown) {
-    return (error as SubprocessError).exitCode ?? 1;
+    return {
+      exitCode: (error as SubprocessError).exitCode ?? 1,
+      stderr: (error as SubprocessError).stderr ?? '',
+    };
   }
 }
 
@@ -60,7 +125,7 @@ async function exchange(
   /**
    Subprocess output, collected after stdin closes and the transport loop drains.
    */
-  const { stdout, } = await spawn(
+  const { stderr, stdout, } = await spawn(
     'node',
     [BIN_PATH,],
     {
@@ -74,6 +139,7 @@ async function exchange(
       }\n`,
     },
   );
+  assertLoggedDiagnostics(stderr,);
   return stdout
     .split('\n',)
     .filter(function isPopulated(line,) {
@@ -150,9 +216,10 @@ await describe({
     it({
       name: 'constructs the server and exits 0 when stdin is closed',
       fn: async () => {
-        /** Numeric exit code from the closed-stdin run. */
-        const exitCode = await runWithClosedStdin();
+        /** Exit status and caught standard error of the closed-stdin run. */
+        const { exitCode, stderr, } = await runWithClosedStdin();
         expect(exitCode,).toBe(0,);
+        expect(stderr,).toBe('',);
       },
     },),
 
@@ -190,6 +257,31 @@ await describe({
         expect(result.instructions,).toContain('there is no default',);
         expect((typeof result.ttlMs),).toBe('number',);
         expect(result.cacheScope,).toBe('private',);
+      },
+    },),
+
+    it({
+      name: 'reports the package.json version in server/discover serverInfo',
+      fn: async () => {
+        /** Replies to a lone discovery request. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'server/discover',
+            params: REQUEST_META,
+          },],
+        },);
+        const result = replies[0]?.result as {
+          _meta?: { 'io.modelcontextprotocol/serverInfo'?: { version?: string; }; };
+        };
+        /** Package version clients must be told. */
+        const manifest = JSON.parse(
+          await readFile(new URL('../package.json', import.meta.url,), 'utf8',),
+        ) as { version: string; };
+        expect(
+          result._meta?.['io.modelcontextprotocol/serverInfo']?.version,
+        ).toBe(manifest.version,);
       },
     },),
 

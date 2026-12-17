@@ -284,6 +284,45 @@ await describe({
     },),
 
     it({
+      name: 'primitive constructor validation messages match upstream p-limit, including undefined',
+      fn: async () => {
+        /**
+         Primitive constructor inputs outside the options-object generator.
+         */
+        const primitiveInputs: readonly unknown[] = [
+          undefined,
+          true,
+          '3',
+          0,
+          Symbol('primitive constructor input under test'),
+        ];
+        for (const input of primitiveInputs) {
+          /**
+           Error message the fork's constructor threw, if any.
+           */
+          let forkMessage = '';
+          try {
+            pLimit(input as never,);
+          }
+          catch (error) {
+            forkMessage = (error as Error).message;
+          }
+          /**
+           Error message the upstream constructor threw, if any.
+           */
+          let upstreamMessage = '';
+          try {
+            pLimitUpstream(input as never,);
+          }
+          catch (error) {
+            upstreamMessage = (error as Error).message;
+          }
+          expect(forkMessage,).toBe(upstreamMessage,);
+        }
+      },
+    }),
+
+    it({
       name: 'constructor validation messages match upstream p-limit',
       fn: async () => {
         assert(

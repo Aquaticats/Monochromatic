@@ -28,6 +28,7 @@ so scanning it would report the instrument rather than the subject.
   resolves package scopes from the nearest `mise.toml` and `package.json`,
   and finds enclosing declarations.
 - `pattern-analysis.mjs` tokenizes pattern bodies and derives replacement shapes.
+- `pattern-analysis.unit.test.ts` checks that a named capture group stays capturing in the derived sketch.
 - `rebuttals.mjs` holds one answer per distinct recorded justification.
 - `supplement.mjs` adds the Kotlin,
   HTML,

@@ -6566,34 +6566,27 @@ and before 2026-12-08 the driver ended such a run as `idle`:
 four runs lost the rest of their work to it,
 and each cost one resume by hand
 (`doc/the-answer-that-is-only-a-call-written-as-text-of-2026-12-08.md` names the four runs,
-and `src/a-call-written-as-text-fixture.ts` copies their four messages for the tests;
+issue 7008 quotes the fifth message,
+and `src/a-call-written-as-text-fixture.ts` copies all five messages for the tests;
 the second of the four runs of the round that mended this ended after one sentence of prose and then the call).
 The driver now reads every assistant message for this,
 with `endsInACallWrittenAsText` in `src/an-answer-that-ends-in-a-call-written-as-text.ts`,
 and keeps the reading of the last message beside `lastAnswerWasEmpty`.
-The reading is true when the message holds no tool call of its own
-and its text,
-from some position to its last character,
-is call markup:
-the elements,
-their attributes,
-the gaps between them,
-and what a `parameter` element holds,
-which is the argument and may be anything,
-call markup of its own included
-(one kept message is an `edit` call whose argument holds such markup),
-and a closing tag of its own parameter too,
-as the edit of a file that holds such markup writes it:
-the argument ends at the closing tag after which the text is whole calls to its last character.
-The price is one more false reading:
-a whole call,
-words,
-and then a closing tag of a parameter and of a call read as one call whose argument holds the words.
-What stands before that position does not matter.
-A last answer that ends in a call written as text is a call that was not made,
-whatever prose stands before it.
-Words after the last call are the message's own:
-a report that quotes a call and goes on with words ends as it always did.
+The rule is short:
+a message holds no tool call of its own,
+and its text ends,
+apart from white space,
+in a closing tag of the call markup.
+A closing tag of that markup is an `invoke`,
+`calls` or `function_calls` element's closing tag behind a marker made of two full-width bars around a word
+(the marker is `｜DSML｜` in all five kept messages).
+What stands before that tag does not matter,
+and the opening and middle of the markup are not read,
+so a garbled call that is not well formed still counts as one:
+the fifth kept message is the garbled `runtime` call quoted in issue 7008,
+which ended a run `idle` after 180 turns on 2026-12-16.
+A report that quotes a call and goes on with words ends in no such closing tag,
+so it ends as it always did.
 The price is one sentence long:
 a true report that ends by quoting a call is sent the one line once,
 answers it with words,
@@ -6601,14 +6594,10 @@ and ends `idle` one turn later,
 and the line gives that run its way out in words:
 a run whose work is finished and which only quoted the call makes no call,
 and answers in words that it is finished.
-The reading is one pass over the text that never goes back and never looks for where the call begins:
-it keeps at most one call standing between tags and one inside an argument,
-and any tag that opens a call starts a call there,
-so each character is read a bounded number of times and the time is linear in the text's length whatever the text holds.
-What it reads is the markup of the four kept messages,
-a marker made of two full-width bars around a word and the element names `invoke`,
-`parameter` and `calls` (or `function_calls`),
-and another model's way of writing a call as text is not read.
+The reading scans the text once from its end for white space and for the `<` of the closing tag,
+then reads only the tag,
+so the time does not grow faster than the text's length and the space is constant.
+Another model's way of writing a call as text is not read.
 
 At the look where such a settled run would end,
 the driver sends one line instead:

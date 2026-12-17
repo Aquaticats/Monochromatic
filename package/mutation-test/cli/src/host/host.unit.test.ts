@@ -87,10 +87,31 @@ await describe({
           },
         },),
         it({
-          name: 'rejects missing package and unknown flags',
-          fails: true,
+          name: 'rejects unknown flags',
           fn: async () => {
-            parseCliOptions(['--bogus',],);
+            let caught: unknown;
+            try {
+              parseCliOptions(['--bogus',],);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('unknown flag --bogus',);
+          },
+        },),
+        it({
+          name: 'rejects a missing package',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              parseCliOptions([],);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toBe('--package <repo-relative path> is required',);
           },
         },),
       ],
@@ -458,7 +479,9 @@ await describe({
             expect(summary,).toContain('Untested: 2',);
             expect(summary,).not.toContain('Survived: src/no-tests.ts',);
             expect(report.mutants
-              .map(isActionableMutation,),).toEqual([
+              .map(function actionable(record,): boolean {
+                return isActionableMutation(record,);
+              },),).toEqual([
                 true,
                 true,
                 true,

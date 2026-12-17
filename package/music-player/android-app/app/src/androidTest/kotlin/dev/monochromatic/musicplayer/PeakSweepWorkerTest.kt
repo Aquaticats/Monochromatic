@@ -130,6 +130,14 @@ import androidx.work.testing.TestListenableWorkerBuilder
 // import { workDataOf } from "androidx/work";
 // ```
 import androidx.work.workDataOf
+// What:     `import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement` brings the loud fixture check into scope.
+// Why:      The sweep case needs indexed audio and must fail red instead of skipping when it is absent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { InstrumentedFixtureRequirement } from './core/InstrumentedFixtureRequirement';
+// ```
+import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement
 // What:     `import kotlinx.coroutines.runBlocking` imports `runBlocking`, a bridge that runs a
 //           `suspend` (async) block and BLOCKS the current thread until it finishes, returning its
 //           result synchronously.
@@ -154,19 +162,6 @@ import kotlinx.coroutines.runBlocking
 // import { assertTrue } from "org/junit/Assert";
 // ```
 import org.junit.Assert.assertTrue
-// What:     `import org.junit.Assume.assumeTrue` imports `assumeTrue`. An "assume" is different from
-//           an "assert": if the condition is FALSE, the test is SKIPPED (reported as ignored), not
-//           FAILED.
-// Why:      If the device library is empty there is nothing to sweep, so the test should be skipped
-//           rather than fail; `assumeTrue(tracksNotEmpty)` does exactly that.
-// Gotcha:   `assumeTrue(false)` SKIPS the test (green-ish "ignored"); `assertTrue(false)` FAILS it
-//           (red). Same shape, opposite consequence.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { assumeTrue } from "org/junit/Assume";
-// ```
-import org.junit.Assume.assumeTrue
 // What:     `import org.junit.Test` imports the `@Test` annotation marker. Methods tagged with it
 //           are the ones the runner executes as individual tests.
 // Why:      Both test methods below are annotated `@Test`.
@@ -274,18 +269,18 @@ class PeakSweepWorkerTest {
         // const tracks: readonly Track[] = await LibrarySource.load(context);
         // ```
         val tracks: List<Track> = runBlocking { LibrarySource.load(context) }
-        // What:     `assumeTrue("device library is empty; nothing to sweep", tracks.isNotEmpty())`.
-        //           `assumeTrue(message, condition)` SKIPS the test (does not fail it) when the
-        //           condition is false, printing `message`. `tracks.isNotEmpty()` returns `true`
-        //           when the list has at least one element.
-        // Why:      If there are no tracks on the device there is nothing to measure, so the test
-        //           should be skipped rather than counted as a failure.
+        // What:     `InstrumentedFixtureRequirement.require(tracks.isNotEmpty(), ...)` fails the case loudly
+        //           when no indexed track exists for the sweep.
+        // Why:      Missing audio must end the sweep coverage red and name the fixture preparation route.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // assumeTrue("device library is empty; nothing to sweep", tracks.length > 0);
+        // InstrumentedFixtureRequirement.require(tracks.isNotEmpty(), 'device library is empty; nothing to sweep');
         // ```
-        assumeTrue("device library is empty; nothing to sweep", tracks.isNotEmpty())
+        InstrumentedFixtureRequirement.require(
+            tracks.isNotEmpty(),
+            "device library is empty; nothing to sweep",
+        )
         // What:     `val uri: Uri = tracks.first().uri.toUri()` declares a read-only local `uri` of
         //           type `Uri`. `tracks.first()` returns the first element of the list (a `Track`);
         //           `.uri` reads that track's `uri` field, which is a plain `String`; `.toUri()` is
@@ -293,7 +288,7 @@ class PeakSweepWorkerTest {
         // Why:      The sweep functions operate on a parsed `Uri`, so the test turns the first
         //           track's stored string locator into one to pass them.
         // Gotcha:   `.first()` THROWS if the list is empty; this line only runs after the
-        //           `assumeTrue(... isNotEmpty())` above guaranteed at least one element.
+        //           `InstrumentedFixtureRequirement.require(... isNotEmpty())` above guaranteed at least one element.
         //
         // In TS you'd write (pseudocode):
         // ```ts

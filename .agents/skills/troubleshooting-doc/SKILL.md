@@ -539,7 +539,8 @@ never as passed.
     A prototyped fix also means the pull request is opened together with the issue,
    once the readiness check recommends filing,
    with no wait for a maintainer to ask and no question to the user about issue versus pull request.
-    The pull request closes the issue and follows the target's pull request template,
+    Reference the issue without closing it on merge.
+    Follow the target's pull request template,
    changeset rules and disclosure footer.
     Open only the issue when the target's written contribution policy asks for an issue or approval first
    (quote the rule),
