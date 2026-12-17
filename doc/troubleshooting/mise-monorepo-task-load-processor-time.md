@@ -383,7 +383,7 @@ the task run pays it after each repeated load,
 and the second fix removes the repeated loads.
 
 The residual cost after only the first fix was measured before applying the second fix,
-in an earlier four-run alternating pair:
+in a four-run alternating pair of its own:
 task run 2.149 to 2.431 seconds processor time for the first-fix binary against 7.181 to 9.649 seconds
 for installed `2026.12.8`;
 task list 0.616 to 0.898 seconds against 2.254 to 2.572 seconds.
@@ -613,6 +613,14 @@ and the second cause still
 performs the repeated loads,
 leaving about 2 seconds of processor time per task run.
 
+Note added 2026-12-16T23:02:53-05:00:
+`main` uses this workaround since 2026-12-16.
+Measured there,
+`mise run //package/container-limit/core:lint:types` took 1.86 to 2.32 seconds of processor time,
+median 1.95 of five runs.
+So the change for `mise` would about halve what a start costs here today;
+the larger ratios of this page are against the setting `mise` recommends.
+
 ### Upstream prototype patch
 
 The minimal upstream fix is recorded in the companion file
@@ -742,7 +750,7 @@ The `.out-of-scope/` inventory in this repository has no Mise exemption matching
    The patch is in the companion file,
    was built and measured against the default branch by its
    author,
-   and passes the checks recorded above.
+   and passes the checks of "Verification".
    The prototype is in a disposable clone;
    nothing was pushed.
 
@@ -786,7 +794,7 @@ No duplicate,
 
 ### Readiness check
 
-Recorded with the date and commit above.
+Recorded with the date and commit named under "Upstream filing decision".
 
 1. Reproduce on the latest release and other maintained lines:
    tested `v2026.12.8` installed,
@@ -799,7 +807,7 @@ Recorded with the date and commit above.
    their descriptions,
    the source and docs in the
    path,
-   and the issue and pull request tracker searches above.
+   and the issue and pull request tracker searches listed under "Upstream filing decision".
 3. Target intake:
    `.github/ISSUE_TEMPLATE/bug.yml` requires
    `What were you trying to do when you hit this?`,
@@ -807,7 +815,7 @@ Recorded with the date and commit above.
    `What happened`,
    and `Version`;
    blank issues are disabled in `.github/ISSUE_TEMPLATE/config.yml`.
-   The draft below uses those fields in that order for a new issue.
+   The draft under "Draft issue (do not file as-is)" uses those fields in that order for a new issue.
    No pull request is proposed because the contribution policy declines external pull requests.
 4. Automation checked:
    `.github/workflows/pr-closer.yml` closes pull requests on a schedule;
@@ -816,9 +824,9 @@ Recorded with the date and commit above.
 5. Duplicate,
    work-in-progress,
    and trust-system searches were re-run on 2026-12-17 and are
-   recorded above;
+   recorded under "Upstream filing decision";
    the cited code still exists on the default branch at `98625e9`.
-6. The draft's reproduction was run as written with the fixture above;
+6. The draft's reproduction was run as written with the fixture of "Fixture with task defaults and project templates";
    both binaries produced
    the same seven definitions and task outputs,
    and the patch kept them under the check script.
@@ -829,7 +837,7 @@ Recorded with the date and commit above.
    permission for a public reproduction repository was given.
    This is the one readiness item that cannot be closed inside this run.
 8. Verdict:
-   the six filing constraints hold on the evidence above,
+   the six filing constraints hold on the evidence of this page,
    but the draft is not ready to post as-is because readiness item 7 is not run.
    The owner of the GitHub account decides whether and what to file.
 
@@ -890,7 +898,7 @@ the root config has `[task_templates]` and no `[monorepo].task_defaults`.
 `MISE_TIMINGS=2 mise run //package/container-limit/core:lint:types` shows four
 `load_all_tasks 3312` steps in one invocation.
 
-I also reproduced the fixture below with both `[monorepo].task_defaults` and a
+I also reproduced this fixture with both `[monorepo].task_defaults` and a
 project-local `[task_templates]` entry:
 
 ```toml

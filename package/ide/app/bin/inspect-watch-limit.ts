@@ -220,11 +220,13 @@ try {
   results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
   const raisedAt = Date.now();
+  // What the IDE logs when a watch was really added again (update_limit in src/change_watch/reconcile.rs).
+  const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while (Date.now() - raisedAt < 70000 && !own().some(line => line.includes('inotify watches are available again'))) await wait(500);
-  const back = own().find(line => line.includes('inotify watches are available again'));
+  while (Date.now() - raisedAt < 70000 && !own().some(line => line.includes(limitEndedLine))) await wait(500);
+  const back = own().find(line => line.includes(limitEndedLine));
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
-  results.available_again_lines = own().filter(line => line.includes('inotify watches are available again')).length;
+  results.available_again_lines = own().filter(line => line.includes(limitEndedLine)).length;
   save();
 } finally {
   const leftovers = { compositorProcess: host.pid, application: binary, project };
