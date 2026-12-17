@@ -705,7 +705,7 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
     }
     if typed.ask {
-        match ask_about(&line, &result.offers, &messages, new_from, typed.cursor) {
+        match ask_about(&line, &result.offers, &messages, new_from, typed.cursor, typed.shell) {
             Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }
@@ -726,6 +726,7 @@ fn ask_about(
     messages: &[String],
     floor: usize,
     cursor: Option<usize>,
+    shell: Shell,
 ) -> Result<(AnswerWord, String), String> {
     // What:
     // `split_at` gives the text before and after a byte.
@@ -752,7 +753,7 @@ fn ask_about(
     // then the program was ended while it asked,
     // and nobody has agreed to anything.
     print_answer("ask\n")?;
-    let (word, text): (AnswerWord, &str) = match ask(&question, text_at_prompt.as_ref())? {
+    let (word, text): (AnswerWord, &str) = match ask(&question, text_at_prompt.as_ref(), shell)? {
         Decision::Run(place) => (AnswerWord::Run, &question.choices[place].line),
         Decision::Edit(place) => (AnswerWord::Edit, &question.choices[place].line),
         Decision::Drop => (AnswerWord::Drop, ""),

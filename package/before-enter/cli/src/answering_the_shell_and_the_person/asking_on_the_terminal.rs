@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function ask(question: Question): Decision; // throws when there is no terminal
+//! function ask(question: Question, typed: CursorInText | undefined, shell: Shell): Decision; // throws when there is no terminal
 //! ```
 
 /// Import the open file.
@@ -70,35 +70,6 @@ use std::io::Read;
 /// process.stdout.write(text);
 /// ```
 use std::io::Write;
-
-/// Import the length of time.
-/// What:
-/// `Duration` is a length of time with its unit built in,
-/// so seconds cannot be taken for milliseconds.
-/// Why:
-/// Enter counts only after such a length of time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a plain number of milliseconds.
-/// const limit = 3_000;
-/// ```
-use std::time::Duration;
-
-/// Import the stopwatch.
-/// What:
-/// `Instant` is a moment on a clock that only runs forward,
-/// also when the time of the computer is set back.
-/// Its sibling `SystemTime` is the time of day.
-/// Why:
-/// Says whether Enter counts already.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import:
-/// const started = performance.now();
-/// ```
-use std::time::Instant;
 
 /// Import what `poll` waits for.
 /// What:
@@ -287,35 +258,46 @@ use crate::answering_the_shell_and_the_person::laying_out_the_question::question
 use crate::answering_the_shell_and_the_person::fitting_text_into_rows::rows_behind_cursor;
 
 /// What:
-/// How long no key may come before the question listens,
+/// Which shell a line belongs to:
+/// bash,
+/// zsh or fish.
+/// Why:
+/// Pasted texts are marked by the terminal,
+/// and fish switches that off while a program runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from './shell_names.ts';
+/// ```
+use crate::reading_shell_text::shell_names::Shell;
+
+/// What:
+/// How long a terminal may take to say where its cursor is,
 /// in billionths of a second.
 /// Why:
-/// Nobody can read a question and answer it in a fifth of a second,
-/// so a key that comes earlier was meant for something else:
-/// it was typed ahead,
-/// it belongs to a paste,
-/// or Enter bounced.
-const QUIET: i64 = 200_000_000;
+/// Terminals answer at once,
+/// and this only ends the waiting for one that never does.
+const ANSWER_OF_TERMINAL: i64 = 200_000_000;
 
 /// What:
-/// How long Enter alone has to wait before it counts.
-/// Why:
-/// Enter has just been pressed to get here.
-/// A person who presses it twice does so within half a second,
-/// and a key that is held down starts to repeat after two thirds of a second at the latest,
-/// which is what the X server waits by default (660 milliseconds).
-/// Any other key shows that the person has seen the question,
-/// and then Enter counts at once.
-const ENTER_WAITS: Duration = Duration::from_millis(700);
-
-/// What:
-/// How long the rest of a key may take,
+/// How long the rest of a key may take after Escape,
 /// in billionths of a second.
 /// Why:
 /// An arrow key sends Escape and two more characters,
-/// and Escape alone drops the line.
-/// Over a slow connection the rest can come a little later.
-const REST_OF_A_KEY: i64 = 150_000_000;
+/// and Escape alone drops the line,
+/// so there is no other way to tell them apart.
+/// No other key waits for anything.
+const REST_OF_A_KEY: i64 = 50_000_000;
+
+/// What:
+/// What a terminal sends before and after a pasted text when it was asked to mark it.
+/// Why:
+/// A pasted text can hold digits and line ends,
+/// and nobody means them as an answer.
+const PASTE_BEGINS: &[u8] = b"\x1b[200~";
+
+/// The other end of a pasted text.
+const PASTE_ENDS: &[u8] = b"\x1b[201~";
 
 /// What:
 /// The size of a terminal that does not tell its own.
@@ -363,6 +345,8 @@ struct Terminal {
     /// How many rows of the typed text are below the cursor.
     /// The question starts behind them.
     rows_below: usize,
+    /// Whether this program asked the terminal to mark pasted texts.
+    marks_pastes: bool,
 }
 
 /// What:
@@ -386,24 +370,12 @@ impl Drop for Terminal {
         let _ = self
             .file
             .write_all(format!("\x1b7{end_of_text}\r\n\x1b[J\x1b8\x1b[?7h\x1b[?25h").as_bytes());
+        if self.marks_pastes {
+            let _ = self.file.write_all(b"\x1b[?2004l");
+        }
         let _ = self.file.flush();
         let _ = tcsetattr(&self.file, OptionalActions::Drain, &self.before);
     }
-}
-
-/// What:
-/// What came in before the question could be read.
-/// Why:
-/// Most of it is thrown away,
-/// and the person should know when that was more than a bounced Enter.
-enum Early {
-    /// Nothing that matters.
-    Nothing,
-    /// Keys that were meant for something else.
-    Keys,
-    /// Ctrl+C,
-    /// which means the same before and after the question.
-    Interrupt,
 }
 
 /// What:
@@ -411,49 +383,60 @@ enum Early {
 /// `typed` is the text at the prompt with the place of its cursor,
 /// or `None` when the cursor is at its end.
 /// Why:
+/// Every key counts as soon as the question stands,
+/// because a person who knows the answer should not have to wait.
 /// It fails only when there is no terminal to ask on,
 /// and then the caller has to do without an answer.
 pub fn ask(
     question: &Question,
     typed: Option<&CursorInText>,
+    shell: Shell,
 ) -> Result<Decision, String> {
     let mut terminal: Terminal = open_terminal()?;
+    // fish lets the terminal mark pasted texts only while it reads keys itself.
+    // bash and zsh leave that on,
+    // and they would miss it if it was off afterwards.
+    if shell == Shell::Fish {
+        terminal.marks_pastes = true;
+        write_to(&mut terminal, "\x1b[?2004h")?;
+    }
+    let mut early: Vec<u8> = Vec::new();
     if let Some(text) = typed {
-        let column: Option<usize> = column_of_cursor(&mut terminal)?;
+        let column: Option<usize> = column_of_cursor(&mut terminal, &mut early)?;
         terminal.rows_below = rows_behind_cursor(text, column, screen_size(&terminal)?.columns);
     }
-    // A message can be added while asking.
-    let mut shown: Question = question.clone();
-    let mut marked: usize = 0;
-    draw(&mut terminal, &shown, marked)?;
-    match throw_away_early_keys(&mut terminal)? {
-        Early::Nothing => {}
-        Early::Keys => {
-            tell_about_early_keys(&mut shown);
-            draw(&mut terminal, &shown, marked)?;
+    // What was typed until now was meant for something else.
+    while has_input(&terminal, 0)? {
+        let more: Vec<u8> = read_up_to(&mut terminal, 4096)?;
+        if more.is_empty() {
+            return Ok(Decision::Drop);
         }
-        Early::Interrupt => return Ok(Decision::Drop),
+        early.extend(more);
     }
-    let mut enter_counts_from: Instant = Instant::now() + ENTER_WAITS;
+    // 3 is Ctrl+C,
+    // which means the same before and after the question.
+    if early.contains(&3) {
+        return Ok(Decision::Drop);
+    }
+    let mut shown: Question = question.clone();
+    // Lines that were typed ahead are lost,
+    // and without a word the person would wait for what they do.
+    if early.iter().any(|key| return !b"\r\n".contains(key)) {
+        shown.messages.push(String::from(
+            "before-enter: what you typed before this question was thrown away",
+        ));
+    }
+    let mut marked: usize = 0;
     loop {
-        let keys: Vec<u8> = read_key(&mut terminal)?;
-        match keys.as_slice() {
-            // The connection to the terminal is gone.
-            [] => return Ok(Decision::Drop),
-            // The last one is Enter on the number pad.
-            b"\r" | b"\n" | b"\x1bOM" => {
-                if Instant::now() >= enter_counts_from {
-                    return Ok(Decision::Run(marked));
-                }
-                // A key that is held down comes again and again,
-                // and only letting go of it ends the waiting.
-                enter_counts_from = Instant::now() + ENTER_WAITS;
-                continue;
-            }
-            b"\t" => return Ok(Decision::Edit(marked)),
-            // Ctrl+C,
+        draw(&mut terminal, &shown, marked)?;
+        match read_key(&mut terminal)?.as_slice() {
+            // The first one means that the connection to the terminal is gone,
+            // and the others are Ctrl+C,
             // Ctrl+D and Escape.
-            b"\x03" | b"\x04" | b"\x1b" => return Ok(Decision::Drop),
+            [] | b"\x03" | b"\x04" | b"\x1b" | b"\x1b\x1b" => return Ok(Decision::Drop),
+            // The last one is Enter on the number pad.
+            b"\r" | b"\n" | b"\x1bOM" => return Ok(Decision::Run(marked)),
+            b"\t" => return Ok(Decision::Edit(marked)),
             b"\x1b[A" | b"\x1bOA" => marked = marked.saturating_sub(1),
             b"\x1b[B" | b"\x1bOB" => marked = (marked + 1).min(question.choices.len() - 1),
             [digit] => {
@@ -475,28 +458,9 @@ pub fn ask(
                     return Ok(Decision::Run(found));
                 }
             }
-            // Several keys at once are a paste and no answer,
-            // and the rest of it is thrown away as well.
-            _ => match throw_away_early_keys(&mut terminal)? {
-                Early::Interrupt => return Ok(Decision::Drop),
-                Early::Nothing | Early::Keys => tell_about_early_keys(&mut shown),
-            },
+            // Any other key and a pasted text are no answer.
+            _ => {}
         }
-        enter_counts_from = Instant::now();
-        draw(&mut terminal, &shown, marked)?;
-    }
-}
-
-/// What:
-/// Adds a message about keys that were thrown away.
-/// Why:
-/// Lines that were typed ahead are lost,
-/// and without a word the person would wait for what they do.
-fn tell_about_early_keys(question: &mut Question) {
-    let message: String =
-        String::from("before-enter: what you typed before this question was thrown away");
-    if !question.messages.contains(&message) {
-        question.messages.push(message);
     }
 }
 
@@ -520,6 +484,7 @@ fn open_terminal() -> Result<Terminal, String> {
         file,
         before,
         rows_below: 0,
+        marks_pastes: false,
     };
     tcsetattr(&terminal.file, OptionalActions::Now, &raw)
         .map_err(|error| return format!("cannot change the settings of the terminal: {error}"))?;
@@ -591,20 +556,24 @@ fn screen_size(terminal: &Terminal) -> Result<ScreenSize, String> {
 /// What:
 /// Asks the terminal in which column the cursor stands,
 /// counted from 0.
-/// It gives `None` when no answer comes.
+/// It gives `None` when no answer comes,
+/// and puts what was typed before the answer into `early`.
 /// Why:
 /// How much of a text is below the cursor depends on how wide the prompt is,
 /// and nobody else can tell.
-fn column_of_cursor(terminal: &mut Terminal) -> Result<Option<usize>, String> {
+fn column_of_cursor(
+    terminal: &mut Terminal,
+    early: &mut Vec<u8>,
+) -> Result<Option<usize>, String> {
     write_to(terminal, "\x1b[6n")?;
-    let mut answer: Vec<u8> = Vec::new();
-    while has_input(terminal, QUIET)? {
-        let more: Vec<u8> = read_waiting(terminal)?;
+    while has_input(terminal, ANSWER_OF_TERMINAL)? {
+        let more: Vec<u8> = read_up_to(terminal, 1)?;
         if more.is_empty() {
             return Ok(None);
         }
-        answer.extend(more);
-        if let Some(column) = column_in(&answer) {
+        early.extend(more);
+        if let Some((start, column)) = cursor_report(early) {
+            early.truncate(start);
             return Ok(Some(column));
         }
     }
@@ -612,26 +581,28 @@ fn column_of_cursor(terminal: &mut Terminal) -> Result<Option<usize>, String> {
 }
 
 /// What:
-/// Finds the column in the answer of a terminal,
+/// Finds the answer of a terminal at the end of what came in,
 /// which looks like `ESC [ 12 ; 34 R`.
+/// It gives where the answer starts and the column in it,
+/// counted from 0.
 /// Why:
 /// Keys that were typed ahead can stand in front of it.
-fn column_in(answer: &[u8]) -> Option<usize> {
+fn cursor_report(input: &[u8]) -> Option<(usize, usize)> {
     // What:
-    // `from_utf8_lossy` makes a text of bytes and replaces what is none.
-    // `rsplit_once` cuts at the last place where a text occurs.
+    // `rposition` gives the last place where the small function says yes.
+    // `from_utf8` makes a text of bytes and `ok` turns a failure into `None`.
     // Why:
-    // The question mark ends the function when a piece is missing.
+    // The question marks end the function when a piece is missing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const column = /\x1b\[\d+;(\d+)R/.exec(answer)?.[1];
+    // const found = /\x1b\[\d+;(\d+)R$/.exec(input);
     // ```
-    let text: String = String::from_utf8_lossy(answer).to_string();
-    let (front, _) = text.rsplit_once('R')?;
-    let (_, place) = front.rsplit_once("\x1b[")?;
+    let start: usize = input.iter().rposition(|byte| return *byte == 0x1b)?;
+    let report: &str = std::str::from_utf8(&input[start..]).ok()?;
+    let place: &str = report.strip_prefix("\x1b[")?.strip_suffix('R')?;
     let (_, column) = place.split_once(';')?;
-    return column.parse::<usize>().ok()?.checked_sub(1);
+    return Some((start, column.parse::<usize>().ok()?.checked_sub(1)?));
 }
 
 /// What:
@@ -650,50 +621,67 @@ fn write_to(
 }
 
 /// What:
-/// Throws away every key until none has come for a while.
-/// Why:
-/// These keys were pressed before the person can have read the question.
-fn throw_away_early_keys(terminal: &mut Terminal) -> Result<Early, String> {
-    let mut early: Early = Early::Nothing;
-    while has_input(terminal, QUIET)? {
-        let keys: Vec<u8> = read_waiting(terminal)?;
-        // Without any byte the connection to the terminal is gone,
-        // and 3 is Ctrl+C.
-        if keys.is_empty() || keys.contains(&3) {
-            return Ok(Early::Interrupt);
-        }
-        if keys.iter().any(|key| return !b"\r\n".contains(key)) {
-            early = Early::Keys;
-        }
-    }
-    return Ok(early);
-}
-
-/// What:
 /// Waits for a key and gives its bytes.
+/// A pasted text counts as one key,
+/// and nothing at all means that the connection to the terminal is gone.
 /// Why:
-/// Escape can be a key or the beginning of one,
-/// and only waiting a moment tells.
+/// A fast person presses the next key before the last one has been dealt with.
+/// Reading a single byte at a time keeps the keys apart
+/// and leaves what is typed after the answer to the shell.
 fn read_key(terminal: &mut Terminal) -> Result<Vec<u8>, String> {
-    let mut keys: Vec<u8> = read_waiting(terminal)?;
-    if keys == b"\x1b" && has_input(terminal, REST_OF_A_KEY)? {
-        keys.extend(read_waiting(terminal)?);
+    let mut key: Vec<u8> = Vec::new();
+    loop {
+        let byte: Vec<u8> = read_up_to(terminal, 1)?;
+        if byte.is_empty() {
+            return Ok(byte);
+        }
+        key.extend(byte);
+        if key.starts_with(PASTE_BEGINS) {
+            // The end of a pasted text can take any time.
+            // Ctrl+C ends the waiting for one that never comes.
+            if key.ends_with(&[3]) {
+                return Ok(vec![3]);
+            }
+            if key.ends_with(PASTE_ENDS) {
+                return Ok(key);
+            }
+        } else if is_whole_key(&key) || !has_input(terminal, REST_OF_A_KEY)? {
+            return Ok(key);
+        }
     }
-    return Ok(keys);
 }
 
 /// What:
-/// Waits until something was typed and gives all of it.
+/// Whether these bytes are all of a key.
 /// Why:
-/// The bytes of one key arrive together,
-/// so they are read together.
-fn read_waiting(terminal: &mut Terminal) -> Result<Vec<u8>, String> {
-    let mut buffer: [u8; 4096] = [0; 4096];
+/// Keys without a character of their own send several bytes that begin with Escape.
+/// After `ESC [` come numbers and signs,
+/// and the first letter or `~` is the end.
+/// After `ESC O` comes a single letter,
+/// and any other character after Escape was pressed together with Alt.
+fn is_whole_key(key: &[u8]) -> bool {
+    return match key {
+        [0x1b] | [0x1b, b'[' | b'O'] => false,
+        [0x1b, b'[', .., last] => (0x40..=0x7e).contains(last),
+        _ => true,
+    };
+}
+
+/// What:
+/// Waits until something was typed and gives at most `limit` bytes of it.
+/// Why:
+/// What is not read here stays for whoever reads next.
+fn read_up_to(
+    terminal: &mut Terminal,
+    limit: usize,
+) -> Result<Vec<u8>, String> {
+    let mut buffer: Vec<u8> = vec![0; limit];
     let count: usize = terminal
         .file
         .read(&mut buffer)
         .map_err(|error| return format!("cannot read from the terminal: {error}"))?;
-    return Ok(buffer[..count].to_vec());
+    buffer.truncate(count);
+    return Ok(buffer);
 }
 
 /// What:
