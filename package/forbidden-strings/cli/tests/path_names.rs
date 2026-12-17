@@ -18,6 +18,8 @@ fn fixture(label: &str) -> PathBuf {
         std::process::id()
     ));
     fs::create_dir_all(&dir).expect("create test directory");
+    // Give the fixture its own repository root so an enclosing checkout is never the rules root.
+    fs::create_dir_all(dir.join(".git")).expect("create repository marker");
     return dir;
 }
 
@@ -74,7 +76,6 @@ fn pathname_hit_masks_the_name_in_every_finding() {
 #[test]
 fn walked_directory_name_fails_with_clean_content() {
     let root = fixture("walked-directory");
-    fs::create_dir(root.join(".git")).expect("create Git marker");
     fs::write(root.join("rules.txt"), "VAULTTOKEN_LONG\n").expect("write rules");
     let directory = root.join("VAULTTOKEN_LONG");
     fs::create_dir(&directory).expect("create forbidden directory");
@@ -97,7 +98,7 @@ fn walked_directory_name_fails_with_clean_content() {
     fs::remove_dir_all(root).expect("remove fixture");
 }
 
-/// Every supplied directory name participates outside a Git repository.
+/// Every supplied directory name participates in the scanned pathname.
 #[test]
 fn explicit_external_parent_is_scanned() {
     let root = fixture("external-parent");
@@ -140,7 +141,6 @@ fn name_override_count_must_equal_content_file_count() {
 #[test]
 fn actual_filename_matches_in_empty_file() {
     let root = fixture("empty-filename");
-    fs::create_dir(root.join(".git")).expect("create repository marker");
     fs::write(root.join("rules.txt"), "VAULTTOKEN_LONG\n").expect("write rules");
     let file = root.join("VAULTTOKEN_LONG.txt");
     fs::write(&file, b"").expect("create empty file");

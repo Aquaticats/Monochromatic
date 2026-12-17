@@ -46,7 +46,9 @@ fn preview_files() -> Vec<PathBuf> {
 }
 
 /// What:
-/// Every preview row that builds a `SettingsTemplateRow`, `TrackMenuItem`, `FolderRailCell` or `SearchRow` sets all its fields.
+/// Every preview row that builds a `SettingsTemplateRow`,
+/// `TrackMenuItem`,
+/// `FolderRailCell` or `SearchRow` sets all its fields.
 /// Why:
 /// those four structs have fields that a missing value turns into an empty or fallback value,
 /// changing what the preview draws without a compile error (issue 5197).

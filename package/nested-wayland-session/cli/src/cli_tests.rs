@@ -197,7 +197,8 @@ fn app_cpu_weight_accepts_only_the_documented_range() {
     }
 }
 
-/// `--app-cpu-quota` accepts a positive percent systemd-run accepts, including values over 10000.
+/// `--app-cpu-quota` accepts a positive percent systemd-run accepts,
+/// including values over 10000.
 #[test]
 fn app_cpu_quota_accepts_the_positive_systemd_range() {
     for good in [

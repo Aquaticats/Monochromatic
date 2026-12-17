@@ -866,14 +866,16 @@ whose configuration is exactly what a person's Git writes.
 ## A verdict on the repository waits until no Git of it is at work
 
 A verdict on the repository reads `git count-objects -v` for garbage in the pack directory,
-and Git's own maintenance writes temporary pack, index and reverse-index files there while it runs.
+and Git's own maintenance writes temporary pack,
+index and reverse-index files there while it runs.
 A poll that waits for the directory to stop changing for a fixed time can see two looks agree
 between two writes of a maintenance that is still running,
 so `binary_commit_tests.rs`'s `read_the_pack_directory` waits for the process table instead:
 `binary_support_git_processes_of_a_repository.rs` reads `/proc` for real Git processes whose working directory or arguments name the fixture repository,
 and the verdict is taken only once none is at work,
 with a new count whenever a Git appears during the count or a name counted has gone from the listing.
-A Git still at work at the wait's sixty-second bound fails the control with its process ID, command line and working directory,
+A Git still at work at the wait's sixty-second bound fails the control with its process ID,
+command line and working directory,
 rather than judging around it.
 Garbage the wrapper itself leaves stays red because the read still excuses no name in `assert_nothing_left`.
 The control `commit::a_verdict_waits_until_a_running_git_maintenance_of_the_repository_has_ended`
@@ -1822,8 +1824,13 @@ which kept that machine's memory full for hours
 the firewall is opened beforehand,
 and paused rounds resume by search").
 Since that day the crate's check,
-its clippy and its tests run on a machine rented on OVHcloud,
+its clippy and its tests run on a rented machine,
 and one task per action is all a round types.
+The machines are Beam's:
+spot first,
+and on demand when spot has none.
+Nothing is made on OVHcloud any more;
+the measurements further down name its size `c3-16-flex` because they were taken there.
 `bin/native-rented-machine.ts` is that script,
 and the five tasks beside the local ones are `native:rented:check`,
 `native:rented:clippy`,
@@ -1856,8 +1863,8 @@ so the sample reaches no provider and rents nothing,
 and a round types its own two letters where the sample has four letters and no hyphen.
 
 ```sh
-# package/git-policy/cli: the backend and the size the decision fixes, for every call below
-export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
+# package/git-policy/cli: the backend, for every call below
+export MVM_BACKEND=beam
 # package/git-policy/cli: the first call makes the machine, prepares it and builds
 mise run //package/git-policy/cli:native:rented:check -- sample-r1
 mise run //package/git-policy/cli:native:rented:clippy -- sample-r1
@@ -1878,13 +1885,13 @@ asks for spot first,
 and its kernel has no btrfs support,
 so the preparation prints that the btrfs fixture root is a plain directory and
 the controls that need btrfs report the filesystem they found.
-The four everyday actions take the default floors of 4 vCPUs and 8 GiB unless their call gives `--vcpus` and
-`--memory`;
-the gate asks for the 8 vCPUs and 16 GiB its work needs.
-The size is the one the decision fixes,
-which is `c3-16-flex`:
-its eight vCPUs built one driver's tests in 267 to 311 seconds,
-where the 2-vCPU size took 910 to 1,111.
+Every action that makes a machine asks for 8 vCPUs and 16 GiB,
+as the gate does
+(`bin/native-rented-gate-machine-size.ts`),
+because a whole-library run had 8,952 MiB in use at its highest
+and Beam's smallest machine has 8 GiB.
+Eight vCPUs built one driver's tests in 267 to 311 seconds,
+where two took 910 to 1,111.
 No task here names a backend,
 and no task counts the project's machines:
 the provider's quota in each region is the bound,
@@ -2033,7 +2040,7 @@ and so does every call that ends,
 so a person never has to remember a name:
 
 ```text
-git-policy rented machine: SIGTERM ended this call, so 'sample-r1' stands; delete it with: mvm --backend ovh destroy sample-r1
+git-policy rented machine: SIGTERM ended this call, so 'sample-r1' stands; delete it with: mvm --backend beam destroy sample-r1
 ```
 
 The machine keeps its build folder until it is destroyed,
@@ -2050,7 +2057,7 @@ and the owner's answer in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Rented machines that share a name").
 It lists the round's machines with the word `mvm` reads for a listing,
-`mise exec -- mvm --backend ovh list --prefix <the round's prefix>`,
+`mise exec -- mvm --backend beam list --prefix <the round's prefix>`,
 runs the guest recipe's destroy step once for each name that listing holds,
 and lists the prefix again.
 Its last line says nothing of the prefix is left standing only once that second listing named none;
@@ -2373,6 +2380,28 @@ and each fact below removed its own share of them:
   which the stock soft limit of 1024 refuses.
   The action raises its soft limit to the machine's own hard limit,
   so no number is typed here.
+
+A machine at Beam has no btrfs to mount:
+its kernel was built without it and brings no modules (measured on 2026-12-16),
+so there the preparation says so in one line and every control that needs btrfs fails with the filesystem it found.
+That is a test that did not run,
+never a known failure.
+Run those on a computer with a btrfs filesystem,
+which `findmnt --types btrfs` names.
+The mount needs the option `user_subvol_rm_allowed`:
+
+```sh
+CLI_GIT_TEST_ROOT=<a folder on that filesystem that Git may write to> \
+  mise run //package/git-policy/cli:native:test:host:btrfs -- btrfs
+```
+
+Where AppArmor confines Git,
+as on the project's workstation,
+that folder is one the profile names:
+`grep btrfs-fixtures /etc/apparmor.d/local/git` shows it.
+In any other folder `git init` answers `Permission denied`,
+and most of these tests fail at their first step.
+That says nothing about the wrapper.
 
 The real-subvolume arm of issue 6420's controls asks for its own root,
 named in `CLI_GIT_REAL_BTRFS_ROOT`,
@@ -2817,11 +2846,10 @@ which `package/git-policy/cli/README.md` lists under "The gate on a rented machi
 ```sh
 # package/git-policy/cli: one command per run, from the repository top level; the sample name and the sample prefix
 # word are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
-# eight vCPUs and sixteen gibibytes its work needs; OVHcloud takes the same size through its catalogue flavor.
+# eight vCPUs and sixteen gibibytes its work needs.
 mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
 mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
 mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
-mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
 ```
 
 A whole gate's call ends with the status of three parts,
@@ -2859,7 +2887,7 @@ because a longer word bounds no machine while the destroy ends every machine of 
 and a name outside the prefix the call gave is refused too.
 The word is `mvm`'s own for a listing,
 so a round reads one word for one thing on both command lines:
-`mise exec -- mvm --backend ovh list --prefix <the round's two letters>`.
+`mise exec -- mvm --backend beam list --prefix <the round's two letters>`.
 
 The gate's `destroy <machine>` is the four everyday actions' own destroy:
 it ends every machine of the round's prefix,

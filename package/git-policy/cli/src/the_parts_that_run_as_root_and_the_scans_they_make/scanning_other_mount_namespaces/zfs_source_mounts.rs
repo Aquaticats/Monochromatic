@@ -59,8 +59,7 @@ pub fn is_of_source(
 /// What:
 ///  Whether a mount of a clone follows the host's unmount of it.
 /// Why:
-///  An unmount at the slot under a shared parent reaches every copy whose mount carries
-///  `shared:` or `master:`,
+///  An unmount at the slot under a shared parent reaches every copy whose mount carries `shared:` or `master:`,
 ///  so such a copy is gone once the host unmounts the clone and is no holder that keeps it.
 ///  A private or detached copy carries neither and stays mounted in its own namespace.
 ///  A copy made shared again in a group of its own carries `shared:` and does not follow:

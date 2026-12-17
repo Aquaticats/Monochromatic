@@ -109,10 +109,7 @@ fn a_slave_set_and_an_unbindable_set_are_left_alone() {
         !unbindable.carries_shared(),
         "an unbindable mount has no peers to pass to"
     );
-    assert!(
-        !slave.is_private(),
-        "a slave is not a shared answer"
-    );
+    assert!(!slave.is_private(), "a slave is not a shared answer");
     assert!(
         !unbindable.is_private(),
         "an unbindable mount is not private either"

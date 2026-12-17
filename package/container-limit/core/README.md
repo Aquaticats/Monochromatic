@@ -14,13 +14,21 @@ so a change of it is one edit,
 and the tasks,
 runners and workflows that start containers take it from here instead of spelling their own copy.
 
+A machine whose control groups cannot hold the weight does not make every container start fail:
+the package reads the existing control-group hierarchy without starting a container,
+leaves the weight out where the kernel or the engine has no `io.weight`,
+keeps the other limits,
+and writes one line to standard error saying so.
+Where the hierarchy cannot be told,
+the weight stays as before.
+
 ## Exports
 
 Import the TypeScript source with the `/ts` subpath.
 A `mise.toml` script of a package without a `package.json` imports `src/index.ts` by relative path
 (`../../container-limit/core/src/index.ts` from a package directory),
 which node reads by stripping types;
-the file imports nothing for that reason.
+the file imports only Node built-ins for that reason.
 
 - `LOWEST_DISK_WEIGHT`:
   `10`,
@@ -33,6 +41,15 @@ the file imports nothing for that reason.
   which iocost reads.
   Each leaves the other file at the default,
   so both are passed.
+  On a machine with no `io.weight` in the cgroup a container starts in,
+  it returns nothing and writes one line to standard error;
+  the other limits stay.
+  `diskWeightSupportOf()` reports `'available'`,
+  `'absent'` or `'unclear'` for the same inspection,
+  which reads the cgroup files and starts no container.
+  Podman with root is checked against its rootful parents and the root hierarchy,
+  rootless podman against the account's user manager delegation,
+  and cgroup v1 is `'absent'` because it has no `io.weight` and refuses `--cgroup-conf`.
 - `containerLimitArguments({ memory, cpus, pidsLimit })`:
   the options of a started container (`podman run` or `podman create`):
   memory,
@@ -46,7 +63,8 @@ the file imports nothing for that reason.
   so an image build cannot be put at the lowest disk weight.
 
 - `DISK_WEIGHT_SWITCH` (`CONTAINER_LIMIT_DISK_WEIGHT`) and `DISK_WEIGHT_OFF` (`off`):
-  when the variable has that value `diskWeightArguments()` and `containerLimitArguments()` leave the weight out.
+  when the variable has that value `diskWeightArguments()` and `containerLimitArguments()` leave the weight out
+  without inspecting the hierarchy and without printing the absence line.
   GitHub-hosted runners do not delegate the cgroup `io` controller,
   so a container started with the weight is refused
   there (run 42447009237 of `.github/workflows/music-player-release.yml`,
@@ -155,6 +173,9 @@ so an entry leaves the list with its fix.
 ## Verification
 
 `mise run //package/container-limit/core:test:unit` runs the tests.
+`src/disk-weight-support.unit.test.ts` covers the inspection over made-up control-group folders
+for rootful and rootless podman on cgroup v1 and v2,
+and the synchronous reads it needs are recorded in `DECISION.sync-cgroup-reads.md`.
 
 `src/container-start-sites.unit.test.ts` is the test that holds the ledger:
 a tracked file that names `podman` or `docker` as a program and is not listed fails it,

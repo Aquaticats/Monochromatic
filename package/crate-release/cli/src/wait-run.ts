@@ -28,7 +28,7 @@ import {
 import type { ProgramResult, } from './run-program.ts';
 import {
   buildCratesIoArguments,
-  buildReleaseViewArguments,
+  buildReleaseAssetsArguments,
   buildRunListArguments,
 } from './service-arguments.ts';
 import type { WaitOptions } from './wait-options.ts';
@@ -112,9 +112,9 @@ async function findRun({
 }
 
 /**
- Turn the answer of `gh release view` into the asset names or the reason they are unknown.
+ Turn the answer of `gh api` for one release into the asset names or the reason they are unknown.
 
- @param release - finished `gh release view` call
+ @param release - finished `gh api` call
 
  @returns the asset names, or a miss that carries the `gh` error text
 
@@ -226,12 +226,12 @@ export async function checkPublishedRun({
     version: options.version
   });
   /**
-   Asset names of `gh release view`; a library crate has no GitHub release, so it is never asked for.
+   Asset names of the release; a library crate has no GitHub release, so it is never asked for.
    */
   const release = options.shipsReleaseArchives
     ? releaseAssets(await run({
       program: ghProgram,
-      args: buildReleaseViewArguments({
+      args: buildReleaseAssetsArguments({
         tag,
         ...repositoryScope(options)
       }),

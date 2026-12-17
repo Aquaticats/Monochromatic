@@ -19,6 +19,12 @@
 //!   the grammar of `git monochromatic-git-policy-cli <command>`,
 //!   whose leading word selects one command's own parse.
 //!
+//! - `wrapper_invocation_optional_locks.rs`:
+//!   the subcommands of Git that take no lock,
+//!   and whether an invocation disabled them.
+//!
+//! - `wrapper_invocation_namespace_help.rs`:
+//!   whether the invocation is the namespace's help question.
 //! - `wrapper_invocation.rs`:
 //!   remove every wrapper control from one invocation,
 //!   before and after the subcommand,
@@ -37,6 +43,13 @@ pub mod management_arguments_the_operands_of_each_command;
 /// The `git monochromatic-git-policy-cli` argument grammar,
 /// and the command word that selects one command's parse.
 pub mod management_arguments_choosing_the_commands_grammar;
+
+/// The subcommands of Git that take no lock,
+/// and whether an invocation disabled them.
+pub mod wrapper_invocation_optional_locks;
+
+/// Whether the invocation is the namespace's help question.
+pub mod wrapper_invocation_namespace_help;
 
 /// Removal of every wrapper control from one invocation,
 ///  by position.

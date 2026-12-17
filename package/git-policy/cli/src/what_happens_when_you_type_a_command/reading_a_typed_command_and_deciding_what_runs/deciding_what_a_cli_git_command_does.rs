@@ -51,7 +51,8 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// The listing of the references the wrapper keeps commits on,
 /// and one pruning of them.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::kept_reference_command::plan_kept_references;
-/// The listing of parked merges, and taking one back.
+/// The listing of parked merges,
+/// and taking one back.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::parked_merge_command::plan_parked_merges;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
 /// The two ZFS route words the grammar admits,

@@ -16,6 +16,7 @@ import type {
   ScalarKind,
   ValueNode,
 } from './document.ts';
+import { assertValueDepth, } from './nesting-depth.ts';
 import type { CanonicalOptions, } from './types.ts';
 import {
   isPlainObject,
@@ -45,13 +46,16 @@ export function buildValueFromInput(
     input,
     options,
     existing,
+    depth = 0,
   }: {
     readonly input: unknown;
     readonly options: CanonicalOptions;
     readonly existing?: ExistingNode;
+    readonly depth?: number;
   },
 ): ValueNode {
   if (Array.isArray(input,)) {
+    assertValueDepth({ depth, },);
     /**
      Parse-time element nodes so per-element raw spelling survives an equal re-set.
      */
@@ -70,6 +74,7 @@ export function buildValueFromInput(
         return buildValueFromInput({
           input: el,
           options,
+          depth: depth + 1,
           ...((elementExistings === null) || (elementExistings[i] === undefined)
             ? {}
             : { existing: { node: elementExistings[i], }, }),
@@ -79,6 +84,7 @@ export function buildValueFromInput(
     };
   }
   if ((!isWrappedInput(input,)) && isPlainObject(input,)) {
+    assertValueDepth({ depth, },);
     return {
       kind: 'inline-table',
       entries: Object.entries(input,)
@@ -89,6 +95,7 @@ export function buildValueFromInput(
             value: buildValueFromInput({
               input: value,
               options,
+              depth: depth + 1,
             },),
             origin: { kind: 'synthetic', },
             commentsBefore: [],

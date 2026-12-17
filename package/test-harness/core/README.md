@@ -857,12 +857,12 @@ and the real bug is hidden.
 **Strict form**:
 call `withTimeout` directly inside the fn,
 catch the rejection,
-and assert on the error message.
+and assert on the error class and message.
 This rejects unrelated throws as real failures
 and only treats the labeled timeout error as success:
 
 ```ts
-import { withTimeout, } from '@monochromatic-dev/async-time-core';
+import { TimeoutError, withTimeout, } from '@monochromatic-dev/async-time-core';
 
 it({
   name: 'hangs',
@@ -878,8 +878,9 @@ it({
     catch (error) {
       caught = error;
     }
-    expect(caught,).toBeInstanceOf(Error,);
-    expect((caught as Error).message,).toContain('Timed out after 100ms',);
+    expect(caught,).toBeInstanceOf(TimeoutError,);
+    expect((caught as TimeoutError).label,).toBe('possiblyHangingOp',);
+    expect((caught as TimeoutError).message,).toContain('Timed out after 100ms',);
   },
 },);
 ```

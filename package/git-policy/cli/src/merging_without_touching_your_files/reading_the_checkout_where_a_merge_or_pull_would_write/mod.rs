@@ -71,6 +71,8 @@
 //! - `built_files_in_conflict_task.rs`:
 //!   running the task that rebuilds conflicted built files under measured time,
 //!   memory and process bounds.
+//! - `built_files_in_conflict_folder_checkout.rs`:
+//!   the parallel checkout of a merge tree into the build folder.
 //! - `built_files_in_conflict_folder.rs`:
 //!   the separate folder a merge builds in,
 //!   its dependency links and its built-file reader.
@@ -162,6 +164,9 @@ pub(crate) mod built_files_in_conflict_selection;
 
 /// Running the task that rebuilds conflicted built files under measured bounds.
 pub(crate) mod built_files_in_conflict_task;
+
+/// The parallel checkout of a merge tree into the build folder.
+pub(crate) mod built_files_in_conflict_folder_checkout;
 
 /// The separate folder a merge builds in,
 /// its dependency links and its built-file reader.

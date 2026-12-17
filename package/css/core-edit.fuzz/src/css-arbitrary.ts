@@ -119,7 +119,7 @@ const selectorArb: Arbitrary<string> = oneof(
 //region Composites
 
 /**
- One declaration, optionally missing its semicolon when generated last.
+ One declaration, always with its semicolon.
  */
 const declarationArb: Arbitrary<string> = tuple(
   propertyNameArb,

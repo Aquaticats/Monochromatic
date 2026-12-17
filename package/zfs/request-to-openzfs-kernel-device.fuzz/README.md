@@ -28,8 +28,10 @@ fetches the two crates' locked dependencies at image-build time,
 and then runs the target with `--network none`,
 no home folder,
 only the corpus and artifacts folders of the run's scratch mounted,
-no `/dev/zfs` and explicit CPU,
-memory and PID bounds.
+no `/dev/zfs`,
+explicit CPU,
+memory and PID bounds from `@monochromatic-dev/container-limit-core`,
+and its disk weight where the machine offers `io.weight`.
 It prints the `rustc`,
 `cargo` and `cargo-fuzz` versions it used.
 The nightly is the one `chromapm.lock.json`'s `rust` row names

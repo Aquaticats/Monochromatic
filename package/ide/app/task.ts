@@ -1002,6 +1002,7 @@ arg "[folders]" default="1,12,100" help="Comma-separated counts of expanded fold
 arg "[seconds]" default="60" help="Length of each measured interval; at least three safety sweeps of the slower build"
 arg "[runs]" default="3" help="Runs per build and folder count, for run-to-run spread"
 `,
+    depends: ["runtime", "notices"],
     run: "node bin/inspect-idle-cost.ts",
   },
   "inspect:watch-limit": {
@@ -1012,6 +1013,7 @@ arg "[folders]" default="12" help="Expanded sibling folders"
 arg "[limit]" default="4" help="Watch limit of the namespace; below the number of shown directories"
 arg "[seconds]" default="60" help="Length of the observed interval under the limit"
 `,
+    depends: ["runtime", "notices"],
     run: "node bin/inspect-watch-limit.ts",
   },
   "inspect:watch-scope": {
@@ -1315,6 +1317,7 @@ arg "[only]" help="Comma-separated case names to run; default is every case"
 arg "[cargo]" help="Private copy of the Cargo home below the private agent scratch root; default is the shared ide-cargo volume"
 arg "[seconds]" help="Length of each measurement while keys move the caret; default 30"
 `,
+    depends: ["runtime", "notices"],
     run: "node bin/inspect-log-stall.ts",
   },
   "inspect:language-reap-rate": {

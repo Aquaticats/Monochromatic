@@ -14,8 +14,9 @@ import {
   diskWeightArguments as sharedDiskWeightArguments,
   LOWEST_DISK_WEIGHT,
 } from '@monochromatic-dev/container-limit-core/ts';
-
 import { CargoMutantsToolingError, } from './error.ts';
+
+export { containerLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
 
 /**
  Memory every container may use unless a task overrides it: 2 GiB.

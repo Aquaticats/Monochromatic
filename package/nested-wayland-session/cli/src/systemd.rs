@@ -234,8 +234,10 @@ pub fn available() -> bool {
 ///  `&str` a borrowed string slice (the sibling of the owned `String`),
 ///  and returns whether it exited 0.
 /// Why:
-///      `--version` never contacts the user manager, so only a scope call shows
-///  that the manager answers; the client is a parameter so a test can point it at
+///      `--version` never contacts the user manager,
+///      so only a scope call shows
+///  that the manager answers;
+///      the client is a parameter so a test can point it at
 ///  a stand-in without asking this machine's user manager anything.
 ///
 /// In TS you'd write (pseudocode):

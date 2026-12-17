@@ -9,7 +9,7 @@
 //! ```
 
 /// Import the variable that keeps `rustup` from installing the toolchain a directory's file names.
-use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
+use crate::closure::RUSTUP_INSTALLS_NOTHING;
 /// Import the typed setup failure.
 use crate::rust_semantic_error::SemanticError;
 /// Import the backend's absolute UTF-8 path type.

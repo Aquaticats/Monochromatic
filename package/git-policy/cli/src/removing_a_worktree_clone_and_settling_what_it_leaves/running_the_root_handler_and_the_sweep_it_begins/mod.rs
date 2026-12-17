@@ -8,6 +8,10 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `sweep_unmount_under_the_claim_end_record.rs`:
+//!   the end of a slot's record after an unmount this handler finished.
+//! - `sweep_unmount_under_the_claim_turn.rs`:
+//!   the unmount turn once a clone's slot is claimed.
 //! - `sweep_unmount_under_the_claim.rs`:
 //!   the unmount arm of one clone's turn,
 //!   once its slot is claimed.
@@ -33,6 +37,12 @@
 //! ```ts
 //! process.exit(worktreeCloneMountHandler.run(words));
 //! ```
+/// The unmount turn once a clone's slot is claimed.
+/// The end of a slot's record after an unmount this handler finished.
+pub mod sweep_unmount_under_the_claim_end_record;
+
+pub mod sweep_unmount_under_the_claim_turn;
+
 /// The unmount arm of one clone's turn,
 /// once its slot is claimed.
 pub mod sweep_unmount_under_the_claim;

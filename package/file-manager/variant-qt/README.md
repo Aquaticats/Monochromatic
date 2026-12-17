@@ -42,6 +42,20 @@ Set `QMAKE` in the environment to pin a nonstandard Qt installation,
 such as Homebrew Qt on macOS.
 The already-layered clang and cmake supply the C++ toolchain cxx-qt needs.
 
+If a build prints this warning:
+
+```text
+warning: file-manager-qt@0.1.0: Neither mold, lld, nor gold linkers were found. Linking with GNU ld.bfd will likely fail.
+```
+
+it comes from the `qt-build-utils` build dependency when the default `ld` is GNU bfd
+and none of `lld`,
+`ld.gold` or `mold` answers on `PATH`.
+On this package the clang-driven C++ shim links and the test binary runs under GNU bfd too,
+so the warning is benign on that configuration;
+installing `lld` (or `mold`,
+or `ld.gold`) on `PATH` silences it and usually links faster.
+
 ## Tasks
 
 [`mise.toml`](mise.toml) defines this package's tasks.

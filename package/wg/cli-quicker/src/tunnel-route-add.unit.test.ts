@@ -49,14 +49,14 @@ async function commandWithListing(
   await mkdir(bin,);
   await writeFile(
     join(bin, 'ip',),
-    `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(listing,)});\nprocess.exit(0);\n`,
+    `#!${process.execPath}\nprocess.stdout.write(${JSON.stringify(listing,)});\nprocess.exit(0);\n`,
   );
   await chmod(join(bin, 'ip',), 0o700,);
   /**
    Search path restored however this call ends.
    */
   const previousPath = process.env.PATH;
-  process.env.PATH = `${bin}:${previousPath ?? ''}`;
+  process.env.PATH = bin;
   await using restore = {
     async [Symbol.asyncDispose](): Promise<void> {
       if (previousPath === undefined)

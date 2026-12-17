@@ -215,6 +215,18 @@ The inlined logger builds its default sinks on first use;
 a consumer that also installs `@monochromatic-dev/logger-core` runs a second,
 independent logger instance.
 
+## Browser tests
+
+After `mise run //package/fs-path/core:build`,
+run the OPFS root-discovery browser test in the Playwright container:
+
+```sh
+mise run //package/fs-path/core:build
+mise run test:browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts
+```
+
+Headless WebKit refuses OPFS writes in the container and reports that file skipped.
+
 ## Source files
 
 - `src/index.ts`:
