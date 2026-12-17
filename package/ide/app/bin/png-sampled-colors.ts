@@ -140,7 +140,7 @@ function paethPredictor(
  
  @returns the count of distinct sampled pixel colors after undoing each scanline's filter
 
- @throws {Error} when the bytes are not an 8-bit RGBA PNG or a scanline filter is unknown
+ @throws when the bytes are not an 8-bit RGBA PNG or a scanline filter is unknown
 
  @internal
  */
