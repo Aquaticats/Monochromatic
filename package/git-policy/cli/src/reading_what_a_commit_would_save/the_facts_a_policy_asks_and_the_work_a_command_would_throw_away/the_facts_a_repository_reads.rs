@@ -86,6 +86,10 @@ pub trait RepositoryFacts {
     ///  worktree top level and the path below it;
     ///  asked once.
     fn location(&mut self) -> Result<RepositoryLocation, String>;
+    /// The full reference name `HEAD` points at,
+    ///  such as `refs/heads/main`,
+    ///  or nothing when `HEAD` is detached or unreadable.
+    fn head_reference(&mut self) -> Result<Option<String>, String>;
     /// Whether the index differs from `HEAD`.
     fn index_vs_head(&mut self) -> Result<IndexVsHead, String>;
     /// How many paths the given positional pathspecs select,

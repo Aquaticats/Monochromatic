@@ -42,6 +42,7 @@ fn registry_order_and_names_are_stable() {
             "markdown/autofix",
             "mono/forbidden-root-context",
             "mono/dependent-version-bump",
+            "mono/changed-package-version-bump",
             "mono/catalog-specifiers",
             "security/forbidden-strings",
             "forced-push",
@@ -61,7 +62,7 @@ fn registry_order_and_names_are_stable() {
 #[test]
 fn every_identity_resolves_to_its_declared_row() {
     // (identity, name, TypeScript defaultSeverity, warnSafe, accepts options, off unless listed)
-    let expected: [(PolicyId, &str, Severity, bool, bool, bool); 13] = [
+    let expected: [(PolicyId, &str, Severity, bool, bool, bool); 14] = [
         (
             PolicyId::RequireRoot,
             "require-root",
@@ -137,6 +138,14 @@ fn every_identity_resolves_to_its_declared_row() {
         (
             PolicyId::DependentVersionBump,
             "mono/dependent-version-bump",
+            Severity::Error,
+            false,
+            false,
+            true,
+        ),
+        (
+            PolicyId::ChangedPackageVersionBump,
+            "mono/changed-package-version-bump",
             Severity::Error,
             false,
             false,

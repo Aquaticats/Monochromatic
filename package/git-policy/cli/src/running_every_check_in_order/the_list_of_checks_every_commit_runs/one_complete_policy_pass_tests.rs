@@ -184,6 +184,7 @@ fn the_registry_splits_into_two_stages() {
             PolicyId::MarkdownAutofix,
             PolicyId::ForbiddenRootContext,
             PolicyId::DependentVersionBump,
+            PolicyId::ChangedPackageVersionBump,
             PolicyId::CatalogSpecifiers,
             PolicyId::ForbiddenStrings,
             PolicyId::ForcedPush,

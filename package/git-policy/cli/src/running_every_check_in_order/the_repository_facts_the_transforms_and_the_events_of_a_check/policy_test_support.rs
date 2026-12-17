@@ -40,6 +40,8 @@ pub(crate) struct ScriptedFacts {
     pub(crate) location: Result<RepositoryLocation, String>,
     /// The answer to `index_vs_head`.
     pub(crate) index: Result<IndexVsHead, String>,
+    /// The answer to `head_reference`.
+    pub(crate) head_reference: Result<Option<String>, String>,
     /// The answer to `sequencer_state`.
     pub(crate) sequencer: Result<SequencerState, String>,
     /// The answer to `abort_discard`,
@@ -150,6 +152,7 @@ pub(crate) fn scripted_facts() -> ScriptedFacts {
     return ScriptedFacts {
         location: Ok(main_worktree("/r", "")),
         index: Ok(IndexVsHead::Matches),
+        head_reference: Ok(None),
         sequencer: Ok(SequencerState::NotInProgress),
         abort_discard: Ok(AbortDiscard::NothingWaiting),
         dirty: Ok(false),

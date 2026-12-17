@@ -168,6 +168,24 @@ impl RepositoryFacts for GitFacts {
         return answer;
     }
 
+    fn head_reference(&mut self) -> Result<Option<String>, String> {
+        let mut arguments: Vec<OsString> = self.global_prefix.clone();
+        arguments.push(OsString::from("symbolic-ref"));
+        arguments.push(OsString::from("--quiet"));
+        arguments.push(OsString::from("HEAD"));
+        let output: MetadataOutput = self.query(arguments, "the checked-out branch")?;
+        if !output.success {
+            return Ok(None);
+        }
+        let text: String = String::from_utf8_lossy(output.stdout.as_slice())
+            .trim()
+            .to_owned();
+        if text.is_empty() {
+            return Ok(None);
+        }
+        return Ok(Some(text));
+    }
+
     fn index_vs_head(&mut self) -> Result<IndexVsHead, String> {
         let arguments: Vec<OsString> = index_query_arguments(self.global_prefix.as_slice());
         // A trailing `?` returns the failure to our caller, or unwraps the output.
@@ -255,7 +273,7 @@ impl RepositoryFacts for GitFacts {
     ) -> Result<
         Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>,
         String,
-    > {
+    >{
         return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_entries_in_the_way::outside_entries_a_form_would_write_over(
             self, command, region,
         );

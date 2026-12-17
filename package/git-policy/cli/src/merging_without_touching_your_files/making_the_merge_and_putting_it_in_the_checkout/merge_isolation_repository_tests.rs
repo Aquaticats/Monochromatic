@@ -2103,3 +2103,139 @@ fn an_isolated_merge_in_a_linked_worktree_is_completed() {
     the_isolated_merge_was_completed(&outcome, linked.as_path(), &[]);
     remove(parent.as_path());
 }
+
+/// A repository on `main` with registry packages `@s/a` and its dependent `@s/b`,
+/// and the repository configuration enabling both version-bump policies.
+fn version_rise_repository(name: &str) -> (PathBuf, PathBuf) {
+    let parent: PathBuf = fixture(name);
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        b"{ \"policies\": { \"mono/changed-package-version-bump\": \"error\", \"mono/dependent-version-bump\": \"error\" } }\n",
+    )
+    .expect("config");
+    let package_a: PathBuf = repo.join("package/module/a");
+    std::fs::create_dir_all(package_a.join("src")).expect("a dirs");
+    std::fs::write(
+        package_a.join("package.json"),
+        b"{\n  \"name\": \"@s/a\",\n  \"version\": \"1.0.0\",\n  \"files\": [\"src\"]\n}\n",
+    )
+    .expect("a manifest");
+    std::fs::write(package_a.join("src/index.ts"), b"export const value = 1;\n").expect("a source");
+    let package_b: PathBuf = repo.join("package/module/b");
+    std::fs::create_dir_all(package_b.join("src")).expect("b dirs");
+    std::fs::write(
+        package_b.join("package.json"),
+        b"{\n  \"name\": \"@s/b\",\n  \"version\": \"2.0.0\",\n  \"files\": [\"src\"],\n  \"dependencies\": { \"@s/a\": \"workspace:*\" }\n}\n",
+    )
+    .expect("b manifest");
+    std::fs::write(package_b.join("src/index.ts"), b"export const b = 1;\n").expect("b source");
+    std::fs::create_dir_all(repo.join("package/config/pnpr")).expect("config dir");
+    std::fs::write(
+        repo.join("package/config/pnpr/config.yaml"),
+        concat!(
+            "auth:\n  oidc:\n    - name: github\n      workloads:\n        - identity:\n            subject: 'repo:example/main'\n",
+            "          registry: r\n          packages:\n            - '@s/a'\n            - '@s/b'\n\nweb:\n  enable: false\n"
+        ),
+    )
+    .expect("registry config");
+    git(repo.as_path(), &["add", "--all"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=workspace"],
+    );
+    return (parent, repo);
+}
+
+/// A merge on `main` raises a changed package and its dependent,
+/// and the merge commit and the worktree both carry the raised versions.
+#[test]
+fn a_merge_on_main_raises_a_changed_package_and_its_dependent() {
+    let (parent, repo): (PathBuf, PathBuf) = version_rise_repository("version-rise-merge-main");
+    git(repo.as_path(), &["checkout", "--quiet", "-b", "topic"]);
+    std::fs::write(
+        repo.join("package/module/a/src/index.ts"),
+        b"export const value = 2;\n",
+    )
+    .expect("topic source");
+    git(
+        repo.as_path(),
+        &["add", "--", "package/module/a/src/index.ts"],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=topic"]);
+    git(repo.as_path(), &["checkout", "--quiet", "main"]);
+    std::fs::write(repo.join("main.txt"), b"main\n").expect("main file");
+    git(repo.as_path(), &["add", "--", "main.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=main"]);
+    let outcome: IsolatedMerge = attempted(
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    assert!(
+        is_completed(&outcome),
+        "the merge on main completes: {outcome:?}"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["show", "HEAD:package/module/a/package.json"]
+        ),
+        "{\n  \"name\": \"@s/a\",\n  \"version\": \"1.0.1\",\n  \"files\": [\"src\"]\n}"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["show", "HEAD:package/module/b/package.json"]
+        ),
+        "{\n  \"name\": \"@s/b\",\n  \"version\": \"2.0.1\",\n  \"files\": [\"src\"],\n  \"dependencies\": { \"@s/a\": \"workspace:*\" }\n}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("package/module/a/package.json")).expect("worktree a"),
+        "{\n  \"name\": \"@s/a\",\n  \"version\": \"1.0.1\",\n  \"files\": [\"src\"]\n}\n"
+    );
+    remove(parent.as_path());
+}
+
+/// A merge off `main` leaves every version unchanged.
+#[test]
+fn a_merge_off_main_leaves_versions_unchanged() {
+    let (parent, repo): (PathBuf, PathBuf) = version_rise_repository("version-rise-merge-feature");
+    git(repo.as_path(), &["checkout", "--quiet", "-b", "topic"]);
+    std::fs::write(
+        repo.join("package/module/a/src/index.ts"),
+        b"export const value = 2;\n",
+    )
+    .expect("topic source");
+    git(
+        repo.as_path(),
+        &["add", "--", "package/module/a/src/index.ts"],
+    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=topic"]);
+    git(
+        repo.as_path(),
+        &["checkout", "--quiet", "-b", "feature", "main"],
+    );
+    std::fs::write(repo.join("feature.txt"), b"feature\n").expect("feature file");
+    git(repo.as_path(), &["add", "--", "feature.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=feature"]);
+    let outcome: IsolatedMerge = attempted(
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    assert!(
+        is_completed(&outcome),
+        "the merge on feature completes: {outcome:?}"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["show", "HEAD:package/module/a/package.json"]
+        ),
+        "{\n  \"name\": \"@s/a\",\n  \"version\": \"1.0.0\",\n  \"files\": [\"src\"]\n}"
+    );
+    remove(parent.as_path());
+}
