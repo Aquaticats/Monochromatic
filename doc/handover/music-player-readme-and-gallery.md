@@ -18,11 +18,18 @@ The owner reported "Select a song,
 scroll down,
 select another song,
 there is a chance the scrollbar just scrolls back up and selects the original song or the song just after the original song."
-The owner clarified "Right pane desktop wide screen, playing." and "wheel."
+The owner clarified "Right pane desktop wide screen,
+playing."
+and "wheel."
 Codex reproduced the setup with silent audio in a 1280 by 644 window at scale 3.
 The initial selection of row 14 from row 1 after 12 wheel notches worked at offset 720.
-Vary focus and event timing to reproduce the intermittent case.
-No cause or fix has been verified.
+Codex reproduced the jump with playback started from the deck and keyboard focus outside the list.
+The wheel took the right pane to offset 720.
+Clicking row 12 selected it while a focus reveal returned the view to offset 0.
+The same click then selected row 2.
+The control with focus already in the list kept its offset.
+Protect keyboard reveal while making each pointer click target its own row.
+Worktree `music-player-preserve-scrolled-selection` holds the separate fix.
 Keep this distinct from the deck layout issue.
 
 ### Check the clock width and visual review process
@@ -30,9 +37,10 @@ Keep this distinct from the deck layout issue.
 The owner asked whether flexbox would prevent the misalignment,
 how to prevent the review mistake and how to improve the fixed clock slots.
 "Inter has tabular number mode."
-Check the bundled face and the actual renderer,
-test digit transitions,
-and give the owner a concrete verification rule.
+Codex measured Inter's proportional digits and tabular advances in the bundled font.
+Check digit transitions and the renderer's support.
+The owner approved the tighter screenshot rule,
+which landed in `80d62de22fb` and passed the generated-file and rendered checks.
 
 ### Publish Music Player 0.1.16
 
