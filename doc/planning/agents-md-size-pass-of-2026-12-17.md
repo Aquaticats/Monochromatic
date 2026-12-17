@@ -413,16 +413,36 @@ which moves into RBE.
 
 ```text
 RBE:
-Rank options by what each delivers for the target workload,
-never by likeness to the incumbent;
-effort to build,
+Rank options by how well each does the job we want it for,
+never by likeness to what we use now.
+Effort to build,
 raw system calls or a new code path are costs to state,
 never reasons to rank lower.
 ```
 
 No longer says:
 nothing;
-gains the sentence from OPT.
+gains the sentence from OPT,
+and says "the job we want it for" where it said "target workload",
+which the user found unclear.
+
+#### EVL
+
+```text
+EVL:
+Usage/migration advice:
+inspect usage/config,
+parallel implementations,
+TODOs/workarounds,
+suppressions,
+and policies.
+Judge by what we want it to do,
+not just today's jobs.
+```
+
+No longer says:
+nothing;
+says "what we want it to do" where it said "desired capabilities and target workload".
 
 #### OPA
 
