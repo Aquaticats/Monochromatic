@@ -187,7 +187,8 @@ and no branch carries a version line that another one changes too.
 - It runs on an ordinary wrapped commit or merge whose attached `HEAD` is `refs/heads/main`,
   and leaves every other branch and every detached `HEAD` alone.
   A wrapped merge rewrites its merge tree against the first parent before making the merge commit,
-  so a merge that lands a branch's change receives the rise even though the isolated merge creates its commit from objects.
+  so a merge that lands a branch's change receives the rise
+  even though the isolated merge creates its commit from objects.
 - It considers the packages whose names the pnpr OIDC workload list trusts
   (`package/config/pnpr/config.yaml`),
   and only those with a tracked manifest at both the base and the candidate state.
