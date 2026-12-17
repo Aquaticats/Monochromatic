@@ -36,13 +36,16 @@ pub struct Prestaged {
     /// Where the file is.
     pub staged: PathBuf,
     /// The file when a batch took it and opened it to place as the lock;
-    /// nothing while it waits in the landing's slots, because the making closed it when its work ended.
+    /// nothing while it waits in the landing's slots,
+    /// because the making closed it when its work ended.
     pub held: Option<std::fs::File>,
     /// The text in it.
     pub marker: String,
-    /// The device of the file the making wrote, which a later open must still name.
+    /// The device of the file the making wrote,
+    /// which a later open must still name.
     pub(crate) device: u64,
-    /// The inode of the file the making wrote, which a later open must still name.
+    /// The inode of the file the making wrote,
+    /// which a later open must still name.
     pub(crate) inode: u64,
 }
 
@@ -232,13 +235,36 @@ pub(crate) fn still_there(made: &Prestaged) -> bool {
         && on_path.ino() == made.inode;
 }
 
+/// Takes the record of the marker made for batch `seq` of the lock at `lock`,
+/// so the removal of its file runs with nothing held.
+pub(crate) fn take_the_record_of(
+    lock: &Path,
+    seq: u64,
+) -> Option<MadeAhead> {
+    let Ok(mut kept) = MADE_AHEAD.lock() else {
+        return None;
+    };
+    let mut wanted: Option<MadeAhead> = None;
+    let mut remaining: Vec<MadeAhead> = Vec::new();
+    for made in std::mem::take(&mut *kept) {
+        if wanted.is_none() && made.lock == lock && made.seq == seq {
+            wanted = Some(made);
+        } else {
+            remaining.push(made);
+        }
+    }
+    *kept = remaining;
+    return wanted;
+}
+
 /// What:
 ///  Opens the marker's file again when the piece of work that places it begins,
 ///  and answers nothing when the path no longer names the file the making wrote.
 /// Why:
 ///   The making closes its descriptor when its flush ends,
 ///  so a marker waiting in a slot holds no descriptor of the Git directory;
-///  the landing that takes it opens it for the hold, and the inode cannot be reused while the lock is held.
+///  the landing that takes it opens it for the hold,
+///  and the inode cannot be reused while the lock is held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

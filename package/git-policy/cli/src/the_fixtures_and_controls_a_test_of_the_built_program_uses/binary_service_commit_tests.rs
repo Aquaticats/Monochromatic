@@ -2361,13 +2361,16 @@ fn open_files_below(
 }
 
 /// What:
-///  A commit in a linked worktree, served by its resident service, ends with the service holding no file of that worktree
-///  open while the service still runs.
+///  A commit in a linked worktree,
+///  served by its resident service,
+///  ends with the service holding no file of that worktree open while the service still runs.
 /// Why:
-///  The service kept the tree it drew ahead open through its stock's claim and the markers it made ahead open through
-///  their slots, so a linked worktree's clone could not be unmounted or removed while the service lived.
-///  This is the control at the user boundary: the commit lands through the built wrapper and the real service, and the
-///  kernel's own descriptor table of every service process is read while that service is still alive.
+///  The service kept the tree it drew ahead open through its stock's claim,
+///  and the markers it made ahead open through their slots,
+///  so a linked worktree's clone could not be unmounted or removed while the service lived.
+///  This is the control at the user boundary:
+///  the commit lands through the built wrapper and the real service,
+///  and the kernel's own descriptor table of every service process is read while that service is still alive.
 #[test]
 fn a_service_that_finished_work_in_a_linked_worktree_keeps_no_file_of_it_open() {
     let fixture: Fixture = fixture("service-linked-open");
@@ -2438,7 +2441,7 @@ fn a_service_that_finished_work_in_a_linked_worktree_keeps_no_file_of_it_open() 
         );
         std::thread::sleep(Duration::from_millis(10));
     }
-    let began: Instant = Instant::now();
+    let polled: Instant = Instant::now();
     let mut open: Vec<(u32, PathBuf)> = Vec::new();
     loop {
         open.clear();
@@ -2451,7 +2454,7 @@ fn a_service_that_finished_work_in_a_linked_worktree_keeps_no_file_of_it_open() 
             break;
         }
         assert!(
-            began.elapsed() < PATIENCE,
+            polled.elapsed() < PATIENCE,
             "the service still holds files of the linked worktree open while it runs: {open:?}"
         );
         std::thread::sleep(Duration::from_millis(10));

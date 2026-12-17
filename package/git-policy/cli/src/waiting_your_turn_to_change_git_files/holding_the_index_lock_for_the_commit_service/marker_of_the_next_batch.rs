@@ -63,6 +63,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
     record_the_file,
     remove_the_recorded_file,
     still_there,
+    take_the_record_of,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::stage_marker;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
@@ -155,28 +156,6 @@ fn make_and_record(
         return Err(error);
     }
     return Ok(Some(made));
-}
-
-/// Takes the record of the marker made for batch `seq` of the lock at `lock`,
-/// so the removal of its file runs with nothing held.
-fn take_the_record_of(
-    lock: &Path,
-    seq: u64,
-) -> Option<MadeAhead> {
-    let Ok(mut kept) = MADE_AHEAD.lock() else {
-        return None;
-    };
-    let mut wanted: Option<MadeAhead> = None;
-    let mut remaining: Vec<MadeAhead> = Vec::new();
-    for made in std::mem::take(&mut *kept) {
-        if wanted.is_none() && made.lock == lock && made.seq == seq {
-            wanted = Some(made);
-        } else {
-            remaining.push(made);
-        }
-    }
-    *kept = remaining;
-    return wanted;
 }
 
 /// Forgets the file the service made ahead at `path`,
@@ -480,18 +459,14 @@ pub fn take(
         return None;
     }
     put_slots(kept);
-    let made: Prestaged = made_marker(asked_for.work)?;
+    let mut made: Prestaged = made_marker(asked_for.work)?;
     forget_made_ahead(made.staged.as_path());
     if !still_there(&made) {
         return None;
     }
-    let mut made: Prestaged = made;
     // What: The landing opens the marker's file when it takes it, so the slot held no descriptor while it waited.
     // Why:  The marker's making closed its descriptor when that work ended; only the pending lock hold keeps one open.
-    made.held = open_the_made_marker(&made);
-    if made.held.is_none() {
-        return None;
-    }
+    made.held = Some(open_the_made_marker(&made)?);
     return Some(made);
 }
 

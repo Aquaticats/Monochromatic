@@ -276,9 +276,11 @@ impl DrawnShadows {
     ///  The renewal beats at the pace a holding command uses (`SCRATCH_REFRESH_EVERY`),
     ///  the first beat at once,
     ///  so a stocked tree is never half-way to the age a sweep takes one at.
-    ///  It holds no claim: taking a claim opens a descriptor of the tree,
+    ///  It holds no claim:
+    ///  taking a claim opens a descriptor of the tree,
     ///  and that descriptor would keep a linked worktree's clone from being removed while the service waits for a commit
-    ///  that may never come; `hand_out` takes the claim at the moment the tree becomes a commit's work.
+    ///  that may never come;
+    ///  `hand_out` takes the claim at the moment the tree becomes a commit's work.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

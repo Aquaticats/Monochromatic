@@ -193,11 +193,10 @@ pub(super) fn add_own_namespace_path_holders(
     let Some(namespace) = scan.own_namespace.as_deref() else {
         return;
     };
-    let mount_points: Vec<PathBuf> = scan
-        .own_mounts
-        .iter()
-        .map(|mount| return mount.mount_point.clone())
-        .collect();
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    for mount in &scan.own_mounts {
+        mount_points.push(mount.mount_point.clone());
+    }
     if mount_points.is_empty() {
         return;
     }
