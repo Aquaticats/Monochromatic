@@ -3446,6 +3446,15 @@ This narrows D108's near-gray rule and D41's stable neutrals.
   in both schemes and on both platforms,
   from the same derivation and the shared fixture.
 
+#### Raise the dark playback deck (2026-12-17T02:40:55-05:00)
+
+The owner requested "5% addition in oklch lightness" and confirmed
+"Leave light mode as it is. Only the dark deck gets more separation."
+On Android and desktop add 0.05 to the dark deck's OKLCH lightness, from 0.1463 to 0.1963.
+Keep the existing chroma and hue rules, black canvas and selected track color.
+Keep the light deck at 0.9669.
+[Issue 7018](https://github.com/Aquaticats/Monochromatic/issues/7018) tracks a future light mode review.
+
 ### D119. Context menus sit on the pure canvas color (2026-10-12)
 
 The human decided that the background of a context menu is pure white in the light scheme and pure black in the dark

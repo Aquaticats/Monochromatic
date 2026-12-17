@@ -14,6 +14,16 @@ and the desktop launcher is running the downloaded Linux executable.
 The release checks and the new single-run procedure are in the [runbook](../runbook/release-the-music-player.md).
 See the package design decisions D106 and D136 for the wheel and alignment checks.
 
+### Check the Android heading and dark deck (2026-12-17T02:40:55-05:00)
+
+Codex confirmed [issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942) is closed as requested.
+The owner asked "The dir/title in the deck looks uncentered and too huge on my phone?"
+Codex [measured a separate problem at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
+Check the drawn text when addressing it. The phone still runs 0.1.16.
+The owner chose "Leave light mode as it is. Only the dark deck gets more separation."
+Verify the new dark deck on both platforms and keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018)
+on hold for the owner's decision.
+
 ### Check the next scheduled release
 
 The owner chose "Combine detection and notices" and "Share by OS and CPU."
