@@ -466,6 +466,12 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     // checks the source against kernel.org's sha256sums.asc, keeps them under RENTED_BTRFS_MODULES_ROOT by release,
     // and loads them with insmod. A kernel that still cannot provide btrfs stops the preparation nonzero rather than
     // leaving a plain directory that would make the btrfs controls fail as a known failure.
+    // A kernel that ships btrfs as a module of its own, as Ubuntu's generic kernels do, needs no build: kernel.org
+    // publishes no source under such a kernel's release name. Its module is loaded, and the build below is for a
+    // kernel that still answers no btrfs.
+    `if ! grep --quiet --word-regexp btrfs /proc/filesystems && test -d /lib/modules/$(uname -r)/kernel/fs/btrfs; then`,
+    '  modprobe btrfs || echo "RENTED-MACHINE: this kernel ships btrfs as a module, and modprobe could not load it" >&2',
+    'fi',
     `if ! grep --quiet --word-regexp btrfs /proc/filesystems; then`,
     '  BTRFS_TESTS_HINT="the btrfs tests did not run; run them on a machine whose kernel has btrfs with CLI_GIT_TEST_ROOT=<folder on btrfs> mise run //package/git-policy/cli:native:test:host:btrfs -- btrfs"',
     '  KERNEL_RELEASE=$(uname -r)',

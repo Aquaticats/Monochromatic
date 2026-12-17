@@ -1161,6 +1161,22 @@ await describe({
           },
         },),
         it({
+          name: 'loads the btrfs module a kernel ships before it looks for source to build one from',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            /**
+             Where the kernel's own module is loaded.
+             */
+            const loadsItsOwn = script.indexOf('modprobe btrfs',);
+            expect(script,).toContain('test -d /lib/modules/$(uname -r)/kernel/fs/btrfs',);
+            expect(loadsItsOwn,).toBeGreaterThan(-1,);
+            expect(loadsItsOwn,).toBeLessThan(script.indexOf('building btrfs modules for kernel',),);
+          },
+        },),
+        it({
           name: 'names the kernel build packages the btrfs module build needs',
           fn: async () => {
             for (const packageName of ['bc', 'bison', 'flex', 'kmod', 'libelf-dev', 'python3',])
