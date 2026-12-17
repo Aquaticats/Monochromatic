@@ -14,8 +14,8 @@ import {
   type AgentToolResult,
 } from '@earendil-works/pi-coding-agent';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
-import { scratchParent, } from './scratch-parent.ts';
 //region Constants
 
 /**
@@ -182,7 +182,7 @@ async function writeRetainedAnswer(
    Unique retained-answer directory.
    */
   const directory = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'ask-user-question', },),
     RETAINED_ANSWER_PREFIX,
   ),);
   await chmod(

@@ -1992,6 +1992,30 @@ an agent asks before running any of them.
 With about twenty worktrees mounted,
 none of these unmounts or removes a worktree.
 
+**Root's own copy of the program comes first.**
+While `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` is older than this release,
+every root run and every boot makes the checkout private again,
+and none of the steps here lasts.
+Its version is what that program prints for `monochromatic-git-policy-cli zfs-root --version`;
+[how it is installed](#write-the-routes-root-owned-files).
+
+**The `zed` AppArmor profile comes with it.**
+Root's program runs inside that profile when ZFS events call it,
+and it needs a line that allows the unmount at the worktree:
+
+```apparmor
+# /etc/apparmor.d/local/zed
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
+```
+
+Load it with `sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/zed`.
+Without it a removal ends with `cancelled`,
+root's journal says `step=unmount` and `Permission denied (os error 13)`,
+and the request stays open:
+loading the line later unmounts every worktree whose removal was refused meanwhile.
+`git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>` brings each mount back,
+and the ordinary removal works after that.
+
 1.  Install the release:
     `mise run //package/git-policy/cli:native:install -- <version>`.
     This exchanges the installed executable and the commit service's copy atomically and updates `chromapm.lock.json`;

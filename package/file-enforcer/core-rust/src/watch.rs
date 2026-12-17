@@ -41,6 +41,7 @@ use crate::view_types::Observed;
 /// Imports the change classification helpers from `crate::watch_changes`.
 use crate::watch_changes::{
     collect_changed,
+    needs_full_rescan,
     pending_matters,
 };
 /// Imports `WatchNotifier` from `crate::watch_notification`.
@@ -49,10 +50,13 @@ use crate::watch_notification::WatchNotifier;
 use crate::watch_round::{
     cycle,
     emit_waiting,
+    forget_watches,
     path_text,
     sync_watches,
     watch_targets,
 };
+/// Imports `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::WatchCache;
 /// Imports `BTreeMap`,
 /// `BTreeSet` from `std::collections`.
 ///  `BTreeMap` is a sorted map from owned text to a value
@@ -78,10 +82,14 @@ use std::sync::mpsc::{
     channel,
 };
 /// Imports `Duration`,
-/// `Instant` from `std::time`.
+/// `Instant`,
+/// `SystemTime`,
+/// `UNIX_EPOCH` from `std::time`.
 use std::time::{
     Duration,
     Instant,
+    SystemTime,
+    UNIX_EPOCH,
 };
 
 /// How long the file system must stay quiet before a cycle runs.
@@ -90,6 +98,28 @@ const QUIET_PERIOD: Duration = Duration::from_millis(200);
 const TICK: Duration = Duration::from_millis(500);
 /// The longest a burst of events may extend the quiet-period wait.
 const MAX_DEBOUNCE: Duration = Duration::from_secs(2);
+/// A wall-clock jump this far ahead of monotonic time means the machine slept or the clock stepped;
+/// ordinary scheduling never separates the two clocks.
+const WAKE_GAP: Duration = Duration::from_secs(5);
+
+/// What:
+///  Whether wall time and monotonic time separated by more than the wake tolerance.
+/// Why:
+///  A sleep or a clock step means events may have been missed,
+/// so the watch drops its cache and reads everything again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clock_lost(wallDelta: Duration, monoDelta: Duration): boolean {
+///   return wallDelta > monoDelta + WAKE_GAP || monoDelta > wallDelta + WAKE_GAP;
+/// }
+/// ```
+pub(crate) fn clock_lost(
+    wall_delta: Duration,
+    mono_delta: Duration,
+) -> bool {
+    return wall_delta > mono_delta + WAKE_GAP || mono_delta > wall_delta + WAKE_GAP;
+}
 
 /// What:
 ///  Serve one `watch` subscription until the client leaves or the server shuts down.
@@ -137,6 +167,7 @@ pub fn watch_connection(
     let mut announced: BTreeSet<String> = BTreeSet::new();
     let mut notifier = WatchNotifier::default();
     let mut last_written: BTreeMap<String, Observed> = BTreeMap::new();
+    let mut cache = WatchCache::default();
     cycle(
         shared,
         &mut sink,
@@ -145,13 +176,46 @@ pub fn watch_connection(
         &mut paths,
         &mut notifier,
         &mut last_written,
+        &mut cache,
     );
     let config_relative = config_path
         .strip_prefix(&root)
         .ok()
         .map(path_text);
     let mut last_ping = Instant::now();
+    let mut last_wall = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let mut last_mono = Instant::now();
     loop {
+        let wall_now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default();
+        let mono_now = Instant::now();
+        let wall_delta = wall_now.saturating_sub(last_wall);
+        let mono_delta = mono_now.duration_since(last_mono);
+        if clock_lost(wall_delta, mono_delta) {
+            cache.clear_all();
+            forget_watches(&mut watcher, &mut current);
+            changed.clear();
+            pending.clear();
+            announced.clear();
+            cycle(
+                shared,
+                &mut sink,
+                &base,
+                &BTreeSet::new(),
+                &mut paths,
+                &mut notifier,
+                &mut last_written,
+                &mut cache,
+            );
+            last_wall = wall_now;
+            last_mono = Instant::now();
+            continue;
+        }
+        last_wall = wall_now;
+        last_mono = mono_now;
         let wanted = watch_targets(&root, config_path, &paths);
         let armed_new = sync_watches(&mut watcher, &mut current, &wanted);
         if shared.shutdown.load(Ordering::SeqCst) {
@@ -169,6 +233,7 @@ pub fn watch_connection(
                 &mut paths,
                 &mut notifier,
                 &mut last_written,
+                &mut cache,
             );
             continue;
         }
@@ -181,13 +246,38 @@ pub fn watch_connection(
         }
         match receiver.recv_timeout(TICK) {
             Ok(first) => {
-                collect_changed(&root, first, &mut changed, &mut pending, &mut announced);
+                let mut rescan = needs_full_rescan(&first, &current);
+                rescan |= collect_changed(&root, first, &mut changed, &mut pending, &mut announced);
                 let debounce_started = Instant::now();
                 while debounce_started.elapsed() < MAX_DEBOUNCE {
                     let Ok(next) = receiver.recv_timeout(QUIET_PERIOD) else {
                         break;
                     };
-                    collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
+                    rescan |= needs_full_rescan(&next, &current);
+                    rescan |=
+                        collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
+                }
+                if rescan {
+                    cache.clear_all();
+                    forget_watches(&mut watcher, &mut current);
+                    changed.clear();
+                    pending.clear();
+                    announced.clear();
+                    cycle(
+                        shared,
+                        &mut sink,
+                        &base,
+                        &BTreeSet::new(),
+                        &mut paths,
+                        &mut notifier,
+                        &mut last_written,
+                        &mut cache,
+                    );
+                    last_wall = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .unwrap_or_default();
+                    last_mono = Instant::now();
+                    continue;
                 }
             }
             Err(RecvTimeoutError::Timeout) => continue,
@@ -223,6 +313,7 @@ pub fn watch_connection(
             &mut paths,
             &mut notifier,
             &mut last_written,
+            &mut cache,
         );
         changed.clear();
     }

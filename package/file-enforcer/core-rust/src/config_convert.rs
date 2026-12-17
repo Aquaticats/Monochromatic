@@ -231,10 +231,9 @@ impl Converter<'_> {
                 value: flag,
             } => return Ok((Value::Bool(*flag), scalar_node(here))),
             JsoncKind::Text {
-                units,
-                ..
+                text: written,
             } => {
-                let Ok(text) = String::from_utf16(units) else {
+                let Ok(text) = written.decoded().map(String::from) else {
                     return Err(self.reject(
                         here,
                         pointer,
@@ -244,9 +243,9 @@ impl Converter<'_> {
                 return Ok((Value::String(text), scalar_node(here)));
             }
             JsoncKind::Number {
-                raw,
-                ..
+                number: written,
             } => {
+                let raw: &str = written.spelling();
                 let Some(number) = number_of(raw) else {
                     return Err(self.reject(
                         here,
@@ -303,7 +302,7 @@ impl Converter<'_> {
         let mut by_key: HashMap<String, usize> = HashMap::new();
         for entry in entries {
             let key_at = start_of(self.next_key_span());
-            let Ok(key) = String::from_utf16(&entry.key.units) else {
+            let Ok(key) = entry.key.name.decoded().map(String::from) else {
                 return Err(self.reject(key_at, pointer, "a key holds an unpaired surrogate"));
             };
             if object.contains_key(&key) {

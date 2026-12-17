@@ -344,6 +344,41 @@ whether `-no-metrics` is ignored by that dialog,
 or whether removing the report database avoids it.
 The third launch was stopped with `systemctl --user stop` (the guest had not booted).
 
+## Thread creation on resume with the host GPU (2026-12-17T13:19:31-05:00)
+
+Codex ran Android Emulator 37.3.10.0 (build 16970787) with a private copy of the Pixel 9 Pro Fold on CachyOS.
+The headful unit booted, installed a public APK and rendered the deck at several text sizes.
+After a pause, the console reported a running device and adb read the saved font scale.
+The next package query hung and then reported `error: closed` before installation.
+
+The kernel recorded `cgroup: fork rejected by pids controller` for
+`music-player-7020-fold-20261217.service` in the same second as the emulator reported
+`crashhandler_die: fatal: qemu: qemu_thread_create: Resource temporarily unavailable`.
+The service exited with `status=11/SEGV`.
+A later memory kill named a different unit and process.
+The first unit had been collected before Codex could read its peak task count or the enforcing limit.
+The [Fedora incident](fedora-44-fold-emulator-user-task-ceiling.md) shares a diagnostic.
+Its numerical ceilings do not establish the limit on this machine.
+
+Compare the two journals and read the unit's counters while it exists.
+Use the actual emulator service name for a new run.
+
+```sh
+# Shell on the emulator host
+unit=music-player-7020-fold-20261217.service
+journalctl --user --unit "$unit" --output=short-iso
+journalctl --dmesg --output=short-iso | rg --fixed-strings "$unit"
+systemctl --user show "$unit" --property=TasksMax,TasksCurrent,ControlGroup
+group=$(systemctl --user show "$unit" --property=ControlGroup --value)
+test -n "$group" && cat "/sys/fs/cgroup$group"/pids.{max,peak,events}
+```
+
+A replacement unit logged `Showing crashdialog to get consent.` before Android booted.
+It printed the previous failure inside the crash report.
+That unit's `pids.peak` was 19 and `pids.events` reported `max 0`.
+Codex stopped the unbooted unit without sending a report or changing host limits.
+This run verifies no replacement limit. No owner decision or upstream defect is recorded for this incident.
+
 ## Separate incident: mid-session SIGSEGV under llvmpipe in a container (2026-10-05)
 
 This is recorded here as the nearest topic.

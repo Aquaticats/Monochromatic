@@ -17,8 +17,8 @@ import {
  testing seams and eleven command-line entries land under `dist/final/node/` as
  `.mjs`; command-line shebangs remain preserved.
  node-only (node:fs/node:path, shells out to oxlint/tsc/pnpm).
- `package.json#bin` still resolves to the command-line files for normal
- shell use. Bootstrap-critical
+ `package.json#bin` names the source command-line files, and the build writes
+ launchers at the old built paths for shims from older installs. Bootstrap-critical
  mise tasks use inline `node -e` dispatch (runWorkspaceNode) to call the built
  file directly when present, otherwise the matching TypeScript source, so they
  do not depend on pnpm `.bin` shims.

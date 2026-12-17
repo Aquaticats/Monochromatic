@@ -46,7 +46,6 @@ use monochromatic_jsonc_edit::{
     JsoncKind,
     JsoncValue,
     parse_jsonc,
-    units_to_string,
 };
 
 /// Imports the finding types from the sibling module.
@@ -153,7 +152,7 @@ fn bare_finding(
 /// function keyText(key: JsoncKey): string { return key.value; }
 /// ```
 fn key_text(key: &JsoncKey) -> String {
-    return String::from_utf16_lossy(&key.units);
+    return String::from_utf16_lossy(&key.name.units());
 }
 
 /// What:
@@ -222,21 +221,20 @@ fn check_specifier(
     // ```
     match &value.kind {
         JsoncKind::Text {
-            units,
-            ..
+            text: written,
         } => {
-            // What: `units_to_string(units)` returns `Result<String, FromUtf16Error>`: `Ok(text)` or `Err(error)`.
-            // `&units` is not needed because `units` is already a borrow here.
+            // What: `decoded()` gives `Ok(text)` or `Err(error)`.
+            // The text is a `Cow`: lent from the document when it stands there without escapes, and owned otherwise.
             // Why: A lone surrogate has no UTF-8 form, so such a specifier cannot be a catalog reference and is refused.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let text: string | undefined; try { text = unitsToString(units); } catch { text = undefined; }
+            // let text: string | undefined; try { text = written.decoded(); } catch { text = undefined; }
             // ```
-            let decoded = units_to_string(units);
+            let decoded = written.decoded();
             // What: `match &decoded { Ok(text) => ..., Err(_) => false }` picks a branch by the result's case. `&decoded`
-            // borrows it; `Ok(text)` binds the inner `String`; `Err(_)` matches a failure and ignores its detail.
-            // `text.as_str()` borrows the `String` as a `&str`.
+            // borrows it; `Ok(text)` binds the inner text; `Err(_)` matches a failure and ignores its detail.
+            // `&**text` reaches through the borrow and the `Cow` to the `&str` inside.
             // Why: Accept only a decodable string that the grammar allows; a lone surrogate is never allowed.
             //
             // In TS you'd write (pseudocode):
@@ -244,15 +242,15 @@ fn check_specifier(
             // const allowed = text !== undefined && isAllowedSpecifier(kind, text);
             // ```
             let allowed: bool = match &decoded {
-                Ok(text) => is_allowed_specifier(kind, text.as_str()),
+                Ok(text) => is_allowed_specifier(kind, &**text),
                 Err(_) => false,
             };
             if allowed {
                 return;
             }
-            // What: `String::from_utf16_lossy(units)` is the lossy conversion again, used only to show the bad specifier.
+            // What: `String::from_utf16_lossy(...)` is the lossy conversion again, used only to show the bad specifier.
             // Why: The finding must print something even when the text held a lone surrogate.
-            let shown: String = String::from_utf16_lossy(units);
+            let shown: String = String::from_utf16_lossy(&written.units());
             // What: `Finding { ..., ..bare_finding(...) }` is struct-update syntax: take every field from the base value
             // after `..` except the ones written before it. `Some(...)` wraps a value in the present case of `Option`.
             // Why: Set only the four fields this kind uses without repeating the other `None`s.

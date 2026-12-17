@@ -5,6 +5,7 @@
  */
 
 import { access, } from 'node:fs/promises';
+import { errorCodeIn, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Error codes that mean nothing stands at the path.
@@ -35,13 +36,10 @@ const ABSENT_PATH_ERROR_CODES: ReadonlySet<string> = new Set([
  ```
  */
 export function isAbsentPathError(error: unknown,): boolean {
-  if (!(Error.isError(error,)))
-    return false;
-  if (!('code' in error))
-    return false;
-  if ((typeof error.code) !== 'string')
-    return false;
-  return ABSENT_PATH_ERROR_CODES.has(error.code,);
+  return errorCodeIn({
+    error,
+    codes: ABSENT_PATH_ERROR_CODES,
+  },);
 }
 
 /**

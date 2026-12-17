@@ -135,7 +135,8 @@ pub(crate) enum Content<'a> {
 pub(crate) struct Entry<'a> {
     /// Columns of the sequence dashes at the start of the line.
     pub dashes: Vec<usize>,
-    /// The anchor written after the dashes, when one is.
+    /// The anchor written after the dashes,
+    /// when one is.
     pub anchor: Option<&'a str>,
     /// What follows the dashes.
     pub content: Content<'a>,
@@ -299,8 +300,13 @@ pub(crate) fn anchor_property(value: &str) -> Option<(&str, &str, usize)> {
 /// ```
 pub(crate) fn alias_token(visible: &str) -> Option<&str> {
     let name: &str = visible.strip_prefix('*')?;
-    if name.is_empty() || name.bytes().any(|byte| return byte.is_ascii_whitespace()) {
+    if name.is_empty() {
         return None;
+    }
+    for byte in name.bytes() {
+        if byte.is_ascii_whitespace() {
+            return None;
+        }
     }
     return Some(name);
 }

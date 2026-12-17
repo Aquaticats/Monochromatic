@@ -1,17 +1,11 @@
-//! The pure rules of the "cannot be played" report (D122):
-//! what a report of undecodable files becomes,
-//! and which files have already been told.
-//!
-//! D83 used to show this report in a floating message inside the window.
-//! D122 sends it to the desktop as a system notification instead,
-//! and the window keeps only the row mark.
-//! Nothing here touches the bus,
-//! a thread or a clock,
-//! so every rule is tested without them.
-//! The thread and the bus calls are in `unplayable_notification` and `unplayable_notification_wire`.
+//! The wording and version history of the desktop's "Cannot play a file" notification.
+//! The worker does the file and bus I/O. The window keeps showing every failed row.
 
-/// Imports the set type of the told files.
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap};
+#[cfg(target_os = "linux")]
+#[path = "unplayable_notification_history.rs"]
+mod history;
+
 /// Imports the path types of the files in a report.
 use std::path::{
     Path,
@@ -77,62 +71,99 @@ pub fn unplayable_message(paths: &[PathBuf]) -> String {
     };
 }
 
-/// What:
-/// `Ledger` remembers which files have been announced in this run.
-/// Why:
-/// a repeated report of the same files must not post a second notification;
-/// the engine already reports each file once,
-/// and this keeps that true when the engine forgets (a folder opened again) or the same file fails after it
-/// decoded once.
-/// The row mark still shows the file every time.
-#[derive(Debug, Default)]
-pub struct Ledger {
-    /// The files that were announced already.
-    announced: HashSet<PathBuf>,
+/// Identify a library entry independently of changes to its contents. The metadata fields
+/// are deliberately empty in this lookup key. The value uses the actual peak-cache fingerprint.
+fn entry_id(path: &Path) -> u64 {
+    return truepeak_core::track_fingerprint(&path.to_string_lossy(), 0, 0);
 }
 
-/// Methods of `Ledger`.
+/// The controller owns row marks. This ledger decides only whether a desktop notice is new.
+/// A bus error suppresses a retry in this process, but cannot silence the file on a later launch.
+#[derive(Debug, Default)]
+pub struct Ledger {
+    /// Entries without usable metadata can be deduplicated only inside this process.
+    attempted: HashMap<u64, Option<u64>>,
+    /// A delivered fingerprint is invalid after a different version or a successful measurement.
+    delivered: BTreeMap<u64, u64>,
+}
+
+/// A batch is committed only after the notification service has accepted it.
+pub(crate) struct Batch {
+    pub(crate) notice: Notice,
+    versions: Vec<(u64, u64)>,
+}
+
 impl Ledger {
-    /// What:
-    /// `new` builds a ledger that has announced nothing.
-    /// Why:
-    /// every run of the app starts without any file told.
-    pub fn new() -> Ledger {
-        return Ledger::default();
+    /// A fresh in-memory ledger, also used when no system notification service is available.
+    pub fn new() -> Self {
+        return Self::default();
     }
 
-    /// What:
-    /// `admit` returns the notification for the files of `paths` not announced before,
-    /// or `None` when there is nothing new to say.
-    /// Why:
-    /// files in one report give one notification (D9),
-    /// an empty or fully repeated report gives none,
-    /// and a file named twice in one report is counted once.
-    pub fn admit(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> Option<Notice> {
-        let mut fresh: Vec<PathBuf> = Vec::new();
+    /// Read the previous deliveries on the worker thread, away from startup and playback.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn restore() -> Self {
+        return Self { delivered: history::load(), ..Self::default() };
+    }
+
+    /// In-memory notification formatting for callers without a delivery service.
+    pub fn admit(&mut self, paths: &[PathBuf]) -> Option<Notice> {
+        let batch = self.prepare(paths)?;
+        self.delivered.extend(batch.versions);
+        return Some(batch.notice);
+    }
+
+    /// A repeated entry in a batch, a reopened folder or a restarted app must not repeat a warning.
+    pub(crate) fn prepare(&mut self, paths: &[PathBuf]) -> Option<Batch> {
+        let mut fresh = Vec::new();
+        let mut versions = Vec::new();
         for path in paths {
-            if self.announced.insert(path.clone()) {
-                fresh.push(path.clone());
+            let key = entry_id(path);
+            let version = crate::peakcache::fingerprint(path);
+            if self.attempted.insert(key, version) == Some(version) {
+                continue;
             }
+            if let Some(fingerprint) = version {
+                if self.delivered.get(&key) == Some(&fingerprint) {
+                    continue;
+                }
+                versions.push((key, fingerprint));
+            }
+            fresh.push(path.clone());
         }
         if fresh.is_empty() {
-            tracing::debug!(
-                files = paths.len(),
-                "no unplayable file is new; no notification is made"
-            );
+            tracing::debug!(files = paths.len(), "no new unplayable files");
             return None;
         }
-        tracing::info!(
-            files = fresh.len(),
-            "unplayable files are announced as one notification"
-        );
-        return Some(Notice {
-            summary: SUMMARY,
-            body: unplayable_message(&fresh),
-        });
+        tracing::info!(files = fresh.len(), "unplayable files are announced as one notification");
+        let notice = Notice { summary: SUMMARY, body: unplayable_message(&fresh) };
+        return Some(Batch { notice, versions });
+    }
+
+    /// Persist only successfully sent warnings that have a stable file fingerprint.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn delivered(&mut self, batch: Batch) {
+        if batch.versions.is_empty() {
+            return;
+        }
+        self.delivered.extend(batch.versions);
+        history::save(&self.delivered);
+    }
+
+    /// A known good measurement allows a subsequent failure to surface even with identical metadata.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn recovered(&mut self, paths: &[PathBuf]) {
+        if self.attempted.is_empty() && self.delivered.is_empty() {
+            return;
+        }
+        let before = self.delivered.len();
+        for path in paths {
+            let key = entry_id(path);
+            self.attempted.remove(&key);
+            self.delivered.remove(&key);
+        }
+        if self.delivered.len() != before {
+            history::save(&self.delivered);
+        }
     }
 }
 

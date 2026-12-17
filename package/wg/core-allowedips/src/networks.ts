@@ -1,6 +1,7 @@
 import { isIP, } from 'node:net';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 import { parseCidr, } from 'cidr-tools';
 
 import { InputValidationError, } from './errors.ts';
@@ -212,14 +213,15 @@ function asnNetwork(
  
  @example
  ```ts
- isDnsNotFoundError({ code: 'ENOTFOUND' }); // true
+ isDnsNotFoundError(Object.assign(new Error('missing'), { code: 'ENOTFOUND' })); // true
+isDnsNotFoundError({ code: 'ENOTFOUND' }); // false
  ```
  */
 function isDnsNotFoundError(error: unknown,): boolean {
-  return ((typeof error) === 'object')
-    && (error !== null)
-    && ('code' in error)
-    && (error.code === 'ENOTFOUND');
+  return hasErrorCode({
+    error,
+    code: 'ENOTFOUND',
+  },);
 }
 
 /**

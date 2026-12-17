@@ -52,8 +52,11 @@ import { ancestorDirectories, } from './ancestor-directories.ts';
  Schema 10 adds `externalOmissions`,
  the omissions met inside installed package implementations while the entry's source was scanned,
  so a restore of the source reports what a fresh scan reported.
+ 
+ Schema 11 adds the collection member and call-site location to each element application,
+ so restored observer-return retention provenance names the same call a fresh scan names.
  */
-export const EFFECT_CACHE_SCHEMA = 10;
+export const EFFECT_CACHE_SCHEMA = 11;
 
 /**
  Process memo for analyzer implementation digest.

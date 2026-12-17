@@ -664,10 +664,18 @@ What a reviewer found in the first version of it is in
   a pattern that does not compile,
   and a name already taken,
   where the first one read keeps it.
+- When several keys of one rule are wrong,
+  the first one found is reported,
+  and the next one after it is mended.
 - Everything else still works.
 - Each mistake is reported once for each shell,
-  with its file and line,
+  with its file and the rule or string it is in,
   and again when a file changes.
+  Only a file that is not valid `.jsonc` is reported with a line,
+  because nothing in it has a name yet.
+  The owner:
+  "Mistakes don't really need line number and column to get found,
+  I believe?"
   A joined pattern is reported with its joined text.
 - A missing program is reported once for each shell.
 - In all these cases,
@@ -715,6 +723,24 @@ What a reviewer found in the first version of it is in
   without running anything.
   It lists every mistake in the rule files each time,
   because a rule that seems dead is the usual reason to ask.
+- `before-enter info` prints the rule folder,
+  how many rules there are,
+  and for each rule file its path,
+  how many rules and named strings it has and their names,
+  and its mistakes.
+  It answers while the folder is missing or the program is switched off,
+  because these are reasons why no rule acts.
+  It leaves out what `ls` tells,
+  such as the size of a file and the time of its last change.
+  `--help` names the folder and this command.
+  The owner asked:
+  "before-enter should show where its config file is and its metadata.",
+  and explained:
+  "By "metadata" I meant the path and whatever users can't find through standard file or ls calls,
+  like how many rules are there."
+  Neither rules nor mistakes have line numbers:
+  "No line numbers too,
+  that's too magical."
 - It starts once for each submitted line and leaves nothing running.
   What that costs is in the package's `README.md`,
   section "What it costs".

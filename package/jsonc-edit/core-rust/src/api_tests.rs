@@ -286,7 +286,11 @@ fn edit_error_exposes_inner_failure_as_source() {
     };
     let missing_source = std::error::Error::source(&missing).expect("path source");
     assert_eq!(missing_source.to_string(), path.to_string());
-    assert!(missing_source.downcast_ref::<JsoncPathNotFoundError>().is_some());
+    assert!(
+        missing_source
+            .downcast_ref::<JsoncPathNotFoundError>()
+            .is_some()
+    );
     // The shape variant hands back the same type failure it wraps.
     let shape = JsoncTypeError {
         message: String::from("target is not an object"),
@@ -303,17 +307,20 @@ fn edit_error_exposes_inner_failure_as_source() {
 #[test]
 fn key_constructors_agree_on_spelling_and_units() {
     let from_text = JsoncKey::from_text("a\"b");
-    assert_eq!(from_text.units, [97, 34, 98]);
-    assert_eq!(from_text.raw, r#""a\"b""#);
+    assert_eq!(from_text.name.units(), [97, 34, 98]);
+    assert_eq!(from_text.name.spelling(), r#""a\"b""#);
     assert!(from_text.comment.is_none());
     // A key built from a token round-trips through the decoder.
     let from_token = JsoncKey::from_token(r#""a\"b""#).expect("valid quoted key");
-    assert_eq!(from_token.units, from_text.units);
-    assert_eq!(from_token.raw, from_text.raw);
+    assert_eq!(from_token.name, from_text.name);
     // A lone surrogate survives in a key.
     let lone = JsoncKey::from_token(r#""\uD800""#).expect("valid quoted key");
-    assert_eq!(lone.units, [0xD800]);
-    assert_eq!(decode_quoted(&lone.raw).expect("decodable key"), lone.units);
+    assert_eq!(lone.name.units(), [0xD800]);
+    assert!(lone.name.decoded().is_err());
+    assert_eq!(
+        decode_quoted(lone.name.spelling()).expect("decodable key"),
+        lone.name.units()
+    );
     // A malformed token is rejected rather than half-decoded.
     assert!(JsoncKey::from_token(r#""abc"#).is_err());
     // A value constructor rejects a malformed number token.

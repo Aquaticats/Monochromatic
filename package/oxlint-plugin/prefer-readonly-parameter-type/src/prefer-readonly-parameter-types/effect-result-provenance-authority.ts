@@ -11,6 +11,8 @@
  @module
  */
 
+import { indexOwnerMembers, } from './owner-member-lookup.ts';
+
 //region Result relations
 // The four verified relations a member's result can have to its receiver's
 // state, the sentinel for an unprobed one, and the union they form.
@@ -380,18 +382,7 @@ const PROVENANCE_BY_OWNER: Readonly<
 export const RESULT_PROVENANCE_BY_INTERFACE: ReadonlyMap<
   string,
   ReadonlyMap<string, MemberResultProvenance>
-  > = new Map(Object.entries(PROVENANCE_BY_OWNER,)
-    .map(function ownerProvenance(
-      [ownerName, members,],
-    ): readonly [
-      string,
-      ReadonlyMap<string, MemberResultProvenance>,
-    ] {
-      return [
-        ownerName,
-        new Map(Object.entries(members,),),
-      ];
-    },),);
+  > = indexOwnerMembers({ membersByOwner: PROVENANCE_BY_OWNER, },);
 
 /**
  Total verified entries, pinned so silent table growth fails the guard.

@@ -40,6 +40,7 @@ import {
   callSiteKey,
   type MutableEffectSummary,
 } from './effect-summary-model.ts';
+import { markOpaqueWithProvenance, } from './effect-uncertainty-provenance.ts';
 import type { EffectSlot, } from './effect-slot-identity.ts';
 
 //region Deferrable result detection
@@ -359,6 +360,10 @@ function substituteRetainedOrigins({
    Whether retention added an origin the caller did not already carry.
    */
   const growth: { any: boolean; } = { any: false, };
+  /**
+   Retention provenance set shared by every origin this retention marks.
+   */
+  const retentionFacts: ReadonlySet<string> = new Set([provenance,],);
   for (const calleeSlot of calleeReturned) {
     /**
      Caller origins the callee reaches through this slot, by receiving them and by invoking
@@ -370,36 +375,12 @@ function substituteRetainedOrigins({
       calleeSlot,
     },);
     for (const origin of origins) {
-      if (addEffectSlot({
-        target: summary.opaque,
-        value: origin,
+      if (markOpaqueWithProvenance({
+        summary,
+        affectedSlot: origin,
+        provenanceFacts: retentionFacts,
       },))
         growth.any = true;
-      /**
-       Provenance already recorded for this slot, or a new accumulator.
-       */
-      const facts = summary.opaqueProvenanceBySlot
-        .get(origin,)
-        ?? new Set<string>();
-      /**
-       Fact count before this retention, deciding whether provenance grew.
-       */
-      const factsBefore = facts.size;
-      facts.add(provenance,);
-      /* Progress has to count the provenance and not only the slot, and reporting the slot
-       * alone was wrong rather than merely conservative. A slot already opaque from some
-       * other cause gains a new retention fact here while the set does not grow, so this
-       * returned false having changed state. `propagateUncertaintyProvenance` reads a
-       * callee's `opaqueProvenanceBySlot` DURING the fixed point, and summaries are walked
-       * in map order, so a caller processed before its callee gained the fact would never
-       * be revisited and the cause would never cross the call edge. */
-      if (facts.size !== factsBefore)
-        growth.any = true;
-      summary.opaqueProvenanceBySlot
-        .set(
-        origin,
-        facts,
-        );
     }
   }
   return growth.any;

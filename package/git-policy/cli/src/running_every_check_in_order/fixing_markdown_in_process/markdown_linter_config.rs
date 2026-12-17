@@ -45,8 +45,8 @@ pub const MARKDOWN_FILE_PATTERNS: &[&str] = &["**/*.md", "**/*.mdx"];
 /// const text = (value: string) => value;
 /// ```
 fn text(value: &str) -> JsoncValue {
-    // `.encode_utf16().collect()` turns the text into the UTF-16 units the model stores.
-    return JsoncValue::text_from_units(value.encode_utf16().collect());
+    // `.encode_utf16().collect()` turns the text into UTF-16 units.
+    return JsoncValue::text_from_units(&value.encode_utf16().collect::<Vec<u16>>());
 }
 
 /// What:

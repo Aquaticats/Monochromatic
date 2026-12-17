@@ -7,6 +7,7 @@
 import { readFile, } from 'node:fs/promises';
 import { basename, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { FILE_NOT_FOUND_CODE, } from './constants.ts';
 
@@ -32,16 +33,6 @@ type ConfigReadResult =
      */
       readonly value: unknown;
     };
-
-/**
- Error shape with optional Node filesystem code.
- */
-type ErrorWithCode = Error & {
-  /**
-   Node filesystem error code.
-   */
-  readonly code?: string;
-};
 
 //endregion Types
 
@@ -103,7 +94,10 @@ async function readOptionalConfigJson(
     };
   }
   catch (error: unknown) {
-    if (isMissingFileError(error,))
+    if (hasErrorCode({
+      error,
+      code: FILE_NOT_FOUND_CODE,
+    },))
       return { loaded: false, };
     throw error;
   }
@@ -149,33 +143,6 @@ function parseConfigJson(
 
 //endregion File parsing
 
-//region Error helpers
-
-/**
- Returns whether error is a missing-file error.
- 
- @param error - caught read error
- 
- @returns whether error code is ENOENT
- */
-function isMissingFileError(error: unknown,): boolean {
-  return isErrorWithCode(error,)
-    && (error.code === FILE_NOT_FOUND_CODE);
-}
-
-/**
- Returns whether value is an Error with an optional code field.
- 
- @param error - caught error
- 
- @returns whether error shape can carry a Node code
- */
-function isErrorWithCode(error: unknown,): error is ErrorWithCode {
-  return Error.isError(error,)
-    && ('code' in error);
-}
-
-//endregion Error helpers
 
 export {
   defaultReadConfigFile,

@@ -33,10 +33,8 @@ import {
 } from './effect-assignment-store.ts';
 import { discoverBodyBindings, } from './effect-body-bindings.ts';
 import { recordOutwardHandoffs, } from './effect-outward-handoff.ts';
-import {
-  recordReturnEffects,
-  returnBelongsToCallable,
-} from './effect-return-effects.ts';
+import { writtenDirectlyInBody, } from './effect-enclosing-callable.ts';
+import { recordReturnEffects, } from './effect-return-effects.ts';
 import { recordReturnedCallableCapture, } from './effect-returned-callable.ts';
 import { inspectDirectWrite, } from './effect-direct-write.ts';
 import { recordBodylessEffects, } from './direct-bodyless-summary.ts';
@@ -329,7 +327,7 @@ export function directEffectSummary({
        * The origins those nested bodies do supply are unaffected: a write inside one still
        * attributes, and what a nested callable hands back is answered by the capture walk at the
        * call site rather than by this branch. */
-      && returnBelongsToCallable({
+      && writtenDirectlyInBody({
         node,
         body,
       },)) {

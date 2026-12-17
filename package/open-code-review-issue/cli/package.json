@@ -29,6 +29,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/named-error-core": "workspace:*",
     "@monochromatic-dev/null-record-core": "workspace:*",
+    "@monochromatic-dev/scratch-parent": "workspace:*",
     "nano-spawn": "catalog:"
   },
   "devDependencies": {
@@ -37,7 +38,7 @@
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

@@ -18,12 +18,16 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
 use monochromatic_jsonc_edit::{
     JsoncValue,
     parse_jsonc,
-    units_to_string,
 };
 
 /// The text of a JSON string value.
 fn text_of(value: &JsoncValue) -> String {
-    return units_to_string(value.text_units().expect("a string")).expect("valid text");
+    return value
+        .text()
+        .expect("a string")
+        .decoded()
+        .expect("valid text")
+        .into_owned();
 }
 
 /// The member `key` of a record value.
@@ -32,7 +36,7 @@ fn member<'a>(
     key: &str,
 ) -> &'a JsoncValue {
     for entry in value.entries().expect("a record") {
-        if text_of(&JsoncValue::text_from_units(entry.key.units.clone())) == key {
+        if entry.key.name.is(key) {
             return &entry.value;
         }
     }

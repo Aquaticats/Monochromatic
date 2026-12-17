@@ -57,28 +57,6 @@ use crate::value::{
 };
 
 /// What:
-///      Encode ordinary Rust text as UTF-16 code units.
-/// Why:
-///       Stored keys are code units,
-///  so a requested key must be compared in the same form to match
-///           a key written with escapes or holding a lone surrogate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keyUnits(key: string): number[] { return [...key].map((ch) => ch.charCodeAt(0)); }
-/// ```
-pub(crate) fn key_units(key: &str) -> Vec<u16> {
-    // What:     `collect` gathers the encoder's iterator into an owned vector.
-    // Why:      The comparison needs a sequence, not a streaming iterator.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [...key].map((ch) => ch.charCodeAt(0));
-    // ```
-    return key.encode_utf16().collect();
-}
-
-/// What:
 ///      Find the last member whose decoded key equals the requested text.
 /// Why:
 ///       Duplicate keys are unsupported input,
@@ -93,21 +71,17 @@ pub(crate) fn find_entry_index(
     entries: &[JsoncEntry],
     key: &str,
 ) -> Option<usize> {
-    let wanted = key_units(key);
-    // What:     `enumerate` pairs each position with its member while iterating in source order.
-    // Why:      The last match wins, so the walk keeps the highest matching position.
+    // What: `rposition` starts at the end and gives the place of the first entry for which the small function says yes.
+    // Why: Of several entries with the same key the last one counts,
+    //      and nothing in front of it has to be looked at.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let found; entries.forEach((entry, index) => { if (entry.key.value === key) found = index; });
+    // return entries.findLastIndex((entry) => entry.key.name.is(key));
     // ```
-    let mut found: Option<usize> = None;
-    for (index, entry) in entries.iter().enumerate() {
-        if entry.key.units == wanted {
-            found = Some(index);
-        }
-    }
-    return found;
+    return entries
+        .iter()
+        .rposition(|entry| return entry.key.name.is(key));
 }
 
 /// What:

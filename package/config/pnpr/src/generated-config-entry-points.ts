@@ -251,6 +251,40 @@ async function entryHasUsableTarget({
 }
 
 /**
+ Reads one manifest field as pnpm packs it, preferring its `publishConfig` override when present.
+
+ @param manifest - Parsed workspace manifest.
+
+ @param field - Entry-point field pnpm hoists from `publishConfig`.
+
+ @returns Effective packed field value, or undefined when the manifest has none.
+
+ @example
+ ```ts
+ publishedFieldOf({ manifest: { publishConfig: { bin: { cli: 'dist/cli.mjs' } } }, field: 'bin' });
+ // => { cli: 'dist/cli.mjs' }
+ ```
+ */
+function publishedFieldOf({
+  manifest,
+  field,
+}: {
+  readonly manifest: Readonly<Record<string, unknown>>;
+  readonly field: 'exports' | 'main' | 'module' | 'bin';
+},): unknown {
+  /**
+   Publish-time overrides, when the manifest carries an object.
+   */
+  const { publishConfig, } = manifest;
+  if (isJsonRecord(publishConfig,) && Object.hasOwn(
+    publishConfig,
+    field,
+  ))
+    return publishConfig[field];
+  return manifest[field];
+}
+
+/**
  Reads the exports map pnpm publishes, preferring `publishConfig.exports` when present.
 
  @param manifest - Parsed workspace manifest.
@@ -264,16 +298,10 @@ async function entryHasUsableTarget({
  ```
  */
 export function publishedExportsOf(manifest: Readonly<Record<string, unknown>>,): unknown {
-  /**
-   Publish-time overrides, when the manifest carries an object.
-   */
-  const { publishConfig, } = manifest;
-  if (isJsonRecord(publishConfig,) && Object.hasOwn(
-    publishConfig,
-    'exports',
-  ))
-    return publishConfig.exports;
-  return manifest.exports;
+  return publishedFieldOf({
+    manifest,
+    field: 'exports',
+  },);
 }
 
 /**
@@ -322,6 +350,27 @@ export async function analyzeManifestEntryPoints({
    Effective published exports field.
    */
   const exportsField = publishedExportsOf(manifest,);
+  /**
+   Effective published main field.
+   */
+  const mainField = publishedFieldOf({
+    manifest,
+    field: 'main',
+  },);
+  /**
+   Effective published module field.
+   */
+  const moduleField = publishedFieldOf({
+    manifest,
+    field: 'module',
+  },);
+  /**
+   Effective published bin field.
+   */
+  const binField = publishedFieldOf({
+    manifest,
+    field: 'bin',
+  },);
   /**
    Export entries whose targets name only unusable TypeScript source.
    */
@@ -413,8 +462,8 @@ export async function analyzeManifestEntryPoints({
 
   // Node ignores `main` and `module` whenever `exports` exists, and cannot load TypeScript source from `node_modules` (#537).
   if ((exportsField === undefined) && [
-    manifest.main,
-    manifest.module,
+    mainField,
+    moduleField,
   ].some(isPnprLoadableEntryPath,)) {
     return {
       hasEntryPoint: true,
@@ -422,16 +471,16 @@ export async function analyzeManifestEntryPoints({
     };
   }
 
-  if ((typeof manifest.bin) === 'string') {
-    if (isPnprLoadableEntryPath(manifest.bin,)) {
+  if ((typeof binField) === 'string') {
+    if (isPnprLoadableEntryPath(binField,)) {
       return {
         hasEntryPoint: true,
         sourceOnlyEntries: [],
       };
     }
   }
-  else if (isJsonRecord(manifest.bin,)
-    && Object.values(manifest.bin,)
+  else if (isJsonRecord(binField,)
+    && Object.values(binField,)
       .some(isPnprLoadableEntryPath,)) {
     return {
       hasEntryPoint: true,

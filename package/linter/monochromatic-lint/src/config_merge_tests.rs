@@ -43,7 +43,7 @@ fn field(
     let units: Vec<u16> = name.encode_utf16().collect();
     // Borrow the members; every corpus case is required to be a record.
     for entry in value.entries().expect("corpus cases are records") {
-        if entry.key.units == units {
+        if entry.key.name.units() == units {
             // Clone the selected field so the helper need not expose a borrowed lifetime.
             return entry.value.clone();
         }

@@ -111,6 +111,26 @@ To see what your rules do with a line without running it:
 echo 'claude --yolo' | before-enter explain --shell=fish
 ```
 
+### Find your rules
+
+`before-enter info` prints the folder your rules are read from,
+how many rules there are,
+and the path of every rule file with the names of its rules.
+A rule that is off because of a mistake is marked,
+and the mistake stands below it.
+
+```text
+rule folder: /home/you/.config/monochromatic-dev/before-enter
+2 rules in 2 files
+
+/home/you/.config/monochromatic-dev/before-enter/claude.jsonc
+  1 rule: claude-yolo
+
+/home/you/.config/monochromatic-dev/before-enter/names.jsonc
+  1 rule: atop-without-sudo
+  1 named string: end-of-word
+```
+
 ### The keys of a rule
 
 - `name`:
@@ -235,6 +255,7 @@ Exporting it turns the program off for that shell.
 
 It stores which mistakes in your rule files it already told you about,
 and never what you typed.
+
 ## What it costs
 
 At every Enter the shell starts this program once,

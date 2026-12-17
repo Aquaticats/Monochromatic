@@ -479,6 +479,30 @@ await describe({
           expected: false,
         },
         {
+          label: 'a bin map whose publishConfig override names built output',
+          manifest: {
+            bin: { a: 'src/a.ts', },
+            publishConfig: { bin: { a: 'dist/a.mjs', }, },
+          },
+          expected: true,
+        },
+        {
+          label: 'a string bin whose publishConfig override names built output',
+          manifest: {
+            bin: 'src/a.ts',
+            publishConfig: { bin: 'dist/a.mjs', },
+          },
+          expected: true,
+        },
+        {
+          label: 'a main whose publishConfig override names built output',
+          manifest: {
+            main: 'src/a.ts',
+            publishConfig: { main: 'dist/a.mjs', },
+          },
+          expected: true,
+        },
+        {
           label: 'a null bin',
           manifest: { bin: null, },
           expected: false,

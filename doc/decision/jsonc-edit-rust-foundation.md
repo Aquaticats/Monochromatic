@@ -49,7 +49,9 @@ The native crate implements its own JSONC foundation:
 - No third-party parser,
    syntax-tree,
    decimal or bigint dependency;
-   the standard library only.
+   the standard library only,
+   apart from `serde` behind a feature that is off by default
+   (section "The optional `serde` feature").
 - No `unsafe` block anywhere in the crate.
 
 These behavior gates are mandatory in the product crate,
@@ -94,6 +96,123 @@ and the clean `JSON.parse` fast-path depth bypass.
    a diagnostics gate before projection,
    a preparse depth preflight,
    and a source-length guard.
+
+## The optional `serde` feature
+
+Accepted by the owner on 2026-12-17.
+Programs here that only read a `.jsonc` file each walked the parsed document by hand,
+and `before-enter` had built a tree with positions of its own on top of it.
+The owner:
+"We shouldn't own a jsonc parser in this package at all.",
+and to adding an optional `serde` feature to this crate:
+"do it."
+
+- `serde` is a trait library and no parser,
+  so the scanner,
+  the parser and the numbers stay owned here.
+- It is off by default,
+  so a build without it has the standard library only.
+- It reads and does not write,
+  because writing through types would lose the comments this crate exists to keep.
+- The other way was the published `jsonc-parser` with its own `serde` feature.
+  It would have been a second JSONC parser in this repository,
+  with other rules on what is valid:
+  in a trial on 2026-12-17,
+  version 0.34.2 took `{ "a": 1 "b": 2 }` without its comma and keys without quotes unless told otherwise.
+
+## Texts and numbers keep only their spelling
+
+Since version 0.2.0 a key,
+a text and a number hold the spelling from the document and nothing else
+(`JsoncText` and `JsoncNumber` in `src/spelling.rs`).
+Before that every one of them also held its decoded UTF-16 code units or its exact value,
+worked out while parsing.
+
+- Both follow from the spelling,
+  so nothing is lost,
+  and the two can no longer disagree in a value built by hand.
+- Of the programs here that read texts,
+  nearly all turned the code units into a Rust text at once,
+  and only two ever asked for the exact value of a number.
+- Two values still compare equal exactly when their spelling and their comments are the same.
+
+Measured on 2026-12-17 on a busy machine,
+in 41 alternating rounds against version 0.1.3,
+as the middle of the ratios of the parse times
+(the release against itself gave 0.96 to 1.01):
+
+- plain texts 0.32,
+  long texts 0.19,
+  texts with escapes 0.36,
+  other alphabets 0.40;
+- numbers 0.49,
+  nested containers 0.62,
+  entries with comments 0.80;
+- one comment of 2,000 lines 0.03,
+  because joining the lines had copied all earlier ones for every new line.
+
+`package/jsonc-edit/core-rust.bench` times the crate against `serde_json`.
+
+## Faster without a change for the programs that use it
+
+What made parsing and writing faster after version 0.2.0:
+
+- A string is looked at eight bytes at a time until something special comes.
+- Nothing is joined where there is no comment,
+  which is the case for most keys and values.
+- A comment is written straight into the document,
+  without a text of its own in between.
+- A key is compared by its length first,
+  and the last entry with a key is looked for from the end.
+- A finished value goes straight into its container,
+  without a stop in the main loop.
+
+Measured on 2026-12-17 on a busy machine,
+in 61 alternating rounds against version 0.2.0,
+as the middle of the ratios
+(the release against itself gave 0.99 to 1.00):
+
+- parsing long texts 0.46,
+  plain texts 0.66,
+  numbers 0.69,
+  other alphabets 0.71,
+  nested containers 0.72,
+  texts with escapes 0.75,
+  one long comment 0.81,
+  entries with comments 0.83;
+- writing entries with comments 0.29,
+  one long comment 0.73,
+  nested containers 0.74;
+- finding one of the middle keys of 2,000 entries 0.22 in one build and 0.35 in the next,
+  which did not touch that code.
+
+On 342,000 generated documents,
+of which 120,884 were valid,
+both versions gave the same values,
+written documents,
+places,
+error offsets and messages.
+A copy whose string scan let control characters pass was told apart on 10,368 of them.
+
+Two ideas were slower and were taken out again:
+
+- Looking at strings 32 bytes at a time and then searching the piece byte by byte
+  cost more than it saved for short texts and for texts with escapes.
+- Counting lines and columns in separate passes over each piece
+  cost more than one pass,
+  because the pieces between two places are short.
+
+Two more were measured in a copy against the code with everything else in it,
+and left out:
+
+- Keeping short texts and numbers inside the value (`compact_str`) left the parse time as it was
+  and took 0.88 to 0.97 of the time for parsing and freeing together,
+  which is too little for the first dependency of this crate.
+- Keeping a comment behind a pointer makes an entry 64 bytes large instead of 112.
+  Parsing took 0.85 to 0.93 of the time for the generated documents
+  and 0.95 to 1.03 for the configuration files of this repository,
+  which is no difference there,
+  and it would change the public type of both comment fields.
 
 ## Rejected alternatives
 

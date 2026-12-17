@@ -1,0 +1,52 @@
+# `@monochromatic-dev/scratch-parent`
+
+Directory one monochromatic tool keeps its scratch files under.
+
+This is a small private package of its own because the tools that call it ship:
+shipped code must not depend on the test harness,
+and a scratch folder is not the logger's subject.
+It depends on `@monochromatic-dev/logger-core` for the nearest ancestor `node_modules` lookup.
+
+## Usage
+
+```ts
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
+
+const directory = await mkdtemp(
+  join(
+    await scratchParent({ name: 'mytool', },),
+    'work-',
+  ),
+);
+```
+
+## Where it points
+
+Inside a project it is `<nearest ancestor node_modules>/.monochromatic/<name>`.
+Outside any project it is `<user cache>/monochromatic-dev/<name>`,
+where the user cache is an absolute `XDG_CACHE_HOME`,
+else `.cache` in the home directory.
+An empty or relative `XDG_CACHE_HOME` is ignored,
+as the XDG Base Directory Specification requires.
+The directory is created on demand and its absolute path is returned,
+and no path ever lies under the system temporary directory.
+
+`@monochromatic-dev/test-harness-core/scratch-root` keeps its own root:
+fixtures must stay outside every checkout and follow `MONOCHROMATIC_TEST_SCRATCH`,
+which a project-scoped tool scratch parent must not do.
+Neither package calls the other,
+because shipped code may not depend on the test harness
+and the published harness may not depend on this private package.
+
+## Export
+
+`@monochromatic-dev/scratch-parent` exports `scratchParent({ name })` from the built Node entry,
+and `@monochromatic-dev/scratch-parent/ts` exports the TypeScript source
+for workspace imports.
+
+## Test
+
+```sh
+task-run //package/scratch/parent:build
+task-run //package/scratch/parent:test:unit
+```

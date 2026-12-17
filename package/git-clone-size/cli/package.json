@@ -6,7 +6,12 @@
   "private": true,
   "main": "src/index.ts",
   "bin": {
-    "git-clone-size": "dist/final/node/index.mjs"
+    "git-clone-size": "src/index.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "git-clone-size": "dist/final/node/index.published.mjs"
+    }
   },
   "exports": {
     "./ts": "./src/index.ts",
@@ -28,11 +33,12 @@
     "@monochromatic-dev/numeric-format-core": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/scratch-parent": "workspace:*",
     "@optique/core": "catalog:",
     "@optique/run": "catalog:",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

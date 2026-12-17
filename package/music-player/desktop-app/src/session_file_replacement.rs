@@ -47,14 +47,14 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// The temporary file shares the directory because a rename across filesystems is not atomic.
 /// A failed save removes its temporary file and leaves `path` as it was;
 /// a temporary file left by a killed save is truncated by the next one.
-pub(super) fn replace_file(
+pub(crate) fn replace_file(
     path: &Path,
     bytes: &[u8],
 ) -> std::io::Result<()> {
     let Some(name) = path.file_name() else {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
-            format!("the session path {} has no file name", path.display()),
+            format!("the configuration path {} has no file name", path.display()),
         ));
     };
     let mut temporary_name = name.to_os_string();
@@ -71,7 +71,7 @@ pub(super) fn replace_file(
         && let Err(error) = std::fs::remove_file(&temporary)
         && error.kind() != std::io::ErrorKind::NotFound
     {
-        tracing::warn!(?error, path = %temporary.display(), "failed to remove the temporary playback session file");
+        tracing::warn!(?error, path = %temporary.display(), "failed to remove the temporary configuration file");
     }
     return written;
 }

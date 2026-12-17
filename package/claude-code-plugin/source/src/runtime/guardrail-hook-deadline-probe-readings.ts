@@ -6,6 +6,7 @@
 import {
   access,
 } from 'node:fs/promises';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Probe readings
 
@@ -57,11 +58,11 @@ export async function pathExists(path: string,): Promise<boolean> {
     await access(path,);
     return true;
   } catch (error) {
-    if (((typeof error) === 'object') && (error !== null)
-      && ('code' in error)
-      && (error.code === 'ENOENT')) {
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return false;
-    }
     throw error;
   }
 }

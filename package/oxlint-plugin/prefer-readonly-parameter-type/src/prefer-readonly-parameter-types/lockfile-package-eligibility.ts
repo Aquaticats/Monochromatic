@@ -5,28 +5,18 @@
  */
 
 import {
-  existsSync,
   readFileSync,
   statSync,
 } from 'node:fs';
-import {
-  dirname,
-  join,
-} from 'node:path';
 
-import { ancestorDirectories, } from './ancestor-directories.ts';
 import type { InstalledPackageIdentity, } from './installed-package-identity.ts';
+import {
+  nearestPnpmLockfile,
+  PNPM_LOCKFILE_UNAVAILABLE,
+} from './pnpm-lockfile-discovery.ts';
 
 //region Lockfile lookup
-// The sentinel for a project no pnpm lockfile governs, the cached keys per
-// lockfile path, and the search for the nearest governing lockfile.
-
-/**
- Sentinel when configured project has no governing pnpm lockfile.
- */
-const PNPM_LOCKFILE_UNAVAILABLE: unique symbol = Symbol(
-  'configured project governing pnpm lockfile was unavailable',
-);
+// The cached keys per lockfile path, with the lookup itself owned by the shared discovery module.
 
 /**
  Cached parsed package keys and metadata identity by exact lockfile path.
@@ -35,31 +25,6 @@ const lockKeysByPath = new Map<string, {
   readonly signature: string;
   readonly keys: ReadonlySet<string>;
 }>();
-
-/**
- Finds nearest pnpm lockfile governing configured project.
- 
- @param configFileName - Configured TypeScript project path.
- 
- @returns lockfile path or unavailable sentinel.
- */
-function nearestPnpmLockfile(
-  configFileName: string,
-): string | typeof PNPM_LOCKFILE_UNAVAILABLE {
-  for (const directory of ancestorDirectories(dirname(configFileName,),)) {
-    /**
-     Candidate lockfile at current ancestor.
-     */
-    const candidate = join(
-      directory,
-      'pnpm-lock.yaml',
-    );
-    // oxlint-disable-next-line no-restricted-syntax/no-sync -- Synchronous semantic visitor verifies package eligibility before implementation analysis.
-    if (existsSync(candidate,))
-      return candidate;
-  }
-  return PNPM_LOCKFILE_UNAVAILABLE;
-}
 
 //endregion Lockfile lookup
 

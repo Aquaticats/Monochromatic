@@ -109,7 +109,7 @@ fn approx_eq(
 // What:     `#[test]` marks the next function as a unit test.
 // Why:      The test runner discovers and runs it.
 #[test]
-fn cached_track_gain_returns_measured_gain() {
+fn cached_track_decision_returns_measured_gain() {
     // What:     `let cache_path = temp_cache("hit");`. Disposable cache file path.
     // Why:      Keep test state isolated.
     let cache_path = temp_cache("hit");
@@ -136,10 +136,10 @@ fn cached_track_gain_returns_measured_gain() {
     cache.upsert(key, seeded);
     assert!(wait_cached(&cache, key), "seeded decision did not land");
 
-    // What:     `let gain = cached_track_gain(fixture(), &cache).unwrap();`. Read the cached
+    // What:     `let gain = cached_track_decision(fixture(), &cache).unwrap();`. Read the cached
     //           decision's gain through the cache-hit fast path.
     // Why:      Exercise the cache-hit fast path.
-    let gain = cached_track_gain(fixture(), &cache).unwrap();
+    let gain = cached_track_decision(fixture(), &cache).unwrap().gain;
     // What:     `assert!(approx_eq(gain, fallback_track_gain() / 2.0));`. The returned gain is
     //           the seeded decision's gain.
     // Why:      Confirms the cache-hit path returns the stored decision's gain unchanged.

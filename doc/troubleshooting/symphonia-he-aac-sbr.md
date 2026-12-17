@@ -433,6 +433,72 @@ completed successfully on the same file with no output file.
 This establishes decoder availability for that sample.
 It does not establish that the player used FFmpeg.
 
+## Desktop HE-AAC fallback (2026-12-17T11:34:05-05:00)
+
+The owner decided "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
+Codex implemented the fallback and checked it on Linux.
+This record cites no owner acceptance of the build.
+
+### Reproduce without the original media
+
+The fixture `package/music-player/desktop-app/fixture/tone.he-aac.m4a` is generated test audio.
+Codex encoded a stereo 440 Hz sine at 44100 Hz using the local FDK AAC encoder,
+with explicit SBR signaling and a level change after 0.75 seconds.
+The MP4 container holds 43 frames of 2048 samples per channel.
+The audio-specific configuration is `2b920800`, matching the report.
+No samples from the owner's music were used in the fixture.
+
+Run the desktop nextest filter `test(he_aac_plays_seeks)` with FFmpeg installed.
+Before the change the fixture failed with `Decode(Unsupported("aac: aac too complex"))`.
+This host also needed the [fixture read permission](cachyos-apparmor-enforcement-workload-tuning.md).
+The test reads all 88064 frames, seeks into the louder part and back,
+and asks the current and background meters for the peak.
+Without FFmpeg it checks the ordinary unsupported-file result.
+
+### How the player reads the stream
+
+In `package/music-player/desktop-app/src/decode.rs:569` to `574`,
+only a matching candidate after `Error::Unsupported` reaches the fallback.
+`decode_he_aac.rs:31` to `48` limits this to HE-AAC and HE-AAC v2 audio in ISO MP4.
+`Input::start` selects the same MP4 track ID, restricts the input to local files,
+and requests floating-point WAV on standard output.
+The pipe supplies the decoded channel count and sample rate.
+The original track's time base supplies its duration.
+
+A first implementation reported `Decode(IoError(Kind(UnexpectedEof)))` at the end of the synthesized stream.
+The WAV reader has no declared data length on this pipe.
+`FfmpegSource::next_chunk` accepts pipe EOF only with a successful child exit.
+A failed process cannot turn partial output into a successful measurement.
+The ordinary file decoder retains its original error handling.
+
+### Verify the full track
+
+On a private nested desktop,
+Codex used a byte-identical copy of the reported file with a disposable profile and a private audio sink.
+The video track is first and the selected audio is MP4 track ID 2.
+Seeking for each measurement window started new decoder processes repeatedly on this long input.
+In the first attempt the current measurement was still pending when the test stopped.
+`truepeak.rs:316` to `325` selects a single sequential scan for this decoder.
+Only the current measurement worker changes its strategy.
+The whole stream passes through the meter without saving a second file.
+
+The running player restored 97.5 seconds within a 206.611156462-second track and displayed +3.7 dBTP.
+Playback advanced on the private sink.
+Seeking forward while playing and backward while paused changed the position by 10 seconds each.
+Restarting the track set it to zero.
+The cache trace recorded a written decision and no FFmpeg child remained after quit.
+The [notification check](music-player-repeated-unplayable-notification.md) covers a missing decoder.
+
+### Installed player startup (2026-12-17T16:16:09-05:00)
+
+With the owner's session authorization, Codex upgraded the installed desktop player to the public 0.1.19 build.
+The launched executable matched the published Linux x64 download.
+The startup log for the reported MP4 recorded `opening HE-AAC with installed FFmpeg`
+on track 2 after Symphonia rejected the AAC profile.
+The library scan finished. Codex kept the current song paused.
+The separate playback and seek checks used a private copy.
+This record cites no owner assessment of desktop playback.
+
 ## Verified workarounds
 
 ### Transcode HE-AAC/SBR files to AAC-LC
@@ -478,7 +544,8 @@ Tradeoffs:
 
 `ffmpeg -c:a copy` moves the HE-AAC bitstream into M4A without changing the codec profile.
 The copied file still reports `HE-AAC` and `mp4a.40.5`,
-and the production decoder still fails with `unsupported feature: aac: aac too complex`.
+and Symphonia still reports `unsupported feature: aac: aac too complex`.
+The desktop fallback in 0.1.19 can decode the original with installed FFmpeg.
 
 ### Changing MP4 stream selection
 

@@ -9,6 +9,7 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 import {
   lstat,
   unlink,
@@ -22,7 +23,6 @@ import {
 } from './log-lock-owner.ts';
 import {
   createExclusiveRecord,
-  isErrnoCode,
   readOwnerRecord,
   readTakeoverRecord,
   takeDirectoryLock,
@@ -101,7 +101,7 @@ async function lockStatOrAbsent(
       isFile: stats.isFile(),
     };
   } catch (error) {
-    if (isErrnoCode({
+    if (hasErrorCode({
       error,
       code: 'ENOENT',
     },)) return { shape: 'absent', };

@@ -117,7 +117,7 @@ which is what lets `splice.ts` and `comments.ts` reason about a single-byte newl
 
 ## Conformance (phase 6)
 
-Package-local node adapters under `package/toml-edit/core/src/conformance/`
+Node adapters in the sidecar package `package/toml-edit/core.conformance`
 satisfy the upstream `toml-test` runner's decoder (TOML to tagged JSON) and encoder (tagged JSON to TOML) interfaces,
 exercising the built package across the consumer boundary:
 

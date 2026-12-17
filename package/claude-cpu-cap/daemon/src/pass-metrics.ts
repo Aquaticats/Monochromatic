@@ -162,20 +162,24 @@ export function throttleShortfall({
 
  @param inputs - constant pass inputs
 
+ @param now - current time in milliseconds
+
  @returns the state with the session watch's streaks replaced, unchanged when the watch could not read the process table or
  the host's memory
 
  @example
  ```ts
- state = await recordSessions({ state, inputs, },);
+ state = await recordSessions({ state, inputs, now, },);
  ```
  */
 export async function recordSessions({
   state,
   inputs,
+  now,
 }: Readonly<{
   state: WatchState;
   inputs: PassInputs;
+  now: number;
 }>,): Promise<WatchState> {
   /**
    Logger tagged with this function.
@@ -194,6 +198,7 @@ export async function recordSessions({
         ending: inputs.ending,
         l: inputs.l,
         notify: inputs.notify,
+        now,
       },),
     };
   } catch (error) {

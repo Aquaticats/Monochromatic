@@ -5,7 +5,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function compileGroup(group: GroupAst, rules: CompiledRule[]): CompiledGroup;
+//! function compileGroup(group: Group, rules: CompiledRule[]): CompiledGroup;
 //! ```
 
 /// What:
@@ -17,9 +17,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GroupMemberAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { GroupMember } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::GroupMemberAst;
+use crate::reading_rule_files::rules_as_written::GroupMember;
 
 /// What:
 /// A `sequence` or `parallel` as it was written.
@@ -28,9 +28,9 @@ use crate::reading_rule_files::rules_as_written::GroupMemberAst;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GroupAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { Group } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::GroupAst;
+use crate::reading_rule_files::rules_as_written::Group;
 
 /// What:
 /// A group that is ready to run.
@@ -76,7 +76,7 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 /// Evaluation walks only what can act,
 /// while named rules remain available by index.
 pub(crate) fn compile_group(
-    group: &GroupAst,
+    group: &Group,
     rules: &[CompiledRule],
 ) -> CompiledGroup {
     let mut members: Vec<CompiledMember> = Vec::new();
@@ -94,7 +94,7 @@ pub(crate) fn compile_group(
         // A rule can be off;
         // a group only when nothing in it is left.
         match member {
-            GroupMemberAst::Rule(index) => {
+            GroupMember::Rule(index) => {
                 // What:
                 // `*index` is the number behind the loan.
                 // Why:
@@ -109,7 +109,7 @@ pub(crate) fn compile_group(
                     members.push(CompiledMember::Rule(*index));
                 }
             }
-            GroupMemberAst::Group(nested) => {
+            GroupMember::Group(nested) => {
                 let compiled: CompiledGroup = compile_group(nested, rules);
                 // An empty group would only be gone through for nothing.
                 if !compiled.members.is_empty() {

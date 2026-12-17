@@ -330,6 +330,7 @@ async function runPass({
     ending,
     l: fixture.l,
     notify: fixture.notify,
+    now: 0,
   },);
 }
 

@@ -17,7 +17,11 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { resolve, } from '#posix-path';
+import {
+  resolve,
+  splitSegments,
+} from '#posix-path';
+import { defaultWorkingDirectory, } from './default-working-directory.ts';
 import {
   ABSENT,
   type RootFilesystem,
@@ -45,11 +49,7 @@ const neutralFilesystemLogger = tagged({ tag: 'rootFilesystem', },);
  ```
  */
 function pathSegments(path: string,): readonly string[] {
-  return resolve([path,],)
-    .split('/',)
-    .filter(function nonEmpty(segment,): boolean {
-      return segment !== '';
-    },);
+  return splitSegments(resolve([path,],),);
 }
 
 //endregion Shared
@@ -323,9 +323,7 @@ export async function resolveRootFilesystem(): Promise<RootFilesystem> {
  ```
  */
 export function defaultRootSearchCwd(): string {
-  if (((typeof process) !== 'undefined') && ((typeof process.cwd) === 'function'))
-    return process.cwd();
-  return '/';
+  return defaultWorkingDirectory();
 }
 
 //endregion Selection

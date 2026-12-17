@@ -8,7 +8,7 @@ import { join, } from 'node:path';
 import { json, } from 'node:stream/consumers';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Minimal Onionoo relay record consumed by this script.
@@ -245,9 +245,10 @@ async function statIfExists(path: string,): Promise<Stats | typeof ABSENT> {
     return await stat(path,);
   }
   catch (error) {
-    if (isErrnoException(error,)
-      && (error.code
-        === 'ENOENT'))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return ABSENT;
     throw error;
   }
@@ -276,9 +277,10 @@ async function readTextIfExists(path: string,): Promise<string | typeof ABSENT> 
     );
   }
   catch (error) {
-    if (isErrnoException(error,)
-      && (error.code
-        === 'ENOENT'))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return ABSENT;
     throw error;
   }

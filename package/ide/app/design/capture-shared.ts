@@ -10,8 +10,8 @@ import { once } from 'node:events';
 import { createConnection } from 'node:net';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { inflateSync } from 'node:zlib';
 import { endSession, sweepSessionLeftovers } from '../bin/nested-compositor.ts';
+import { MINIMUM_DRAWN_SAMPLED_COLORS, sampledColors } from '../bin/png-sampled-colors.ts';
 
 /**
  The nested compositor of this repository's toolchain, for a script given no other.
@@ -61,28 +61,13 @@ export const QUIT_PATIENCE_MS = 2000;
 export const wait = (ms: number): Promise<void> => new Promise<void>(done => setTimeout(done, ms));
 
 /**
- What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.
+ What: whether a PNG holds fewer sampled colors than a drawn window needs, which is what an undrawn window looks like.
  Why: a window that has not drawn yet is one flat color, and a screenshot of it must not count as the frame.
 
  @param png - the encoded screenshot
- @returns true when the sampled pixels hold at most eight distinct colors
+ @returns true when the sampled decoded pixels hold fewer than nine distinct colors
  */
-export const flat = (png: Buffer): boolean => {
-  const chunks: Buffer[] = [];
-  for (let offset = 8; offset < png.length;) {
-    const length = png.readUInt32BE(offset);
-    if (png.toString('latin1', offset + 4, offset + 8) === 'IDAT') chunks.push(png.subarray(offset + 8, offset + 8 + length));
-    offset += 12 + length;
-  }
-  const width = png.readUInt32BE(16);
-  const rows = inflateSync(Buffer.concat(chunks));
-  const stride = 1 + width * 4;
-  const colors = new Set<number>();
-  for (let row = 0; row * stride < rows.length; row++) {
-    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE(row * stride + 1 + column * 4));
-  }
-  return colors.size <= 8;
-};
+export const flat = (png: Buffer): boolean => sampledColors(png) < MINIMUM_DRAWN_SAMPLED_COLORS;
 
 /**
  What: one request to a compositor's control socket, resolved with its reply line.

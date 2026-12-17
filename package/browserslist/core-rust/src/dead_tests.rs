@@ -51,7 +51,7 @@ fn owned(items: &[&str]) -> Vec<String> {
 
 /// Load the committed revision.
 fn committed() -> BrowserData {
-    return BrowserData::from_files(fixture_files("153.6.0esr")).expect("fixture assembles");
+    return BrowserData::from_files(fixture_files("153.9.0esr")).expect("fixture assembles");
 }
 
 /// The expansion on the real revision is the 19 strings the spec records.

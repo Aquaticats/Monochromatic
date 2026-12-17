@@ -33,6 +33,30 @@ export function isAbsolute(filePath: string,): boolean {
 }
 
 /**
+ Splits a path into its non-empty segments without resolving dot segments.
+
+ Callers decide whether to resolve first: the host paths resolve so `..`
+ never reaches a handle walk, while a caller that already normalized its
+ path shares the same splitting and drop-empty rule.
+
+ @param filePath - POSIX path text
+
+ @returns non-empty segments in path order
+
+ @example
+ ```ts
+ splitSegments('/repo//pkg/'); // ['repo', 'pkg']
+ splitSegments('/repo/pkg/../mise.toml'); // ['repo', 'pkg', '..', 'mise.toml']
+ ```
+ */
+export function splitSegments(filePath: string,): readonly string[] {
+  return filePath.split(posix.sep,)
+    .filter(function nonEmpty(segment,): boolean {
+      return segment !== '';
+    },);
+}
+
+/**
  Normalizes a path per `node:path/posix`.
 
  @param filePath - Raw path to normalize

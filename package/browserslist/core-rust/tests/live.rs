@@ -6,7 +6,10 @@
 // In TS you'd write (pseudocode):
 //   test.skipIf(!process.env.LIVE)('resolves from the real registry', async () => { /* ... */ });
 
-use monochromatic_browserslist::source::NPM_REGISTRY;
+use monochromatic_browserslist::source::{
+    NPM_REGISTRY,
+    load_data,
+};
 use monochromatic_browserslist::update::{
     MOZILLA_PRODUCT_DETAILS,
     latest_firefox_esr,
@@ -68,4 +71,16 @@ fn live_registry_and_mozilla() {
     let esr =
         latest_firefox_esr(MOZILLA_PRODUCT_DETAILS).expect("Mozilla answers in the expected shape");
     assert!(esr.ends_with("esr"));
+
+    // The live check also reads and decodes the newest published tarballs, so a packed-file shape
+    // change in the publisher fails here as it fails the daily update's live check.
+    let latest_caniuse = latest_package(NPM_REGISTRY, "caniuse-lite").expect("caniuse-lite latest");
+    let latest_node = latest_package(NPM_REGISTRY, "node-releases").expect("node-releases latest");
+    let live_lock = DataLock {
+        caniuse_lite: latest_caniuse,
+        node_releases: latest_node,
+        firefox_esr: esr,
+    };
+    let live = load_data(&live_lock, &source).expect("the newest published data decodes");
+    assert!(live.agents.get("chrome").is_some());
 }

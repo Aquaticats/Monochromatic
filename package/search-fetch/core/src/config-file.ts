@@ -9,12 +9,10 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { basename, } from 'node:path';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { FILE_NOT_FOUND_CODE, } from './config-constants.ts';
-import type {
-  ConfigJsonReadResult,
-  ErrorWithCode,
-} from './config-types.ts';
+import type { ConfigJsonReadResult, } from './config-types.ts';
 
 /**
  Read and parse optional config JSON.
@@ -50,7 +48,10 @@ async function readOptionalConfigJson(
     };
   }
   catch (error: unknown) {
-    if (isMissingFileError(error,))
+    if (hasErrorCode({
+      error,
+      code: FILE_NOT_FOUND_CODE,
+    },))
       return { loaded: false, };
     throw error;
   }
@@ -76,7 +77,10 @@ async function fileExists({ filePath, }: { readonly filePath: string; }): Promis
     return true;
   }
   catch (error: unknown) {
-    if (isMissingFileError(error,))
+    if (hasErrorCode({
+      error,
+      code: FILE_NOT_FOUND_CODE,
+    },))
       return false;
     throw error;
   }
@@ -117,29 +121,6 @@ function parseConfigJson(
   }
 }
 
-/**
- Return whether error is a missing-file filesystem error.
- 
- @param error - unknown read error
- 
- @returns whether error has ENOENT code
- */
-function isMissingFileError(error: unknown,): boolean {
-  return isErrorWithCode(error,)
-    && (error.code === FILE_NOT_FOUND_CODE);
-}
-
-/**
- Return whether error is an Error with a system code.
- 
- @param error - unknown error
- 
- @returns whether error has a code property
- */
-function isErrorWithCode(error: unknown,): error is ErrorWithCode {
-  return (Error.isError(error,))
-    && ('code' in error);
-}
 
 export {
   fileExists,

@@ -156,14 +156,15 @@ fn merge_records(values: &[&JsoncValue]) -> JsoncValue {
             .entries()
             .expect("merge_records receives classified record values");
         for entry in entries {
-            // What: Borrow the key's decoded units for lookup without copying them.
+            // What: Work out the code units of the key once for both lookups.
             // Why: Escape spelling must not split two equal logical keys into different groups.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // if (!grouped.has(entry.key.value)) keys.push(structuredClone(entry.key));
             // ```
-            if !grouped.contains_key(&entry.key.units) {
+            let units: Vec<u16> = entry.key.name.units();
+            if !grouped.contains_key(&units) {
                 // Clone the first key's spelling and comment into result-owned storage.
                 keys.push(entry.key.clone());
             }
@@ -176,10 +177,7 @@ fn merge_records(values: &[&JsoncValue]) -> JsoncValue {
             // grouped.set(key, group);
             // group.push(entry.value);
             // ```
-            grouped
-                .entry(entry.key.units.clone())
-                .or_default()
-                .push(&entry.value);
+            grouped.entry(units).or_default().push(&entry.value);
         }
     }
     // Own the resulting members; capacity follows the measured number of distinct keys.
@@ -187,7 +185,7 @@ fn merge_records(values: &[&JsoncValue]) -> JsoncValue {
     for key in keys {
         // Borrow the decoded key for lookup; the collecting loop created every ordered key's group.
         let members = grouped
-            .get(&key.units)
+            .get(&key.name.units())
             .expect("each ordered key has a collected group");
         // Recurse only into this key's structural child values, never the flat member sequence.
         let value = merge_values(members.as_slice());

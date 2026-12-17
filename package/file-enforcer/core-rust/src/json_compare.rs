@@ -21,7 +21,6 @@ use monochromatic_jsonc_edit::{
     JsoncKind,
     JsoncValue,
     encode_quoted,
-    units_to_string,
 };
 
 /// What:
@@ -80,9 +79,8 @@ pub enum Comparable {
 pub fn comparable_of(value: &JsoncValue) -> Comparable {
     match &value.kind {
         JsoncKind::Text {
-            units,
-            ..
-        } => match units_to_string(units) {
+            text: written,
+        } => match written.decoded().map(String::from) {
             Ok(text) => return Comparable::Text(text),
             Err(_) => return Comparable::Other,
         },
@@ -90,9 +88,8 @@ pub fn comparable_of(value: &JsoncValue) -> Comparable {
             value: flag,
         } => return Comparable::Bool(*flag),
         JsoncKind::Number {
-            raw,
-            ..
-        } => match raw.parse::<i64>() {
+            number: written,
+        } => match written.spelling().parse::<i64>() {
             Ok(number) => return Comparable::Integer(number),
             Err(_) => return Comparable::Other,
         },

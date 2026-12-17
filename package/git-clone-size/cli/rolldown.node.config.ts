@@ -1,9 +1,9 @@
 /**
  Node build for the CLI and the internal entry the unit tests read.
 
- The CLI entry lands at `dist/final/node/index.mjs` as the package bin. The
- second entry carries the internals the unit tests exercise so they import
- built output instead of sibling source.
+ The CLI entry lands at `dist/final/node/index.mjs` as a launcher for the
+ source `bin` in `package.json`. The second entry carries the internals the
+ unit tests exercise so they import built output instead of sibling source.
  */
 import {
   nodeConfig,

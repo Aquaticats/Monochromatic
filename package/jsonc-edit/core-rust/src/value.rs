@@ -30,28 +30,18 @@ use crate::error::{
     JsoncParseError,
 };
 /// What:
-///      Import the exact mathematical identity used by number values.
+/// The two kinds of spelling that values consist of.
 /// Why:
-///       A number value must compare by value while its token text stays available for output.
+/// A key,
+/// a text and a number keep what was written and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { JsoncNumberIdentity } from './number';
+/// import { JsoncNumber, JsoncText } from './spelling';
 /// ```
-use crate::number::JsoncNumberIdentity;
-/// What:
-///      Import the quoted-text conversions the string constructors need.
-/// Why:
-///       A constructed string value must hold decoded code units and a legal quoted spelling that
-///           agree with each other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { decodeQuoted, encodeQuoted } from './textUnits';
-/// ```
-use crate::text_units::{
-    decode_quoted,
-    encode_quoted,
+use crate::spelling::{
+    JsoncNumber,
+    JsoncText,
 };
 
 /// What:
@@ -97,34 +87,19 @@ pub struct JsoncComment {
 }
 
 /// What:
-///      One object member's key:
-///  decoded UTF-16 code units,
-///  the original quoted spelling,
-///  and its own comment.
+/// The key of one object member and its own comment.
 /// Why:
-///       A key can hold an escaped unpaired surrogate that Rust `String` cannot represent,
-///  and its spelling must survive emission even when its comment is edited.
+/// Comments in front of a key belong to it,
+/// and they stay when its value is replaced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type JsoncKey = { value: string; raw: string; comment?: JsoncComment };
+/// type JsoncKey = { name: JsoncText; comment?: JsoncComment };
 /// ```
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct JsoncKey {
-    /// What:
-    ///      `Vec<u16>` owns the decoded UTF-16 code units.
-    /// Why:
-    ///       Unlike Rust `String`,
-    ///  it can hold a lone surrogate such as `0xD800`.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// units: number[]; // UTF-16 code units
-    /// ```
-    pub units: Vec<u16>,
-    /// Original quoted spelling,
-    ///  including both quote characters.
-    pub raw: String,
+    /// The key itself.
+    pub name: JsoncText,
     /// Comment attached to this key,
     ///  if the source had one.
     pub comment: Option<JsoncComment>,
@@ -159,29 +134,21 @@ pub struct JsoncEntry {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type JsoncKind = { kind: 'string'; value: string; raw: string } | { kind: 'number'; ... } | ...;
+/// type JsoncKind = { kind: 'string'; text: JsoncText } | { kind: 'number'; number: JsoncNumber } | ...;
 /// ```
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum JsoncKind {
-    /// A quoted string:
-    ///  decoded UTF-16 units plus the original quoted spelling.
+    /// A text in quote characters.
     Text {
-        /// Decoded code units,
-        ///  which may include lone surrogates.
-        units: Vec<u16>,
-        /// Original quoted spelling,
-        ///  including both quote characters.
-        raw: String,
+        /// The text,
+        /// which can be decoded and which keeps its spelling.
+        text: JsoncText,
     },
-    /// A number:
-    ///  the original token plus its exact mathematical identity.
+    /// A number.
     Number {
-        /// Original token text,
-        ///  emitted unchanged when the value was not edited.
-        raw: String,
-        /// Canonical identity that makes `1`,
-        ///  `1.0` and `1e0` compare equal.
-        identity: JsoncNumberIdentity,
+        /// The number,
+        /// which can give its exact value and which keeps its spelling.
+        number: JsoncNumber,
     },
     /// A `true` or `false` literal.
     ///
@@ -404,11 +371,9 @@ impl JsoncValue {
     /// # Errors
     /// Returns the scanner's failure when the token is not one complete quoted JSON string.
     pub fn text_from_token(raw: &str) -> Result<JsoncValue, JsoncParseError> {
-        let units = decode_quoted(raw)?;
         return Ok(JsoncValue {
             kind: JsoncKind::Text {
-                units,
-                raw: String::from(raw),
+                text: JsoncText::from_token(raw)?,
             },
             comment: None,
         });
@@ -424,12 +389,10 @@ impl JsoncValue {
     /// ```ts
     /// static textFromUnits(units: number[]): JsoncValue;
     /// ```
-    pub fn text_from_units(units: Vec<u16>) -> JsoncValue {
-        let raw = encode_quoted(&units);
+    pub fn text_from_units(units: &[u16]) -> JsoncValue {
         return JsoncValue {
             kind: JsoncKind::Text {
-                units,
-                raw,
+                text: JsoncText::from_units(units),
             },
             comment: None,
         };
@@ -450,11 +413,9 @@ impl JsoncValue {
     /// # Errors
     /// Returns which grammar part the token violates.
     pub fn number_from_token(token: &str) -> Result<JsoncValue, JsoncNumberError> {
-        let identity = JsoncNumberIdentity::from_token(token)?;
         return Ok(JsoncValue {
             kind: JsoncKind::Number {
-                raw: String::from(token),
-                identity,
+                number: JsoncNumber::from_token(token)?,
             },
             comment: None,
         });
@@ -499,43 +460,41 @@ impl JsoncValue {
     }
 
     /// What:
-    ///      Read a string value's decoded code units.
+    ///      Lends the text of a text value.
     /// Why:
-    ///       A caller that wants Rust text needs the units first,
-    ///  because they may hold a lone surrogate that `String` cannot represent.
+    ///       The caller decides whether the decoded text,
+    ///  the code units or the spelling are wanted.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// textUnits(): number[] | undefined;
+    /// text(): JsoncText | undefined;
     /// ```
-    pub fn text_units(&self) -> Option<&[u16]> {
+    pub fn text(&self) -> Option<&JsoncText> {
         if let JsoncKind::Text {
-            units,
-            ..
+            text,
         } = &self.kind
         {
-            return Some(units.as_slice());
+            return Some(text);
         }
         return None;
     }
 
     /// What:
-    ///      Read a number value's original token text.
+    ///      Lends the number of a number value.
     /// Why:
-    ///       Unedited literals are emitted exactly as written,
-    ///  so callers need that spelling.
+    ///       Unedited numbers are written exactly as they were,
+    ///  and the exact value is there for those who compare.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// numberToken(): string | undefined;
+    /// number(): JsoncNumber | undefined;
     /// ```
-    pub fn number_token(&self) -> Option<&str> {
+    pub fn number(&self) -> Option<&JsoncNumber> {
         if let JsoncKind::Number {
-            raw,
-            ..
+            number,
         } = &self.kind
         {
-            return Some(raw.as_str());
+            return Some(number);
         }
         return None;
     }
@@ -567,10 +526,8 @@ impl JsoncKey {
     /// # Errors
     /// Returns the scanner's failure when the token is not one complete quoted JSON string.
     pub fn from_token(raw: &str) -> Result<JsoncKey, JsoncParseError> {
-        let units = decode_quoted(raw)?;
         return Ok(JsoncKey {
-            units,
-            raw: String::from(raw),
+            name: JsoncText::from_token(raw)?,
             comment: None,
         });
     }
@@ -587,11 +544,8 @@ impl JsoncKey {
     /// static fromText(text: string): JsoncKey;
     /// ```
     pub fn from_text(text: &str) -> JsoncKey {
-        let units: Vec<u16> = text.encode_utf16().collect();
-        let raw = encode_quoted(&units);
         return JsoncKey {
-            units,
-            raw,
+            name: JsoncText::from_decoded(text),
             comment: None,
         };
     }

@@ -15,6 +15,8 @@ import type {
   Project,
 } from 'typescript/sync';
 
+import { isDefaultLibrarySourceFile, } from './default-library-declaration.ts';
+
 /**
  Prefix TypeScript gives every default-library read-only collection view.
  */
@@ -95,7 +97,10 @@ export function defaultLibraryViewMembers({
        */
       const sourceFile = program.getSourceFile(fileName,);
       if ((sourceFile === undefined)
-        || (!program.isSourceFileDefaultLibrary(sourceFile,)))
+        || (!isDefaultLibrarySourceFile({
+          project,
+          sourceFile,
+        },)))
         return;
       sourceFile.forEachChild(function collectInterface(statement,): undefined {
         if ((!isInterfaceDeclaration(statement,))

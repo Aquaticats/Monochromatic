@@ -15,8 +15,10 @@ import {
   isTypeReferenceNode,
 } from 'typescript/ast/is';
 
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import { classifyReadonlyType, } from './readonly-classifier.ts';
 import type { ReadonlySuggestion, } from './readonly-suggestion.ts';
+import { oxlintOffset, } from './semantic-location.ts';
 
 /**
  Supported mutable standard collection projections.
@@ -93,14 +95,16 @@ export function readonlyCollectionSuggestions({
       .length
       === 0)
     || (!owner.declarations
-      .every(function defaultLibraryDeclaration(handle,): boolean {
+      .every(function ownerDeclarationIsDefaultLibrary(handle,): boolean {
       /**
        Resolved owner declaration used for exact provenance check.
        */
         const declaration = handle.resolve(project,);
         return (declaration !== undefined)
-          && project.program
-            .isSourceFileDefaultLibrary(declaration.getSourceFile(),);
+          && isDefaultLibraryDeclaration({
+            project,
+            declaration,
+          },);
       },)))
     return [];
   /**
@@ -142,20 +146,18 @@ export function readonlyCollectionSuggestions({
     number,
     number,
   ] = [
-    Math.max(
-      0,
-      parameter.type
-        .getStart(sourceFile,)
-        - (context.sourceCode
-          .hasBOM ? 1 : 0),
-    ),
-    Math.max(
-      0,
-      parameter.type
-        .end
-        - (context.sourceCode
-          .hasBOM ? 1 : 0),
-    ),
+    oxlintOffset({
+      offset: parameter.type
+        .getStart(sourceFile,),
+      hasBOM: context.sourceCode
+        .hasBOM,
+    },),
+    oxlintOffset({
+      offset: parameter.type
+        .end,
+      hasBOM: context.sourceCode
+        .hasBOM,
+    },),
   ];
   /**
    Authored mutable collection owner named without source trivia.

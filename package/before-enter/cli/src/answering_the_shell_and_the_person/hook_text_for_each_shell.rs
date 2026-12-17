@@ -34,9 +34,9 @@ use crate::reading_shell_text::shell_names::Shell;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { contentHash } from './json_values_with_their_places.ts';
+/// import { contentHash } from './mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::content_hash;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::content_hash;
 
 /// What:
 /// Gives the code a person's shell runs at startup,

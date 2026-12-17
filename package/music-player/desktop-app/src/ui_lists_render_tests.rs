@@ -196,6 +196,7 @@ fn render_window_with(
     });
     crate::ui_settings::replace_saver(|_track_rows, _playing| return Ok(()));
     crate::ui_settings::replace_auto_play_saver(|_enabled| return Ok(()));
+    crate::ui_text_size::replace_saver(|_sizes| return Ok(()));
     let app = AppWindow::new().expect("the window builds on the software renderer");
     app.window().set_size(slint::PhysicalSize::new(
         u32::try_from(width).unwrap_or(1),

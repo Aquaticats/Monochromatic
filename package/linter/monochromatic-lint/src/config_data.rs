@@ -21,8 +21,8 @@ use crate::config_error::ConfigError;
 /// ```
 use monochromatic_jsonc_edit::{
     JsoncKind,
+    JsoncText,
     JsoncValue,
-    units_to_string,
 };
 /// What:
 ///  Import a set for decoded object-property identities.
@@ -87,7 +87,7 @@ pub(crate) fn validate_data(root: &JsoncValue) -> Result<(), ConfigError> {
             let mut keys = BTreeSet::new();
             for entry in entries {
                 // Clone decoded units, not raw spelling, so escape aliases are detected.
-                if !keys.insert(entry.key.units.clone()) {
+                if !keys.insert(entry.key.name.units()) {
                     return Err(ConfigError::new(
                         "Configuration contains duplicate object properties after JSON escape decoding.",
                     ));
@@ -119,18 +119,18 @@ pub(crate) fn validate_data(root: &JsoncValue) -> Result<(), ConfigError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function keyText(units: readonly number[]): string;
+/// function keyText(text: JsoncText): string;
 /// ```
-pub(crate) fn key_text(units: &[u16]) -> Result<String, ConfigError> {
+pub(crate) fn key_text(text: &JsoncText) -> Result<String, ConfigError> {
     // What: Separate a successful decode from the decoder's error result.
     // Why: Unpaired surrogates get an actionable configuration failure rather than replacement text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { return decodeUtf16(units); } catch (error) { throw new ConfigError(String(error)); }
+    // try { return text.decoded(); } catch (error) { throw new ConfigError(String(error)); }
     // ```
-    match units_to_string(units) {
-        Ok(value) => return Ok(value),
+    match text.decoded() {
+        Ok(value) => return Ok(value.into_owned()),
         Err(error) => {
             return Err(ConfigError::new(
                 format!("Configuration text has an unpaired UTF-16 surrogate: {error}").as_str(),
@@ -154,8 +154,8 @@ pub(crate) fn text(
     field: &str,
 ) -> Result<String, ConfigError> {
     // Extract a borrowed string view without changing the parsed document.
-    if let Some(units) = value.text_units() {
-        return key_text(units);
+    if let Some(text) = value.text() {
+        return key_text(text);
     }
     return Err(ConfigError::new(
         format!("Configuration field {field} must be a string.").as_str(),

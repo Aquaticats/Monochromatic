@@ -6579,7 +6579,8 @@ the application exits with status 0 within the compositor's 2 s after the close 
 and the session leaves no application process,
 no private bus daemon,
 and no bus directory behind.
-A frame is taken only once the window shows more than eight colors.
+A frame is taken only once the window shows more than eight sampled colors,
+with each scanline's PNG filter undone before sampling.
 `RUST_LOG` is given to the application alone,
 because the compositor reads it too.
 

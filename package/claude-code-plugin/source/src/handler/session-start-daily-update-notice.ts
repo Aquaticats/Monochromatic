@@ -19,6 +19,7 @@ import { execFile, } from 'node:child_process';
 import { access, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { promisify, } from 'node:util';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
 
@@ -161,22 +162,6 @@ function standardErrorOf(error: unknown,): string {
   return ((typeof stderr) === 'string') ? stderr : '';
 }
 
-/**
- Tells whether a failed filesystem call found nothing there.
-
- @param error - the value the call rejected with
-
- @returns true only for the operating system's own "no such file or directory"
- */
-function isMissingPath(error: unknown,): boolean {
-  if ((typeof error) !== 'object')
-    return false;
-  if (error === null)
-    return false;
-  if (!('code' in error))
-    return false;
-  return error.code === 'ENOENT';
-}
 
 /**
  Takes the first non-empty line of a program's standard error, so a sentence stays readable.
@@ -252,7 +237,10 @@ export async function readDailyUpdateNotice({
   }
   catch (error) {
     // A workspace of another repository, or a checkout older than the entry, has nothing to say.
-    if (isMissingPath(error,))
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },))
       return '';
     throw error;
   }

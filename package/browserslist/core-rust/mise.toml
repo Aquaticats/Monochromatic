@@ -18,8 +18,8 @@ run = ["cargo check", "cargo clippy --release --all-targets -- -D warnings"]
 extends = "buildAndLint:types"
 
 [tasks."lint:clippy"]
-description = "Run clippy with warnings denied"
-run = "cargo clippy --release --all-targets -- -D warnings"
+description = "Run clippy with warnings denied, then read the newest published data from the live registry; a network failure is skipped, not a failure"
+run = ["cargo clippy --release --all-targets -- -D warnings", "cargo run --release -- check --cache-dir target/live-data-cache --registry https://registry.npmjs.org --mozilla https://product-details.mozilla.org/1.0/firefox_versions.json"]
 
 [tasks."format:clippy"]
 description = "Apply clippy's machine-applicable suggestions in place"
@@ -46,7 +46,7 @@ description = "cargo nextest run in debug mode for fast iteration"
 run = "cargo nextest run"
 
 [tasks."test:live"]
-description = "Opt-in live test: fetch the pinned tarballs from registry.npmjs.org and read Mozilla product-details"
+description = "Opt-in live test: fetch the pinned tarballs from registry.npmjs.org, read Mozilla product-details, and decode the newest published data"
 run = "cargo nextest run --run-ignored only --test live"
 
 [tasks.update]

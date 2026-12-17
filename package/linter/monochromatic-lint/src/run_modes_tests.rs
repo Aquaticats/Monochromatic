@@ -178,7 +178,7 @@ fn the_starter_configuration_is_valid_and_selects_the_documented_rules() {
     let mut selected: Vec<String> = Vec::<String>::new();
     for block in &blocks {
         for entry in block.rules.entries().expect("rules record") {
-            selected.push(String::from_utf16(&entry.key.units).expect("rule id"));
+            selected.push(String::from(entry.key.name.decoded().expect("rule id")));
         }
     }
     let mut expected: Vec<String> = Vec::<String>::new();
@@ -222,7 +222,7 @@ fn member(
     key: &str,
 ) -> Option<String> {
     let value: &JsoncValue = jsonc_lookup(document, jsonc_key_path([key]).as_slice()).ok()?;
-    return Some(String::from_utf16(value.text_units()?).expect("text"));
+    return Some(String::from(value.text()?.decoded().expect("text")));
 }
 
 /// The four states are distinguished,
@@ -278,13 +278,13 @@ fn effective_configuration_distinguishes_its_four_states() {
     let severity: &JsoncValue = jsonc_lookup(&configured, path.as_slice()).expect("severity");
     // The later block's severity wins, and the rule's default option is filled in.
     assert_eq!(
-        String::from_utf16(severity.text_units().expect("text")).expect("text"),
+        severity.text().expect("text").decoded().expect("text"),
         "warn"
     );
     let max_path: Vec<JsoncPathSegment> = jsonc_key_path(["rules", "rust/max-lines", "max"]);
     let max: &JsoncValue = jsonc_lookup(&configured, max_path.as_slice()).expect("max");
     let default_max: String = DEFAULT_MAX_LINES.to_string();
-    assert_eq!(max.number_token(), Some(default_max.as_str()));
+    assert_eq!(max.number().expect("a number").spelling(), default_max);
     for (file, state) in [
         ("vendor/a.rs", "ignored"),
         ("doc/a.md", "unconfigured"),
