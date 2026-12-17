@@ -68,12 +68,12 @@ pub(crate) fn ignored_files_the_tree_tracks(
     }
     // A tree creates the directories its paths need, so a file the worktree holds where one of them must go
     //  is lost too: every directory on the way to a tracked path is asked about as well.
-    let asked: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    let with_directories: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
     // A directory no tree names is left out, so a pathspec never makes Git walk an ignored build folder.
     let asked: Vec<Vec<u8>> =
         super::repository_facts_abort_discard_worktree_entries::paths_a_write_could_replace(
             facts,
-            asked.as_slice(),
+            with_directories.as_slice(),
             tracked.as_slice(),
         );
     // Git answers for these paths alone, so no query walks the worktree's ignored files.

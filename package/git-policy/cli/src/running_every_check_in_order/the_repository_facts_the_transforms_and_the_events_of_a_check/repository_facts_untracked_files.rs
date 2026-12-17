@@ -80,12 +80,12 @@ pub(crate) fn untracked_files_the_tree_tracks(
     if tracked.is_empty() {
         return Ok(Vec::<String>::new());
     }
-    let asked: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
+    let with_directories: Vec<Vec<u8>> = with_ancestors(tracked.as_slice());
     // A directory no tree names is left out, so a pathspec never makes Git walk an ignored build folder.
     let asked: Vec<Vec<u8>> =
         super::repository_facts_abort_discard_worktree_entries::paths_a_write_could_replace(
             facts,
-            asked.as_slice(),
+            with_directories.as_slice(),
             tracked.as_slice(),
         );
     // Git answers for these paths alone, so no query walks the worktree.
