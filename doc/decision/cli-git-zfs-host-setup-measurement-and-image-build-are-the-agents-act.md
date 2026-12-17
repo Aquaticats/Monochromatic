@@ -129,5 +129,6 @@ then the four steps on the workstation,
 then a worktree made and removed as a trial,
 and then word to the owner that the machine can be rebooted.
 The rehearsal's verdict was `SAFE`;
-its commands, the way back and what differed are recorded in
+its commands,
+the way back and what differed are recorded in
 [the runbook's release section](../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot).

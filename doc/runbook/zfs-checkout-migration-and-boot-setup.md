@@ -2044,7 +2044,8 @@ not `mount --make-shared` alone.
     and a removal still finds the checkout private.
 3.  Rewrite the installed boot units as root:
     `sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic --replace`.
-    The mode needs root: as an account it exits 2 and writes nothing.
+    The mode needs root:
+    as an account it exits 2 and writes nothing.
     It rewrites only the files whose text differs from this build's plan;
     on the rehearsed setup that was one file,
     `/etc/systemd/system/checkout-propagation.service`,
