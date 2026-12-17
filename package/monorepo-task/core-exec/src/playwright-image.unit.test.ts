@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import spawn, { type SubprocessError, } from 'nano-spawn';
+import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   chmodSync,
   existsSync,
@@ -51,6 +51,39 @@ const TAG = SHA256_OF_ABC.slice(0, PLAYWRIGHT_TAG_LENGTH,);
  */
 const REFERENCE = `${PLAYWRIGHT_REGISTRY_IMAGE}:${TAG}`;
 const TAGGED = `${PLAYWRIGHT_LOCAL_IMAGE}:${TAG}`;
+
+/**
+ Checks a recorded local build uses a staged context holding `playwright.Dockerfile`, not the checkout.
+
+ @param call - Recorded argument line after `podman`
+
+ @example
+ ```ts
+ expectStagedLocalBuild('build --tag tagged --tag local --file /context/playwright.Dockerfile /context');
+ ```
+ */
+function expectStagedLocalBuild(call: string,): void {
+  /**
+   Arguments of the recorded build call.
+   */
+  const args = call.split(' ',);
+  /**
+   Directory handed to podman as the build context.
+   */
+  const contextDirectory = args.at(-1,);
+  expect(contextDirectory,).toBeDefined();
+  expect(args.slice(0, -2,),).toEqual([
+    'build',
+    '--tag',
+    TAGGED,
+    '--tag',
+    PLAYWRIGHT_LOCAL_IMAGE,
+    '--file',
+  ],);
+  expect(args.at(-2,),).toBe(join(contextDirectory ?? '', 'playwright.Dockerfile',),);
+  expect(contextDirectory,).not.toBe('.',);
+  expect(contextDirectory,).toContain(join('node_modules', '.monochromatic', 'playwright-image', 'playwright-image-',),);
+}
 
 /**
  The platform question the task asks podman before a pull.
@@ -173,6 +206,50 @@ type EntryRun = {
 };
 
 /**
+ Runs the entry and turns a non-zero exit into its status and output.
+
+ @param directory - Fixture working directory
+
+ @param args - Extra arguments passed to the entry
+
+ @param environment - Environment variables for the entry
+
+ @param withPodman - Whether the fake podman is on `PATH`
+
+ @returns Exit status and combined output
+
+ @example
+ ```ts
+ const done = await spawnEntry({ directory, args: [], environment: {}, withPodman: true });
+ ```
+ */
+async function spawnEntry({
+  directory,
+  args,
+  environment,
+  withPodman,
+}: {
+  readonly directory: string;
+  readonly args: readonly string[];
+  readonly environment: Readonly<Record<string, string>>;
+  readonly withPodman: boolean;
+},): Promise<{ readonly exitCode: number; readonly output: string }> {
+  try {
+    const result = await spawn(process.execPath, [ENTRY, ...args,], {
+      cwd: directory,
+      // The fake podman is a node script, so `node` has to be found; without podman the directory is empty.
+      env: { PATH: withPodman ? `${join(directory, 'bin',)}:${dirname(process.execPath,)}` : join(directory, 'bin',), ...environment, },
+    },);
+    return { exitCode: 0, output: result.output, };
+  }
+  catch (error) {
+    if (!(error instanceof SubprocessError))
+      throw error;
+    return { exitCode: error.exitCode ?? (-1), output: error.output, };
+  }
+}
+
+/**
  Runs the entry in a fresh directory with a `playwright.Dockerfile` and a fake `podman` first on `PATH`.
 
  @param environment - Exit codes the fake podman uses per subcommand
@@ -208,18 +285,15 @@ async function runEntry(
   /**
    Result of the entry; a non-zero exit rejects.
    */
-  const done = await spawn(process.execPath, [ENTRY, ...args,], {
-    cwd: directory,
-    // The fake podman is a node script, so `node` has to be found; without podman the directory is empty.
-    env: { PATH: withPodman ? `${join(directory, 'bin',)}:${dirname(process.execPath,)}` : join(directory, 'bin',), ...environment, },
-  },).then(
-    function ok(result,) {
-      return { exitCode: 0, output: result.output, };
-    },
-    function failed(error: SubprocessError,) {
-      return { exitCode: error.exitCode ?? (-1), output: error.output, };
-    },
-  );
+  /**
+   Result of the entry, kept as status and output whether it succeeded or failed.
+   */
+  const done = await spawnEntry({
+    directory,
+    args,
+    environment,
+    withPodman,
+  },);
   /**
    Arguments the fake podman recorded; none when podman was absent.
    */
@@ -342,7 +416,7 @@ await describe({
           name: 'keeps a local image of this tag, points the plain name at it, and pulls and builds nothing',
           fn: async () => {
             const { podman, calls, lines, log, } = scripted({ image: { exitCode: 0, output: '', }, },);
-            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             expect(source,).toBe('present',);
             expect(calls,).toEqual([`image exists ${TAGGED}`, `tag ${TAGGED} ${PLAYWRIGHT_LOCAL_IMAGE}`,],);
             expect(lines,).toEqual([`using ${TAGGED} (already local)`,],);
@@ -352,7 +426,7 @@ await describe({
           name: 'pulls the registry tag and gives it both local names',
           fn: async () => {
             const { podman, calls, lines, log, } = scripted({ image: { exitCode: 1, output: '', }, },);
-            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             expect(source,).toBe('pulled',);
             expect(calls,).toEqual([
               `image exists ${TAGGED}`,
@@ -371,13 +445,13 @@ await describe({
               image: { exitCode: 1, output: '', },
               pull: { exitCode: 125, output: 'Trying to pull x...\nGetting image source signatures\nError: unauthorized\n\n', },
             },);
-            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             expect(source,).toBe('built',);
             expect(calls,).toEqual([
               `image exists ${TAGGED}`,
               INFO,
               `pull ${REFERENCE}`,
-              `build --tag ${TAGGED} --tag ${PLAYWRIGHT_LOCAL_IMAGE} --file playwright.Dockerfile .`,
+              `build --tag ${TAGGED} --tag ${PLAYWRIGHT_LOCAL_IMAGE} --file /context/playwright.Dockerfile /context`,
             ],);
             expect(lines[0],).toBe(
               `could not pull ${REFERENCE}: Error: unauthorized; building playwright.Dockerfile locally`,
@@ -389,11 +463,11 @@ await describe({
           name: 'says podman printed nothing when a failed pull has no output, and keeps only the last three lines of one without an Error line',
           fn: async () => {
             const quiet = scripted({ image: { exitCode: 1, output: '', }, pull: { exitCode: 1, output: '', }, },);
-            await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman: quiet.podman, log: quiet.log, },);
+            await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman: quiet.podman, log: quiet.log, },);
             expect(quiet.lines[0],).toContain('podman printed nothing',);
 
             const long = scripted({ image: { exitCode: 1, output: '', }, pull: { exitCode: 1, output: 'one\ntwo\nthree\nfour\nfive', }, },);
-            await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman: long.podman, log: long.log, },);
+            await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman: long.podman, log: long.log, },);
             expect(long.lines[0],).toContain(': three / four / five;',);
             expect(long.lines[0],).not.toContain('two',);
           },
@@ -413,7 +487,7 @@ await describe({
                 ].join('\n',),
               },
             },);
-            await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+            await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             expect(lines[0],).toBe(
               `could not pull ${REFERENCE}: Error: unable to copy from source: Requesting bearer token: received unexpected HTTP status: 403 Forbidden; building playwright.Dockerfile locally`,
             );
@@ -429,7 +503,7 @@ await describe({
             },);
             let caught: unknown;
             try {
-              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             }
             catch (error) {
               caught = error;
@@ -450,7 +524,7 @@ await describe({
             },);
             let caught: unknown;
             try {
-              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             }
             catch (error) {
               caught = error;
@@ -468,7 +542,7 @@ await describe({
             },);
             let caught: unknown;
             try {
-              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             }
             catch (error) {
               caught = error;
@@ -485,12 +559,12 @@ await describe({
               image: { exitCode: 1, output: '', },
               info: { exitCode: 0, output: 'linux/arm64\n', },
             },);
-            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+            const source = await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             expect(source,).toBe('built',);
             expect(calls,).toEqual([
               `image exists ${TAGGED}`,
               INFO,
-              `build --tag ${TAGGED} --tag ${PLAYWRIGHT_LOCAL_IMAGE} --file playwright.Dockerfile .`,
+              `build --tag ${TAGGED} --tag ${PLAYWRIGHT_LOCAL_IMAGE} --file /context/playwright.Dockerfile /context`,
             ],);
             expect(lines[0],).toBe(
               `could not pull ${REFERENCE}: the published image is ${PLAYWRIGHT_IMAGE_PLATFORM} and this machine is linux/arm64; building playwright.Dockerfile locally`,
@@ -506,7 +580,7 @@ await describe({
             },);
             const failingSource = await ensurePlaywrightImage({
               dockerfile: DOCKERFILE,
-              dockerfilePath: 'playwright.Dockerfile',
+              dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context',
               podman: failing.podman,
               log: failing.log,
             },);
@@ -522,7 +596,7 @@ await describe({
             },);
             const silentSource = await ensurePlaywrightImage({
               dockerfile: DOCKERFILE,
-              dockerfilePath: 'playwright.Dockerfile',
+              dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context',
               podman: silent.podman,
               log: silent.log,
             },);
@@ -540,7 +614,7 @@ await describe({
             },);
             let caught: unknown;
             try {
-              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', podman, log, },);
+              await ensurePlaywrightImage({ dockerfile: DOCKERFILE, dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context', podman, log, },);
             }
             catch (error) {
               caught = error;
@@ -561,7 +635,7 @@ await describe({
               const { podman, calls, log, } = scripted({ image: { exitCode, output: '', }, },);
               const source = await ensurePlaywrightImage({
                 dockerfile: DOCKERFILE,
-                dockerfilePath: 'playwright.Dockerfile',
+                dockerfilePath: 'playwright.Dockerfile', buildContextDirectory: '/context',
                 podman,
                 log,
               },);
@@ -603,11 +677,11 @@ await describe({
             },);
             expect(run.exitCode,).toBe(0,);
             expect(run.output,).toContain(`the published image is ${PLAYWRIGHT_IMAGE_PLATFORM} and this machine is linux/arm64`,);
-            expect(run.calls,).toEqual([
+            expect(run.calls.slice(0, 2,),).toEqual([
               `image exists ${TAGGED}`,
               INFO,
-              `build --tag ${TAGGED} --tag ${PLAYWRIGHT_LOCAL_IMAGE} --file playwright.Dockerfile .`,
             ],);
+            expectStagedLocalBuild(run.calls[2] ?? '',);
           },
         },),
         it({
@@ -627,9 +701,7 @@ await describe({
             expect(run.output,).toContain(`could not pull ${PLAYWRIGHT_REGISTRY_IMAGE}:`,);
             expect(run.output,).toContain('Error: initializing source docker://x: unauthorized',);
             expect(run.output,).toContain('building playwright.Dockerfile locally',);
-            expect(run.calls.at(-1,),).toBe(
-              `build --tag ${TAGGED} --tag ${PLAYWRIGHT_LOCAL_IMAGE} --file playwright.Dockerfile .`,
-            );
+            expectStagedLocalBuild(run.calls.at(-1,) ?? '',);
           },
         },),
         it({
