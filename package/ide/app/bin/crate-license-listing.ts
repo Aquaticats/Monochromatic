@@ -42,7 +42,10 @@ export function whitespaceSeparatedTokens(text: string): string[] {
   for (let index = 0; index < text.length; index += 1) {
     if (isWhitespace(text[index] ?? '')) {
       if (start >= 0) {
-        tokens.push(text.slice(start, index));
+        tokens.push(text.slice(
+          start,
+          index
+        ));
         start = -1;
       }
       continue;

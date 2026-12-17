@@ -26,5 +26,8 @@ const CREDENTIAL_WORDS = [
  @returns whether the name holds one of the credential words
  */
 export function isCredentialEnvironmentName(name: string): boolean {
-  return CREDENTIAL_WORDS.some(word => holdsIgnoringAsciiCase(name, word));
+  return CREDENTIAL_WORDS.some(word => holdsIgnoringAsciiCase(
+    name,
+    word
+  ));
 }

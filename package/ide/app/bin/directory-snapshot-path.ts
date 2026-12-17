@@ -29,8 +29,14 @@ export function listedDirectoryPath(line: string): string | undefined {
     while (cursor < line.length && !isWhitespace(line[cursor] ?? '')) {
       cursor++;
     }
-    if (cursor > pathStart) return line.slice(pathStart, cursor);
-    start = line.indexOf(pathLabel, start + 1);
+    if (cursor > pathStart) return line.slice(
+      pathStart,
+      cursor
+    );
+    start = line.indexOf(
+      pathLabel,
+      start + 1
+    );
   }
   return undefined;
 }

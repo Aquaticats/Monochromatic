@@ -26,7 +26,10 @@ const copyrightLabel = 'Copyright ';
  @returns whether the word occurs in the text
  */
 export function mentionsCopyright(text: string): boolean {
-  return holdsIgnoringAsciiCase(text, copyrightWord);
+  return holdsIgnoringAsciiCase(
+    text,
+    copyrightWord
+  );
 }
 
 /**
@@ -43,11 +46,17 @@ export function hasProjectAuthorsCopyrightLine(text: string): boolean {
   // A match began only at the start of the text or right after a line terminator, so those are the only candidates.
   for (let at = 0; at < text.length; at++) {
     if (at > 0 && !isLineTerminator(text[at - 1] ?? '')) continue;
-    if (!text.startsWith(copyrightLabel, at)) continue;
+    if (!text.startsWith(
+      copyrightLabel,
+      at
+    )) continue;
     const afterLabel = at + copyrightLabel.length;
     let lineEnd = afterLabel;
     while (lineEnd < text.length && !isLineTerminator(text[lineEnd] ?? '')) lineEnd++;
-    if (text.slice(afterLabel, lineEnd).includes(projectAuthors)) return true;
+    if (text.slice(
+      afterLabel,
+      lineEnd
+    ).includes(projectAuthors)) return true;
   }
   return false;
 }

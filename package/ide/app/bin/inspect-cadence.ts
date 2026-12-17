@@ -40,7 +40,10 @@ const stepMs = whole({ name: 'IDE_CADENCE_STEP_MS', text: process.env.IDE_CADENC
 const settleMs = whole({ name: 'IDE_CADENCE_SETTLE', text: process.env.IDE_CADENCE_SETTLE ?? '10000', minimum: 0 });
 // The pointer grabs the minimap viewport box 55 pixels from the right edge, inside the strip the minimap fills.
 const grab = whole({ name: 'IDE_CADENCE_GRAB', text: process.env.IDE_CADENCE_GRAB ?? '60', minimum: 0 });
-const dragEnd = Math.min(grab + whole({ name: 'IDE_CADENCE_DISTANCE', text: process.env.IDE_CADENCE_DISTANCE ?? '400' }), height - 1);
+const dragEnd = Math.min(
+  grab + whole({ name: 'IDE_CADENCE_DISTANCE', text: process.env.IDE_CADENCE_DISTANCE ?? '400' }),
+  height - 1
+);
 const scrollDelta = whole({ name: 'IDE_CADENCE_SCROLL', text: process.env.IDE_CADENCE_SCROLL ?? '3000' });
 if (!process.env.usage_project || !process.env.usage_file) throw new Error('Name the project directory and the file in it');
 // endregion
@@ -48,54 +51,125 @@ if (!process.env.usage_project || !process.env.usage_file) throw new Error('Name
 // region disposable inputs
 // As inspect:native: language servers run confined and cannot write into the project, and a directory below the
 // agent scratch root is required so that a session never points real servers at a real project.
-const disposableRoot = join(homedir(), 'temp', 'agent');
-mkdirSync(disposableRoot, { recursive: true });
+const disposableRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
+mkdirSync(
+  disposableRoot,
+  { recursive: true }
+);
 const project = realpathSync(process.env.usage_project);
 if (!project.startsWith(realpathSync(disposableRoot) + sep)) throw new Error('The project must be a disposable directory below ' + disposableRoot);
-const sourceFile = realpathSync(resolve(project, process.env.usage_file));
+const sourceFile = realpathSync(resolve(
+  project,
+  process.env.usage_file
+));
 if (!sourceFile.startsWith(project + sep)) throw new Error('The file must be inside the project');
-const binary = resolve('target', profile, 'monochromatic-ide');
+const binary = resolve(
+  'target',
+  profile,
+  'monochromatic-ide'
+);
 if (!existsSync(binary)) throw new Error('Missing ' + binary + '; the inspect:cadence task builds it');
 demandCurrentCompositor();
-const privateRoot = join(homedir(), 'temp', 'agent');
-mkdirSync(privateRoot, { recursive: true, mode: 0o700 });
+const privateRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
+mkdirSync(
+  privateRoot,
+  { recursive: true, mode: 0o700 }
+);
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const artifact = mkdtempSync(join(privateRoot, 'ide-cadence-'));
-for (const name of ['config', 'cache', 'data']) mkdirSync(join(artifact, name));
-const fontConfig = join(artifact, 'fonts.conf');
-writeFileSync(fontConfig, '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>');
-const socket = join(artifact, 'nws.sock');
-const framesDirectory = join(artifact, 'frames');
+const artifact = mkdtempSync(join(
+  privateRoot,
+  'ide-cadence-'
+));
+for (const name of ['config', 'cache', 'data']) mkdirSync(join(
+  artifact,
+  name
+));
+const fontConfig = join(
+  artifact,
+  'fonts.conf'
+);
+writeFileSync(
+  fontConfig,
+  '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
+);
+const socket = join(
+  artifact,
+  'nws.sock'
+);
+const framesDirectory = join(
+  artifact,
+  'frames'
+);
 // endregion
 
 // region session
 const control = (line: string): Promise<string> => new Promise((resolveReply, reject) => {
   const connection = createConnection(socket);
   let reply = '';
-  connection.on('error', reject);
-  connection.on('close', () => reject(new Error('closed without a reply to ' + line)));
-  connection.on('data', chunk => {
+  connection.on(
+    'error',
+    reject
+  );
+  connection.on(
+    'close',
+    () => reject(new Error('closed without a reply to ' + line))
+  );
+  connection.on(
+    'data',
+    chunk => {
     reply += chunk;
     if (reply.includes('\n')) {
       connection.end();
       resolveReply(reply.trim());
     }
-  });
+  }
+  );
   connection.write(line + '\n');
 });
-const log = openSync(join(artifact, 'run.log'), 'w');
+const log = openSync(
+  join(artifact, 'run.log'),
+  'w'
+);
 const environment = {
   ...process.env,
-  HELIX_RUNTIME: resolve('target', profile, 'runtime'),
+  HELIX_RUNTIME: resolve(
+    'target',
+    profile,
+    'runtime'
+  ),
   SLINT_BACKEND: 'winit',
   RUST_LOG: process.env.RUST_LOG ?? 'warn',
   FONTCONFIG_FILE: fontConfig,
-  XDG_CONFIG_HOME: join(artifact, 'config'),
-  XDG_CACHE_HOME: join(artifact, 'cache'),
-  XDG_DATA_HOME: join(artifact, 'data'),
+  XDG_CONFIG_HOME: join(
+    artifact,
+    'config'
+  ),
+  XDG_CACHE_HOME: join(
+    artifact,
+    'cache'
+  ),
+  XDG_DATA_HOME: join(
+    artifact,
+    'data'
+  ),
 };
-const host = spawn(compositor, ['--socket', socket, '--size', size, '--scale', '1', '--color-scheme', 'dark', '--', binary, project, '--file', sourceFile], { env: environment, stdio: ['ignore', log, log] });
-const exited = new Promise(done => host.on('exit', done));
+const host = spawn(
+  compositor,
+  ['--socket', socket, '--size', size, '--scale', '1', '--color-scheme', 'dark', '--', binary, project, '--file', sourceFile],
+  { env: environment, stdio: ['ignore', log, log] }
+);
+const exited = new Promise(done => host.on(
+  'exit',
+  done
+));
 // What the compositor reported and when, collected while the input runs and read by the report.
 interface CadenceRun {
   record: string;
@@ -120,11 +194,17 @@ try {
       }
     }
     if (Date.now() > deadline) throw new Error('The compositor never answered ping: ' + failure);
-    if (host.exitCode !== null) throw new Error('The compositor ended early; read ' + join(artifact, 'run.log'));
+    if (host.exitCode !== null) throw new Error('The compositor ended early; read ' + join(
+      artifact,
+      'run.log'
+    ));
     await wait(300);
   }
   await wait(settleMs);
-  await control('screenshot ' + join(artifact, 'before.png'));
+  await control('screenshot ' + join(
+    artifact,
+    'before.png'
+  ));
   const record = await control('record ' + framesDirectory + ' ' + String(recordFps) + ' bmp');
   const recordStartedAt = Date.now();
   await wait(500);
@@ -138,7 +218,10 @@ try {
   await wait(700);
   const recordStop = await control('record stop');
   run = { record, command, commandReply, inputMs, offsetMs, recordStop };
-  await control('screenshot ' + join(artifact, 'after.png'));
+  await control('screenshot ' + join(
+    artifact,
+    'after.png'
+  ));
 } finally {
   await endSession({
     ask: () => control('quit'),
@@ -154,11 +237,20 @@ try {
 // The try block above assigns the run; a failure inside it ends the script before this point.
 if (run === undefined) throw new Error('The compositor session ended without a recorded run');
 const names = readdirSync(framesDirectory).filter(name => name.endsWith('.bmp')).sort();
-const hashes = names.map(name => frameHash(readFileSync(join(framesDirectory, name))));
+const hashes = names.map(name => frameHash(readFileSync(join(
+  framesDirectory,
+  name
+))));
 const window = inputWindow({ offsetMs: run.offsetMs, inputMs: run.inputMs });
 const cadence = analyzeCadence({ hashes, window });
-if (!process.env.IDE_CADENCE_KEEP_FRAMES) rmSync(framesDirectory, { recursive: true, force: true });
-writeFileSync(join(artifact, 'hashes.json'), JSON.stringify(hashes));
+if (!process.env.IDE_CADENCE_KEEP_FRAMES) rmSync(
+  framesDirectory,
+  { recursive: true, force: true }
+);
+writeFileSync(
+  join(artifact, 'hashes.json'),
+  JSON.stringify(hashes)
+);
 const report = formatCadenceReport({
   hashes,
   cadence,
@@ -166,7 +258,10 @@ const report = formatCadenceReport({
     scenario, profile, size, sourceFile,
     command: run.command, commandReply: run.commandReply, inputMs: run.inputMs,
     record: run.record, recordStop: run.recordStop,
-    artifact, failureLog: join(artifact, 'run.log'),
+    artifact, failureLog: join(
+      artifact,
+      'run.log'
+    ),
   },
 });
 for (const line of report) console.log(line);

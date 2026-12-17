@@ -39,10 +39,26 @@ export function typescriptInStore({ store }: { store: string }): { compiler: str
  */
 function packageInStore({ store, name }: { store: string; name: string }): string {
   // An unscoped package sits below the store's own `@` folder; a scoped one below its scope.
-  const holder = name.startsWith('@') ? join(store, name) : join(store, '@', name);
+  const holder = name.startsWith('@') ? join(
+    store,
+    name
+  ) : join(
+    store,
+    '@',
+    name
+  );
   const versions = entriesOf({ directory: holder, store, name, step: 'version' });
-  const contents = entriesOf({ directory: join(holder, versions[0] ?? ''), store, name, step: 'content' });
-  return join(holder, versions[0] ?? '', contents[0] ?? '', 'node_modules', name);
+  const contents = entriesOf({ directory: join(
+    holder,
+    versions[0] ?? ''
+  ), store, name, step: 'content' });
+  return join(
+    holder,
+    versions[0] ?? '',
+    contents[0] ?? '',
+    'node_modules',
+    name
+  );
 }
 
 /**

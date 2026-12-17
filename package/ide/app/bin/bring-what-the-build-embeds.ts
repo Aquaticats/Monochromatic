@@ -18,11 +18,22 @@ export const bringWhatTheBuildEmbeds = ({ origin, cache, profile }: {
   readonly cache: string;
   readonly profile: string;
 }): void => {
-  for (const part of [join(profile, 'runtime'), 'crate-licenses.json']) {
-    const prepared = join(origin, 'target', part);
+  for (const part of [join(
+    profile,
+    'runtime'
+  ), 'crate-licenses.json']) {
+    const prepared = join(
+      origin,
+      'target',
+      part
+    );
     if (!existsSync(prepared)) {
       throw new Error('The editor build embeds ' + prepared + ', which is not there. Run `mise run //package/ide/app:runtime` and `mise run //package/ide/app:notices` first.');
     }
-    cpSync(prepared, join(cache, part), { recursive: true });
+    cpSync(
+      prepared,
+      join(cache, part),
+      { recursive: true }
+    );
   }
 };

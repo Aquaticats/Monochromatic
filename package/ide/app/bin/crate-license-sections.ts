@@ -77,7 +77,10 @@ function lineTerminatorAt(text: string, from: number): number {
  @returns the index after the line feed, or undefined
  */
 function endOfDotStarNewline(text: string, from: number): number | undefined {
-  const lineTerminator = lineTerminatorAt(text, from);
+  const lineTerminator = lineTerminatorAt(
+    text,
+    from
+  );
   return text[lineTerminator] === '\n' ? lineTerminator + 1 : undefined;
 }
 
@@ -93,24 +96,45 @@ function endOfDotStarNewline(text: string, from: number): number | undefined {
  @returns the header's fields and the index after its line feed, or undefined
  */
 function readHeader(text: string, from: number): HeaderRead | undefined {
-  const nameLineEnd = lineTerminatorAt(text, from);
+  const nameLineEnd = lineTerminatorAt(
+    text,
+    from
+  );
   for (let split = nameLineEnd; split >= from + 1; split -= 1) {
-    if (!text.startsWith(' (', split)) continue;
+    if (!text.startsWith(
+      ' (',
+      split
+    )) continue;
     let idEnd = split + 2;
     while (idEnd < text.length && text[idEnd] !== '(' && text[idEnd] !== ')' && text[idEnd] !== '\n') idEnd += 1;
     if (idEnd === split + 2) continue;
-    if (!text.startsWith('): ', idEnd)) continue;
+    if (!text.startsWith(
+      '): ',
+      idEnd
+    )) continue;
     const countStart = idEnd + 3;
     let countEnd = countStart;
     while (countEnd < text.length && isAsciiDigit(text[countEnd] ?? '')) countEnd += 1;
-    if (countEnd === countStart || !text.startsWith(' crate', countEnd)) continue;
+    if (countEnd === countStart || !text.startsWith(
+      ' crate',
+      countEnd
+    )) continue;
     let after = countEnd + ' crate'.length;
     if (text[after] === 's') after += 1;
     if (text[after] !== '\n') continue;
     return {
-      name: text.slice(from, split),
-      id: text.slice(split + 2, idEnd),
-      count: text.slice(countStart, countEnd),
+      name: text.slice(
+        from,
+        split
+      ),
+      id: text.slice(
+        split + 2,
+        idEnd
+      ),
+      count: text.slice(
+        countStart,
+        countEnd
+      ),
       next: after + 1,
     };
   }
@@ -129,18 +153,36 @@ function readHeader(text: string, from: number): HeaderRead | undefined {
  */
 function readUsedBy(text: string, from: number): { block: string; next: number } | undefined {
   let cursor: number;
-  if (text.startsWith(USED_BY_PREFIX, from)) cursor = from + USED_BY_PREFIX.length;
-  else if (text.startsWith(CONTINUATION_INDENT, from)) cursor = from + CONTINUATION_INDENT.length;
+  if (text.startsWith(
+    USED_BY_PREFIX,
+    from
+  )) cursor = from + USED_BY_PREFIX.length;
+  else if (text.startsWith(
+    CONTINUATION_INDENT,
+    from
+  )) cursor = from + CONTINUATION_INDENT.length;
   else return undefined;
-  const firstEnd = endOfDotStarNewline(text, cursor);
+  const firstEnd = endOfDotStarNewline(
+    text,
+    cursor
+  );
   if (firstEnd === undefined) return undefined;
   cursor = firstEnd;
-  while (text.startsWith(CONTINUATION_INDENT, cursor)) {
-    const nextEnd = endOfDotStarNewline(text, cursor + CONTINUATION_INDENT.length);
+  while (text.startsWith(
+    CONTINUATION_INDENT,
+    cursor
+  )) {
+    const nextEnd = endOfDotStarNewline(
+      text,
+      cursor + CONTINUATION_INDENT.length
+    );
     if (nextEnd === undefined) return undefined;
     cursor = nextEnd;
   }
-  return { block: text.slice(from, cursor), next: cursor };
+  return { block: text.slice(
+    from,
+    cursor
+  ), next: cursor };
 }
 
 /**
@@ -154,13 +196,22 @@ function readUsedBy(text: string, from: number): { block: string; next: number }
  @returns the index after the line feed, or undefined
  */
 function readTextLine(text: string, from: number): number | undefined {
-  if (text.startsWith(TEXT_FROM_FILE_PREFIX, from)) {
+  if (text.startsWith(
+    TEXT_FROM_FILE_PREFIX,
+    from
+  )) {
     const contentStart = from + TEXT_FROM_FILE_PREFIX.length;
-    const lineEnd = lineTerminatorAt(text, contentStart);
+    const lineEnd = lineTerminatorAt(
+      text,
+      contentStart
+    );
     if (lineEnd === contentStart || text[lineEnd] !== '\n') return undefined;
     return lineEnd + 1;
   }
-  if (text.startsWith(STANDARD_TEXT_LINE, from)) {
+  if (text.startsWith(
+    STANDARD_TEXT_LINE,
+    from
+  )) {
     const after = from + STANDARD_TEXT_LINE.length;
     return text[after] === '\n' ? after + 1 : undefined;
   }
@@ -175,17 +226,35 @@ function readTextLine(text: string, from: number): number | undefined {
  @returns the section, or undefined
  */
 function readSection(printed: string, at: number): (CrateLicenseSection & { readonly end: number }) | undefined {
-  if (!printed.startsWith(SECTION_PREFIX, at)) return undefined;
-  const header = readHeader(printed, at + SECTION_PREFIX.length);
+  if (!printed.startsWith(
+    SECTION_PREFIX,
+    at
+  )) return undefined;
+  const header = readHeader(
+    printed,
+    at + SECTION_PREFIX.length
+  );
   if (header === undefined) return undefined;
-  const usedBy = readUsedBy(printed, header.next);
+  const usedBy = readUsedBy(
+    printed,
+    header.next
+  );
   if (usedBy === undefined) return undefined;
-  const afterTextLine = readTextLine(printed, usedBy.next);
+  const afterTextLine = readTextLine(
+    printed,
+    usedBy.next
+  );
   if (afterTextLine === undefined) return undefined;
-  if (!printed.startsWith(SECTION_RULE + '\n\n', afterTextLine)) return undefined;
+  if (!printed.startsWith(
+    SECTION_RULE + '\n\n',
+    afterTextLine
+  )) return undefined;
   const end = afterTextLine + SECTION_RULE_LENGTH + 2;
   return {
-    whole: printed.slice(at, end),
+    whole: printed.slice(
+      at,
+      end
+    ),
     name: header.name,
     id: header.id,
     count: header.count,
@@ -210,13 +279,19 @@ export function crateLicenseSections(printed: string): CrateLicenseSection[] {
   const sections: CrateLicenseSection[] = [];
   let search = 0;
   while (search < printed.length) {
-    const at = printed.indexOf(SECTION_PREFIX, search);
+    const at = printed.indexOf(
+      SECTION_PREFIX,
+      search
+    );
     if (at < 0) break;
     if (at > 0 && !isLineTerminator(printed[at - 1] ?? '')) {
       search = at + 1;
       continue;
     }
-    const section = readSection(printed, at);
+    const section = readSection(
+      printed,
+      at
+    );
     if (section === undefined) {
       search = at + 1;
       continue;

@@ -102,7 +102,11 @@ export function createRunBounded({
   rootClippyConfig,
   workDirectory = process.cwd(),
   execute = function executeSync(command, args, options,): unknown {
-    return execFileSync(command, args, options,);
+    return execFileSync(
+      command,
+      args,
+      options,
+    );
   },
 }: {
   readonly image: string;

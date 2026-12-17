@@ -24,7 +24,11 @@ import { isPrintedDecimal, isPrintedWholeNumber, reportedColumns } from './strac
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
 
-const privateRoot = join(homedir(), 'temp', 'agent');
+const privateRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 if (!process.env.usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = realpathSync(process.env.usage_cache);
@@ -55,34 +59,75 @@ if (!liveRoot || (statSync(liveRoot).mode & 0o077) !== 0 || statfsSync(liveRoot)
 
 const origin = process.cwd();
 demandCurrentCompositor();
-const artifact = mkdtempSync(join(privateRoot, 'ide-idle-cost-'));
+const artifact = mkdtempSync(join(
+  privateRoot,
+  'ide-idle-cost-'
+));
 // build.rs embeds target/crate-licenses.json, which the notices task writes; the disposable target directory needs its copy.
-if (!existsSync(join(cache, 'crate-licenses.json'))) copyFileSync(join(origin, 'target/crate-licenses.json'), join(cache, 'crate-licenses.json'));
-const source = join(artifact, 'package');
-cpSync(origin, source, { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') });
-mkdirSync(join(source, 'target'), { recursive: true });
+if (!existsSync(join(
+  cache,
+  'crate-licenses.json'
+))) copyFileSync(
+  join(origin, 'target/crate-licenses.json'),
+  join(cache, 'crate-licenses.json')
+);
+const source = join(
+  artifact,
+  'package'
+);
+cpSync(
+  origin,
+  source,
+  { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') }
+);
+mkdirSync(
+  join(source, 'target'),
+  { recursive: true }
+);
 bringWhatTheBuildEmbeds({ origin, cache, profile });
 console.log('IDLE_COST_ARTIFACT=' + artifact + ' profile=' + profile);
 
 // Build the shipped interval first, then the comparison interval from the same copy.
-const policyPath = join(source, 'src/refresh_policy.rs');
-const policy = readFileSync(policyPath, 'utf8');
+const policyPath = join(
+  source,
+  'src/refresh_policy.rs'
+);
+const policy = readFileSync(
+  policyPath,
+  'utf8'
+);
 const shipped = safetySweepDeclaration(policy);
 if (!shipped) throw new Error('Cannot find the SAFETY_SWEEP constant in ' + policyPath);
-if (seconds < 3 * Math.max(shipped.seconds, compare)) throw new Error('seconds must cover at least three safety sweeps of the slower build');
+if (seconds < 3 * Math.max(
+  shipped.seconds,
+  compare
+)) throw new Error('seconds must cover at least three safety sweeps of the slower build');
 const build = (label: string): string => {
-  const result = spawnSync('podman', [
+  const result = spawnSync(
+    'podman',
+    [
     'run', '--rm', '--network=none', ...containerLimits.limitArguments,
     '--security-opt', 'label=disable',
     '--volume', source + ':/work', '--volume', cache + ':/work/target', '--volume', cargoHome + ':/cargo',
     '--workdir', '/work', ...containerLimits.environmentArguments, '--env', 'SLINT_EMIT_DEBUG_INFO=1',
     'localhost/monochromatic/ide', 'cargo', 'build', '--offline', ...(profile === 'release' ? ['--release'] : []),
-  ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  writeFileSync(join(artifact, 'build-' + label + '.log'), (result.stdout ?? '') + (result.stderr ?? ''));
+  ],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+  );
+  writeFileSync(
+    join(artifact, 'build-' + label + '.log'),
+    (result.stdout ?? '') + (result.stderr ?? '')
+  );
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error('Build ' + label + ' failed; inspect ' + artifact);
-  const binary = join(artifact, 'ide-sweep-' + label);
-  copyFileSync(join(cache, profile, 'monochromatic-ide'), binary);
+  const binary = join(
+    artifact,
+    'ide-sweep-' + label
+  );
+  copyFileSync(
+    join(cache, profile, 'monochromatic-ide'),
+    binary
+  );
   return binary;
 };
 // One build of the IDE with the sweep interval it was compiled with.
@@ -91,61 +136,137 @@ const shippedText = String(shipped.seconds);
 const shippedVariant: Variant = { sweep: shipped.seconds, binary: build(shippedText + 's') };
 const variants: Variant[] = [shippedVariant];
 if (compare !== shippedVariant.sweep) {
-  writeFileSync(policyPath, policy.replace(shipped.text, 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare + ');'));
+  writeFileSync(
+    policyPath,
+    policy.replace(shipped.text, 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare + ');')
+  );
   variants.push({ sweep: compare, binary: build(compare + 's') });
-  writeFileSync(policyPath, policy);
+  writeFileSync(
+    policyPath,
+    policy
+  );
 }
 
 // One fixture per folder count: sibling folders of eight files each beside the displayed file.
 // Folders one level below the root keep path resolution as short as in an ordinary project.
 const fixture = (count: number): { project: string; file: string } => {
-  const project = join(artifact, 'project-' + count);
+  const project = join(
+    artifact,
+    'project-' + count
+  );
   for (let index = 0; index < count; index++) {
-    const folder = join(project, 'folder-' + String(index).padStart(3, '0'));
-    mkdirSync(folder, { recursive: true });
-    for (let entry = 0; entry < 8; entry++) writeFileSync(join(folder, 'file-' + entry + '.txt'), 'idle fixture\n');
+    const folder = join(
+      project,
+      'folder-' + String(index).padStart(3, '0')
+    );
+    mkdirSync(
+      folder,
+      { recursive: true }
+    );
+    for (let entry = 0; entry < 8; entry++) writeFileSync(
+      join(folder, 'file-' + entry + '.txt'),
+      'idle fixture\n'
+    );
   }
-  const file = join(project, 'view.txt');
-  writeFileSync(file, 'I am a big cat.\n'.repeat(40));
+  const file = join(
+    project,
+    'view.txt'
+  );
+  writeFileSync(
+    file,
+    'I am a big cat.\n'.repeat(40)
+  );
   return { project, file };
 };
-const fontConfig = join(artifact, 'fonts.conf');
-writeFileSync(fontConfig, '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>');
-for (const name of ['config', 'cache', 'data']) mkdirSync(join(artifact, name));
-const runtime = [join(origin, 'target/debug/runtime'), join(cache, 'debug/runtime')].find(existsSync);
+const fontConfig = join(
+  artifact,
+  'fonts.conf'
+);
+writeFileSync(
+  fontConfig,
+  '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
+);
+for (const name of ['config', 'cache', 'data']) mkdirSync(join(
+  artifact,
+  name
+));
+const runtime = [join(
+  origin,
+  'target/debug/runtime'
+), join(
+  cache,
+  'debug/runtime'
+)].find(existsSync);
 // The IDE logs warnings only unless RUST_LOG asks for more; this measurement reads its debug records and the
 // compositor's close records, and both programs read RUST_LOG.
-const environment: NodeJS.ProcessEnv = { ...process.env, SLINT_BACKEND: 'winit', FONTCONFIG_FILE: fontConfig, XDG_CONFIG_HOME: join(artifact, 'config'), XDG_CACHE_HOME: join(artifact, 'cache'), XDG_DATA_HOME: join(artifact, 'data'), RUST_LOG: 'nested_wayland_session=info,ide_app=debug,monochromatic_ide=debug' };
+const environment: NodeJS.ProcessEnv = { ...process.env, SLINT_BACKEND: 'winit', FONTCONFIG_FILE: fontConfig, XDG_CONFIG_HOME: join(
+  artifact,
+  'config'
+), XDG_CACHE_HOME: join(
+  artifact,
+  'cache'
+), XDG_DATA_HOME: join(
+  artifact,
+  'data'
+), RUST_LOG: 'nested_wayland_session=info,ide_app=debug,monochromatic_ide=debug' };
 if (runtime) environment.HELIX_RUNTIME = runtime;
 
 const cpuTicks = (pid: string): number => {
-  const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
+  const stat = readFileSync(
+    '/proc/' + pid + '/stat',
+    'utf8'
+  );
   const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
   return Number(fields[11]) + Number(fields[12]);
 };
 // The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
 const inotifyWatches = (pid: string): number => readdirSync('/proc/' + pid + '/fd').filter(fd => {
   try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
-}).reduce((total, fd) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }), 0);
+}).reduce(
+  (total, fd) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }),
+  0
+);
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
 interface ProcessIo { syscr: number; rchar: number }
-const io = (pid: string): ProcessIo => Object.fromEntries(readFileSync('/proc/' + pid + '/io', 'utf8').trim().split('\n').map(line => line.split(': ')).map(([key, value]) => [key, Number(value)])) as ProcessIo;
-const ticksPerSecond = Number(spawnSync('getconf', ['CLK_TCK'], { encoding: 'utf8' }).stdout.trim());
+const io = (pid: string): ProcessIo => Object.fromEntries(readFileSync(
+  '/proc/' + pid + '/io',
+  'utf8'
+).trim().split('\n').map(line => line.split(': ')).map(([key, value]) => [key, Number(value)])) as ProcessIo;
+const ticksPerSecond = Number(spawnSync(
+  'getconf',
+  ['CLK_TCK'],
+  { encoding: 'utf8' }
+).stdout.trim());
 // Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
-const pressure = (): Record<string, number> => ['cpu', 'io'].map(resource => pressureShares({ resource, text: readFileSync('/proc/pressure/' + resource, 'utf8') }))
-  .reduce((all, shares) => ({ ...all, ...shares }), {});
+const pressure = (): Record<string, number> => ['cpu', 'io'].map(resource => pressureShares({ resource, text: readFileSync(
+  '/proc/pressure/' + resource,
+  'utf8'
+) }))
+  .reduce(
+    (all, shares) => ({ ...all, ...shares }),
+    {}
+  );
 const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
   const socket = createConnection(socketPath);
-  await once(socket, 'connect');
+  await once(
+    socket,
+    'connect'
+  );
   socket.write(line + '\n');
-  const [response] = await once(socket, 'data');
+  const [response] = await once(
+    socket,
+    'data'
+  );
   socket.end();
   return String(response).trim();
 };
 const round = ({ value, digits }: { value: number; digits: number }): number => Number(value.toFixed(digits));
 // The distance from each value to the one before it.
 const differences = (values: number[]): number[] => values.slice(1).map((value, index) => value - (values[index] ?? value));
-const stampOf = (line: string): number => Date.parse(line.slice(0, 23) + 'Z');
+const stampOf = (line: string): number => Date.parse(line.slice(
+  0,
+  23
+) + 'Z');
 
 // Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
 // to the tree, then Right expands a collapsed folder and Down moves on. Late listings shift rows under the
@@ -156,7 +277,10 @@ const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; l
     if (!response.startsWith('ok')) throw new Error('Key ' + name + ' was refused: ' + response);
     await wait(8);
   };
-  const watching = () => withoutColourSequences(readFileSync(logPath, 'utf8')).split('\n').filter(line => line.includes('watching directory')).length;
+  const watching = () => withoutColourSequences(readFileSync(
+    logPath,
+    'utf8'
+  )).split('\n').filter(line => line.includes('watching directory')).length;
   for (let attempt = 0; attempt < 6 && watching() < count + 1; attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
@@ -172,7 +296,10 @@ const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; l
 
 // Run the IDE once, wait until every folder is watched and startup has settled, then call `measure(pid, log)`.
 // The result also says whether the compositor had to force the IDE closed, which a stalled IDE causes.
-const live = mkdtempSync(join(liveRoot, 'ide-idle-cost-'));
+const live = mkdtempSync(join(
+  liveRoot,
+  'ide-idle-cost-'
+));
 const session = async <Value>({ variant, count, tag, measure }: {
   variant: Variant;
   count: number;
@@ -180,12 +307,31 @@ const session = async <Value>({ variant, count, tag, measure }: {
   measure: (pid: string, logPath: string) => Promise<Value>;
 }): Promise<{ value: Value; forced_close: boolean }> => {
   const { project, file } = fixture(count);
-  const socketPath = join(artifact, 'control-' + tag + '.sock');
-  const livePath = join(live, 'ide-' + tag + '.log');
-  const logPath = join(artifact, 'ide-' + tag + '.log');
-  const log = openSync(livePath, 'w');
-  const host = spawn(compositor, ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--', variant.binary, project, '--file', file], { env: environment, stdio: ['ignore', log, log] });
-  const exited = once(host, 'exit');
+  const socketPath = join(
+    artifact,
+    'control-' + tag + '.sock'
+  );
+  const livePath = join(
+    live,
+    'ide-' + tag + '.log'
+  );
+  const logPath = join(
+    artifact,
+    'ide-' + tag + '.log'
+  );
+  const log = openSync(
+    livePath,
+    'w'
+  );
+  const host = spawn(
+    compositor,
+    ['--socket', socketPath, '--size', '1100x660', '--color-scheme', 'dark', '--', variant.binary, project, '--file', file],
+    { env: environment, stdio: ['ignore', log, log] }
+  );
+  const exited = once(
+    host,
+    'exit'
+  );
   let value: Value;
   try {
     const deadline = performance.now() + 120000;
@@ -195,24 +341,37 @@ const session = async <Value>({ variant, count, tag, measure }: {
       if (performance.now() > deadline) throw new Error('The IDE did not start watching its root in 120 s; inspect ' + logPath);
       // The compositor also starts helpers, and a child that has not replaced itself yet still carries the
       // compositor's own command line, so only a child whose program is exactly the IDE binary counts.
-      pid ??= spawnSync('pgrep', ['--parent', String(host.pid)], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean)
+      pid ??= spawnSync(
+        'pgrep',
+        ['--parent', String(host.pid)],
+        { encoding: 'utf8' }
+      ).stdout.trim().split('\n').filter(Boolean)
         .find(child => {
           try {
-            return readFileSync('/proc/' + child + '/cmdline', 'utf8').split('\0')[0] === variant.binary;
+            return readFileSync(
+              '/proc/' + child + '/cmdline',
+              'utf8'
+            ).split('\0')[0] === variant.binary;
           } catch (error) {
             // A helper can exit between the listing and this read; anything else is a real failure.
             if (!(error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ESRCH'))) throw error;
             return false;
           }
         });
-      const watching = withoutColourSequences(readFileSync(livePath, 'utf8')).split('\n').filter(line => line.includes('watching directory')).length;
+      const watching = withoutColourSequences(readFileSync(
+        livePath,
+        'utf8'
+      )).split('\n').filter(line => line.includes('watching directory')).length;
       if (pid && watching >= 1) break;
       await wait(200);
     }
     await wait(1000);
     await expandAll({ socketPath, logPath: livePath, count });
     await wait(5000);
-    value = await measure(pid, livePath);
+    value = await measure(
+      pid,
+      livePath
+    );
   } finally {
     const leftovers = { compositorProcess: host.pid, application: variant.binary, project };
     if (host.exitCode === null) {
@@ -221,10 +380,16 @@ const session = async <Value>({ variant, count, tag, measure }: {
       sweepSessionLeftovers(leftovers);
     }
     closeSync(log);
-    copyFileSync(livePath, logPath);
+    copyFileSync(
+      livePath,
+      logPath
+    );
     rmSync(livePath);
   }
-  return { value, forced_close: withoutColourSequences(readFileSync(logPath, 'utf8')).includes('ignored close request') };
+  return { value, forced_close: withoutColourSequences(readFileSync(
+    logPath,
+    'utf8'
+  )).includes('ignored close request') };
 };
 
 // One sample of the idle IDE over the interval. `rejected` names why the interval cannot be used:
@@ -248,11 +413,17 @@ interface IdleSample {
   rejected?: string;
 }
 const sample = (sweep: number) => async (pid: string, logPath: string): Promise<IdleSample> => {
-  const before = { ticks: cpuTicks(pid), io: io(pid), log: statSync(logPath).size, at: performance.now(), wall: Date.now(), load: readFileSync('/proc/loadavg', 'utf8').split(' ')[0], pressure: pressure() };
+  const before = { ticks: cpuTicks(pid), io: io(pid), log: statSync(logPath).size, at: performance.now(), wall: Date.now(), load: readFileSync(
+    '/proc/loadavg',
+    'utf8'
+  ).split(' ')[0], pressure: pressure() };
   await wait(seconds * 1000);
   const elapsed = (performance.now() - before.at) / 1000;
   const after = { ticks: cpuTicks(pid), io: io(pid), wall: Date.now(), pressure: pressure() };
-  const appended = withoutColourSequences(readFileSync(logPath, 'utf8').slice(before.log));
+  const appended = withoutColourSequences(readFileSync(
+    logPath,
+    'utf8'
+  ).slice(before.log));
   const lines = appended.split('\n').filter(Boolean);
   const own = lines.filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::'));
   const stamps = [before.wall, ...own.map(stampOf).filter(Number.isFinite), after.wall];
@@ -290,7 +461,10 @@ interface IdleRow extends Partial<IdleSample> {
   calls_per_s?: Record<string, number>;
 }
 const results: IdleRow[] = [];
-const save = () => writeFileSync(join(artifact, 'results.json'), JSON.stringify({ profile, seconds, runs, variants: variants.map(item => item.sweep), results }, null, 2));
+const save = () => writeFileSync(
+  join(artifact, 'results.json'),
+  JSON.stringify({ profile, seconds, runs, variants: variants.map(item => item.sweep), results }, null, 2)
+);
 try {
   for (const count of folderCounts) {
     // Builds alternate within each run, so slow drift of the host load affects both alike.
@@ -311,17 +485,30 @@ try {
     for (const variant of variants) {
       // One further run under strace counts every system call; its CPU time is not comparable and not recorded.
       const tag = variant.sweep + 's-' + count + '-strace';
-      const summaryPath = join(artifact, 'strace-' + tag + '.txt');
+      const summaryPath = join(
+        artifact,
+        'strace-' + tag + '.txt'
+      );
       const { value: calls } = await session({ variant, count, tag, measure: async pid => {
-        const tracer = spawn('strace', ['--follow-forks', '--summary-only', '--attach=' + pid, '--output=' + summaryPath], { stdio: 'ignore' });
-        const done = once(tracer, 'exit');
+        const tracer = spawn(
+          'strace',
+          ['--follow-forks', '--summary-only', '--attach=' + pid, '--output=' + summaryPath],
+          { stdio: 'ignore' }
+        );
+        const done = once(
+          tracer,
+          'exit'
+        );
         const started = performance.now();
         await wait(seconds * 1000);
         const elapsed = (performance.now() - started) / 1000;
         tracer.kill('SIGINT');
         await done;
         const counted: Record<string, number> = {};
-        for (const line of readFileSync(summaryPath, 'utf8').split('\n')) {
+        for (const line of readFileSync(
+          summaryPath,
+          'utf8'
+        ).split('\n')) {
           const row = reportedColumns(line);
           const seconds = row[0] ?? '';
           const calls = row[3] ?? '';
@@ -337,7 +524,10 @@ try {
     }
   }
 } finally {
-  rmSync(live, { recursive: true, force: true });
+  rmSync(
+    live,
+    { recursive: true, force: true }
+  );
 }
 
 // Lowest, middle, and highest accepted run per build and folder count; the spread between runs of one
@@ -354,4 +544,7 @@ for (const count of folderCounts) {
       ...(['inotify_watches', 'cpu_ms_per_s', 'read_calls_per_s', 'listings_per_s', 'log_lines_per_s'] as const).map(name => name + '=' + spread(kept.flatMap(row => (row[name] === undefined ? [] : [row[name]]))))].join(' '));
   }
 }
-console.log('Idle cost results: ' + join(artifact, 'results.json'));
+console.log('Idle cost results: ' + join(
+  artifact,
+  'results.json'
+));

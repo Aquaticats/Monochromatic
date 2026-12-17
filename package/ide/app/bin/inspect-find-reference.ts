@@ -7,22 +7,53 @@ import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Scratch lives in the package's gitignored node_modules/.monochromatic, never the system temporary directory.
-const scratchBase = join(import.meta.dirname, '..', 'node_modules', '.monochromatic', 'ide');
-mkdirSync(scratchBase, { recursive: true });
-const directory = mkdtempSync(join(scratchBase, 'ide-find-reference-'));
-const config = join(directory, 'agent-browser.json');
-const profile = join(directory, 'profile');
-const fixture = join(directory, 'fixture.html');
+const scratchBase = join(
+  import.meta.dirname,
+  '..',
+  'node_modules',
+  '.monochromatic',
+  'ide'
+);
+mkdirSync(
+  scratchBase,
+  { recursive: true }
+);
+const directory = mkdtempSync(join(
+  scratchBase,
+  'ide-find-reference-'
+));
+const config = join(
+  directory,
+  'agent-browser.json'
+);
+const profile = join(
+  directory,
+  'profile'
+);
+const fixture = join(
+  directory,
+  'fixture.html'
+);
 mkdirSync(profile);
-writeFileSync(config, '{}');
-writeFileSync(fixture, '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Disposable find reference</title><pre id="sample"></pre>');
+writeFileSync(
+  config,
+  '{}'
+);
+writeFileSync(
+  fixture,
+  '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Disposable find reference</title><pre id="sample"></pre>'
+);
 const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('AGENT_BROWSER_')));
 const options = ['--config', config, '--namespace', basename(directory), '--session', basename(directory), '--profile', profile, '--headed', 'false', '--no-webmcp', '--engine', 'chrome', '--json'];
 // What the browser reports for one case: whether Window.find found the query, and what it selected.
 interface FindRow { name: string; text: string; query: string; found: boolean; selected: string; startUtf16: number; endUtf16: number }
 interface FindOutput { userAgent: string; results: FindRow[] }
 const call = (args: readonly string[]): { result?: FindOutput } => {
-  const output = execFileSync('agent-browser', [...options, ...args], { env: environment, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  const output = execFileSync(
+    'agent-browser',
+    [...options, ...args],
+    { env: environment, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }
+  );
   const result = JSON.parse(output);
   if (!result.success) throw new Error('Browser reference command failed: ' + JSON.stringify(result));
   return result.data;
@@ -78,16 +109,29 @@ try {
     return { userAgent: navigator.userAgent, results };
   })()`;
   const output = call(['eval', script]);
-  writeFileSync(join(directory, 'results.json'), JSON.stringify(output, null, 2));
+  writeFileSync(
+    join(directory, 'results.json'),
+    JSON.stringify(output, null, 2)
+  );
   const result = (output.result ?? output) as FindOutput;
   const rowNamed = (name: string): FindRow => {
     const row = result.results.find(item => item.name === name);
     if (row === undefined) throw new Error('The browser reported no result for ' + name);
     return row;
   };
-  assert.equal(rowNamed('positive-literal').found, true);
-  assert.equal(rowNamed('negative-literal').found, false);
-  console.log(JSON.stringify({ directory, result }, null, 2));
+  assert.equal(
+    rowNamed('positive-literal').found,
+    true
+  );
+  assert.equal(
+    rowNamed('negative-literal').found,
+    false
+  );
+  console.log(JSON.stringify(
+    { directory, result },
+    null,
+    2
+  ));
 } finally {
   call(['close']);
 }

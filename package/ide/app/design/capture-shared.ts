@@ -19,7 +19,10 @@ import { endSession, sweepSessionLeftovers } from '../bin/nested-compositor.ts';
  What: the build the compositor package of this checkout produces.
  Why: a capture script is run from this checkout, and the tool on PATH is the one the inspection tasks require.
  */
-export const defaultCompositor: string = resolve(import.meta.dirname, '../../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session');
+export const defaultCompositor: string = resolve(
+  import.meta.dirname,
+  '../../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session'
+);
 
 /**
  How many attempts the settled-frame loop may spend before it gives up.
@@ -58,7 +61,10 @@ export const QUIT_PATIENCE_MS = 2000;
  @param ms - milliseconds to wait
  @returns a promise no value resolves
  */
-export const wait = (ms: number): Promise<void> => new Promise<void>(done => setTimeout(done, ms));
+export const wait = (ms: number): Promise<void> => new Promise<void>(done => setTimeout(
+  done,
+  ms
+));
 
 /**
  What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.
@@ -71,7 +77,14 @@ export const flat = (png: Buffer): boolean => {
   const chunks: Buffer[] = [];
   for (let offset = 8; offset < png.length;) {
     const length = png.readUInt32BE(offset);
-    if (png.toString('latin1', offset + 4, offset + 8) === 'IDAT') chunks.push(png.subarray(offset + 8, offset + 8 + length));
+    if (png.toString(
+      'latin1',
+      offset + 4,
+      offset + 8
+    ) === 'IDAT') chunks.push(png.subarray(
+      offset + 8,
+      offset + 8 + length
+    ));
     offset += 12 + length;
   }
   const width = png.readUInt32BE(16);
@@ -95,9 +108,18 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
   return (line: string): Promise<string> => new Promise((resolveReply, reject) => {
     const connection = createConnection(socket);
     let reply = '';
-    connection.on('error', reject);
-    connection.on('close', () => reject(new Error('the compositor closed the control connection without replying to ' + line)));
-    connection.on('data', chunk => { reply += chunk; if (reply.includes('\n')) { connection.end(); resolveReply(reply.trim()); } });
+    connection.on(
+      'error',
+      reject
+    );
+    connection.on(
+      'close',
+      () => reject(new Error('the compositor closed the control connection without replying to ' + line))
+    );
+    connection.on(
+      'data',
+      chunk => { reply += chunk; if (reply.includes('\n')) { connection.end(); resolveReply(reply.trim()); } }
+    );
     connection.write(line + '\n');
   });
 }
@@ -164,10 +186,22 @@ export async function settleScreenshot({ control, path, attempts = SETTLE_ATTEMP
  @returns the project directory
  */
 export function disposableProject({ directory, sample }: { directory: string; sample: string }): string {
-  const project = join(directory, 'project');
-  mkdirSync(project, { recursive: true });
-  mkdirSync(join(directory, 'data'), { recursive: true });
-  writeFileSync(join(project, 'sample.rs'), sample);
+  const project = join(
+    directory,
+    'project'
+  );
+  mkdirSync(
+    project,
+    { recursive: true }
+  );
+  mkdirSync(
+    join(directory, 'data'),
+    { recursive: true }
+  );
+  writeFileSync(
+    join(project, 'sample.rs'),
+    sample
+  );
   return project;
 }
 
@@ -183,9 +217,18 @@ export function disposableProject({ directory, sample }: { directory: string; sa
 export function sessionEnvironment({ directory, helixRuntime }: { directory: string; helixRuntime?: string }): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    XDG_CONFIG_HOME: join(directory, 'config'),
-    XDG_CACHE_HOME: join(directory, 'cache'),
-    XDG_DATA_HOME: join(directory, 'data'),
+    XDG_CONFIG_HOME: join(
+      directory,
+      'config'
+    ),
+    XDG_CACHE_HOME: join(
+      directory,
+      'cache'
+    ),
+    XDG_DATA_HOME: join(
+      directory,
+      'data'
+    ),
   };
   // A capture must not inherit the build directory, the window backend, or a scale the caller chose.
   for (const key of ['CARGO_MANIFEST_DIR', 'SLINT_BACKEND', 'SLINT_SCALE_FACTOR']) delete env[key];
@@ -214,12 +257,28 @@ export async function captureSession({ application, project, file, scheme, size,
   logPath: string;
   compositor?: string;
 }, body: (control: (line: string) => Promise<string>) => Promise<void>): Promise<void> {
-  const socket = join(directory, 'control.sock');
-  const child = spawn(compositor, ['--socket', socket, '--size', size, '--color-scheme', scheme, '--', application, project, '--file', file], { cwd: '/', env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const socket = join(
+    directory,
+    'control.sock'
+  );
+  const child = spawn(
+    compositor,
+    ['--socket', socket, '--size', size, '--color-scheme', scheme, '--', application, project, '--file', file],
+    { cwd: '/', env, stdio: ['ignore', 'pipe', 'pipe'] }
+  );
   const chunks: Buffer[] = [];
-  child.stdout.on('data', chunk => chunks.push(chunk));
-  child.stderr.on('data', chunk => chunks.push(chunk));
-  const exited = once(child, 'exit');
+  child.stdout.on(
+    'data',
+    chunk => chunks.push(chunk)
+  );
+  child.stderr.on(
+    'data',
+    chunk => chunks.push(chunk)
+  );
+  const exited = once(
+    child,
+    'exit'
+  );
   const control = controlTo(socket);
   const leftovers = { compositorProcess: child.pid, application, project };
   try {
@@ -233,6 +292,9 @@ export async function captureSession({ application, project, file, scheme, size,
     } else {
       sweepSessionLeftovers(leftovers);
     }
-    writeFileSync(logPath, Buffer.concat(chunks).toString());
+    writeFileSync(
+      logPath,
+      Buffer.concat(chunks).toString()
+    );
   }
 }

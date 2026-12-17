@@ -29,7 +29,10 @@ export function reportedColumns(line: string): string[] {
     while (cursor < line.length && isWhitespace(line[cursor] ?? '')) cursor++;
     const columnStart = cursor;
     while (cursor < line.length && !isWhitespace(line[cursor] ?? '')) cursor++;
-    if (cursor > columnStart) columns.push(line.slice(columnStart, cursor));
+    if (cursor > columnStart) columns.push(line.slice(
+      columnStart,
+      cursor
+    ));
   }
   return columns;
 }

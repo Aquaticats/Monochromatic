@@ -35,14 +35,23 @@ const listOpeners = [
  @returns The executable path, or absence when cargo named none.
  */
 export function cargoLanguageTestExecutable(stderr: string): string | undefined {
-  for (let at = stderr.indexOf(executablePrefix); at >= 0; at = stderr.indexOf(executablePrefix, at + 1)) {
+  for (let at = stderr.indexOf(executablePrefix); at >= 0; at = stderr.indexOf(
+    executablePrefix,
+    at + 1
+  )) {
     const pathStart = at + executablePrefix.length;
-    if (!stderr.startsWith(executableTargetPrefix, pathStart)) continue;
+    if (!stderr.startsWith(
+      executableTargetPrefix,
+      pathStart
+    )) continue;
     const digitsStart = pathStart + executableTargetPrefix.length;
     let digitsEnd = digitsStart;
     while (digitsEnd < stderr.length && isLowercaseHexadecimalDigit(stderr[digitsEnd] ?? '')) digitsEnd++;
     if (digitsEnd === digitsStart || stderr[digitsEnd] !== ')') continue;
-    return stderr.slice(pathStart, digitsEnd);
+    return stderr.slice(
+      pathStart,
+      digitsEnd
+    );
   }
   return undefined;
 }
@@ -62,15 +71,24 @@ export function cargoLanguageTestExecutable(stderr: string): string | undefined 
  @returns The text of the list, or absence when the log reports no such list.
  */
 export function reportedLeftoverChildren(log: string): string | undefined {
-  for (let at = log.indexOf(droppedWithChildren); at >= 0; at = log.indexOf(droppedWithChildren, at + 1)) {
+  for (let at = log.indexOf(droppedWithChildren); at >= 0; at = log.indexOf(
+    droppedWithChildren,
+    at + 1
+  )) {
     const rest = at + droppedWithChildren.length;
-    const opener = listOpeners.find(candidate => log.startsWith(candidate, rest));
+    const opener = listOpeners.find(candidate => log.startsWith(
+      candidate,
+      rest
+    ));
     if (opener === undefined) continue;
     const captureStart = rest + opener.length;
     let lineEnd = captureStart;
     while (lineEnd < log.length && !isLineTerminator(log[lineEnd] ?? '')) lineEnd++;
     for (let close = lineEnd - 1; close >= captureStart; close--) {
-      if (log[close] === ']') return log.slice(captureStart, close);
+      if (log[close] === ']') return log.slice(
+        captureStart,
+        close
+      );
     }
   }
   return undefined;

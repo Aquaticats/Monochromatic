@@ -26,7 +26,10 @@ export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
   let lineStart = 0;
   // Each line start is visited once, so the text is read in one pass whatever it holds.
   while (lineStart <= fdinfo.length) {
-    if (fdinfo.startsWith(watchLineStart, lineStart)) {
+    if (fdinfo.startsWith(
+      watchLineStart,
+      lineStart
+    )) {
       watches++;
     }
     let cursor = lineStart;
@@ -67,15 +70,24 @@ export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
   const inodes: number[] = [];
   let lineStart = 0;
   while (lineStart <= fdinfo.length) {
-    if (fdinfo.startsWith(watchInodePrefix, lineStart)) {
+    if (fdinfo.startsWith(
+      watchInodePrefix,
+      lineStart
+    )) {
       let cursor = lineStart + watchInodePrefix.length;
       const descriptorStart = cursor;
       while (cursor < fdinfo.length && !isWhitespace(fdinfo[cursor] ?? '')) cursor++;
-      if (cursor > descriptorStart && fdinfo.startsWith(inodeField, cursor)) {
+      if (cursor > descriptorStart && fdinfo.startsWith(
+        inodeField,
+        cursor
+      )) {
         const digitsStart = cursor + inodeField.length;
         let digitsEnd = digitsStart;
         while (digitsEnd < fdinfo.length && isLowercaseHexadecimalDigit(fdinfo[digitsEnd] ?? '')) digitsEnd++;
-        if (digitsEnd > digitsStart) inodes.push(parseInt(fdinfo.slice(digitsStart, digitsEnd), 16));
+        if (digitsEnd > digitsStart) inodes.push(parseInt(
+          fdinfo.slice(digitsStart, digitsEnd),
+          16
+        ));
       }
     }
     let cursor = lineStart;

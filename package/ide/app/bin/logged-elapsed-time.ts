@@ -22,11 +22,17 @@ const elapsedField = 'elapsed_us=';
  @returns The stated microseconds, or absence when the line states none.
  */
 export function loggedElapsedMicroseconds(line: string): number | undefined {
-  for (let field = line.indexOf(elapsedField); field >= 0; field = line.indexOf(elapsedField, field + 1)) {
+  for (let field = line.indexOf(elapsedField); field >= 0; field = line.indexOf(
+    elapsedField,
+    field + 1
+  )) {
     const digitsStart = field + elapsedField.length;
     let digitsEnd = digitsStart;
     while (digitsEnd < line.length && isAsciiDigit(line[digitsEnd] ?? '')) digitsEnd++;
-    if (digitsEnd > digitsStart) return Number(line.slice(digitsStart, digitsEnd));
+    if (digitsEnd > digitsStart) return Number(line.slice(
+      digitsStart,
+      digitsEnd
+    ));
   }
   return undefined;
 }

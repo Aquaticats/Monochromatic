@@ -60,7 +60,16 @@ export function readVersion(text: string): [number, number, number] | null {
     const patchStart = minorEnd + 1;
     const patchEnd = runEnd(patchStart);
     if (text[majorEnd] === '.' && minorEnd > minorStart && text[minorEnd] === '.' && patchEnd > patchStart) {
-      return [Number(text.slice(start, majorEnd)), Number(text.slice(minorStart, minorEnd)), Number(text.slice(patchStart, patchEnd))];
+      return [Number(text.slice(
+        start,
+        majorEnd
+      )), Number(text.slice(
+        minorStart,
+        minorEnd
+      )), Number(text.slice(
+        patchStart,
+        patchEnd
+      ))];
     }
     start = majorEnd;
   }
@@ -73,7 +82,11 @@ export function readVersion(text: string): [number, number, number] | null {
  @throws {Error} when no compositor is on PATH or the one found is older than `oldestCompositor`
  */
 export function demandCurrentCompositor(): void {
-  const result = spawnSync(compositor, ['--version'], { encoding: 'utf8' });
+  const result = spawnSync(
+    compositor,
+    ['--version'],
+    { encoding: 'utf8' }
+  );
   if (result.error) {
     throw new Error('The nested compositor is not on PATH (' + result.error.message + '). Run `mise run chromapm:install`'
       + ' so the cargo:monochromatic-nested-wayland-session tool is installed, and start the check through `mise run`.');
@@ -81,7 +94,10 @@ export function demandCurrentCompositor(): void {
   const version = readVersion(result.stdout);
   if (version === null) throw new Error('Could not read a version from `' + compositor + ' --version` (status ' + result.status + '): '
       + result.stdout + result.stderr);
-  const older = oldestCompositor.reduce<boolean | null>((verdict, part, index) => verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part), null);
+  const older = oldestCompositor.reduce<boolean | null>(
+    (verdict, part, index) => verdict ?? (version[index] === part ? null : (version[index] ?? 0) < part),
+    null
+  );
   if (older === true) {
     throw new Error('The nested compositor on PATH is ' + version.join('.') + ', older than ' + oldestCompositor.join('.')
       + '. Older builds open a visible window on the host desktop. Run `mise run chromapm:install` to provision the locked tool version.');
@@ -194,7 +210,10 @@ export function sweepSessionLeftovers({
   const prefix = compositorProcess === undefined ? undefined : 'monochromatic-nested-wayland-session-' + String(compositorProcess) + '-';
   const directories = prefix === undefined || !existsSync(runtimeDirectory)
     ? []
-    : readdirSync(runtimeDirectory).filter(name => name.startsWith(prefix)).map(name => join(runtimeDirectory, name));
+    : readdirSync(runtimeDirectory).filter(name => name.startsWith(prefix)).map(name => join(
+      runtimeDirectory,
+      name
+    ));
   const canonicalApplication = existsSync(application) ? realpathSync(application) : application;
   const canonicalProject = project === undefined ? undefined : (existsSync(project) ? realpathSync(project) : resolve(project));
   const found: string[] = [];
@@ -205,20 +224,32 @@ export function sweepSessionLeftovers({
     let command: string[];
     try {
       exe = readlinkSync('/proc/' + entry + '/exe');
-      command = readFileSync('/proc/' + entry + '/cmdline', 'utf8').split('\0');
+      command = readFileSync(
+        '/proc/' + entry + '/cmdline',
+        'utf8'
+      ).split('\0');
     } catch { continue; }
     const parts = command.filter(Boolean);
     const busProcess = directories.some(directory => parts.some(part => part.includes(directory + sep)));
     const hostedApplication = exe === canonicalApplication
       && (canonicalProject === undefined || parts.some(part => part === canonicalProject || part.startsWith(canonicalProject + sep)));
     if (!busProcess && !hostedApplication) continue;
-    found.push(parts.join(' ').slice(0, 160));
-    try { process.kill(Number(entry), 'SIGKILL'); } catch { continue; }
+    found.push(parts.join(' ').slice(
+      0,
+      160
+    ));
+    try { process.kill(
+      Number(entry),
+      'SIGKILL'
+    ); } catch { continue; }
   }
   for (const directory of directories) {
     if (existsSync(directory)) {
       found.push(directory);
-      rmSync(directory, { recursive: true, force: true });
+      rmSync(
+        directory,
+        { recursive: true, force: true }
+      );
     }
   }
   return found;
@@ -250,6 +281,9 @@ export async function endSession({ ask, exited, kill, patienceMs = SESSION_END_P
     console.error('the session did not accept its quit request: ' + (error instanceof Error ? error.message : String(error)));
     kill('SIGTERM');
   }
-  if (!(await endedWithin(exited, patienceMs))) kill('SIGKILL');
+  if (!(await endedWithin(
+    exited,
+    patienceMs
+  ))) kill('SIGKILL');
   if (leftovers !== undefined) sweepSessionLeftovers(leftovers);
 }

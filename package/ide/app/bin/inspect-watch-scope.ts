@@ -15,7 +15,11 @@ import { median } from './median.ts';
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
 
-const privateRoot = join(homedir(), 'temp', 'agent');
+const privateRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const disposable = ({ name, value }: { name: string; value: string | undefined }): string => {
   if (!value) throw new Error('Provide ' + name);
@@ -30,27 +34,54 @@ const runs = Number(process.env.usage_runs ?? '3');
 if (!Number.isInteger(runs) || runs < 1) throw new Error('runs must be a positive integer');
 
 const origin = process.cwd();
-const artifact = mkdtempSync(join(privateRoot, 'ide-watch-scope-'));
+const artifact = mkdtempSync(join(
+  privateRoot,
+  'ide-watch-scope-'
+));
 console.log('WATCH_SCOPE_ARTIFACT=' + artifact);
 const copy = (name: string): string => {
-  const target = join(artifact, name);
-  cpSync(origin, target, { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') });
-  mkdirSync(join(target, 'target'), { recursive: true });
+  const target = join(
+    artifact,
+    name
+  );
+  cpSync(
+    origin,
+    target,
+    { recursive: true, filter: path => !['target', '.git', 'node_modules'].includes(relative(origin, path).split(sep)[0] ?? '') }
+  );
+  mkdirSync(
+    join(target, 'target'),
+    { recursive: true }
+  );
   return target;
 };
 const sources = { shipped: copy('shipped'), viewport: copy('viewport') };
 const replaceOne = ({ path, before, after }: { path: string; before: string; after: string }): void => {
-  const text = readFileSync(path, 'utf8');
+  const text = readFileSync(
+    path,
+    'utf8'
+  );
   const start = text.indexOf(before);
-  if (start < 0 || text.indexOf(before, start + before.length) >= 0) throw new Error('Patch anchor missing or ambiguous in ' + path + ': ' + before);
-  writeFileSync(path, text.slice(0, start) + after + text.slice(start + before.length));
+  if (start < 0 || text.indexOf(
+    before,
+    start + before.length
+  ) >= 0) throw new Error('Patch anchor missing or ambiguous in ' + path + ': ' + before);
+  writeFileSync(
+    path,
+    text.slice(0, start) + after + text.slice(start + before.length)
+  );
 };
 // The viewport scope: the tree sends no watch set when rows change; every tick sends the root and the
 // expanded folders whose rows, children included, meet the viewport (48 px rows), and marks the other
 // expanded folders as covered so the unwatched timer does not poll them; the safety sweep still lists them.
-const watchFile = join(sources.viewport, 'src/native/navigation/watch.rs');
+const watchFile = join(
+  sources.viewport,
+  'src/native/navigation/watch.rs'
+);
 replaceOne({ path: watchFile, before: '    navigation.watcher.watch_only(&wanted, file.as_deref());\n    navigation.shown = shown;', after: '    let _ = (&wanted, &file);\n    navigation.shown = shown;' });
-writeFileSync(watchFile, readFileSync(watchFile, 'utf8') + `
+writeFileSync(
+  watchFile,
+  readFileSync(watchFile, 'utf8') + `
 /// Viewport scope, measurement copy only.
 pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navigation: &mut Navigation) {
     let first = ((-window.get_tree_scroll_y()) / 48.0).floor().max(0.0) as usize;
@@ -79,16 +110,28 @@ pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navi
         }
     }
 }
-`);
-replaceOne({ path: join(sources.viewport, 'src/native/navigation/tick.rs'), before: '    watch::update(source, &mut navigation);\n', after: '    watch::update(source, &mut navigation);\n    watch::scope(window, source, &mut navigation);\n' });
+`
+);
+replaceOne({ path: join(
+  sources.viewport,
+  'src/native/navigation/tick.rs'
+), before: '    watch::update(source, &mut navigation);\n', after: '    watch::update(source, &mut navigation);\n    watch::scope(window, source, &mut navigation);\n' });
 
 // What the ignored native measurement prints on one line.
 interface WatchScopeMeasurement { stale_ms: number[]; kernel_watches: number; fresh_at_reveal: number; trials: number }
 const results: unknown[] = [];
 for (let run = 1; run <= runs; run++) {
   for (const scope of ['shipped', 'viewport'] as const) {
-    const load = readFileSync('/proc/loadavg', 'utf8').split(' ').slice(0, 3).join(' ');
-    const result = spawnSync('podman', [
+    const load = readFileSync(
+      '/proc/loadavg',
+      'utf8'
+    ).split(' ').slice(
+      0,
+      3
+    ).join(' ');
+    const result = spawnSync(
+      'podman',
+      [
       'run', '--rm', '--network=none', ...containerLimits.limitArguments,
       '--security-opt', 'label=disable',
       '--volume', sources[scope] + ':/work', '--volume', caches[scope] + ':/work/target', '--volume', cargoHome + ':/cargo',
@@ -97,20 +140,37 @@ for (let run = 1; run <= runs; run++) {
       'localhost/monochromatic/ide',
       'cargo', 'nextest', 'run', '--offline', '--bin', 'monochromatic-ide',
       '--run-ignored', 'only', '--no-capture', '--filter-expr', 'test(watch_scope)',
-    ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    ],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    );
     const output = (result.stdout ?? '') + (result.stderr ?? '');
-    writeFileSync(join(artifact, scope + '-run-' + run + '.log'), output);
+    writeFileSync(
+      join(artifact, scope + '-run-' + run + '.log'),
+      output
+    );
     if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error('Run ' + run + ' of the ' + scope + ' scope failed; inspect ' + join(artifact, scope + '-run-' + run + '.log'));
+    if (result.status !== 0) throw new Error('Run ' + run + ' of the ' + scope + ' scope failed; inspect ' + join(
+      artifact,
+      scope + '-run-' + run + '.log'
+    ));
     const line = output.split('\n').find(text => text.startsWith('{"case":"watch-scope"'));
-    if (line === undefined) throw new Error('Run ' + run + ' of the ' + scope + ' scope printed no watch-scope record; inspect ' + join(artifact, scope + '-run-' + run + '.log'));
+    if (line === undefined) throw new Error('Run ' + run + ' of the ' + scope + ' scope printed no watch-scope record; inspect ' + join(
+      artifact,
+      scope + '-run-' + run + '.log'
+    ));
     const measured: WatchScopeMeasurement = JSON.parse(line);
     const stale = measured.stale_ms.filter(value => value > 0).sort((left, right) => left - right);
     const staleMedian = median(stale) ?? 0;
     results.push({ run, scope, load, ...measured });
-    writeFileSync(join(artifact, 'results.json'), JSON.stringify(results, null, 2));
+    writeFileSync(
+      join(artifact, 'results.json'),
+      JSON.stringify(results, null, 2)
+    );
     console.log([run, scope, 'load=' + load, 'watches=' + measured.kernel_watches, 'fresh=' + measured.fresh_at_reveal + '/' + measured.trials,
       'stale_median=' + staleMedian, 'stale_max=' + (stale.at(-1) ?? 0)].join(' '));
   }
 }
-console.log('Watch scope results: ' + join(artifact, 'results.json'));
+console.log('Watch scope results: ' + join(
+  artifact,
+  'results.json'
+));

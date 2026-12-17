@@ -24,12 +24,25 @@ import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
-const store = join(execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(), 'links');
+const store = join(
+  execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(),
+  'links'
+);
 const typescript = typescriptInStore({ store });
-const privateRoot = join(homedir(), 'temp', 'agent');
+const privateRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const base = realpathSync(mkdtempSync(join(privateRoot, 'ide-server-watches-')));
-const results = join(base, 'results');
+const base = realpathSync(mkdtempSync(join(
+  privateRoot,
+  'ide-server-watches-'
+)));
+const results = join(
+  base,
+  'results'
+);
 mkdirSync(results);
 console.log('SERVER_WATCHES_ARTIFACT=' + base);
 // Production cases wait for the servers to register watchers and for the baseline diagnostics before this
@@ -40,77 +53,147 @@ const sampleSeconds = Number(process.env.SERVER_WATCH_SECONDS ?? '20');
 const beforeSeconds = Number(process.env.SERVER_WATCH_BEFORE_SECONDS ?? '150');
 
 const write = ({ root, relative, text }: { root: string; relative: string; text: string }): void => {
-  const target = join(root, relative);
-  mkdirSync(join(target, '..'), { recursive: true });
-  writeFileSync(target, text);
+  const target = join(
+    root,
+    relative
+  );
+  mkdirSync(
+    join(target, '..'),
+    { recursive: true }
+  );
+  writeFileSync(
+    target,
+    text
+  );
 };
 let directories = 0;
 const folder = ({ root, relative }: { root: string; relative: string }): void => {
-  mkdirSync(join(root, relative), { recursive: true });
+  mkdirSync(
+    join(root, relative),
+    { recursive: true }
+  );
   directories++;
 };
 // Directories that should not affect results: a build tree and a git directory of realistic shape.
 const filler = (root: string): void => {
-  for (let index = 0; index < 3000; index++) folder({ root, relative: 'target/debug/build/dep-' + String(index).padStart(4, '0') + '/out' });
-  for (let index = 0; index < 256; index++) folder({ root, relative: '.git/objects/' + index.toString(16).padStart(2, '0') });
+  for (let index = 0; index < 3000; index++) folder({ root, relative: 'target/debug/build/dep-' + String(index).padStart(
+    4,
+    '0'
+  ) + '/out' });
+  for (let index = 0; index < 256; index++) folder({ root, relative: '.git/objects/' + index.toString(16).padStart(
+    2,
+    '0'
+  ) });
   folder({ root, relative: '.git/refs/heads' });
 };
 
 // Rust: forty member crates of twenty-five module directories each, no dependencies, with a lockfile.
-const rust = join(base, 'rust-workspace');
+const rust = join(
+  base,
+  'rust-workspace'
+);
 const crates: string[] = [];
 for (let crate = 0; crate < 40; crate++) {
-  const name = 'c' + String(crate).padStart(3, '0');
+  const name = 'c' + String(crate).padStart(
+    3,
+    '0'
+  );
   crates.push(name);
   write({ root: rust, relative: 'crates/' + name + '/Cargo.toml', text: ['[package]', 'name = "' + name + '"', 'version = "0.1.0"', 'edition = "2024"', ''].join('\n') });
   const modules: string[] = [];
   for (let module = 0; module < 25; module++) {
-    const moduleName = 'm' + String(module).padStart(2, '0');
+    const moduleName = 'm' + String(module).padStart(
+      2,
+      '0'
+    );
     modules.push('pub mod ' + moduleName + ';');
     write({ root: rust, relative: 'crates/' + name + '/src/' + moduleName + '/mod.rs', text: 'pub fn value() -> u32 { ' + module + ' }\n' });
     directories++;
   }
   // The displayed file imports from another file; renaming the import there makes an unresolved import here.
-  modules.push('use crate::m00::value as first;', 'pub fn uses() -> u32 { first() }');
+  modules.push(
+    'use crate::m00::value as first;',
+    'pub fn uses() -> u32 { first() }'
+  );
   write({ root: rust, relative: 'crates/' + name + '/src/lib.rs', text: modules.join('\n') + '\n' });
 }
 // A package with both Cargo.toml and package.json keeps its JavaScript dependencies beside its sources.
-for (let pkg = 0; pkg < 1000; pkg++) folder({ root: rust, relative: 'crates/c000/node_modules/pkg-' + String(pkg).padStart(4, '0') + '/lib' });
+for (let pkg = 0; pkg < 1000; pkg++) folder({ root: rust, relative: 'crates/c000/node_modules/pkg-' + String(pkg).padStart(
+  4,
+  '0'
+) + '/lib' });
 write({ root: rust, relative: 'Cargo.toml', text: ['[workspace]', 'resolver = "3"', 'members = [' + crates.map(name => '"crates/' + name + '"').join(', ') + ']', ''].join('\n') });
 // Confined, cargo cannot write a lockfile into the read-only project, so one is committed as real projects have.
 write({ root: rust, relative: 'Cargo.lock', text: ['# This file is automatically @generated by Cargo.', '# It is not intended for manual editing.', 'version = 4', '', ...crates.flatMap(name => ['[[package]]', 'name = "' + name + '"', 'version = "0.1.0"', ''])].join('\n') });
 filler(rust);
 
 // TypeScript: forty source directories of twenty-five files that import from generated packages.
-const ts = join(base, 'ts-project');
-write({ root: ts, relative: 'package.json', text: JSON.stringify({ name: 'watch-ts', private: true, type: 'module' }, null, 2) + '\n' });
-write({ root: ts, relative: 'tsconfig.json', text: JSON.stringify({ compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] }, null, 2) + '\n' });
+const ts = join(
+  base,
+  'ts-project'
+);
+write({ root: ts, relative: 'package.json', text: JSON.stringify(
+  { name: 'watch-ts', private: true, type: 'module' },
+  null,
+  2
+) + '\n' });
+write({ root: ts, relative: 'tsconfig.json', text: JSON.stringify(
+  { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
+  null,
+  2
+) + '\n' });
 for (let pkg = 0; pkg < 3000; pkg++) {
-  const name = 'pkg-' + String(pkg).padStart(4, '0');
+  const name = 'pkg-' + String(pkg).padStart(
+    4,
+    '0'
+  );
   write({ root: ts, relative: 'node_modules/' + name + '/package.json', text: JSON.stringify({ name, version: '1.0.0', types: 'index.d.ts' }) + '\n' });
   write({ root: ts, relative: 'node_modules/' + name + '/index.d.ts', text: 'export declare const value: number;\n' });
   folder({ root: ts, relative: 'node_modules/' + name + '/lib' });
 }
 for (let group = 0; group < 40; group++) {
   for (let file = 0; file < 25; file++) {
-    const pkg = 'pkg-' + String(group * 25 + file).padStart(4, '0');
-    write({ root: ts, relative: 'src/g' + String(group).padStart(2, '0') + '/f' + String(file).padStart(2, '0') + '.ts', text: 'import { value } from "' + pkg + '";\nexport const doubled: number = value * 2;\n' });
+    const pkg = 'pkg-' + String(group * 25 + file).padStart(
+      4,
+      '0'
+    );
+    write({ root: ts, relative: 'src/g' + String(group).padStart(
+      2,
+      '0'
+    ) + '/f' + String(file).padStart(
+      2,
+      '0'
+    ) + '.ts', text: 'import { value } from "' + pkg + '";\nexport const doubled: number = value * 2;\n' });
   }
   directories++;
 }
 // The displayed file imports from another file; removing the export there makes an error here.
 write({ root: ts, relative: 'src/g00/dep.ts', text: 'export const local: number = 1;\n' });
 write({ root: ts, relative: 'src/g00/f00.ts', text: 'import { value } from "pkg-0000";\nimport { local } from "./dep";\nexport const doubled: number = value * 2 + local;\n' });
-cpSync(typescript.compiler, join(ts, 'node_modules', 'typescript'), { recursive: true });
-cpSync(typescript.platformBinary, join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
+cpSync(
+  typescript.compiler,
+  join(ts, 'node_modules', 'typescript'),
+  { recursive: true }
+);
+cpSync(
+  typescript.platformBinary,
+  join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
+  { recursive: true }
+);
 filler(ts);
 const countDirectories = (root: string): number => {
   let count = 0;
   const walk = (directory: string): void => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    for (const entry of readdirSync(
+      directory,
+      { withFileTypes: true }
+    )) {
       if (entry.isDirectory() && !entry.isSymbolicLink()) {
         count++;
-        walk(join(directory, entry.name));
+        walk(join(
+          directory,
+          entry.name
+        ));
       }
     }
   };
@@ -126,8 +209,14 @@ const descendants = (root: number | undefined): WatchRow[] => {
   const parents = new Map<number, number>();
   for (const pid of readdirSync('/proc').filter(name => isProcessNumberName(name))) {
     try {
-      const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
-      parents.set(Number(pid), Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]));
+      const stat = readFileSync(
+        '/proc/' + pid + '/stat',
+        'utf8'
+      );
+      parents.set(
+        Number(pid),
+        Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1])
+      );
     } catch { /* exited */ }
   }
   const found = new Set<number>([root]);
@@ -146,7 +235,10 @@ const descendants = (root: number | undefined): WatchRow[] => {
     let comm: string;
     let fds: string[];
     try {
-      comm = readFileSync('/proc/' + pid + '/comm', 'utf8').trim();
+      comm = readFileSync(
+        '/proc/' + pid + '/comm',
+        'utf8'
+      ).trim();
       fds = readdirSync('/proc/' + pid + '/fd');
     } catch { continue; }
     let instances = 0;
@@ -156,14 +248,20 @@ const descendants = (root: number | undefined): WatchRow[] => {
       try { target = readlinkSync('/proc/' + pid + '/fd/' + fd); } catch { continue; }
       if (target !== 'anon_inode:inotify') continue;
       instances++;
-      try { watches += inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }); } catch { /* closed */ }
+      try { watches += inotifyWatchCount({ fdinfo: readFileSync(
+        '/proc/' + pid + '/fdinfo/' + fd,
+        'utf8'
+      ) }); } catch { /* closed */ }
     }
     rows.push({ pid, comm, instances, watches });
   }
   return rows;
 };
 
-const env: NodeJS.ProcessEnv = { ...process.env, XDG_CACHE_HOME: join(base, 'app-cache') };
+const env: NodeJS.ProcessEnv = { ...process.env, XDG_CACHE_HOME: join(
+  base,
+  'app-cache'
+) };
 delete env.CARGO_TARGET_DIR;
 delete env.CARGO_BUILD_BUILD_DIR;
 const selected = process.env.SERVER_WATCH_CASES ? new Set(process.env.SERVER_WATCH_CASES.split(',')) : undefined;
@@ -195,20 +293,35 @@ const allCases: WatchCase[] = [
 // SERVER_WATCH_ROUNDS repeats the selected cases in order, so two cases alternate and runs of one case can be compared.
 const rounds = Number(process.env.SERVER_WATCH_ROUNDS ?? '1');
 const chosen = allCases.filter(item => !selected || selected.has(item.name));
-const cases = Array.from({ length: rounds }, (_, round) => chosen.map(item => ({ ...item, name: rounds > 1 ? item.name + '-' + (round + 1) : item.name }))).flat();
+const cases = Array.from(
+  { length: rounds },
+  (_, round) => chosen.map(item => ({ ...item, name: rounds > 1 ? item.name + '-' + (round + 1) : item.name }))
+).flat();
 // Directory inodes of each project, classified, so watched inodes can be named.
 const classify = (root: string): Map<number, string> => {
   const kinds = new Map<number, string>();
   const walk = ({ directory, kind }: { directory: string; kind: string }): void => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    for (const entry of readdirSync(
+      directory,
+      { withFileTypes: true }
+    )) {
       if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
-      const child = join(directory, entry.name);
+      const child = join(
+        directory,
+        entry.name
+      );
       const childKind = kind !== 'source' ? kind : entry.name === 'target' ? 'target' : entry.name === '.git' ? 'git' : entry.name === 'node_modules' ? 'node_modules' : 'source';
-      kinds.set(statSync(child).ino, childKind);
+      kinds.set(
+        statSync(child).ino,
+        childKind
+      );
       walk({ directory: child, kind: childKind });
     }
   };
-  kinds.set(statSync(root).ino, 'source');
+  kinds.set(
+    statSync(root).ino,
+    'source'
+  );
   walk({ directory: root, kind: 'source' });
   return kinds;
 };
@@ -223,7 +336,10 @@ const watchedInodes = (pid: number): number[] => {
     try { target = readlinkSync('/proc/' + pid + '/fd/' + fd); } catch { continue; }
     if (target !== 'anon_inode:inotify') continue;
     let info = '';
-    try { info = readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8'); } catch { continue; }
+    try { info = readFileSync(
+      '/proc/' + pid + '/fdinfo/' + fd,
+      'utf8'
+    ); } catch { continue; }
     found.push(...inotifyWatchInodes({ fdinfo: info }));
   }
   return found;
@@ -238,7 +354,10 @@ const summary: { base: string; directories: Record<string, number>; sample_secon
 interface PlanStepWithAction extends PlanStep { do: string; [field: string]: unknown }
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
-  if (item.change) writeFileSync(join(item.project, item.change.file), item.change.original);
+  if (item.change) writeFileSync(
+    join(item.project, item.change.file),
+    item.change.original
+  );
   const steps: PlanStepWithAction[] = item.change
     ? [
       { label: 'open', do: 'open', file: item.file },
@@ -258,14 +377,33 @@ for (const item of cases) {
       { label: 'close', do: 'close' },
     ];
   const plan = { project: item.project, ...(item.extra_languages ? { extra_languages: item.extra_languages } : {}), ...(item.change ? { forward_file_changes: item.forward } : {}), steps };
-  const planPath = join(results, item.name + '.plan.json');
-  writeFileSync(planPath, JSON.stringify(plan, null, 2));
-  const run = spawn(item.binary ?? binary, [planPath], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const planPath = join(
+    results,
+    item.name + '.plan.json'
+  );
+  writeFileSync(
+    planPath,
+    JSON.stringify(plan, null, 2)
+  );
+  const run = spawn(
+    item.binary ?? binary,
+    [planPath],
+    { env, stdio: ['ignore', 'pipe', 'pipe'] }
+  );
   let stdout = '';
   let stderr = '';
-  run.stdout.on('data', chunk => { stdout += chunk; });
-  run.stderr.on('data', chunk => { stderr += chunk; });
-  const done = once(run, 'exit');
+  run.stdout.on(
+    'data',
+    chunk => { stdout += chunk; }
+  );
+  run.stderr.on(
+    'data',
+    chunk => { stderr += chunk; }
+  );
+  const done = once(
+    run,
+    'exit'
+  );
   const peaks = new Map<string, { comm: string; instances: number; watches: number }>();
   const sampleStart = performance.now();
   let firstWatchSeconds: number | null = null;
@@ -275,7 +413,10 @@ for (const item of cases) {
     for (const row of descendants(run.pid)) {
       const key = row.comm;
       const previous = peaks.get(key) ?? { comm: row.comm, instances: 0, watches: 0 };
-      peaks.set(key, { comm: row.comm, instances: Math.max(previous.instances, row.instances), watches: Math.max(previous.watches, row.watches) });
+      peaks.set(
+        key,
+        { comm: row.comm, instances: Math.max(previous.instances, row.instances), watches: Math.max(previous.watches, row.watches) }
+      );
       if (row.watches > 0 && firstWatchSeconds === null) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1000);
       if (row.watches > 0 && row.watches >= previous.watches) {
         const counted: Record<string, number> = {};
@@ -289,8 +430,14 @@ for (const item of cases) {
     await wait(500);
   }
   const [status] = await done;
-  writeFileSync(join(results, item.name + '.events.jsonl'), stdout);
-  writeFileSync(join(results, item.name + '.stderr.txt'), stderr);
+  writeFileSync(
+    join(results, item.name + '.events.jsonl'),
+    stdout
+  );
+  writeFileSync(
+    join(results, item.name + '.stderr.txt'),
+    stderr
+  );
   const events = stdout.split('\n').filter(Boolean).map((line): ServerEvent => JSON.parse(line));
   const ready = readyFromEvents({ events, steps });
   // What each labelled step returned: `within` for waits, `folders` for the folder count.
@@ -300,11 +447,20 @@ for (const item of cases) {
   const changed = stepEvent({ events, steps, label: 'change' });
   const updatedAfter = updated?.result?.within && changed ? updated.ms - changed.ms : null;
   const processes = [...peaks.values()].sort((left, right) => right.watches - left.watches);
-  const totalWatches = processes.reduce((sum, row) => sum + row.watches, 0);
+  const totalWatches = processes.reduce(
+    (sum, row) => sum + row.watches,
+    0
+  );
   const record = { name: item.name, exit: status, ready, total_watches: totalWatches, processes, watched_kinds: kinds, first_watch_seconds: firstWatchSeconds, folders: outcome('folders'), baseline: outcome('baseline'), updated: outcome('updated'), updated_after_ms: updatedAfter };
   summary.cases.push(record);
   console.log(JSON.stringify({ name: record.name, exit: status, ready, total_watches: totalWatches, processes: processes.filter(row => row.instances > 0).map(row => row.comm + '=' + row.watches + ' watches/' + row.instances + ' instances').join(', '), watched_kinds: kinds, folders: record.folders, baseline_within: record.baseline?.within ?? null, updated_within: record.updated?.within ?? null, updated_after_ms: updatedAfter }));
 }
-writeFileSync(join(results, 'results.json'), JSON.stringify(summary, null, 2));
+writeFileSync(
+  join(results, 'results.json'),
+  JSON.stringify(summary, null, 2)
+);
 console.log('directories: ' + JSON.stringify(summary.directories));
-console.log('Server watch results: ' + join(results, 'results.json'));
+console.log('Server watch results: ' + join(
+  results,
+  'results.json'
+));

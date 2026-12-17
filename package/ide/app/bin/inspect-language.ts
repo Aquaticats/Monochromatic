@@ -13,37 +13,73 @@ import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
-const store = join(execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(), 'links');
+const store = join(
+  execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(),
+  'links'
+);
 const typescript = typescriptInStore({ store });
 // The private agent scratch root, not /tmp: the sandbox replaces /tmp, so a project there is refused.
-const privateRoot = join(homedir(), 'temp', 'agent');
+const privateRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 // Language servers report resolved paths, so the fixture root is resolved up front.
-const base = realpathSync(mkdtempSync(join(privateRoot, 'ide-language-inspect-')));
-const results = join(base, 'results');
+const base = realpathSync(mkdtempSync(join(
+  privateRoot,
+  'ide-language-inspect-'
+)));
+const results = join(
+  base,
+  'results'
+);
 mkdirSync(results);
 console.log('LANGUAGE_INSPECT_ARTIFACT=' + base);
 
 const write = ({ root, relative, text }: { root: string; relative: string; text: string }): void => {
-  const target = join(root, relative);
-  mkdirSync(join(target, '..'), { recursive: true });
-  writeFileSync(target, text);
+  const target = join(
+    root,
+    relative
+  );
+  mkdirSync(
+    join(target, '..'),
+    { recursive: true }
+  );
+  writeFileSync(
+    target,
+    text
+  );
 };
 // Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
 const offsetOf = ({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number => {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
-  return [...text.slice(0, index)].length + within;
+  return [...text.slice(
+    0,
+    index
+  )].length + within;
 };
 
 // TypeScript project. An accented letter and an astral character precede the call on its line,
 // so UTF-8, UTF-16, and character columns all differ.
-const ts = join(base, 'ts-project');
-write({ root: ts, relative: 'package.json', text: JSON.stringify({ name: 'inspect-ts', private: true, type: 'module' }, null, 2) + '\n' });
-write({ root: ts, relative: 'tsconfig.json', text: JSON.stringify({
+const ts = join(
+  base,
+  'ts-project'
+);
+write({ root: ts, relative: 'package.json', text: JSON.stringify(
+  { name: 'inspect-ts', private: true, type: 'module' },
+  null,
+  2
+) + '\n' });
+write({ root: ts, relative: 'tsconfig.json', text: JSON.stringify(
+  {
   compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
   include: ['src'],
-}, null, 2) + '\n' });
+},
+  null,
+  2
+) + '\n' });
 write({ root: ts, relative: 'src/greet.ts', text: ['/** Build a greeting for one name. */', 'export function greet(name: string): string {', '  return `hello ${name}`;', '}', ''].join('\n') });
 const tsMain = [
   'import { greet } from "./greet";',
@@ -55,11 +91,22 @@ const tsMain = [
   '',
 ].join('\n');
 write({ root: ts, relative: 'src/main.ts', text: tsMain });
-cpSync(typescript.compiler, join(ts, 'node_modules', 'typescript'), { recursive: true });
-cpSync(typescript.platformBinary, join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
+cpSync(
+  typescript.compiler,
+  join(ts, 'node_modules', 'typescript'),
+  { recursive: true }
+);
+cpSync(
+  typescript.platformBinary,
+  join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
+  { recursive: true }
+);
 
 // Dependency-free Rust project of the same shape: a cross-file definition, a type error, a standard-library type.
-const rust = join(base, 'rust-project');
+const rust = join(
+  base,
+  'rust-project'
+);
 write({ root: rust, relative: 'Cargo.toml', text: ['[package]', 'name = "inspect-rust"', 'version = "0.1.0"', 'edition = "2024"', '', '[workspace]', ''].join('\n') });
 // A committed lockfile, as real projects have: confined, cargo cannot write one into the read-only project,
 // and without it rust-analyzer skips `cargo check`, so no rustc diagnostics would arrive.
@@ -102,7 +149,10 @@ const plan = ({ project, file, text, call, external, wrong, right, warm, settle 
   warm: number;
   settle: number;
 }): LanguagePlan => {
-  const fixed = '// reloaded\n' + text.replace(wrong, right);
+  const fixed = '// reloaded\n' + text.replace(
+    wrong,
+    right
+  );
   const broken = '// reloaded twice\n' + text;
   return {
     project,
@@ -156,24 +206,41 @@ const cases: LanguageCase[] = [
 // Processes whose working directory is inside the fixture, read from /proc.
 const leftovers = () => readdirSync('/proc').filter(name => isProcessNumberName(name)).flatMap(pid => {
   try {
-    const cwd = readlinkSync(join('/proc', pid, 'cwd'));
-    return cwd.startsWith(base) ? [pid + ' ' + cwd + ' ' + readFileSync(join('/proc', pid, 'comm'), 'utf8').trim()] : [];
+    const cwd = readlinkSync(join(
+      '/proc',
+      pid,
+      'cwd'
+    ));
+    return cwd.startsWith(base) ? [pid + ' ' + cwd + ' ' + readFileSync(
+      join('/proc', pid, 'comm'),
+      'utf8'
+    ).trim()] : [];
   } catch { return []; }
 });
 
-const version = ({ command, args }: { command: string; args: string[] }): string => (spawnSync(command, args, { encoding: 'utf8' }).stdout ?? '').trim();
+const version = ({ command, args }: { command: string; args: string[] }): string => (spawnSync(
+  command,
+  args,
+  { encoding: 'utf8' }
+).stdout ?? '').trim();
 const summary: { base: string; versions: Record<string, string>; cases: unknown[] } = {
   base,
   versions: {
     rustAnalyzer: version({ command: 'rust-analyzer', args: ['--version'] }),
     node: version({ command: 'node', args: ['--version'] }),
-    typescript: JSON.parse(readFileSync(join(ts, 'node_modules', 'typescript', 'package.json'), 'utf8')).version,
+    typescript: JSON.parse(readFileSync(
+      join(ts, 'node_modules', 'typescript', 'package.json'),
+      'utf8'
+    )).version,
   },
   cases: [],
 };
 // The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.
 // No cargo redirect is set here: the launch policy sets them inside the sandbox.
-const env: NodeJS.ProcessEnv = { ...process.env, XDG_CACHE_HOME: join(base, 'app-cache') };
+const env: NodeJS.ProcessEnv = { ...process.env, XDG_CACHE_HOME: join(
+  base,
+  'app-cache'
+) };
 delete env.CARGO_TARGET_DIR;
 delete env.CARGO_BUILD_BUILD_DIR;
 // Every path with type, size, mode, times, link count, inode, content hash, and link target.
@@ -191,8 +258,14 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
   const entries: Record<string, SnapshotEntry> = {};
   const walk = (directory: string): void => {
     for (const name of readdirSync(directory).sort()) {
-      const path = join(directory, name);
-      const stat = lstatSync(path, { bigint: true });
+      const path = join(
+        directory,
+        name
+      );
+      const stat = lstatSync(
+        path,
+        { bigint: true }
+      );
       const entry: SnapshotEntry = { mode: Number(stat.mode), size: Number(stat.size), mtime: String(stat.mtimeNs), ctime: String(stat.ctimeNs), nlink: Number(stat.nlink), ino: String(stat.ino) };
       if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
       else if (stat.isFile()) entry.sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -219,19 +292,35 @@ interface LanguageEvent {
 }
 let failed = false;
 for (const item of cases) {
-  const planPath = join(results, item.name + '.plan.json');
-  writeFileSync(planPath, JSON.stringify(item.plan, null, 2));
+  const planPath = join(
+    results,
+    item.name + '.plan.json'
+  );
+  writeFileSync(
+    planPath,
+    JSON.stringify(item.plan, null, 2)
+  );
   // node_modules is a read-only copy for the TypeScript server; its tree is compared too.
   const before = snapshot(item.plan.project);
-  const run = spawnSync(binary, [planPath], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+  const run = spawnSync(
+    binary,
+    [planPath],
+    { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 }
+  );
   const after = snapshot(item.plan.project);
   const tree = {
     added: Object.keys(after).filter(key => !(key in before)),
     removed: Object.keys(before).filter(key => !(key in after)),
     changed: Object.keys(after).filter(key => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key])),
   };
-  writeFileSync(join(results, item.name + '.events.jsonl'), run.stdout ?? '');
-  writeFileSync(join(results, item.name + '.stderr.txt'), run.stderr ?? '');
+  writeFileSync(
+    join(results, item.name + '.events.jsonl'),
+    run.stdout ?? ''
+  );
+  writeFileSync(
+    join(results, item.name + '.stderr.txt'),
+    run.stderr ?? ''
+  );
   if (run.error) throw run.error;
   const events = (run.stdout ?? '').split('\n').filter(Boolean).map((line): LanguageEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
@@ -244,11 +333,17 @@ for (const item of cases) {
     const index = indexOf(label);
     const end = positionOf(steps[index]);
     const start = index === 0 ? 0 : positionOf(steps[index - 1]);
-    return events.slice(start, end).flatMap(event => (event.reply ? [event.reply] : []));
+    return events.slice(
+      start,
+      end
+    ).flatMap(event => (event.reply ? [event.reply] : []));
   };
   const lastOf = <Key extends 'hints' | 'diagnostics'>({ label, key }: { label: string; key: Key }): LanguageEvent[Key] | undefined => {
     const end = positionOf(steps[indexOf(label)]);
-    return events.slice(0, end).filter(event => event[key]).at(-1)?.[key];
+    return events.slice(
+      0,
+      end
+    ).filter(event => event[key]).at(-1)?.[key];
   };
   const targets = (label: string): LanguageTarget[] => repliesOf(label).flatMap(reply => reply.outcome.targets ?? []);
   const hoverText = (label: string): string => repliesOf(label).map(reply => reply.outcome.text ?? '').join('\n');
@@ -280,7 +375,10 @@ for (const item of cases) {
   // Each record is a full snapshot, so the largest one counts, not the sum over records.
   const compilerItems = events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
     .map(diagnostics => (diagnostics.items ?? []).filter(diagnostic => diagnostic.source === item.compilerSource))
-    .reduce<DiagnosticItem[]>((largest, found) => (found.length > largest.length ? found : largest), []);
+    .reduce<DiagnosticItem[]>(
+      (largest, found) => (found.length > largest.length ? found : largest),
+      []
+    );
   if (item.compilerSource) checks.push(['compiler diagnostics arrived from ' + item.compilerSource, compilerItems.length > 0]);
   const record = {
     compilerDiagnosticItems: compilerItems.length,
@@ -300,7 +398,13 @@ for (const item of cases) {
     console.log((passed ? 'PASS ' : 'FAIL ') + item.name + ': ' + name);
   }
 }
-const resultsPath = join(results, 'results.json');
-writeFileSync(resultsPath, JSON.stringify(summary, null, 2));
+const resultsPath = join(
+  results,
+  'results.json'
+);
+writeFileSync(
+  resultsPath,
+  JSON.stringify(summary, null, 2)
+);
 if (failed) throw new Error('Language inspection FAILED: ' + resultsPath);
 console.log('Language inspection passed: ' + resultsPath);

@@ -42,6 +42,9 @@ export function isRuntimeCacheKeyFolderName(name: string): boolean {
 export function isRuntimeCacheLastUsedMarker(relativePath: string): boolean {
   const marker = pathSeparator + lastUsedMarkerName;
   if (!relativePath.endsWith(marker)) return false;
-  const folder = relativePath.slice(0, -marker.length);
+  const folder = relativePath.slice(
+    0,
+    -marker.length
+  );
   return isRuntimeCacheKeyFolderName(folder);
 }

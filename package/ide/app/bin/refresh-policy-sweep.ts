@@ -40,13 +40,25 @@ export function safetySweepDeclaration(policyText: string): SafetySweepDeclarati
     let cursor = start + declarationStart.length;
     const secondsStart = cursor;
     while (isAsciiDigit(policyText[cursor] ?? '')) cursor++;
-    if (cursor > secondsStart && policyText.startsWith(declarationEnd, cursor)) {
+    if (cursor > secondsStart && policyText.startsWith(
+      declarationEnd,
+      cursor
+    )) {
       return {
-        text: policyText.slice(start, cursor + declarationEnd.length),
-        seconds: Number(policyText.slice(secondsStart, cursor)),
+        text: policyText.slice(
+          start,
+          cursor + declarationEnd.length
+        ),
+        seconds: Number(policyText.slice(
+          secondsStart,
+          cursor
+        )),
       };
     }
-    start = policyText.indexOf(declarationStart, start + 1);
+    start = policyText.indexOf(
+      declarationStart,
+      start + 1
+    );
   }
   return undefined;
 }

@@ -14,37 +14,76 @@ import { dirname, join, resolve } from 'node:path';
 const binary = resolve('target/debug/ide-language-inspect');
 // The private agent scratch root: its ancestors may hold other sessions' toolchain files, so the project without the
 // toolchain lives below the system temporary directory instead (the sandbox binds a project below /tmp again).
-const privateRoot = join(homedir(), 'temp', 'agent');
+const privateRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const base = realpathSync(mkdtempSync(join(privateRoot, 'ide-language-toolchain-')));
-const outside = realpathSync(mkdtempSync(join(tmpdir(), 'ide-language-toolchain-')));
-const results = join(base, 'results');
+const base = realpathSync(mkdtempSync(join(
+  privateRoot,
+  'ide-language-toolchain-'
+)));
+const outside = realpathSync(mkdtempSync(join(
+  tmpdir(),
+  'ide-language-toolchain-'
+)));
+const results = join(
+  base,
+  'results'
+);
 mkdirSync(results);
 console.log('LANGUAGE_TOOLCHAIN_ARTIFACT=' + base);
 
 const write = ({ root, relative, text }: { root: string; relative: string; text: string }): void => {
-  const target = join(root, relative);
-  mkdirSync(join(target, '..'), { recursive: true });
-  writeFileSync(target, text);
+  const target = join(
+    root,
+    relative
+  );
+  mkdirSync(
+    join(target, '..'),
+    { recursive: true }
+  );
+  writeFileSync(
+    target,
+    text
+  );
 };
 const offsetOf = ({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number => {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
-  return [...text.slice(0, index)].length + within;
+  return [...text.slice(
+    0,
+    index
+  )].length + within;
 };
 
 // The worktree's own toolchain layout. This file lives at package/ide/app/bin, so the repository root is four
 // directories up.
-const repoRoot = resolve(dirname(import.meta.filename), '../../../..');
+const repoRoot = resolve(
+  dirname(import.meta.filename),
+  '../../../..'
+);
 const names = { plan: 'chromapm.plan.jsonc', lock: 'chromapm.lock.json', program: 'chromapm', command: 'chromapm bin --json', install: 'chromapm:install' };
 // The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is
 // run by the link path itself, as the IDE does, because the launcher behind the link learns the tree from the path it was
 // started under.
-const programGiven = join(repoRoot, '.cache/toolchain-bin', names.program);
+const programGiven = join(
+  repoRoot,
+  '.cache/toolchain-bin',
+  names.program
+);
 if (!existsSync(programGiven)) throw new Error('This check needs the installed ' + names.program + ' link at ' + programGiven + '; run `mise run ' + names.install + '` first');
-const planText = readFileSync(join(repoRoot, names.plan), 'utf8');
+const planText = readFileSync(
+  join(repoRoot, names.plan),
+  'utf8'
+);
 const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; bins: Record<string, string> } => {
-  const run = spawnSync(program, ['bin', '--json'], { encoding: 'utf8', cwd: repoRoot });
+  const run = spawnSync(
+    program,
+    ['bin', '--json'],
+    { encoding: 'utf8', cwd: repoRoot }
+  );
   if (run.status !== 0) throw new Error('the bin lookup failed: ' + (run.stderr || run.stdout));
   return JSON.parse(run.stdout);
 };
@@ -56,7 +95,11 @@ for (const name of wanted) {
 
 // What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
 const sessionPath = (() => {
-  const shown = spawnSync('systemctl', ['--user', 'show-environment'], { encoding: 'utf8' });
+  const shown = spawnSync(
+    'systemctl',
+    ['--user', 'show-environment'],
+    { encoding: 'utf8' }
+  );
   const line = (shown.stdout ?? '').split('\n').find(text => text.startsWith('PATH='));
   const found = line ? line.slice('PATH='.length) : process.env.PATH;
   if (found === undefined) throw new Error('Neither the systemd user session nor this process has a PATH');
@@ -81,18 +124,37 @@ const dataToml = ['[package]', 'name = "example"', 'version = "0.1.0"', ''].join
 // tool links of one exposure directory, plus the sample files the servers need.
 const worktree = ({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void => {
   write({ root, relative: names.plan, text: planText });
-  mkdirSync(join(root, '.cache/toolchain-bin'), { recursive: true });
+  mkdirSync(
+    join(root, '.cache/toolchain-bin'),
+    { recursive: true }
+  );
   for (const name of tools) {
     const target = provisioned[name];
     if (target === undefined) throw new Error('the provisioned toolchain has no ' + name);
-    symlinkSync(target, join(root, '.cache/toolchain-bin', name));
+    symlinkSync(
+      target,
+      join(root, '.cache/toolchain-bin', name)
+    );
   }
-  const link = join(root, '.cache/toolchain-bin', names.program);
-  if (program === undefined) symlinkSync(programGiven, link);
+  const link = join(
+    root,
+    '.cache/toolchain-bin',
+    names.program
+  );
+  if (program === undefined) symlinkSync(
+    programGiven,
+    link
+  );
   else if (program !== null) {
     // A fixture program replaces the real one: it fails or hangs the way a damaged toolchain would.
-    writeFileSync(link, program.text);
-    chmodSync(link, 0o755);
+    writeFileSync(
+      link,
+      program.text
+    );
+    chmodSync(
+      link,
+      0o755
+    );
   }
   write({ root, relative: 'run.sh', text: script });
   write({ root, relative: 'data.toml', text: dataToml });
@@ -101,15 +163,27 @@ const worktree = ({ root, tools = wanted, program }: { root: string; tools?: str
   write({ root, relative: '.marksman.toml', text: '[core]\n' });
   write({ root, relative: 'other.md', text: '# Other note\n\nSome text.\n' });
 };
-const withToolchain = join(base, 'toolchain-project');
+const withToolchain = join(
+  base,
+  'toolchain-project'
+);
 worktree({ root: withToolchain });
 // A worktree whose lookup program is damaged: it fails and the notice quotes the lookup.
-const broken = join(base, 'broken-project');
+const broken = join(
+  base,
+  'broken-project'
+);
 worktree({ root: broken, program: { text: '#!/bin/sh\necho "' + names.program + ': ' + names.lock + ' is unreadable" >&2\nexit 1\n' } });
-const hung = join(base, 'hung-project');
+const hung = join(
+  base,
+  'hung-project'
+);
 worktree({ root: hung, program: { text: '#!/bin/sh\nexec sleep 600\n' } });
 // A worktree that has the plan and no program link: nothing is installed yet.
-const uninstalled = join(base, 'uninstalled-project');
+const uninstalled = join(
+  base,
+  'uninstalled-project'
+);
 worktree({ root: uninstalled, program: null });
 write({ root: outside, relative: 'a.lua', text: 'local value = 1\nprint(value)\n' });
 
@@ -222,8 +296,14 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
   const entries: Record<string, SnapshotEntry> = {};
   const walk = (directory: string): void => {
     for (const name of readdirSync(directory).sort()) {
-      const path = join(directory, name);
-      const stat = lstatSync(path, { bigint: true });
+      const path = join(
+        directory,
+        name
+      );
+      const stat = lstatSync(
+        path,
+        { bigint: true }
+      );
       const entry: SnapshotEntry = { mode: Number(stat.mode), size: Number(stat.size), mtime: String(stat.mtimeNs), ctime: String(stat.ctimeNs), nlink: Number(stat.nlink), ino: String(stat.ino) };
       if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
       else if (stat.isFile()) entry.sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -245,8 +325,15 @@ const unchanged = (tree: TreeDifference): boolean => tree.added.length === 0 && 
 // Processes of the fixtures: a working directory inside a fixture.
 const leftovers = () => readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
   try {
-    const cwd = readlinkSync(join('/proc', pid, 'cwd'));
-    const command = readFileSync(join('/proc', pid, 'cmdline'), 'utf8').split('\0').join(' ').trim();
+    const cwd = readlinkSync(join(
+      '/proc',
+      pid,
+      'cwd'
+    ));
+    const command = readFileSync(
+      join('/proc', pid, 'cmdline'),
+      'utf8'
+    ).split('\0').join(' ').trim();
     const inside = cwd.startsWith(base) || cwd.startsWith(outside);
     return inside ? [pid + ' ' + cwd + ' ' + command] : [];
   } catch { return []; }
@@ -259,7 +346,10 @@ const report = ({ name, passed }: { name: string; passed: boolean }): void => {
   console.log((passed ? 'PASS ' : 'FAIL ') + name);
 };
 // The application's private state goes below the fixture. The launcher-like PATH replaces the shell's.
-const environment = (path: string): NodeJS.ProcessEnv => ({ ...process.env, PATH: path, XDG_CACHE_HOME: join(base, 'app-cache') });
+const environment = (path: string): NodeJS.ProcessEnv => ({ ...process.env, PATH: path, XDG_CACHE_HOME: join(
+  base,
+  'app-cache'
+) });
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
 interface LookupEvent {
   step?: unknown;
@@ -271,15 +361,31 @@ const noticeText = (events: LookupEvent[]): string => events.flatMap(event => (e
   .filter(item => item.source === 'language support').map(item => item.message).join('\n');
 
 for (const item of cases) {
-  const planPath = join(results, item.name + '.plan.json');
-  writeFileSync(planPath, JSON.stringify(item.plan, null, 2));
+  const planPath = join(
+    results,
+    item.name + '.plan.json'
+  );
+  writeFileSync(
+    planPath,
+    JSON.stringify(item.plan, null, 2)
+  );
   const before = snapshot(item.root);
   const started = Date.now();
-  const run = spawnSync(binary, [planPath], { encoding: 'utf8', env: environment(item.path), maxBuffer: 64 * 1024 * 1024 });
+  const run = spawnSync(
+    binary,
+    [planPath],
+    { encoding: 'utf8', env: environment(item.path), maxBuffer: 64 * 1024 * 1024 }
+  );
   const seconds = (Date.now() - started) / 1000;
   const tree = difference({ before, after: snapshot(item.root) });
-  writeFileSync(join(results, item.name + '.events.jsonl'), run.stdout ?? '');
-  writeFileSync(join(results, item.name + '.stderr.txt'), run.stderr ?? '');
+  writeFileSync(
+    join(results, item.name + '.events.jsonl'),
+    run.stdout ?? ''
+  );
+  writeFileSync(
+    join(results, item.name + '.stderr.txt'),
+    run.stderr ?? ''
+  );
   if (run.error) throw run.error;
   const events = (run.stdout ?? '').split('\n').filter(Boolean).map((line): LookupEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
@@ -287,7 +393,10 @@ for (const item of cases) {
   const replies = events.flatMap(event => (event.reply ? [event.reply] : []));
   const hover = replies.map(reply => reply.outcome.text ?? '').join('\n');
   const notice = noticeText(events);
-  const stderr = (run.stderr ?? '').replace(/\u001b\[[0-9;]*m/g, '');
+  const stderr = (run.stderr ?? '').replace(
+    /\u001b\[[0-9;]*m/g,
+    ''
+  );
   const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(found => Number(found[1]));
   const checks: [string, boolean][] = [['process exited cleanly', run.status === 0], ['every step was recorded', steps.length === item.plan.steps.length]];
   if (item.name === 'toolchain-project-node-server') {
@@ -325,21 +434,43 @@ for (const item of cases) {
   checks.push(['the project tree is unchanged', unchanged(tree)]);
   const left = leftovers();
   checks.push(['no process is left in the fixtures', left.length === 0]);
-  summary.cases.push({ name: item.name, seconds, lookupMilliseconds: elapsed, tree, leftovers: left, notice, hover: hover.slice(0, 300), checks: checks.map(([name, passed]) => ({ name, passed })) });
+  summary.cases.push({ name: item.name, seconds, lookupMilliseconds: elapsed, tree, leftovers: left, notice, hover: hover.slice(
+    0,
+    300
+  ), checks: checks.map(([name, passed]) => ({ name, passed })) });
   for (const [name, passed] of checks) report({ name: item.name + ': ' + name, passed });
 }
 
 // Positive control: the comparison sees a created file.
-const control = join(base, 'control-project');
-cpSync(withToolchain, control, { recursive: true });
+const control = join(
+  base,
+  'control-project'
+);
+cpSync(
+  withToolchain,
+  control,
+  { recursive: true }
+);
 const controlBefore = snapshot(control);
 write({ root: control, relative: 'scratch-note.txt', text: '# written by the control\n' });
 const controlTree = difference({ before: controlBefore, after: snapshot(control) });
 report({ name: 'control: the tree comparison sees a created file', passed: controlTree.added.includes('scratch-note.txt') });
-rmSync(control, { recursive: true, force: true });
-report({ name: 'no scratch note exists in any project', passed: [withToolchain, broken, hung, uninstalled, outside].every(root => !existsSync(join(root, 'scratch-note.txt'))) });
+rmSync(
+  control,
+  { recursive: true, force: true }
+);
+report({ name: 'no scratch note exists in any project', passed: [withToolchain, broken, hung, uninstalled, outside].every(root => !existsSync(join(
+  root,
+  'scratch-note.txt'
+))) });
 
-const resultsPath = join(results, 'results.json');
-writeFileSync(resultsPath, JSON.stringify(summary, null, 2));
+const resultsPath = join(
+  results,
+  'results.json'
+);
+writeFileSync(
+  resultsPath,
+  JSON.stringify(summary, null, 2)
+);
 if (failed) throw new Error('Language toolchain inspection FAILED: ' + resultsPath);
 console.log('Language toolchain inspection passed: ' + resultsPath);

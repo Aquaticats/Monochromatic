@@ -63,7 +63,10 @@ export function withoutColourSequences(text: string): string {
       index += 1;
       continue;
     }
-    kept.push(text.slice(keptFrom, index));
+    kept.push(text.slice(
+      keptFrom,
+      index
+    ));
     index = end + 1;
     keptFrom = index;
   }
@@ -121,7 +124,10 @@ export function levelOf(line: string): string | undefined {
   if ((index === fieldStart) || (index === line.length)) return undefined;
   while ((index < line.length) && isPatternWhitespace(line.charCodeAt(index))) index += 1;
   for (const level of LEVELS) {
-    if (!line.startsWith(level, index)) continue;
+    if (!line.startsWith(
+      level,
+      index
+    )) continue;
     const after = index + level.length;
     if ((after < line.length) && isPatternWhitespace(line.charCodeAt(after))) return level;
   }
@@ -145,7 +151,10 @@ const BARE_SHUTDOWN_PHRASES = ['context canceled', 'streamclosed', 'broken pipe'
  @returns whether the text holds one of the phrases in some case
  */
 export function isBareShutdownError(text: string): boolean {
-  return BARE_SHUTDOWN_PHRASES.some(phrase => holdsIgnoringAsciiCase(text, phrase));
+  return BARE_SHUTDOWN_PHRASES.some(phrase => holdsIgnoringAsciiCase(
+    text,
+    phrase
+  ));
 }
 
 /// The module path helix-lsp writes at the start of a record about one server's transport.
@@ -187,7 +196,10 @@ function isLineTerminator(codeUnit: number): boolean {
 function someHelixTransportTail(line: string, answers: (tail: string) => boolean): boolean {
   let searchFrom = 0;
   for (;;) {
-    const prefixAt = line.indexOf(HELIX_TRANSPORT_PREFIX, searchFrom);
+    const prefixAt = line.indexOf(
+      HELIX_TRANSPORT_PREFIX,
+      searchFrom
+    );
     if (prefixAt < 0) return false;
     let index = prefixAt + HELIX_TRANSPORT_PREFIX.length;
     const nameStart = index;
@@ -211,7 +223,9 @@ function someHelixTransportTail(line: string, answers: (tail: string) => boolean
  @returns whether the record is a server standard error line
  */
 export function isServerStandardErrorLine(line: string): boolean {
-  return someHelixTransportTail(line, tail => {
+  return someHelixTransportTail(
+    line,
+    tail => {
     if (!tail.startsWith(SERVER_STANDARD_ERROR)) return false;
     const quoted = tail.slice(SERVER_STANDARD_ERROR.length);
     if (!quoted.endsWith('"')) return false;
@@ -219,7 +233,8 @@ export function isServerStandardErrorLine(line: string): boolean {
       if (isLineTerminator(quoted.charCodeAt(index))) return false;
     }
     return true;
-  });
+  }
+  );
 }
 
 /// The wording a record carries when a server's standard error ends.
@@ -238,7 +253,10 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
  @returns whether the record reports the end of a server's standard error
  */
 export function isServerStandardErrorEnd(line: string): boolean {
-  return someHelixTransportTail(line, tail => tail === STANDARD_ERROR_END);
+  return someHelixTransportTail(
+    line,
+    tail => tail === STANDARD_ERROR_END
+  );
 }
 
 /// The wording an answer carries after the server's name, up to the digits of its code.
@@ -261,11 +279,14 @@ const MOOT_ERROR_ANSWER_REST = '): ';
  @returns whether the record is an error answer the application treats as moot
  */
 export function isMootErrorAnswer(line: string): boolean {
-  return someHelixTransportTail(line, tail => {
+  return someHelixTransportTail(
+    line,
+    tail => {
     if (!tail.startsWith(MOOT_ERROR_ANSWER)) return false;
     const afterWording = tail.slice(MOOT_ERROR_ANSWER.length);
     const digit = afterWording.slice(0, 1);
     if ((digit !== '0') && (digit !== '1')) return false;
     return afterWording.slice(1).startsWith(MOOT_ERROR_ANSWER_REST);
-  });
+  }
+  );
 }

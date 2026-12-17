@@ -9,7 +9,10 @@ import { captureSession, disposableProject, settleScreenshot, sessionEnvironment
 
 const [application, output, compositorArg] = process.argv.slice(2);
 if (application === undefined || output === undefined) throw new Error('Usage: node design/soft-wrap-shots.ts <application> <output directory> [compositor]');
-mkdirSync(output, { recursive: true });
+mkdirSync(
+  output,
+  { recursive: true }
+);
 const sample = [
   '// A long comment line that goes on and on to show how the text wraps at the right edge of the text area, with the number only on its first row.',
   'fn main() {',
@@ -22,10 +25,14 @@ const sample = [
   '',
 ].join('\n');
 for (const scheme of ['light', 'dark']) {
-  const directory = join(output, 'work-' + scheme);
+  const directory = join(
+    output,
+    'work-' + scheme
+  );
   const project = disposableProject({ directory, sample });
   const env = sessionEnvironment({ directory });
-  await captureSession({
+  await captureSession(
+    {
     application,
     project,
     file: 'sample.rs',
@@ -35,7 +42,8 @@ for (const scheme of ['light', 'dark']) {
     env,
     logPath: join(output, 'session-' + scheme + '.log'),
     ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
-  }, async control => {
+  },
+    async control => {
     await wait(4000);
     await settleScreenshot({ control, path: join(output, 'wrap-' + scheme + '.png') });
     // Select from the middle of the first long row to the middle of the third long line, across wrapped rows, with a click and a Shift+click.
@@ -49,6 +57,7 @@ for (const scheme of ['light', 'dark']) {
     await control('key shift release');
     await wait(500);
     await settleScreenshot({ control, path: join(output, 'wrap-' + scheme + '-selection.png') });
-  });
+  }
+  );
 }
 console.log('done');

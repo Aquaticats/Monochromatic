@@ -37,5 +37,8 @@ export function straceLineMilliseconds(line: string): number {
   end = fractionStart;
   while (end < line.length && isAsciiDigit(line[end] ?? '')) end++;
   if (end === fractionStart) return Number.NaN;
-  return Math.round(Number(line.slice(secondsStart, end)) * 1000);
+  return Math.round(Number(line.slice(
+    secondsStart,
+    end
+  )) * 1000);
 }

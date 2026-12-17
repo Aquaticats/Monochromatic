@@ -64,10 +64,20 @@ export const publishBytes = ({ output, bytes, mode = 0o644 }: { output: string; 
   }
   const staging = stagingPathFor({ output });
   try {
-    writeFileSync(staging, bytes, { mode });
-    renameSync(staging, output);
+    writeFileSync(
+      staging,
+      bytes,
+      { mode }
+    );
+    renameSync(
+      staging,
+      output
+    );
   } catch (error) {
-    rmSync(staging, { force: true });
+    rmSync(
+      staging,
+      { force: true }
+    );
     throw error;
   }
 };
@@ -84,10 +94,19 @@ export const publishFile = ({ source, output }: { source: string; output: string
   }
   const staging = stagingPathFor({ output });
   try {
-    copyFileSync(source, staging);
-    renameSync(staging, output);
+    copyFileSync(
+      source,
+      staging
+    );
+    renameSync(
+      staging,
+      output
+    );
   } catch (error) {
-    rmSync(staging, { force: true });
+    rmSync(
+      staging,
+      { force: true }
+    );
     throw error;
   }
 };
@@ -107,16 +126,31 @@ export const publishTree = ({ source, destination }: { source: string; destinati
   if (kind.isSymbolicLink()) {
     // A link keeps being a link, as the plain recursive copy it replaces made it. The runtime holds none today, and the
     // lock keeps other preparations out while the old link is replaced.
-    rmSync(destination, { force: true });
-    cpSync(source, destination);
+    rmSync(
+      destination,
+      { force: true }
+    );
+    cpSync(
+      source,
+      destination
+    );
     return;
   }
   if (!kind.isDirectory()) {
     throw new Error(`Cannot publish ${source}: it is neither a regular file, a link, nor a directory`);
   }
-  mkdirSync(destination, { recursive: true });
+  mkdirSync(
+    destination,
+    { recursive: true }
+  );
   for (const name of readdirSync(source)) {
-    publishTree({ source: join(source, name), destination: join(destination, name) });
+    publishTree({ source: join(
+      source,
+      name
+    ), destination: join(
+      destination,
+      name
+    ) });
   }
 };
 
@@ -132,12 +166,21 @@ export const removeStaging = ({ root }: { root: string }): void => {
   if (!existsSync(root)) {
     return;
   }
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    const path = join(root, entry.name);
+  for (const entry of readdirSync(
+    root,
+    { withFileTypes: true }
+  )) {
+    const path = join(
+      root,
+      entry.name
+    );
     if (entry.isDirectory()) {
       removeStaging({ root: path });
     } else if (stagingSuffix.test(entry.name)) {
-      rmSync(path, { force: true });
+      rmSync(
+        path,
+        { force: true }
+      );
     }
   }
 };
@@ -168,9 +211,15 @@ export const withExclusiveLock = async <Result>(
     { stdio: ['pipe', 'pipe', 'inherit'] },
   );
   // Closing the pipe of a holder that already died reports EPIPE; the exit is handled by the waits below.
-  holder.stdin.on('error', () => {});
+  holder.stdin.on(
+    'error',
+    () => {}
+  );
   const failedToStart = async (): Promise<never> => {
-    const [error] = await once(holder, 'error');
+    const [error] = await once(
+      holder,
+      'error'
+    );
     throw error;
   };
   const reportsHeld = async (): Promise<void> => {
@@ -181,9 +230,12 @@ export const withExclusiveLock = async <Result>(
     }
     throw new Error(`flock ended before it held ${lockFile}`);
   };
-  const waiting = setTimeout(() => {
+  const waiting = setTimeout(
+    () => {
     console.error(`Waiting for another runtime preparation to release ${lockFile}`);
-  }, 1000);
+  },
+    1000
+  );
   try {
     await Promise.race([reportsHeld(), failedToStart()]);
   } finally {
@@ -194,7 +246,10 @@ export const withExclusiveLock = async <Result>(
   } finally {
     // The holder may already be gone (it was killed); waiting for a close that has happened would never end.
     const alreadyGone = holder.exitCode !== null || holder.signalCode !== null;
-    const closed = alreadyGone ? undefined : once(holder, 'close');
+    const closed = alreadyGone ? undefined : once(
+      holder,
+      'close'
+    );
     holder.stdin.end();
     await closed;
   }

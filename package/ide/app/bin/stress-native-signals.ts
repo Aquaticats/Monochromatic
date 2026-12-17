@@ -28,6 +28,12 @@ export function stopForSignal({ signal, cleanUp }: { readonly signal: StopSignal
  @param cleanUp - removes the containers and is safe to call twice
  */
 export function registerStopHandlers(cleanUp: () => void): void {
-  process.on('SIGINT', () => stopForSignal({ signal: 'SIGINT', cleanUp }));
-  process.on('SIGTERM', () => stopForSignal({ signal: 'SIGTERM', cleanUp }));
+  process.on(
+    'SIGINT',
+    () => stopForSignal({ signal: 'SIGINT', cleanUp })
+  );
+  process.on(
+    'SIGTERM',
+    () => stopForSignal({ signal: 'SIGTERM', cleanUp })
+  );
 }

@@ -107,7 +107,13 @@ function crateAt({ text, hashStart }: { text: string; hashStart: number }): { na
     const versionStart = hyphen + 1;
     const versionEnd = releaseEnd({ text, from: versionStart });
     if (versionEnd < 0 || text[versionEnd] !== '/') continue;
-    return { name: text.slice(directoryStart, hyphen), version: text.slice(versionStart, versionEnd), end: versionEnd + 1 };
+    return { name: text.slice(
+      directoryStart,
+      hyphen
+    ), version: text.slice(
+      versionStart,
+      versionEnd
+    ), end: versionEnd + 1 };
   }
   return undefined;
 }
@@ -128,7 +134,10 @@ export function registryCratesNamedIn(text: string): { name: string; version: st
   const crates: { name: string; version: string }[] = [];
   let search = 0;
   while (search < text.length) {
-    const prefixStart = text.indexOf(REGISTRY_SOURCE_PREFIX, search);
+    const prefixStart = text.indexOf(
+      REGISTRY_SOURCE_PREFIX,
+      search
+    );
     if (prefixStart < 0) break;
     const crate = crateAt({ text, hashStart: prefixStart + REGISTRY_SOURCE_PREFIX.length });
     if (crate === undefined) {

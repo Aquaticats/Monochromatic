@@ -14,7 +14,10 @@ const [application, output, runtime, compositorArg] = process.argv.slice(2);
 if (application === undefined || output === undefined || runtime === undefined) {
   throw new Error('Usage: node design/wrap-annotation-shots.ts <debug application> <output directory> <runtime directory> [compositor]');
 }
-mkdirSync(output, { recursive: true });
+mkdirSync(
+  output,
+  { recursive: true }
+);
 const lines = [
   '// A comment line with a hint and a message that both wrap, to show where blocks stand over a wrapped line.',
   'fn main() {',
@@ -30,7 +33,10 @@ const sample = lines.join('\n');
 const at = (needle: string): number => {
   const index = sample.indexOf(needle);
   if (index < 0) throw new Error('missing ' + needle);
-  return [...sample.slice(0, index)].length;
+  return [...sample.slice(
+    0,
+    index
+  )].length;
 };
 const longMessage = 'expected `String`, found `&str`: the argument named second_value is a string slice here, so it has to be converted with `to_string` before it can be formatted into the message of the macro';
 const injected = {
@@ -51,12 +57,22 @@ const injected = {
 const sizes = [['wide', '1100x660'], ['narrow', '760x660']] as const;
 for (const scheme of ['light', 'dark']) {
   for (const [name, size] of sizes) {
-    const directory = join(output, 'work-' + scheme + '-' + name);
+    const directory = join(
+      output,
+      'work-' + scheme + '-' + name
+    );
     const project = disposableProject({ directory, sample });
-    const inspection = join(directory, 'annotations.json');
-    writeFileSync(inspection, JSON.stringify(injected, null, 2));
+    const inspection = join(
+      directory,
+      'annotations.json'
+    );
+    writeFileSync(
+      inspection,
+      JSON.stringify(injected, null, 2)
+    );
     const env = { ...sessionEnvironment({ directory, helixRuntime: resolve(runtime) }), IDE_INSPECT_ANNOTATIONS: inspection };
-    await captureSession({
+    await captureSession(
+      {
       application,
       project,
       file: 'sample.rs',
@@ -66,10 +82,12 @@ for (const scheme of ['light', 'dark']) {
       env,
       logPath: join(output, 'session-' + scheme + '-' + name + '.log'),
       ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
-    }, async control => {
+    },
+      async control => {
       await wait(5000);
       await settleScreenshot({ control, path: join(output, 'wrap-annotations-' + scheme + '-' + name + '.png') });
-    });
+    }
+    );
   }
 }
 console.log('done');

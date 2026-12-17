@@ -56,8 +56,14 @@ function tenSecondAverage(line: string): number | undefined {
     let cursor = start + averageLabel.length;
     const numberStart = cursor;
     while (isDecimalNumberCharacter(line[cursor] ?? '')) cursor++;
-    if (cursor > numberStart) return Number(line.slice(numberStart, cursor));
-    start = line.indexOf(averageLabel, start + 1);
+    if (cursor > numberStart) return Number(line.slice(
+      numberStart,
+      cursor
+    ));
+    start = line.indexOf(
+      averageLabel,
+      start + 1
+    );
   }
   return undefined;
 }

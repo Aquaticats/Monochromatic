@@ -30,17 +30,29 @@ const countPrefix = ' spans=';
  @returns The count of prepared spans, or absence when the output holds no record for the opened file.
  */
 export function preparedSyntaxSpanCount(output: string): number | undefined {
-  for (let at = output.indexOf(recordPrefix); at >= 0; at = output.indexOf(recordPrefix, at + 1)) {
+  for (let at = output.indexOf(recordPrefix); at >= 0; at = output.indexOf(
+    recordPrefix,
+    at + 1
+  )) {
     const pathStart = at + recordPrefix.length;
     let pathEnd = pathStart;
     while (pathEnd < output.length && !isWhitespace(output[pathEnd] ?? '')) pathEnd++;
-    if (!output.startsWith(openedFile, pathEnd - openedFile.length) || pathEnd - openedFile.length < pathStart) continue;
-    if (!output.startsWith(countPrefix, pathEnd)) continue;
+    if (!output.startsWith(
+      openedFile,
+      pathEnd - openedFile.length
+    ) || pathEnd - openedFile.length < pathStart) continue;
+    if (!output.startsWith(
+      countPrefix,
+      pathEnd
+    )) continue;
     const countStart = pathEnd + countPrefix.length;
     let countEnd = countStart;
     while (countEnd < output.length && isAsciiDigit(output[countEnd] ?? '')) countEnd++;
     if (countEnd === countStart) continue;
-    return Number(output.slice(countStart, countEnd));
+    return Number(output.slice(
+      countStart,
+      countEnd
+    ));
   }
   return undefined;
 }
