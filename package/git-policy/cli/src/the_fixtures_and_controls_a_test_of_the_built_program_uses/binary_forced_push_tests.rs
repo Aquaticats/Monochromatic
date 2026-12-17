@@ -164,7 +164,10 @@ fn assert_passed(observed: &Observed) {
 
 /// A command as owned words, for cases built from object names.
 fn owned(values: &[&str]) -> Vec<String> {
-    return values.iter().map(|value| String::from(*value)).collect();
+    return values
+        .iter()
+        .map(|value| return String::from(*value))
+        .collect();
 }
 
 /// Run one wrapped command whose words are owned strings.

@@ -51,7 +51,10 @@ fn clean() -> PolicyOutcome {
 fn probed(targets: &[&str]) -> ProbedPush {
     return ProbedPush {
         updates: Vec::new(),
-        targets: targets.iter().map(|target| String::from(*target)).collect(),
+        targets: targets
+            .iter()
+            .map(|target| return String::from(*target))
+            .collect(),
         deletions: Vec::new(),
         destination: None,
     };
@@ -63,11 +66,11 @@ fn deleting(deletions: &[&str]) -> ProbedPush {
         updates: Vec::new(),
         targets: deletions
             .iter()
-            .map(|target| String::from(*target))
+            .map(|target| return String::from(*target))
             .collect(),
         deletions: deletions
             .iter()
-            .map(|target| String::from(*target))
+            .map(|target| return String::from(*target))
             .collect(),
         destination: None,
     };
@@ -183,14 +186,14 @@ fn a_deletion_of_main_is_refused_by_the_deleted_target() {
     };
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].code, FORCED_PUSH_CODE);
-    let (outcome, notices, _) = run(
+    let (prune_outcome, prune_notices, _) = run(
         b"push",
         &["--prune", "origin"],
         scripted_facts(),
         Ok(probed(&["refs/heads/other"])),
     );
-    assert_eq!(outcome, clean());
-    assert!(notices.is_empty(), "{notices:?}");
+    assert_eq!(prune_outcome, clean());
+    assert!(prune_notices.is_empty(), "{prune_notices:?}");
 }
 
 /// A probe failure Git itself explained lets Git refuse the real push silently.
