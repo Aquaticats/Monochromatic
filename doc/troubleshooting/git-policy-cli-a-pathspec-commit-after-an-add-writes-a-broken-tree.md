@@ -2,23 +2,23 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary/binary_commit_shape_tree_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_commit_shape_tree_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/commit/commit_carried_additions.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_carried_additions.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c84ebee5c0`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
 `package/git-policy/cli/src/native/commit/commit_index_checks.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_checks.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c84ebee5c0`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
 `package/git-policy/cli/src/native/commit/commit_index_entries_at_named_paths.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_entries_at_named_paths.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c84ebee5c0`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
 `package/git-policy/cli/src/native/commit/commit_preparation.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c84ebee5c0`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
 `package/git-policy/cli/src/native/landing/service_native.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_native.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `cc9762a824`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
 
 Recorded `2026-12-06T14:40:04-05:00` against `monochromatic-git-policy-cli` 0.6.1-alpha.62
 (`package/git-policy/cli/Cargo.toml:3`,

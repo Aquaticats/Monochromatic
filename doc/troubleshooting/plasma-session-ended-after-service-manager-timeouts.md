@@ -2,15 +2,15 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/service/service_client_reach_service.rs` is now `package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_reach_service.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 `package/git-policy/cli/src/native/service/service_provision.rs` left the tree on 2026-12-05 in `08381c6f6f`.
 `package/git-policy/cli/src/native/service/systemd_dbus.rs` is now `package/git-policy/cli/src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 `package/git-policy/cli/src/native/service/wait_ceilings.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 
 ## Incident at 2026-11-12T01:24:54-05:00
 

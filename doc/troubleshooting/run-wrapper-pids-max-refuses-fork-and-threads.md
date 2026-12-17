@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/push/start_retry.rs` is now `package/starting-and-watching-programs/core-rust/src/a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-09 in `ea433148a8`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-09 in `ea433148a8`.
 
 ## Symptom
 

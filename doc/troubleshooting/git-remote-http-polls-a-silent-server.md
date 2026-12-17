@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/push/push_slow_server_tests.rs` is now `package/git-policy/cli/src/starting_our_own_push_and_clearing_the_locks_before_it/push_slow_server_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `7aed534464`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `7aed534464`.
 
 Status:
 fixed on 2026-11-11 in `package/git-policy/cli` (`push_progress.rs`,

@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary_builtin_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_builtin_tests.rs`,
-moved 2026-11-03 in `3ec1e1201b` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-11-03 in `3ec1e1201b`,
+then 2026-12-10 in `c1a4756ef4`.
 
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,

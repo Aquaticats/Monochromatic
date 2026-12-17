@@ -3,17 +3,17 @@
 Note 2026-12-16T23:25:58-05:00:
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
 `package/git-policy/cli/src/native/binary/binary_ssh_terminal_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/invocation/child_environment.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/environment_variables_for_git_children.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `783f43efcd`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
 `package/git-policy/cli/src/native/landing/service_push_retry_tests.rs` is now `package/git-policy/cli/src/the_background_commit_helper/after_commit_work_of_the_service/service_push_retry_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `cc9762a824`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
 `package/git-policy/cli/src/native/lfs/lfs_pre_push.rs` is now `package/git-policy/cli/src/uploading_large_files/deciding_when_a_push_uploads_and_reading_a_host_key_refusal/lfs_pre_push.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `b0740795c2`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `b0740795c2`.
 
 ## Symptom
 

@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/account_companion/companion_scratch.rs` is now `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_scratch.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `ee1c60bbf1`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1c60bbf1`.
 
 The first entries were written on 2026-10-29 while moving the music-player,
 terminal and IDE images from Fedora to `docker.io/cachyos/cachyos`

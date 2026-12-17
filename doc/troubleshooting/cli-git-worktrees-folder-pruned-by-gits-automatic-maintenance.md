@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/shadow/shadow_pool_member_tests.rs` is now `package/git-policy/cli/src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_pool_member_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `690e266d37`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `690e266d37`.
 
 What this record answers:
 why a folder a test wrote into a fixture's `.git/worktrees` was gone before the test removed it,

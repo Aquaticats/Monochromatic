@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/commit/commit_index_selection.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_index_selection.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c84ebee5c0`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
 
 `package/git-policy/cli/src/native/commit/commit_index_selection.rs` runs
 `git add --interactive` or `git add --patch` with the standard input of the process that calls it,

@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/push/auto_push_reconcile_tests.rs` is now `package/git-policy/cli/src/merging_without_touching_your_files/the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes/auto_push_reconcile_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `7aed534464`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `7aed534464`.
 
 Note 2026-11-09T16:50:29-05:00:
 `package/git-policy/cli/src/native/auto_push.rs` is now `package/git-policy/cli/src/native/push/auto_push.rs`,

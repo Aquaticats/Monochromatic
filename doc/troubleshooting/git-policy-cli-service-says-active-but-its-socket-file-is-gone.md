@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/service/service_instance.rs` is now `package/git-policy/cli/src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_socket_paths_and_unit_names_of_one_service_instance/service_instance.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 
 Affected:
 `monochromatic-git-policy-cli` on Linux with a systemd user manager,

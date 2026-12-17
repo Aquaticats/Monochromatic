@@ -2,23 +2,23 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary/binary_a_commit_whose_record_cannot_be_written_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_a_commit_whose_record_cannot_be_written_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/landing/service_land_hung_write_tests.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_hung_write_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `cc9762a824`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
 `package/git-policy/cli/src/native/service/service_busy.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_busy.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 `package/git-policy/cli/src/native/service/service_busy_tests.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_busy_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 `package/git-policy/cli/src/native/service/service_client_send_and_wait.rs` is now `package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_send_and_wait.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 `package/git-policy/cli/src/native/service/service_server.rs` is now `package/git-policy/cli/src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 
 Unapproved and non-final:
 the owner declares completion.

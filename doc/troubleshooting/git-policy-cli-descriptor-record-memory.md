@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/process/descriptor_record.rs` is now `package/starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/descriptor_record.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-09 in `b5e650de3c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-09 in `b5e650de3c`.
 
 A scan that looks for the process holding a file open reads the descriptor record of every descriptor it walks.
 The kernel builds each record whole,

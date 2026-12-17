@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/push/push_retry_failure.rs` is now `package/git-policy/cli/src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `7aed534464`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `7aed534464`.
 
 Note 2026-11-09T16:50:29-05:00:
 `package/git-policy/cli/src/native/auto_push.rs` is now `package/git-policy/cli/src/native/push/auto_push.rs`,

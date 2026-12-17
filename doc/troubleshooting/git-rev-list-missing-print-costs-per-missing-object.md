@@ -2,14 +2,14 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/landing/service_object_questions_left_to_git.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/asking_git_what_the_object_reader_would_not_answer/service_object_questions_left_to_git.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `cc9762a824`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
 `package/git-policy/cli/src/native/push/child_watch_step_bounds_and_errors.rs` is now `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watch_step_limits_and_errors.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-09 in `b5e650de3c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-09 in `b5e650de3c`.
 `package/git-policy/cli/src/native/worktree/worktree_clone_conversion_size_read_git_read.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_size_read_git_read.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `3bfda14f60`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
 
 **Unapproved and non-final.**
 This note records what Git 2.56.1 does with a list of object names that are gone,

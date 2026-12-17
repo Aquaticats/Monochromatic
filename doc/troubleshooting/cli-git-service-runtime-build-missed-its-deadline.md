@@ -2,17 +2,17 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary/binary_service_late_runtime_build_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_late_runtime_build_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/foundation/lazy_runtime.rs` is now `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/lazy_runtime.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-08 in `0836a9c7b9`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-08 in `0836a9c7b9`.
 `package/git-policy/cli/src/native/service/service_runtime_build_report.rs` is now `package/git-policy/cli/src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_runtime_build_report.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 `package/git-policy/cli/src/native/service/service_server_accept_connections_as_tasks.rs` is now `package/git-policy/cli/src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/service_server_accept_connections_as_tasks.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `da6e32300c`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
 
 ## Symptom
 

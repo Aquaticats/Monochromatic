@@ -3,11 +3,11 @@
 Note 2026-12-16T23:25:58-05:00:
 `doc/troubleshooting/systemd-run-expands-dollar-signs-in-its-command-line.md` left the tree on 2026-11-28 in `43cc899da7`.
 `package/git-policy/cli/src/native/binary/binary_zfs_step_22_measurement_guest_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_step_22_measurement_guest_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_locked_unit_tests.rs` is now `package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_forced_act_guest_arms_locked_unit_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `f6244fb0e1`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `f6244fb0e1`.
 `package/translation-repair/probe/README.md` is now `package-paused/translation-repair/probe/README.md`,
 moved 2026-12-15 in `7626767621`.
 

@@ -2,17 +2,17 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary/binary_service_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/invocation/management_service_settle_earlier_batches_tests.rs` is now `package/git-policy/cli/src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/management_service_settle_earlier_batches_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `783f43efcd`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
 `package/git-policy/cli/src/native/landing/earlier_service_process_look.rs` is now `package/git-policy/cli/src/names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/earlier_service_process_look.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `cc9762a824`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
 `package/git-policy/cli/src/native/landing/earlier_service_process_look_tests.rs` is now `package/git-policy/cli/src/names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/earlier_service_process_look_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `cc9762a824`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
 
 The look at the earlier helper could not prove one program of the user,
 so `service settle-earlier-batches` refused,

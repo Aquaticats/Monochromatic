@@ -2,17 +2,17 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary/binary_ssh_terminal_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_ssh_terminal_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/binary/binary_support.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/invocation/child_environment.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/environment_variables_for_git_children.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `783f43efcd`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
 `package/git-policy/cli/src/native/landing/service_land_objects_of_batch.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/service_land_objects_of_batch.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `cc9762a824`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
 
 ## Confined ZFS worktree events in the guest at 2026-12-13T18:31:47+00:00
 

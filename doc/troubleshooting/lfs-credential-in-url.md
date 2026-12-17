@@ -2,8 +2,8 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/lfs/lfs_output_mask.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/hiding_passwords_in_urls.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `b0740795c2`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `b0740795c2`.
 
 Status:
 the owner paused this thread on 2026-11-07 ("pause the lfs thread until I say unpause lfs")

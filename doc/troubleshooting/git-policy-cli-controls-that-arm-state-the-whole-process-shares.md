@@ -2,17 +2,17 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/invocation/chain_starts_record.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/chain_starts_record.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `783f43efcd`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
 `package/git-policy/cli/src/native/invocation/started_as_git.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `783f43efcd`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
 `package/git-policy/cli/src/native/invocation/started_as_git_tests.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `783f43efcd`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
 `package/git-policy/cli/src/native/testing/process_wide_state_child_test_support_tests.rs` is now `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/process_wide_state_child_test_support_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-08 in `0836a9c7b9`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-08 in `0836a9c7b9`.
 
 `package/git-policy/cli`'s tests run as threads of one process under `cargo test --lib`,
 and the controls of `worktree/worktree_clone_conversion_size_read_tests.rs` were written for one process per test

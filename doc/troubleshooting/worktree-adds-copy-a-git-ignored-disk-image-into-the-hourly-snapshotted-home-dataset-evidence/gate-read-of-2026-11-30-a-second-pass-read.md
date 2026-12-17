@@ -4,8 +4,8 @@ Note 2026-12-16T23:25:58-05:00:
 the files under `package/git-policy/cli/src/native` are now under `package/git-policy/cli/src`,
 moved 2026-12-08 in `0438c730a8`.
 `package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` is now `package/git-policy/cli/src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/decided_coverage.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `d34e934254`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `d34e934254`.
 
 This is a second-pass read of two pages by a reader who did not write them.
 It is unapproved and not final.

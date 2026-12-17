@@ -2,14 +2,14 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/transaction/transaction_git.rs` is now `package/git-policy/cli/src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `072df924b7`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `072df924b7`.
 `package/git-policy/cli/src/native/worktree/worktree_clone_conversion_size_read.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_size_read.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `3bfda14f60`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
 `package/git-policy/cli/src/native/worktree/worktree_clone_conversion_size_read_tests.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_size_read_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `3bfda14f60`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `3bfda14f60`.
 
 Recorded 2026-11-24T21:52:00-05:00 by the round `clone-rung-fixes-after-the-alpha-45-pass`.
 UNAPPROVED and NON-FINAL:

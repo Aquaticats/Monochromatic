@@ -2,14 +2,14 @@
 
 Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/native/binary/binary_no_checkout_clone_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_no_checkout_clone_tests.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `c1a4756ef4`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
 `package/git-policy/cli/src/native/command/rule_worktree_dirty.rs` is now `package/git-policy/cli/src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/does_this_worktree_hold_uncommitted_state.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `15990602d6`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `15990602d6`.
 `package/git-policy/cli/src/native/invocation/effective_target.rs` is now `package/git-policy/cli/src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/effective_target.rs`,
-moved 2026-12-08 in `0438c730a8` and moved again
-2026-12-10 in `783f43efcd`.
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `783f43efcd`.
 
 Recorded 2026-11-07T13:40:00-05:00.
 
