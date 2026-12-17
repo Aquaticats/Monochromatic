@@ -19,7 +19,10 @@ import {
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import type { EventEmitter, } from 'node:events';
-import { join, } from 'node:path';
+import {
+  basename,
+  join,
+} from 'node:path';
 import {
   Child,
   NO_CHILD,
@@ -349,6 +352,34 @@ await describe({
         const errors = errorEntries(capture,);
         expect(errors,).toHaveLength(1,);
         expect(errors[0]?.message,).toContain(folderPath,);
+        expect(errors[0]?.message,).toContain('is a directory',);
+        expect(errors[0]?.message,).toContain('--watch',);
+        expect(spawnedEntries(capture,),).toHaveLength(0,);
+      },
+      timeout: 10_000,
+    },),
+    it({
+      name: 'folder given by its bare name is named as a folder too, though it is looked up as a program',
+      fn: async function bareFolderNameAsCommand() {
+        // The tests run in the package folder, which holds the folder of this file.
+        const folderName = basename(import.meta.dirname,);
+        const capture = makeCapturingLogger();
+        const child = new Child({
+          command: folderName,
+          processGroup: false,
+          logger: capture.logger,
+        },);
+
+        await using _childCleanup = disposableChild(child,);
+        await child.start();
+        await waitForEntry(capture, function isError(entry,) {
+          return entry.level === 'error';
+        },);
+
+        expect(child.state,).toBe('idle',);
+        const errors = errorEntries(capture,);
+        expect(errors,).toHaveLength(1,);
+        expect(errors[0]?.message,).toContain(`"${folderName}"`,);
         expect(errors[0]?.message,).toContain('is a directory',);
         expect(errors[0]?.message,).toContain('--watch',);
         expect(spawnedEntries(capture,),).toHaveLength(0,);

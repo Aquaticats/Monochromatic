@@ -119,7 +119,7 @@ export async function describeSpawnFailure({
 /**
  Turns the emitted error into the reason clause of the diagnostic.
  
- @param command - command text to inspect when permission is refused
+ @param command - command text to inspect for a folder written in its place
  
  @param error - error the child handle emitted
  
@@ -147,20 +147,29 @@ async function describeSpawnErrorReason({
   readonly logger: Logger;
 },): Promise<string> {
   if (isErrnoException(error,)) {
-    if (error.code === NOT_FOUND_CODE)
-      return 'not found; check its spelling, or that it is installed and on PATH';
+    /**
+     Whether no program of that name was found.
+     */
+    const notFound = error.code === NOT_FOUND_CODE;
+    /**
+     Whether something of that name exists and may not be started.
+     */
+    const refused = (error.code === PERMISSION_DENIED_CODE)
+      || (error.code === OPERATION_NOT_PERMITTED_CODE);
+    // A folder written as a path is refused; by its bare name it is looked up on PATH and not found.
     if (
-      (error.code === PERMISSION_DENIED_CODE)
-        || (error.code === OPERATION_NOT_PERMITTED_CODE)
+      (notFound || refused)
+        && await pointsToDirectory({
+          command,
+          logger,
+        },)
     ) {
-      if (await pointsToDirectory({
-        command,
-        logger,
-      },)) {
-        return 'is a directory, not a program; pass it with --watch (-w) before --';
-      }
-      return 'not allowed to run; make it executable or check its permissions';
+      return 'is a directory, not a program; pass it with --watch (-w) before --';
     }
+    if (notFound)
+      return 'not found; check its spelling, or that it is installed and on PATH';
+    if (refused)
+      return 'not allowed to run; make it executable or check its permissions';
   }
   return caughtValueText(error,);
 }
