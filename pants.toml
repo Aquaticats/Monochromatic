@@ -1,0 +1,15 @@
+[GLOBAL]
+pants_version = "2.33.2"
+backend_packages = ["pants.backend.experimental.adhoc"]
+pants_ignore = [".*/", "node_modules/", "dist/", "target/", "package-deprecated/", "package-paused/", ".pants.d/"]
+local_cache = true
+pantsd_max_memory_usage = "4GiB"
+
+[anonymous-telemetry]
+enabled = false
+
+[environments-preview.names]
+workspace = "//:workspace"
+
+[system-binaries]
+system_binary_paths = ["<PATH>", "/usr/bin", "/bin", "/usr/local/bin"]
