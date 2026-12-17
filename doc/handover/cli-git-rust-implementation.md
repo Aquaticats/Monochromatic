@@ -11270,6 +11270,12 @@ and 6996 ends that.
     which would have shown the twenty.
     When it has landed,
     run the gate again.
+    The whole test run on `main` of 2026-12-17 showed nothing else:
+    beside the twenty,
+    every failure needs a btrfs disk or a ZFS guest,
+    or is one of four tests that read this computer and have a task
+    (`four-tests-of-the-wrapper-read-nothing-of-this-machine`).
+    Set `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` for such a run here.
     Two more wrapper mends are at work and go into the same alpha if they are ready:
     a forced push to `main` is refused
     (issue 7009,
@@ -11293,6 +11299,21 @@ and 6996 ends that.
     For that the checkout's mount becomes shared,
     which needs the owner's word because it changes the host.
 6.  Measure the commit shapes (issue 6358).
+
+Four states can still destroy a person's files.
+The branches held for the ZFS switch had mends for them that never reached `main`
+([what they still hold](../../package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md)):
+a package repair deletes a file it did not make (issue 6426),
+and a discard can write outside the worktree,
+lose a changed executable bit behind an index mark,
+or be judged by another tree than Git writes (issue 6383).
+Each has a task of its own.
+
+The wrapper's check,
+Clippy and tests belong on a machine at Beam,
+because this computer's memory and disk are the bottleneck
+([the commands](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)).
+Name those commands in every brief that changes the wrapper.
 
 The setting `builtFiles` stays out of `monochromatic-git-policy-cli.config.jsonc` for now.
 Building them again was slow and is mended on `main` since 2026-12-17:
@@ -11436,7 +11457,23 @@ Nearly all it found was in the wrapper's package and is corrected on `main` sinc
 Two files outside it are still too long:
 `package/linter/monochromatic-lint/src/lib.rs` and
 `package/music-player/android-app/rust/src/engine_worker.rs`.
-Read the next finished run for what is left.
+The job `quick checks` ends green even when a check inside it failed.
+The last job,
+`one status for this commit`,
+names the red ones,
+so read that one.
+In the run of 2026-12-17T05:31Z it named three:
+
+- the lint,
+  whose line breaks are corrected since,
+  so the two long files are what is left of it;
+- the list of files that start containers,
+  which missed four files and is corrected;
+- the host check of `env-local-json`,
+  whose tests ask for `mise`,
+  which that runner does not have.
+  The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` has it.
+
 The rule `rust/avoidable-closure` still warns at 2,283 places of the wrapper.
 GitHub's check leaves that rule out,
 but the package's own lint on this machine stays red through it.
