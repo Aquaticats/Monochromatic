@@ -118,7 +118,8 @@ mise run //package/music-player/android-app:test:instrumented:device
   through `bin/instrumented-runner.ts`.
   Set `ANDROID_SERIAL` when more than one device is attached.
   The runner installs both APKs with `adb install -r` (keeping app data and grants),
-  generates disposable synthetic 440 Hz ten-second `.flac`, `.opus` and `.mp3` fixtures with host `ffmpeg`,
+  generates disposable synthetic 440 Hz ten-second `.flac`,
+  `.opus` and `.mp3` fixtures with host `ffmpeg`,
   pushes them under the app-specific
   `/sdcard/Android/media/dev.monochromatic.musicplayer/MonochromaticTestFixtures` directory rather than the
   user's Music library,
