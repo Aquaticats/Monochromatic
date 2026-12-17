@@ -3102,6 +3102,20 @@ fn a_killed_service_begins_the_landed_sweep_again() {
     let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
     let said: String = stderr_of(&later);
     assert_eq!(later.code, Some(0), "the next command ran: {said}");
+    // The restarted service ends the sweep with a decision of its own, and the table of processes a whole run shares
+    // holds every other control's children: for one whose open files the kernel refuses this account the product keeps
+    // the worktree, which is never this control's subject (issue 6345; met by the whole run of 2026-12-17).
+    if the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()) {
+        assert!(
+            scene.linked.exists() && scene.common.join(LINKED_REGISTRATION).exists(),
+            "a worktree the restarted service kept stands with its registration: {said}"
+        );
+        eprintln!(
+            "[landed-sweep-killed] the restarted service finished the sweep and kept the worktree for a process the kernel hides: {said}"
+        );
+        remove(&scene.fixture);
+        return;
+    }
     assert!(
         !scene.linked.exists() && !scene.common.join(LINKED_REGISTRATION).exists(),
         "the restarted service finished the sweep and removed the worktree: {said}"
