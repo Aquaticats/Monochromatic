@@ -423,7 +423,8 @@ fn accepted_option_keys_of(
         .collect();
 }
 
-/// Find every option pair one list names that the other omits, and say which list names the generator.
+/// Find every option pair one list names that the other omits,
+/// and say which list names the generator.
 fn fuzz_generator_option_findings(
     accepted: &[(String, String)],
     generator: &[(String, String)],
