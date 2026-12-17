@@ -306,14 +306,8 @@ fn a_finding_inside_an_anchored_block_is_reported_once() {
 #[test]
 fn missing_anchors_and_merge_keys_fail_the_run_in_words() {
     let cases: [(&str, &str); 2] = [
-        (
-            "jobs:\n  a:\n    steps:\n      - run: *missing\n",
-            "alias",
-        ),
-        (
-            "jobs:\n  a:\n    steps:\n      - <<: *base\n",
-            "merge key",
-        ),
+        ("jobs:\n  a:\n    steps:\n      - run: *missing\n", "alias"),
+        ("jobs:\n  a:\n    steps:\n      - <<: *base\n", "merge key"),
     ];
     for (workflow, word) in cases {
         let fixture: Fixture = Fixture::new();

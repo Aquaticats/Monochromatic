@@ -384,29 +384,26 @@ fn a_step_is_anchored_at_its_dash() {
 fn a_refused_structural_value_is_reported_at_its_own_byte() {
     let text: &str = "name: ci\njobs:\n  a: *job\n";
     let error: WalkError = refused(text);
-    assert_eq!(
-        error.offset,
-        text.find("*job").expect("the value")
-    );
+    assert_eq!(error.offset, text.find("*job").expect("the value"));
 }
 
 /// An anchor after a key leaves the block under it unchanged,
 ///  and an anchor after a list item starts its item as usual.
 #[test]
 fn anchors_after_keys_and_list_items_leave_the_content_in_place() {
-    let keyed: Workflow = read(
-        "jobs:\n  a:\n    steps: &s\n      - run: one\n      - run: two\n",
-    );
+    let keyed: Workflow = read("jobs:\n  a:\n    steps: &s\n      - run: one\n      - run: two\n");
     assert_eq!(keyed.steps.len(), 2);
-    let item: Workflow = read(
-        "jobs:\n  a:\n    steps:\n      - &step\n        run: one\n      - run: two\n",
-    );
+    let item: Workflow =
+        read("jobs:\n  a:\n    steps:\n      - &step\n        run: one\n      - run: two\n");
     assert_eq!(item.steps.len(), 2);
-    assert_eq!(script(
-        "jobs:\n  a:\n    steps:\n      - &step\n        run: one\n      - run: two\n",
-        &item,
-        0
-    ), "one");
+    assert_eq!(
+        script(
+            "jobs:\n  a:\n    steps:\n      - &step\n        run: one\n      - run: two\n",
+            &item,
+            0
+        ),
+        "one"
+    );
 }
 
 /// An alias stands for what its anchor holds,
@@ -464,10 +461,5 @@ fn the_music_player_workflow_is_read() {
     let text: &str = include_str!("../fixtures/music-player-release.yml");
     let workflow: Workflow = read(text);
     assert!(workflow.steps.len() > 2);
-    assert!(
-        workflow
-            .steps
-            .iter()
-            .any(|step| return step.body.is_some())
-    );
+    assert!(workflow.steps.iter().any(|step| return step.body.is_some()));
 }

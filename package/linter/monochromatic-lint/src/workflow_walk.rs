@@ -141,9 +141,7 @@ impl Walker<'_> {
         match kind {
             Shape::Structure => {
                 let owner: Option<Option<usize>> = match self.path().as_slice() {
-                    ["jobs", _, "steps"] => {
-                        Some(Some(self.found.jobs.len().saturating_sub(1)))
-                    }
+                    ["jobs", _, "steps"] => Some(Some(self.found.jobs.len().saturating_sub(1))),
                     ["runs", "steps"] => Some(None),
                     _ => None,
                 };
@@ -551,10 +549,7 @@ impl Walker<'_> {
                 offset,
                 ..
             } => {
-                let target: AnchorTarget = self
-                    .anchors
-                    .resolve(name, start + offset)?
-                    .clone();
+                let target: AnchorTarget = self.anchors.resolve(name, start + offset)?.clone();
                 if self.found.steps.len() > steps_before {
                     let current: usize = self.found.steps.len().saturating_sub(1);
                     let job: Option<usize> = self.found.steps[current].job;

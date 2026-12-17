@@ -20,10 +20,10 @@
 //! };
 //! ```
 
-/// Import one line of a workflow file.
-use crate::workflow_lines::Line;
 /// Import the anchor table the walk remembers.
 use crate::workflow_anchors::Anchors;
+/// Import one line of a workflow file.
+use crate::workflow_lines::Line;
 /// Import the records the walk fills in.
 use crate::workflow_model::{
     Step,

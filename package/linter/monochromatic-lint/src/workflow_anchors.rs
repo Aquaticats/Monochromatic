@@ -5,8 +5,6 @@
 //!  and refuses a merge key or an alias whose anchor is not written earlier;
 //!  the line walk keeps only what it needs to resolve them without a YAML parser.
 
-/// Import the map that names each anchor.
-use std::collections::HashMap;
 /// Import the physical line record for block extent reads.
 use crate::workflow_lines::Line;
 /// Import the records an anchor can hold.
@@ -15,6 +13,8 @@ use crate::workflow_model::{
     Shell,
     WalkError,
 };
+/// Import the map that names each anchor.
+use std::collections::HashMap;
 
 /// What one anchor names.
 #[derive(Clone, Debug)]
