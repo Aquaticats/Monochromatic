@@ -94,6 +94,7 @@ export function parseCss({
     tokens,
     start: 0,
     insideBlock: false,
+    depth: 0,
   },);
 
   return {

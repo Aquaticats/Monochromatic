@@ -734,6 +734,34 @@ fn a_full_sync_report_lists_unresolved_bins() {
     assert!(rig.scope.exposure_dir.join("node").exists());
 }
 
+/// A postinstall command whose source program is missing is reported rather than silently skipped.
+#[test]
+fn a_postinstall_command_whose_source_bin_is_missing_is_reported() {
+    let mut rig = Rig::new();
+    rig.lock.tools[7].declaration.options.postinstall = Some(Postinstall::Run(PostinstallRun {
+        source_bin: "missing-source-bin".to_string(),
+        args: vec!["link".to_string()],
+    }));
+    let tools = vec![
+        rig.lock
+            .tool("cargo:monochromatic-chromapm")
+            .expect("shadow"),
+    ];
+    let outcome = run_postinstall_commands(&rig.context(), &tools);
+    assert!(outcome.succeeded.is_empty(), "{outcome:?}");
+    assert_eq!(outcome.failed.len(), 1, "{outcome:?}");
+    assert_eq!(outcome.failed[0].0, "cargo:monochromatic-chromapm");
+    assert!(
+        outcome.failed[0].1.contains("missing-source-bin"),
+        "{outcome:?}"
+    );
+    assert!(
+        outcome.failed[0].1.contains("was not run"),
+        "{outcome:?}"
+    );
+    assert!(rig.runner.calls().is_empty(), "no command ran");
+}
+
 /// A `PATH` that cannot hold the exposure directory refuses the postinstall command:
 /// running it on the inherited `PATH` alone would miss the tools that directory links,
 /// and the caller learns why instead of the run looking like a success.

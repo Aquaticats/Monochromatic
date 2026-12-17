@@ -41,6 +41,7 @@
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
   },

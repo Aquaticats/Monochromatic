@@ -128,6 +128,12 @@ export type ShutDownOutcome =
  */
 export type ConnectionToPi = {
   /**
+   The process number Pi was started with, when the operating system gave it one, which is what a driver's watch asks the process
+   folder about.
+   */
+  readonly pid?: number;
+
+  /**
    Whether Pi has gone: the exit this channel marked, or the status the operating system gave the process, which a tool holding
    Pi's output open does not hide.
    */

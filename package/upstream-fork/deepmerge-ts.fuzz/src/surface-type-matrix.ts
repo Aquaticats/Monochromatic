@@ -145,6 +145,7 @@ function isTypeLevelFile(name: string,): boolean {
       'declared-type-soundness.generated.ts',
       'surface-collection-view.ts',
       'target.ts',
+      'type-export-name.ts',
       'type-soundness.generated.ts',
     ].includes(name,);
 }
@@ -189,7 +190,7 @@ function copyName(name: string,): string {
  const files = await copySidecar('/scratch',);
  ```
  */
-async function copySidecar(scratch: string,): Promise<readonly string[]> {
+export async function copySidecar(scratch: string,): Promise<readonly string[]> {
   /**
    Destination directory.
    */

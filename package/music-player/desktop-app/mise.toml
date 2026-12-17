@@ -379,13 +379,14 @@ description = "Render ui/app.slint to target/app.slint.png HEADLESS; set SLINT_S
 # --screenshot installs slint-viewer's own offscreen platform; SLINT_BACKEND=software
 # pins the software renderer for a deterministic frame. This renders the MARKUP with
 # default property values only (no engine/model data); drive the running app via the
-# `mcp` task's take_screenshot for real-data snapshots. Optional dimensions create a
-# gitignored derived source so the actual component defaults remain unchanged.
+# `mcp` task's take_screenshot for real-data snapshots. Optional dimensions pass
+# slint-viewer's own --size, so the window markup is never rewritten and the
+# actual component defaults remain unchanged.
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
-const { mkdirSync, readFileSync, writeFileSync } = await import('node:fs')
+const { mkdirSync } = await import('node:fs')
 mkdirSync('target', { recursive: true })
 const widthText = process.env.SLINT_SCREENSHOT_WIDTH
 const heightText = process.env.SLINT_SCREENSHOT_HEIGHT
@@ -395,17 +396,11 @@ const height = Number(heightText ?? '600')
 if (!Number.isFinite(width) || width < 360 || !Number.isFinite(height) || height <= 0) {
   throw new Error(`Invalid Slint screenshot size: ${width}x${height}`)
 }
-const sourcePath = customSize ? 'target/app.screenshot.slint' : 'ui/app.slint'
-if (customSize) {
-  const source = readFileSync('ui/app.slint', 'utf8')
-  const withWidth = source.replace('preferred-width: 480px;', `preferred-width: ${width}px;`)
-  if (withWidth === source) { throw new Error('AppWindow preferred-width anchor not found') }
-  const sizedSource = withWidth.replace('preferred-height: 600px;', `preferred-height: ${height}px;`)
-  if (sizedSource === withWidth) { throw new Error('AppWindow preferred-height anchor not found') }
-  writeFileSync(sourcePath, sizedSource)
-}
-execFileSync('slint-viewer', ['--screenshot', 'target/app.slint.png', sourcePath], { stdio: 'inherit', env: { ...process.env, SLINT_BACKEND: 'software' } })
-console.error(`rendered ${sourcePath} at ${width}x${height} -> target/app.slint.png`)
+const viewerArgs = ['--screenshot', 'target/app.slint.png']
+if (customSize) { viewerArgs.push('--size', `${width}x${height}`) }
+viewerArgs.push('ui/app.slint')
+execFileSync('slint-viewer', viewerArgs, { stdio: 'inherit', env: { ...process.env, SLINT_BACKEND: 'software' } })
+console.error(`rendered ui/app.slint at ${width}x${height} -> target/app.slint.png`)
 {{vars.forwarded_arguments_marker}}
 """
 

@@ -457,6 +457,31 @@ fn a_link_the_global_scope_made_in_the_users_bin_directory_is_still_retired() {
 //endregion
 
 #[test]
+fn a_postinstall_link_whose_source_bin_is_missing_is_reported_as_a_warning() {
+    let mut rig = Rig::new();
+    let link = PostinstallLink {
+        source_bin: "missing-source-bin".to_string(),
+        link_name: "missing-alias".to_string(),
+        link_dir: Some(".cache/missing-bin".to_string()),
+    };
+    declare(&mut rig, Some(link));
+    let notices = sync(&rig);
+    assert!(
+        notices.warnings.iter().any(|line| {
+            return line.contains("missing-alias")
+                && line.contains("missing-source-bin")
+                && line.contains("postinstall link");
+        }),
+        "{notices:?}"
+    );
+    assert!(notices.retired.is_empty(), "{notices:?}");
+    assert!(
+        !exists_at(&rig.scope.root.join(".cache/missing-bin/missing-alias")),
+        "the link was not made"
+    );
+}
+
+#[test]
 fn an_earlier_install_keeps_a_recorded_alias_the_on_disk_lock_still_declares() {
     let mut rig = rig_with_program();
     let link = declared_link(&mut rig);

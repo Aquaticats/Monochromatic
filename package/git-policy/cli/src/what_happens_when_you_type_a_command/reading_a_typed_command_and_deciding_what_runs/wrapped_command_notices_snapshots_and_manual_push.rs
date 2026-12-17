@@ -219,6 +219,13 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         None => git_dir.clone(),
     };
     let context: GitContext = checks.facts.transaction_context();
+    // A held worktree whose recorded holders are gone is handed to the commit service again by this command,
+    // and a record whose worktree is gone is cleared, even when this command shows nothing.
+    let _held_retried: usize =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::retry_held_worktrees_when_holders_gone(
+            &context,
+            common_dir.as_path(),
+        );
     if silent {
         // The lines are the person's, and this command shows none; the settlement is made all the same.
         let _settled: Vec<String> = held_push_lines(git_dir.as_path(), &context, cwd.as_path());
@@ -396,6 +403,19 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
+    }
+    // A worktree a removal found held is said in one line with its count and the command that lists each holder,
+    // and `doctor` has the holders' details.
+    let held_left: usize =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::held_worktrees_left(
+            common_dir.as_path(),
+        );
+    if held_left > 0 {
+        let line: String =
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_worktrees::held_worktrees_line(
+                held_left,
+            );
+        let _written = writeln!(notes, "{line}");
     }
     // A worktree the commit service kept stands in the repository until the person decides about it, and the decision to
     //  remove it was taken by a merge that has ended: the record is the only thing left that says so, and this is the

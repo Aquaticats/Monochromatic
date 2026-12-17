@@ -84,15 +84,15 @@ async function lookupNeedsTriageLabel({
 }
 
 /**
- Verifies input head exists as exact destination commit.
+ Verifies input head exists at the destination and pins the destination's canonical commit.
  
  @param repository - Canonical destination identity.
  
- @param resolvedHead - OCR resolved head commit.
+ @param resolvedHead - OCR resolved head commit, full or abbreviated, in either hex case.
  
  @param api - Authenticated GitHub API client.
  
- @returns Optional commit-pinned source-link property.
+ @returns Optional commit-pinned source-link property naming the destination's full lowercase commit sha.
  
  @throws {@link PublicationPreflightError} for statuses other than 200 or 404.
  
@@ -125,17 +125,33 @@ async function verifySourceLink({
       `source commit lookup failed with HTTP ${String(response.status,)}`,
     );
   }
-  if ((!isRecord(response.body,))
-    || (response.body
-      .sha
-      !== resolvedHead))
+  if (!isRecord(response.body,))
+    return {};
+  /**
+   Commit sha GitHub answered with.
+   */
+  const answeredSha = response.body
+    .sha;
+  if ((typeof answeredSha) !== 'string')
+    return {};
+  /**
+   Canonical lowercase full sha of the destination commit.
+   */
+  const canonicalCommit = answeredSha.toLowerCase();
+  /**
+   Requested head lowercased so an uppercase or abbreviated sha compares by prefix.
+   */
+  const requestedHead = resolvedHead.toLowerCase();
+  if ((requestedHead.length
+    === 0)
+    || (!canonicalCommit.startsWith(requestedHead,)))
     {
     return {};
   }
   return {
     sourceLink: {
       repository: `${repository.owner}/${repository.name}`,
-      commit: resolvedHead,
+      commit: canonicalCommit,
     },
   };
 }

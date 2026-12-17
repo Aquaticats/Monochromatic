@@ -64,17 +64,17 @@ const l = tagged({
  the subsetted SFNT back to WOFF2. WOFF2 to SFNT decoding is delegated to
  `wawoff2` (no init needed; it lazy-loads its own wasm on first call).
  */
+const [subsetWasm, woff2Wasm,] = await Promise.all([
+  readFile(
+    fileURLToPath(import.meta.resolve('hb-subset-wasm/hb-subset.wasm',),),
+  ),
+  readFile(
+    fileURLToPath(import.meta.resolve('woff2-encode-wasm/encoder.wasm',),),
+  ),
+],);
 await Promise.all([
-  initSubset(
-    await readFile(
-      fileURLToPath(import.meta.resolve('hb-subset-wasm/hb-subset.wasm',),),
-    ),
-  ),
-  initWoff2(
-    await readFile(
-      fileURLToPath(import.meta.resolve('woff2-encode-wasm/encoder.wasm',),),
-    ),
-  ),
+  initSubset(subsetWasm,),
+  initWoff2(woff2Wasm,),
 ],);
 
 //endregion
@@ -189,6 +189,30 @@ async function collectCharset(
 //region Font subsetting
 
 /**
+ Loads the upstream font bytes from disk.
+
+ @returns font bytes read from {@link INPUT_FONT_PATH}
+
+ @throws Error with the source folder hint when the upstream font is missing
+ */
+async function readFontInput(): Promise<Buffer> {
+  try {
+    return await readFile(INPUT_FONT_PATH,);
+  }
+  catch (error) {
+    if ((Error.isError(error,)) && ('code' in error)
+      && (error.code
+        === 'ENOENT')) {
+      throw new Error(
+        `${INPUT_FONT_PATH} not found. Place the full upstream woff2 in fonts-source/ before running format:fonts.`,
+        { cause: error, },
+      );
+    }
+    throw error;
+  }
+}
+
+/**
  Subsets the Inter woff2: reads {@link INPUT_FONT_PATH}, writes subsetted
  bytes to {@link OUTPUT_FONT_PATH}.
  
@@ -208,22 +232,7 @@ async function subsetInter(
    Buffer loaded from disk; ENOENT is rethrown with an actionable hint
    pointing at the source dir.
    */
-  const input: Buffer = await (async function readFontInput(): Promise<Buffer> {
-    try {
-      return await readFile(INPUT_FONT_PATH,);
-    }
-    catch (error) {
-      if ((Error.isError(error,)) && ('code' in error)
-        && (error.code
-          === 'ENOENT')) {
-        throw new Error(
-          `${INPUT_FONT_PATH} not found. Place the full upstream woff2 in fonts-source/ before running format:fonts.`,
-          { cause: error, },
-        );
-      }
-      throw error;
-    }
-  })();
+  const input: Buffer = await readFontInput();
 
   /**
    Original byte length captured before subsetting for the savings log

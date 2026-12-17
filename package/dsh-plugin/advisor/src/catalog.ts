@@ -12,6 +12,7 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 import type {
+  AdvisorModelResolution,
   AdvisorRequestAuth,
 } from '@monochromatic-dev/agent-harness-shared-advisor/ts';
 import type {
@@ -142,14 +143,13 @@ function buildDshAdvisorModelFacts(
  The DSH runtime owns route authentication, so the model-resolution port
  reports a successful credential read with no credential payload.
 
- @param model - route model requesting credentials
+ @param _model - route model requesting credentials
 
  @returns credential read reporting success without a payload
  */
 function resolveAdvisorRequestAuth(
-  model: ForeignBorrowed<Model<Api>>,
+  _model: ForeignBorrowed<Model<Api>>,
 ): Promise<AdvisorRequestAuth> {
-  void model;
   return Promise.resolve({
     ok: true,
   },);
@@ -310,7 +310,7 @@ export async function buildDshAdvisorCatalog(
     getAll: function getAll(): readonly Model<Api>[] {
       return models;
     },
-    getProvider: function getProvider(providerId: string) {
+    getProvider: function getProvider(providerId: string): ReturnType<AdvisorModelResolution['getProvider']> {
       return providersById.get(providerId,);
     },
     getApiKeyAndHeaders: resolveAdvisorRequestAuth,

@@ -32,12 +32,15 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
   fileSystemOfARun,
-  gitRunnerOf,
   makeTheFoldersAToolMakesIn,
-  runCommandWithChildProcess,
   unitCommandOf,
 } from '../dist/final/node/index.mjs';
+import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -50,17 +53,28 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
- How this test asks git a question, which is how the package asks it.
- */
-const git = gitRunnerOf({ run: runCommandWithChildProcess, },);
-
-/**
  Variables that turn every prompt git could ask into a failure.
  */
 const GIT_ENVIRONMENT: Readonly<Record<string, string>> = {
   GIT_ASKPASS: '',
   GIT_TERMINAL_PROMPT: '0',
 };
+
+/**
+ The folder this account's service manager listens in, handed to the unit under test so a scope it starts reaches the manager;
+ no fixture Git command is given it, and `fixtureGitEnvironment()` removes it.
+ */
+const THE_MANAGERS_RUNTIME_DIRECTORY = process.env.XDG_RUNTIME_DIR;
+
+/**
+ The account home the launcher hands a run's unit, handed to this test's unit as the launcher does; no fixture Git command is given it.
+ */
+const THE_ACCOUNT_HOME = process.env.HOME ?? '';
+
+/**
+ How this test asks git a question, which is how the package asks it.
+ */
+const git = fixtureGit;
 
 /**
  How long one question to the manager may take, in seconds.
@@ -127,10 +141,10 @@ async function gitIn({ folder, words, }: { readonly folder: string; readonly wor
   /**
    What git answered.
    */
-  const answered = await execFileAsync('git', [...words,], {
+  const answered = await execFileAsync(standingGitProgram, [...words,], {
     cwd: folder,
     env: {
-      ...process.env,
+      ...fixtureGitEnvironment(),
       ...GIT_ENVIRONMENT,
     },
     encoding: 'utf8',
@@ -337,7 +351,7 @@ await describe({
               taskCount: 256,
               wallSeconds: 60,
               pathOfMiseEnvironment: '/usr/local/bin:/usr/bin:/bin',
-              home: process.env.HOME ?? '',
+              home: THE_ACCOUNT_HOME,
               node: process.execPath,
               driverEntry: join(import.meta.dirname, 'scope-probe-inside-the-run-unit.ts',),
               runFolder,
@@ -349,7 +363,7 @@ await describe({
               idleSeconds: 10,
               turnCap: 1,
               fileSystem,
-              ...((process.env.XDG_RUNTIME_DIR === undefined) ? {} : { runtimeDirectory: process.env.XDG_RUNTIME_DIR, }),
+              ...((THE_MANAGERS_RUNTIME_DIRECTORY === undefined) ? {} : { runtimeDirectory: THE_MANAGERS_RUNTIME_DIRECTORY, }),
             },);
             /**
              The launcher's own words with this test's unit name: everything else is what the launcher hands the manager, and the
@@ -362,7 +376,7 @@ await describe({
             // manager's own environment having it. `UnsetEnvironment=` cannot model the other side of that, because it removes a
             // unit's own `Environment=` entry together with the inherited one (measured on systemd 262), so the word is asserted
             // here and its effect on the run is measured by the scope the probe starts.
-            expect(unit.words,).toContain(`--setenv=XDG_RUNTIME_DIR=${String(process.env.XDG_RUNTIME_DIR,)}`,);
+            expect(unit.words,).toContain(`--setenv=XDG_RUNTIME_DIR=${String(THE_MANAGERS_RUNTIME_DIRECTORY,)}`,);
             /**
              What the unit itself answered.
              */

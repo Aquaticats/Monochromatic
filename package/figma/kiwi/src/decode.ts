@@ -409,6 +409,8 @@ export function decodeMessage(
  
  @returns Decoded field value.
  
+ @throws {@link KiwiDecodeError} when a repeated field declares more items than input bytes remain.
+ 
  @example
  ```ts
  decodeFieldValue({ reader: createBinaryReader({ data: new Uint8Array([1]) }), schema: emptySchema(), field: { name: 'flag', type: -1, isArray: false, value: 1 }, depth: 0 });
@@ -441,6 +443,11 @@ function decodeFieldValue(
    Repeated field item count.
    */
   const count = reader.readVarUint();
+  if (count > reader.remaining) {
+    throw new KiwiDecodeError(
+      `Kiwi repeated field ${JSON.stringify(field.name,)} declares ${count} items but only ${reader.remaining} bytes remain at byte ${reader.pos}`,
+    );
+  }
   return Array.from(
     { length: count, },
     function decodeRepeatedValue(): KiwiDecodedValue {

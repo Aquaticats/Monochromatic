@@ -24,17 +24,16 @@ export const dshAdvisorTheme: AdvisorTheme = {
   /**
    Render colored terminal text as its plain content.
 
-   @param color - host color token requested by shared rendering
+   @param _color - host color token requested by shared rendering
 
    @param text - text the shared renderer colored
 
    @returns text unchanged
    */
   fg: function fg(
-    color: string,
+    _color: string,
     text: string,
   ): string {
-    void color;
     return text;
   },
   /**

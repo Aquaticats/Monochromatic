@@ -161,7 +161,10 @@ branch):
    match on gain-sensitivity,
    never correlation.
 - FLAC bones CONFIRMED (analysis/flac-bones.mjs,
-   commits 4a3db5dd2+3b4c782d4):
+   commits 4a3db5dd2+3b4c782d4;
+  that script was retired on 2026-12-16 and remains in git history at commit `fb8ed52a047`,
+  and the bench's `--bones` mode now walks through the shared
+  `truepeak_core::flac_bones_profile`):
   lossless frame sizes track signal level,
    unlike perceptual codecs.
    1272 of 1287 loud long FLACs parsed by CRC-verified frame walk (~60 s for ~50 GB;
@@ -177,7 +180,9 @@ branch):
    0.20 / 0.46 / 1.01),
    1 clamp in 1272.
    FLAC keeps its accuracy at about a third of the decode cost.
-   Profiles regenerate to out/flac-profiles.jsonl (not committed).
+   Profiles regenerate to out/flac-profiles.jsonl (not committed);
+  since 2026-12-16 the writer is
+  `mise run //package/music-player/truepeak-core.bench:run -- <corpus> --bones out/flac-profiles.jsonl`.
 - FINAL COMPOSITE WIRED (compose-final.mjs + src/buckets.rs,
    commit c60ee60f8;
   clippy + rust-linter clean).
@@ -257,7 +262,11 @@ with cache identity from default_policy().cache_identity(decoder_stack_id()).
    core 62/62
   (mise run test),
    bench --buckets reproduces 17 clamps / 0.367 / 0.50 in budget (side files copied into main's gitignored out/;
-   regenerable via analysis/tags-sweep.mjs and analysis/flac-bones.mjs extract),
+   regenerable via analysis/tags-sweep.mjs and analysis/flac-bones.mjs extract;
+   the profile half is
+  `mise run //package/music-player/truepeak-core.bench:run -- <corpus> --bones out/flac-profiles.jsonl`
+  since analysis/flac-bones.mjs was retired on 2026-12-16,
+  its last commit being `fb8ed52a047`),
    desktop 78/78
   (mise run test).
    Android native verified via cargo-ndk cross-build on the branch immediately before the merge with identical content.
@@ -312,7 +321,9 @@ and the plan's standing exact-decoded-window verification of the bin-level corpu
   platforms can compute bones from raw file bytes (reference implementation:
   bench analysis/flac-bones.mjs,
    overlap-proportional slot spreading,
-  CRC-8-verified frame walk).
+  CRC-8-verified frame walk;
+  the reference script was retired on 2026-12-16 and remains at commit `fb8ed52a047`,
+  and `truepeak-core-bench <corpus> --bones <out.jsonl>` is the one walk left).
    Consumers pass provenance from their decoders
   (lossless flag at minimum;
    store/purl default false degrades safely into the bare bucket).

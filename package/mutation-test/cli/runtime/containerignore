@@ -1,8 +1,10 @@
 # What the runtime image's `COPY . /baked` takes from the repository root. `.gitignore` keeps local configuration,
-# secrets and machine-specific files out of git, and this list keeps the same files out of the image layer, which is
-# what `*.local.*`, `.env` and `.env*.local` cover (an appended deny list, a resolved browser target list, a decrypted
-# environment and a local task file all match). The build output and cache trees in the middle are what the mutation
-# run never needs and would otherwise copy tens of gigabytes.
+# secrets and machine-specific files out of git, and this list keeps the same files out of the image layer. Each
+# local-file pattern starts with `**/`, so a file inside a package is excluded as one at the repository root is;
+# `*.local.*`, `.env` and `.env*.local` cover an appended deny list, a resolved browser target list, a decrypted
+# environment and a local task file, and the other lines name the local key, cloud-variable and shell files
+# `.gitignore` lists. The build output and cache trees in the middle are what the mutation run never needs and would
+# otherwise copy tens of gigabytes.
 .git
 **/node_modules
 **/dist
@@ -11,7 +13,23 @@
 **/output
 **/corpus
 **/.stryker-tmp
-.env
-.env*.local
-*.local.*
+**/.env
+**/.env*.local
+**/*.local.*
+**/cosign.key
+**/local.properties
+**/*.auto.tfvars
+**/*.auto.tfvars.json
+**/*.tfstate
+**/*.tfstate.*
+**/.kopiaignore
+**/.bash_profile
+**/.bashrc
+**/.gitconfig
+**/.gitmodules
+**/.nvimlog
+**/.profile
+**/.ripgreprc
+**/.zprofile
+**/.zshrc
 .claude

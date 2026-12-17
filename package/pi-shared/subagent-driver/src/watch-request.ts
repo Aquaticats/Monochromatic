@@ -10,6 +10,7 @@ import type {
   DriverOptions,
   RecordOfPiRun,
 } from './driver-types.ts';
+import type { IdleCommandEnding, } from './idle-commands-of-a-run.ts';
 import type { OverdueCallNaming, } from './naming-a-call-open-past-what-finished-calls-take.ts';
 
 /**
@@ -58,4 +59,10 @@ export type WatchRequest = {
    that names none, as the tests of the watch do, names no call.
    */
   readonly overdueCalls?: OverdueCallNaming;
+
+  /**
+   What ends a shell command of this run that wrote no byte past the idle limit, which every look of the watch asks. A caller that
+   names none, as the tests of the watch do, ends no command.
+   */
+  readonly idleCommands?: IdleCommandEnding;
 };

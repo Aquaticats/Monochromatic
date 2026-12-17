@@ -57,6 +57,7 @@ use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::clear_held_worktree;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
@@ -264,6 +265,9 @@ pub(crate) fn remove_after_check(
     // if (completed.kind === 'the-act-went-to-a-child-of-its-own-session') staging.leaveClaimForTheChild();
     // const answer = completed.kind === 'done' ? doneAnswer : stopAnswer(completed);
     // ```
+    // An attempt this call runs is the one that tries the removal again,
+    // so an earlier held record is cleared unless this attempt writes a new one.
+    clear_held_worktree(common_dir, slot);
     let completed = complete_after_check(&input, before_removal);
     if matches!(
         &completed,
@@ -272,10 +276,13 @@ pub(crate) fn remove_after_check(
         staging.leave_claim_for_the_child();
     }
     let mut answer = match completed {
-        Ok(done) => TheRemovalAnswer {
-            lines: done.text(),
-            code: REMOVED_EXIT_CODE,
-        },
+        Ok(done) => {
+            clear_held_worktree(common_dir, slot);
+            TheRemovalAnswer {
+                lines: done.text(),
+                code: REMOVED_EXIT_CODE,
+            }
+        }
         Err(stop) => the_answer_of_a_stop(stop),
     };
     // What: this repository's staging notices, placed above the removal's own lines.

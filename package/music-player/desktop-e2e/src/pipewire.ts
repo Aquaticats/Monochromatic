@@ -15,6 +15,7 @@
  @packageDocumentation
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   logger,
   tagged,
@@ -37,6 +38,11 @@ export const NO_NODE = -1;
  How many times the sink node is looked for after the module is loaded.
  */
 const SINK_LOOKUPS = 40;
+
+/**
+ Most characters of a `pw-dump` text a failure message quotes.
+ */
+const DUMP_PREVIEW_CHARS = 200;
 
 /**
  Pause between two lookups of the sink node.
@@ -99,11 +105,14 @@ function isPwObject(value: unknown,): value is PwObject {
 }
 
 /**
- Decodes the JSON that `pw-dump` printed.
+ Decodes the JSON that `pw-dump` printed. Empty text, malformed JSON, JSON that is not a list and a list with no
+ PipeWire object all fail rather than giving the proof an empty graph to pass on.
  
  @param stdout - the text `pw-dump` printed; empty when it failed
  
- @returns the objects of the dump; none for empty or malformed text
+ @returns the objects of the dump
+ 
+ @throws CheckFailureError when the dump holds no readable list of PipeWire objects
  
  @example
  ```ts
@@ -111,30 +120,46 @@ function isPwObject(value: unknown,): value is PwObject {
  ```
  */
 export function parsePwDump(stdout: string,): readonly PwObject[] {
-  /**
-   Tagged logger naming the dump reader.
-   */
-  const rl = tagged({
-    tag: parsePwDump.name,
-    l: logger,
+  expect({
+    condition: stdout.trim() !== '',
+    message: 'pw-dump printed nothing, so the PipeWire graph could not be read',
   },);
+  /**
+   Text of the dump that a failure message may quote.
+   */
+  const preview = stdout.slice(
+    0,
+    DUMP_PREVIEW_CHARS,
+  );
+  /**
+   Decoded JSON of the dump.
+   */
+  let decoded: unknown = '';
   try {
-    /**
-     Decoded JSON of the dump.
-     */
-    const decoded: unknown = JSON.parse(stdout === '' ? '[]' : stdout,);
-    return Array.isArray(decoded,) ? decoded.filter(isPwObject,) : [];
+    decoded = JSON.parse(stdout,);
   }
   catch (error: unknown) {
-    rl.debug(`the dump is not JSON: ${String(error,)}`,);
-    return [];
+    throw new CheckFailureError(`pw-dump printed malformed JSON: ${String(error,)}`,);
   }
+  if (!Array.isArray(decoded,))
+    throw new CheckFailureError(`pw-dump printed JSON that is not a list of objects: ${preview}`,);
+  /**
+   Entries of the dump that have the shape of a PipeWire object.
+   */
+  const objects = decoded.filter(isPwObject,);
+  expect({
+    condition: objects.length > 0,
+    message: `pw-dump listed no PipeWire objects to read the routing from: ${preview}`,
+  },);
+  return objects;
 }
 
 /**
  Asks PipeWire for every object it knows.
  
- @returns the objects of the current dump; none when `pw-dump` fails
+ @returns the objects of the current dump
+ 
+ @throws CheckFailureError when `pw-dump` exits non-zero or prints text that is not a readable list of objects
  
  @example
  ```ts
@@ -143,11 +168,19 @@ export function parsePwDump(stdout: string,): readonly PwObject[] {
  */
 export async function dumpPipeWire(): Promise<readonly PwObject[]> {
   /**
-   Output of `pw-dump`.
+   Result of `pw-dump`.
    */
-  const { stdout, } = await runCommand({
+  const {
+    status,
+    stderr,
+    stdout,
+  } = await runCommand({
     command: 'pw-dump',
     args: [],
+  },);
+  expect({
+    condition: status === 0,
+    message: `pw-dump failed with status ${status}: ${stderr.trim()}`,
   },);
   return parsePwDump(stdout,);
 }
@@ -264,7 +297,8 @@ function clientIdsOf(
  
  @returns how many output streams and links the app has, and a sentence that says so
  
- @throws SafetyStopError when a stream of the app links to any node other than the null sink
+ @throws SafetyStopError when a stream of the app links to any node other than the null sink, or when the dump lists no
+ objects to prove the routing from
  
  @example
  ```ts
@@ -282,6 +316,9 @@ export function routingOf(
     readonly sinkNodeId: number;
   },
 ): Routing {
+  if (objects.length === 0)
+    throw new SafetyStopError('SAFETY STOP: the PipeWire dump listed no objects, so the app\'s routing cannot be read',);
+
   /**
    PipeWire clients of the app process.
    */
@@ -401,15 +438,33 @@ export async function createNullSink(
 
   /**
    Unloads the module that made the sink.
+   
+   @throws CheckFailureError when `pactl unload-module` exits non-zero
    */
   async function unload(): Promise<void> {
-    await runCommand({
+    /**
+     Result of unloading the module.
+     */
+    const unloaded = await runCommand({
       command: 'pactl',
       args: [
         'unload-module',
         moduleId,
       ],
     },);
+    if (unloaded.status !== 0) {
+      /**
+       Why the module could not be unloaded.
+       */
+      const reason = unloaded.stderr
+        .trim();
+      /**
+       The failure message naming the module and pactl's answer.
+       */
+      const message = `could not unload module ${moduleId}: pactl exited with status ${unloaded.status}: ${reason}`;
+      rl.error(message,);
+      throw new CheckFailureError(message,);
+    }
     rl.info(`unloaded module ${moduleId}`,);
   }
 
@@ -447,8 +502,34 @@ export async function createNullSink(
       nodeId: found.nodeId,
       [Symbol.asyncDispose]: unload,
     };
-  await unload();
+  try {
+    await unload();
+  }
+  catch (error: unknown) {
+    rl.warn(`could not unload module ${moduleId} after the sink node never appeared: ${caughtValueText(error,)}`,);
+  }
   throw new CheckFailureError('the null sink node never appeared',);
+}
+
+/**
+ Reads the PipeWire graph for the routing proof, turning a dump that cannot be read into a safety stop.
+ 
+ @returns the objects of the current dump
+ 
+ @throws SafetyStopError when `pw-dump` fails or prints text that is not a readable graph
+ 
+ @example
+ ```ts
+ const objects = await readRoutingDump();
+ ```
+ */
+async function readRoutingDump(): Promise<readonly PwObject[]> {
+  try {
+    return await dumpPipeWire();
+  }
+  catch (error: unknown) {
+    throw new SafetyStopError(`SAFETY STOP: the app's routing could not be read from pw-dump: ${caughtValueText(error,)}`,);
+  }
 }
 
 /**
@@ -460,7 +541,8 @@ export async function createNullSink(
  
  @returns the app's streams and links
  
- @throws SafetyStopError when a stream of the app links to any node other than the null sink
+ @throws SafetyStopError when a stream of the app links to any node other than the null sink, or when the graph cannot be
+ read
  
  @example
  ```ts
@@ -477,7 +559,7 @@ export async function currentRouting(
   },
 ): Promise<Routing> {
   return routingOf({
-    objects: await dumpPipeWire(),
+    objects: await readRoutingDump(),
     appPid,
     sinkNodeId: sink.nodeId,
   },);

@@ -48,6 +48,13 @@ export {
   type PublishCandidate,
 } from './publish-plan.ts';
 export {
+  type PublishTrustPreflight,
+  preflightPnprPublishTrust,
+  PnprPublishProbeError,
+  PnprPublishRefusedError,
+  probePnprPublishTrust,
+} from './publish-preflight.ts';
+export {
   FORBIDDEN_RETRY_DELAY_MS,
   FORBIDDEN_RETRY_WINDOW_MS,
   isForbiddenPublishError,

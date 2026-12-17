@@ -218,3 +218,21 @@ mod ui_search_ingest_tests;
 #[cfg(test)]
 #[path = "test_scratch.rs"]
 pub(crate) mod test_scratch;
+
+/// Tests that read this package's task definitions:
+/// the `mise.toml` environment mirrored into `task.ts`,
+/// and the screenshot task's window sizing.
+#[cfg(test)]
+#[path = "task_definition_tests.rs"]
+mod task_definition_tests;
+
+/// Tests of the Slint preview windows' sample rows:
+/// every row fills the fields its exported struct declares.
+#[cfg(test)]
+#[path = "ui_preview_tests.rs"]
+mod ui_preview_tests;
+
+/// Tests of the accepted-license list that the third-party notices script prints.
+#[cfg(test)]
+#[path = "accepted_licenses_tests.rs"]
+mod accepted_licenses_tests;

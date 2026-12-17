@@ -8,6 +8,12 @@ API-compatible shim for [`node-domexception`](https://www.npmjs.com/package/node
 Its `index.cjs` is a single line:
 `module.exports = globalThis.DOMException`,
 identical to the final line of `node-domexception@1.0.0/index.js` after the Node-<17 fallback block runs.
+Its `index.d.cts` types that export as `typeof globalThis.DOMException`,
+so a TypeScript consumer gets the platform constructor with `code`,
+`name`,
+`message` and the static error-code constants the runtime value carries.
+The package declares `type: module` so its unit test loads as ESM,
+while the shipped `index.cjs` stays CommonJS by its extension.
 
 `pnpm-workspace.yaml` substitutes the deprecated upstream package with this shim
 via `overrides: { 'node-domexception': 'link:package/pnpm-override/shim-node-domexception' }`.

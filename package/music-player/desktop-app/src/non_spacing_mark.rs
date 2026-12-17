@@ -130,32 +130,70 @@ pub fn is_non_spacing_mark(character: char) -> bool {
 }
 
 /// What:
-///      `fn attaches_to_previous(character: char, after_joiner: bool) -> bool`.
+///      `fn is_regional_indicator(character: char) -> bool`.
+///  Reports whether a character is one of the regional indicator symbols (U+1F1E6 to U+1F1FF).
+/// Why:
+///       two of them in a row form one flag emoji,
+/// so the pair must stay in one cluster.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isRegionalIndicator = (c: string) => /[\u{1F1E6}-\u{1F1FF}]/u.test(c);
+/// ```
+fn is_regional_indicator(character: char) -> bool {
+    return (0x1F1E6..=0x1F1FF).contains(&u32::from(character));
+}
+
+/// What:
+///      `fn is_emoji_modifier(character: char) -> bool`.
+///  Reports whether a character is one of the emoji skin tone modifiers (U+1F3FB to U+1F3FF).
+/// Why:
+///       a skin tone modifier belongs to the emoji before it,
+/// so the sequence must stay in one cluster.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isEmojiModifier = (c: string) => /[\u{1F3FB}-\u{1F3FF}]/u.test(c);
+/// ```
+fn is_emoji_modifier(character: char) -> bool {
+    return (0x1F3FB..=0x1F3FF).contains(&u32::from(character));
+}
+
+/// What:
+///      `fn attaches_to_previous(character: char, after_joiner: bool, after_lone_regional_indicator: bool) -> bool`.
 ///  Reports whether a character continues the cluster before it:
 /// a non-spacing mark,
 /// a zero width joiner,
 /// the character
 ///  after a joiner,
+/// an emoji skin tone modifier,
+/// the second regional indicator of a flag,
 /// or a Hangul vowel or final jamo.
 /// Why:
 ///       A name is cut between clusters,
 /// never inside one:
 /// a letter with its accent,
-/// an emoji sequence or a Hangul syllable written as separate jamo must stay in one piece on screen.
+/// an emoji sequence (a joiner sequence, a flag or a skin tone) or a Hangul syllable written as separate jamo
+/// must stay in one piece on screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const attachesToPrevious = (c: string, afterJoiner: boolean) =>
-///   afterJoiner || c === "\u200d" || /\p{Mn}/u.test(c) || /[\u1160-\u11ff\ud7b0-\ud7ff]/u.test(c);
+/// const attachesToPrevious = (c: string, afterJoiner: boolean, afterLoneRegionalIndicator: boolean) =>
+///   afterJoiner || c === "\u200d" || /\p{Mn}/u.test(c) || isEmojiModifier(c)
+///   || (afterLoneRegionalIndicator && isRegionalIndicator(c))
+///   || /[\u1160-\u11ff\ud7b0-\ud7ff]/u.test(c);
 /// ```
 fn attaches_to_previous(
     character: char,
     after_joiner: bool,
+    after_lone_regional_indicator: bool,
 ) -> bool {
     let code_point: u32 = u32::from(character);
     return after_joiner
         || character == '\u{200D}'
         || is_non_spacing_mark(character)
+        || is_emoji_modifier(character)
+        || (after_lone_regional_indicator && is_regional_indicator(character))
         || (0x1160..=0x11FF).contains(&code_point)
         || (0xD7B0..=0xD7FF).contains(&code_point);
 }
@@ -168,6 +206,7 @@ fn attaches_to_previous(
 /// and a cut may fall only between clusters:
 /// a letter stays with its accent,
 /// an emoji stays with its joiner sequence,
+/// its skin tone or its flag partner,
 /// and Hangul jamo stay in one syllable.
 /// Returning starts lets the deck measure every head and tail candidate on those boundaries.
 ///
@@ -186,11 +225,21 @@ fn attaches_to_previous(
 pub fn cluster_starts(text: &str) -> Vec<usize> {
     let mut starts: Vec<usize> = Vec::new();
     let mut after_joiner = false;
+    let mut after_lone_regional_indicator = false;
     for (index, character) in text.char_indices() {
-        if starts.is_empty() || !attaches_to_previous(character, after_joiner) {
+        let joins: bool = attaches_to_previous(
+            character,
+            after_joiner,
+            after_lone_regional_indicator,
+        );
+        if starts.is_empty() || !joins {
             starts.push(index);
         }
         after_joiner = character == '\u{200D}';
+        // A regional indicator joins its partner when one is pending; the second one closes the flag,
+        // so a third indicator starts a new cluster and waits for its own partner.
+        after_lone_regional_indicator =
+            is_regional_indicator(character) && !(joins && after_lone_regional_indicator);
     }
     return starts;
 }

@@ -329,42 +329,42 @@ export function createI18n<
     label: function label(
       locale,
       key,
-    ) {
+    ): string {
       return specFor(locale,)
         .renderLabel(key,);
     },
     noun: function noun(
       locale,
       key,
-    ) {
+    ): string {
       return specFor(locale,)
         .renderNoun(key,);
     },
     np: function np(
       locale,
       phrase,
-    ) {
+    ): string {
       return specFor(locale,)
         .renderNounPhrase(phrase,);
     },
     vp: function vp(
       locale,
       phrase,
-    ) {
+    ): string {
       return specFor(locale,)
         .renderVerbPhrase(phrase,);
     },
     sentence: function sentence(
       locale,
       ast,
-    ) {
+    ): string {
       return specFor(locale,)
         .renderSentence(ast,);
     },
     fragment: function fragment(
       locale,
       ast,
-    ) {
+    ): string {
       return specFor(locale,)
         .renderFragment(ast,);
     },

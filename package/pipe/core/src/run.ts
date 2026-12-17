@@ -21,7 +21,7 @@ import type { RunArgs, } from './types.ts';
  
  @throws {@link PipeStepGapError} when step keys are not contiguous
  
- @throws {@link PipeStepOverflowError} when `fn10` is present
+ @throws {@link PipeStepOverflowError} when any step key beyond `fn9` is present
  
  @throws whatever pipeline step throws; the throw propagates unchanged
  
@@ -168,7 +168,7 @@ export function runPipe(args: RunArgs,): unknown {
  
  @throws {@link PipeStepGapError} when step keys are not contiguous
  
- @throws {@link PipeStepOverflowError} when `fn10` is present
+ @throws {@link PipeStepOverflowError} when any step key beyond `fn9` is present
  
  @throws whatever pipeline step throws or rejects with; the failure propagates unchanged
  

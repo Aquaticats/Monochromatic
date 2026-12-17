@@ -60,7 +60,13 @@ use super::clone_snapshot_checks::CloneSnapshotFacts;
 /// What one managed slot is.
 use super::clone_state_checks::CloneStateFacts;
 /// The namespaces that hold a clone.
-use super::holder_checks::HolderFacts;
+use super::holder_checks::{
+    HolderFacts,
+    NamespaceHold,
+};
+/// The held-worktree record one automatic removal leaves while a holder runs.
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::held_worktree_record::hold_of;
+use std::path::PathBuf;
 /// The sentence one slot's managed Git lock prints.
 use super::managed_lock_checks::ManagedLockFacts;
 /// The Git registration one slot's record names.
@@ -159,13 +165,38 @@ pub fn gather_clone_facts(
     // const lastRequest = lastUnmountRequestOf(&plan, &readings);
     // ```
     let last_request: Option<RequestNonce> = the_last_unmount_request(&plan, &readings);
-    let holders: HolderFacts = holders_of(
+    let mut holders: HolderFacts = holders_of(
         reads,
         clone.as_str(),
         clone_guid,
         request.caller_task,
         last_request.as_ref(),
     );
+    if let Some(held) = hold_of(request.common_dir.as_path(), slot)
+        && held.worktree == request.slot_path
+    {
+        for holder in &held.holders {
+            let mut already_named: bool = false;
+            for existing in &holders.holders {
+                if existing.representative_pid == holder.pid
+                    && existing.namespace == holder.namespace
+                {
+                    already_named = true;
+                    break;
+                }
+            }
+            if already_named {
+                continue;
+            }
+            holders.holders.push(NamespaceHold {
+                namespace: holder.namespace.clone(),
+                representative_pid: holder.pid,
+                source: clone.clone(),
+                mount_point: PathBuf::from(holder.mount_point.as_str()),
+                process_words: holder.process_words.clone(),
+            });
+        }
+    }
     let snapshots: CloneSnapshotFacts = CloneSnapshotFacts {
         clone: clone.clone(),
         clone_createtxg: the_group_the_pool_answered(&identity),
