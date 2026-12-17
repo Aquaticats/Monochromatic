@@ -2050,6 +2050,16 @@ and a file that differs keeps the worktree,
 with the reason naming the file and the mark and the two ways forward:
 commit it,
 or remove the mark.
+A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
+is an add that was cut off before its checkout:
+no marked entry can hide an edit there,
+so the removal is not refused and runs as real Git runs it,
+and the branch stays.
+One file of any kind in that folder keeps the worktree,
+and the refusal names that file.
+A worktree whose add is still at work is kept:
+the wrapper reads the claim of its ZFS clone slot and the claim of an ordinary add,
+and a live owner there leaves the worktree untouched.
 Both questions are asked again in the moment before anything is destroyed,
 because the proof of cleanliness starts Git and walks every tracked file,
 and a commit or an edit made in that window would otherwise go with the worktree.
