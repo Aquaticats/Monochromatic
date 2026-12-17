@@ -189,6 +189,7 @@ export function ghRunListCandidateSource(
  whose record could not be read is answered `whole-tree` for a quick check.
 
  @param since - the plan's answer, when the caller gives it
+ 
  @param variable - the variable the answer is read from otherwise
 
  @returns a source that lists the plan's one candidate, or none when the range is the whole tree
@@ -208,11 +209,12 @@ export function recordedBaselineCandidateSource({
   /**
    The answer this source reads, which the caller may give instead of the environment.
    */
-  const named = since ?? process.env[variable] ?? '';
+  const named = since ?? process.env[variable]
+    ?? '';
   return {
-    async listCandidateHeads(): Promise<readonly string[]> {
-      if (named === WHOLE_TREE) return [];
-      return named === '' ? [] : [named,];
+    listCandidateHeads(): Promise<readonly string[]> {
+      if (named === WHOLE_TREE) return Promise.resolve([],);
+      return Promise.resolve(named === '' ? [] : [named,],);
     },
   };
 }

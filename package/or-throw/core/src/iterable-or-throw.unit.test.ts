@@ -56,6 +56,14 @@ await describe({
     },),
 
     it({
+      name: 'throws when Symbol.iterator is present but not callable',
+      fn: async () => {
+        expect(() => iterableOrThrow({ [Symbol.iterator]: 42, },),).toThrow('iterable',);
+        expect(() => iterableOrThrow({ [Symbol.iterator]: null, },),).toThrow('iterable',);
+      },
+    },),
+
+    it({
       name: 'throws on non-iterable values',
       fn: async () => {
         expect(() => iterableOrThrow(42,)).toThrow('iterable',);

@@ -42,6 +42,55 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## Shall mise be told why it is slow with many packages (written 2026-12-16T23:01:51-05:00)
+
+Nothing waits for this,
+and it can be answered any time.
+
+`mise` reads every package again for each package when a task starts,
+and reads all tasks again when a task needs one of the root.
+Both faults are in `mise` itself,
+with a small change that mends them and a test for each
+([the page](../troubleshooting/mise-monorepo-task-load-processor-time.md)).
+With its recommended setting one small task took 9.0 s of processor time,
+and 1.1 s with the change.
+Since 2026-12-16 `main` uses a setting that goes round one of the two:
+the same task takes about 1.95 s there.
+That setting is deprecated,
+so `mise` warns about it and may take it away.
+Once Pants runs the tasks,
+none of this touches this repository any more.
+
+The project takes reports and no changes from outside.
+It allows help by an AI when the report says so.
+A report goes out under your account.
+Some projects shut out people whose reports they find careless,
+and others can copy such a list;
+no such list was found in the `mise` repository on 2026-12-17 (UTC).
+Before a report goes out,
+a small public repository under your account has to show the fault,
+because a maintainer has to be able to run it.
+
+1.  Leave it.
+    It costs nothing and risks nothing.
+    Others with many packages keep the fault,
+    and so does this repository until Pants is there.
+2.  Report it,
+    with the small repository beside it.
+    It helps everybody who keeps many packages in one repository,
+    and protects this one should the migration take longer than the old setting lasts.
+    It costs your name on the report,
+    and an answer when the maintainers ask back.
+
+Ranking:
+1 > 2,
+because Pants takes the gain away from here soon,
+and only the risk to your name would stay.
+Should Pants turn out not to work here,
+the ranking turns round.
+
+Answer:
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
@@ -3075,121 +3124,6 @@ owner or extended attributes.
 The coordinator read this as a defect and queued a fix,
 since that comparison exists to catch a late change.
 Say if you would rather accept the risk than pay for the wider comparison.
-
-## Open: decisions a read-only audit of all recorded work found, recorded 2026-11-08T16:05:49-05:00
-
-None of these has been asked yet,
-and none is holding up running work.
-Each record is cited so the context is one read away.
-
-- Pi agents started through the driver no longer inherit a credential-named variable (`9ae27d221e`).
-  Three choices follow from it.
-  Should interactive Pi sessions get the same rule as a plugin?
-  Should mise get its own GitHub token home (`github.credential_command` or `mise token github`),
-  since a subagent's `mise` now runs anonymously at 60 requests an hour instead of 4,875?
-  Should `SSH_AUTH_SOCK` be allowed through for `ssh m1` probes?
-  Nothing has proved it necessary.
-- Should `AGENTS.md` gain this rule?
-  "A control's verdict comes from the order of events:
-  release its fixture from the wait's own line,
-  never from a sleep whose passing only the host's speed decides."
-  The same defect was fixed twice in the wrapper's index-lock tests (`2b33c7bd32` and `35cd5ae7e5`).
-  The code the proposing agent suggested,
-  `TSX`,
-  reads as the file extension,
-  so the rule needs a different one.
-- May `cargo-shadow lean` remove a run record that a process of another user could be holding,
-  when that process cannot be inspected?
-  Refusing stops the sweep on this host.
-  Do the `container-`,
-  `windows-` and `test-` record prefixes belong in its list?
-  And what should happen to the eighteen logs redirected by hand,
-  and the one renamed 17.9 MB record,
-  in the linter's verification folder?
-- Fuzzing the wrapper:
-  is a cheap native control over the checked-in seeds wanted,
-  and may the artifact reference stand without a landed evidence file?
-- The unmerged copy-in-service branch:
-  the audit in `doc/planning/cli-git-copy-route-findings-on-main.md` ranks B over C over A.
-  The coordinator picked option B,
-  with the veto open:
-  port three narrow fixes into `main` and leave the branch as it is,
-  neither merged nor deleted.
-  The reason is that a kill during a worktree add on the copy route silently loses that worktree's ignored files,
-  and recovery can fill a registration the command did not create.
-  Two agents are building it.
-  A new `git worktree add` from a worktree still being filled now gets no ignored-state copy and one line saying so.
-  Two gaps stay open:
-  a copy still staging records no destination,
-  so it is not detected until the record written before Git is on `main`;
-  and the snapshot and clone routes can still carry a half-filled set from a busy source.
-- The `search-shadow` refusal of `rg` with a piped standard input and a named path is on `main` and not yet released.
-  It refuses on the kind of standard input alone,
-  so a program that starts `rg` through `PATH` with a pipe it never writes to is refused too,
-  and `SEARCH_SHADOW_ALLOW_WIDE=1` does not lift it.
-  Pi's `grep` tool and this repository's own callers are not affected:
-  they give `rg` an ignored or null standard input,
-  or pass `--files`.
-  Should that override apply to this refusal before the release?
-- Issue 3474 also asked whether an unbounded `rg` over a large tree that is not a repository,
-  such as `~/temp/agent`,
-  should be limited too:
-  by a cap on the shadow's own output,
-  or by treating known scratch roots like a repository root.
-  Neither is built.
-  Is either wanted?
-- `mpm-shadow` launcher records named a folder carrying the version,
-  so any newer install left them dangling (299 of 1051 records at 2026-11-08T18:17:00-05:00).
-  The fix on `fix/mpm-shadow-launcher-records-and-lock-warning` records a path that names no version.
-  The records already dangling heal on the launcher's next run,
-  which is the coordinator's pick with the veto open;
-  the alternative is an `mpm install` sweep over every worktree after the release.
-  The newest-installed launcher pick has no `doc/decision/` record yet.
-- The rule codes `MXR`,
-  `RDC`,
-  `GCW` and `WXG` are retired but not reserved.
-  Rule `CRN` puts them in `forbidden-strings.append.local.txt`,
-  which is gitignored and is the owner's file;
-  that reservation is the last unmet line of issue 1720.
-- The umbrella list (`225a3b6318`) has three open points left:
-  which of its disagreeing maintenance mutation records is right,
-  whether to relink the 16,177 dangling links it counted in 172 of 239 readable worktrees,
-  and whether its release-artifact gate also meant a check of the archive's own contents.
-  Its Windows and release-gate entries are split in
-  `doc/handover/cli-git-rust-implementation.md`,
-  where the gate's latency half is answered:
-  `native:perf`,
-  run against the installed binary,
-  measures what mpm installs from the release tarball,
-  its limits are its own task description,
-  and the release records of `doc/planning/one-release-each-batch-2026-11.md` hold its figures.
-  A search of `doc/` and `.github/` on 2026-11-08 for `release-artifact` and `release performance`
-  found only items forwarding to that list.
-- The questions that end `doc/planning/cli-git-shipped-limits-audit.md`,
-  which ask what each shipped limit should cite.
-- Does "never discard user data" cover the audit history?
-  The timing logs and the push trigger log keep one older generation,
-  so a rotation drops the one before it.
-- Should `package-paused/dev-script/inference-canary`,
-  `package-paused/webapp-edu/paper2vn` and the wrapper's own test runners get the container limits?
-- Should the mount unit's stop block guard its `luksClose`?
-  A stop with no mapper now fails where the old stop hid the failure
-  (`doc/handover/repository-move-dangling-link-items.md`).
-- May the stale detached worktrees under `.claude/worktrees/` be removed?
-- May the dead `cli-git@` units of the old name and the 0.5.34 install folder be removed?
-- May the root `vm-builder` run replace the existing VM?
-  `mise run //package/vm-builder/cli:run` overwrites `/var/lib/libvirt/images/monochromatic-dev.qcow2`,
-  dated 2026-03-31,
-  and force-stops and undefines any domain of that name.
-  Your authorization of `sudo` did not name that,
-  so only the build half (`image:build`) was run.
-
-Checked and not asked,
-because you have already answered them:
-deleting the merged branches with nondescript names (done with your approval),
-and bumping and publishing ("I'm authorizing you to bump and publish any updates this session.").
-The two library layout questions stay at your "Not yet.".
-
 ## Answered in a message, recorded 2026-11-10T09:15:14-05:00
 
 ### Container base stays CachyOS

@@ -688,7 +688,13 @@ Those figures rest on a measurement of one plugin build through mise on 2026-12-
 22,486 ms,
 6 processes and 905,332 KiB of summed resident memory,
 and on the brief's measurement of all nine plugin bundles taking 110 seconds together on a busy machine.
-The merge prints on standard error the task it runs.
+The merge prints on standard error a line naming the conflicted built files,
+the task it runs and that the merge conflicts only on those built files.
+A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
+so the next command after the branch or target moved costs one build of the matching entries,
+bounded as below,
+and its line names the files,
+the task and why it runs.
 On any failure the main checkout is unchanged before the conflict is handed on,
 and the merge is the real conflict the conflict path makes,
 with the reason printed on standard error.
@@ -12308,7 +12314,9 @@ a pathspec Git itself refuses for matching nothing
 (the `explicit-path-commit/pathspec-matches-nothing` finding,
 "Core finding event",
 issue 6283),
-and a content conflict no resolver settles (the merge stops with the conflict recorded).
+and a content conflict no resolver settles:
+in the main checkout it is parked and the command exits 1,
+and in a linked worktree the merge stops with the conflict recorded.
 One cause is the owner's explicit exception to "Commits should never fail.":
 a commit whose admission record cannot be written is refused,
 and the sentence names that folder and the operating system's answer there
@@ -12376,9 +12384,9 @@ It never leaves a half-applied result:
 the index and the worktree hold either what they held before the command
 or the whole result,
 and no `MERGE_HEAD` is left behind by a merge that did not finish.
-A content conflict goes through the wrapper's conflict resolution and stops,
-as Git stops on a conflict with the conflicting paths named,
-only where no resolution exists.
+A content conflict goes through the wrapper's conflict resolution;
+in the main checkout one no resolver settles is parked on a side ref and the command exits `1`,
+and in a linked worktree it stops as Git stops with the conflict recorded and the conflicting paths named.
 The ways each of these can still exit nonzero are listed under "Merging" in `README.md`.
 
 A lock another program takes at any instant between a merge's look at the index and its last step
@@ -12529,6 +12537,100 @@ so that line merges and waits.
 One of the first three beside any other word waits the same minute and then meets Git's own refusal,
 `fatal: --abort expects no arguments` with status 129 and the open merge untouched,
 because the wrapper reads the first word alone and Git refuses that shape as a whole.
+
+#### A merge in conflict is parked
+
+The owner chose on 2026-12-16 to park a merge in conflict in the main checkout and land it later
+(`doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md`,
+"A real conflict in the main checkout").
+A merge that no resolver settles in the main checkout changes neither the branch,
+nor the index,
+nor a file;
+its merge commit is kept on a side ref with a record that names the conflicted paths and the typed branch,
+and the command exits `1`.
+The message is,
+word for word,
+with the angle-bracket names standing for the values it puts there:
+
+```text
+monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
+```text
+
+`<where>` is the worktree of the typed branch at `<path>` when a worktree already has it checked out,
+and otherwise `a worktree of <typed>: run` followed by the command in backticks,
+where `<command>` is `git worktree add <worktree path> <branch>` for a local branch,
+or `git worktree add --detach <worktree path> <ref>` for any other ref,
+with each word quoted for a shell when it needs quoting.
+A linked worktree keeps Git's way:
+a conflict there stays open with Git's `MERGE_HEAD`, conflict stages and markers.
+
+A second merge of the same branch into the same target while the first is parked replaces it:
+one record remains for that branch and target,
+the newer one and its side ref,
+and the older record and side ref go.
+A parked merge whose typed branch is gone,
+or that the target already contains,
+has nothing to land:
+its record and side ref are dropped and the command prints, word for word,
+
+```text
+monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
+```text
+
+or, when the target already contains the typed branch,
+
+```text
+monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
+```text
+
+A later git command in the main checkout asks whether the typed branch merges cleanly into the target now.
+A marker beside the record remembers the typed branch tip and the target head that last conflicted,
+so a branch and a target that have not moved since ask `merge-tree` nothing and leave everything as it was.
+When one has moved and the branches merge cleanly,
+the command lands a merge commit on the target as it now stands,
+with the message the merge would have carried,
+drops the record and the side ref,
+and prints, word for word,
+
+```text
+monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
+```text
+
+When a later command tries the parked merge again and only built files are left in conflict,
+the configured task builds them again in the separate folder and the rebuilt tree lets the merge land.
+That command starts the build without the person asking for it at that moment;
+its line names the conflicted built files, the task and that the merge conflicts only on those built files.
+The kept reference record for a parked merge carries the reason `it conflicts`.
+
+One command lists parked merges and takes one back:
+`git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]`.
+Its listing starts with, word for word,
+`No merge is parked.`,
+`1 parked merge.` or `<N> parked merges.`,
+gives each parked merge as
+
+```text
+<side_ref> keeps the merge of <typed> into <target>
+  conflicts: <paths>
+  merge commit <commit>
+```text
+
+and ends, word for word,
+
+```text
+Take one back with `git monochromatic-git-policy-cli parked-merges --take-back <side reference or typed branch>`.
+```text
+
+Taking one back removes its record and its side ref and leaves the branch, its files and its index as they were;
+it prints, word for word,
+
+```text
+monochromatic-git-policy-cli: took back the parked merge of <typed> into <target>; it will not land later. <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
+```text
+
+A selector that matches no parked merge,
+or more than one,
+fails with status `2` and changes nothing.
 
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
@@ -25029,10 +25131,9 @@ Merges a person runs (`merge`,
 `rebase`,
 `cherry-pick`,
 `revert` and `pull` forwarded to Git):
-a conflicted merge computed from objects with another session's staged work gets the pass from objects
-(`merge_isolation.rs`,
-`merge_tree`);
-with a clean index the conflict is native Git's,
+a conflicted merge in the main checkout gets the pass from objects,
+and one no resolution settles is parked there (see "A merge in conflict is parked");
+in a linked worktree with a clean index the conflict is native Git's,
 which stops and writes the markers,
 and the pass then runs on the stopped merge here,
 because the ending commit then goes through the wrapper's commit path and its policies (the control

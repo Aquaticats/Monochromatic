@@ -7,6 +7,7 @@ import {
   defaultAsnCacheDirectory,
 } from './asn-networks.ts';
 import { generateAllowedIpsWithLookup, } from './generate-with-lookup.ts';
+import { textAsnEntries, } from './input-entries.ts';
 import type { LookupAddress, } from './networks.ts';
 
 export {
@@ -122,6 +123,10 @@ export async function generateAllowedIps(
       token: process.env
         .IPINFO_TOKEN
         ?? '',
+      asns: [
+        ...textAsnEntries({ text: allowedText, },),
+        ...textAsnEntries({ text: disallowedText, },),
+      ],
     },),
   },);
   fl.debug('generated AllowedIPs text',);

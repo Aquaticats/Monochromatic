@@ -13,6 +13,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { homedir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
+import { cargoLanguageTestExecutable, reportedLeftoverChildren } from './language-reap-records.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
@@ -54,7 +55,7 @@ const measure = (label: string): void => {
   writeFileSync(join(artifact, label + '-build.log'), (build.stdout ?? '') + (build.stderr ?? ''));
   if (build.status !== 0) throw new Error('The test binary did not build for ' + label + '; inspect ' + artifact);
   // Cargo names the executable it just built in its last "Executable" line.
-  const binary = /Executable tests\/language\.rs \((target\/debug\/deps\/language-[0-9a-f]+)\)/.exec(build.stderr ?? '')?.[1];
+  const binary = cargoLanguageTestExecutable(build.stderr ?? '');
   if (!binary) throw new Error('Cargo did not name the language test executable for ' + label);
   for (const test of tests) {
     const out = join(artifact, label + '-' + test.split('::')[1]);
@@ -70,7 +71,7 @@ const measure = (label: string): void => {
     // - other: no leftover child, for example a server that was not ready in time under the load.
     const kinds = { zombie: 0, running: 0, other: 0 };
     for (const run of failed) {
-      const left = /child process(?:es remain after the worker was dropped| was left when the drop returned): \[(.*)\]/.exec(readFileSync(join(out, 'runs', run + '.log'), 'utf8'))?.[1];
+      const left = reportedLeftoverChildren(readFileSync(join(out, 'runs', run + '.log'), 'utf8'));
       kinds[left === undefined ? 'other' : (left.includes("'Z'") ? 'zombie' : 'running')] += 1;
     }
     // Machine-wide I/O pressure when the loop ended: stalls there keep a killed process from ending.

@@ -17,11 +17,27 @@ import { basePathMeta, } from './base-path-meta.ts';
 import { serializePageData, } from './layout.ts';
 
 /**
+ Reader overrides for the search page queries, injected by tests.
+ */
+type SearchReaders = {
+  /**
+   Runs the task search; defaults to {@link searchTasks}.
+   */
+  readonly search?: typeof searchTasks;
+  /**
+   Reads all known tags; defaults to {@link listAllTags}.
+   */
+  readonly listTags?: typeof listAllTags;
+};
+
+/**
  Renders the search page with FTS results when a query is present.
  
  @param url - Request URL (the `q` search param contains the query)
  
  @param basePath - Normalized browser-visible mount prefix for this request
+
+ @param readers - Overrides for the search and tag readers
  
  @returns HTML response for the search page
  
@@ -33,10 +49,20 @@ import { serializePageData, } from './layout.ts';
 export async function searchPage({
   url,
   basePath,
+  readers = {},
 }: {
   readonly url: URL;
   readonly basePath: string;
+  readonly readers?: SearchReaders;
 },): Promise<Response> {
+  /**
+   Search reader, overridden by tests.
+   */
+  const search = readers.search ?? searchTasks;
+  /**
+   Tag reader, overridden by tests.
+   */
+  const listTags = readers.listTags ?? listAllTags;
   /**
    Query string lifted from the `?q=` parameter; defaults to empty for the landing view.
    */
@@ -44,13 +70,12 @@ export async function searchPage({
     .get('q',)
     ?? '';
   /**
-   Search results from the FTS (or LIKE fallback) query.
+   Search results and all tags, started together because neither read needs the other.
    */
-  const results = await searchTasks(query,);
-  /**
-   All tags in the database; rendered as quick-filter chips on the landing view.
-   */
-  const availableTags = await listAllTags();
+  const [results, availableTags,] = await Promise.all([
+    search(query,),
+    listTags(),
+  ]);
 
   /**
    Serialized into the embedded JSON `<script>` for the client entry to hydrate from.

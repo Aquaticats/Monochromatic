@@ -5,7 +5,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, } from './constants.ts';
+import { ABSENT, DEFAULT_BOOST_OFF_MHZ, DEFAULT_IO_WEIGHT, DEFAULT_THERMAL_TARGET_CELSIUS, INTERVAL_MS, PERIOD_USEC, SAMPLE_HEADER, } from './constants.ts';
 import { discoverSensors, } from './hwmon.ts';
 import {
   describeHardware,
@@ -161,7 +161,10 @@ await describe({
          */
         const files = await readdir(inputs.paths.sampleDir,);
         expect(files,).toHaveLength(1,);
-        expect((await readFile(join(inputs.paths.sampleDir, files[0] ?? '',), 'utf8',)).trimEnd().split('\n',),).toHaveLength(2,);
+        const sampleLines = (await readFile(join(inputs.paths.sampleDir, files[0] ?? '',), 'utf8',)).trimEnd().split('\n',);
+        expect(sampleLines,).toHaveLength(2,);
+        const cpuPressureColumn = SAMPLE_HEADER.trimEnd().split(',',).indexOf('cpu_pressure_some_avg10',);
+        expect(sampleLines[1]?.split(',',)[cpuPressureColumn],).toBe('0.0',);
       },
     },),
     it({
@@ -228,6 +231,38 @@ await describe({
         await runPasses({ inputs: quietLimits, passes: 5, start: alerting, },);
         expect(l.messages.info.some(function isClear(line,): boolean {
           return line.includes('CLEAR cpu-pressure-some-avg10',);
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'positive control: a memory pressure limit of 0 raises ALERT on the third pass, and CLEAR after recovery',
+      fn: async function memoryAlertsAndClears() {
+        /**
+         Inputs whose memory pressure limit is 0, so any memory pressure is bad.
+         */
+        await using fixture = await makeInputs({ env: { CPU_WATCH_LIMIT_MEMORY_SOME: '0', }, cpuPressure: 0, },);
+        const { inputs, l, root, } = fixture;
+        await writeFile(
+          join(root, 'proc', 'pressure', 'memory',),
+          'some avg10=2.50 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n',
+        );
+        /**
+         State after three passes.
+         */
+        const alerting = await runPasses({ inputs, passes: 3, start: FRESH, },);
+        expect(l.messages.warn,).toHaveLength(1,);
+        expect(l.messages.warn[0],).toContain('ALERT memory-pressure-some-avg10=2.5 (limit 0)',);
+        expect(l.messages.warn[0],).toContain(`to tone down write 26 to ${inputs.paths.capFile}`,);
+        expect(alerting.streaks['memory-pressure-some-avg10'].alerting,).toBe(true,);
+        // A limit above the pressure is the negative control: the same pressure no longer counts as bad.
+        await writeFile(
+          join(root, 'proc', 'pressure', 'memory',),
+          'some avg10=0.00 avg60=0 avg300=0 total=0\n',
+        );
+        const quietLimits = { ...inputs, limits: resolveLimits({},), };
+        await runPasses({ inputs: quietLimits, passes: 5, start: alerting, },);
+        expect(l.messages.info.some(function isMemoryClear(line,): boolean {
+          return line.includes('CLEAR memory-pressure-some-avg10',);
         },),).toBe(true,);
       },
     },),

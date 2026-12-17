@@ -1,5 +1,9 @@
 # Xiaomi-OCR-0 CPU inference and its Ollama documentation mismatch
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/README.md` is now `package/chromapm/cli/README.md`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Research date:
 2026-10-31.
 Purpose:

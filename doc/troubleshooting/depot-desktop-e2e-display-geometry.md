@@ -1,5 +1,9 @@
 # nested-wayland-session 0.6.0: a fixed-size parent changes desktop E2E geometry
 
+Note 2026-12-16T23:25:58-05:00:
+`package/dev-script/task-util/mise.toml` is now `package/monorepo-task/core-exec/mise.toml`,
+moved 2026-10-29 in `592d78b143`.
+
 ## Symptom
 
 The Depot desktop runtime harness used a 1920 by 1080 software parent display.

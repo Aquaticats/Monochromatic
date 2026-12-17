@@ -1,5 +1,10 @@
 # nextest 0.9.150 counts a test that reports it did not run as passed, and shows nothing it printed
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/subvolume/fs_btrfs_ioctl_tests.rs` is now `package/git-policy/cli/src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/btrfs_folder_copy_calls_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `d675b8ba5f`.
+
 ## Symptom
 
 A control that cannot do its work in this environment prints one line naming itself and the reason,

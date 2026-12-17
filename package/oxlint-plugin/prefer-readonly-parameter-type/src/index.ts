@@ -100,7 +100,7 @@ export {
 // spawning them mid-lint fails with `ENOMEM` at this host's worker count.
 
 initializeSemanticBridge();
-/* Beside it, and for the same reason. The external implementation child was created on first demand,
+/* Like initializeSemanticBridge(), and for the same reason. The external implementation child was created on first demand,
  * which happens mid-lint after oxlint has reserved its per-worker buffers, and that spawn fails with
  * `ENOMEM` at this host's default worker count. */
 initializeExternalImplementationApi();

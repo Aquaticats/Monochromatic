@@ -9,21 +9,21 @@ import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
 export default {
   'build': {
     description: 'Build the native unified-linter implementation',
-    run: 'cargo build --release',
+    run: 'cargo build --locked --release',
   },
   'build:debug': {
     description: 'Build the native unified-linter implementation for iteration',
-    run: 'cargo build',
+    run: 'cargo build --locked',
   },
   'lint': {
     description: 'Check the Rust implementation without code generation',
-    run: 'cargo check',
+    run: 'cargo check --locked',
   },
   'lint:types': {
     description: 'Check Rust types and deny Clippy findings',
     run: [
-      'cargo check',
-      'cargo clippy --all-targets -- -D warnings',
+      'cargo check --locked',
+      'cargo clippy --locked --all-targets -- -D warnings',
     ],
   },
   'format:rust': {
@@ -67,7 +67,10 @@ export default {
   },
   'test:container': {
     description: 'Run the unified-linter tests in the bounded offline snapshot',
-    run: 'node bin/test-container.ts',
+    run: [
+      'cargo-shadow lean records target/verification',
+      'node bin/test-container.ts',
+    ],
   },
   'test:rust-style': {
     description: 'Run the Rust-style fixture tests in the bounded snapshot',

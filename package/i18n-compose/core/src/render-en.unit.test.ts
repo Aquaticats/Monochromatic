@@ -22,6 +22,14 @@ import {
 const en = defineEnglishLocale({ labels: enLabels, subjects: enSubjects, nouns: enNouns,
   verbs: enVerbs, },);
 
+/** Counts outside the non-negative-integer contract of `noun.counted` for boundary checks. */
+const INVALID_COUNTS = [
+  -1,
+  1.5,
+  Number.NaN,
+  Number.POSITIVE_INFINITY,
+] as const;
+
 await describe({
   name: 'render-en',
   children: [
@@ -105,6 +113,20 @@ await describe({
                 text: '{not a template} {time}', },),
             )
               .toBe('{not a template} {time}',);
+          },
+        },),
+
+        it({
+          name: 'rejects negative, fractional, NaN, and infinite counts',
+          fn: async () => {
+            for (const count of INVALID_COUNTS) {
+              expect(() =>
+                en.renderNounPhrase({ kind: 'noun.counted', count, noun: 'cat', },)
+              )
+                .toThrow(
+                `Cannot count noun 'cat' with count ${String(count,)}; expected a non-negative integer`,
+                );
+            }
           },
         },),
 

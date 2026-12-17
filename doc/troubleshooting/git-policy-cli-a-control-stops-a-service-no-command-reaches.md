@@ -1,5 +1,10 @@
 # A wrapper control stopped a commit service no command of it reached
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_push_programs_end_to_end_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_push_programs_end_to_end_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+
 ## Symptom
 
 `push_programs_held_in_memory::a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command`

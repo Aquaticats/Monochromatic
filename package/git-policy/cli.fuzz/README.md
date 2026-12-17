@@ -42,6 +42,15 @@ An accepted document must satisfy the registry-order and bound invariants
 and survive being restated canonically.
 A rejection must render as one `config-invalid` JSON line that decodes back to the same message.
 
+The policy option keys the generator knows are listed in
+`package/git-policy/cli/src/source_guard/fuzz_generator_policy_options.txt`,
+which it embeds,
+and the wrapper's own control `the_fuzz_configuration_generator_knows_every_policy_option` in
+`package/git-policy/cli/src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/config_parse_value_tests.rs`
+holds that list to the option keys `parse_config` accepts.
+A policy or option the wrapper gains fails there,
+and names this generator before a generated document reaches the schema.
+
 ### `wrapper_controls`
 
 Runs wrapper-control removal and the wrapped-command lifecycle over four views of every input:

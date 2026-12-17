@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-test-import",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": false,
   "keywords": [
     "oxlint",
@@ -11,6 +11,7 @@
   "dependencies": {
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/type-guard-core": "workspace:*",
     "@oxlint/plugins": "catalog:"
   },
   "devDependencies": {

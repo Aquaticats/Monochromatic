@@ -188,9 +188,19 @@ impl Mapping {
     /// ```
     pub(crate) fn positions(&self) -> &HostPositions {
         let root: &Mapping = self.root();
+        // What: the answer this root already gave, if any finding asked before.
+        // Why: a Rust host is parsed once for the whole file and not once for each label of each finding.
+        if let Some(positions) = root.positions.get() {
+            return positions;
+        }
+        // What: this root's line and column index, parsed once.
+        // Why: every later question reads this one answer.
+        let fresh: Arc<HostPositions> = Arc::new(HostPositions::new(root));
+        let _ = root.positions.set(fresh);
         return root
             .positions
-            .get_or_init(|| return Arc::new(HostPositions::new(root)));
+            .get()
+            .expect("the position cell was just filled");
     }
 
     /// Carry an unsupported operation to its original host anchor.

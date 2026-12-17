@@ -12,6 +12,20 @@ import {
 import { renderPage, } from './layout.ts';
 
 /**
+ Reader overrides for the inbox task queries, injected by tests.
+ */
+type InboxReaders = {
+  /**
+   Reads unblocked inbox tasks; defaults to {@link listInboxUnblockedTasks}.
+   */
+  readonly readUnblocked?: typeof listInboxUnblockedTasks;
+  /**
+   Reads blocked inbox links; defaults to {@link listBlockedInboxTasks}.
+   */
+  readonly readBlocked?: typeof listBlockedInboxTasks;
+};
+
+/**
  Renders the inbox page with unblocked and blocked task lists.
  
  @param basePath - Normalized browser-visible mount prefix for this request
@@ -23,15 +37,46 @@ import { renderPage, } from './layout.ts';
  const response = await inboxPage('');
  ```
  */
-export async function inboxPage(basePath: string,): Promise<Response> {
+export function inboxPage(basePath: string,): Promise<Response> {
+  return renderInboxPageWithReaders({ basePath, },);
+}
+
+/**
+ Renders the inbox page with injectable readers for concurrency verification.
+
+ @param basePath - Normalized browser-visible mount prefix for this request
+
+ @param readers - Overrides for the unblocked and blocked task readers
+
+ @returns HTML response for the inbox page
+
+ @example
+ ```ts
+ const response = await renderInboxPageWithReaders({ basePath: '', readers: { readUnblocked, readBlocked } });
+ ```
+ */
+export async function renderInboxPageWithReaders({
+  basePath,
+  readers = {},
+}: {
+  readonly basePath: string;
+  readonly readers?: InboxReaders;
+},): Promise<Response> {
   /**
-   Top-level inbox tasks with no remaining blockers.
+   Reader for unblocked tasks, overridden by tests.
    */
-  const inboxTasks = await listInboxUnblockedTasks();
+  const readUnblocked = readers.readUnblocked ?? listInboxUnblockedTasks;
   /**
-   Blocked tasks paired with the blocker IDs that hide them.
+   Reader for blocked task links, overridden by tests.
    */
-  const blockedLinks = await listBlockedInboxTasks();
+  const readBlocked = readers.readBlocked ?? listBlockedInboxTasks;
+  /**
+   Unblocked inbox tasks and raw blocked links, started together because neither read needs the other.
+   */
+  const [inboxTasks, blockedLinks,] = await Promise.all([
+    readUnblocked(),
+    readBlocked(),
+  ]);
   /**
    Blocked-task links grouped by blocker ID for nested rendering in the client.
    */

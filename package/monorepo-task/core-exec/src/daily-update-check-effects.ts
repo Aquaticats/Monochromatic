@@ -26,6 +26,7 @@ import {
 import { runCheckBounded, } from './daily-update-check-command.ts';
 import type {
   CheckEffects,
+  CheckOutcome,
   GhRequest,
   GhResult,
   ListedTask,
@@ -389,7 +390,7 @@ export function realCheckEffects(repository: string,): CheckEffects {
     PENDING_ISSUES_PATH,
   );
   return {
-    listTasks: function listTasksEffect() {
+    listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
       return listTasks(repository,);
     },
     readPackage: function readPackageEffect(directory,): Promise<PackageSources> {
@@ -404,7 +405,7 @@ export function realCheckEffects(repository: string,): CheckEffects {
         directory,
       },);
     },
-    runCheck: function runCheck(check,) {
+    runCheck: function runCheck(check,): Promise<CheckOutcome> {
       return runCheckBounded({
         repository,
         check,
@@ -414,23 +415,23 @@ export function realCheckEffects(repository: string,): CheckEffects {
     fileAt: function fileAt({
       commit,
       path,
-    },) {
+    },): Promise<string> {
       return fileAtCommit({
         repository,
         commit,
         path,
       },);
     },
-    gh: function gh(request,) {
+    gh: function gh(request,): Promise<GhResult> {
       return runGh({
         request,
         directory: repository,
       },);
     },
-    readPendingIssues: function readPendingIssues() {
+    readPendingIssues: function readPendingIssues(): Promise<readonly RenderedIssue[]> {
       return readPending(pendingPath,);
     },
-    writePendingIssues: async function writePendingIssues(issues,) {
+    writePendingIssues: async function writePendingIssues(issues,): Promise<void> {
       await mkdir(
         dirname(pendingPath,),
         { recursive: true, },

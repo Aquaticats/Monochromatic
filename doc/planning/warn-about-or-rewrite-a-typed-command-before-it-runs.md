@@ -6,6 +6,16 @@ then warns about it,
 rewrites it,
 or both.
 
+## Why it exists
+
+The owner has one hand-written warning,
+for `codex`,
+and wants many more rules.
+In the owner's words (2026-12-16T20:53:05-05:00):
+"I only have that one rule now because it's too hard to write and keep track of all the rules I really want."
+So the number of rules in use today says nothing about how many are wanted,
+and the tool succeeds when a new rule is easy to write and the whole set is easy to keep track of.
+
 ## Status
 
 Design written 2026-12-16T20:19:38-05:00.
@@ -96,7 +106,7 @@ Together they form one sequence.
   },
   "rules": [
     {
-      // A rule with no "warn" and no "rewrite" only gives a condition a name.
+      // A rule with no "warn", "rewrite" or "env" only gives a condition a name.
       "name": "codex-without-shared-server",
       "when": {
         "concat": [
@@ -135,6 +145,98 @@ Together they form one sequence.
 }
 ```
 
+### The owner's first wanted rules
+
+Asked for at 2026-12-16T20:57:19-05:00:
+"make --yolo map to --dangerously-skip-permissions in claude",
+and "warn and hold when running atop w/o sudo".
+They are in the owner's config folder,
+and the program's tests hold copies of them.
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/claude.jsonc
+// claude --yolo is short for --dangerously-skip-permissions.
+{
+  "strings": {
+    // One argument, quoted parts kept whole. A bare "--" is not one, so nothing after it changes.
+    "argument-with-quotes": "(?:(?:[^-\\s\"']|-[^-\\s\"']|--[^\\s\"'])(?:[^\\s\"']|\"[^\"]*\"|'[^']*')*|-|\"[^\"]*\"\\S*|'[^']*'\\S*)",
+    "claude-yolo": {
+      "concat": [
+        "^(?<before>claude(?:\\s+", { "string": "argument-with-quotes" }, ")*?\\s+)",
+        "--yolo(?<after>\\s|$)",
+      ],
+    },
+  },
+  "rules": [
+    {
+      "name": "claude-yolo",
+      "rewrite": { "replace": { "string": "claude-yolo" }, "with": "${before}--dangerously-skip-permissions${after}" },
+    },
+  ],
+}
+```
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/atop.jsonc
+{
+  "rules": [
+    {
+      "name": "atop-without-sudo",
+      // "sudo atop" is the command sudo, so this matches only without it.
+      "when": "^atop(?:\\s|$)",
+      "warn": "atop cannot show disk use per process without sudo. Use: sudo atop",
+      "hold": true,
+    },
+  ],
+}
+```
+
+The third was about how `pacman -Syu` shows its packages.
+In the owner's terminal the table does not fit,
+so pacman replaces it with a list of names and new versions,
+and the old versions and sizes are gone.
+The owner (2026-12-16T21:01:40-05:00):
+"It simply drops all the info,
+which is much much worse than wrapping."
+`COLUMNS=0` tells pacman there is no limit,
+so it prints the table and the terminal wraps it.
+It also turns pacman's progress bars off.
+That is an accepted limitation (2026-12-16T21:22:20-05:00).
+The owner wanted a separate speed tracker for pacman alone,
+with no code of this project's:
+"If standard/popular utils can't do this,
+just leave this as a limitation."
+`pv --watchfd` showed the speed of a download pacman made in its own process.
+With `DownloadUser` set,
+as on the owner's machine,
+pacman downloads in a separate process that starts after the prompt,
+which a container could not show,
+because it refused pacman's sandbox.
+With a stand-in that starts its writing process later,
+`pv` started first never showed the download,
+and `pv` started during it did.
+So a rule cannot start `pv` together with pacman,
+and a person can run `sudo pv --watchfd =pacman` in another tab once the download has begun.
+`pv` also draws lines for pacman's log and lock files.
+The owner chose,
+from runs against a copy of the package database,
+"COLUMNS=0 .
+Wrapping is fine."
+
+```jsonc
+// ~/.config/monochromatic-dev/before-enter/pacman.jsonc
+{
+  "rules": [
+    {
+      // pacman drops its table for a short list when it thinks the screen is too narrow. Zero means no limit.
+      "name": "pacman-upgrade-shows-every-column",
+      "when": "^(?:sudo\\s+)?pacman\\s+-S[a-z]*u[a-z]*(?:\\s|$)",
+      "env": { "COLUMNS": "0" },
+    },
+  ],
+}
+```
+
 ### A string
 
 Wherever a rule takes a string (a pattern,
@@ -162,6 +264,8 @@ so name the groups a rewrite uses.
   required and unique across all files.
 - `when`:
   a condition.
+  A rule with a `rewrite` may leave it out,
+  and then acts wherever `replace` matches.
 - `on`:
   `"command"` (the default) or `"line"`.
 - `warn`:
@@ -181,6 +285,12 @@ so name the groups a rewrite uses.
   `true` keeps the line for a second Enter.
   The default is `false`.
   A rule with only `hold` says which rule held the line.
+- `env`:
+  variables to set for the command,
+  as `{ "NAME": "value" }`,
+  or to remove,
+  as `{ "NAME": null }`.
+  A value is a string in any of the forms of "A string".
 - `notify`:
   `true` also shows the warning as a system notification,
   for a command that takes over the screen and would hide the printed one.
@@ -194,12 +304,40 @@ Ending a pattern with `(?:\s|$)` rather than `\b` keeps `^npm` from matching `np
 
 A pattern,
 `{ "rule": "<name>" }`,
+`{ "env": "<variable>" }` for a variable that is set,
+`{ "env": "<variable>", "matches": <pattern> }`,
 `{ "all": [...] }`,
 `{ "any": [...] }` or `{ "not": ... }`,
 nested freely.
 Naming a rule tests that rule's `when` against the text being looked at now,
 whether or not that rule acted.
 A rule and a string may share a name.
+
+### Variables
+
+The owner asked at 2026-12-16T21:00:40-05:00 for rules "to be able to mess with env vars as well",
+and chose that a variable reaches only its own command,
+and that conditions can look at variables.
+
+- A variable is written into the line in front of its command,
+  so `git push` becomes `NAME=value git push`,
+  and the person and the history see it.
+- After `sudo` it goes behind `sudo` and its options,
+  as in `sudo COLUMNS=0 pacman -Syu`,
+  because `sudo` dropped a variable written in front of it when this was tried here.
+- The value is quoted for the shell the line runs in.
+- A variable the person typed for that command stays as typed.
+- Removing one writes `env --unset=NAME` in front of the command.
+  That works for programs,
+  and fails for aliases,
+  functions and shell builtins,
+  which `env` cannot start.
+- A condition looks at the variables written in front of the command first,
+  then at the exported ones.
+  A shell variable that is not exported is not seen.
+- Two parallel rules that give one variable different values change the same text.
+- `env` in a rule with `"on": "line"` is a mistake in the rule,
+  because a line is not one command.
 
 ### A group
 
@@ -277,6 +415,11 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   each with the name of its rule.
 - A rewritten line replaces the typed one before it runs,
   and history keeps the rewritten one.
+  The typed line is printed above it,
+  so both can be seen,
+  whether the rewritten line runs at once or is held.
+  The owner (2026-12-16T22:47:26-05:00):
+  "the best result is both the original line and the rewritten line are displayed."
 - A rule with `notify` also starts `notify-send`,
   as the sibling tools do,
   and does not wait for it.
@@ -284,7 +427,8 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   the printed warning is all there is.
 - If any rule that acted holds,
   or two parallel rules changed the same text,
-  the line stays.
+  the line stays,
+  with every rewrite already in it.
   Enter on the unchanged line,
   at that same prompt,
   runs it without checking again.

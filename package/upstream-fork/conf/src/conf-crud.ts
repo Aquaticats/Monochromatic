@@ -13,6 +13,8 @@
  @module
  */
 
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
+
 import {
   InvalidKeyError,
   MissingValueError,
@@ -156,22 +158,6 @@ export type CrudContext<T extends Record<string, unknown>> = {
 //endregion Types
 
 //region Factory
-
-/**
- Reports whether a value is an array of unknown items.
- 
- @param value - Candidate value read from the store.
- 
- @returns `true` when the value is an array.
- 
- @example
- ```ts
- isUnknownArray([1]); // => true
- ```
- */
-function isUnknownArray(value: unknown,): value is unknown[] {
-  return Array.isArray(value,);
-}
 
 /**
  Builds the CRUD methods bound to one store's context.

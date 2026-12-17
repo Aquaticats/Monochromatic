@@ -798,7 +798,11 @@ or a compiler without `rustc-dev`.
 `--quiet` and `--silent` hide the finding records with the other warnings,
 while the closing line stays on standard error,
 and neither changes a status.
-The repository's own `lint:monochromatic-lint` task runs `mise run fetch:rust-dependencies` first,
+The repository's own `lint:monochromatic-lint` task fetches the lock files of the Rust packages its inputs select
+through the same module `mise run fetch:rust-dependencies` uses:
+every tracked lock when no path is given,
+the package's own lock for a path inside a package,
+and none for paths without Rust,
 so a skip that remains there means a package that fetching could not fill.
 The owner decided this on 2026-11-07 ("Fetch then warn"):
 a cold-cache skip once hid five packages' findings behind a green run.
@@ -2952,6 +2956,7 @@ emphasis-only headings,
 trailing heading punctuation,
 prompt-only shell examples,
 fence languages,
+non-closing fence delimiters inside larger code blocks,
 bare URLs,
 shortcut-reference style,
 and unused/duplicate reference definitions.
@@ -2969,6 +2974,12 @@ Reference-definition deletion keeps adjacent container lines separate.
 The grouped editor refuses a nonempty-to-empty file rewrite.
 
 Pipe-table conversion and semantic line breaks are implemented.
+`markdown/non-closing-fence-delimiter` reports a fenced code block whose authored body holds a labelled fence line that looks like a closer of the outer block or of an open inner fence.
+A closing fence carries only its marker characters,
+so such a line stays code content and can swallow headings or prose written after it.
+Paired nested fences stay quiet,
+and a shorter labelled fragment inside a larger block stays quiet,
+because a diff or Markdown example legitimately holds it unpaired.
 Production Rust and Markdown commands have not been replaced.
 A probe of `0.5.2-alpha.21` on 2026-11-27 found no `markdown/semantic-line-breaks` finding
 for a comma inside an inline code span,

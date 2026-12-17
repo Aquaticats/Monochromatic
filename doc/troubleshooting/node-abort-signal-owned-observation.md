@@ -1,5 +1,9 @@
 # Node 26.8.2 AbortSignal accessors can cross an operation's error-ownership boundary
 
+Note 2026-12-16T23:25:58-05:00:
+`package/module/translation-repair/src/corpus-run/producer-input-comparison-contract.ts` left the tree on 2026-09-15 in `cbedea3574`.
+`package/module/translation-repair/src/corpus-run/producer-input-comparison.ts` left the tree on 2026-09-15 in `cbedea3574`.
+
 Note 2026-11-09T16:54:06-05:00:
 these citations in this record name paths that no longer exist.
 `package/module/translation-repair/src/corpus-run/` was split into the

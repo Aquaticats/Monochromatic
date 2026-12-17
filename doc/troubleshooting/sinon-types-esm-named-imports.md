@@ -1,5 +1,8 @@
 # `@types/sinon` 22.0.1 `index.d.mts` breaks named `sinon` imports for ESM TypeScript consumers
 
+Note 2026-12-16T23:25:58-05:00:
+`package/test-harness/core-sandbox/src/sinon-named-exports.d.ts` left the tree on 2026-12-15 in `6492efd75f`.
+
 `@types/sinon` 22.0.1 added an `exports` map whose `import` condition points at a
 three-line `index.d.mts` that only default-exports the sinon namespace,
 so every named import from `sinon` fails under `tsc` while the runtime module and oxlint's

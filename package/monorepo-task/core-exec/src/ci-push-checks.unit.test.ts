@@ -1195,6 +1195,53 @@ await describe({
           },
         },),
         it({
+          name: 'starts the semantic-bridge checks when the ownership-marker package changes',
+          fn: async () => {
+            /**
+             The three semantic-bridge checks from the real catalogue.
+             */
+            const semanticBridgeChecks = CHECK_CATALOGUE.filter(function isSemanticBridge(check: PushCheck,): boolean {
+              return check.id.startsWith('semantic-bridge-',);
+            },);
+            /**
+             What the plan decided when only the ownership-marker package changed.
+             */
+            const decisions = await planOf({
+              kind: 'push-main',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: semanticBridgeChecks,
+              graph: GRAPH,
+              recordOf: function recordOf(): RecordState {
+                return { kind: 'found', commit: RECORDED, };
+              },
+              changedPathsFrom: async function changed(start: string,) {
+                return rangeOf({
+                  start,
+                  paths: ['package/ownership-marker/foreign-borrowed/src/index.ts',],
+                },);
+              },
+            },);
+            /**
+             Decision for one named check.
+             */
+            function decisionOf(id: string,): CheckDecision {
+              const found = decisions.find(function matches(decision: CheckDecision,): boolean {
+                return decision.id === id;
+              },);
+              if (found === undefined)
+                throw new Error(`the plan held no ${id} decision`,);
+              return found;
+            }
+            expect(decisionOf('semantic-bridge-linux',).run,).toBe(true,);
+            expect(decisionOf('semantic-bridge-macos',).reason,)
+              .toContain('package/ownership-marker/foreign-borrowed/src/index.ts',);
+            expect(decisionOf('semantic-bridge-windows',).reason,)
+              .toContain('package/ownership-marker/foreign-borrowed/src/index.ts',);
+          },
+        },),
+        it({
           name: 'reads a request\'s cumulative comparison once for every check of it',
           fn: async () => {
             /**

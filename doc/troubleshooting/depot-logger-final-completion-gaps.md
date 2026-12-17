@@ -1,5 +1,11 @@
 # Depot CLI 2.102.23 collection: logger final guards and worker completion gaps
 
+Note 2026-12-16T23:25:58-05:00:
+`package/dev-script/task-util/mise.toml` is now `package/monorepo-task/core-exec/mise.toml`,
+moved 2026-10-29 in `592d78b143`.
+`package/module/logger.fuzz/mise.toml` is now `package/logger/core.fuzz/mise.toml`,
+moved 2026-10-29 in `592d78b143`.
+
 ## Symptom
 
 The frozen logger replay records original check outcomes but lacks complete final provenance.

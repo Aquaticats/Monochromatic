@@ -438,12 +438,106 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   a PipeWire output whose first report underruns now passes the scenario,
   which still requires the stream to be linked to the null sink.
 
+### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
+
+The owner requested "Publish 0.1.16 after the checks pass".
+Codex checked the failed jobs in dry run 49954181870 and fixed the test inputs in `ab8d0b2d702`.
+
+- Both Alpine jobs failed in `the_notices_script_finds_its_files_under_a_path_with_a_space`
+  with `the fixture file is copied` and `No such file or directory`.
+  The container mounts only `package/music-player`.
+  The fixture looked outside it for the root license files.
+  Codex reproduced the missing paths in the pinned image and checked that the copies in
+  `desktop-app/LICENSES` matched the originals byte for byte.
+  The test uses those copies and the Linux test images now include Node to run the script.
+  The fixture also needs the parser and accepted licenses supplied in `f11f76a426e`.
+- Every Alpine and Windows test job reported `tasks with no env field: ["lint:types"]`.
+  Each task in `package/music-player/desktop-app/task.ts` needs the Slint environment from `mise.toml`.
+  Include that field when adding a task.
+
+The TypeScript check and all 19 selected license and task tests passed locally,
+including both failing cases.
+
+The Android job also failed at `:app:mergeReleaseResources`.
+The root Git attributes turn PNGs into Git LFS pointers,
+and the release job checks out the tree without fetching LFS objects.
+A local build with those objects already present did not catch the difference.
+Codex reproduced the failure with `aapt2 compile` on the committed pointer.
+The compiler reported "file does not start with PNG signature".
+Run 49956854737 was cancelled while pending because it still contained the pointers.
+
+The exception in `package/music-player/android-app/.gitattributes` keeps only
+`app/src/main/res/mipmap-*/ic_launcher.png` in ordinary Git.
+From a source archive of `daaa283af83` with LFS disabled,
+Codex verified that all five icons matched the original SHA-256 digests and compiled with AAPT2.
+Codex cancelled run 49957644019 when the compositor used in the Alpine checks changed.
+Run 49958647193 passed all 18 jobs.
+Codex checked all 12 files against the checksum list and ran the Linux x64 archive under a nested compositor.
+Switching from Repeat to Shuffle Aimer centered the visible content and kept the segment edges fixed.
+
+### Publication after passing platform tests (2026-12-16T21:36:20-05:00)
+
+The owner asked for publication "after the checks pass".
+A test job can fail while every file still exists.
+The checksum job had run after test failures in 49954181870.
+The missing APKs prevented a complete file set in that rehearsal.
+
+Codex updated the release job in `518a532c95f` to reject failed dependencies and require both the Alpine and
+Windows test jobs to succeed before publishing.
+A dry run may still omit test jobs for platforms outside the plan.
+Claude Sonnet reviewed the change and reported no blocker.
+Codex evaluated the old and new expressions locally for 512 combinations of build,
+test and checksum results,
+the dry run and build switches and an upstream failure.
+The former allowed 17 simulated cases in which publication should stop.
+The replacement allowed none.
+The simulation did not publish any files or exercise GitHub's scheduler.
+
+Run 49961535942 then exercised the failure case on GitHub.
+All files passed the checksum job and the Windows x64 search test failed.
+The release job was skipped.
+The search test had stopped collecting answers after 920 ms while accepting debug latencies up to 1500 ms.
+Codex changed it to observe the worker's replies through the last keystroke and the subsequent batch refreshes.
+The latency assertions still apply.
+All five Windows and Alpine test jobs passed in run 49964574402.
+
+### Gradle repository failures (2026-12-16T22:32:51-05:00)
+
+Run 49964574402 stopped in the Android notices task.
+Gradle reported `could not resolve plugin artifact` for `org.jetbrains.kotlin.plugin.compose` version `2.5.0`.
+Codex checked the plugin marker at Maven Central and the Gradle Plugin Portal.
+Both returned HTTP 200 after that failure.
+The runner's reason for failing to resolve it is unknown.
+
+The owner asked "Surely you can make our stack more resilient?"
+and "And why aren't Gradle deps cached?"
+Codex found `save_gradle_cache=false` in the workflow and no entries under `music-player-gradle-` on GitHub.
+The [Depot plan](../planning/depot-cache-admission.md) that introduced the hold was withdrawn.
+Codex replaced it with the [download cache](../decision/ci-caching.md#gradle-downloads-for-the-player)
+and a retry of the affected task.
+
+The Android notices and assembly steps keep the original logs.
+After a failed plugin lookup or an HTTPS `GET` or `HEAD` failure reported by Gradle,
+`package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts` runs that task once more.
+A second failure stops the job.
+Check the coordinate and the configured repositories if it repeats.
+The retry tests exercise both output channels,
+a permanent failure,
+and a successful second invocation.
+A compilation,
+license or signing error alone ends the step immediately.
+
 ## Caches
 
-The build jobs restore cargo,
-target and Gradle caches (keys that start with `music-player-`),
-so a run after a small change takes minutes and not tens of minutes.
-Only runs on `main` and manual dispatches save them.
+Only runs on `main` save caches,
+including manual dispatches on that branch.
+Other branches can restore them.
+The Gradle key covers the settings and build scripts,
+Gradle properties,
+wrapper properties and jar,
+version catalog and dependency lock files.
+On a miss the Android build resolves missing modules as usual.
+Check the Android job's cache notice and the save step separately.
 A changed lock file starts from the previous entry and rebuilds only what changed.
 The entries together are about 4 GB,
 against the repository's 10 GB cap.

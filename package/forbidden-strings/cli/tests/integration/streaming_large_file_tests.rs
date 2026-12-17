@@ -121,6 +121,9 @@ fn large_text_file_is_scanned_under_a_bounded_address_space() {
     write_large_text_fixture(&target,);
 
     let mut command = Command::configured(BIN,);
+    // One scan thread: each thread's stack counts against the address space too, and a computer with 32 processors
+    // starts 32 of them, which do not fit under the cap. The cap is for the file, not for the threads.
+    command.env("RAYON_NUM_THREADS", "1",);
     limit_address_space(&mut command,);
     let output = command
         .args(["--rules"])

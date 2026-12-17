@@ -48,6 +48,8 @@ and comment lines are all handled.
 Only the default `catalog:` block is read;
 named `catalogs:` are not tightened yet.
 
+The startup read of `pnpm-workspace.yaml` and the pnpm `modulesDir` query run together with `Promise.all`.
+
 ## How it resolves versions
 
 Versions come from the actual on-disk install,

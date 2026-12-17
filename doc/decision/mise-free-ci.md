@@ -153,6 +153,8 @@ not from `mise.lock` (note of 2026-12-15T17:35:07-05:00).
 - `mise.toml`,
   `mise.no-env.toml` and `mise.lock` are unchanged and remain the local developer surface;
   removing mise from local development is a separate decision.
+  Note 2026-12-16T21:48:12-05:00:
+  the owner decided it on 2026-12-16 ([Pants takes over the tasks](pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
   Note 2026-12-15T17:35:07-05:00:
   `mise.no-env.toml` is now the hand-written `mise.toml`,
   and `mise.lock` is deleted;

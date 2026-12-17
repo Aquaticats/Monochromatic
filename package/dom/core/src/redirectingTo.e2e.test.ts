@@ -12,6 +12,7 @@ import { pathToFileURL, } from 'node:url';
 import {
   expect,
   test,
+  type Page,
 } from '@playwright/test';
 
 import { loadHarness, } from './test-setup.ts';
@@ -22,18 +23,82 @@ const TARGET_URL = pathToFileURL(
 )
   .href;
 
+/**
+ Calls `onLoadRedirectingTo` with an optional anchor markup and counts the
+ timer callbacks it schedules, so a no-op is observable without a fixed sleep.
+ 
+ @param options - Browser page and anchor HTML to insert, or null for no anchor
+ 
+ @returns Number of timer callbacks the helper scheduled
+ */
+async function scheduledRedirectCount(
+  {
+    page,
+    anchorHtml,
+  }: {
+    readonly anchorHtml: string;
+    readonly page: Page;
+  },
+): Promise<number> {
+  return page.evaluate(function countScheduledRedirects(anchorMarkup,) {
+    /**
+     Timer handlers recorded while `setTimeout` is intercepted.
+     */
+    const scheduled: TimerHandler[] = [];
+    /**
+     Real `setTimeout`, restored before returning to the test.
+     */
+    const originalSetTimeout = globalThis.setTimeout;
+    Reflect.set(
+      globalThis,
+      'setTimeout',
+      function captureSetTimeout(handler: TimerHandler,) {
+        scheduled.push(handler,);
+        return 0;
+      },
+    );
+    if (anchorMarkup !== '')
+      document.body.insertAdjacentHTML('beforeend', anchorMarkup,);
+    globalThis.domCore.onLoadRedirectingTo(20,);
+    Reflect.set(globalThis, 'setTimeout', originalSetTimeout,);
+    return scheduled.length;
+  }, anchorHtml,);
+}
+
 test.describe('onLoadRedirectingTo', () => {
   test('is a no-op when no a.redirectingTo element exists', async ({ page, },) => {
     await loadHarness({ page, },);
 
     const urlBefore = page.url();
-    await page.evaluate(function callWithoutAnchor() {
-      globalThis.domCore.onLoadRedirectingTo(20,);
+    const scheduled = await scheduledRedirectCount({ page, anchorHtml: '', },);
+
+    expect(scheduled,).toBe(0,);
+    expect(page.url(),).toBe(urlBefore,);
+  });
+
+  test('is a no-op when the anchor has no href attribute', async ({ page, },) => {
+    await loadHarness({ page, },);
+
+    const urlBefore = page.url();
+    const scheduled = await scheduledRedirectCount({
+      page,
+      anchorHtml: '<a class="redirectingTo">later</a>',
     },);
 
-    // Wait long enough for the redirect timer to fire if it were going to.
-    await page.waitForTimeout(100,);
+    expect(scheduled,).toBe(0,);
+    expect(page.url(),).toBe(urlBefore,);
+  });
 
+  test('is a no-op when the anchor href attribute is empty', async ({ page, },) => {
+    await loadHarness({ page, },);
+
+    const urlBefore = page.url();
+    const scheduled = await scheduledRedirectCount({
+      page,
+      anchorHtml: '<a class="redirectingTo" href="">later</a>',
+    },);
+
+    expect(scheduled,).toBe(0,);
     expect(page.url(),).toBe(urlBefore,);
   });
 

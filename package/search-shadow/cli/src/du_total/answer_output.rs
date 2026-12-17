@@ -25,6 +25,7 @@ use std::os::unix::ffi::OsStrExt;
 
 /// Imports the answer record and the size formatter.
 use super::filesystem_walk::Total;
+/// Imports the output mode and the size formatter from `size_text`.
 use super::size_text::{
     OutputMode,
     format_size,

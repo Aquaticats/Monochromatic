@@ -19,13 +19,17 @@ import type {
   DailyUpdateEffects,
   CommandOutcome,
 } from './daily-update-run-types.ts';
-import type { UpdateCommand, UpdateGroup, } from './daily-update-plan.ts';
-import type { HeldPackage, } from './daily-update-catalog-hold.ts';
-import type { PeerConflict, } from './daily-update-peer-conflict.ts';
-import type { FileText, } from './daily-update-file-absence.ts';
-import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
+import type {
+  UpdateCommand,
+  UpdateGroup,
+} from './daily-update-plan.ts';
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
 import { absoluteOf, } from './daily-update-restore-files.ts';
 import {
+  type HeldPackage,
   NOT_REWRITTEN,
   planHold,
   withCatalogValue,
@@ -33,6 +37,7 @@ import {
 import {
   NO_PEER_CONFLICT,
   PEER_ISSUES_CODE,
+  type PeerConflict,
   peerConflictOf,
 } from './daily-update-peer-conflict.ts';
 import { holdSentence, } from './daily-update-hold-words.ts';
@@ -215,17 +220,23 @@ async function liftHold({
     return;
   await effects.writeText({
     absolutePath,
-    text: held.reduce(function declareOne(acc, entry,) {
+    text: held.reduce(
+      function declareOne(
+        acc,
+        entry,
+      ) {
       /**
        The text with this entry's declared value back, or the text unchanged when the entry is no longer there.
        */
-      const restored = withCatalogValue({
-        workspaceText: acc,
-        name: entry.name,
-        value: entry.declared,
-      },);
-      return (restored === NOT_REWRITTEN) ? acc : restored;
-    }, text,),
+        const restored = withCatalogValue({
+          workspaceText: acc,
+          name: entry.name,
+          value: entry.declared,
+        },);
+        return (restored === NOT_REWRITTEN) ? acc : restored;
+      },
+      text,
+    ),
   },);
 }
 
@@ -279,13 +290,19 @@ export async function runWithHold({
    */
   const conflict = peerConflictOf(first.outputScan,);
   if (conflict === NO_PEER_CONFLICT)
-    return { problem: commandFailureText({ command, outcome: first, },), };
+    return { problem: commandFailureText({
+      command,
+      outcome: first,
+    },), };
   /**
    The workspace file, the lock file and the command that re-records the declarations, all named by the group.
    */
-  const peerHold = group.peerHold;
+  const {peerHold} = group;
   if (peerHold === undefined)
-    return { problem: commandFailureText({ command, outcome: first, },), };
+    return { problem: commandFailureText({
+      command,
+      outcome: first,
+    },), };
   /**
    What the conflict became, read from the lock and the workspace as the group found them.
    */
@@ -307,7 +324,10 @@ export async function runWithHold({
   },);
   if ((lockText === FILE_NOT_THERE) || (workspaceText === FILE_NOT_THERE)) {
     return {
-      problem: `${commandFailureText({ command, outcome: first, },)}\n${
+      problem: `${commandFailureText({
+        command,
+        outcome: first,
+      },)}\n${
         PEER_ISSUES_CODE
       }: the family this conflict names could not be held: ${
         (lockText === FILE_NOT_THERE) ? peerHold.lock : peerHold.declarations
@@ -325,7 +345,10 @@ export async function runWithHold({
   },);
   if ('cannot' in plan) {
     return {
-      problem: `${commandFailureText({ command, outcome: first, },)}\n${
+      problem: `${commandFailureText({
+        command,
+        outcome: first,
+      },)}\n${
         PEER_ISSUES_CODE
       }: the family this conflict names could not be held: ${plan.cannot}. Nothing was held back, so the group fails as it `
         + 'did before any run held anything.',
@@ -338,7 +361,8 @@ export async function runWithHold({
     text: plan.pinnedText,
   },);
   effects.log(
-    `holding ${plan.held.map(function names(entry,) {
+    `holding ${plan.held
+      .map(function names(entry,) {
       return `${entry.name} at ${entry.kept}`;
     },)
       .join(', ',)} for one retry of ${command.label}`,
@@ -354,24 +378,41 @@ export async function runWithHold({
   },);
   if (retry.exitCode !== 0) {
     return {
-      problem: `${commandFailureText({ command, outcome: first, },)}\nPutting ${
-        plan.held.map(function names(entry,) {
+      problem: `${commandFailureText({
+        command,
+        outcome: first,
+      },)}\nPutting ${
+        plan.held
+          .map(function names(entry,) {
           return `\`${entry.name}\` back to ${entry.kept}`;
         },)
           .join(', ',)
-      } did not let it through either: ${commandFailureText({ command, outcome: retry, },)}`,
+      } did not let it through either: ${commandFailureText({
+        command,
+        outcome: retry,
+      },)}`,
     };
   }
   /**
    Whether the retried command was a stricter form of the group's own re-recording command, such as the frozen install
    whose proof the hold's catalog value would otherwise make hollow.
    */
-  const stricterThanRefresh = (command.argv.length > peerHold.refresh.argv.length)
-    && peerHold.refresh.argv.every(function sameWord(word, position,) {
-      return command.argv[position] === word;
-    },);
+  const stricterThanRefresh = (command.argv
+    .length
+    > peerHold.refresh
+      .argv
+      .length)
+    && peerHold.refresh
+      .argv
+      .every(function sameWord(
+        word,
+        position,
+      ) {
+        return command.argv[position] === word;
+      },);
   if (stricterThanRefresh) {
-    effects.log(`re-recording the declarations with: ${peerHold.refresh.label}`,);
+    effects.log(`re-recording the declarations with: ${peerHold.refresh
+      .label}`,);
     /**
      The re-recording as it answers with the hold lifted.
      */
@@ -393,7 +434,10 @@ export async function runWithHold({
     if (proof.exitCode !== 0) {
       return {
         problem: `The hold let \`${command.label}\` through once, and it refused the tree again after the declarations `
-          + `were re-recorded: ${commandFailureText({ command, outcome: proof, },)}`,
+          + `were re-recorded: ${commandFailureText({
+            command,
+            outcome: proof,
+          },)}`,
       };
     }
   }
@@ -402,9 +446,10 @@ export async function runWithHold({
    */
   const recordedFirstHeldAt = firstHeldAtOf({
     record,
-    names: plan.held.map(function names(entry,) {
-      return entry.name;
-    },),
+    names: plan.held
+      .map(function names(entry,) {
+        return entry.name;
+      },),
   },);
   /**
    The sentence the owner reads, which keeps the night an earlier record gave this family.

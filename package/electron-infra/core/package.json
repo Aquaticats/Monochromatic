@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/electron-infra-core",
   "description": "Reusable build, distribution, and pure-Wayland test helpers for no-Vite Electron desktop apps.",
   "type": "module",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -12,7 +12,7 @@
       "default": "./dist/final/node/index.mjs"
     },
     "./ts": "./src/index.ts",
-    "./ts/*": "./src/*.ts"
+    "./ts/*": "./src/*"
   },
   "dependencies": {
     "@electron/packager": "catalog:",

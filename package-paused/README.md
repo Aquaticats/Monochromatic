@@ -15,14 +15,14 @@ and deprecated means it is done.
 
 ## What "paused" means operationally
 
-Unlike `package/*/*` and `package-deprecated/*/*`,
-the `package-paused/` tree is deliberately not wired into:
+Unlike `package/*/*`,
+both the `package-paused/` and `package-deprecated/` trees are deliberately not wired into:
 
 - `pnpm-workspace.yaml` globs,
   so paused packages are not workspace members:
   pnpm does not install or link them,
   and their `workspace:*` dependencies do not resolve.
-- `mise.toml` `config_roots`,
+- the search of `mise.toml` for packages (`task.monorepo_exclude_dirs` names this folder),
   so their mise tasks are not discoverable,
   and they drop out of the `//package/...` build,
   lint and test fan-out.
@@ -52,7 +52,8 @@ Verify with a reverse-dependency search before moving one in.
 ## How to verify a change without un-pausing
 
 A paused package is not linked into the workspace,
-and it is not a mise config root,
+and mise's package search leaves it out
+(`task.monorepo_exclude_dirs` names it),
 so `mise run //package-paused/<category>/<name>:test:unit` answers
 `no task found`,
 its test files fall outside the root `test:unit` fan-out,
@@ -81,35 +82,81 @@ Name it in the report instead of installing it.
 
 ## Currently paused
 
-- `webapp-content/` (`messages-demo`)
-- `webapp-search/` (`ai-tree`, `exa-search`)
-- `webapp-forge/` (`seed`, `server`, `stress`)
-- `webapp-edu/` (`paper2vn`)
-- `pi-plugin/morph-compact/`
-- `stylesheet/` (`monochromatic`)
-- `desktop-daemon/editord/`
-- `hall-monitor/` (`daemon`),
-  since 2026-11-16T04:25:31-05:00,
-  by the owner's word:
-  "Move hall-monitor to package-paused altogether."
-  Records under `doc/` that name `package/hall-monitor/` or `package/desktop-daemon/hall-monitor/` mean this folder.
-  Three things wait for it when it comes back.
-  `package/config/pnpr/src/generated-config-settings.ts` had `@monochromatic-dev/hall-monitor-daemon` in `PNPR_EXCLUDED_PACKAGES`,
-  an exclusion that names no workspace package throws,
-  so the entry returns and `package/config/pnpr/config.yaml` takes the package's name again from its `generate:config` task.
-  `.gitignore` ignores `/package-paused/hall-monitor/daemon/**/hall-monitor` and the autostart entry launches the paused path,
-  so both change back with the move.
-  The root `README.md` lists the package under `package-paused/` and no longer cites its compile task as a Bun island,
-  so both move back too.
-- `translation-repair/` (36 packages),
-  since 2026-12-15T18:18:33-05:00,
-  by the owner's word:
-  "Put any translation repair work in package-paused."
-  Records under `doc/` that name `package/translation-repair/` mean this folder.
-  Two things wait for it when it comes back.
-  `typography/src/semantic-wrap-binary-constants.ts` pins `monochromatic-lint` 0.5.2-alpha.31,
-  the project installs a newer release,
-  and the wrapping rule changed between them,
-  so compare the two over the pinned pages before the pin moves.
-  `.changeset/config.json` had `"@monochromatic-dev/translation-repair-*"` in its `ignore` list,
-  and `package/config/pnpr/config.yaml` takes the packages' names again from its `generate:config` task.
+Each entry is a package directory relative to `package-paused/`.
+
+- `desktop-daemon/editord`
+- `dev-script/inference-canary`
+- `dev-script/inference-canary-viewer`
+- `hall-monitor/daemon`
+- `module/es`
+- `pi-plugin/morph-compact`
+- `stylesheet/monochromatic`
+- `translation-repair/adjudication`
+- `translation-repair/archive`
+- `translation-repair/artifact`
+- `translation-repair/artifact-pool`
+- `translation-repair/assembly`
+- `translation-repair/bench`
+- `translation-repair/consistency`
+- `translation-repair/consolidate`
+- `translation-repair/corpus-pass`
+- `translation-repair/corpus-source`
+- `translation-repair/coverage-census`
+- `translation-repair/document-structure`
+- `translation-repair/glossary`
+- `translation-repair/house-rule`
+- `translation-repair/insertion`
+- `translation-repair/lane-contest`
+- `translation-repair/markup`
+- `translation-repair/page-check`
+- `translation-repair/page-pass`
+- `translation-repair/probe`
+- `translation-repair/provider`
+- `translation-repair/provider-stream`
+- `translation-repair/reference`
+- `translation-repair/rendering-audit`
+- `translation-repair/repair`
+- `translation-repair/run`
+- `translation-repair/shared-contract`
+- `translation-repair/slice-cache`
+- `translation-repair/slice-reading`
+- `translation-repair/source-scan`
+- `translation-repair/stage`
+- `translation-repair/test-fixture`
+- `translation-repair/translate-floor`
+- `translation-repair/translate-lane`
+- `translation-repair/translate-stage`
+- `translation-repair/typography`
+- `web-demo/glass`
+- `webapp-content/messages-demo`
+- `webapp-edu/paper2vn`
+- `webapp-forge/seed`
+- `webapp-forge/server`
+- `webapp-forge/stress`
+- `webapp-search/ai-tree`
+- `webapp-search/exa-search`
+
+`hall-monitor/daemon` was paused since 2026-11-16T04:25:31-05:00,
+by the owner's word:
+"Move hall-monitor to package-paused altogether."
+Records under `doc/` that name `package/hall-monitor/` or `package/desktop-daemon/hall-monitor/` mean this folder.
+Three things wait for it when it comes back.
+`package/config/pnpr/src/generated-config-settings.ts` had `@monochromatic-dev/hall-monitor-daemon` in `PNPR_EXCLUDED_PACKAGES`,
+an exclusion that names no workspace package throws,
+so the entry returns and `package/config/pnpr/config.yaml` takes the package's name again from its `generate:config` task.
+`.gitignore` ignores `/package-paused/hall-monitor/daemon/**/hall-monitor` and the autostart entry launches the paused path,
+so both change back with the move.
+The root `README.md` lists the package under `package-paused/` and no longer cites its compile task as a Bun island,
+so both move back too.
+
+The 36 `translation-repair/` packages were paused since 2026-12-15T18:18:33-05:00,
+by the owner's word:
+"Put any translation repair work in package-paused."
+Records under `doc/` that name `package/translation-repair/` mean this folder.
+Two things wait for it when it comes back.
+`typography/src/semantic-wrap-binary-constants.ts` pins `monochromatic-lint` 0.5.2-alpha.31,
+the project installs a newer release,
+and the wrapping rule changed between them,
+so compare the two over the pinned pages before the pin moves.
+`.changeset/config.json` had `"@monochromatic-dev/translation-repair-*"` in its `ignore` list,
+and `package/config/pnpr/config.yaml` takes the packages' names again from its `generate:config` task.

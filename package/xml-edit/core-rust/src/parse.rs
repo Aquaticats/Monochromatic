@@ -358,13 +358,25 @@ fn parse_tree(scanner: &mut Scanner<'_>) -> Result<Vec<ElementData>, XmlParseErr
             // What: Scan a CDATA section; the tuple pattern ignores the whole span and binds the content span.
             // Why: CDATA is literal character data.
             let (_, content): (XmlSpan, XmlSpan) = scanner.scan_cdata()?;
-            // What: Append the raw content slice to the parent's text.
-            // Why: CDATA arrives as decoded-by-definition text.
-            elements[parent]
-                .text
-                .push_str(&scanner.source[content.start..content.end]);
-            elements[parent].has_text = true;
-            note_content(&mut elements, parent, scanner.offset);
+            // What: Borrow the raw CDATA slice as a string, then copy it into the parent's text.
+            // Why: CDATA is literal text with no entities to decode.
+            let content_text: &str = &scanner.source[content.start..content.end];
+            elements[parent].text.push_str(content_text);
+            // What: Scan the CDATA bytes for any non-whitespace character.
+            // Why: Whitespace-only CDATA is layout, not content, so the field contract stays true.
+            let mut has_visible: bool = false;
+            for byte in content_text.bytes() {
+                if !is_xml_space(byte) {
+                    has_visible = true;
+                    break;
+                }
+            }
+            // What: Record text and content end only when a visible character appeared.
+            // Why: Mixed-content refusal and insertion placement depend on real content.
+            if has_visible {
+                elements[parent].has_text = true;
+                note_content(&mut elements, parent, scanner.offset);
+            }
         } else if scanner.starts_with("<?") {
             // What: Scan a processing instruction, propagating errors.
             // Why: Instructions count as other markup in the parent.

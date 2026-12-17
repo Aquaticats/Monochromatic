@@ -1,6 +1,7 @@
 import {
   describe,
   expect,
+  expectTypeOf,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
@@ -18,6 +19,25 @@ const THROWING_MEMBERS = [
   'render',
   'renderToString',
 ] as const;
+
+/**
+ Every member the runtime export must carry, including the two constructors.
+ */
+const DECLARED_MEMBERS = [
+  ...THROWING_MEMBERS,
+  'KatexNotInstalledError',
+  'ParseError',
+] as const;
+
+/**
+ Members of the declaration that this test list does not name.
+ */
+type DeclaredMemberMissingFromTest = Exclude<keyof typeof katex, (typeof DECLARED_MEMBERS)[number]>;
+
+/**
+ Members of this test list that the declaration does not name.
+ */
+type TestMemberMissingFromDeclaration = Exclude<(typeof DECLARED_MEMBERS)[number], keyof typeof katex>;
 
 /**
  Calls a shim member and hands back what it threw, so each case asserts on the error itself.
@@ -84,11 +104,9 @@ await describe({
         it({
           name: 'exports exactly the members the types declare',
           fn: async () => {
-            expect(Object.keys(katex,).toSorted(),).toEqual([
-              ...THROWING_MEMBERS,
-              'KatexNotInstalledError',
-              'ParseError',
-            ].toSorted(),);
+            expectTypeOf<DeclaredMemberMissingFromTest>().toBeNever();
+            expectTypeOf<TestMemberMissingFromDeclaration>().toBeNever();
+            expect(Object.keys(katex,).toSorted(),).toEqual([...DECLARED_MEMBERS].toSorted(),);
           },
         },),
       ],

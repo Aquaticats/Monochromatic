@@ -312,10 +312,13 @@ pub(crate) fn entry_of(
             let spelled_folder: String = spelled_unreadable(folder.name.as_str());
             // What: whether every whitespace character in the name is a space.
             // Why: a space is the one whitespace character a reader can see, so only another one needs its name and code point.
-            let holds_only_spaces: bool = folder
-                .name
-                .chars()
-                .all(|letter| return !letter.is_whitespace() || letter == ' ');
+            let mut holds_only_spaces: bool = true;
+            for letter in folder.name.chars() {
+                if letter.is_whitespace() && letter != ' ' {
+                    holds_only_spaces = false;
+                    break;
+                }
+            }
             // What: what the name holds, and what renaming must give.
             // Why: a name holding a tab is fixed by a rename that also keeps spaces, and the sentence must not send its reader to the wrong place.
             let (holds, fix): (String, &str) = if holds_only_spaces {

@@ -63,6 +63,13 @@ export {
   type CliOptions,
 } from './host/cli-options.ts';
 export { listSourceFiles, } from './host/source-file-list.ts';
+/**
+ ClampedSum fixture expectation check, exported so the built artifact tests
+ can prove the integration gate rejects a surviving clampedSum mutant.
+
+ @internal
+ */
+export { checkClampedSumExpectations, } from './integration-check.ts';
 export {
   chunk,
   composeReshard,

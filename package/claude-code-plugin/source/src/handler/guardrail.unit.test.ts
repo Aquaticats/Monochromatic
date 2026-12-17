@@ -69,6 +69,30 @@ await describe({
   name: 'guardrail handler',
   children: [
     describe({
+      name: 'Bash: here-documents',
+      children: [
+        it({
+          name: 'refuses a here-document, also in a command bash cannot parse',
+          fn: async ({ expect: e, },) => {
+            const result = await guardrailHandler(makeBashEvent(
+              "cat > cases.txt <<'EOF'\ncat <<EOF\nEOF\nprintf runs\necho (printf y)\nEOF",
+            ),);
+            e(isDeny(result,),).toBe(true,);
+            e(JSON.stringify(result,),).toContain('holds a here-document',);
+          },
+        },),
+        it({
+          name: 'allows a here-string and a bit shift',
+          fn: async ({ expect: e, },) => {
+            const hereString = await guardrailHandler(makeBashEvent('cat <<< "text"',),);
+            const bitShift = await guardrailHandler(makeBashEvent('echo $((1 << 2))',),);
+            e(isDeny(hereString,),).toBe(false,);
+            e(isDeny(bitShift,),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'Agent: general-purpose now allowed',
       children: [
         it({

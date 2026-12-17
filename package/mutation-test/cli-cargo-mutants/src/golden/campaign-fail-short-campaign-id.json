@@ -1,0 +1,45 @@
+{
+  "status": 1,
+  "errorMessage": "The campaign image build did not report a full content-addressed image ID.",
+  "stdout": "Baseline: run, because no gate evidence proves this image already passed the whole suite.\nMutation evidence: <WORK>/target/verification/made-up-mutation-<ID>\n",
+  "calls": [
+    [
+      "image",
+      "inspect",
+      "localhost/made-up-test:golden",
+      "--format",
+      "{{.Id}}"
+    ],
+    [
+      "build",
+      "--network=none",
+      "--http-proxy=false",
+      "--pull=never",
+      "--memory=2g",
+      "--cpu-period=100000",
+      "--cpu-quota=200000",
+      "--iidfile",
+      "<WORK>/made-up-scratch/made-up-context-<ID>/image-id",
+      "--tag",
+      "localhost/made-up-mutation:golden",
+      "<WORK>/made-up-scratch/made-up-context-<ID>"
+    ]
+  ],
+  "containerfiles": [
+    "# The tested image ID binds this campaign to an exact source snapshot.\nFROM aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nCOPY cargo-mutants /usr/local/cargo/bin/cargo-mutants\nRUN [\"cargo\", \"mutants\", \"--version\"]\nENV CARGO_NET_OFFLINE=true\nCMD [\"cargo\",\"mutants\",\"--in-place\",\"--baseline\",\"run\",\"--iterate\",\"--build-timeout\",\"300\",\"--timeout\",\"120\",\"--no-config\",\"--no-shuffle\",\"--test-tool\",\"nextest\",\"--output\",\"/made-up/report\",\"--cargo-arg=--offline\",\"--cargo-arg=--locked\",\"--exclude-re\",\"replace \\\\+= with \\\\*=\",\"--exclude-re\",\"replace -= with /=\",\"--cargo-arg=--features\",\"--cargo-arg=made-up-feature\",\"--file\",\"made-up/a.rs\"]\n"
+  ],
+  "evidenceFiles": [
+    [
+      "verification/made-up-mutation-<ID>/attempt-001/attempt-protocol.json",
+      "{\n  \"version\": 1\n}\n"
+    ],
+    [
+      "verification/made-up-mutation-<ID>/campaign.json",
+      "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"120\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/made-up/report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--cargo-arg=--features\",\n    \"--cargo-arg=made-up-feature\",\n    \"--file\",\n    \"made-up/a.rs\"\n  ]\n}\n"
+    ],
+    [
+      "verification/made-up-mutation-<ID>/campaign.owner.1",
+      "cargo-mutants owner-claim v1\nreleased\n"
+    ]
+  ]
+}
