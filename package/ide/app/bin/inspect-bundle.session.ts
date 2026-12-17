@@ -191,12 +191,12 @@ export async function session({
   child.stdout
     .on(
     'data',
-    function chunkCallback(chunk) { chunks.push(chunk); }
+    function chunkCallback(chunk: Buffer) { chunks.push(chunk); }
     );
   child.stderr
     .on(
     'data',
-    function chunkCallback(chunk) { chunks.push(chunk); }
+    function chunkCallback(chunk: Buffer) { chunks.push(chunk); }
     );
   /**
    The output value.
