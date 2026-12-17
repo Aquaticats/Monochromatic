@@ -10,14 +10,13 @@ export function clearSemanticEffectFixture(values: Set<string>,): void {
 /**
  * Invokes callback with caller-owned value.
  *
- * @param options - Value and callback receiving it.
+ * @param value - Value forwarded to callback.
+ *
+ * @param visitor - Callback receiving value.
  */
-export function visitSemanticEffectFixture<T>({
-  value,
-  visitor,
-}: {
-  readonly value: T;
-  readonly visitor: (value: T) => void;
-},): void {
+export function visitSemanticEffectFixture<T>(
+  value: T,
+  visitor: (value: T) => void,
+): void {
   visitor(value,);
 }

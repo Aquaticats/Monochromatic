@@ -325,12 +325,12 @@ export function crossFileSemanticEffect(crossFileValues: Set<string>,): void {
  * @param callbackState - State forwarded through callback relation.
  */
 export function callbackSemanticEffect(callbackState: { value: string; },): void {
-  visitSemanticEffectFixture({
-    value: callbackState,
-    visitor: function mutateVisitedState(visitedState,): void {
+  visitSemanticEffectFixture(
+    callbackState,
+    function mutateVisitedState(visitedState,): void {
       visitedState.value = 'changed';
     },
-  },);
+  );
 }
 
 /**
@@ -719,10 +719,7 @@ export function aliasedCallbackSemanticEffect(callbackState: { value: string; },
   },): void {
     visitedState.value = 'changed';
   };
-  visitSemanticEffectFixture({
-    value: callbackState,
-    visitor: mutateVisitedState,
-  },);
+  visitSemanticEffectFixture(callbackState, mutateVisitedState,);
 }
 
 /**
