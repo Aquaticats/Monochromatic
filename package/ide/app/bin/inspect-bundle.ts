@@ -370,7 +370,10 @@ async function notEmbedded(paths: string[]): Promise<string[]> {
     const bytes = (await readFile(file));
     return (bytes.length > 0) && ((await binary()).indexOf(bytes) < 0);
   }));
-  return paths.filter(function keepMissing(_path, index) { return missingFlags[index] === true; });
+  return paths.filter(function keepMissing(
+    _path,
+    index
+  ) { return missingFlags[index] === true; });
 }
 
 /**
@@ -447,7 +450,10 @@ const checks: Record<string, Check> = {
      */
     const sizes = await Promise.all(files.map(async function sizeOf([, path]) { return (await stat(path)).size; }));
     const embeddedBytes = sizes.reduce(
-      function sumSizes(sum, size) { return sum + size; },
+      function sumSizes(
+        sum,
+        size
+      ) { return sum + size; },
       0
     );
     /**
@@ -581,7 +587,10 @@ const checks: Record<string, Check> = {
           file
         ))).size;
       }));
-      const texts = directoryFiles.filter(function nonEmpty(_file, index) { return (sizes[index] ?? 0) > 0; });
+      const texts = directoryFiles.filter(function nonEmpty(
+        _file,
+        index
+      ) { return (sizes[index] ?? 0) > 0; });
       demand({
         condition: texts.length > 0,
         message: `runtime/licenses/${  name
@@ -736,7 +745,10 @@ const checks: Record<string, Check> = {
           'utf8'
         ))}`);
     }));
-    const unprinted = listed.filter(function keepUnprinted(_entry, index) { return printFlags[index] === true; });
+    const unprinted = listed.filter(function keepUnprinted(
+      _entry,
+      index
+    ) { return printFlags[index] === true; });
     demand({
       condition: unprinted.length === 0,
       message: `--licenses does not print in full: ${

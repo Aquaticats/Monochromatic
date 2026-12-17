@@ -104,7 +104,10 @@ export async function spawnProcess(
     error: undefined as Error | undefined,
     timedOut: false,
   };
-  function collect(chunks: Buffer[], stream: NodeJS.ReadableStream | null): void {
+  function collect(
+    chunks: Buffer[],
+    stream: NodeJS.ReadableStream | null
+  ): void {
     if (stream === null) return;
     stream.on(
       'data',

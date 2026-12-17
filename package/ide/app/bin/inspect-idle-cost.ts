@@ -519,7 +519,10 @@ async function inotifyWatches(pid: string): Promise< number > {
       )) });
     }));
   return counts.reduce(
-    function sumCounts(total, count) { return total + count; },
+    function sumCounts(
+      total,
+      count
+    ) { return total + count; },
     0
   );
 }

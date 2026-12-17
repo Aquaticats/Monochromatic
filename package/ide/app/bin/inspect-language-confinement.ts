@@ -517,7 +517,10 @@ async function marked(marker: string): Promise< string[] > {
       'latin1'
     )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { return false; }
   }));
-  return candidates.filter(function keepMarked(_pid, index) { return flags[index] === true; });
+  return candidates.filter(function keepMarked(
+    _pid,
+    index
+  ) { return flags[index] === true; });
 }
 /**
  The sleep function.
