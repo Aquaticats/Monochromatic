@@ -13,10 +13,8 @@
 import {
   chmod,
   mkdir,
-  mkdtemp,
   readFile,
   readlink,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { delimiter, join, } from 'node:path';
@@ -26,7 +24,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  type TemporaryDirectory,
+  usingTempDirectory,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 
 import {
   buildAutostartDesktopEntry,
@@ -136,25 +138,6 @@ const SYSTEMD_CAT_EXIT_CODE = 0;
 //region A folder per case
 
 /**
- A disposable folder that removes itself when disposed.
- 
- @example
- ```ts
- await using folder = await makeFolder();
- ```
- */
-type ScratchFolder = {
-  /**
-   Absolute path of the folder.
-   */
-  readonly path: string;
-  /**
-   Remove the folder and everything inside it.
-   */
-  readonly [Symbol.asyncDispose]: () => Promise<void>;
-};
-
-/**
  Create an empty disposable folder.
  
  @returns The folder and its own removal
@@ -164,23 +147,8 @@ type ScratchFolder = {
  await using folder = await makeFolder();
  ```
  */
-async function makeFolder(): Promise<ScratchFolder> {
-  /**
-   Absolute path of the new folder.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    FOLDER_PREFIX,
-  ));
-  return {
-    path,
-    async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        path,
-        { recursive: true, force: true, },
-      );
-    },
-  };
+function makeFolder(): Promise<TemporaryDirectory> {
+  return usingTempDirectory({ prefix: FOLDER_PREFIX, },);
 }
 
 //endregion A folder per case
@@ -339,23 +307,23 @@ function overrideEnvironment({
   readonly path: string;
   readonly daemonMarker: string;
   readonly journal: string;
-}): { readonly [Symbol.dispose]: () => void; } {
-  /**
-   `PATH` as it was before this case.
-   */
-  const originalPath = process.env.PATH ?? '';
-  process.env.PATH = path;
-  process.env[STAND_IN_MARKER_VARIABLE] = daemonMarker;
-  process.env[JOURNAL_VARIABLE] = journal;
-  return {
-    [Symbol.dispose](): void {
-      process.env.PATH = originalPath;
-      // Both markers are unset for every other case, so removing them is the
-      // state they had.
-      delete process.env.KEY_HELPER_TEST_DAEMON_MARKER;
-      delete process.env.KEY_HELPER_TEST_JOURNAL;
-    },
-  };
+}): Disposable {
+  return withEnvironmentVariables({
+    changes: [
+      {
+        name: 'PATH',
+        value: path,
+      },
+      {
+        name: STAND_IN_MARKER_VARIABLE,
+        value: daemonMarker,
+      },
+      {
+        name: JOURNAL_VARIABLE,
+        value: journal,
+      },
+    ],
+  },);
 }
 
 //endregion The case's environment

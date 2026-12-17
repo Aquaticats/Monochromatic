@@ -242,7 +242,7 @@ await describe({
         it({
           name: 'runs the selected launcher with the resource class',
           fn: async () => {
-            using fake = await installFakeCommand({
+            await using fake = await installFakeCommand({
               name: 'kstart',
               exitCode: 0,
               standardError: '',
@@ -262,7 +262,7 @@ await describe({
         it({
           name: 'logs a launcher that exited nonzero, with its status and stderr',
           fn: async ctx => {
-            using fake = await installFakeCommand({
+            await using fake = await installFakeCommand({
               name: 'kstart',
               exitCode: FAILURE_EXIT_CODE,
               standardError: FAILURE_TEXT,
@@ -287,7 +287,7 @@ await describe({
         it({
           name: 'logs nothing when the launcher succeeds',
           fn: async ctx => {
-            using _fake = await installFakeCommand({
+            await using _fake = await installFakeCommand({
               name: 'kstart',
               exitCode: 0,
               standardError: '',
@@ -310,7 +310,7 @@ await describe({
         it({
           name: 'returns before a launcher that keeps running has exited',
           fn: async () => {
-            using _held = await installFakeCommand({
+            await using _held = await installFakeCommand({
               name: 'kstart',
               exitCode: 0,
               standardError: '',
@@ -328,7 +328,7 @@ await describe({
         it({
           name: 'keeps a launcher alive that writes more than a buffered runner holds',
           fn: async () => {
-            using fake = await installFakeCommand({
+            await using fake = await installFakeCommand({
               name: 'kstart',
               exitCode: 0,
               standardError: '',
