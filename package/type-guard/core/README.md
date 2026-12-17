@@ -8,7 +8,8 @@ Runtime type guards for values that arrive as `unknown`.
 this package owns the guards the library does not hold,
 so a shape the repository narrows on has one body instead of one per module.
 `isRecord` was copied into dozens of files,
-and `isErrnoException` into six modules that disagreed about what they accept.
+`isErrnoException` into six modules that disagreed about what they accept,
+and `isUnknownArray` into five packages with no owner.
 
 ## `isRecord`
 
@@ -45,6 +46,26 @@ The function exclusion is deliberate:
 `@sindresorhus/is`'s `object` predicate counts functions as objects,
 while the copies this package replaces tested `typeof value === 'object'`,
 which never matches a function.
+
+## `isUnknownArray`
+
+Returns whether a value is an array,
+narrowing to `readonly unknown[]`.
+The check is `@sindresorhus/is`'s `array` predicate,
+which accepts exactly what `Array.isArray` accepts;
+the library predicate narrows to the mutable `unknown[]`,
+so this guard keeps the read-only view.
+`null`,
+records,
+strings,
+typed arrays,
+sets and maps are rejected.
+
+```ts
+// package/type-guard/core/src/is-unknown-array.ts
+isUnknownArray([1]); // true
+isUnknownArray({}); // false
+```
 
 ## `isErrnoException`
 
@@ -83,6 +104,7 @@ and why this package exports no factory for it.
 import {
   isErrnoException,
   isRecord,
+  isUnknownArray,
 } from '@monochromatic-dev/type-guard-core/ts';
 
 declare const payload: unknown;

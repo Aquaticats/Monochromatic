@@ -14,6 +14,7 @@
  */
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type { ValueNode, } from './document.ts';
 
@@ -34,23 +35,6 @@ import type { ValueNode, } from './document.ts';
 export function isRecord(value: unknown,): value is Record<string, unknown> {
   return (value !== null) && ((typeof value) === 'object')
     && (!Array.isArray(value,));
-}
-
-/**
- Whether `value` is an array, narrowed to `readonly unknown[]` so element
- access stays typed rather than collapsing to `any`.
- 
- @param value - Candidate tested for array-of-tables descent.
- 
- @returns Whether `value` is an array.
- 
- @example
- ```ts
- isUnknownArray([1],); // true
- ```
- */
-export function isUnknownArray(value: unknown,): value is readonly unknown[] {
-  return Array.isArray(value,);
 }
 
 /**

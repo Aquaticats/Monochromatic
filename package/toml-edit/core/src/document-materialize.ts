@@ -14,6 +14,8 @@
  @module
  */
 
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
+
 import type {
   Block,
   TableNode,
@@ -24,7 +26,6 @@ import type {
 } from './types.ts';
 import {
   isRecord,
-  isUnknownArray,
   materializeValue,
   setDeep,
   updateDeep,
