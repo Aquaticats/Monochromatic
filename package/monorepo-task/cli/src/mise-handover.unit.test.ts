@@ -59,14 +59,18 @@ type HandoverFixture = {
 
  @param taskSource - Optional task source for a package that has one
 
+ @param withMise - Whether the fixture's PATH holds a stand-in `mise`
+
  @returns fixture paths
  */
 async function makeFixture({
   name,
   taskSource,
+  withMise = true,
 }: {
   readonly name: string;
   readonly taskSource?: string;
+  readonly withMise?: boolean;
 }): Promise<HandoverFixture> {
   const directory = await mkdtempDisposable(join(
     scratchRoot(),
@@ -135,22 +139,24 @@ async function makeFixture({
       ),
       taskSource,
     );
-  const mise = join(
-    bin,
-    'mise',
-  );
-  await writeFile(
-    mise,
-    '#!/bin/sh\n'
-    + 'if [ -n "${STAND_IN_MISE_RECORD:-}" ]; then printf \'%s\\n\' "$@" > "$STAND_IN_MISE_RECORD"; fi\n'
-    + 'if [ -n "${STAND_IN_MISE_FOLDER_RECORD:-}" ]; then printf \'%s\\n\' "$PWD" > "$STAND_IN_MISE_FOLDER_RECORD"; fi\n'
-    + 'exit "${STAND_IN_MISE_EXIT:-0}"\n',
-    { mode: 0o755, },
-  );
-  await chmod(
-    mise,
-    0o755,
-  );
+  if (withMise) {
+    const mise = join(
+      bin,
+      'mise',
+    );
+    await writeFile(
+      mise,
+      '#!/bin/sh\n'
+      + 'if [ -n "${STAND_IN_MISE_RECORD:-}" ]; then printf \'%s\\n\' "$@" > "$STAND_IN_MISE_RECORD"; fi\n'
+      + 'if [ -n "${STAND_IN_MISE_FOLDER_RECORD:-}" ]; then printf \'%s\\n\' "$PWD" > "$STAND_IN_MISE_FOLDER_RECORD"; fi\n'
+      + 'exit "${STAND_IN_MISE_EXIT:-0}"\n',
+      { mode: 0o755, },
+    );
+    await chmod(
+      mise,
+      0o755,
+    );
+  }
   return {
     root,
     packageFolder,
@@ -275,7 +281,10 @@ await describe({
     it({
       name: 'refuses as before when no mise is on PATH',
       fn: async () => {
-        const fixture = await makeFixture({ name: 'no-mise', },);
+        const fixture = await makeFixture({
+          name: 'no-mise',
+          withMise: false,
+        },);
         const result = await runCli({
           fixture,
           taskName: '//package/fixture/missing:build',
