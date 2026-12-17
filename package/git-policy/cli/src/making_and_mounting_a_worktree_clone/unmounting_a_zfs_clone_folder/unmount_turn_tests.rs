@@ -46,7 +46,7 @@ fn guid() -> DatasetGuid {
 }
 
 /// The nonce every arm asks under.
-fn the_nonce() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce {
+fn the_nonce() -> crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce{
     return crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RequestNonce::parse(
         "0123456789abcdef0123456789abcdef",
     )
@@ -275,21 +275,18 @@ fn each_mismatched_field_refuses_before_the_unmount() {
         ("mount-id", |expected| return expected.mount_id = 42),
         ("device", |expected| return expected.device += 1),
         ("inode", |expected| return expected.inode += 1),
-        (
-            "canonical-path",
-            |expected| return expected.canonical_slot = PathBuf::from("/somewhere/else"),
-        ),
-        (
-            "source",
-            |expected| return expected.source = String::from("pool/clones/two"),
-        ),
-        ("parent-mount", |expected| return expected.parent_mount_id = 39),
-        (
-            "guid",
-            |expected| {
-                return expected.guid = DatasetGuid::parse("78").expect("the other GUID parses");
-            },
-        ),
+        ("canonical-path", |expected| {
+            return expected.canonical_slot = PathBuf::from("/somewhere/else");
+        }),
+        ("source", |expected| {
+            return expected.source = String::from("pool/clones/two");
+        }),
+        ("parent-mount", |expected| {
+            return expected.parent_mount_id = 39;
+        }),
+        ("guid", |expected| {
+            return expected.guid = DatasetGuid::parse("78").expect("the other GUID parses");
+        }),
     ];
     for (word, change) in cases {
         let fixture = fixture(format!("unmount-turn-{word}").as_str());

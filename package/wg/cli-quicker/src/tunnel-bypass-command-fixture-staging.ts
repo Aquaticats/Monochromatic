@@ -9,7 +9,7 @@ import {
   mkdir,
   mkdtemp,
   rm,
-  symlink,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
@@ -26,11 +26,12 @@ const PACKAGE_DIRECTORY = fileURLToPath(new URL(
 ),);
 
 /**
- Copies the built CLI into a disposable tree whose paired Rust watcher is `/usr/bin/true`.
+ Copies the built CLI into a disposable tree whose paired Rust watcher is a Node stand-in that exits zero.
 
  The CLI finds its watcher only next to its own package, so the integration test cannot name a watcher
  through the environment, which would be a switch for the process policy in production too.
  A staged tree puts the stand-in where the CLI looks, and leaves the real watcher untouched.
+ The stand-in carries the running Node process as its interpreter, so no program of the computer is needed.
 
  @returns Entry point and a disposer that removes the tree.
 
@@ -100,12 +101,13 @@ export async function stageWgQuickerCli(): Promise<StagedCli> {
     watcherDirectory,
     { recursive: true, },
   );
-  await symlink(
-    '/usr/bin/true',
+  await writeFile(
     join(
       watcherDirectory,
       'wg-quicker-exempt',
     ),
+    `#!${process.execPath}\nprocess.exit(0);\n`,
+    { mode: 0o700, },
   );
   return {
     cliPath: join(

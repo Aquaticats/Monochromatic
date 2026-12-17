@@ -1,40 +1,52 @@
-import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
-import { LOWEST_DISK_WEIGHT, } from '@monochromatic-dev/container-limit-core/ts';
+import {
+  DISK_WEIGHT_OFF,
+  DISK_WEIGHT_SWITCH,
+  LOWEST_DISK_WEIGHT,
+} from '@monochromatic-dev/container-limit-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   bootcConverterArguments,
   IMAGE_BUILD_LIMITS,
+  IMAGE_CHECK_LIMITS,
   imageBuildArguments,
+  imageCheckLimitArguments,
 } from '../dist/final/node/container-arguments.mjs';
 
 /**
- Reads this package's `mise.toml`, whose `image:build` and `image:check` commands are shell strings and so cannot import
- the constant.
-
- @returns File text.
-
- @example
- ```ts
- const text = await miseToml();
- ```
+ A made-up rootful cgroup hierarchy where the kernel offers `io.weight`.
  */
-async function miseToml(): Promise<string> {
-  return await readFile(
-    join(
-      import.meta.dirname,
-      '..',
-      'mise.toml',
-    ),
-    'utf8',
-  );
-}
+await using weightFixture = await mkdtempDisposable(join(scratchRoot(), 'vm-builder-container-limits-',),);
+await Promise.all(Object.entries({
+  'cgroup.controllers': 'cpuset cpu io memory pids\n',
+  'cgroup.subtree_control': 'cpuset cpu io memory pids\n',
+  'io.cost.model': '',
+  'system.slice/cgroup.controllers': 'cpuset cpu io memory pids\n',
+  'system.slice/io.weight': 'default 100\n',
+  'system.slice/io.bfq.weight': 'default 100\n',
+},).map(async function writeFixture([relative, content,],) {
+  /**
+   Path of one fixture file.
+   */
+  const destination = join(weightFixture.path, relative,);
+  await mkdir(dirname(destination,), { recursive: true, },);
+  await writeFile(destination, content, 'utf8',);
+},),);
 
 /**
  Inputs of the converter container, spelled as fixture paths.
@@ -132,47 +144,32 @@ await describe({
       ],
     },),
     describe({
-      name: 'mise.toml',
+      name: imageCheckLimitArguments.name,
       children: [
         it({
-          name: 'matches the lowest_disk_weight variable to the shared constant',
+          name: 'bounds an image:check container with memory, CPUs, processes and the shared disk weight',
           fn: async () => {
-            /**
-             Text before the value in the variable's line.
-             */
-            const prefix = 'lowest_disk_weight = "';
-            /**
-             The variable's line as written in the file.
-             */
-            const line = (await miseToml())
-              .split('\n',)
-              .find((candidate,) => candidate.startsWith(prefix,),);
-            expect(line,).toBe(`${prefix}${String(LOWEST_DISK_WEIGHT,)}"`,);
+            expect(imageCheckLimitArguments({
+              controlGroupRoot: weightFixture.path,
+            },),).toEqual([
+              `--memory=${IMAGE_CHECK_LIMITS.memory}`,
+              `--cpus=${String(IMAGE_CHECK_LIMITS.cpus,)}`,
+              `--pids-limit=${String(IMAGE_CHECK_LIMITS.pidsLimit,)}`,
+              `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
+              `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
+            ],);
           },
         },),
         it({
-          name: 'gives every podman run of mise.toml both options from that variable',
+          name: 'keeps memory, CPUs and processes with no weight when the disk-weight switch says off',
           fn: async () => {
-            /**
-             Lines of mise.toml that start a container.
-             */
-            const runs = (await miseToml())
-              .split('\n',)
-              .filter((line,) => line.includes('podman run',),);
-            expect(runs.length,).toBeGreaterThan(0,);
-            for (const line of runs) {
-              expect(line,).toContain('--blkio-weight {{vars.lowest_disk_weight}}',);
-              expect(line,).toContain('--cgroup-conf io.weight={{vars.lowest_disk_weight}}',);
-            }
-          },
-        },),
-        it({
-          name: 'gives the image build the same memory and CPU bound as the build helper',
-          fn: async () => {
-            const build = (await miseToml())
-              .split('\n',)
-              .find((line,) => line.includes('podman build',),);
-            expect(build,).toContain(`--memory ${IMAGE_BUILD_LIMITS.memory}`,);
+            expect(imageCheckLimitArguments({
+              environment: { [DISK_WEIGHT_SWITCH]: DISK_WEIGHT_OFF, },
+            },),).toEqual([
+              `--memory=${IMAGE_CHECK_LIMITS.memory}`,
+              `--cpus=${String(IMAGE_CHECK_LIMITS.cpus,)}`,
+              `--pids-limit=${String(IMAGE_CHECK_LIMITS.pidsLimit,)}`,
+            ],);
           },
         },),
       ],

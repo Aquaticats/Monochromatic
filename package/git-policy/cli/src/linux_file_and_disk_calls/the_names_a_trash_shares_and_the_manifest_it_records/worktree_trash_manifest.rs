@@ -10,13 +10,14 @@
 //! Only what the leave-out itself created or moved may be deleted,
 //! so the leave-out writes down the identity of every object it put in the trash and the disposal
 //!  deletes an object only when it is still the one written down.
-//!  A ZFS clone's trash shares its blocks with the source snapshot, so removing its set-aside
-//!  directories frees nothing; the manifest marks that trash as kept until the worktree is removed
-//!  and records the copied Git administration apart from those directories, so the service still
-//!  removes that small copy soon after the add and leaves the rest.
+//!  A ZFS clone's trash shares its blocks with the source snapshot,
+//!  so removing its set-aside directories frees nothing;
+//!  the manifest marks that trash as kept until the worktree is removed
+//!  and records the copied Git administration apart from those directories,
+//!  so the service still removes that small copy soon after the add and leaves the rest.
 //!  Directories moved out of an earlier add's trash that the source carried are counted apart:
-//!  they are not what this add set aside, so the service still empties them and a worktree never
-//!  passes an old trash on to the next one.
+//!  they are not what this add set aside,
+//!  so the service still empties them and a worktree never passes an old trash on to the next one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +36,8 @@ const SEPARATOR: char = ';';
 /// What:
 ///  The marker on the encoded trash identity that says the set-aside entries stay until the worktree is removed.
 /// Why:
-///   A manifest written before this marker existed has no kept trash, so the marker is absent there and
-///   an old manifest still decodes as a trash the service empties.
+///   A manifest written before this marker existed has no kept trash,
+///  so the marker is absent there and an old manifest still decodes as a trash the service empties.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,7 +46,8 @@ const SEPARATOR: char = ';';
 const KEPT_PREFIX: char = 'k';
 
 /// What:
-///  The marker on the encoded copied Git administration's identity, kept apart from the set-aside entries.
+///  The marker on the encoded copied Git administration's identity,
+///  kept apart from the set-aside entries.
 /// Why:
 ///   The copied administration is the one entry a ZFS clone's trash still has removed after the add,
 ///   and the service must tell it from the directories that stay until the worktree is removed.
@@ -57,11 +59,12 @@ const KEPT_PREFIX: char = 'k';
 const COPIED_GIT_PREFIX: char = 'g';
 
 /// What:
-///  The marker on the count of leading entries that were moved out of an earlier add's trash the
-///  source carried.
+///  The marker on the count of leading entries that were moved out of an earlier add's trash the source carried.
 /// Why:
-///   Those entries are not what this add set aside, so a kept trash still has them emptied;
-///  the count is a decimal number after this prefix, and a manifest without it has none.
+///   Those entries are not what this add set aside,
+///  so a kept trash still has them emptied;
+///  the count is a decimal number after this prefix,
+///  and a manifest without it has none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,10 +100,11 @@ pub struct TrashManifest {
     pub(crate) kept: bool,
     /// The identity of the copied Git administration the clone's exchange moved into the trash,
     /// when the manifest still records it.
-    /// Its entry is named `entry_name(self.entries.len())`, after the entries.
+    /// Its entry is named `entry_name(self.entries.len())`,
+    /// after the entries.
     pub(crate) copied_git: Option<ObjectId>,
-    /// How many of the leading entries were moved out of an earlier add's trash that the source
-    /// carried, rather than set aside by this add.
+    /// How many of the leading entries were moved out of an earlier add's trash that the source carried,
+    /// rather than set aside by this add.
     pub(crate) inherited: usize,
 }
 

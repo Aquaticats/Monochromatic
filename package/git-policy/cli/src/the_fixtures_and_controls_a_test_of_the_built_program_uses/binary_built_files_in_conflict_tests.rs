@@ -44,7 +44,9 @@ fn conflicting_built_file_repository(
     std::fs::create_dir_all(repo.join("plugin")).expect("plugin folder");
     std::fs::write(
         repo.join("mise.toml"),
-        format!("[tasks.{TASK_NAME}]\nrun = \"{task_command_line}\"\n"),
+        format!(
+            "monorepo_root = true\n\n[monorepo]\nconfig_roots = [\"package/*/*\"]\n\n[tasks.{TASK_NAME}]\nrun = \"{task_command_line}\"\n"
+        ),
     )
     .expect("mise.toml");
     std::fs::write(repo.join("plugin/src.txt"), b"base source\n").expect("source");
@@ -121,6 +123,12 @@ fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
         "the merge names the task it runs on standard error: {said}"
     );
     assert!(
+        said.contains("built 1 file")
+            && said.contains("plugin/built.txt")
+            && said.contains(" seconds"),
+        "the merge says what the task built and how long it took: {said}"
+    );
+    assert!(
         said.contains("because the merge conflicts only on those built files"),
         "the line says why the build runs: {said}"
     );
@@ -142,6 +150,20 @@ fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
         .stdout,
         b"1\n",
         "one merge commit landed"
+    );
+    let trusted_configs: PathBuf = fixture.root.join("home/.local/state/mise/trusted-configs");
+    let trusted_names: Vec<String> = std::fs::read_dir(trusted_configs.as_path())
+        .map(|entries| {
+            return entries
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.contains("built-files-"))
+                .collect();
+        })
+        .unwrap_or_default();
+    assert!(
+        trusted_names.is_empty(),
+        "the task's build folder was not added to the person's trusted-configs list: {trusted_names:?}"
     );
     let scratch: PathBuf = fixture
         .root
@@ -377,5 +399,32 @@ fn a_parked_merge_whose_source_conflict_went_away_is_built_again_and_lands() {
         .stdout,
         b"1\n",
         "one merge commit landed"
+    );
+}
+
+/// A task that rewrites an existing file outside its pattern with the same length is noticed and makes a real conflict.
+#[test]
+fn a_task_that_rewrites_a_file_of_the_same_length_parks_the_merge() {
+    let fixture: Fixture = fixture("built-files-same-length-rewrite");
+    let repo: PathBuf = conflicting_built_file_repository(
+        &fixture,
+        "cp plugin/src.txt plugin/built.txt && printf 'other sourc\\n' > plugin/src.txt",
+        false,
+    );
+    let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
+    assert!(
+        said.contains("task demo wrote other files") && said.contains("plugin/src.txt"),
+        "the message names the task and the rewritten file: {said}"
+    );
+    assert!(
+        said.contains("parked on refs/cli-git/kept/"),
+        "the message says the merge is parked: {said}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/src.txt")).expect("source"),
+        "base source\n",
+        "the main checkout's source file is unchanged"
     );
 }

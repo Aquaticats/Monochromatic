@@ -19,7 +19,8 @@
 //!  and it is left to the sweep by its age,
 //!  so nothing here can hand one tree to two commits.
 //!  A tree the stock holds is renewed while it waits and claimed by the service,
-//!  so no sweep takes a stocked tree; the claim moves with the answer to the commit that asks,
+//!  so no sweep takes a stocked tree;
+//!  the claim moves with the answer to the commit that asks,
 //!  and the service keeps it until that commit's own claim exists.
 //!
 //! In TS you'd write (pseudocode):
@@ -35,24 +36,11 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 /// What a commit request names.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
-/// The facts a creation is made from,
-/// and where the pool's members are made from them.
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The finished shadows the service draws out of the pool ahead of the commits that ask for one.
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::{
-    DRAWN_LIMIT,
-    draw,
-    sweep_drawn,
-};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::DRAWN_LIMIT;
 /// The reading a renewal of a drawn tree writes beside it,
 /// and the rule that judges a tree by it.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_renewal_reading::mark_a_held_tree;
-/// Where the pool holds what a draw moves out of it,
-/// and what a fill makes when it holds nothing.
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::{
-    members,
-    pool_root_for,
-};
 /// The renewal that keeps a stocked tree from aging out while it waits,
 /// and the pace a holding command renews at.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal;
@@ -86,7 +74,6 @@ use std::sync::{
 use std::time::{
     Duration,
     Instant,
-    SystemTime,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
@@ -94,20 +81,25 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 ///  How long the service keeps the claim on a drawn tree,
 ///  or nothing for as long as the service lives.
 /// Why:
-///   A drawn tree stands while its claim is held, and whether it stands with no end is the owner's question and not
+///   A drawn tree stands while its claim is held,
+///  and whether it stands with no end is the owner's question and not
 ///  this file's (`doc/handover/questions-for-the-owner.md`;
 ///  the brief of the branch that added the claim).
 ///  The owner's answer of 2026-11-15 is that the claim ends and that the span is proposed here with a measurement beside it
-///  (`doc/handover/cli-git-rust-implementation.md`, "A lifetime" and "Author measures and proposes").
-///  The span is one renewal period, `SCRATCH_REFRESH_EVERY` (an hour):
-///  a tree is let go at the first landing after it, so a tree nobody asked for in an hour ages out and a sweep collects it
-///  within `SCRATCH_TREE_ABANDONED_AFTER` more,
+///  (`doc/handover/cli-git-rust-implementation.md`,
+///  "A lifetime" and "Author measures and proposes").
+///  The span is one renewal period,
+///  `SCRATCH_REFRESH_EVERY` (an hour):
+///  a tree is let go at the first landing after it,
+///  so a tree nobody asked for in an hour ages out and a sweep collects it within `SCRATCH_TREE_ABANDONED_AFTER` more,
 ///  and a stocked tree that no commit ever takes goes at the same pace instead of with the service.
-///  It is far longer than anything the claim has to outlast: the answer's own deadline is
-///  `DRAWN_ANSWER_DEADLINE` (250 ms), and the measured wait for the answer was 17 to 19 ms on six commits of one fixture,
+///  It is far longer than anything the claim has to outlast:
+///  the answer's own deadline is `DRAWN_ANSWER_DEADLINE` (250 ms),
+///  and the measured wait for the answer was 17 to 19 ms on six commits of one fixture,
 ///  with the client's build after it.
 ///  It is an hour rather than a minute because a tree's cost while it waits is one small repository —
-///  1,708 bytes for the fixture of that measurement, with every object reached through the alternates —
+///  1,708 bytes for the fixture of that measurement,
+///  with every object reached through the alternates —
 ///  and one wait for the following commit is what the stock exists for.
 ///
 /// In TS you'd write (pseudocode):
@@ -150,10 +142,12 @@ pub struct DrawnShadows {
     /// Lock kept:
     ///  the trees nobody has asked for yet,
     ///  which the draw's own thread records and every connection's answer takes,
-    ///  so two threads reach the list, and a list of trees is not one word an atomic could hold.
+    ///  so two threads reach the list,
+    ///  and a list of trees is not one word an atomic could hold.
     ///  Under it the list is changed and nothing else:
     ///  one `push` on the draw's thread and one `pop` where a commit's question is answered,
-    ///  with no Git process, no file and no other lock,
+    ///  with no Git process,
+    ///  no file and no other lock,
     ///  and it guards nothing on disk and dies with the process,
     ///  so it is never a lock a commit can be left waiting on.
     ///
@@ -168,7 +162,8 @@ pub struct DrawnShadows {
     ///  so two threads reach the list and a tree is never unheld while it changes hands.
     ///  Under it the list is changed and nothing else:
     ///  one `push` on the answer's thread and one `retain` where a landing or a draw reads it,
-    ///  with no Git process, no file and no other lock.
+    ///  with no Git process,
+    ///  no file and no other lock.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -181,11 +176,14 @@ pub struct DrawnShadows {
 ///  One tree the service handed out,
 ///  with the claim it kept on the tree across the hand-out.
 /// Why:
-///  The answer travels to the commit over a socket, and the commit takes its own claim when it has read it,
-///  so a sweep that ran in that moment would find a tree nobody held and, with the wall clock stepped forward,
+///  The answer travels to the commit over a socket,
+///  and the commit takes its own claim when it has read it,
+///  so a sweep that ran in that moment would find a tree nobody held and,
+///  with the wall clock stepped forward,
 ///  take it for hours old.
 ///  The service therefore keeps its claim until the connection the answer went over closes,
-///  and the commit's claim overlaps it, so the tree has a holder at every instant of the change of hands.
+///  and the commit's claim overlaps it,
+///  so the tree has a holder at every instant of the change of hands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,11 +213,15 @@ struct HandedOut {
 ///  The renewal beats on a thread of its own,
 ///  the first beat at once and then at the pace a holding command uses,
 ///  which is half the age a sweep takes a tree at,
-///  so no sweep ever finds a stocked tree old enough to take (`shadow_drawn.rs`, `nothing_holds`),
-///  and it carries the claim on the tree, which no wall-clock step can take away
+///  so no sweep ever finds a stocked tree old enough to take (`shadow_drawn.rs`,
+///  `nothing_holds`),
+///  and it carries the claim on the tree,
+///  which no wall-clock step can take away
 ///  (`tree_held_by_a_live_process.rs`).
-///  Both stop when the entry leaves the stock, and with the service:
-///  a service that is gone renews and claims nothing, and the sweep collects the tree a bound later.
+///  Both stop when the entry leaves the stock,
+///  and with the service:
+///  a service that is gone renews and claims nothing,
+///  and the sweep collects the tree a bound later.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,7 +240,8 @@ struct Waiting {
     _renewal: ScratchRenewal,
 }
 
-/// How long a stocked tree's absence may take to be answered, and why.
+/// How long a stocked tree's absence may take to be answered,
+/// and why.
 /// Why this figure:
 ///  One `symlink_metadata` of a path this service wrote itself answers in microseconds on a healthy volume;
 ///  fifty milliseconds is the same bound the claim on a tree is asked within
@@ -326,10 +329,12 @@ impl DrawnShadows {
     ///  The answer reads memory and nothing else:
     ///  a query of the volume here would wait on the volume the drawn tree lives on,
     ///  which is the wait the draw-ahead exists to take off a commit
-    ///  (`service_server_connection_handling_one_message.rs`, `answer_the_shadow_question`).
+    ///  (`service_server_connection_handling_one_message.rs`,
+    ///  `answer_the_shadow_question`).
     ///  The renewal that kept the tree fresh while it waited stops with this answer,
     ///  and the commit's own renewal takes over from the moment it holds the tree
-    ///  (`shadow_drawn.rs`, `HandedShadow`).
+    ///  (`shadow_drawn.rs`,
+    ///  `HandedShadow`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -364,8 +369,9 @@ impl DrawnShadows {
     ///  Lets go of the claim the service kept on a tree a landing named,
     ///  and answers whether it held one.
     /// Why:
-    ///   The commit's own claim is held by then, because the request that names the tree is sent only after the build in
-    ///  it, so the tree stays held by the commit while this claim goes.
+    ///   The commit's own claim is held by then,
+    ///  because the request that names the tree is sent only after the build in it,
+    ///  so the tree stays held by the commit while this claim goes.
     ///  The landing that named the tree reads its own scratch tree and not this one,
     ///  and removes it once that landing is over (`service_server_scratch_trees_of_a_group.rs`).
     ///
@@ -393,10 +399,13 @@ impl DrawnShadows {
     ///  and answers how many it let go.
     /// Why:
     ///   The constant is the owner's answer to whether a drawn tree stands with no end while its claim is held;
-    ///  with `None` nothing is let go here, and with a span a tree the service kept too long stops being kept at the first
-    ///  landing that runs after it, so its age takes it and a sweep collects it.
-    ///  A tree the commit took is let go by `let_go_of` when its request arrives, and this is for a tree whose commit
-    ///  never sent one: a commit that gave the tree up, or one that was killed.
+    ///  with `None` nothing is let go here,
+    ///  and with a span a tree the service kept too long stops being kept at the first landing that runs after it,
+    ///  so its age takes it and a sweep collects it.
+    ///  A tree the commit took is let go by `let_go_of` when its request arrives,
+    ///  and this is for a tree whose commit never sent one:
+    ///  a commit that gave the tree up,
+    ///  or one that was killed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -436,7 +445,8 @@ impl DrawnShadows {
     ///  Drops the stocked trees that are not there any more,
     ///  and answers how many it dropped.
     /// Why:
-    ///   The stock is memory only, so nothing tells it that a tree went:
+    ///   The stock is memory only,
+    ///  so nothing tells it that a tree went:
     ///  a person,
     ///  another program,
     ///  or a removed worktree can take one out of the drawn folder.
@@ -547,6 +557,12 @@ impl DrawnShadows {
     }
 }
 
+impl super::service_shadow_draw_one::DrawnTreeStock for DrawnShadows {
+    fn note_ready(&self, tree: PathBuf) {
+        DrawnShadows::note_ready(self, tree);
+    }
+}
+
 /// What:
 ///  Starts one draw for the worktree a request names,
 /// unless the stock already holds what it would draw or a draw is already running.
@@ -586,7 +602,7 @@ pub fn start(
     let started = spawn_named("shadow-pool-draw", move || {
         // The flag is cleared however the draw ends, so one refused Git start does not stop every later draw.
         let outcome: Result<(), GitFailure> =
-            draw_one(&own, &common_dir, &git_dir, &repository, held.as_ref());
+            super::service_shadow_draw_one::draw_one(&own, &common_dir, &git_dir, &repository, held.as_ref());
         DRAWING.store(false, Ordering::Release);
         if let Err(error) = outcome {
             warn(
@@ -602,50 +618,6 @@ pub fn start(
         DRAWING.store(false, Ordering::Release);
         warn(format!("{}", refused_thread_sentence("draw a shadow ahead", &error)).as_str());
     }
-}
-
-/// What:
-///  One draw,
-/// from the facts of the repository the request names,
-/// with the trees nothing renewed swept beside it.
-/// Why:
-///   The facts are read here rather than in the request,
-///  because a request carries what a landing needs and not what a creation does;
-///  a fact this derivation gets wrong makes a tree the commit refuses and hands back,
-///  never a wrong commit.
-///  The sweep runs here because a draft of a tree is the service's own work,
-///  and an idle repository whose trees nobody collected is exactly what it is for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await drawOne({ context, commonDir, gitDir, repository, stock })
-/// ```
-fn draw_one(
-    context: &GitContext,
-    common_dir: &std::path::Path,
-    git_dir: &std::path::Path,
-    repository: &std::path::Path,
-    stock: &DrawnShadows,
-) -> Result<(), GitFailure> {
-    let template: ShadowTemplate = crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_pool_fill::template_of(context, common_dir, git_dir, repository)?;
-    let _swept: Vec<PathBuf> = sweep_drawn(common_dir, SystemTime::now());
-    // A pool with no member yet is the fill's work, and this thread does that work too: a draw that found the pool empty
-    //  at the moment the landing started its fill drew nothing, which is every commit after the first on a repository
-    //  whose commits each take the one member the pool holds.
-    if members(pool_root_for(common_dir, git_dir).as_path()).is_empty() {
-        let _made: Option<PathBuf> = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::fill(context, &template)?;
-    }
-    // A pool that stays empty (a reftable repository, a worktree that keeps its own info, a refused fill) is no reason to
-    //  say anything: the next landing draws again, and the commit that asked took its own path.
-    let Some(tree) = draw(context, &template)? else {
-        return Ok(());
-    };
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-        "shadowDrawn",
-        format!("drew {} ahead of a commit", tree.display()).as_str(),
-    );
-    stock.note_ready(tree);
-    return Ok(());
 }
 
 /// The draw and the stock are controlled in the test module.

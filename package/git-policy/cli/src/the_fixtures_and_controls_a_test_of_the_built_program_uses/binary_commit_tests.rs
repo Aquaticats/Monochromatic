@@ -1332,7 +1332,8 @@ fn a_leftover_the_wrapper_owns_is_still_reported() {
 }
 
 /// What:
-///  A real Git maintenance run of the repository, held at its first system call while the verdict would be taken,
+///  A real Git maintenance run of the repository,
+///  held at its first system call while the verdict would be taken,
 ///  and the verdict must return only after that process has ended.
 /// Why:
 ///  `git count-objects -v` counts files Git itself is writing as garbage;

@@ -265,10 +265,13 @@ pub fn remote_guess_query_arguments(
 ///  Build the real-Git argument list of the question whether `start_point` names a commit that no branch or tag
 ///  reaches.
 ///  `Vec<OsString>` is the owned result;
-///  its sibling `&[OsString]` would borrow the list, which no caller keeps past the query.
+///  its sibling `&[OsString]` would borrow the list,
+///  which no caller keeps past the query.
 /// Why:
-///  One `rev-list` answers whether any local branch, tag or remote-tracking branch reaches the commit;
-///  an empty answer means one does, so naming it would start work from an existing name.
+///  One `rev-list` answers whether any local branch,
+///  tag or remote-tracking branch reaches the commit;
+///  an empty answer means one does,
+///  so naming it would start work from an existing name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -298,8 +301,9 @@ pub(crate) fn stranded_commit_query_arguments(
 ///  `&[u8]` borrows the answer's bytes;
 ///  its sibling `Vec<u8>` is the owned buffer the provider read them into.
 /// Why:
-///  A non-empty answer names the one commit found outside every branch and tag, so the branch would only give a
-///  surviving name to a commit nothing else names; an empty answer means some reference already reaches it.
+///  A non-empty answer names the one commit found outside every branch and tag,
+///  so the branch would only give a surviving name to a commit nothing else names;
+///  an empty answer means some reference already reaches it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

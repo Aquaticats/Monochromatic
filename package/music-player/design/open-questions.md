@@ -753,7 +753,7 @@ Ctrl+F reserved for search,
 Ctrl+O opens the picker.
 Left to do:
 **one pass aligning the whole map with IntelliJ IDEA conventions** (the user's instruction),
-which will move more than the two bindings above,
+which will move more than D25's Ctrl+F and Ctrl+O bindings,
 and should be brought back as a single revised map rather than binding-by-binding questions.
 Also still open:
 the ↑/↓ popover question dissolved when D43 removed in-app volume;
@@ -781,7 +781,7 @@ functional integration remains separate.
 D107 (2026-10-11) supersedes D26's 56dp bottom bar and D13's appearance and disappearance of that bar:
 the player screen draws no analysis indicator and reserves no space for one,
 and analysis progress is a system notification with D26's Pause/Resume action button.
-The history below records the questions that led to D26.
+The `(history) The scan indicator, final form` subsection records the questions that led to D26.
 
 ### (history) The scan indicator, final form
 
@@ -808,7 +808,7 @@ Also:
 html-to-image screenshots do not show scroll position,
 verify scroll with a console probe.
 
-## 8b. Consequences of "this is a product, not a personal tool" (2026-09-03): settled, with open points below
+## 8b. Consequences of "this is a product, not a personal tool" (2026-09-03): settled, with open points
 
 Each bullet records what is settled or what remains open;
 all follow from the project-context note at the top of decisions.md.

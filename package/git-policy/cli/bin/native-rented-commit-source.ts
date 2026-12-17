@@ -52,16 +52,16 @@ export type RentedCommitSource =
      */
     readonly kind: 'fetch';
   })
-  | {
+    | {
     /**
      The machine gets this workstation's archive as before.
      */
-    readonly kind: 'push';
+      readonly kind: 'push';
     /**
      One clause saying why the archive is pushed, printed by the call on one line.
      */
-    readonly reason: string;
-  };
+      readonly reason: string;
+    };
 
 /**
  Decide whether a rented call fetches the commit from its remote or pushes the archive as before.
@@ -90,7 +90,7 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
    The remote a plain push of the worktree's branch would use.
    */
   const remote = await remoteNameOf({ root, },);
-  if (typeof remote === 'symbol') {
+  if ((typeof remote) === 'symbol') {
     return {
       kind: 'push',
       reason: 'the repository names no remote, so this call pushes the worktree snapshot as before',
@@ -129,7 +129,7 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
     throw new RentedMachineError(`the commit ${commit} is not pushed to '${remote}', so no machine is made: push it with '${pushCommandOf({
       remote,
       commit,
-      ...(typeof branch === 'symbol' ? {} : { branch, }),
+      ...((typeof branch) === 'symbol' ? {} : { branch, }),
     },)}' and run this call again`,);
   }
   /**
@@ -139,7 +139,7 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
     root,
     key: `remote.${remote}.url`,
   },);
-  if (typeof configuredUrl === 'symbol') {
+  if ((typeof configuredUrl) === 'symbol') {
     return {
       kind: 'push',
       reason: `the remote '${remote}' has no URL, so this call pushes the worktree snapshot as before`,

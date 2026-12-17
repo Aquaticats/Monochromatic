@@ -376,7 +376,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     (
-        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staging_calls.rs",
+        "making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/staging_calls_readings.rs",
         1,
         "system",
     ),

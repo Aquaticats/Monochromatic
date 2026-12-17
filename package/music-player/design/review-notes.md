@@ -144,7 +144,7 @@ unf-f is the first candidate to get this right.
 ## 5e. Question forms went out with no free-text field
 
 **What happened.**
-The standing rule above was already written down,
+The standing rule was already written down,
 in softer words
 ("every question offers a way out"),
 and two forms in session 3 went out as pure option pickers anyway,
@@ -376,7 +376,8 @@ how a rule gets written here.**
     If the scope is not known,
     ask before writing it down.
 4. **No rule lives only in prose.**
-    It goes in the numbered standing standards below or in a lettered decision,
+    It goes in the numbered standing standards
+    under `## Standing standards for this project` or in a lettered decision,
     where it can be cited and checked against.
 5. **Anything the user calls a rule,
     a constraint or a standing instruction is absolute** unless they later relax it,

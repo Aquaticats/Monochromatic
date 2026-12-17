@@ -3,6 +3,18 @@
   // Dedicated config for fixture linting: all tsdoc rules enabled,
   // no ignorePatterns that would skip invalid/ or test-fixture/ paths.
   // Used by the lint-fixture mise task and the oxlint-tsdoc unit tests.
+  // Every native category is off so a run reports only this plugin's rules;
+  // oxlint's default correctness set otherwise adds no-unused-vars warnings
+  // for fixture declarations that exist only to be documented.
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
   "jsPlugins": [
     "../../oxlint-plugin/tsdoc/dist/final/node/index.mjs"
   ],
@@ -18,7 +30,9 @@
     "tsdoc/no-multi-asterisks": "error",
     "tsdoc/tag-lines": "warn",
     "tsdoc/empty-tags": "error",
-    "tsdoc/escape-inline-tags": "error",
+    // tsdoc/escape-inline-tags is deliberately absent: a raw */ closes the block
+    // comment at parse time, so no TypeScript fixture source can make its visitor
+    // report; tag-escaping.unit.test.ts covers the helper and the report branch.
     "tsdoc/check-tag-names": "error",
     "tsdoc/check-access": "error",
     "tsdoc/valid-types": "warn",

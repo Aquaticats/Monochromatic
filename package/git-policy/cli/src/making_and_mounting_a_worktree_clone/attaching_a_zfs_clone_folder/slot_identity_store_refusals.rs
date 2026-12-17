@@ -139,7 +139,8 @@ pub enum StoreRefusal {
         /// What the write answered.
         reason: String,
     },
-    /// The slot record was unlinked, and flushing the store folder failed.
+    /// The slot record was unlinked,
+    /// and flushing the store folder failed.
     SlotRecordEndedNotSynced {
         /// The store folder that could not be flushed.
         path: PathBuf,

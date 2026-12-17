@@ -21,6 +21,7 @@ import {
 import { reportAStartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { writeTheMarkdownLineBreaksOfAFinishedRun, } from './fixing-the-line-breaks-of-a-runs-markdown.ts';
+import { writeThePnpmLockCheckOfAFinishedRun, } from './writing-the-pnpm-lock-check-of-a-finished-run.ts';
 import {
   endReasonIn,
   onABranchNow,
@@ -451,6 +452,18 @@ export async function finishTheRun(finishing: FinishRequest,): Promise<FinishedR
     ...((endReason === undefined) ? {} : { endReason, }),
     git: request.git,
     run: request.run,
+    report: request.report,
+  },);
+
+  // The branch's manifests and lockfile are read after the Markdown step and before the worktree is weighed, so the line names a
+  // disagreement in the branch's own commits whatever the run's ending.
+  await writeThePnpmLockCheckOfAFinishedRun({
+    runName: request.runName,
+    runFolder: request.runFolder,
+    base: request.base,
+    worktree: request.worktree,
+    readOnlyInMain: request.readOnlyInMain,
+    git: request.git,
     report: request.report,
   },);
 

@@ -50,6 +50,7 @@ run = '''
 {{vars.refuse_forwarded_words_without_usage}}
 const { spawn, } = await import('node:child_process');
 const { once, } = await import('node:events');
+const { containerLimitArguments, } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);
 const packageFolder = process.env.MISE_CONFIG_ROOT ?? process.cwd();
 const container = [
   'run',
@@ -57,10 +58,7 @@ const container = [
   '--network=none',
   '--cap-add=NET_ADMIN',
   '--cap-add=NET_RAW',
-  '--cpus=1',
-  '--memory=512m',
-  '--pids-limit=128',
-  '--blkio-weight=10',
+  ...containerLimitArguments({ memory: '512m', cpus: 1, pidsLimit: 128, }),
   '--volume',
   `${packageFolder}:/package:ro`,
   '--volume',

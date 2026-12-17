@@ -10,6 +10,7 @@
 import {
   containerLimitArguments,
   type ContainerLimits,
+  type DiskWeightOptions,
   type ImageBuildLimits,
   imageBuildLimitArguments,
 } from '@monochromatic-dev/container-limit-core/ts';
@@ -41,6 +42,35 @@ export const BOOTC_CONVERTER_LIMITS: ContainerLimits = {
   cpus: IMAGE_BUILD_LIMITS.cpus,
   pidsLimit: BOOTC_CONVERTER_PIDS_LIMIT,
 };
+
+/**
+ Bound of the three `image:check` containers: 2g, 2 CPUs and 128 processes.
+ */
+export const IMAGE_CHECK_LIMITS: ContainerLimits = {
+  memory: '2g',
+  cpus: 2,
+  pidsLimit: 128,
+};
+
+/**
+ Arguments of `podman run` that bound one `image:check` container, rootful because the task uses `sudo podman`.
+
+ @param options - control-group fixture or environment override used by tests
+
+ @returns memory, CPUs, processes and the shared disk weight, with the rootful hierarchy inspected
+
+ @example
+ ```ts
+ const args = imageCheckLimitArguments();
+ ```
+ */
+export function imageCheckLimitArguments(options: DiskWeightOptions = {},): readonly string[] {
+  return containerLimitArguments({
+    ...IMAGE_CHECK_LIMITS,
+    rootful: true,
+    ...options,
+  },);
+}
 
 /**
  Arguments after `sudo` of the rootful image build.

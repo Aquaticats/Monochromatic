@@ -22,6 +22,30 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   the caller owns the exposing shape,
   since an input whose early exit avoids the suspected path passes a quadratic function,
   so land the shape with a test that shows the path runs.
+  Measurements read the calling thread's processor time (`process.threadCpuUsage()`)
+  by default,
+  so other processes sharing the machine cannot stretch one arm of the ratio.
+  A runtime without that clock refuses with `TwoSizeRatioInputError`;
+  pass `clock: 'wall'` to time the wall clock openly,
+  and the returned measurement names its clock in `clock`.
+  The thread CPU clock is accounted in steps of about a millisecond on this host,
+  so pick a base size whose best round clears the clock's floor:
+  1 ms for thread CPU time and 0.01 ms for wall time.
+  Rounds alternate between the two sizes,
+  each doubled round is paired with the base round just before it,
+  and the ratio trims the fastest and slowest pair before averaging the rest.
+  Measured on 2026-12-17 with Node 26.15.0 on this busy host,
+  twenty measurements at nine rounds each gave:
+  one-pass work at size 1,000,000 had a trimmed paired thread-CPU ratio of 1.80 to 2.31,
+  and quadratic work at size 2,000 had 3.31 to 4.62,
+  while the wall clock let the quadratic arm fall as low as 1.98 and pass the default 2.5 bound
+  and let the one-pass arm rise above 3.
+  At five rounds the trimmed paired ratio still separated them more narrowly,
+  1.75 to 2.45 for one-pass and 3.03 to 4.96 for quadratic,
+  so nine rounds is the default.
+  A base below the clock floor cannot be read:
+  linear work at size 50,000 read zero thread-CPU time in many rounds,
+  so raise the size until the base clears the floor.
 
 Chai and Sinon remain implementation dependencies.
 Importing this package does not execute a test or install the runner's rejection observer.
