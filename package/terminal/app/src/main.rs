@@ -8,6 +8,24 @@
 mod stderr_filter;
 
 /// What:
+///      `mod render_refresh;` declares the sibling module that renders snapshots into Slint.
+/// Why:
+///      the refresh path is split out so the binary root stays under the max-lines budget.
+mod render_refresh;
+
+/// What:
+///      `use render_refresh::{...};` brings the refresh entry points into the binary root.
+/// Why:
+///      main wires callbacks and tests call the same refresh functions.
+use render_refresh::{
+    RefreshClock,
+    apply_snapshot,
+    refresh_from_pty_events,
+    refresh_from_resize,
+    refresh_from_scroll,
+};
+
+/// What:
 ///      `mod slint_generated { ... }` creates a private namespace around Rust emitted by Slint.
 ///  The lint attribute applies only inside that namespace,
 ///  while package-owned Rust remains under the manifest's denied `implicit_return` and shadow lints.
@@ -62,11 +80,11 @@ use slint_generated::*;
 use anyhow::Result;
 
 /// What:
-///      `use std::cell::RefCell;` imports a single-thread interior-mutability wrapper.
+///      `use std::cell::RefCell;` imports a runtime-borrow-checked mutable cell.
 ///  Sibling `Cell` handles `Copy` values only;
 ///  `Mutex` is for cross-thread mutation.
 /// Why:
-///       Slint callbacks share one engine and mutate it on the UI thread.
+///       Slint callbacks share one terminal engine behind this cell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,12 +151,10 @@ use i_slint_backend_winit::Backend;
 /// import { Color, VecModel } from "slint";
 /// ```
 use slint::{
-    Color,
     ComponentHandle,
     SharedString,
     Timer,
     TimerMode,
-    VecModel,
 };
 
 /// What:
@@ -158,14 +174,7 @@ use terminal_app::{
     },
     input::encode_terminal_key,
     launcher,
-    pty::{
-        PtyEvent,
-        PtySession,
-    },
-    render::{
-        Rgb,
-        TerminalSnapshot,
-    },
+    pty::PtySession,
 };
 
 /// What:
@@ -231,242 +240,6 @@ fn install_backend() -> Result<()> {
         .expect("no Slint platform should already be set");
     // What:     `Ok(())` returns success from a unit-returning `Result`.
     // Why:      The platform is installed.
-    return Ok(());
-}
-
-/// What:
-///      `fn color_from_rgb(rgb: Rgb) -> Color` converts this crate's color record into Slint's runtime color value.
-/// Why:
-///       Generated Slint structs expect `slint::Color` fields.
-fn color_from_rgb(rgb: Rgb) -> Color {
-    // What:     `Color::from_rgb_u8(...)` constructs a Slint color from 8-bit
-    //           channels. `::` calls an associated function.
-    // Why:      Both Ghostty and Slint use byte RGB for this path.
-    return Color::from_rgb_u8(rgb.red, rgb.green, rgb.blue);
-}
-
-/// What:
-///      `fn to_slint_cell(cell: &terminal_app::render::TerminalCell) -> TerminalCell`
-///           borrows one engine cell and returns one generated Slint cell.
-/// Why:
-///       Keep generated-type construction in one place.
-fn to_slint_cell(cell: &terminal_app::render::TerminalCell) -> TerminalCell {
-    // What:     `TerminalCell { ... }` constructs the Slint-generated struct.
-    //           `as i32` narrows `usize` indexes to Slint `int`; `.as_str().into()`
-    //           converts owned `String` to `SharedString`.
-    // Why:      Slint model values must use Slint's generated field types.
-    return TerminalCell {
-        row: cell.row as i32,
-        col: cell.col as i32,
-        text: SharedString::from(cell.text.as_str()),
-        foreground: color_from_rgb(cell.foreground),
-        background: color_from_rgb(cell.background),
-        bold: cell.bold,
-        italic: cell.italic,
-        inverse: cell.inverse,
-        underline: cell.underline,
-    };
-}
-
-/// What:
-///      `fn apply_snapshot(app: &AppWindow, snapshot: TerminalSnapshot)` borrows
-///           the Slint window and consumes one owned engine snapshot.
-/// Why:
-///       One function updates every UI property derived from a render frame.
-fn apply_snapshot(
-    app: &AppWindow,
-    snapshot: TerminalSnapshot,
-) {
-    // What:     `let cells: Vec<TerminalCell> = ...collect()` maps engine cells to
-    //           generated Slint cells and gathers them into a vector.
-    // Why:      Slint array properties are backed by Rust models.
-    let cells: Vec<TerminalCell> = snapshot.cells.iter().map(to_slint_cell).collect();
-    // What:     `Rc::new(VecModel::from(cells)).into()` wraps the vector in a Slint
-    //           model. `Rc` is required by Slint's `ModelRc` conversion.
-    // Why:      Generated setters expect model-backed arrays, not raw `Vec`s.
-    app.set_cells(Rc::new(VecModel::from(cells)).into());
-    app.set_total_rows(snapshot.total_rows as i32);
-    app.set_scrollback_rows(snapshot.scrollback_rows as i32);
-    app.set_viewport_rows(snapshot.viewport_rows as i32);
-    app.set_viewport_cols(snapshot.viewport_cols as i32);
-    app.set_whole_row_offset(snapshot.whole_row_offset as i32);
-    app.set_content_height(snapshot.total_rows as f32 * snapshot.cell_height_px);
-    // What:     `format!(...)` builds a status string with row, pixel, and title
-    //           data. The title falls back to a demo label when no OSC title exists.
-    // Why:      The prototype visibly documents the row/fraction bridge.
-    let status = format!(
-        "libghostty-vt  {}x{}  scrollback={}  row={}  fractional={:.1}px  {}",
-        snapshot.viewport_cols,
-        snapshot.viewport_rows,
-        snapshot.scrollback_rows,
-        snapshot.whole_row_offset,
-        snapshot.fractional_px,
-        if snapshot.title.is_empty() {
-            "interactive PTY shell"
-        } else {
-            snapshot.title.as_str()
-        },
-    );
-    app.set_status(SharedString::from(status.as_str()));
-}
-
-/// What:
-///      `fn refresh_from_scroll(...) -> Result<()>` handles one Slint pixel-scroll notification,
-///  returning `anyhow::Error` on failure.
-/// Why:
-///       It keeps callback bodies short and testable by inspection.
-fn refresh_from_scroll(
-    app: &AppWindow,
-    engine_cell: &Rc<RefCell<TerminalEngine>>,
-    pixel_scroll: f32,
-) -> Result<()> {
-    // What:     `engine_cell.borrow_mut()` takes a checked mutable borrow from `RefCell`.
-    // Why:      The shared `Rc` engine can still be mutated inside callbacks. The cell
-    //           parameter carries the container name so the borrow keeps `engine`.
-    let mut engine = engine_cell.borrow_mut();
-    // What:     `let mapping = engine.set_pixel_scroll(pixel_scroll)?` maps Slint
-    //           pixels and scrolls Ghostty's whole-row viewport.
-    // Why:      This is the bridge required by the prototype.
-    let mapping = engine.set_pixel_scroll(pixel_scroll)?;
-    // What:     `let snapshot = engine.snapshot(mapping)?` extracts visible cells.
-    // Why:      Slint redraws from owned snapshot data.
-    let snapshot = engine.snapshot(mapping)?;
-    // What:     `drop(engine)` releases the `RefCell` mutable borrow before setting
-    //           UI properties that could trigger callbacks.
-    // Why:      Avoid nested mutable borrows if Slint emits another notification.
-    drop(engine);
-    apply_snapshot(app, snapshot);
-    return Ok(());
-}
-
-/// What:
-///      `fn refresh_from_resize(...) -> Result<()>` handles Slint
-///           viewport-size and cell-metric notifications through `anyhow`.
-/// Why:
-///       Resize support must use the same measured font metrics that Slint uses
-///           for cell placement.
-fn refresh_from_resize(
-    app: &AppWindow,
-    engine_cell: &Rc<RefCell<TerminalEngine>>,
-    pty: &Rc<RefCell<PtySession>>,
-    width_px: f32,
-    height_px: f32,
-    cell_width_px: f32,
-    cell_height_px: f32,
-) -> Result<()> {
-    let geometry =
-        ViewportGeometry::from_pixels(width_px, height_px, cell_width_px, cell_height_px);
-    let mut engine = engine_cell.borrow_mut();
-    engine.resize(geometry)?;
-    pty.borrow().resize(geometry)?;
-    let pixel_scroll = 0.0 - app.get_scroll_y();
-    let mapping = engine.set_pixel_scroll(pixel_scroll)?;
-    let snapshot = engine.snapshot(mapping)?;
-    drop(engine);
-    apply_snapshot(app, snapshot);
-    return Ok(());
-}
-
-/// What:
-///      `fn refresh_from_pty_events(...) -> Result<()>` drains PTY reader
-///           events and refreshes the Slint model through `anyhow`.
-/// Why:
-///       The background reader cannot touch `TerminalEngine`,
-///  so the UI thread feeds Ghostty from this timer callback.
-fn refresh_from_pty_events(
-    app: &AppWindow,
-    engine_cell: &Rc<RefCell<TerminalEngine>>,
-    receiver: &mpsc::Receiver<PtyEvent>,
-) -> Result<()> {
-    // What:     `let mut engine = engine_cell.borrow_mut()` takes a checked mutable
-    //           borrow of the UI-thread terminal engine. The cell parameter carries the
-    //           container name so the borrow keeps the plain `engine` name.
-    // Why:      Feeding PTY bytes mutates Ghostty state and render state.
-    let mut engine = engine_cell.borrow_mut();
-    // What:     `let was_at_bottom = engine.is_at_bottom()?` records whether the
-    //           viewport followed the bottom before this tick's PTY output.
-    // Why:      Only a bottom-following viewport should be moved to the new bottom.
-    let was_at_bottom = engine.is_at_bottom()?;
-    // What:     `let mut saw_output = false` tracks whether any bytes arrived.
-    // Why:      EOF or error events update status but do not require a snapshot.
-    let mut saw_output = false;
-    // What:     `let mut reader_message = None` stores the latest reader status.
-    // Why:      The status line can show PTY closure or read failure after draining.
-    let mut reader_message = None;
-    // What:     `for event in receiver.try_iter()` drains all queued PTY events without
-    //           blocking the Slint event loop.
-    // Why:      One timer tick should coalesce bursts into one render refresh.
-    for event in receiver.try_iter() {
-        // What:     `match event` branches on output vs reader lifecycle messages.
-        // Why:      Output feeds Ghostty; stopped messages update the UI status.
-        match event {
-            // What:     `PtyEvent::Output(bytes)` moves an owned PTY byte chunk.
-            // Why:      Ghostty parses exactly these bytes as terminal output.
-            PtyEvent::Output(bytes) => {
-                engine.feed(bytes.as_slice())?;
-                saw_output = true;
-            }
-            // What:     `PtyEvent::ReaderStopped(message)` moves a reader status string.
-            // Why:      The terminal can tell the user when the shell exits or reading fails.
-            PtyEvent::ReaderStopped(message) => {
-                reader_message = Some(message);
-            }
-        }
-    }
-    // What:     `if !saw_output { ... }` handles ticks with only lifecycle events.
-    // Why:      Avoid redundant render extraction when no terminal bytes arrived.
-    if !saw_output {
-        drop(engine);
-        if let Some(message) = reader_message {
-            app.set_status(SharedString::from(message.as_str()));
-        }
-        return Ok(());
-    }
-    // What:     `let pixel_scroll = if was_at_bottom { ... } else { ... }` computes
-    //           the offset to render: the new bottom for a bottom-following view or
-    //           Slint's current offset for a user reading history.
-    // Why:      New terminal output should follow the prompt only when the user was
-    //           already at the prompt.
-    let pixel_scroll = if was_at_bottom {
-        // What:     `engine.bottom_pixel_scroll()?` computes the pixel offset for the
-        //           active bottom viewport with the engine's stored cell height.
-        // Why:      New terminal output should keep the prompt visible, and the
-        //           engine divides pixel scrolls by that same stored height.
-        engine.bottom_pixel_scroll()?
-    } else {
-        // What:     `0.0 - app.get_scroll_y()` converts Slint's Flickable content-y
-        //           into the positive pixel offset used by the engine.
-        // Why:      Keeping the current offset leaves the read rows in place.
-        0.0 - app.get_scroll_y()
-    };
-    // What:     `engine.set_pixel_scroll(pixel_scroll)?` syncs Ghostty's whole-row
-    //           viewport to the chosen offset.
-    // Why:      Slint and Ghostty must agree before rendering the snapshot.
-    let mapping = engine.set_pixel_scroll(pixel_scroll)?;
-    // What:     `engine.snapshot(mapping)?` extracts visible cells after all PTY output.
-    // Why:      One snapshot per timer tick keeps output bursts efficient.
-    let snapshot = engine.snapshot(mapping)?;
-    // What:     `drop(engine)` releases the mutable engine borrow before UI property sets.
-    // Why:      Slint setters may trigger callbacks that need the engine again.
-    drop(engine);
-    // What:     `apply_snapshot(app, snapshot)` updates all render properties.
-    // Why:      Slint redraws from the owned cell model.
-    apply_snapshot(app, snapshot);
-    // What:     `if was_at_bottom { app.set_scroll_y(0.0 - pixel_scroll); }` moves
-    //           Slint's Flickable to bottom only for a bottom-following view.
-    // Why:      The prompt should stay visible as the shell produces output, while
-    //           a reader's history offset stays where it is.
-    if was_at_bottom {
-        app.set_scroll_y(0.0 - pixel_scroll);
-    }
-    // What:     `if let Some(message) = reader_message { ... }` applies lifecycle status
-    //           after rendering, if one arrived in the same tick.
-    // Why:      Shell-exit text should not be overwritten by `apply_snapshot`.
-    if let Some(message) = reader_message {
-        app.set_status(SharedString::from(message.as_str()));
-    }
-    // What:     `Ok(())` returns success.
-    // Why:      All ready PTY events were handled.
     return Ok(());
 }
 
@@ -554,14 +327,26 @@ fn main() -> Result<()> {
     // names up to the move and the per-callback clones below never shadow them.
     let shared_engine = Rc::new(RefCell::new(engine));
     let shared_pty = Rc::new(RefCell::new(pty));
+    // What:     `let refresh_clock = Rc::new(RefreshClock::new());` shares one rendered-offset record,
+    //           used across scroll, resize, and PTY callbacks.
+    // Why:      a programmatic scroll update from a PTY tick is already rendered,
+    //           so the clock stops a second rebuild.
+    let refresh_clock = Rc::new(RefreshClock::new());
+    refresh_clock.record(0.0);
 
     // Each callback below is a `move` closure passed directly to its setter, because Slint keeps the callback
     // (`'static`) and the closure owns the state it needs: the clones are named first so the shared cells stay here.
     let weak_for_scroll = app.as_weak();
     let scroll_engine = Rc::clone(&shared_engine);
+    let scroll_clock = Rc::clone(&refresh_clock);
     app.on_scroll_changed(move |pixel_scroll| {
         if let Some(window) = weak_for_scroll.upgrade()
-            && let Err(error) = refresh_from_scroll(&window, &scroll_engine, pixel_scroll)
+            && let Err(error) = refresh_from_scroll(
+                &window,
+                &scroll_engine,
+                pixel_scroll,
+                &scroll_clock,
+            )
         {
             log_callback_error("scroll refresh failed", error);
         }
@@ -570,6 +355,7 @@ fn main() -> Result<()> {
     let weak_for_resize = app.as_weak();
     let resize_engine = Rc::clone(&shared_engine);
     let resize_pty = Rc::clone(&shared_pty);
+    let resize_clock = Rc::clone(&refresh_clock);
     app.on_viewport_resized(move |width_px, height_px, cell_width_px, cell_height_px| {
         if let Some(window) = weak_for_resize.upgrade()
             && let Err(error) = refresh_from_resize(
@@ -580,6 +366,7 @@ fn main() -> Result<()> {
                 height_px,
                 cell_width_px,
                 cell_height_px,
+                &resize_clock,
             )
         {
             log_callback_error("resize refresh failed", error);
@@ -596,12 +383,18 @@ fn main() -> Result<()> {
     let output_timer = Timer::default();
     let weak_for_output = app.as_weak();
     let output_engine = Rc::clone(&shared_engine);
+    let output_clock = Rc::clone(&refresh_clock);
     output_timer.start(
         TimerMode::Repeated,
         Duration::from_millis(OUTPUT_POLL_INTERVAL_MS),
         move || {
             if let Some(window) = weak_for_output.upgrade()
-                && let Err(error) = refresh_from_pty_events(&window, &output_engine, &pty_receiver)
+                && let Err(error) = refresh_from_pty_events(
+                    &window,
+                    &output_engine,
+                    &pty_receiver,
+                    &output_clock,
+                )
             {
                 log_callback_error("PTY output refresh failed", error);
             }
