@@ -209,6 +209,21 @@ const integrationChildren = integrationFixtures.map(({ label, dir, },) => {
 
           // Imports should be resolved and inlined
           expect(result,).toContain('--primary: rebeccapurple',);
+          expect(result,).toContain('--text: black',);
+          expect(result,).toContain('--border: gray',);
+
+          // Fixture bodies keep single-concept properties and token colors
+          expect(result,).toContain('background-color: var(--primary)',);
+          expect(result,).not.toContain('background: var(--primary)',);
+          expect(result,).toContain('color: var(--text)',);
+          expect(result,).not.toContain('color: black',);
+          expect(result,).toContain('padding-block: 1rem',);
+          expect(result,).toContain('padding-inline: 1rem',);
+          expect(result,).not.toContain('padding: 1rem',);
+          expect(result,).toContain('border-width: 1px',);
+          expect(result,).toContain('border-style: solid',);
+          expect(result,).toContain('border-color: var(--border)',);
+          expect(result,).not.toContain('border: 1px solid gray',);
 
           // @mixin definitions should be removed
           expect(result,).not.toContain('@mixin',);
@@ -567,6 +582,17 @@ await describe({
 
             for (const subpath of declaredSubpaths(manifest.exports,))
               expect(importer,).toContain(specifierForSubpath(subpath,),);
+          },
+        },),
+        it({
+          name: 'declares no main entry beside its subpath-only exports',
+          fn: async () => {
+            const fixturePackageDirectory = join(fixtureRoot, 'css-imported',);
+            const manifest = readPackageJson(fixturePackageDirectory,);
+            if ((typeof manifest) === 'symbol') {
+              throw new Error(`no readable package.json in '${fixturePackageDirectory}'`,);
+            }
+            expect(manifest,).not.toHaveProperty('main',);
           },
         },),
       ],
