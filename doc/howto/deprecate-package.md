@@ -217,7 +217,8 @@ rg -n "package-deprecated|package-paused|config_roots" pnpm-workspace.yaml mise.
 ```
 
 The matches in `mise.toml` are the exclusion names and comments;
-in `pnpm-workspace.yaml`, only comments mention the archived trees,
+in `pnpm-workspace.yaml`,
+only comments mention the archived trees,
 never a `packages` entry.
 For a one-time rebuild,
 run the task with the package's own folder as the working directory.
