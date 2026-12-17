@@ -11,6 +11,8 @@
       "name": "rm-of-unseen-names-goes-to-the-trash",
       "when": { "concat": ["^rm\\s", { "string": "typed-literally" }, { "string": "filled-in-by-the-shell" }] },
       "rewrite": { "replace": "^rm(?<rest>\\s)", "with": "trash-put${rest}" },
+      "warn": "The shell fills in names here, so this line does not show all that goes. From the trash, trash-restore brings it back.",
+      "hold": true,
     },
     {
       // Files deleted as root go to a trash that the person does not see in their own, so this one says where.
@@ -18,6 +20,7 @@
       "when": { "concat": ["^sudo\\s+rm\\s", { "string": "typed-literally" }, { "string": "filled-in-by-the-shell" }] },
       "rewrite": { "replace": "^sudo(?<gap>\\s+)rm(?<rest>\\s)", "with": "sudo${gap}trash-put${rest}" },
       "warn": "This goes to root's trash: /root/.local/share/Trash, or .Trash-0 at the top of another file system, such as /home/.Trash-0. See it with sudo trash-list, undo with sudo trash-restore.",
+      "hold": true,
     },
   ],
 }

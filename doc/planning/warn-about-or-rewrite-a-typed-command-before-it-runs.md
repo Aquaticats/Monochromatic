@@ -363,12 +363,13 @@ These change the line at once:
   Shelly reads the first order as the name of a package.
 - `pnpm update -g` becomes `pnpm update --global --latest`.
   Without the option [Codex stayed on an old version](../troubleshooting/pnpm-global-codex-update.md).
-- `rm` becomes `trash-put` when the shell fills in a name.
-  In the owner's words:
-  "make rm + anything that's not just static act like trash."
 
 These ask:
 
+- `rm` offers `trash-put` when the shell fills in a name.
+  In the owner's words:
+  "make rm + anything that's not just static act like trash",
+  and later the same day "make rm non literal hold:true."
 - `helix` on a file in `/etc`,
   `/usr` or `/boot` offers `sudo helix`.
 - `spectacle` offers `lumine-capture`,
@@ -390,9 +391,9 @@ because the line shows what they stand for.
 `trash-put` comes from the package `trash-cli`.
 It takes the options of `rm` and works in `/tmp`,
 where `gio trash` refuses.
-`sudo rm` becomes `sudo trash-put` in the same cases,
+`sudo rm` offers `sudo trash-put` in the same cases,
 by the owner's "Cover sudo rm and warn with where the trash lands."
-The line runs at once and the warning names the place,
+The question names the place,
 because root has a trash of its own.
 `trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
 from `/home` to `/home/.Trash-0`

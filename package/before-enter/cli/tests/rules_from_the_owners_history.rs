@@ -190,7 +190,8 @@ fn removed_programs_offer_their_replacement() {
 
 /// With a variable,
 /// a wildcard or the output of a command,
-/// the typed line does not show what will be deleted.
+/// the typed line does not show what will be deleted,
+/// so the person is asked and the trash is the offer.
 #[test]
 fn rm_of_names_the_shell_fills_in_goes_to_the_trash() {
     check_lines(
@@ -205,13 +206,13 @@ fn rm_of_names_the_shell_fills_in_goes_to_the_trash() {
             ("rm $(cat list)", "trash-put $(cat list)"),
             ("cd x && rm -rf *", "cd x && trash-put -rf *"),
         ],
-        false,
+        true,
     );
 }
 
 /// Root has a trash of its own,
 /// which the person would not think to look in,
-/// so the line runs at once but says where the files go.
+/// so the question says where the files go.
 #[test]
 fn sudo_rm_of_names_the_shell_fills_in_says_where_the_trash_is() {
     let cases: [(&str, &str); 4] = [
@@ -220,7 +221,7 @@ fn sudo_rm_of_names_the_shell_fills_in_says_where_the_trash_is() {
         ("sudo rm $(cat list)", "sudo trash-put $(cat list)"),
         ("cd x && sudo rm -rf *", "cd x && sudo trash-put -rf *"),
     ];
-    check_lines(&cases, false);
+    check_lines(&cases, true);
     let program: CompiledProgram = owner_rules();
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
         for (input, _) in cases {
@@ -238,7 +239,10 @@ fn sudo_rm_of_names_the_shell_fills_in_says_where_the_trash_is() {
             }
         }
         let own_trash: EvalResult = evaluate(&program, "rm *.log", shell, None);
-        assert!(own_trash.warnings.is_empty(), "shell {shell:?}");
+        for warning in &own_trash.warnings {
+            let text: String = warning.text.clone().unwrap_or_default();
+            assert!(!text.contains("root"), "shell {shell:?} said {text}");
+        }
     }
 }
 
