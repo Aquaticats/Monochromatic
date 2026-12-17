@@ -47,6 +47,7 @@ use ide_app::shaped_text::{
     MAX_STACK_TEXTURES,
     STACK_VIEW_ROOM,
     fit_clip,
+    set_texture_dimension,
     stack_fits,
     stack_rows,
     texture_dimension,
