@@ -1,3 +1,7 @@
+Path note (2026-12-17):
+the closure modules this record cites as `src/closure_*.rs` or `closure_*.rs`
+now stand in `src/closure/` under the same file names.
+
 This is a same-vendor gate read:
 a second pass by Claude Sonnet,
 the vendor that wrote the proposal,

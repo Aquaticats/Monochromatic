@@ -19,7 +19,7 @@ use super::{
     parse_exports,
 };
 use crate::{
-    closure_stub_support::scenario,
+    closure::closure_stub_support::scenario,
     test_fs::Fixture,
 };
 use std::path::{

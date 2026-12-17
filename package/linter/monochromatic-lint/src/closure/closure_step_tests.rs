@@ -18,12 +18,12 @@ use super::{
     run_closure_step_at_with,
     run_closure_step_with,
 };
-use crate::closure_findings::RULE;
+use crate::closure::closure_findings::RULE;
 use crate::run_failure::PROCESSING_FAILURE;
 use crate::{
-    closure_driver::DriverSite,
-    closure_manifest::PREREQUISITES_FILE,
-    closure_stub_support::{
+    closure::closure_driver::DriverSite,
+    closure::closure_manifest::PREREQUISITES_FILE,
+    closure::closure_stub_support::{
         Scenario,
         scenario,
         stub_cargo,

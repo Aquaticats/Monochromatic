@@ -11,11 +11,14 @@
 //! function prepare(prerequisites: Prerequisite[], directory: Path, search: string): Readiness;
 //! ```
 
+/// Re-export the setup shape the platform preparations fill,
+///  so a caller of the preparation asks this module for it too.
+pub use crate::closure::closure_package_setup::PackageSetup;
 /// Import the prerequisite kinds and the platform-specific preparations.
 use crate::{
-    closure_manifest::Prerequisite,
-    closure_probe_ghostty::ghostty_setup,
-    closure_probe_platform::{
+    closure::closure_manifest::Prerequisite,
+    closure::closure_probe_ghostty::ghostty_setup,
+    closure::closure_probe_platform::{
         android_setup,
         ide_setup,
     },
@@ -40,25 +43,6 @@ use std::{
 /// Import the execute-bit accessor of Unix permissions.
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
-
-/// What:
-///  What a ready package needs added to its `cargo` run.
-/// Why:
-///  The variables and arguments come from the fixed preparations of this program,
-///  never from the manifest.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PackageSetup = { environment: [string, string][]; arguments: string[] };
-/// ```
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct PackageSetup {
-    /// Variables set for the `cargo dylint` process,
-    ///  in addition to the inherited environment.
-    pub environment: Vec<(String, String)>,
-    /// Arguments appended after `--` for `cargo check`.
-    pub arguments: Vec<String>,
-}
 
 /// What:
 ///  The result of checking one package's prerequisites.

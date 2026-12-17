@@ -15,13 +15,13 @@
 //! ```
 
 /// Import the lockfile a git answer is measured against.
-use crate::closure_lockfile::{
+use crate::closure::closure_lockfile::{
     lockfile_at_or_above,
     pins_git_source,
     without_fragment,
 };
 /// Import what an offline answer says and the two messages it earns.
-use crate::closure_offline_answer::{
+use crate::closure::closure_offline_answer::{
     OfflineCause,
     OfflineStop,
     cold_message,

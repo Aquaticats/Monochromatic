@@ -27,10 +27,10 @@
 //! ```
 
 /// Import the variable that keeps `rustup` from installing a toolchain.
-use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
+use crate::closure::closure_cargo::RUSTUP_INSTALLS_NOTHING;
 /// Import the reading of cargo's own answer that the resolve probe shares with the dependency probe,
 ///  and the whole-answer helper its message quotes with.
-use crate::closure_offline_answer::{
+use crate::closure::closure_offline_answer::{
     OfflineCause,
     OfflineStop,
     offline_stop,

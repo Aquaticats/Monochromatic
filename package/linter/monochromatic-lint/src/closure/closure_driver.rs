@@ -40,16 +40,16 @@
 /// Import the probe manifest,
 ///  which the controls below name.
 #[cfg(test)]
-use crate::closure_driver_probe::probe_manifest;
+use crate::closure::closure_driver_probe::probe_manifest;
 /// Re-export the machine facts and the reader that fills them,
 ///  so a caller asks the driver check for both.
-pub use crate::closure_driver_probe::{
+pub use crate::closure::closure_driver_probe::{
     DriverSite,
     driver_site_from_environment,
 };
 /// Import the readers of one machine and the package grouping.
 use crate::{
-    closure_driver_probe::{
+    closure::closure_driver_probe::{
         ToolchainGap,
         Uninstalled,
         active_toolchain,
@@ -57,7 +57,7 @@ use crate::{
         driver_version,
         parse_version,
     },
-    closure_packages::ClosurePackage,
+    closure::closure_packages::ClosurePackage,
     run_paths::display_name,
 };
 /// Import native paths of the library and of the driver the check looks for.

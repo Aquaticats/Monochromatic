@@ -25,16 +25,16 @@
 ///  whose own file holds what a cold cache says,
 ///  the command that fills it,
 ///  and the variable that keeps rustup from installing a toolchain.
-pub use crate::closure_cargo_dependencies::{
+pub use crate::closure::closure_cargo_dependencies::{
     Dependencies,
     RUSTUP_INSTALLS_NOTHING,
     dependencies_missing,
 };
 /// Import the reading of a whole cargo answer that is neither a cold cache nor an unreadable one.
-use crate::closure_offline_answer::whole_answer;
+use crate::closure::closure_offline_answer::whole_answer;
 /// Import the package setup that adds variables and arguments to the run,
 ///  and the search for a program on the inherited PATH.
-use crate::closure_probe::{
+use crate::closure::closure_probe::{
     PackageSetup,
     find_executable,
 };
