@@ -10,16 +10,15 @@ set -g __before_enter_checking
 # Names this shell,
 # so each mistake in a rule file is told to it once.
 set -g __before_enter_session $fish_pid-(random)
-# fish calls this in front of every prompt.
+# fish calls this in front of every prompt and when Ctrl+C drops a line.
 # A held line counts only at the prompt where it was held.
-function __before_enter_prompt --on-event fish_prompt
+function __before_enter_prompt --on-event fish_prompt --on-event fish_cancel
   set -g __before_enter_held
 end
-# Prints below the typed line; fish then draws the prompt and the line again.
+# Prints below the typed line.
 function __before_enter_show
   printf '\n' >&2
   printf '%s\n' $argv >&2
-  commandline -f repaint
 end
 # Does what the key did before this hook.
 function __before_enter_accept
@@ -41,6 +40,11 @@ function __before_enter_interrupted --on-signal INT
   commandline -f repaint
 end
 function __before_enter_check
+  # In the menu of completions Enter picks an entry and runs nothing.
+  if commandline --paging-mode
+    __before_enter_accept $argv[1]
+    return
+  end
   # `string collect` keeps a text of several lines in one piece;
   # fish would make a list of it.
   set -l line (commandline | string collect)
@@ -79,9 +83,13 @@ function __before_enter_check
     # and here they become one text again.
     set -l new (string join \n -- $out[(math $first[3] + 2)..-1] | string collect)
     test "$new" = "$line"; or commandline --replace -- $new
-    # Leaving without accepting keeps the line at the prompt.
+    # Leaving without accepting keeps the line at the prompt,
+    # and `repaint` draws both again below the messages.
+    # A line that runs is drawn by fish itself,
+    # and asking for it here would mix up lines that were typed ahead.
     if test $first[2] = hold
       set -g __before_enter_held $new
+      commandline -f repaint
       return
     end
   else if test "$code" = 130; or test -z "$code"
@@ -95,8 +103,11 @@ set -l index 0
 for mode in default insert
   for key in enter ctrl-j
     set index (math $index + 1)
-    set -g __before_enter_old_$index execute
     set -l old (bind --mode $mode --user $key 2> /dev/null | string replace --regex "^bind (?:(?:-M|-m|--mode|--sets-mode) \S+ )*$key " '')
+    # After a start file was loaded again the key already leads here,
+    # and what it did before that is known.
+    string match --quiet '*__before_enter_check*' -- $old; and continue
+    set -g __before_enter_old_$index execute
     test -n "$old[1]"; and eval "set -g __before_enter_old_$index $old[1]"
     bind --mode $mode $key "__before_enter_check $index"
   end

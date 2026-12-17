@@ -22,8 +22,6 @@ __before_enter_session=$$-$RANDOM
 # an entry here and the one at the same place below belong together.
 __before_enter_maps=(emacs-standard emacs-standard vi-insert vi-insert vi-command vi-command)
 __before_enter_keys=('\C-m' '\C-j' '\C-m' '\C-j' '\C-m' '\C-j')
-# What each of these keys did before.
-__before_enter_old=()
 # Prints how a key is bound in a keymap, as bind reads it back.
 __before_enter_binding() {
   # `bind -p` lists keys with a readline command,
@@ -55,14 +53,22 @@ __before_enter_accept() {
     bind -m "${__before_enter_maps[$1]}" "\"\\e[99$1;1~\": $old"
   fi
 }
+# Asks before-enter about the line.
+# `$1` says which key it was;
+# `$2` is only there for `$_`,
+# see where the keys are bound.
 __before_enter_check() {
   # Until the answer is known the second half only draws the line again,
   # so nothing runs when this function ends early.
   bind -m "${__before_enter_maps[$1]}" "\"\\e[99$1;1~\": redraw-current-line"
   # The program gets the whole command so far,
-  # with the new line at the end.
+  # with the new text at the end.
   local text=$__before_enter_prior$READLINE_LINE
-  if (( ! __before_enter_at_prompt )) || [[ -n $__before_enter_held && $text == "$__before_enter_held" ]]; then
+  # A blank line runs nothing,
+  # and a held text runs at the second Enter.
+  # `[` compares letter by letter,
+  # also when the person told `[[` to ignore upper and lower case.
+  if (( ! __before_enter_at_prompt )) || [[ $text != *[![:space:]]* ]] || [ "$text" = "$__before_enter_held" ]; then
     __before_enter_held=
     __before_enter_accept "$1"
     return
@@ -75,70 +81,87 @@ __before_enter_check() {
     __before_enter_accept "$1"
     return
   fi
-  local out code first count
+  # Everything but the line ends is taken out,
+  # so this has one letter for each line that bash already has.
+  local earlier=${__before_enter_prior//[!$'\n']/}
+  local out count
+  local -a lines
   # Command substitution drops line ends at the end of what it catches,
   # so the exit code behind `|` keeps them in.
-  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session"; printf '|%s' "${PIPESTATUS[1]}")
-  code=${out##*|}
-  out=${out%$'\n'"|$code"}
-  # The first line of the answer:
-  # `run` or `hold`,
-  # and how many lines of messages follow.
-  first=${out%%$'\n'*}
-  # Any other answer is no answer,
+  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session" --earlier-lines="${#earlier}"; printf '|%s' "${PIPESTATUS[1]}")
+  mapfile -t lines <<< "$out"
+  # Ctrl+C ended the program,
+  # and then the line is not to run.
+  if [[ -z $out || ${lines[-1]} == *'|130' ]]; then
+    return
+  fi
+  # A whole answer is `run` or `hold` with the number of messages,
+  # these messages,
+  # the text to use and the exit code in a line of its own.
+  # Anything else is no answer,
   # and the line runs as it was typed.
-  if [[ $code == 0 && $first =~ ^(run|hold)\ [0-9]+$ ]]; then
-    out=${out#*$'\n'}
+  if [[ ${lines[-1]} == '|0' && ${lines[0]} =~ ^(run|hold)\ (0|[1-9][0-9]{0,3})$ ]] && (( ${#lines[@]} > BASH_REMATCH[2] + ${#earlier} + 2 )); then
+    count=${BASH_REMATCH[2]}
     # bash has cleared the line on the screen by now,
     # so messages can simply be printed.
-    for (( count = ${first#* }; count > 0; count-- )); do
-      printf '%s\n' "${out%%$'\n'*}" >&2
-      out=${out#*$'\n'}
-    done
+    (( count )) && printf '%s\n' "${lines[@]:1:count}" >&2
+    # The text begins behind the messages and the earlier lines,
+    # which bash already has.
+    count=$(( count + ${#earlier} + 1 ))
+    printf -v out '%s\n' "${lines[@]:count:${#lines[@]} - count - 1}"
     # `READLINE_LINE` is the line being edited.
-    # The earlier lines are cut off,
-    # because bash already has them.
-    READLINE_LINE=${out#"$__before_enter_prior"}
+    READLINE_LINE=${out%$'\n'}
     READLINE_POINT=${#READLINE_LINE}
     # The second half still only draws the line,
     # so it stays at the prompt.
-    if [[ $first == hold* ]]; then
-      __before_enter_held=$out
+    if [[ ${lines[0]} == hold* ]]; then
+      __before_enter_held=$__before_enter_prior$READLINE_LINE
       return
     fi
-  # Ctrl+C ended the program,
-  # and then the line is not to run.
-  elif [[ $code == 130 || -z $code ]]; then
-    return
   fi
   __before_enter_accept "$1"
 }
+# bash calls this in front of every prompt for a new command,
+# also after Ctrl+C.
 __before_enter_prompt() {
-  # bash calls this in front of every prompt for a new command.
   __before_enter_at_prompt=1
   __before_enter_prior=
+  __before_enter_held=
 }
-# What each key did has to be read before any of them is changed,
-# because one may lead to another.
-for __before_enter_index in "${!__before_enter_maps[@]}"; do
-  __before_enter_old+=("$(__before_enter_binding "${__before_enter_maps[__before_enter_index]}" "${__before_enter_keys[__before_enter_index]}")")
-done
-# Enter now types two keys nobody has:
-# the first runs the check,
-# and the second does what the check decided.
-for __before_enter_index in "${!__before_enter_maps[@]}"; do
-  bind -m "${__before_enter_maps[__before_enter_index]}" -x "\"\\e[99$__before_enter_index;0~\": __before_enter_check $__before_enter_index"
-  bind -m "${__before_enter_maps[__before_enter_index]}" "\"${__before_enter_keys[__before_enter_index]}\": \"\\e[99$__before_enter_index;0~\\e[99$__before_enter_index;1~\""
-done
-unset __before_enter_index
-# A person can have one command in `PROMPT_COMMAND` or a list of them,
-# and either is kept.
-if [[ $(declare -p PROMPT_COMMAND 2> /dev/null) == 'declare -a'* ]]; then
-  PROMPT_COMMAND+=(__before_enter_prompt)
-else
-  PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}__before_enter_prompt"
-fi
-# bash reads `PS0` right before it runs a command.
-# The part in `$((...))` sets the variable to 0,
-# and the rest makes the whole thing print nothing.
-PS0+='${__before_enter_mark:$((__before_enter_at_prompt = 0, 0)):0}'
+# Puts the check in front of Enter.
+# A start file can be loaded again in the same shell,
+# so everything in here looks first whether it is done.
+__before_enter_load() {
+  local index old
+  # What each key did has to be read before any of them is changed,
+  # because one may lead to another.
+  for index in "${!__before_enter_maps[@]}"; do
+    old=$(__before_enter_binding "${__before_enter_maps[index]}" "${__before_enter_keys[index]}")
+    [[ $old == *"\\e[99$index;0~"* ]] || __before_enter_old[index]=$old
+  done
+  # Enter now types two keys nobody has:
+  # the first runs the check,
+  # and the second does what the check decided.
+  # bash remembers the last argument of a command in `$_`,
+  # and the check hands it back by having it as its own last argument.
+  for index in "${!__before_enter_maps[@]}"; do
+    bind -m "${__before_enter_maps[index]}" -x "\"\\e[99$index;0~\": __before_enter_check $index \"\$_\""
+    bind -m "${__before_enter_maps[index]}" "\"${__before_enter_keys[index]}\": \"\\e[99$index;0~\\e[99$index;1~\""
+  done
+  # A person can have one command in `PROMPT_COMMAND` or a list of them,
+  # and either is kept.
+  if [[ ${PROMPT_COMMAND[*]-} != *__before_enter_prompt* ]]; then
+    if [[ $(declare -p PROMPT_COMMAND 2> /dev/null) == 'declare -a'* ]]; then
+      PROMPT_COMMAND+=(__before_enter_prompt)
+    else
+      PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}__before_enter_prompt"
+    fi
+  fi
+  # bash reads `PS0` right before it runs a command.
+  # The part in `$((...))` sets the variable to 0,
+  # and the rest makes the whole thing print nothing.
+  [[ ${PS0-} == *__before_enter_mark* ]] || PS0+='${__before_enter_mark:$((__before_enter_at_prompt = 0, 0)):0}'
+}
+# Without a person at the keyboard there is no Enter,
+# and bash would complain about the keys.
+[[ $- != *i* ]] || __before_enter_load
