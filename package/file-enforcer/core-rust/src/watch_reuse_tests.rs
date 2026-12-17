@@ -13,8 +13,12 @@
 
 /// Imports `Diagnostic` from `crate::diagnostic`.
 use crate::diagnostic::Diagnostic;
-/// Imports `plan_run_with_cache` from `crate::plan`.
-use crate::plan::plan_run_with_cache;
+/// Imports `plan_run`,
+/// `plan_run_with_cache` from `crate::plan`.
+use crate::plan::{
+    plan_run,
+    plan_run_with_cache,
+};
 /// Imports `Change`,
 /// `Rule`,
 /// `RulePlan` from `crate::rule`.
@@ -304,4 +308,33 @@ fn clock_jump_requests_rescan() {
     assert!(clock_lost(Duration::from_secs(60), Duration::from_millis(500)));
     assert!(clock_lost(Duration::from_millis(500), Duration::from_secs(60)));
     assert!(!clock_lost(Duration::from_millis(500), Duration::from_millis(510)));
+}
+
+
+/// What:
+///  A plain plan (the `check` and `write` path) calls every rule every time.
+/// Why:
+///  Only watch reuses plans;
+/// `check` and `write` must still read everything as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('reuses nothing when no watch cache is given', () => { ... });
+/// ```
+#[test]
+fn plain_plan_reuses_nothing() {
+    let dir = scratch_dir();
+    write_files(dir.path(), &[("a.txt", "a\n")]);
+    let calls = Arc::new(AtomicUsize::new(0));
+    let rules: Vec<Box<dyn Rule>> = vec![Box::new(CopyRule {
+        id: "first",
+        input: "a.txt",
+        output: "out.txt",
+        calls: calls.clone(),
+    })];
+    let first = plan_run(dir.path(), &rules);
+    assert!(first.errors.is_empty(), "{:?}", first.errors);
+    let second = plan_run(dir.path(), &rules);
+    assert!(second.errors.is_empty(), "{:?}", second.errors);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
 }
