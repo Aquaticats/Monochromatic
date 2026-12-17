@@ -97,7 +97,7 @@ await describe({
           fn: async () => {
             const unhyphenated = [...validFixtureFiles, ...invalidFixtureFiles]
               .filter(function hasUnhyphenatedDateTime(name,) {
-                return /(?:^|-)datetime/.test(name,);
+                return name.includes('datetime',);
               },);
             expect(unhyphenated,).toEqual([],);
           },
@@ -120,7 +120,7 @@ await describe({
               join(validFixturesDir, 'unicode01-input.toml',),
               'utf8',
             );
-            expect(source,).toContain('\\U0010FFFF',);
+            expect(source,).toContain(String.raw`\U0010FFFF`,);
             for (const fixture of NON_SCALAR_ESCAPE_FIXTURES)
               expect(invalidFixtureFiles,).toContain(fixture,);
           },
