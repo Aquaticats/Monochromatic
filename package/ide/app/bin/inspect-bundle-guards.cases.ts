@@ -70,7 +70,7 @@ export function flipInside(sourceFile: string) {
  */
 export type GuardCase = {
   readonly name: string;
-  readonly damage: (copy: string) => void | Promise<void>;
+  readonly damage: (copy: string) => Promise<void>;
   readonly checks: readonly string[];
   readonly fails: Record<string, string>;
 };

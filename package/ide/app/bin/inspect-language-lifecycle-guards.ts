@@ -379,7 +379,7 @@ async function mutated({
   readonly path: string;
   readonly before: string;
   readonly after: string;
-  readonly body: () => void | Promise<void>;
+  readonly body: () => Promise<void>;
 }): Promise< void > {
   /**
    The original value.

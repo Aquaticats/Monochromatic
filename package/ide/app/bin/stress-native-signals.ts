@@ -50,7 +50,7 @@ export function stopForSignal({
  
  @internal
  */
-export function registerStopHandlers(cleanUp: () => void | Promise<void>): void {
+export function registerStopHandlers(cleanUp: () => unknown): void {
   /**
    The stopAfterCleanup function.
   

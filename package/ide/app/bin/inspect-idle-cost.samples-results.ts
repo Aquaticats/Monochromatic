@@ -227,7 +227,7 @@ type IdleRow = {
   readonly attempt?: number;
   readonly forced_close?: boolean;
   readonly calls_per_s?: Record<string, number>;
-} & Partial<IdleSample>;
+} & { [Key in keyof IdleSample]?: IdleSample[Key] };
 /**
  The results value.
  */
