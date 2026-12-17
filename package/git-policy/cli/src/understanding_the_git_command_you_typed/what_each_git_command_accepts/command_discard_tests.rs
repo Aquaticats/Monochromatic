@@ -252,7 +252,7 @@ fn read_tree_writes_in_every_form_git_accepts() {
         os_arguments(&["-u", "--prefix=out/", "HEAD"]).as_slice()
     ));
     assert!(read_tree_updates_worktree(
-        os_arguments(&["--update", "HEAD"]).as_slice()
+        os_arguments(&["-u", "HEAD"]).as_slice()
     ));
     assert!(!read_tree_updates_worktree(
         os_arguments(&["--prefix=out/", "HEAD"]).as_slice()
