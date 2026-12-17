@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the frame-pattern analysis behind the IDE's cadence check.
 // What: a frame hash follows the pixels and not the header, the input window follows the recorder rate, the counts and
@@ -28,7 +29,7 @@ void test('equal pixels hash alike whatever the header holds, and different pixe
   const first = frameHash(bmp({ pixels: [1, 2, 3, 4], marker: 0 }));
   assert.equal(first, frameHash(bmp({ pixels: [1, 2, 3, 4], marker: 9 })));
   assert.notEqual(first, frameHash(bmp({ pixels: [1, 2, 3, 5] })));
-  assert.match(first, /^[0-9a-f]{40}$/);
+  assert.match(first, /^[0-9a-f]{40}$/u);
 });
 
 void test('the pixel offset field decides where the hash starts', () => {
@@ -42,7 +43,7 @@ void test('a file that is not a BMP, or whose offset lies outside it, is refused
   assert.throws(() => frameHash(new Uint8Array(5)), FrameFormatError);
   const broken = bmp({ pixels: [1] });
   new DataView(broken.buffer).setUint32(10, broken.length + 1, true);
-  assert.throws(() => frameHash(broken), /offset .* lies outside/);
+  assert.throws(() => frameHash(broken), /offset .* lies outside/u);
   const inside = bmp({ pixels: [1] });
   new DataView(inside.buffer).setUint32(10, 3, true);
   assert.throws(() => frameHash(inside), FrameFormatError);
@@ -150,3 +151,4 @@ void test('a recording with frames prints the header, the cadence lines, the art
   assert.equal(lines.at(-1), lines.filter(line => line.startsWith('CADENCE '))[0]);
 });
 /* oxlint-enable test-import/require-eventual-artifact */
+/* oxlint-enable no-restricted-syntax/no-regex */

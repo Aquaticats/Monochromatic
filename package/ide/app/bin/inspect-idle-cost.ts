@@ -924,6 +924,9 @@ async function session<Value>({
    */
   let value: Value;
   {
+    /**
+     The  finally cleanup value.
+     */
     await using _finallyCleanup = {
       async [Symbol.asyncDispose]() {
 
@@ -1252,6 +1255,9 @@ async function save() {
   ));
 }
 {
+  /**
+   The  finally cleanup value.
+   */
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 

@@ -983,6 +983,9 @@ for (const item of selected) {
     'utf8'
   ));
   {
+    /**
+     The  finally cleanup value.
+     */
     await using _finallyCleanup = {
       async [Symbol.asyncDispose]() {
         (await writeFile(

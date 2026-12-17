@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 // Check that cargo-nextest reads this package's .config/nextest.toml inside the build container.
 // What: three observations in the container with the shared bound.
 // First, the shipped file holds a default profile with a termination timeout and the `config-probe` profile.
@@ -66,10 +67,10 @@ const config = (await readFile(
   '.config/nextest.toml',
   'utf8'
 ));
-if (!/^\[profile\.default\]\nslow-timeout = \{ period = "[0-9]+s", terminate-after = [0-9]+ \}$/m.test(config)) {
+if (!/^\[profile\.default\]\nslow-timeout = \{ period = "[0-9]+s", terminate-after = [0-9]+ \}$/um.test(config)) {
   throw new Error('.config/nextest.toml has no default profile with a slow-timeout that terminates');
 }
-if (!/^\[profile\.config-probe\]\nslow-timeout = \{ period = "2s", terminate-after = 1 \}$/m.test(config)) {
+if (!/^\[profile\.config-probe\]\nslow-timeout = \{ period = "2s", terminate-after = 1 \}$/um.test(config)) {
   throw new Error('.config/nextest.toml has no config-probe profile with a two second timeout');
 }
 
@@ -147,6 +148,9 @@ async function run({
   };
 }
 {
+  /**
+   The  finally cleanup value.
+   */
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 
@@ -288,3 +292,4 @@ async function run({
   console.log('nextest reads .config/nextest.toml of the package and terminates a hung test');
 
 }
+/* oxlint-enable no-restricted-syntax/no-regex */

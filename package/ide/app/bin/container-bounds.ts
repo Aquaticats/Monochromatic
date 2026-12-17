@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 // The resource bound of the IDE's build and test containers, in one place.
 // What: the podman limit arguments, the build environment, and the image build arguments, all derived from one
 // CPU count and one memory size.
@@ -195,15 +196,15 @@ export function pidsFor(cpus: number): number {
 /**
  The whole number value.
  */
-const wholeNumber = /^[1-9][0-9]{0,8}$/;
+const wholeNumber = /^[1-9][0-9]{0,8}$/u;
 /**
  The cpu form value.
  */
-const cpuForm = /^(?:[1-9][0-9]{0,3}|0)(?:\.[0-9]{1,2})?$/;
+const cpuForm = /^(?:[1-9][0-9]{0,3}|0)(?:\.[0-9]{1,2})?$/u;
 /**
  The memory form value.
  */
-const memoryForm = /^[1-9][0-9]{0,8}[kmgKMG]$/;
+const memoryForm = /^[1-9][0-9]{0,8}[kmgKMG]$/u;
 
 /**
  Value of a variable, or undefined when it is unset or empty.
@@ -372,3 +373,4 @@ export function containerBounds(
     summary: `Container bound: ${cpus} CPUs, ${memory} memory, ${pids} processes, ${openFiles} open files, ${jobs} cargo jobs, ${testThreads} test threads`,
   };
 }
+/* oxlint-enable no-restricted-syntax/no-regex */

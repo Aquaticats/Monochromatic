@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Real toolchain worktrees against the production setup: servers found through the tree's own `bin --json` lookup and
 // started confined, a lookup that fails and falls back to PATH with the notice, a folder without the toolchain that keeps
@@ -868,7 +869,7 @@ function unchanged(tree: TreeDifference): boolean {
  */
 async function leftovers() {
   return (await readdir('/proc'))
-    .filter(function filterName(name) { return /^\d+$/.test(name); })
+    .filter(function filterName(name) { return /^\d+$/u.test(name); })
     .flatMap(async function flatMapPid(pid) {
       try {
       /**
@@ -1094,13 +1095,13 @@ for (const item of cases) {
    The stderr value.
    */
   const stderr = (run.stderr ?? '').replaceAll(
-    /\u001B\[[0-9;]*m/g,
+    /\u001B\[[0-9;]*m/ug,
     ''
   );
   /**
    The elapsed value.
    */
-  const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(function mapFound(found) {
+  const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/ug)].map(function mapFound(found) {
     return Number(found[1]); 
   });
   /**
@@ -1142,7 +1143,7 @@ for (const item of cases) {
       ],
       [
         'the notice does not mention the toolchain',
-        !/toolchain/i.test(notice)
+        !/toolchain/ui.test(notice)
       ]
     );
   }
@@ -1213,7 +1214,7 @@ for (const item of cases) {
       ],
       [
         'the toolchain is not mentioned',
-        !/toolchain/i.test(notice)
+        !/toolchain/ui.test(notice)
       ],
       [
         'the lookup was not asked to provide anything',
@@ -1341,3 +1342,4 @@ const resultsPath = join(
 if (failed) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
 console.log(`Language toolchain inspection passed: ${  resultsPath}`);
 /* oxlint-enable eslint/no-await-in-loop */
+/* oxlint-enable no-restricted-syntax/no-regex */

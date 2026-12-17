@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the container bound that every task and inspection script of the IDE passes to podman.
 // What: the default is the share of a given host, rounded down with floors; an override replaces one value, a
@@ -35,7 +36,7 @@ const packageDirectory = join(import.meta.dirname, '..');
 // as sets. A rename in one document alone leaves the old name there and the new one here.
 const documentedVariableNames = (file: string): string[] => {
   const text = readFileSync(join(packageDirectory, file), 'utf8');
-  return [...new Set(text.match(/IDE_CONTAINER_[A-Z0-9_]+/g) ?? [])].sort();
+  return [...new Set(text.match(/IDE_CONTAINER_[A-Z0-9_]+/ug) ?? [])].sort();
 };
 // The bound the module computes from a host: the named share rounded down, with the named floors.
 const sharedBound = (host: { cpus: number; memoryBytes: number }) => ({
@@ -210,7 +211,7 @@ for (const [name, value] of malformed) {
 void test('the error for memory states the accepted form', () => {
   assert.throws(
     () => containerBounds({ environment: { IDE_CONTAINER_MEMORY: 'big' }, host: ownerHost }),
-    /IDE_CONTAINER_MEMORY is "big".*a whole number with the unit k, m, or g, such as 512m or 8g/,
+    /IDE_CONTAINER_MEMORY is "big".*a whole number with the unit k, m, or g, such as 512m or 8g/u,
   );
 });
 
@@ -230,3 +231,4 @@ void test('this host yields a bound with whole, positive numbers', () => {
   assert.ok(bound.memoryGiB >= minimumMemoryGiB);
 });
 /* oxlint-enable test-import/require-eventual-artifact */
+/* oxlint-enable no-restricted-syntax/no-regex */

@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The recursive publish walk creates each parent before its children and stages one file at a time. */
 // Publishing of the prepared language runtime into target/<profile>/runtime, safe for concurrent callers.
 // What: an exclusive lock for the whole preparation, and file writes that stage under a name no other process uses,
@@ -38,7 +39,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
 /**
  Names that {@link stagingPathFor} produces: `.<process id>.<8 hex digits>.new` after the final name.
  */
-export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
+export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/u;
 
 /**
  Staging path beside `output`, unique to this call.
@@ -364,6 +365,9 @@ export async function withExclusiveLock<Result>(
     MILLISECONDS_PER_SECOND
   );
   {
+    /**
+     The  finally cleanup value.
+     */
     using _finallyCleanup = {
       [Symbol.dispose]() {
 
@@ -379,6 +383,9 @@ export async function withExclusiveLock<Result>(
   
   }
   {
+    /**
+     The  finally cleanup value.
+     */
     await using _finallyCleanup = {
       async [Symbol.asyncDispose]() {
 
@@ -405,3 +412,4 @@ export async function withExclusiveLock<Result>(
   }
 }
 /* oxlint-enable eslint/no-await-in-loop */
+/* oxlint-enable no-restricted-syntax/no-regex */

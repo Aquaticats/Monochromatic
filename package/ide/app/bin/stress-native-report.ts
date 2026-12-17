@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 
 /**
  The VALUE_3 value used by this script.
@@ -32,7 +33,7 @@ type Counts = {
  A nextest status line: the status word, the time, an optional iteration counter, the test counter and the name.
  Retry attempts (`TRY 1 FAIL`) match too, so they are counted apart from final results.
  */
-const statusLine = /^\s*(PASS|FAIL|FLAKY \d+\/\d+|TRY \d+ (?:PASS|FAIL)|TIMEOUT|ABORT|SIG[A-Z]+|LEAK|LEAK-FAIL|SLOW|EXECFAIL)\s+\[[^\]]*\]\s+(?:\[[^\]]*\]\s+)?\(([^)]*)\)\s+\S+\s+(\S+)\s*$/;
+const statusLine = /^\s*(PASS|FAIL|FLAKY \d+\/\d+|TRY \d+ (?:PASS|FAIL)|TIMEOUT|ABORT|SIG[A-Z]+|LEAK|LEAK-FAIL|SLOW|EXECFAIL)\s+\[[^\]]*\]\s+(?:\[[^\]]*\]\s+)?\(([^)]*)\)\s+\S+\s+(\S+)\s*$/u;
 
 /**
  A run of more tests than this lists only the tests that failed an attempt; fewer list every test.
@@ -125,7 +126,7 @@ export function summarize(logs: readonly string[]): Tally {
 /**
        An attempt that a retry follows carries no test counter (`───`); the last attempt of a run does.
        */
-      const final = /^\d+\/\d+$/.test((match[2] ?? '').trim());
+      const final = /^\d+\/\d+$/u.test((match[2] ?? '').trim());
       /**
        The counted value.
        */
@@ -217,3 +218,4 @@ export function summarize(logs: readonly string[]): Tally {
     report: blocks.join('\n\n')
   };
 }
+/* oxlint-enable no-restricted-syntax/no-regex */

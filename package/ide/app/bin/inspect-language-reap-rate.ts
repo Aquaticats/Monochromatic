@@ -451,6 +451,9 @@ const former = replaceOne({
   after: '        drop(self.session);\n        drop(self.registry);\n        tokio::time::sleep(Duration::from_millis(50)).await;\n    }',
 });
 {
+  /**
+   The  finally cleanup value.
+   */
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
       (await writeFile(

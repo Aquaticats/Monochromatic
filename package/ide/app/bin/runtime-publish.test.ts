@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the runtime publishing helpers that the mise task `runtime` uses.
 // What: staging names are unique, a write lands atomically or not at all, an unchanged file is left alone, a failed
@@ -235,7 +236,7 @@ void test('the lock admits one holder at a time and returns the result of its wo
     assert.equal(lines[index + 1], `end ${  label}`, 'a holder ends before the next one starts');
   }
   assert.equal(await withExclusiveLock({ lockFile, work: () => 42 }), 42);
-  await assert.rejects(withExclusiveLock({ lockFile, work: () => Promise.reject(new Error('work failed')) }), /work failed/);
+  await assert.rejects(withExclusiveLock({ lockFile, work: () => Promise.reject(new Error('work failed')) }), /work failed/u);
   assert.equal(await withExclusiveLock({ lockFile, work: () => 'released after a failure' }), 'released after a failure');
 });
 
@@ -261,3 +262,4 @@ void test('a lock whose holder is killed is released', async () => {
   assert.equal(await withExclusiveLock({ lockFile, work: () => 'taken over' }), 'taken over');
 });
 /* oxlint-enable test-import/require-eventual-artifact */
+/* oxlint-enable no-restricted-syntax/no-regex */

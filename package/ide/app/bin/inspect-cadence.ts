@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Record how the IDE's picture changes, frame by frame, while a scroll or a held minimap drag runs.
 //
@@ -94,7 +95,7 @@ if ((profile !== 'debug') && (profile !== 'release')) throw new Error(`profile m
 const size = process.env
   .usage_size
   ?? '1100x660';
-if (!/^[1-9][0-9]*x[1-9][0-9]*$/.test(size)) throw new Error('size must be WIDTHxHEIGHT');
+if (!/^[1-9][0-9]*x[1-9][0-9]*$/u.test(size)) throw new Error('size must be WIDTHxHEIGHT');
 /**
  The anonymous value.
  */
@@ -428,6 +429,9 @@ type CadenceRun = {
  */
 let run: CadenceRun | undefined;
 {
+  /**
+   The  finally cleanup value.
+   */
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 
@@ -624,3 +628,4 @@ const report = formatCadenceReport({
 for (const line of report) console.log(line);
 // endregion
 /* oxlint-enable eslint/no-await-in-loop */
+/* oxlint-enable no-restricted-syntax/no-regex */

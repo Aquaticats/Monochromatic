@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the capture helpers the two design scripts share.
 // What: the PNG flat-frame probe and the settled-screenshot loop, exercised without a compositor: a screenshot is a
@@ -82,7 +83,7 @@ void test(
       waitForCompositor(async () => {
         throw new Error('connect ENOENT /captures/control.sock');
       }, Date.now()),
-      { message: /connect ENOENT \/captures\/control.sock/ }
+      { message: /connect ENOENT \/captures\/control.sock/u }
     );
   }
 );
@@ -181,3 +182,4 @@ void test(
   }
 );
 /* oxlint-enable test-import/require-eventual-artifact */
+/* oxlint-enable no-restricted-syntax/no-regex */

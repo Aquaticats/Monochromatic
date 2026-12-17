@@ -2921,6 +2921,9 @@ for (const item of selected) {
     edit
   }); }));
   {
+    /**
+     The  finally cleanup value.
+     */
     await using _finallyCleanup = {
       async [Symbol.asyncDispose]() {
         for (const {

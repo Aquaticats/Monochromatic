@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Tests of the stress tally against nextest's real status-line format (cargo-nextest 0.9.143 output, 2026-10-20).
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ const pass = (name: string): string => `        PASS [   0.114s] [1/3] (1/2) ide
 void test('counts passes per test over all logs', () => {
   const tally = summarize([`${pass('native::a::one')  }\n${  pass('native::a::one')}`, pass('native::a::one')]);
   assert.equal(tally.failures, 0);
-  assert.match(tally.report, /native::a::one: 0 failed, 0 passed after a retry \(FLAKY\), 3 passed, of 3 runs/);
+  assert.match(tally.report, /native::a::one: 0 failed, 0 passed after a retry \(FLAKY\), 3 passed, of 3 runs/u);
 });
 
 void test('keeps the first failure output and stops at the next status line', () => {
@@ -23,10 +24,10 @@ void test('keeps the first failure output and stops at the next status line', ()
   ].join('\n');
   const tally = summarize([log]);
   assert.equal(tally.failures, 1);
-  assert.match(tally.report, /native::a::two: 1 failed/);
-  assert.match(tally.report, /the frame moved/);
-  assert.doesNotMatch(tally.report, /first failure:[^]*native::a::three: /);
-  assert.doesNotMatch(tally.report, /first failure:[^]*monochromatic-ide native::a::three/);
+  assert.match(tally.report, /native::a::two: 1 failed/u);
+  assert.match(tally.report, /the frame moved/u);
+  assert.doesNotMatch(tally.report, /first failure:[^]*native::a::three: /u);
+  assert.doesNotMatch(tally.report, /first failure:[^]*monochromatic-ide native::a::three/u);
 });
 
 void test('a pass after a retry is counted apart from a pass, and a retry attempt is not a result', () => {
@@ -36,7 +37,7 @@ void test('a pass after a retry is counted apart from a pass, and a retry attemp
   ].join('\n');
   const tally = summarize([log]);
   assert.equal(tally.failures, 0);
-  assert.match(tally.report, /native::a::flaky: 0 failed, 1 passed after a retry \(FLAKY\), 0 passed, of 1 runs/);
+  assert.match(tally.report, /native::a::flaky: 0 failed, 1 passed after a retry \(FLAKY\), 0 passed, of 1 runs/u);
 });
 
 void test('a test that fails every attempt is one failure, with its first attempt kept', () => {
@@ -48,8 +49,8 @@ void test('a test that fails every attempt is one failure, with its first attemp
   ].join('\n');
   const tally = summarize([log]);
   assert.equal(tally.failures, 1);
-  assert.match(tally.report, /native::a::broken: 1 failed, 0 passed after a retry \(FLAKY\), 0 passed, of 1 runs \(2 failed attempts/);
-  assert.match(tally.report, /first attempt output/);
+  assert.match(tally.report, /native::a::broken: 1 failed, 0 passed after a retry \(FLAKY\), 0 passed, of 1 runs \(2 failed attempts/u);
+  assert.match(tally.report, /first attempt output/u);
 });
 
 void test('a test counter padded with spaces, as in a run of more than nine tests, still marks a final result', () => {
@@ -60,10 +61,11 @@ void test('a test counter padded with spaces, as in a run of more than nine test
   ].join('\n');
   const tally = summarize([log]);
   assert.equal(tally.failures, 2);
-  assert.match(tally.report, /native::a::padded: 2 failed, 0 passed after a retry \(FLAKY\), 1 passed, of 3 runs/);
+  assert.match(tally.report, /native::a::padded: 2 failed, 0 passed after a retry \(FLAKY\), 1 passed, of 3 runs/u);
 });
 
 void test('a log with no result is a failure, not a pass', () => {
   assert.equal(summarize(['nothing here']).failures, 1);
 });
 /* oxlint-enable test-import/require-eventual-artifact */
+/* oxlint-enable no-restricted-syntax/no-regex */

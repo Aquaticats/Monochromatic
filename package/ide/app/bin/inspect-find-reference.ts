@@ -298,6 +298,9 @@ const cases = [
   },
 ];
 {
+  /**
+   The  finally cleanup value.
+   */
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 

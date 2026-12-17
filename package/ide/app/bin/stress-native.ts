@@ -1,3 +1,4 @@
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The runner starts containers and samples pressure in step order, each step waiting for the one before. */
 // Run a filtered set of the IDE's native tests many times at once on two starved CPUs and count failures per test.
 // What: builds the test binary once in a container with the normal build bound, then starts a second GPU container
@@ -182,7 +183,7 @@ function parse(argv: readonly string[]): Options {
     if (text === undefined) {
       return fallback;
     }
-    if (!/^[0-9]{1,6}$/.test(text)) {
+    if (!/^[0-9]{1,6}$/u.test(text)) {
       throw new Error(`--${name} is "${text}", which is not a whole number.\n${usage}`);
     }
     return Number(text);
@@ -368,7 +369,7 @@ async function videoMemory(): Promise< {
     readonly total: number
   } | undefined;
   for (const card of (await readdir('/sys/class/drm'))
-    .filter(function filterEntry(entry) { return /^card[0-9]+$/.test(entry); })) {
+    .filter(function filterEntry(entry) { return /^card[0-9]+$/u.test(entry); })) {
     try {
       /**
        The total value.
@@ -535,6 +536,9 @@ async function startContainer(
 }
 
 {
+  /**
+   The  finally cleanup value.
+   */
   await using _finallyCleanup = {
     async [Symbol.asyncDispose]() {
 
@@ -679,3 +683,4 @@ async function startContainer(
 
 }
 /* oxlint-enable eslint/no-await-in-loop */
+/* oxlint-enable no-restricted-syntax/no-regex */

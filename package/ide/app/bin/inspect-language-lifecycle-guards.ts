@@ -407,6 +407,9 @@ async function mutated({
     'utf8'
   ));
   {
+    /**
+     The  finally cleanup value.
+     */
     await using _finallyCleanup = {
       async [Symbol.asyncDispose]() {
         (await writeFile(

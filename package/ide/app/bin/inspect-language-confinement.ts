@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 /* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Acceptance tests for language-server write confinement, from
 // doc/planning/slint-ide-write-confinement.md ("Acceptance tests the application must carry").
@@ -660,7 +661,7 @@ async function scratchOf(state: string): Promise< string > {
    The names value.
    */
   const names = ((await pathExists(state)) ? (await readdir(state)) : []).filter(function filterName(name) {
-    return /^tmp-\d+-[0-9a-f]+$/.test(name); 
+    return /^tmp-\d+-[0-9a-f]+$/u.test(name); 
   });
   /**
    The newest value.
@@ -2778,3 +2779,4 @@ const resultsPath = join(
 if (failed) throw new Error(`Language confinement FAILED: ${  resultsPath}`);
 console.log(`Language confinement passed: ${  resultsPath}`);
 /* oxlint-enable eslint/no-await-in-loop */
+/* oxlint-enable no-restricted-syntax/no-regex */
