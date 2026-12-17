@@ -65,6 +65,12 @@ The identity check is path-based,
 so giving the directory two paths makes VS Code treat them as two workspaces while the underlying
 filesystem stays single-sourced.
 
+These steps stay manual.
+Mounting needs root,
+the paths are one person's own,
+and nobody here works in VS Code under WSL any more,
+so the repository has no task for it (issue 164).
+
 ### Setup
 
 ```bash
