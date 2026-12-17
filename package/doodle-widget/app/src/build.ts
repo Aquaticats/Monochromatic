@@ -16,6 +16,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 
 import { renderPage, } from './page.ts';
 import { resolveSourceUrl, } from './source-url.ts';
@@ -26,11 +27,12 @@ import { renderStyles, } from './styles.ts';
 /**
  Absolute path to this package's root directory
  */
-const PACKAGE_DIR: string = new URL(
-  '..',
-  import.meta.url,
-)
-  .pathname;
+const PACKAGE_DIR: string = fileURLToPath(
+  new URL(
+    '..',
+    import.meta.url,
+  ),
+);
 
 /**
  Output directory for the generated site
