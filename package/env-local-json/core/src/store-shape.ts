@@ -9,6 +9,7 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 
 import {
   SOPS_ENCRYPTED_VALUE_PREFIX,
@@ -189,7 +190,7 @@ export function parseDecryptedValues({
   /**
    Validated top-level values being collected.
    */
-  const values: Record<string, string> = {};
+  const values = nullRecord<string, string>();
   for (const [key, value,] of Object.entries(parsed,)) {
     if ((typeof value) !== 'string') {
       throw new EnvLocalJsonShapeError({
