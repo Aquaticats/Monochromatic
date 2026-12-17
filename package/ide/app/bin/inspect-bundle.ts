@@ -66,14 +66,14 @@ import {
   executable
 } from './inspect-bundle.setup.ts';
 import { checks } from './inspect-bundle.checks.ts';
-import './inspect-bundle.sweep-and-settle.ts';
-import './inspect-bundle.session.ts';
-import './inspect-bundle.lone-copy-and-files.ts';
-import './inspect-bundle.parser-cache-checks.ts';
-import './inspect-bundle.damaged-cache-checks.ts';
-import './inspect-bundle.concurrent-start-checks.ts';
-import './inspect-bundle.old-cache-check.ts';
-import './inspect-bundle.crate-license-check.ts';
+import * as bundleSweepAndSettle from './inspect-bundle.sweep-and-settle.ts';
+import * as bundleSession from './inspect-bundle.session.ts';
+import * as bundleLoneCopyAndFiles from './inspect-bundle.lone-copy-and-files.ts';
+import * as bundleParserCacheChecks from './inspect-bundle.parser-cache-checks.ts';
+import * as bundleDamagedCacheChecks from './inspect-bundle.damaged-cache-checks.ts';
+import * as bundleConcurrentStartChecks from './inspect-bundle.concurrent-start-checks.ts';
+import * as bundleOldCacheCheck from './inspect-bundle.old-cache-check.ts';
+import * as bundleCrateLicenseCheck from './inspect-bundle.crate-license-check.ts';
 
 
 

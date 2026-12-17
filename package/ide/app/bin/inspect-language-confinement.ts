@@ -50,18 +50,18 @@ import { isProcessNumberName } from './process-number-name.ts';
 import { projectStateDirectoryName } from './project-state-directory-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 import { results } from './inspect-language-confinement.fixtures.ts';
-import './inspect-language-confinement.observation-helpers.ts';
+import * as languageConfinementObservationHelpers from './inspect-language-confinement.observation-helpers.ts';
 import { listener } from './inspect-language-confinement.environment.ts';
-import './inspect-language-confinement.plan-and-run.ts';
+import * as languageConfinementPlanAndRun from './inspect-language-confinement.plan-and-run.ts';
 import { failed } from './inspect-language-confinement.summary-and-verdicts.ts';
-import './inspect-language-confinement.rust-case.ts';
-import './inspect-language-confinement.rust-check.ts';
-import './inspect-language-confinement.typescript-checks.ts';
+import * as languageConfinementRustCase from './inspect-language-confinement.rust-case.ts';
+import * as languageConfinementRustCheck from './inspect-language-confinement.rust-check.ts';
+import * as languageConfinementTypescriptChecks from './inspect-language-confinement.typescript-checks.ts';
 import { replacedParents } from './inspect-language-confinement.replaced-parents.ts';
-import './inspect-language-confinement.scripted-audit.ts';
-import './inspect-language-confinement.scripted-audit-run.ts';
-import './inspect-language-confinement.home-unchanged.ts';
-import './inspect-language-confinement.guard-control.ts';
+import * as languageConfinementScriptedAudit from './inspect-language-confinement.scripted-audit.ts';
+import * as languageConfinementScriptedAuditRun from './inspect-language-confinement.scripted-audit-run.ts';
+import * as languageConfinementHomeUnchanged from './inspect-language-confinement.home-unchanged.ts';
+import * as languageConfinementGuardControl from './inspect-language-confinement.guard-control.ts';
 
 
 

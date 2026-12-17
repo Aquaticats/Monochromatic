@@ -44,13 +44,13 @@ import {
 } from './language-log-records.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 import { results } from './inspect-language-lifecycle.disposable-projects.ts';
-import './inspect-language-lifecycle.observation-helpers.ts';
+import * as languageLifecycleObservationHelpers from './inspect-language-lifecycle.observation-helpers.ts';
 import {
   summary,
   failed
 } from './inspect-language-lifecycle.cases-and-records.ts';
-import './inspect-language-lifecycle.quiet-shutdown-checks.ts';
-import './inspect-language-lifecycle.sigkill-checks.ts';
+import * as languageLifecycleQuietShutdownChecks from './inspect-language-lifecycle.quiet-shutdown-checks.ts';
+import * as languageLifecycleSigkillChecks from './inspect-language-lifecycle.sigkill-checks.ts';
 
 // endregion
 

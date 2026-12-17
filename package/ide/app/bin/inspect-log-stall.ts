@@ -59,7 +59,7 @@ import {
   type Variant,
   variants
 } from './inspect-log-stall.build-and-variants.ts';
-import './inspect-log-stall.session-helpers.ts';
+import * as logStallSessionHelpers from './inspect-log-stall.session-helpers.ts';
 import { session } from './inspect-log-stall.session-runner.ts';
 
 // endregion

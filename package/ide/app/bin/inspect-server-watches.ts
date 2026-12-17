@@ -46,10 +46,10 @@ import {
 import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 import { results } from './inspect-server-watches.disposable-projects.ts';
-import './inspect-server-watches.project-trees.ts';
-import './inspect-server-watches.process-watch-rows.ts';
+import * as serverWatchesProjectTrees from './inspect-server-watches.project-trees.ts';
+import * as serverWatchesProcessWatchRows from './inspect-server-watches.process-watch-rows.ts';
 import { summary } from './inspect-server-watches.cases-and-watched-inodes.ts';
-import './inspect-server-watches.watch-case-runs.ts';
+import * as serverWatchesWatchCaseRuns from './inspect-server-watches.watch-case-runs.ts';
 
 
 

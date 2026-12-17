@@ -47,9 +47,9 @@ import {
   MILLISECONDS_PER_SECOND,
   artifact
 } from './inspect-watch-limit.setup.ts';
-import './inspect-watch-limit.project.ts';
+import * as watchLimitProject from './inspect-watch-limit.project.ts';
 import { results } from './inspect-watch-limit.session-helpers.ts';
-import './inspect-watch-limit.session.ts';
+import * as watchLimitSession from './inspect-watch-limit.session.ts';
 
 
 

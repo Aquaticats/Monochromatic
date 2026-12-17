@@ -55,8 +55,8 @@ import {
   variants,
   artifact
 } from './inspect-idle-cost.setup.ts';
-import './inspect-idle-cost.fixtures-and-probes.ts';
-import './inspect-idle-cost.session-and-wait.ts';
+import * as idleCostFixturesAndProbes from './inspect-idle-cost.fixtures-and-probes.ts';
+import * as idleCostSessionAndWait from './inspect-idle-cost.session-and-wait.ts';
 import { results } from './inspect-idle-cost.samples-results.ts';
 
 
