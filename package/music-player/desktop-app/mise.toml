@@ -534,6 +534,9 @@ let bin
 if (process.platform !== 'linux') {
   bin = process.platform === 'win32' ? './target/release/music-player.exe' : './target/release/music-player'
 } else if (home !== '') {
+  const iconsDir = join(home, '.local/share/icons/hicolor/scalable/apps')
+  mkdirSync(iconsDir, { recursive: true })
+  copyFileSync('asset/icon.svg', join(iconsDir, 'music-player.svg'))
   const appsDir = join(home, '.local/share/applications')
   mkdirSync(appsDir, { recursive: true })
   copyFileSync('share/applications/monochromatic.music-player.desktop', join(appsDir, 'monochromatic.music-player.desktop'))
