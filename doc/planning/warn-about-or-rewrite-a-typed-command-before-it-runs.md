@@ -140,6 +140,12 @@ these count.
   "I'm reversing that parallel rule same command decision:
   In this case all shall be offered but hold need to be set to true for every,
   else we warn."
+- No waiting,
+  after a version in which Enter counted only after 0.7 seconds and every other key after 0.2 seconds:
+  "we shouldn't really add a delay here.
+  Sometimes the user is pretty confident and wants to get it over with.
+  And we shouldn't add artificial delays to numbers and arrows too."
+  So a second Enter out of impatience or a key held down answers the question.
 - Prior art the owner named:
   [thefuck](https://github.com/nvbn/thefuck),
   which shows one suggestion with `[enter/↑/↓/ctrl+c]` and hands one line to the shell,
@@ -521,13 +527,14 @@ $ claude --yolo
 - Tab puts the marked line back at the prompt.
   What is typed there is checked again.
 - Esc and Ctrl+C drop the line.
-- Keys pressed before the question can have been read are thrown away,
+- Every key counts as soon as the question stands.
+  What was typed before that is thrown away,
   and the question says so.
-  Enter alone counts only after 0.7 seconds,
-  because it was the last key pressed:
-  a second Enter out of impatience or a key held down must not answer.
-  Any other key shows that the question was seen,
-  and then Enter counts at once.
+  A pasted text is no answer:
+  the terminal marks it,
+  so this needs no waiting either.
+  Only Escape takes a moment (0.05 seconds),
+  because the arrow keys begin with the same byte.
 - Long lines and messages are wrapped.
   When not everything fits,
   the marked line always stays visible,

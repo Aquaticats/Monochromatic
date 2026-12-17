@@ -47,10 +47,10 @@ $ claude --yolo
 - Esc and Ctrl+C drop the line.
 
 The question disappears afterwards.
-Keys that you pressed before you can have read it do not count,
-and a message tells you when some were thrown away.
-Enter counts a little later than the other keys (0.7 seconds),
-so pressing it twice or holding it down answers nothing.
+Every key counts at once,
+so pressing Enter a second time runs the marked line.
+What you typed before the question appeared does not count,
+and a message tells you when some of it was thrown away.
 Long commands are wrapped,
 and on a small screen you see the rows in which they differ.
 

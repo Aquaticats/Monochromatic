@@ -1438,12 +1438,18 @@ fn a_line_runs_when_the_program_dies_without_asking() {
     }
 }
 
-/// Enter is the key that was pressed last,
-/// so a person who is impatient or holds it down presses it again without having read anything.
+/// A person who knows the answer does not want to wait for anything,
+/// so each key counts as soon as the question stands.
 #[test]
-fn a_second_enter_out_of_impatience_does_not_answer() {
-    for shell in installed_shells("a_second_enter_out_of_impatience_does_not_answer") {
-        for pause in [100_u64, 300, 500] {
+fn a_key_counts_as_soon_as_the_question_stands() {
+    for shell in installed_shells("a_key_counts_as_soon_as_the_question_stands") {
+        for (keys, makes) in [
+            ("\r", "changed"),
+            ("0", "typed"),
+            // Two keys so close together that they arrive as one piece.
+            ("\x1b[B\r", "typed"),
+            ("\x1b[B\x1b[A\r", "changed"),
+        ] {
             let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
             session.write_text("touch typed\r");
             assert!(
@@ -1451,24 +1457,79 @@ fn a_second_enter_out_of_impatience_does_not_answer() {
                 "shell {shell:?}: {}",
                 session.output()
             );
-            std::thread::sleep(Duration::from_millis(pause));
-            session.write_text("\r");
-            session.wait_quiet(Duration::from_millis(500));
-            for name in ["typed", "changed"] {
-                assert!(
-                    !session.home().join(name).exists(),
-                    "shell {shell:?} pause {pause} made {name}: {}",
-                    session.output()
-                );
-            }
-            session.answer("\r");
-            let changed: PathBuf = session.home().join("changed");
+            session.write_text(keys);
+            let made: PathBuf = session.home().join(makes);
             assert!(
-                session.wait_for_file(&changed, Duration::from_secs(3)),
-                "shell {shell:?} pause {pause}: {}",
+                session.wait_for_file(&made, Duration::from_secs(5)),
+                "shell {shell:?} keys {keys:?}: {}",
                 session.output()
             );
         }
+    }
+}
+
+/// The question takes only the answer,
+/// and what is typed behind it is for the shell.
+#[test]
+fn what_is_typed_after_the_answer_goes_to_the_shell() {
+    for shell in installed_shells("what_is_typed_after_the_answer_goes_to_the_shell") {
+        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        session.write_text("touch typed\r");
+        assert!(
+            session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        session.write_text("1touch next\r");
+        for name in ["changed", "next"] {
+            let made: PathBuf = session.home().join(name);
+            assert!(
+                session.wait_for_file(&made, Duration::from_secs(5)),
+                "shell {shell:?} {name}: {}",
+                session.output()
+            );
+        }
+    }
+}
+
+/// A pasted text can hold a digit or a line end,
+/// and nobody means it as an answer.
+/// The terminal marks such a text when it was asked to.
+#[test]
+fn a_text_pasted_into_the_question_answers_nothing() {
+    for shell in installed_shells("a_text_pasted_into_the_question_answers_nothing") {
+        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        session.write_text("touch typed\r");
+        assert!(
+            session.wait_for_output_after(0, "Esc drop", Duration::from_secs(5)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        let output: String = session.output();
+        let question: usize = output.find("Esc drop").expect("the question");
+        let (on, off): (Option<usize>, Option<usize>) = (
+            output[..question].rfind("\x1b[?2004h"),
+            output[..question].rfind("\x1b[?2004l"),
+        );
+        assert!(on.is_some() && on > off, "shell {shell:?}: {output:?}");
+        for part in ["\x1b[200~1\r", "0\r\x1b[201~"] {
+            session.write_text(part);
+            session.wait_quiet(Duration::from_millis(300));
+        }
+        for name in ["typed", "changed"] {
+            assert!(
+                !session.home().join(name).exists(),
+                "shell {shell:?} made {name}: {}",
+                session.output()
+            );
+        }
+        session.write_text("\r");
+        let changed: PathBuf = session.home().join("changed");
+        assert!(
+            session.wait_for_file(&changed, Duration::from_secs(5)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
     }
 }
 
@@ -1500,7 +1561,18 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                 session.write_text(line);
                 session.wait_quiet(Duration::from_millis(300));
                 for key in keys.chars() {
+                    let before: usize = session.output_len();
                     session.write_text(&key.to_string());
+                    if shell == Shell::Fish {
+                        // fish shows each mode with a shape of the cursor:
+                        // 2 is a block and 4 an underline.
+                        let shape: &str = if key == 'R' { "\x1b[4 q" } else { "\x1b[2 q" };
+                        assert!(
+                            session.wait_for_output_after(before, shape, Duration::from_secs(10)),
+                            "keys {keys:?} line {line:?}: {:?}",
+                            session.output()
+                        );
+                    }
                     // Escape and a letter right behind it would be Alt with that letter.
                     session.wait_quiet(Duration::from_millis(700));
                 }
@@ -1510,8 +1582,8 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                 }
                 let made: PathBuf = session.home().join(line.trim_start_matches("touch "));
                 assert!(
-                    session.wait_for_file(&made, Duration::from_secs(5)),
-                    "shell {shell:?} keys {keys:?} line {line:?}: {}",
+                    session.wait_for_file(&made, Duration::from_secs(10)),
+                    "shell {shell:?} keys {keys:?} line {line:?}: {:?}",
                     session.output()
                 );
                 session.wait_quiet(Duration::from_millis(300));

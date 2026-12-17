@@ -16,6 +16,7 @@
 //! - `fitting_text_into_rows.rs`
 //! - `laying_out_the_question.rs`
 //! - `asking_on_the_terminal.rs`
+//! - `asking_about_a_held_line.rs`
 //! - `hook_text_for_each_shell.rs`
 //! - `running_the_command_line.rs`
 //!
@@ -28,6 +29,7 @@
 //! export * from './fitting_text_into_rows';
 //! export * from './laying_out_the_question';
 //! export * from './asking_on_the_terminal';
+//! export * from './asking_about_a_held_line';
 //! export * from './hook_text_for_each_shell';
 //! export * from './running_the_command_line';
 //! ```
@@ -49,6 +51,9 @@ pub mod laying_out_the_question;
 
 /// Shows the question and waits for the answer.
 pub mod asking_on_the_terminal;
+
+/// Asks about a held line and words the decision for the hook.
+pub mod asking_about_a_held_line;
 
 /// Holds the code that each shell runs at startup.
 pub mod hook_text_for_each_shell;

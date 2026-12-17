@@ -15,9 +15,6 @@ Each of these has a test.
   Enter in the mode for commands left that mode on.
   The next command was read as keys that move and delete:
   `mark second-b` ran as `rk second-b`.
-- A second Enter a third of a second after the first one answered the question.
-  For a rule that only holds,
-  it ran the very line the rule had asked about.
 - A signal that the hooks did not know (`SIGQUIT`,
   `SIGABRT`,
   `SIGUSR1`,
@@ -35,8 +32,7 @@ Each of these has a test.
 - Lines typed ahead were thrown away without a word.
 - No-break spaces,
   soft hyphens and other characters that cannot be seen were not named.
-- Enter on the number pad did nothing,
-  and an arrow key whose parts came 80 milliseconds apart dropped the line.
+- Enter on the number pad did nothing.
 
 While these were fixed,
 two more ways past the hooks turned up.
@@ -48,6 +44,14 @@ so no hook can see it.
 
 ## Left as it is
 
+- **A second Enter shortly after the first one** answers the question,
+  and for a rule that only holds it runs the very line the rule asked about.
+  `0.1.0-alpha.5` let Enter count only after 0.7 seconds.
+  The owner took that back the same day:
+  a person who is sure should not have to wait.
+- **An arrow key whose parts come 80 milliseconds apart** drops the line.
+  Only a slow connection takes a key apart like that,
+  and a longer wait would hold up everyone who presses Esc.
 - **A background job that prints while the question is open** writes across it.
   The line that runs is the right one,
   any key draws the question again,
