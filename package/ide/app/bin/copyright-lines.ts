@@ -23,6 +23,7 @@ const copyrightLabel = 'Copyright ';
  What: the answer an unanchored `copyright` pattern carrying the `i` flag gave to the same text.
 
  @param text - the notice text to read
+ *
  @returns whether the word occurs in the text
  */
 export function mentionsCopyright(text: string): boolean {
@@ -40,6 +41,7 @@ export function mentionsCopyright(text: string): boolean {
  a paragraph separator names nobody even when the phrase follows on the next line.
 
  @param text - the license text to read
+ *
  @returns whether the text carries such a line
  */
 export function hasProjectAuthorsCopyrightLine(text: string): boolean {

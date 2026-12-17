@@ -25,6 +25,7 @@ const releaseParts = 3;
  environment.
  
  @param text - the program's whole output
+ *
  @returns whether the output opens with a version line of this application
  */
 export function namesApplicationVersion(text: string): boolean {

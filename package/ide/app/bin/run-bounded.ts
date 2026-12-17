@@ -16,11 +16,17 @@ export type BoundedContainerLimits = Pick<ContainerBounds, 'limitArguments' | 'e
  Everything one bounded argv is built from.
 
  @property image - image the task runs in, already selected for the release or default build
+ *
  @property containerLimits - limit and environment arguments from the container bound
+ *
  @property rootClippyConfig - host path of the repository-root clippy.toml, mounted read-only
+ *
  @property workDirectory - host directory mounted at /work
+ *
  @property network - whether the run reaches the network, off unless a task needs it
+ *
  @property gpu - whether the run takes the host GPU's device arguments
+ *
  @property command - command and arguments inside the container
  */
 export type BoundedRun = {

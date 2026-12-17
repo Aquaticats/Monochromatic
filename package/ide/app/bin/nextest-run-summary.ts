@@ -21,6 +21,7 @@ const ONE_PASS = '1 passed';
  rather than this predicate called.
 
  @param output - the run's standard output and standard error, joined
+ *
  @returns whether the output holds either phrase
  */
 export function ranOneTest(output: string): boolean {

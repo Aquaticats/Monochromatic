@@ -58,7 +58,9 @@ interface HeaderRead {
  The end of the first line at or below `from`, which is the index of the line terminator or the text's end.
 
  @param text - text to read
+ *
  @param from - first index of the line
+ *
  @returns the index of the line's terminator, or `text.length`
  */
 function lineTerminatorAt(text: string, from: number): number {
@@ -73,7 +75,9 @@ function lineTerminatorAt(text: string, from: number): number {
  What: every character before the first line terminator is accepted, then the terminator itself must be `\n`.
 
  @param text - text to read
+ *
  @param from - first index after the line's nine-character opener
+ *
  @returns the index after the line feed, or undefined
  */
 function endOfDotStarNewline(text: string, from: number): number | undefined {
@@ -92,7 +96,9 @@ function endOfDotStarNewline(text: string, from: number): number | undefined {
  removed pattern gave at the same start.
 
  @param text - text to read
+ *
  @param from - first index of the section's name, after `Rust crates under `
+ *
  @returns the header's fields and the index after its line feed, or undefined
  */
 function readHeader(text: string, from: number): HeaderRead | undefined {
@@ -152,7 +158,9 @@ function readHeader(text: string, from: number): HeaderRead | undefined {
  starts with nine spaces also ends with a line feed; the answer the used-by group of the removed pattern gave.
 
  @param text - text to read
+ *
  @param from - first index of the used-by block
+ *
  @returns the block's text and the index after its last line feed, or undefined
  */
 function readUsedBy(text: string, from: number): {
@@ -202,7 +210,9 @@ function readUsedBy(text: string, from: number): {
  or the exact standard-text line and a line feed; the answer the text-line group of the removed pattern gave.
 
  @param text - text to read
+ *
  @param from - first index of the text line
+ *
  @returns the index after the line feed, or undefined
  */
 function readTextLine(text: string, from: number): number | undefined {
@@ -232,7 +242,9 @@ function readTextLine(text: string, from: number): number | undefined {
  One section starting at a line start, or undefined when the text there is not a full section.
 
  @param printed - the whole printed license list
+ *
  @param at - first index of the section, which starts a line
+ *
  @returns the section, or undefined
  */
 function readSection(printed: string, at: number): (CrateLicenseSection & { readonly end: number }) | undefined {
@@ -284,6 +296,7 @@ function readSection(printed: string, at: number): (CrateLicenseSection & { read
  sections must come out in the same order.
 
  @param printed - the standard output of the executable's `--licenses` flag
+ *
  @returns the printed sections, each with its whole matched text and fields
  */
 export function crateLicenseSections(printed: string): CrateLicenseSection[] {

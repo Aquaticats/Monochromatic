@@ -37,6 +37,7 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
  * in the same directory as `output`, so the final rename never crosses a file system.
  *
  * @param options - `output` is the final path.
+ *
  * @returns The path to write first.
  */
 export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
@@ -132,6 +133,7 @@ export function publishFile({ source, output }: {
  * Copy a file or a directory tree into `destination`, file by file through {@link publishFile}.
  *
  * @param options - `source` is a regular file or a directory; `destination` the path it takes.
+ *
  * @throws {Error} When an entry of the tree is neither a regular file, a link, nor a directory.
  */
 export function publishTree({ source, destination }: {
@@ -219,7 +221,9 @@ export function removeStaging({ root }: { root: string }): void {
  * exist.
  *
  * @param options - `lockFile` is created when missing; `work` runs once the lock is held.
+ *
  * @returns What `work` returns.
+ *
  * @throws {Error} When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
  */
 export async function withExclusiveLock<Result>(

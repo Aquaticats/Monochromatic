@@ -27,6 +27,7 @@ const SELECT_GRAPHIC_RENDITION = 'm';
  those is not a colour sequence at all.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
+ *
  @returns whether the character may stand inside a colour sequence's parameter list
  */
 function isGraphicRenditionParameter(codeUnit: number): boolean {
@@ -44,6 +45,7 @@ function isGraphicRenditionParameter(codeUnit: number): boolean {
  the spans between them rather than joining one character at a time.
  
  @param text - the standard error of a run, holding one coloured record per line
+ *
  @returns the same text without its colour sequences
  */
 export function withoutColourSequences(text: string): string {
@@ -85,6 +87,7 @@ export function withoutColourSequences(text: string): string {
  before it.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
+ *
  @returns whether the character is whitespace
  */
 function isPatternWhitespace(codeUnit: number): boolean {
@@ -120,6 +123,7 @@ const LEVELS = [
  whose first field is empty, whose level is spelled in another case, or whose level ends the line states no level.
 
  @param line - one record of the application's log, with its colour sequences already removed
+ *
  @returns the level name the record states, or `undefined`
  */
 export function levelOf(line: string): string | undefined {
@@ -158,6 +162,7 @@ const BARE_SHUTDOWN_PHRASES = [
  the phrase alone and never the level.
  
  @param text - one record of the application's log, or text that reached the log outside any record
+ *
  @returns whether the text holds one of the phrases in some case
  */
 export function isBareShutdownError(text: string): boolean {
@@ -182,6 +187,7 @@ const SERVER_STANDARD_ERROR = ' err <- "';
  terminator closes nothing and the record is not this shape.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
+ *
  @returns whether the character is a line terminator
  */
 function isLineTerminator(codeUnit: number): boolean {
@@ -202,7 +208,9 @@ function isLineTerminator(codeUnit: number): boolean {
  read it.
  
  @param line - one record of the application's log, with its colour sequences already removed
+ *
  @param answers - the shape's question about the text that follows one server's name
+ *
  @returns whether any of the tails answers yes
  */
 function someHelixTransportTail(line: string, answers: (tail: string) => boolean): boolean {
@@ -232,6 +240,7 @@ function someHelixTransportTail(line: string, answers: (tail: string) => boolean
  writes to standard error, so the lifetime check has to tell it from the records that report a failure.
  
  @param line - one record of the application's log, with its colour sequences already removed
+ *
  @returns whether the record is a server standard error line
  */
 export function isServerStandardErrorLine(line: string): boolean {
@@ -262,6 +271,7 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
  check has to tell this record from one that reports a failure, and the wording ends the record it belongs to.
  
  @param line - one record of the application's log, with its colour sequences already removed
+ *
  @returns whether the record reports the end of a server's standard error
  */
 export function isServerStandardErrorEnd(line: string): boolean {
@@ -288,6 +298,7 @@ const MOOT_ERROR_ANSWER_REST = '): ';
  check has to tell them from an answer that reports a failure, and the other codes stay a failure.
  
  @param line - one record of the application's log, with its colour sequences already removed
+ *
  @returns whether the record is an error answer the application treats as moot
  */
 export function isMootErrorAnswer(line: string): boolean {

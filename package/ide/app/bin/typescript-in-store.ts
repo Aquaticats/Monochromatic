@@ -12,7 +12,9 @@ import { join } from 'node:path';
       version and which content hash it holds.
 
  @param options - the store directory of the workspace
+ *
  @returns the directory of each package, as the store holds it
+ *
  @throws {Error} when the store holds no such package, or more than one version or content of one
  */
 export function typescriptInStore({ store }: { store: string }): {
@@ -37,7 +39,9 @@ export function typescriptInStore({ store }: { store: string }): {
       walk the same three steps and say what it found when a step holds something else.
 
  @param options - the store directory and the package name as a manifest spells it
+ *
  @returns the package's own directory inside the store
+ *
  @throws {Error} when a step holds no entry or more than one
 
  @example A store holding one compiler version
@@ -89,7 +93,9 @@ function packageInStore({ store, name }: {
       none has nothing to copy, so both are errors that name the step and what the store holds instead.
 
  @param options - the directory to read, the store and package it belongs to, and the step's name
+ *
  @returns the one entry the directory holds
+ *
  @throws {Error} when the directory holds no entry or more than one
  */
 function entriesOf({ directory, store, name, step }: {

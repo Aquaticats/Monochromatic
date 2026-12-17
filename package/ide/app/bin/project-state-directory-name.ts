@@ -25,6 +25,7 @@ const REPLACEMENT = '_';
  kept, and no other character of the pattern's negated class survives.
  
  @param codeUnit - one code unit of the name, from `String#charCodeAt`
+ *
  @returns whether the character stands in the name unchanged
  */
 function isKeptInStateName(codeUnit: number): boolean {
@@ -48,6 +49,7 @@ function isKeptInStateName(codeUnit: number): boolean {
  counted in characters.
  
  @param projectPath - the project directory a confined server analyzes
+ *
  @returns the shortened name of the project
  */
 export function projectStateDirectoryName(projectPath: string): string {
