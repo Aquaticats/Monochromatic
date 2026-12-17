@@ -18,8 +18,14 @@ which are the internal headers `JUSB2` and `JUSB3` for the case's front USB port
 ([copy of the manual read for this](https://aio.lv/document/product/11241799/2147703)).
 On this machine the chip appears as two devices on chipset port 2:
 
-- `7-2`, `05e3:0620`, "USB3.2 Hub", the USB 3 half.
-- `6-2`, `05e3:0610`, "USB2.1 Hub", the USB 2 half.
+- `7-2`,
+  `05e3:0620`,
+  "USB3.2 Hub",
+  the USB 3 half.
+- `6-2`,
+  `05e3:0610`,
+  "USB2.1 Hub",
+  the USB 2 half.
 
 Nothing was attached to any of the hub's ports when this was read.
 
@@ -90,7 +96,8 @@ That makes a failed wake more plausible and still does not prove it.
 
 Platform-tools 37.0.3 made polling the default on Linux.
 Its [release notes](https://developer.android.com/tools/releases/platform-tools) say the new `libadbusb` library
-"uses periodic USB bus polling (1000ms default, configurable using the ADB_USB_LINUX_POLL_INTERVAL_MS environment variable)
+"uses periodic USB bus polling (1000ms default,
+configurable using the ADB_USB_LINUX_POLL_INTERVAL_MS environment variable)
 instead of netlink hotplug to avoid missing devices after in-place USB resets or concurrent start-server command races."
 Releases 37.0.0 and 37.0.1 waited for kernel or udev events instead.
 `adb server-status` on the running server prints `usb_backend: LIBADBUSB`,
@@ -105,9 +112,16 @@ Opening a node wakes the device:
 Separate servers on port 5399,
 each traced for eight seconds with no phone attached on 2026-12-17:
 
-- Default settings: `LIBADBUSB`, 150 opens.
-- `ADB_USB_LINUX_POLL_INTERVAL_MS=10000`: `LIBADBUSB`, 25 opens, which is one pass.
-- `ADB_USB_LEGACY=1`: `NATIVE`, no opens.
+- Default settings:
+  `LIBADBUSB`,
+  150 opens.
+- `ADB_USB_LINUX_POLL_INTERVAL_MS=10000`:
+  `LIBADBUSB`,
+  25 opens,
+  which is one pass.
+- `ADB_USB_LEGACY=1`:
+  `NATIVE`,
+  no opens.
 
 #### The test that settles it
 
