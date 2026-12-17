@@ -115,7 +115,10 @@ or the workflow.
       as does a package whose `mise.toml` does not parse
       and a package whose manifest points at built files while neither file declares a build task),
       packs with pnpm,
-      rewrites the packed manifest for every missing version in dependency order,
+      rewrites the packed manifest for every missing version in dependency order
+      (refusing before upload when every command in `bin` names TypeScript source and none would remain,
+      naming the package, its commands, and the built file the manifest should name;
+      and printing each command dropped when another command remains),
       and inspects the rewritten archive:
       a tarball whose packed manifest names an absent `exports`,
       `main`,

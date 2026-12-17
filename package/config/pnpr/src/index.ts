@@ -48,8 +48,10 @@ export {
   isTypeScriptSourcePath,
   orderForPublishing,
   PnprConfigShapeError,
+  PnprTypeScriptBinError,
   prepareManifestForPnpr,
   readPnprPublishTarget,
+  type DroppedBinCommand,
   type PnprPublishTarget,
   type PublishCandidate,
 } from './publish-plan.ts';
