@@ -10,7 +10,9 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { EXPECTED_CORES, } from './constants.ts';
+import {
+  EXPECTED_CORES,
+} from '../dist/final/node/index.mjs';
 
 /**
  Digits in a per-core energy label (`Ecore000`).

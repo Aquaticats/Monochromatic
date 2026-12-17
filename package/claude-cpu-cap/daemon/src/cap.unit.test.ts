@@ -7,8 +7,13 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { desiredThreads, reconcileCap, } from './cap.ts';
-import { DEFAULT_THREADS, PERIOD_USEC, } from './constants.ts';
+import {
+  desiredThreads,
+  reconcileCap,
+  DEFAULT_THREADS,
+  PERIOD_USEC,
+} from '../dist/final/node/index.mjs';
+
 import {
   makeHost,
   recordingLogger,

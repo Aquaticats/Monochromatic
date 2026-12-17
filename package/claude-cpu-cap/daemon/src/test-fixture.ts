@@ -9,13 +9,13 @@ import { writeSensors, } from './test-fixture-hwmon.ts';
 import type {
   NotifyDesktop,
   Paths,
-} from './types.ts';
+} from '../dist/final/node/index.mjs';
 
 // The recording logger lives in its own file to keep this one under the line limit; tests keep importing it here.
 export {
   recordingLogger,
   type RecordingLogger,
-} from './recording-logger.ts';
+} from './test-fixture-recording-logger.ts';
 
 // The fixtures that write into a host's process table live in their own file to keep this one under the line limit; tests keep
 // importing them here.

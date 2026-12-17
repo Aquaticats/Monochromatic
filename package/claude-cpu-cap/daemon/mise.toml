@@ -1,8 +1,20 @@
+[tasks.build]
+extends = "build"
+
+[tasks."build:js"]
+extends = "build:js"
+
+[tasks."build:js:node"]
+extends = "build:js:node"
+
 [tasks.lint]
 extends = "lint"
 
 [tasks."lint:types"]
 extends = "lint:types"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
@@ -11,6 +23,16 @@ extends = "format:oxlint"
 
 [tasks."test:unit"]
 extends = "test:unit"
+
+[tasks.buildAndTest]
+description = "Build the watcher bundle, then run the unit tests"
+run = ["mise run build", "mise run test:unit"]
+
+[tasks.install]
+description = "Install the built watcher bundle into ~/.local/share/claude-cpu-cap/daemon and point current at it after its start check passes; -- --home=<folder>, -- --node=<path>, -- --bundle=<path> install elsewhere or test a stand-in"
+# `depends` and not a `run` array entry, as the install pattern of the sibling packages uses, so the post-`--` words reach the entry.
+depends = ["build"]
+run = "node dist/final/node/install.mjs"
 
 [tasks."check:installed-unit"]
 description = "Fail when the installed claude-cpu-watch.service is not a regular copy of systemd/claude-cpu-watch.service"
