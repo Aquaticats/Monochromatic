@@ -12,6 +12,7 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 
 import { figmaColorToHex, } from './color.ts';
 import {
+  DEFAULT_GENERATED_BY,
   PAGE_BACKGROUND_DECK,
   PAGE_BACKGROUND_FIG,
   ZERO_UUID,
@@ -461,7 +462,7 @@ export function convertFigmaToPenpot(
       fileId,
       fileName,
       generatedBy: options.generatedBy
-        ?? 'figma-to-penpot/0.1.0',
+        ?? DEFAULT_GENERATED_BY,
     },),
     file: makeFile({
       fileId,
