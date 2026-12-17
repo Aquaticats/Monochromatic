@@ -11,8 +11,28 @@ const files = [
     readFileSync(new URL('../mise.toml', import.meta.url,), 'utf8',),
   ],
   [
-    'task.ts',
-    readFileSync(new URL('../task.ts', import.meta.url,), 'utf8',),
+    'tasks_for_the_container_images.ts',
+    readFileSync(new URL('../tasks_for_the_container_images.ts', import.meta.url,), 'utf8',),
+  ],
+  [
+    'tasks_for_compiling_the_app.ts',
+    readFileSync(new URL('../tasks_for_compiling_the_app.ts', import.meta.url,), 'utf8',),
+  ],
+  [
+    'tasks_for_linting_and_testing_the_app.ts',
+    readFileSync(new URL('../tasks_for_linting_and_testing_the_app.ts', import.meta.url,), 'utf8',),
+  ],
+  [
+    'tasks_for_running_in_the_container.ts',
+    readFileSync(new URL('../tasks_for_running_in_the_container.ts', import.meta.url,), 'utf8',),
+  ],
+  [
+    'tasks_for_running_the_terminal.ts',
+    readFileSync(new URL('../tasks_for_running_the_terminal.ts', import.meta.url,), 'utf8',),
+  ],
+  [
+    'tasks_for_linting_typescript.ts',
+    readFileSync(new URL('../tasks_for_linting_typescript.ts', import.meta.url,), 'utf8',),
   ],
 ] as const;
 
