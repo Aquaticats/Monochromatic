@@ -31,10 +31,10 @@ use crate::workflow_model::{
 use crate::workflow_run::shell_from_text;
 /// Import the key-path classification.
 use crate::workflow_shape::Shape;
-/// Import the walk state whose line is being read.
-use crate::workflow_walk_frames::Walker;
 /// Import the refusal constructor at a workflow byte offset.
 use crate::workflow_walk::refuse;
+/// Import the walk state whose line is being read.
+use crate::workflow_walk_frames::Walker;
 
 /// Alias handling of one walk.
 impl Walker<'_> {

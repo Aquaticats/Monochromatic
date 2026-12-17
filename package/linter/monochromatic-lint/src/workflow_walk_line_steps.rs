@@ -31,10 +31,10 @@ use crate::workflow_model::{
     Step,
     WalkError,
 };
-/// Import the walk state and its frame bookkeeping.
-use crate::workflow_walk_frames::Walker;
 /// Import the refusal constructor at a workflow byte offset.
 use crate::workflow_walk::refuse;
+/// Import the walk state and its frame bookkeeping.
+use crate::workflow_walk_frames::Walker;
 
 /// Line-step handling of one walk.
 impl Walker<'_> {

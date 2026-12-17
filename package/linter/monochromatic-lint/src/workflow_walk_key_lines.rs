@@ -37,13 +37,13 @@ use crate::workflow_shape::{
     Shape,
     shape,
 };
+/// Import the refusal constructor at a workflow byte offset.
+use crate::workflow_walk::refuse;
 /// Import the open frame record and the walk state.
 use crate::workflow_walk_frames::{
     Frame,
     Walker,
 };
-/// Import the refusal constructor at a workflow byte offset.
-use crate::workflow_walk::refuse;
 
 /// Key-line handling of one walk.
 impl Walker<'_> {
