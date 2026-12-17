@@ -27,7 +27,7 @@ Scala,
 F#,
 or any other.
 
-The skill encodes two rules (simplest possible constructs;
+The skill encodes two rules (idiomatic constructs, then the simplest;
 comments on every concept-introducing line) and a comment template (What,
 Why,
 optional Gotcha) with a TypeScript pseudocode equivalent above every concept-introducing line.
@@ -45,11 +45,25 @@ the user does.
 
 ## Two rules
 
-### Rule 1 — Simplest possible constructs
+### Rule 1 — Idiomatic first, then the simplest
 
-Write boring,
+Write the language the way its own community writes it.
+The owner,
+2026-12-16:
+"I'm exempting using idiomatic lang conventions/constructs."
+So an idiomatic construct needs no permission,
+also when it is on the list below:
+`#[derive(...)]` and iterator chains in Rust,
+comprehensions and decorators in Python,
+`defer` in Go,
+scope functions in Kotlin.
+Rule 2 then explains it,
+because the reader is fluent in TypeScript and not in the idiom.
+
+Where the idiom leaves a choice,
+write boring,
 beginner-level code.
-Forbidden by default:
+Forbidden unless it is the idiomatic way to do the job:
 
 - macros,
    metaprogramming,
@@ -77,11 +91,11 @@ explicit type annotations where the language allows them,
 `for` loops,
 early `return`s,
 one statement per line.
-**If two ways exist,
+**If two idiomatic ways exist,
 pick the one whose translation to TS is mechanical.
 **
 
-If the task genuinely needs a construct with no clean TS analogue (manual memory management,
+If the task genuinely needs a construct that is neither idiomatic nor close to anything in TS (manual memory management,
 lifetimes,
 async runtimes,
 FFI,
@@ -355,23 +369,26 @@ after the owner's own example:
 ///     Its aim is that a program gets polished behavior without writing it:
 ///     help,
 ///     errors and suggestions for a mistyped word all come from one description of the options.
-///     `Command` is that description for a program or for one of its subcommands.
+///     `Parser`,
+///     written above a type as `#[derive(Parser)]`,
+///     makes the options out of the fields of that type while the program is built.
 /// Why:
 ///     Three shell hooks and a person call this program,
 ///     and a mistyped option needs an answer that says what to type.
-///     The description is built with plain function calls;
-///     the other way `clap` offers,
-///     `#[derive(Parser)]`,
-///     writes code from a type,
-///     which is hard to follow without knowing Rust.
+///     The options are the fields of one type,
+///     so the help text,
+///     the checks and the code that reads them cannot drift apart.
+///     `clap` can also be told the options by function calls,
+///     which is for programs that only learn them while running.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { object, or } from '@optique/core/constructs';
-/// import { command } from '@optique/core/primitives';
+/// import { object } from '@optique/core/constructs';
+/// import { option } from '@optique/core/primitives';
+/// import { choice } from '@optique/core/valueparser';
 /// import { run } from '@optique/run';
 /// ```
-use clap::Command;
+use clap::Parser;
 ```
 
 - **Title**:
@@ -765,11 +782,9 @@ struct Rule {
 
 ## Anti-patterns
 
-- Reaching for an idiomatic-but-opaque construct because it is "the way" in
-  that language (Rust iterator chains,
-   Python list comprehensions,
-   Go interface satisfaction by name,
-   Kotlin scope functions).
+- Writing around an idiom to spare the reader (a command line put together from 45 lines of builder calls,
+   to avoid `#[derive(Parser)]`).
+   Use the idiom and explain it where it stands.
 - Dropping the **pseudocode** block because "the code is obvious".
    It is not obvious to this user,
    and it is mandatory on every block.
