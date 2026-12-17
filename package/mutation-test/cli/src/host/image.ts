@@ -34,6 +34,12 @@ import {
   resolveBaseImage,
 } from '@monochromatic-dev/test-harness-core-matrix/ts';
 
+import {
+  createRuntimeImageContext,
+  RUNTIME_IMAGE_CONTAINER_IGNOREFILE,
+  RUNTIME_IMAGE_CONTAINERFILE,
+} from './image-context.ts';
+
 /**
  Module logger for host-side image management.
  */
@@ -57,19 +63,19 @@ export const RUNTIME_IMAGE_BUILD_LIMITS: ImageBuildLimits = {
 const IMAGE_REPOSITORY = 'localhost/mutation-test-runtime';
 
 /**
- Containerfile path relative to the repo root.
+ Containerfile path inside the staged build context.
  */
-const CONTAINERFILE = 'package/mutation-test/cli/runtime/Containerfile';
+const CONTAINERFILE = RUNTIME_IMAGE_CONTAINERFILE;
 
 /**
- Build-context ignore file path relative to the repo root.
- 
+ Build-context ignore file path inside the staged build context.
+
  Building from the repo root without it sweeps node_modules, .git, and
  dist into the context (multi-GB layer commit, measured 36 minute
- upload before failing); the ignore list mirrors the work-tree rsync
- excludes.
+ upload before failing); the staged context uses the same list as its
+ rsync excludes.
  */
-const CONTAINER_IGNOREFILE = 'package/mutation-test/cli/runtime/containerignore';
+const CONTAINER_IGNOREFILE = RUNTIME_IMAGE_CONTAINER_IGNOREFILE;
 
 /**
  Tag hash length keeping references short yet distinct.
@@ -255,7 +261,7 @@ async function imageExists(reference: string,): Promise<boolean> {
 /**
  Arguments after `podman` that build the runtime image.
 
- @param repoRoot - absolute path of the repository, the build context
+ @param contextDirectory - absolute path of the staged build context
 
  @param baseImage - CachyOS image the Containerfile starts from
 
@@ -265,15 +271,15 @@ async function imageExists(reference: string,): Promise<boolean> {
 
  @example
  ```ts
- const args = runtimeImageBuildArguments({ repoRoot: '/repo', baseImage: 'docker.io/cachyos/cachyos-v4:latest', reference: 'localhost/x:1' });
+ const args = runtimeImageBuildArguments({ contextDirectory: '/context', baseImage: 'docker.io/cachyos/cachyos-v4:latest', reference: 'localhost/x:1' });
  ```
  */
 export function runtimeImageBuildArguments({
-  repoRoot,
+  contextDirectory,
   baseImage,
   reference,
 }: {
-  readonly repoRoot: string;
+  readonly contextDirectory: string;
   readonly baseImage: string;
   readonly reference: string;
 },): readonly string[] {
@@ -284,17 +290,17 @@ export function runtimeImageBuildArguments({
     `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=${baseImage}`,
     '--file',
     join(
-      repoRoot,
+      contextDirectory,
       CONTAINERFILE,
     ),
     '--ignorefile',
     join(
-      repoRoot,
+      contextDirectory,
       CONTAINER_IGNOREFILE,
     ),
     '--tag',
     reference,
-    repoRoot,
+    contextDirectory,
   ];
 }
 
@@ -355,11 +361,15 @@ export async function ensureRuntimeImage(options: {
     throw new Error(`image ${reference} missing and --skip-image-build was set`,);
 
   rl.info(`building image ${reference}`,);
+  /**
+   Staged build context, disposed after the build ends.
+   */
+  await using context = await createRuntimeImageContext({ repoRoot: options.repoRoot, },);
   await spawn(
     'podman',
     [
       ...runtimeImageBuildArguments({
-        repoRoot: options.repoRoot,
+        contextDirectory: context.path,
         baseImage: base.image,
         reference,
       },),

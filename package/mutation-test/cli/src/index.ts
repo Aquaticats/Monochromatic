@@ -103,6 +103,12 @@ export {
   RUNTIME_IMAGE_BUILD_LIMITS,
   runtimeImageBuildArguments,
 } from './host/image.ts';
+/**
+ Staged runtime image build context, exported so built-artifact tests can check what it copies.
+
+ @internal
+ */
+export { createRuntimeImageContext, } from './host/image-context.ts';
 export {
   selectSources,
   selectTests,
