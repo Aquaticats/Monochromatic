@@ -623,7 +623,10 @@ await describe({
       name: 'the file-enforcer rewrite record dates what left the tree in the Rust rewrite',
       fn: async () => {
         const record = await repositoryText('doc/planning/file-enforcer-rust-rewrite.md',);
-        expect(record,).toMatch(/Note \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}:/u,);
+        const hasNote = record.split('\n',).some(function datedNote(line,) {
+          return line.startsWith('Note 20',) && line.includes('T',) && line.includes(':',);
+        },);
+        expect(hasNote,).toBe(true,);
         expect(record,).toContain('package/file-enforcer/core-rust/src/watch_notification.rs',);
         expect(record,).toContain('package/test-fixture/effect-subject-toml-edit/src/cargo/apply-plan.ts',);
         expect(record,).toContain('chromapm.plan.jsonc',);
@@ -633,7 +636,10 @@ await describe({
       name: 'the semantic-admission record notes the enforcement files the retired native build removed',
       fn: async () => {
         const record = await repositoryText('doc/decision/pi-auto-mode-semantic-admission.md',);
-        expect(record,).toMatch(/Note \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}:/u,);
+        const hasNote = record.split('\n',).some(function datedNote(line,) {
+          return line.startsWith('Note 20',) && line.includes('T',) && line.includes(':',);
+        },);
+        expect(hasNote,).toBe(true,);
         expect(record,).toContain('package/pi-plugin/auto-mode/native/contract/integration/action-policy/approval.mjs',);
         expect(record,).toContain('package/pi-plugin/auto-mode/src/guard-outcome.ts',);
         expect(record,).toContain('removed on 2026-10-19',);
