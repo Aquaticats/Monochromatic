@@ -5,6 +5,7 @@ import {
 import { dts, } from 'rolldown-plugin-dts';
 
 import { browserslistTargets, } from './browserslist-targets.ts';
+import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
 import { packageExternals, } from './package-externals.ts';
 
 /**
@@ -51,7 +52,10 @@ const _default_1: RolldownOptions = defineConfig({
   },
   external: await packageExternals({ alwaysBundle: NEUTRAL_ALWAYS_BUNDLE, },),
   transform: { target: [...target,], },
-  plugins: [dts({ generator: 'oxc', },),],
+  plugins: [
+    bundleImportResolutionPlugin(),
+    dts({ generator: 'oxc', },),
+  ],
   experimental: {
     importAttributes: true,
   },

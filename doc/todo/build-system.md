@@ -70,6 +70,12 @@ TypeScript compilation errors
 > nested `src/types/**` taxonomy.
 >  Re-run `mise run //package/module/es:lint:types`
 > before acting on any item in this section.
+>
+> Updated 2026-12-17:
+>  `package/module/es` moved to `package-paused/module/es` on 2026-06-10 in `73997634ea`
+>  and is paused outside the workspace,
+>  so `mise run //package/module/es:lint:types` resolves nowhere.
+>  This section is historical and unrunnable until the package returns.
 
 From recent analysis,
 multiple files have missing export issues:

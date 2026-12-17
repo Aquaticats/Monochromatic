@@ -57,6 +57,8 @@ fn non_utf8_named_file_is_scanned_in_all_mode() {
     let root = fixture_root.join(format!("non-utf8-walk-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).expect("create fixture root");
+    // Give the fixture its own repository root so an enclosing checkout is never the walk root.
+    fs::create_dir_all(root.join(".git")).expect("create repository marker");
     fs::write(root.join("rules.txt"), format!("{SENTINEL}\n")).expect("write rules");
     let filename = OsString::from_vec(b"secret-\xff.txt".to_vec());
     fs::write(root.join(&filename), format!("{SENTINEL}\n")).expect("write non-utf8 name");

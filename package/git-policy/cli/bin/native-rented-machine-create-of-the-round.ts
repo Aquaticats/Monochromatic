@@ -15,6 +15,7 @@
 import type { GuestBackend, } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { runGuestRecipeStep, } from './mvm-guest-recipe-step.ts';
+import { gateMachineSizeWords, } from './native-rented-gate-machine-size.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 import {
   machinesOfThePrefixListed,
@@ -46,7 +47,8 @@ import {
    it resolved
 
  @param createWords - the words the recipe's `create` step takes beside the machine's name and log folder, which is where
-   a caller chooses what the machine is made from; a call that names none leaves the recipe's own default
+   a caller chooses what the machine is made from; a call that names none asks for the size this package's build needs,
+   because the smallest machine a provider makes cannot hold it
 
  @returns whether this call made the machine
 
@@ -63,7 +65,7 @@ import {
 export async function makeTheMachineWhenNoneIsListed({
   chosen,
   backend,
-  createWords = [],
+  createWords = gateMachineSizeWords({ backend, },),
 }: {
   readonly chosen: GuestFacts;
   readonly backend: GuestBackend;

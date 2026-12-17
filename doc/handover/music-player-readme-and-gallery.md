@@ -6,11 +6,13 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T00:18:32-05:00)
+## Current player work (2026-12-17T00:59:03-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
-This revision cites no acceptance of the release or the new fixes.
+The owner chose "Include it in 0.1.16 after its checks pass" for the wheel fix and "1,
+and /troubleshooting-doc slint."
+for duration-sized desktop clocks using Inter's tabular digits.
 
 ### Reproduce and fix the selection jump
 
@@ -28,9 +30,14 @@ The wheel took the right pane to offset 720.
 Clicking row 12 selected it while a focus reveal returned the view to offset 0.
 The same click then selected row 2.
 The control with focus already in the list kept its offset.
-Protect keyboard reveal while making each pointer click target its own row.
-Worktree `music-player-preserve-scrolled-selection` holds the separate fix.
-Keep this distinct from the deck layout issue.
+The new window test failed with a scroll offset of 0 instead of 720.
+Codex changed pointer focus and the hidden keyboard target.
+The fixed player selected song 12 at offset 720 and the repeated click paused it at that offset.
+The keyboard controls and the regression passed in the 173 selected window tests.
+The review also found that returning to the player window after scrolling could reveal the old keyboard target.
+The window test reproduced the jump before the activation guard and passed after it.
+The release candidate passed 197 selected desktop tests and lint.
+Repeat the interaction on the published binary.
 
 ### Check the clock width and visual review process
 
@@ -38,21 +45,31 @@ The owner asked whether flexbox would prevent the misalignment,
 how to prevent the review mistake and how to improve the fixed clock slots.
 "Inter has tabular number mode."
 Codex measured Inter's proportional digits and tabular advances in the bundled font.
-Check digit transitions and the renderer's support.
+The font maps U+E071 through U+E07A to the tabular digits with 1328 units per advance.
+Keep normal accessible clock text.
+Slint 1.19.1 rejected both property names.
+The desktop test caught the fixed-width defect at `10:00` and passed on the updated clocks.
+The title insets were 97 and 97 physical pixels.
+Clocks measured 97 and 96 and the selector measured 93 on each side.
+See [Slint tabular clocks](../troubleshooting/slint-tabular-clock-digits.md).
 The owner approved the tighter screenshot rule,
 which landed in `80d62de22fb` and passed the generated-file and rendered checks.
 
 ### Publish Music Player 0.1.16
 
 The owner chose "Publish 0.1.16 after the checks pass".
-Codex is watching all-platform run 49981931999 on `chore/music-player-release-0-1-16`.
+Run 49981931999 passed before the wheel and clock changes.
 The deck,
 animation and icon changes passed local checks.
-The next checks are the rehearsal files,
+Codex cancelled the superseded runs 49986226529 and 49987235659.
+Run 49987990987 on `chore/music-player-release-0-1-16` includes both focus paths and the Inter clocks.
+The next checks are the combined rehearsal files,
 the production run on `main`,
 the public downloads,
 provenance and the installed Linux launcher.
-Keep issue 6942 open until a user has used the published correction.
+Issue 6942 was closed again citing truncation on `main`.
+Codex reopened it and marked it `blockedBy:production-use`.
+Keep it open until a user has used the published correction.
 
 ### Verify Android recovery and cache writes
 
@@ -61,8 +78,9 @@ A new Gradle process,
 a dependency refresh and an empty Gradle home all failed there.
 Another runner got HTTP 200.
 The fresh-runner handoff passed in fixture run 49981820746.
-Complete the source-backed troubleshooting note,
-review the real Android job and verify the first Gradle download cache saved by `main`.
+The signed Android job passed without invoking the fallback in run 49981931999.
+See [Gradle resolution](../troubleshooting/gradle-compose-plugin-rate-limit.md).
+Verify the first Gradle download cache saved by `main`.
 
 ## State
 

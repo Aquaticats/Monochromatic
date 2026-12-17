@@ -557,8 +557,8 @@ mod fixture_tests;
 /// What:
 ///      The cargo-mutants exclusion anchor guard.
 /// Why:
-///       Stale line and column anchors silently stop excluding proven-equivalent
-///  mutants, so every exclusion is checked against the live source.
+///       Stale line and column anchors silently stop excluding proven-equivalent mutants,
+///      so every exclusion is checked against the live source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

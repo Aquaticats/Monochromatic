@@ -9,6 +9,12 @@ export {
 } from './build-plan.ts';
 export { renderPnprConfig, } from './generated-config-render.ts';
 export {
+  PNPR_CONTAINER_LIMITS,
+  PNPR_IMAGE_BUILD_LIMITS,
+  pnprContainerLimitArguments,
+  pnprImageBuildArguments,
+} from './container-arguments.ts';
+export {
   assertPnprPackageName,
   pnprManifestHasEntryPoint,
   selectPnprPublishedNames,
