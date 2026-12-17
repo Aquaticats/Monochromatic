@@ -146,7 +146,7 @@ function offsetOf({
    The index value.
    */
   const index = text.indexOf(needle);
-  if (index === -1) throw new Error(`fixture text lacks ${  needle}`);
+  if (index === (-1)) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
     0,
     index
@@ -968,7 +968,7 @@ for (const item of cases) {
   /**
    The deadline value.
    */
-  const deadline = Date.now() + ((item.warm * 2
+  const deadline = Date.now() + (((item.warm * 2)
     + 30)
     * 1_000);
   while ((!answered()) && (child.exitCode === null)

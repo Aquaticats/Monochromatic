@@ -693,15 +693,15 @@ async function expandAll({
     .split('\n')
     .filter(function filterLine(line) { return line.includes('watching directory'); })
     .length; };
-  for (let attempt = 0; (attempt < 6) && ((await watching()) < count
-    + 1); attempt++) {
+  for (let attempt = 0; (attempt < 6) && ((await watching()) < (count
+    + 1)); attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
     await key('home');
-    for (let step = 0; (step < 2
+    for (let step = 0; (step < (2
       * (9 * count
-        + 12)) && ((await watching()) < count
-          + 1); step++) {
+        + 12))) && ((await watching()) < (count
+          + 1)); step++) {
       await key('right');
       await key('down');
     }

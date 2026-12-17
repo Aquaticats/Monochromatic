@@ -59,7 +59,7 @@ export function preparedSyntaxSpanCount(output: string): number | undefined {
     if ((!output.startsWith(
       openedFile,
       pathEnd - openedFile.length
-    )) || (pathEnd - openedFile.length) < pathStart) continue;
+    )) || ((pathEnd - openedFile.length) < pathStart)) continue;
     if (!output.startsWith(
       countPrefix,
       pathEnd

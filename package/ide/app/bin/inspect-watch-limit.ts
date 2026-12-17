@@ -614,9 +614,9 @@ try {
       socketPath,
       name
     });
-    for (let step = 0; (step < 2
+    for (let step = 0; (step < (2
       * (9 * folders
-        + 2)) && ((await listed()) < folders); step++) {
+        + 2))) && ((await listed()) < folders); step++) {
       await key({
         socketPath,
         name: 'right'
@@ -830,7 +830,7 @@ try {
    */
   const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while ((Date.now() - raisedAt) < 70_000 && (!(await own())
+  while (((Date.now() - raisedAt) < 70_000) && (!(await own())
     .some(function someLine(line) { return line.includes(limitEndedLine); }))) await wait(500);
   /**
    The back value.

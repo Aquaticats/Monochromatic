@@ -64,7 +64,7 @@ function at(needle: string): number {
    The index value.
    */
   const index = sample.indexOf(needle);
-  if (index === -1) throw new Error(`missing ${  needle}`);
+  if (index === (-1)) throw new Error(`missing ${  needle}`);
   return [...sample.slice(
     0,
     index

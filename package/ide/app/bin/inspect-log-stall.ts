@@ -291,7 +291,7 @@ function replaceOne({
    The start value.
    */
   const start = text.indexOf(before);
-  if (start === -1) throw new Error(`Mutation source anchor is absent: ${  before}`);
+  if (start === (-1)) throw new Error(`Mutation source anchor is absent: ${  before}`);
   if (text.includes(
     before,
     start + before.length
@@ -968,7 +968,7 @@ async function session(variant: Variant): Promise<Variant> {
         0,
         27
       )); })
-      .filter(function filterAt(at) { return (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? -Infinity)); });
+      .filter(function filterAt(at) { return (at >= (measuredFrom ?? Infinity)) && (at <= (measuredTo ?? (-Infinity))); });
     variant.keysHandled = handled.length;
     variant.measured = (measuredFrom === undefined) || (measuredTo === undefined) ? null : {
       from: new Date(measuredFrom).toISOString(),

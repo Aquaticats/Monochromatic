@@ -254,7 +254,7 @@ export function registryCratesNamedIn(text: string): {
       REGISTRY_SOURCE_PREFIX,
       search
     );
-    if (prefixStart === -1) break;
+    if (prefixStart === (-1)) break;
     /**
      The crate value.
      */

@@ -270,7 +270,7 @@ function someHelixTransportTail(
       HELIX_TRANSPORT_PREFIX,
       searchFrom
     );
-    if (prefixAt === -1) return false;
+    if (prefixAt === (-1)) return false;
     /**
      The index value.
      */

@@ -224,7 +224,7 @@ async function listedGrammars(): Promise< {
     message: 'runtime/manifest.json lists no grammar'
   });
   for (const library of manifest.grammars) demand({
-    condition: (typeof library) === 'string' && isGrammarLibraryName(library),
+    condition: ((typeof library) === 'string') && isGrammarLibraryName(library),
     message: `runtime/manifest.json entry is not a grammar library name: ${  library}`
   });
   return {
@@ -409,7 +409,7 @@ const checks: Record<string, Check> = {
       libraries
     } = (await listedGrammars());
     demand({
-      condition: (typeof revision) === 'string' && isHexadecimalText({
+      condition: ((typeof revision) === 'string') && isHexadecimalText({
         text: revision,
         length: helixRevisionLength
       }),
@@ -1905,7 +1905,7 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
    */
   const at = bytes.indexOf(library);
   demand({
-    condition: at !== -1,
+    condition: at !== (-1),
     message: 'the executable does not embed sql.so; the inventory check names what is missing'
   });
   demand({

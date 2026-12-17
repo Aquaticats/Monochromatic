@@ -178,7 +178,7 @@ async function replaceOne({
    The start value.
    */
   const start = text.indexOf(before);
-  if ((start === -1) || (text.includes(
+  if ((start === (-1)) || (text.includes(
     before,
     start + before.length
   ))) throw new Error(`Patch anchor missing or ambiguous in ${  path

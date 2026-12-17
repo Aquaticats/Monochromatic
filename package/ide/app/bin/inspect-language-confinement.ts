@@ -178,7 +178,7 @@ function offsetOf({
    The index value.
    */
   const index = text.indexOf(needle);
-  if (index === -1) throw new Error(`fixture text lacks ${  needle}`);
+  if (index === (-1)) throw new Error(`fixture text lacks ${  needle}`);
   return [...text.slice(
     0,
     index
@@ -759,7 +759,7 @@ await new Promise<void>(function doneCallback(done) { listener.listen(
  The address value.
  */
 const address = listener.address();
-if ((address === null) || (typeof address) === 'string') throw new Error('The loopback listener has no port');
+if ((address === null) || ((typeof address) === 'string')) throw new Error('The loopback listener has no port');
 /**
  The anonymous value.
  */

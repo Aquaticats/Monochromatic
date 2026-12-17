@@ -86,8 +86,8 @@ export async function spawnProcess(
     timeout,
     stdio = 'pipe',
   } = options;
-  const outputEncoding = (encoding === undefined || encoding === null
-    || encoding === 'buffer') ? undefined : encoding;
+  const outputEncoding = ((encoding === undefined) || (encoding === null)
+    || (encoding === 'buffer')) ? undefined : encoding;
   const child = spawn(
     program,
     [...args],
@@ -109,11 +109,11 @@ export async function spawnProcess(
     stream.on(
       'data',
       function appendChunk(chunk: Buffer | string) {
-        const bytes = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+        const bytes = (typeof chunk) === 'string' ? Buffer.from(chunk) : chunk;
         chunks.push(bytes);
         state.bytes += bytes.length;
         if ((maxBuffer !== undefined) && (state.bytes > maxBuffer)
-          && !state.timedOut) {
+          && (!state.timedOut)) {
           state.error = new Error(`standard output of ${program} exceeded ${String(maxBuffer)} bytes`);
           child.kill('SIGTERM');
         }
@@ -131,7 +131,7 @@ export async function spawnProcess(
   if (child.stdin !== null) {
     if (input === undefined) child.stdin
       .end();
-    else if (typeof input === 'string') child.stdin
+    else if ((typeof input) === 'string') child.stdin
       .end(input);
     else child.stdin
       .end(new Uint8Array(
@@ -247,7 +247,7 @@ export async function execFileProcess(
   );
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
-    const detail = typeof result.stderr === 'string' ? result.stderr : result.stderr
+    const detail = (typeof result.stderr) === 'string' ? result.stderr : result.stderr
       .toString('utf8');
     throw new Error(`${program} exited with status ${String(result.status)}: ${detail}`);
   }

@@ -74,7 +74,7 @@ function flipInside(sourceFile: string) { return async function copyCallback(cop
    The at value.
    */
   const at = bytes.indexOf(needle);
-  if (at === -1) throw new Error(`${sourceFile  } is not embedded in ${
+  if (at === (-1)) throw new Error(`${sourceFile  } is not embedded in ${
      copy}`);
   if (bytes.indexOf(
     needle,
