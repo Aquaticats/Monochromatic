@@ -25,7 +25,7 @@ with appropriate `--label` and `--state` filters.
    `gh issue comment <number> --body "..."`
 - **Apply / remove labels**:
    `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- For closure, follow the [resolution workflow](#resolution-workflow).
+- Follow the [resolution workflow](#resolution-workflow) before closing an issue.
 - **Mark blocked work**:
    an issue that waits on something carries a `blockedBy:<specific>` label,
    created when it does not exist yet;
@@ -47,7 +47,7 @@ the form "Conventions" gives for reading an issue.
 
 ## Resolution workflow
 
-When the user says "resolve issue N",
+When the user says "resolve issue N" (or links to a specific issue),
 fix and commit the change.
 Use `Refs #N` in commits and pull requests.
 Avoid closing keywords and links that would close the issue on merge.
