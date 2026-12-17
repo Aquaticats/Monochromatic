@@ -269,6 +269,12 @@ export async function applyToolchainRules(
     const existing = entries.find(function sameStem(entry,): boolean {
       return entry.stem === spec.name;
     },);
+    if ((existing !== undefined) && (existing.rule === undefined)) {
+      throw new OpenSnitchConfigError(
+        `A rule named ${spec.name} exists at ${existing.path} but could not be read or parsed, `
+          + 'so whether wg-quicker wrote it is unknown; repair it or move it aside before applying the toolchain allowance.',
+      );
+    }
     if ((existing !== undefined) && (!isOwnedRule({ entry: existing, },))) {
       throw new OpenSnitchConfigError(
         `A rule named ${spec.name} exists at ${existing.path} but was not written by wg-quicker; `

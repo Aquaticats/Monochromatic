@@ -80,10 +80,6 @@
 //! - `staged_unmount_recovery_reads.rs`
 //! - `staged_unmount_recovery_calls.rs`
 //! - `unmount_turn_request.rs`
-//! - `unmount_pair.rs`
-//! - `unmount_record.rs`:
-//!   The record a removal writes before its first bind,
-//!   and the shape checks the staging folder must.
 //! - `user_cache_pin.rs`:
 //!   The pin of the `user-cache` mount,
 //!   the account's passwd home it is reached from,
@@ -165,9 +161,6 @@ pub mod unmount_checks;
 /// The checked move of a staged clone back to its slot.
 pub mod reattach;
 
-/// The record a removal writes before its first bind.
-pub mod unmount_record;
-
 /// One removal's unmount turn.
 pub mod unmount_turn;
 
@@ -180,10 +173,6 @@ pub mod unmount_turn_request;
 /// The read a forced removal makes over every holder namespace before the turn's first mount call,
 /// and the seam it asks the forced arm through.
 pub mod unmount_turn_preflight;
-
-/// The topmost read,
-/// the pair's two unmounts and the move back.
-pub mod unmount_pair;
 
 /// The held-descriptor unmount and the later sweep from the record.
 pub mod staged_unmount;

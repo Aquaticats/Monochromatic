@@ -111,7 +111,8 @@ fn state_parses_and_serializes() {
 }
 
 /// Check that the value-based constructor refuses a scalar root.
-///  Accepting one would emit text the parser rejects, breaking the state invariant.
+///  Accepting one would emit text the parser rejects,
+///  breaking the state invariant.
 #[test]
 fn state_from_scalar_root_is_refused() {
     // What: A scalar value with no comment, which is not an allowed document root.

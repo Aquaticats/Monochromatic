@@ -4,6 +4,8 @@ import {
   type PlaywrightTestConfig,
 } from '@playwright/test';
 
+import { activePackageTestSelection, } from './playwright/active-package-discovery.ts';
+
 /**
  Whether CI was enabled through a nonempty environment value.
  */
@@ -13,17 +15,12 @@ const isCi = Boolean(process.env
 /**
  Browser Playwright configuration with an explicit public export type for isolated declarations.
  */
+const { testDir, testIgnore, testMatch, } = activePackageTestSelection({ suffix: '.browser.test.ts', },);
+
 const config: PlaywrightTestConfig = defineConfig({
-  testDir: './package',
-  testMatch: [
-    'module/es/src/**/*.browser.test.ts',
-    'fs-path/core/src/**/*.browser.test.ts',
-    'test-harness/core/src/**/*.browser.test.ts',
-    'logger/core/src/**/*.browser.test.ts',
-    'logger/core.fuzz/src/**/*.browser.test.ts',
-    'wc/app/src/**/*.browser.test.ts',
-    'syllable-break-demo/app/src/**/*.browser.test.ts',
-  ],
+  testDir,
+  testMatch,
+  testIgnore,
   fullyParallel: true,
   retries: isCi ? 2 : 0,
   reporter: [

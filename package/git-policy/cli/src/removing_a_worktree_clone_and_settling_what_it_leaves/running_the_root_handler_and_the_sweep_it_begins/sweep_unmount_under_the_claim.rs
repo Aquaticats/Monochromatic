@@ -40,6 +40,16 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::{
     look_again_at_the_slot,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::MountIntent;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
+    MOUNTINFO_PATH,
+    parse_mount_table,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    MOUNT_TABLE_LIMIT,
+    read_plain_text_at,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::slot_walk_calls::LiveSlotWalk;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
@@ -211,8 +221,68 @@ fn answer_unmount_under_the_claim(
             );
         }
     };
+    let canonical_slot_for_the_answer = context
+        .checkout
+        .join(".claude/worktrees")
+        .join(verified.slot.as_str());
     let recorded: CloneFolderIdentity = match store.slot(verified.slot.as_str()) {
         Ok(recorded) => recorded,
+        Err(StoreRefusal::NoSlotRecord {
+            ..
+        }) => {
+            let previous_done: bool = context
+                .receipts
+                .read(verified.dataset)
+                .ok()
+                .flatten()
+                .is_some_and(|receipt| {
+                    return receipt.operation == MountOperation::Unmount
+                        && receipt.outcome == ReceiptOutcome::Done;
+                });
+            let table: String = read_plain_text_at(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT)
+                .unwrap_or_default();
+            let rows = parse_mount_table(table.as_bytes());
+            let still_mounted: bool = rows.iter().any(|row| {
+                return row.mount_point == canonical_slot_for_the_answer
+                    || (row.filesystem_type == "zfs" && row.source == verified.dataset_name);
+            });
+            if previous_done && !still_mounted {
+                let preflight: ThePreflightTheUnmountTurnMakes<'static> =
+                    ThePreflightTheUnmountTurnMakes::live();
+                let at: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout<'_> =
+                    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout {
+                        slot_path: canonical_slot_for_the_answer.as_path(),
+                        dataset: verified.dataset,
+                        dataset_name: verified.dataset_name.as_str(),
+                        nonce: &request.nonce,
+                        forced: false,
+                        mount_id: 0,
+                    };
+                let _filed = preflight.file_the_scan_for_the_request(&at);
+                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
+                    context,
+                    verified,
+                    request,
+                    UnmountOutcome::Unmounted {
+                        mount_id: 0,
+                        slot: canonical_slot_for_the_answer,
+                        bind_gone: true,
+                    },
+                );
+            }
+            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+                context,
+                verified,
+                request,
+                "slot-identity",
+                format!(
+                    "no slot identity record stands for `{}`; a previous unmount's done receipt {} and the host table {} a mount of the clone. Ways forward: check the slot record and the clone's mount state, then retry",
+                    verified.slot,
+                    if previous_done { "stands" } else { "does not stand" },
+                    if still_mounted { "still lists" } else { "does not list" }
+                ),
+            );
+        }
         Err(refusal) => {
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
                 context,

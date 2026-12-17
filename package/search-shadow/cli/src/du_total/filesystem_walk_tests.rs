@@ -70,7 +70,8 @@ fn a_plain_folder_counts_its_entries_by_allocated_blocks() {
     assert!(total.filesystem_sources.is_empty());
 }
 
-/// A hard-linked file is counted once, and across two operands only the first counts the file.
+/// A hard-linked file is counted once,
+/// and across two operands only the first counts the file.
 #[test]
 fn a_hard_link_is_counted_once() {
     let scratch: tempfile::TempDir = crate::test_scratch::scratch();

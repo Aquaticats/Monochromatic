@@ -147,19 +147,6 @@ impl UnmountOutcome {
     }
 }
 
-/// One refused read as a refused outcome.
-pub(crate) fn refused(
-    step: &str,
-    said: String,
-) -> UnmountOutcome {
-    return UnmountOutcome::Refused {
-        step: String::from(step),
-        errno: 0,
-        said,
-        mount: None,
-    };
-}
-
 /// One call's refusal as a refused outcome.
 pub(super) fn call_refused(
     step: &str,

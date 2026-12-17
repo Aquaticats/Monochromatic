@@ -127,6 +127,9 @@ const basePlugins = [
  */
 const baseOptions: RolldownOptions = {
   platform: 'node',
+  experimental: {
+    importAttributes: true,
+  },
   external: await nodeExternal({ alwaysBundle: NODE_ALWAYS_BUNDLE, },),
   transform: { target: [...target,], },
   plugins: basePlugins,

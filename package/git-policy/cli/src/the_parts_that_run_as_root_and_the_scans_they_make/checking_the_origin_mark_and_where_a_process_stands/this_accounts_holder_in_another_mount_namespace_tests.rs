@@ -54,6 +54,28 @@ const OTHER_FILESYSTEM_MOUNTS: &str = "\
 202 201 0:55 / /worktree rw,relatime - tmpfs pool/clones/one rw
 ";
 
+/// Another namespace's mounts whose copy follows the host's unmount through a shared parent.
+const FOLLOWING_MOUNTS: &str = "\
+200 100 0:32 / / rw,relatime - zfs pool/root rw
+201 200 0:33 / /home rw,relatime - zfs pool/home rw
+202 201 0:55 / /worktree rw,relatime shared:77 - zfs pool/clones/one rw
+";
+
+/// Another namespace's mounts whose copy follows the host's unmount as a slave.
+const SLAVE_FOLLOWING_MOUNTS: &str = "\
+200 100 0:32 / / rw,relatime - zfs pool/root rw
+201 200 0:33 / /home rw,relatime - zfs pool/home rw
+202 201 0:55 / /worktree rw,relatime master:77 - zfs pool/clones/one rw
+";
+
+/// Another namespace's mounts with a following copy and a second private copy of the clone.
+const MIXED_MOUNTS: &str = "\
+200 100 0:32 / / rw,relatime - zfs pool/root rw
+201 200 0:33 / /home rw,relatime - zfs pool/home rw
+202 201 0:55 / /worktree rw,relatime shared:77 - zfs pool/clones/one rw
+203 201 0:55 / /private rw,relatime - zfs pool/clones/one rw
+";
+
 /// This command's own mounts with a clone mount,
 ///  so a same-namespace table shares one.
 const OUR_MOUNTS_HOLDING: &str = "\
@@ -86,6 +108,31 @@ fn a_task_of_this_account_in_another_namespace_holding_the_exact_source_is_a_hol
     assert!(
         a_holder_in_this_accounts_other_mount_namespace(proc_root.as_path(), SOURCE),
         "a task in another namespace holding the exact source is a holder"
+    );
+}
+
+/// What:
+///  A namespace whose clone mounts all follow the host's unmount is no holder of the add's clone,
+///  and a namespace with one private copy beside a following one still is.
+/// Why:
+///  An unmount at the slot under a shared parent takes the following copies with it,
+///  so the add must ask for that unmount rather than keep the clone mounted and fill it from it.
+#[test]
+fn a_copy_that_follows_the_host_unmount_is_not_a_holder() {
+    for (name, theirs) in [
+        ("holder-following", FOLLOWING_MOUNTS),
+        ("holder-slave-following", SLAVE_FOLLOWING_MOUNTS),
+    ] {
+        let proc_root: PathBuf = a_proc_table(name, OUR_MOUNTS, Some(theirs));
+        assert!(
+            !a_holder_in_this_accounts_other_mount_namespace(proc_root.as_path(), SOURCE),
+            "{name} is a following copy the host's unmount reaches, not a holder"
+        );
+    }
+    let mixed: PathBuf = a_proc_table("holder-mixed", OUR_MOUNTS, Some(MIXED_MOUNTS));
+    assert!(
+        a_holder_in_this_accounts_other_mount_namespace(mixed.as_path(), SOURCE),
+        "a namespace with a private copy beside a following one is still a holder"
     );
 }
 

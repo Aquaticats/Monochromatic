@@ -15,6 +15,7 @@
 //! ```
 
 use super::{
+    a_copy_follows_the_host_unmount,
     is_of_source,
     mounts_of_source,
 };
@@ -51,6 +52,22 @@ fn a_prefix_and_another_type_are_not_matches() {
     assert!(!is_of_source(&table[0], SOURCE));
     assert!(!is_of_source(&table[1], SOURCE));
     assert!(!is_of_source(&table[2], SOURCE));
+}
+
+/// Whether a clone mount follows the host's unmount is read from its `shared:` and `master:` tags.
+#[test]
+fn a_copy_follows_the_host_unmount_only_when_it_is_shared_or_slave() {
+    let table: Vec<MountFacts> = parse_mount_table(
+        concat!(
+            "41 30 0:32 / /slot rw shared:7 - zfs zpcachyos/nosnap/clones/one rw\n",
+            "42 30 0:32 / /slave rw master:7 - zfs zpcachyos/nosnap/clones/one rw\n",
+            "43 30 0:32 / /private rw - zfs zpcachyos/nosnap/clones/one rw\n"
+        )
+        .as_bytes(),
+    );
+    assert!(a_copy_follows_the_host_unmount(&table[0]));
+    assert!(a_copy_follows_the_host_unmount(&table[1]));
+    assert!(!a_copy_follows_the_host_unmount(&table[2]));
 }
 
 /// The slot's own mount and a bind of the clone elsewhere are both holders,

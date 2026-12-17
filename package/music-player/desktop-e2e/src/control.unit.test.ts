@@ -142,6 +142,28 @@ await describe({
       },
     },),
     it({
+      name: 'rejects a line carrying a line break without sending it',
+      fn: async ({ expect, }) => {
+        await using compositor = await startFakeCompositor('ok',);
+        const errors = await Promise.all(
+          ['type first\nsecond', 'type first\rsecond',].map(async (line) => {
+            try {
+              await sendCommand({ socket: compositor.socket, line, },);
+            }
+            catch (error: unknown) {
+              return error;
+            }
+            return undefined;
+          }),
+        );
+        for (const caught of errors) {
+          expect(caught,).toBeInstanceOf(Error,);
+          expect((caught as Error).message,).toContain('one line',);
+        }
+        expect(compositor.commands,).toEqual([],);
+      },
+    },),
+    it({
       name: 'rejects when the socket cannot be reached',
       fn: async ({ expect, }) => {
         let caught: unknown;
@@ -183,6 +205,23 @@ await describe({
           'click 3 4 left',
           'click 5 6 right',
         ],);
+      },
+    },),
+    it({
+      name: 'rejects text with a line break in type without sending a command',
+      fn: async ({ expect, }) => {
+        await using compositor = await startFakeCompositor('ok',);
+        const control = createControl({ socket: compositor.socket, shotsDir: '/shots', label: 'wide', },);
+        let caught: unknown;
+        try {
+          await control.type('first\nsecond',);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('one line',);
+        expect(compositor.commands,).toEqual([],);
       },
     },),
     it({

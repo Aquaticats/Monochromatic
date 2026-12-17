@@ -376,14 +376,21 @@ class DeckOwnRowWiringTest {
         try {
             composeTestRule.runOnIdle { mode.value = PlaybackMode.SHUFFLE_PAGE }
             clock.advanceTimeByFrame()
-            clock.advanceTimeBy(MODE_SLIDE_MILLIS.toLong() / 2)
-            val middle = ink(bounds)
-            assertEquals(bounds, placedBounds(label))
+            // The mode row is subcomposed during Android layout. Draw each frame so the new target reaches
+            // the row before measuring its motion, even when the host defers the layout pass.
+            composeTestRule.waitForIdle()
+            val start = clock.currentTime
+            val frames = mutableListOf<IntRange>()
+            while (clock.currentTime - start < MODE_SLIDE_MILLIS) {
+                clock.advanceTimeByFrame()
+                frames.add(ink(bounds))
+                assertEquals(bounds, placedBounds(label))
+            }
             clock.advanceTimeBy(MODE_SLIDE_MILLIS.toLong())
             val checked = ink(bounds)
             assertTrue(
-                "name should slide $plain through $middle to $checked",
-                middle.last > plain.last && middle.last < checked.last,
+                "name should slide $plain through $frames to $checked",
+                frames.any { it.last > plain.last && it.last < checked.last },
             )
             assertTrue("check appears beside the name", checked.first < plain.first)
             assertEquals(bounds.center.x, (checked.first + checked.last + 1) / 2f, bearingSlack)

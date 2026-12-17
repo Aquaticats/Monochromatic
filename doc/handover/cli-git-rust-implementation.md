@@ -11392,7 +11392,8 @@ and for what an open merge in the main checkout stopped:
 a `git worktree add` now declines the ZFS clone route to the ladder and goes through,
 and `git merge --abort` keeps an unstaged edit on a path the merge never changed while still refusing
 staged content and edits on the merge's own paths.
-It is not merged into `main`; the branch carries the report.
+It is not merged into `main`;
+the branch carries the report.
 The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge stand
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
 Whether a conflict in a clean shared checkout may stay open is left as Git does it and undecided.
@@ -11438,7 +11439,8 @@ The [earlier work log](../audit/cli-git-work-log-2026-11-27.md) preserves the pr
 
 The owner changed the resource policy on 2026-12-14 at 13:28 UTC.
 Use local resources first for every kind of work.
-On 2026-12-15 the owner added that work is preferably offloaded once any local resource is at 75% or more,
+On 2026-12-15 the owner added that work is preferably offloaded once any local resource is at 75% or more
+(60% since 2026-12-16),
 and that `beam` falls back to on-demand capacity when spot is unavailable.
 For external compute use `beam`,
 spot first.
@@ -11969,7 +11971,7 @@ and each stays in force until the owner changes it.
   The [split handover][split-result] records the passing tree check and the decision.
   Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
 - Use local resources first.
-  Once any local resource is at 75% or more,
+  Once any local resource is at 60% or more,
   and for work that cannot run here,
   use `beam`,
   on spot capacity and on on-demand capacity when spot is unavailable.

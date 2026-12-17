@@ -245,3 +245,132 @@ fn bench_min2_scrolls_horizontally_and_vertically() {
         "min2 did not scroll vertically: {result}"
     );
 }
+
+/// What:
+///  a QML probe that loads the strip bench,
+///  counts preview Loaders whose status is Ready,
+///  and reports that count beside the bench's `alivePreviews` property.
+/// Why:
+///  the bench HUD and log are supposed to report the live preview population;
+///  a counter that drifts above the real ready Loader count is a wrong result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PREVIEW_COUNT_PROBE_QML = `...`;
+/// ```
+const PREVIEW_COUNT_PROBE_QML: &str = r#"import QtQuick
+
+Item {
+    id: probe
+    width: 1
+    height: 1
+    property var benchWindow: null
+    property var loaders: []
+
+    function collect(item) {
+        if (!item)
+            return;
+        if (item.objectName === "previewLoader")
+            loaders.push(item);
+        var kids = item.children;
+        if (kids) {
+            for (var i = 0; i < kids.length; ++i)
+                collect(kids[i]);
+        }
+    }
+
+    Component.onCompleted: {
+        var args = Qt.application.arguments;
+        var url = args[args.length - 2];
+        var component = Qt.createComponent(url);
+        if (component.status === Component.Error) {
+            console.log("PROBE_RESULT error=component");
+            Qt.exit(2);
+            return;
+        }
+        benchWindow = component.createObject(null);
+        if (!benchWindow) {
+            Qt.exit(3);
+            return;
+        }
+    }
+
+    Timer {
+        interval: 2000
+        running: true
+        onTriggered: {
+            collect(benchWindow.contentItem);
+            var ready = 0;
+            for (var i = 0; i < loaders.length; ++i) {
+                if (loaders[i].status === Loader.Ready)
+                    ready++;
+            }
+            console.log("PROBE_RESULT alivePreviews=" + benchWindow.alivePreviews + " readyLoaders=" + ready);
+            Qt.exit(0);
+        }
+    }
+}
+"#;
+
+/// What:
+///  write the preview-count probe next to the build output and return its path.
+/// Why:
+///  the qml runtime needs a file URL and target/ is already ignored scratch space.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function write_preview_count_probe(): string;
+/// ```
+fn write_preview_count_probe() -> PathBuf {
+    let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+    fs::create_dir_all(&target).expect("create target directory");
+    let path = target.join(format!("bench_scroll_preview_probe_{}.qml", std::process::id()));
+    fs::write(&path, PREVIEW_COUNT_PROBE_QML).expect("write preview probe qml");
+    return path;
+}
+
+/// What:
+///  write a reduced-column copy of the strip bench under target/ and return its path.
+/// Why:
+///  the full 1200-column scene is slow under the offscreen software renderer,
+///  while its preview Loader reuse needs only a few scrolling columns to appear.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function write_reduced_strip_bench(): string;
+/// ```
+fn write_reduced_strip_bench() -> PathBuf {
+    let source_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("bench")
+        .join("strip-virtualization.qml");
+    let source = fs::read_to_string(&source_path).expect("read strip bench source");
+    let reduced = source.replace(
+        "readonly property int columnCount: 1200",
+        "readonly property int columnCount: 12",
+    );
+    assert_ne!(reduced, source, "strip bench columnCount declaration changed");
+    let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+    fs::create_dir_all(&target).expect("create target directory");
+    let path = target.join(format!("bench_strip_reduced_{}.qml", std::process::id()));
+    fs::write(&path, reduced).expect("write reduced strip bench");
+    return path;
+}
+
+#[test]
+fn bench_strip_preview_counter_matches_ready_preview_loaders() {
+    let probe = write_preview_count_probe();
+    let bench = write_reduced_strip_bench();
+    let result = run_probe(&probe, &bench, "either");
+    let _ = fs::remove_file(&probe);
+    let _ = fs::remove_file(&bench);
+    let ready = field(&result, "readyLoaders");
+    let alive = field(&result, "alivePreviews");
+    assert!(
+        ready > 0.0,
+        "no preview Loader became ready in the reduced bench: {result}"
+    );
+    assert_eq!(
+        alive, ready,
+        "alivePreviews drifted from the ready preview Loaders: {result}"
+    );
+}
