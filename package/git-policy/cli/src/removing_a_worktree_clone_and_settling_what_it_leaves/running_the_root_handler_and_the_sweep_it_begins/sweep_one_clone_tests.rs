@@ -1803,6 +1803,10 @@ fn a_request_that_arrives_while_the_claim_is_held_is_read_after_the_release() {
     }
 
     let fixture: Fixture = Fixture::build("request-arrived");
+    let live_owner: String = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+        .expect("this process has an owner token")
+        .token();
+    plant_a_staging_claim(&fixture, live_owner.as_str(), false);
     let unmounting: String = format!("v1:{MOUNT_NONCE}:unmount");
     let reader: Arriving = Arriving {
         mounting: reply_of_a_clone(Some(request_nonce().as_str()), CLONE),
