@@ -14,7 +14,10 @@
 /// Borrow the already parsed document instead of reparsing per rule.
 use crate::{
     diagnostic::Diagnostic,
-    markdown_code::fenced_code_language,
+    markdown_code::{
+        fenced_code_language,
+        non_closing_fence_delimiter,
+    },
     markdown_commands::commands_show_output,
     markdown_definitions::reference_definitions,
     markdown_duplicate_headings::no_duplicate_heading,
@@ -29,7 +32,6 @@ use crate::{
         link_image_style,
         no_bare_urls,
     },
-    markdown_non_closing_fence_delimiter::non_closing_fence_delimiter,
     markdown_punctuation::no_trailing_punctuation,
     markdown_rule_settings::MarkdownRuleSettings,
     markdown_semantic_breaks::semantic_line_breaks,
