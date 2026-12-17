@@ -106,7 +106,7 @@ export function runCommitScriptOf({
     `  git -C ${dir} checkout --quiet --force --detach ${commit}`,
     'fi',
     `git -C ${dir} reset --hard --quiet ${commit}`,
-    `git -C ${dir} clean --force --directory --quiet`,
+    `git -C ${dir} clean --force -d --quiet`,
     `if test "$(git -C ${dir} rev-parse HEAD)" != ${commit}; then`,
     `  rm --recursive --force ${dir}`,
     '  exit 1',
