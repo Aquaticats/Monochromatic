@@ -260,7 +260,7 @@ async function runChildren(
   const limit = Math.max(
     1,
     Math.min(
-      availableProcessors(),
+      await availableProcessors(),
       children.length,
     ),
   );

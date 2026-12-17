@@ -142,7 +142,7 @@ async function runTestFiles(files: readonly string[], nodeArgs: readonly string[
     execFileSync('mkdir', ['-p', '-m', '700', runLogDirectory,], { stdio: 'inherit', },);
     env['MONOCHROMATIC_LOG_DIRECTORY'] = runLogDirectory;
   }
-  const limit = Math.max(1, Math.min(availableProcessors(), files.length),);
+  const limit = Math.max(1, Math.min(await availableProcessors(), files.length),);
   const failures: string[] = [];
   let next = 0;
   const worker = async (): Promise<void> => {

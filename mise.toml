@@ -97,7 +97,7 @@ const allowanceConfigRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
 const allowanceMonorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (allowancePathExists(joinAllowancePath(allowanceConfigRoot, 'chromapm.plan.jsonc')) ? allowanceConfigRoot : resolveAllowancePath(allowanceConfigRoot, '..', '..', '..'))
 const allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')
 // A disposable mise fixture copies this var without the task package, and keeps the affinity mask's answer there.
-const availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : (await import('node:os')).availableParallelism
+const availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()
 """
 # node -e fanout script: discovers direct child tasks (one `:` level deeper) and
 # runs each as a plain `mise run <child>` subprocess, all in parallel, then fails
@@ -145,7 +145,7 @@ const suffix = process.env.FANOUT_TASK ?? (taskName.startsWith('//:') ? taskName
 const tasks = JSON.parse(execFileSync('mise', ['tasks', '--all', '--hidden', '--json'], { encoding: 'utf8', maxBuffer: MISE_TASKS_JSON_MAX_BUFFER }))
 const targets = tasks.map((task) => task.name).filter((name) => name.startsWith('//package/') && name.slice(name.indexOf(':') + 1) === suffix)
 if (targets.length === 0) { throw new Error(`no package tasks matched ${suffix}`) }
-const limit = suffix.startsWith('watch') ? targets.length : Math.max(1, Math.min(availableProcessors(), targets.length))
+const limit = suffix.startsWith('watch') ? targets.length : Math.max(1, Math.min(await availableProcessors(), targets.length))
 const failed = []
 let next = 0
 const worker = async () => {
@@ -421,8 +421,8 @@ const ownPidsLimit = () => {
   const directory = ownCgroupDirectory()
   return directory === undefined ? undefined : nearestPidsLimit(directory)
 }
-const fileWorkerPlan = (fileCount) => {
-  const processors = Math.max(1, Math.min(availableProcessors(), fileCount))
+const fileWorkerPlan = async (fileCount) => {
+  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))
   const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)
   const limit = ownPidsLimit()
   if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }
@@ -432,7 +432,7 @@ const fileWorkerPlan = (fileCount) => {
 const runTestFiles = async (files, nodeArgs) => {
   if (files.length === 0) { throw new Error('test files failed: no test files to run') }
   const env = testRunEnv()
-  const plan = fileWorkerPlan(files.length)
+  const plan = await fileWorkerPlan(files.length)
   const limit = plan.workers
   if (plan.budget !== undefined) {
     // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.
@@ -1228,7 +1228,7 @@ const runOne = async (file, runGeneration) => {
 }
 const runSelected = async (runGeneration) => {
   const selected = [...files]
-  const { workers } = fileWorkerPlan(selected.length)
+  const { workers } = await fileWorkerPlan(selected.length)
   console.error(`watch:test:unit: running ${selected.length} test file(s)`)
   let next = 0
   const worker = async () => {

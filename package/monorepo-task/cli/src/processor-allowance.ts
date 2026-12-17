@@ -13,7 +13,7 @@
  @module
  */
 
-import { readFileSync, } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
 import { availableParallelism, } from 'node:os';
 import {
   dirname,
@@ -21,7 +21,7 @@ import {
   resolve,
 } from 'node:path';
 
-//region Cgroup v2 file paths
+//region Cgroup v2 file paths and absence sentinels
 
 /**
  Path of the process's cgroup membership file, whose `0::` line names its
@@ -34,47 +34,105 @@ const SELF_CGROUP_PATH = '/proc/self/cgroup';
  */
 const CGROUP_MOUNT = '/sys/fs/cgroup';
 
-//endregion Cgroup v2 file paths
+/**
+ Prefix of the cgroup v2 line in `/proc/self/cgroup`.
+ */
+const CGROUP_V2_LINE_PREFIX = '0::';
+
+/**
+ File in each cgroup directory that states its CPU quota and period.
+ */
+const CPU_MAX_FILE = 'cpu.max';
+
+/**
+ Fewest processors a run can start children on.
+ */
+const MINIMUM_PROCESSORS = 1;
+
+/**
+ Result when no cgroup v2 path is stated, so the affinity mask answers.
+ */
+const ABSENT_CGROUP_PATH: unique symbol = Symbol('processor-allowance/no-cgroup-v2-path',);
+
+/**
+ Result when no finite `cpu.max` quota is stated, so the affinity mask answers.
+ */
+const ABSENT_CPU_QUOTA: unique symbol = Symbol('processor-allowance/no-cpu-max-quota',);
+
+/**
+ Result when a cgroup file cannot be read.
+ */
+const UNREADABLE_CGROUP_FILE: unique symbol = Symbol('processor-allowance/unreadable-cgroup-file',);
+
+//endregion Cgroup v2 file paths and absence sentinels
 
 //region Reading the quota
+
+/**
+ Reads one cgroup file, answering a sentinel when it is absent or unreadable.
+
+ @param path - Absolute path of the cgroup file.
+
+ @returns The file text, or {@link UNREADABLE_CGROUP_FILE}.
+
+ @example
+ ```ts
+ const text = await readCgroupFile({ path: '/proc/self/cgroup' });
+ ```
+ */
+async function readCgroupFile({ path, }: { readonly path: string; },): Promise<string | typeof UNREADABLE_CGROUP_FILE> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (Error.isError(error,))
+      return UNREADABLE_CGROUP_FILE;
+    throw error;
+  }
+}
 
 /**
  Reads the cgroup v2 path this process runs in from `/proc/self/cgroup`.
 
  A hierarchy that is only cgroup v1 has no `0::` line, so this answers
- undefined and the caller keeps the affinity mask's answer.
+ {@link ABSENT_CGROUP_PATH} and the caller keeps the affinity mask's answer.
 
  @param path - File whose `0::` line names the cgroup v2 path.
 
- @returns The cgroup path, or undefined when no cgroup v2 line is readable.
+ @returns The cgroup path, or {@link ABSENT_CGROUP_PATH}.
 
  @example
  ```ts
- const path = ownCgroupPath({ path: '/proc/self/cgroup' });
+ const path = await ownCgroupPath({ path: '/proc/self/cgroup' });
  ```
  */
-function ownCgroupPath({ path, }: { readonly path: string; },): string | undefined {
-  let text: string;
-  try {
-    text = readFileSync(
-      path,
-      'utf8',
-    );
+async function ownCgroupPath({ path, }: { readonly path: string; },): Promise<string | typeof ABSENT_CGROUP_PATH> {
+  /**
+   Membership text of the process, or the unreadable sentinel.
+   */
+  const text = await readCgroupFile({ path, },);
+  if ((typeof text) === 'symbol')
+    return ABSENT_CGROUP_PATH;
+  for (const line of text.split(
+    '\n',
+  )) {
+    if (!line.startsWith(
+      CGROUP_V2_LINE_PREFIX,
+    ))
+      continue;
+    /**
+     Path after the empty controller list and its colon separator.
+     */
+    const cgroupPath = line.slice(
+      CGROUP_V2_LINE_PREFIX.length,
+    )
+      .trim();
+    return cgroupPath === '' ? ABSENT_CGROUP_PATH : cgroupPath;
   }
-  catch {
-    return undefined;
-  }
-  for (const line of text.split('\n',)) {
-    if (line.startsWith('0::',)) {
-      /**
-       The path starts after the empty controller list and its colon separator.
-       */
-      const cgroupPath = line.slice(3,)
-        .trim();
-      return cgroupPath === '' ? undefined : cgroupPath;
-    }
-  }
-  return undefined;
+  return ABSENT_CGROUP_PATH;
 }
 
 /**
@@ -86,41 +144,110 @@ function ownCgroupPath({ path, }: { readonly path: string; },): string | undefin
 
  @param directory - Cgroup directory holding `cpu.max`.
 
- @returns Whole processors, or undefined when the file is absent, malformed,
- or states `max`.
+ @returns Whole processors, or {@link ABSENT_CPU_QUOTA} when the file is
+ absent, malformed, or states `max`.
 
  @example
  ```ts
- const processors = processorsStatedBy({ directory: '/sys/fs/cgroup' });
+ const processors = await processorsStatedBy({ directory: '/sys/fs/cgroup' });
  ```
  */
-function processorsStatedBy({ directory, }: { readonly directory: string; },): number | undefined {
-  let text: string;
-  try {
-    text = readFileSync(
-      join(
-        directory,
-        'cpu.max',
-      ),
-      'utf8',
-    );
-  }
-  catch {
-    return undefined;
-  }
+async function processorsStatedBy({ directory, }: { readonly directory: string; },): Promise<number | typeof ABSENT_CPU_QUOTA> {
+  /**
+   Text of this directory's `cpu.max`, or the unreadable sentinel.
+   */
+  const text = await readCgroupFile({
+    path: join(
+      directory,
+      CPU_MAX_FILE,
+    ),
+  },);
+  if ((typeof text) === 'symbol')
+    return ABSENT_CPU_QUOTA;
+  /**
+   Whitespace-separated quota and period fields of the file.
+   */
   const [quota, period, ...rest] = text.trim()
-    .split(/\s+/u,);
-  if ((quota === undefined) || (quota === 'max') || (period === undefined) || (rest.length > 0))
-    return undefined;
+    .split(' ',);
+  if ((quota === undefined)
+    || (quota === 'max')
+    || (period === undefined)
+    || (rest.length > 0))
+    return ABSENT_CPU_QUOTA;
+  /**
+   Quota in microseconds of processor time per period.
+   */
   const quotaMicroseconds = Number(quota,);
+  /**
+   Period in microseconds the quota is measured over.
+   */
   const periodMicroseconds = Number(period,);
-  if ((!Number.isFinite(quotaMicroseconds,)) || (quotaMicroseconds <= 0)
-    || (!Number.isFinite(periodMicroseconds,)) || (periodMicroseconds <= 0))
-    return undefined;
+  if ((!Number.isFinite(quotaMicroseconds,))
+    || (quotaMicroseconds <= 0)
+    || (!Number.isFinite(periodMicroseconds,))
+    || (periodMicroseconds <= 0))
+    return ABSENT_CPU_QUOTA;
   return Math.max(
-    1,
+    MINIMUM_PROCESSORS,
     Math.floor(quotaMicroseconds / periodMicroseconds,),
   );
+}
+
+/**
+ Smallest quota among one cgroup directory and every parent up to the mount
+ root.
+
+ @param directory - Cgroup directory being read.
+
+ @param root - Mount root of the cgroup v2 hierarchy, included in the walk.
+
+ @param smallest - Smallest quota read so far, or {@link ABSENT_CPU_QUOTA}.
+
+ @returns Smallest quota in whole processors, or {@link ABSENT_CPU_QUOTA}.
+
+ @example
+ ```ts
+ const quota = await smallestQuotaAtOrAbove({
+   directory: '/sys/fs/cgroup/a/b',
+   root: '/sys/fs/cgroup',
+   smallest: ABSENT_CPU_QUOTA,
+ });
+ ```
+ */
+async function smallestQuotaAtOrAbove({
+  directory,
+  root,
+  smallest,
+}: {
+  readonly directory: string;
+  readonly root: string;
+  readonly smallest: number | typeof ABSENT_CPU_QUOTA;
+},): Promise<number | typeof ABSENT_CPU_QUOTA> {
+  /**
+   Quota this directory's `cpu.max` states.
+   */
+  const stated = await processorsStatedBy({ directory, },);
+  /**
+   Smallest quota of this directory and the ancestors read before it.
+   */
+  const next = (typeof stated) === 'symbol'
+    ? smallest
+    : ((typeof smallest) === 'symbol') || (stated < smallest)
+      ? stated
+      : smallest;
+  if (directory === root)
+    return next;
+  /**
+   Parent directory above the current one.
+   */
+  const parent = dirname(directory,);
+  if (parent === directory)
+    return next;
+  return await smallestQuotaAtOrAbove({
+    directory: parent,
+    root,
+    smallest: next,
+  },);
 }
 
 /**
@@ -134,40 +261,28 @@ function processorsStatedBy({ directory, }: { readonly directory: string; },): n
 
  @param cgroupMount - Mount root of the cgroup v2 hierarchy.
 
- @returns Smallest quota in whole processors, or undefined when no level states
- one.
+ @returns Smallest quota in whole processors, or {@link ABSENT_CPU_QUOTA}.
 
  @example
  ```ts
- const quota = smallestQuotaProcessors({
+ const quota = await smallestQuotaProcessors({
    cgroupDirectory: '/sys/fs/cgroup/a/b',
    cgroupMount: '/sys/fs/cgroup',
  });
  ```
  */
-function smallestQuotaProcessors({
+async function smallestQuotaProcessors({
   cgroupDirectory,
   cgroupMount,
 }: {
   readonly cgroupDirectory: string;
   readonly cgroupMount: string;
-},): number | undefined {
-  /**
-   Mount root stops the upward walk after it has been read.
-   */
-  const root = resolve(cgroupMount,);
-  let smallest: number | undefined;
-  for (let directory = resolve(cgroupDirectory,); ; directory = dirname(directory,)) {
-    const stated = processorsStatedBy({ directory, },);
-    if ((stated !== undefined) && ((smallest === undefined) || (stated < smallest)))
-      smallest = stated;
-    if (directory === root)
-      break;
-    const parent = dirname(directory,);
-    if (parent === directory)
-      break;
-  }
-  return smallest;
+},): Promise<number | typeof ABSENT_CPU_QUOTA> {
+  return await smallestQuotaAtOrAbove({
+    directory: resolve(cgroupDirectory,),
+    root: resolve(cgroupMount,),
+    smallest: ABSENT_CPU_QUOTA,
+  },);
 }
 
 //endregion Reading the quota
@@ -184,16 +299,20 @@ function smallestQuotaProcessors({
  on; a system with no cgroup v2 hierarchy, or an unreadable one, keeps the
  mask's answer.
 
- @param options - test seams for the cgroup files and the affinity-mask fallback.
+ @param available - affinity-mask answer to cap and fall back on.
+
+ @param selfCgroupPath - file holding the process's cgroup membership.
+
+ @param cgroupMount - mount root of the cgroup v2 hierarchy.
 
  @returns Whole processors to start, at least one.
 
  @example
  ```ts
- const workers = availableProcessors();
+ const workers = await availableProcessors();
  ```
  */
-export function availableProcessors({
+export async function availableProcessors({
   available = availableParallelism(),
   selfCgroupPath = SELF_CGROUP_PATH,
   cgroupMount = CGROUP_MOUNT,
@@ -201,21 +320,27 @@ export function availableProcessors({
   readonly available?: number;
   readonly selfCgroupPath?: string;
   readonly cgroupMount?: string;
-} = {},): number {
-  const cgroupPath = ownCgroupPath({ path: selfCgroupPath, },);
-  if (cgroupPath === undefined)
+} = {},): Promise<number> {
+  /**
+   Cgroup v2 path of this process, or the absent sentinel.
+   */
+  const cgroupPath = await ownCgroupPath({ path: selfCgroupPath, },);
+  if ((typeof cgroupPath) === 'symbol')
     return available;
-  const quota = smallestQuotaProcessors({
+  /**
+   Smallest quota at or above the process's cgroup, or the absent sentinel.
+   */
+  const quota = await smallestQuotaProcessors({
     cgroupDirectory: resolve(
       cgroupMount,
       `.${cgroupPath}`,
     ),
     cgroupMount,
   },);
-  if (quota === undefined)
+  if ((typeof quota) === 'symbol')
     return available;
   return Math.max(
-    1,
+    MINIMUM_PROCESSORS,
     Math.min(
       available,
       quota,

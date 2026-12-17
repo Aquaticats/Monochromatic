@@ -361,7 +361,7 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ a
           const taskSource = `const { appendFileSync } = await import('node:fs');
 const { join } = await import('node:path');
 const { availableProcessors } = await import(process.getBuiltinModule('node:url').pathToFileURL(join(process.env.TASK_TEST_FIXTURE_ROOT, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')).href);
-const limit = availableProcessors();
+const limit = await availableProcessors();
 const childCount = limit + ${extraChildren};
 let active = 0;
 let peak = 0;
@@ -581,7 +581,7 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ h
       it({
         name: `${consumer} bounds the shared prelude test-file runner to the processors the cgroup allows`,
         fn: async () => {
-          const allowance = availableProcessors();
+          const allowance = await availableProcessors();
           const fileCount = allowance + 1;
           const runnerFiles = Object.fromEntries(Array.from({ length: fileCount, }, (_, index) => {
             const fileName = `runner-case-${String(index,)}.ts`;

@@ -91,7 +91,7 @@ async function fanoutPackages(
   const limit = suffix.startsWith('watch') ? names.length : Math.max(
     1,
     Math.min(
-      availableProcessors(),
+      await availableProcessors(),
       names.length,
     ),
   );

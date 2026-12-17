@@ -54,8 +54,8 @@ async function withCgroupFixture({
   cgroupPath,
   selfCgroupText,
 }: {
-  readonly cgroupPath?: string | undefined;
-  readonly selfCgroupText?: string | undefined;
+  readonly cgroupPath?: string;
+  readonly selfCgroupText?: string;
 }, run: (fixture: CgroupFixture,) => Promise<void>,): Promise<void> {
   await using directory = await mkdtempDisposable(join(scratchRoot(), 'processor-allowance-',),);
   const cgroupMount = join(
@@ -122,7 +122,7 @@ await describe({
             directory: fixture.cgroupMount,
             text: '200000 100000\n',
           },);
-          expect(availableProcessors({
+          expect(await availableProcessors({
             available: 32,
             ...fixture,
           },),).toBe(2,);
@@ -151,7 +151,7 @@ await describe({
             ),
             text: '300000 100000\n',
           },);
-          expect(availableProcessors({
+          expect(await availableProcessors({
             available: 32,
             ...fixture,
           },),).toBe(3,);
@@ -189,7 +189,7 @@ await describe({
             ),
             text: `${quota}\n`,
           },);
-          expect(availableProcessors({
+          expect(await availableProcessors({
             available: 32,
             ...fixture,
           },),).toBe(expected,);
@@ -250,18 +250,27 @@ await describe({
           selfCgroupText: '0::/work/leaf\n',
         }, async (fixture,) => {
           await setup(fixture,);
-          expect(availableProcessors({
+          expect(await availableProcessors({
             available: 12,
             ...fixture,
           },),).toBe(12,);
         },);
       },
     },)),
-    ...([
-      {
-        label: 'the self cgroup file is absent',
-        selfCgroupText: undefined,
+    it({
+      name: 'returns the affinity-mask answer when the self cgroup file is absent',
+      fn: async () => {
+        await withCgroupFixture({
+          cgroupPath: '/work/leaf',
+        }, async (fixture,) => {
+          expect(await availableProcessors({
+            available: 7,
+            ...fixture,
+          },),).toBe(7,);
+        },);
       },
+    },),
+    ...([
       {
         label: 'only a cgroup v1 hierarchy line is present',
         selfCgroupText: '1:cpu:/work/leaf\n',
@@ -277,7 +286,7 @@ await describe({
           cgroupPath: '/work/leaf',
           selfCgroupText,
         }, async (fixture,) => {
-          expect(availableProcessors({
+          expect(await availableProcessors({
             available: 7,
             ...fixture,
           },),).toBe(7,);
@@ -299,7 +308,7 @@ await describe({
             ),
             text: '800000 100000\n',
           },);
-          expect(availableProcessors({
+          expect(await availableProcessors({
             available: 3,
             ...fixture,
           },),).toBe(3,);
@@ -321,7 +330,7 @@ await describe({
             ),
             text: '400000 100000\n',
           },);
-          expect(availableProcessors({
+          expect(await availableProcessors({
             available: 0,
             ...fixture,
           },),).toBe(1,);

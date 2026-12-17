@@ -1437,8 +1437,12 @@ and the fix removes the sharing.
 
 ### What is left open
 
-The runner still starts 32 files at once under a 5-CPU quota,
-which is issue 6720's own subject and is not mended here.
+Issue 6720's fanout is mended in the shared task runner and root `mise.toml`:
+`package/monorepo-task/cli/src/processor-allowance.ts` reads the smallest finite
+`cpu.max` quota at or above the process's cgroup, and the root `task.ts`, the
+shared prelude, `task-dispatch.ts`, `task-execution.ts`, the root `mise.toml`
+unit runner and package fanout all call it.
+The file-transfer cases still run two at a time (`6a5edaa706e`).
 A case that fails once in a whole run and passes alone is what a reader should keep suspecting other test files of,
 and the shape to look for is one fixture path two cases name.
 
@@ -1774,3 +1778,67 @@ systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=200% --p
   -- bash -c 'cd package/cargo-shadow/cli && \
   cargo nextest run --release -E "test(=bounded_run_end::retire_tests::a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error)"'
 ```
+
+## The shared task fanouts read the smallest cgroup `cpu.max` quota above them
+
+Recorded 2026-12-17T02:45:00-05:00, unapproved and non-final.
+This answers issue 6720's runner part.
+
+### Symptom and the reader
+
+Node's `availableParallelism()` answers the CPU affinity mask and ignores the cgroup v2 quota.
+In a scope of `CPUQuota=300%` under this run's own `CPUQuota=400%` scope,
+`nproc` printed 3 and `availableParallelism()` printed 32,
+while `cpu.max` of the scope read `300000 100000` and the parent read `400000 100000`.
+The task runner used `availableParallelism()` in the root `task.ts`,
+the shared prelude, `task-dispatch.ts` and `task-execution.ts`,
+and the root `mise.toml` fans out package tasks and runs unit files with it too.
+So a task with a 3-CPU quota could start 32 children.
+
+`package/monorepo-task/cli/src/processor-allowance.ts` is now the single reader:
+it reads the `0::` line of `/proc/self/cgroup`, walks `cpu.max` from the process's
+cgroup up to `/sys/fs/cgroup` taking the smallest finite quota, reads `max` as
+no limit, floors a fractional quota to whole processors with one as the floor,
+caps the result at `availableParallelism()`, and returns `availableParallelism()`
+when no cgroup v2 hierarchy or quota is readable.
+
+### Controls
+
+`src/processor-allowance.unit.test.ts` covers the hierarchy, `max`, fractional
+and below-one quotas, malformed files, a v1-only `/proc/self/cgroup`, and the
+affinity cap.
+The task-graph controls run a template child fanout and the shared prelude
+test-file runner in the capped scope with one more child than the allowance:
+against the old `availableParallelism()` bound both failed with
+`expected 4 to be at most 3` (source and built consumers),
+and with `availableProcessors()` restored both passed.
+
+### Measurement
+
+`package/logger/core`'s nine unit test files ran in a fresh scope at
+`CPUQuota=300%`, `MemoryMax=4G`, `TasksMax=2048` and `IOWeight=1`,
+old and new arms alternating, each arm given the width returned by
+`availableParallelism()` (32) or `availableProcessors()` (3) in that scope.
+All runs exited 0 with no failing file.
+
+- Old arm 1: wall 6219.3 ms, processor time 3.754 s, throttled 2.983 s,
+  peak processes 11, peak memory current 443,510,784 bytes.
+- Old arm 2: wall 5876.5 ms, processor time 3.442 s, throttled 6.927 s,
+  peak processes 12, peak memory current 462,114,816 bytes.
+- New arm 1: wall 5690.1 ms, processor time 3.800 s, throttled 0 s,
+  peak processes 5, peak memory current 210,317,312 bytes.
+- New arm 2: wall 5599.7 ms, processor time 3.071 s, throttled 0.089 s,
+  peak processes 6, peak memory current 240,095,232 bytes.
+
+So the new bound took 5 to 9 percent less wall time, throttled for at most
+0.089 s where the old arms throttled for 2.98 to 6.93 s, held 5 or 6 processes
+where the old arms held 11 or 12, and held 210 to 240 MB where the old arms
+held 443 to 462 MB.
+
+### What this does not prove
+
+The two arms measured one package on this host in one window;
+a package whose files mostly wait on external processes may gain less wall time.
+`package/ssg/aquati.cat` and `package/ide/app` still call
+`availableParallelism()` for their own worker and container defaults,
+outside the shared task runner this change bounds.
