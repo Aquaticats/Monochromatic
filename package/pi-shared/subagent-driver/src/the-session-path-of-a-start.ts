@@ -18,6 +18,11 @@ import type { RunCommand, } from './run-command.ts';
  @param checkoutFolder - the folder the mise environment is read in
 
  @returns the `PATH` the session's own processes get
+
+ @example
+ ```ts
+ const path = await sessionPathOfAStart({ run: runCommandWithChildProcess, checkoutFolder: '/repo', },);
+ ```
  */
 export async function sessionPathOfAStart({
   run,

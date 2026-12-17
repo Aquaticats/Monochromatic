@@ -84,6 +84,9 @@ if (usageWasAsked({
   process.exit(0,);
 }
 
+/**
+ What this run of the command was asked for.
+ */
 const options = await optionsOfRemoveFinishedWorktrees({
   words,
   startedIn: cwd(),

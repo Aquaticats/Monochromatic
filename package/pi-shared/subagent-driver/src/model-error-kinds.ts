@@ -212,6 +212,11 @@ const TRANSIENT_CODES: readonly string[] = [
  @param character - one character of the text
 
  @returns whether it is a digit
+
+ @example
+ ```ts
+ const digit = isDigit('7',);
+ ```
  */
 export function isDigit(character: string,): boolean {
   return (character >= '0') && (character <= '9');

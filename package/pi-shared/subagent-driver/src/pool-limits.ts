@@ -22,6 +22,7 @@ import {
   PROVIDER_POOLS,
   type ProviderPool,
   type VirtualPool,
+  VIRTUAL_POOLS,
 } from './the-pool-table-and-virtual-selections.ts';
 
 export {

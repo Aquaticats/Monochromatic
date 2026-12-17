@@ -187,6 +187,9 @@ const runFolderOfTheNumberRead = await theRunFolderOfTheNumberAStartReads({
   ...((options.runNumber === undefined) ? {} : { runNumber: options.runNumber }),
 },);
 
+/**
+ The `PATH` the session's own processes get, which a systemd unit does not inherit from the shell that started this command.
+ */
 const sessionPath = await sessionPathOfAStart({
   run: runCommandWithChildProcess,
   checkoutFolder: options.checkoutFolder,

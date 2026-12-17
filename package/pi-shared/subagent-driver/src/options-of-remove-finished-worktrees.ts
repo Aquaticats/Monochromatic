@@ -4,7 +4,6 @@
  @module
  */
 
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { optionIn, } from './option-in.ts';
@@ -140,7 +139,7 @@ export async function optionsOfRemoveFinishedWorktrees({
   readonly words: readonly string[];
   readonly startedIn: string;
   readonly home: string;
-  readonly environment: NodeJS.ProcessEnv;
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
 },): Promise<RemoveFinishedWorktreesOptions> {
   /**
    The option that names the checkout, as it was written.

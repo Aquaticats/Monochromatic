@@ -1,7 +1,8 @@
 /**
  The library surface of the commands that read what is going on: the processes whose command line holds a text, the running
  units whose worktree a removal or a merge took away, and the final report of each agent's newest finished run. Kept in a file of
- its own so this list stays within the line budget a file is allowed.
+ its own so this list stays within the line budget a file is allowed. `SUMMARY_FILE_NAME` stays out of this list because
+ `index-of-runs-a-start-reads-after.ts` exports it, and two star exports of one name would be ambiguous.
 
  @module
  */
@@ -26,7 +27,6 @@ export {
 } from './units-whose-worktree-is-gone.ts';
 export {
   NO_FINISHED_RUN_OF_THAT_NAME,
-  SUMMARY_FILE_NAME,
   type AttemptOfARun,
   attemptsOfARun,
   entriesOrNothingIn,

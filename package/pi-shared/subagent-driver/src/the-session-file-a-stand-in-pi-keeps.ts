@@ -27,7 +27,7 @@ import { errorCodeOf, } from './error-code-of.ts';
 function sessionFileOfAFreshStart({
   environment,
 }: {
-  readonly environment: NodeJS.ProcessEnv;
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
 },): string {
   if (environment.STAND_IN_PI_SESSION_FILE !== undefined) {
     return environment.STAND_IN_PI_SESSION_FILE;
@@ -66,15 +66,20 @@ function sessionArgumentAtOf({ argumentsOfTheStart, }: { readonly argumentsOfThe
 
  @param environment - the environment Pi was started with
 
- @returns the session file this start keeps
+ @returns the session file this start keeps, or nothing when the arguments name none
+
+ @example
+ ```ts
+ const kept = await keepTheSessionFileOfThisStart({ argumentsOfTheStart: ['--session', '/tmp/s.jsonl'], environment: {}, },);
+ ```
  */
 export async function keepTheSessionFileOfThisStart({
   argumentsOfTheStart,
   environment,
 }: {
   readonly argumentsOfTheStart: readonly string[];
-  readonly environment: NodeJS.ProcessEnv;
-},): Promise<string | undefined> {
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
+},): Promise<{ readonly sessionFile?: string }> {
   /**
    The session Pi was told to resume, which is the word after `--session` in its own arguments.
    */
@@ -103,5 +108,5 @@ export async function keepTheSessionFileOfThisStart({
       }
     }
   }
-  return sessionFile;
+  return (sessionFile === undefined) ? {} : { sessionFile, };
 }

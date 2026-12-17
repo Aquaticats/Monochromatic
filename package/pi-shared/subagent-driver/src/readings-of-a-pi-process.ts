@@ -13,6 +13,11 @@ import type { PiExit, } from './driver-types.ts';
  Reads how Pi ended from the process.
 
  @returns the exit status or signal
+
+ @example
+ ```ts
+ const exit = exitOfChild({ child, },);
+ ```
  */
 export function exitOfChild({ child, }: { readonly child: ChildProcess },): PiExit {
   return {
@@ -30,6 +35,11 @@ export function exitOfChild({ child, }: { readonly child: ChildProcess },): PiEx
  reported is a Pi that left.
 
  @returns how Pi ended, with every field absent while it runs
+
+ @example
+ ```ts
+ const known = exitKnown({ child, state, },);
+ ```
  */
 export function exitKnown({
   child,
@@ -45,6 +55,11 @@ export function exitKnown({
  Whether this channel can say Pi has gone, which every stage of an ending waits for.
 
  @returns whether Pi's leaving is known, by the exit this channel marked or by the status the operating system gave the process
+
+ @example
+ ```ts
+ const gone = piHasGone({ child, state, },);
+ ```
  */
 export function piHasGone({
   child,
@@ -58,13 +73,19 @@ export function piHasGone({
 
 /**
  Lets go of Pi's pipes and handle, so a process that will not end cannot keep the driver alive.
+
+ @example
+ ```ts
+ releaseHandles({ child, },);
+ ```
  */
 export function releaseHandles({ child, }: { readonly child: ChildProcess },): void {
+  // A child spawned with pipes holds all three, and a null one is let be rather than named a failure of the ending.
   child.stdin
-    .destroy();
+    ?.destroy();
   child.stdout
-    .destroy();
+    ?.destroy();
   child.stderr
-    .destroy();
+    ?.destroy();
   child.unref();
 }

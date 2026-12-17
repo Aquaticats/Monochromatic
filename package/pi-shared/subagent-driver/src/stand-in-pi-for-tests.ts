@@ -101,7 +101,11 @@ const log = env.STAND_IN_PI_LOG ?? '/dev/null';
  */
 const closeDescriptor = promisify(close,);
 
-const sessionFile = await keepTheSessionFileOfThisStart({
+/**
+ The session Pi keeps: the one the run handed it, or one this stand-in makes for itself at its own start, as Pi makes a new session
+ file for a fresh run.
+ */
+const { sessionFile, } = await keepTheSessionFileOfThisStart({
   argumentsOfTheStart: argv,
   environment: env,
 },);
