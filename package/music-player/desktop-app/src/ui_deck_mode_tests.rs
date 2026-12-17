@@ -1265,7 +1265,8 @@ fn a_one_character_name_is_shown_whole_and_does_not_narrow_the_segment() {
 }
 
 /// The unselected text alone and the selected check plus text share the center of each segment.
-/// Include the whole cut name in the measurement, from the prefix to the far end of the tail.
+/// Include the whole cut name in the measurement,
+/// from the prefix to the far end of the tail.
 #[test]
 fn mode_segments_center_the_visible_content_without_recutting_the_name() {
     for placement in [shared_line(), one_row(), two_by_two(), one_per_row_large_text()] {
@@ -1305,7 +1306,8 @@ fn mode_segments_center_the_visible_content_without_recutting_the_name() {
     }
 }
 
-/// Only the visible group slides. Reversing before it settles starts from the current position.
+/// Only the visible group slides.
+/// Reversing before it settles starts from the current position.
 #[test]
 fn a_mode_change_slides_the_name_and_reverses_without_a_jump() {
     let placement = one_row();
