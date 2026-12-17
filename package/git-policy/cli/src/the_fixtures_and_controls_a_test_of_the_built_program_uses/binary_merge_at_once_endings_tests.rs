@@ -326,8 +326,7 @@ fn merge_abort_keeps_an_unstaged_edit_on_a_path_the_merge_never_changed() {
 ///  naming the path.
 /// Why:
 ///  Git's reset discards content the index holds,
-///  so the guard must keep refusing it even though an unstaged edit
-///  on the same path survives.
+///  so the guard must keep refusing it even though an unstaged edit on the same path survives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
