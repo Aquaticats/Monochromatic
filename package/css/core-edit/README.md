@@ -55,9 +55,11 @@ the CSS Syntax Module Level 3 section 5 structure layer.
   for an opening token, and section 5.5.9 says "Consume a component value from input and append the result to
   block's value." for anything else, making the two algorithms mutually recursive with no nesting bound;
   the cap protects the JavaScript call stack.
-  Measured on 2026-12-16 in Node 26.15.0 on an 8 MiB main-thread stack,
-  nested `@media` blocks crashed with a `RangeError` at 2,047 levels and nested rule blocks at 4,172;
-  the cap matches the sibling `jsonc-edit` limit and stays far below both.
+  Measured on 2026-12-16 in Node 26.15.0 on its default main-thread stack:
+  the at-rule nesting probe accepted 2,047 repeated levels and threw `RangeError` at 2,048;
+  the rule-block probe accepted 4,172 nested blocks and threw `RangeError` at 4,173.
+  The 512 cap is one quarter of the 2,048 at-rule failure point,
+  leaves margin for runtime differences, and matches the sibling `jsonc-edit` limit.
 - **Immutable transforms**:
   `transformNodes`/`transformStylesheet` rebuild bottom-up under a visitor;
   a visitor returns a node (keep or replace) or a node array

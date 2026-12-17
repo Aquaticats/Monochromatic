@@ -34,11 +34,12 @@ import {
  to block's value." for anything else, making the two algorithms mutually
  recursive with no nesting bound. This parser mirrors that recursion in
  JavaScript call frames (consumeContents -> consumeAtRule -> consumeBlock),
- so the bound protects the call stack: on 2026-12-16, Node 26.15.0 with an
- 8 MiB main-thread stack crashed with RangeError at 2,047 nested
- `@media all{` blocks and at 4,172 nested rule blocks. This cap of 512
- sits well under both failure points and matches `MAX_DEPTH` in
- `@monochromatic-dev/jsonc-edit`.
+ so the bound protects the call stack. On 2026-12-16 in Node 26.15.0 on
+ its default main-thread stack, the at-rule nesting probe accepted 2,047
+ repeated levels and threw RangeError at 2,048; the rule-block probe
+ accepted 4,172 nested blocks and threw RangeError at 4,173. This cap of
+ 512 is one quarter of the 2,048 at-rule failure point and matches
+ `MAX_DEPTH` in `@monochromatic-dev/jsonc-edit`.
  */
 export const MAX_DEPTH = 512;
 
