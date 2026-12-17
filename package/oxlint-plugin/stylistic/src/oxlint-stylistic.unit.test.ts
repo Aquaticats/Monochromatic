@@ -393,6 +393,50 @@ function buildOperatorChain(operators: number,): ChainNode {
  
  @returns sorted array of unique `stylistic(rule-name)` codes
  */
+/**
+ Extracts the relative module specifiers from one fixture source text.
+
+ @param text - fixture source text
+
+ @returns relative module specifiers in source order
+
+ @example
+ ```ts
+ relativeSpecifiers({ text });
+ ```
+ */
+function relativeSpecifiers({ text, }: { readonly text: string; },): readonly string[] {
+  const specifiers: string[] = [];
+  const markers = [
+    'from \'',
+    'from "',
+    'import \'',
+    'import "',
+    'import(\'',
+    'import("',
+  ];
+  for (const marker of markers) {
+    const quote = marker.endsWith('\'',)
+      ? '\''
+      : '"';
+    let searchFrom = 0;
+    while (searchFrom < text.length) {
+      const markerAt = text.indexOf(marker, searchFrom,);
+      if (markerAt === (-1))
+        break;
+      const start = markerAt + marker.length;
+      const end = text.indexOf(quote, start,);
+      if (end === (-1))
+        break;
+      const specifier = text.slice(start, end,);
+      if (specifier.startsWith('.'))
+        specifiers.push(specifier,);
+      searchFrom = end + 1;
+    }
+  }
+  return specifiers;
+}
+
 //endregion Helpers
 
 await describe({
@@ -519,15 +563,14 @@ await describe({
             ]) {
               const fixtureDirectory = resolve(FIXTURES, directory,);
               for (const entry of readdirSync(fixtureDirectory, { withFileTypes: true, },)) {
-                if (!entry.isFile() || !entry.name.endsWith('.ts',))
+                const isTypeScriptFile = entry.isFile() && entry.name.endsWith('.ts',);
+                if (!isTypeScriptFile)
                   continue;
                 const filePath = resolve(fixtureDirectory, entry.name,);
                 const text = readFileSync(filePath, 'utf8',);
-                const specifierPattern = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]*)['"]/g;
-                for (const match of text.matchAll(specifierPattern,)) {
-                  const specifier = match[1];
-                  if ((specifier !== undefined)
-                    && !existsSync(resolve(dirname(filePath,), specifier,)))
+                for (const specifier of relativeSpecifiers({ text, })) {
+                  const resolvedTarget = resolve(dirname(filePath,), specifier,);
+                  if (!existsSync(resolvedTarget,))
                     failing.push({
                       file: `${directory}/${entry.name}`,
                       specifier,
@@ -567,7 +610,7 @@ await describe({
               },);
             expect(unexpected,).toEqual([],);
           },
-        }),
+        },),
       ],
     },),
 
