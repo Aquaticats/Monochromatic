@@ -2289,7 +2289,7 @@ fn write_recorded_launcher(world: &World) -> (PathBuf, PathBuf) {
         .parent()
         .expect("a parent")
         .join("recorded");
-    let launchers: PathBuf = root.join("toolchain-launchers");
+    let launchers: PathBuf = root.join("chromapm-launchers");
     let tree: PathBuf = root.join("tree");
     let links: PathBuf = root.join("cargo-shadow-bin");
     for directory in [&launchers, &tree.join("0.1.0").join("bin"), &links] {

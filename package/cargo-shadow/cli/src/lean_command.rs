@@ -130,6 +130,34 @@ pub(crate) fn mechanism_of(name: MechanismName) -> Mechanism {
 }
 
 /// What:
+///  The worktree's link to `cargo-shadow`, under the new exposure folder when it is there and under the older folder
+///  while the checkout has not yet been changed by the new chromapm release.
+/// Why:
+///  The unit names one absolute path, and a checkout that only the older chromapm has changed keeps its link in the
+///  older folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shadowBinary(repository: string): string {
+///   const next = join(repository, '.cache/chromapm-bin/cargo-shadow')
+///   return existsSync(next) ? next : join(repository, '.cache/toolchain-bin/cargo-shadow')
+/// }
+/// ```
+fn shadow_binary(repository: &Path) -> PathBuf {
+    let next: PathBuf = repository
+        .join(".cache")
+        .join("chromapm-bin")
+        .join("cargo-shadow");
+    if next.exists() {
+        return next;
+    }
+    return repository
+        .join(".cache")
+        .join("toolchain-bin")
+        .join("cargo-shadow");
+}
+
+/// What:
 /// `fn install_service_action(start: &Path, invoked_as: &str, no_enable: bool, unit_directory: Option<&Path>) -> i32`
 /// installs the service from the main checkout of `start` and returns the exit code.
 /// Why:
@@ -160,10 +188,7 @@ fn install_service_action(
         Some(chosen) => chosen.to_path_buf(),
         None => home.join(".config").join("systemd").join("user"),
     };
-    let binary: PathBuf = repository
-        .join(".cache")
-        .join("toolchain-bin")
-        .join("cargo-shadow");
+    let binary: PathBuf = shadow_binary(&repository);
     return match install_service(&repository, &binary, &units, !no_enable) {
         Ok(lines) => {
             for line in lines {

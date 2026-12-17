@@ -3329,7 +3329,7 @@ Six mechanisms
   so the user's manager starts it at login,
   and nothing in cargo-shadow starts itself:
   the unit runs only after a person installed and enabled it.
-  It runs `<repository>/.cache/toolchain-bin/cargo-shadow lean run` with disk weight 5,
+  It runs `<repository>/.cache/chromapm-bin/cargo-shadow lean run` with disk weight 5,
   two threads of CPU,
   4 GiB of memory and 512 tasks,
   and shows nothing on the desktop.
