@@ -6,6 +6,15 @@ they are unreachable from a checkout,
 so the code and raw outputs behind them are not in this tree.
 The findings and measurements recorded here remain the record of that work.
 
+Note 2026-12-17T11:12:00-05:00:
+`package/file-enforcer/core` was deleted on 2026-10-31 in `e7b5130459` with the TypeScript file-enforcer;
+the Rust successor is `package/file-enforcer/core-rust` and `package/file-enforcer/cli`.
+The CLI entry is `package/file-enforcer/cli/src/main.rs` with clap arguments in `args.rs`;
+the manifests are `package/file-enforcer/core-rust/Cargo.toml` and `package/file-enforcer/cli/Cargo.toml`;
+`package/file-enforcer/core/TODO.md` was deleted with the package and has no successor.
+Every path and line range below that names the deleted package keeps the text of its time
+and no longer resolves.
+
 Research date:
 2026-09-16.
 Scope:

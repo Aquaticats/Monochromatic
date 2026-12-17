@@ -14,6 +14,13 @@ which previously also declared an unused direct matcher dependency.
 The matcher must handle string matching only.
 It must not traverse the filesystem or add directory-expansion semantics to model selection.
 
+Note 2026-12-17T11:10:00-05:00:
+the package moved on 2026-10-20 in `b710410e813` from `package/pi-shared/model-selection` to
+`package/agent-harness-shared/model-selection`,
+and its name changed from `@monochromatic-dev/pi-shared-model-selection` to
+`@monochromatic-dev/agent-harness-shared-model-selection`;
+the paths and package names below keep the text of their time.
+
 ## Decision
 
 Use `zeptomatch` directly in `package/pi-shared/model-selection` and remove direct `minimatch` declarations from
