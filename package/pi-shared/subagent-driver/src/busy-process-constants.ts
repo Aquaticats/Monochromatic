@@ -3,13 +3,13 @@
  on.
 
  Measured by script from the finished transient scopes in this machine's user journal over 2026-12-16 and 2026-12-17: 16,431
- scopes finished, 10,691 of them building, testing, linting or running a task. The longest finished build (`mise run build`) ran
- 35.8 minutes at 3.48 processors on average, and another ran 36.8 minutes at 0.46; the longest test suite ran 190.3 minutes at 0.22.
- The highest average of any build, test or lint lasting ten minutes or more was 3.60 processors over 15.1 minutes of whole-tree
- `monochromatic-lint`. A short conformance test averaged 17.91 processors for 11.5 seconds. The incident linter averaged 16.64
- processors for 34.4 minutes, and the four linters together held 25 of 30 threads (about 6.25 processors each). Five processors
- for ten minutes stands above every finished build and test and below every one of those linters, because both bars must be
- passed.
+ scopes finished, 10,691 of them building, testing, linting or running a task. The busiest finished build (`mise run build`) ran
+ 35.8 minutes at 3.48 processors on average, and the longest ran 36.8 minutes at 0.46; the longest test suite ran 190.3 minutes at
+ 0.22. The highest average of any finished build or test lasting ten minutes or more, and of any finished lint outside the
+ incident linters, was 3.60 processors over 15.1 minutes of whole-tree `monochromatic-lint`. A short conformance test averaged
+ 17.91 processors for 11.5 seconds. The incident linter averaged 16.64 processors for 34.4 minutes, and the four linters together
+ held 25 of 30 threads (about 6.25 processors each). Five processors for ten minutes stands above every finished build and test and
+ below every one of those linters, because both bars must be passed.
 
  @module
  */
