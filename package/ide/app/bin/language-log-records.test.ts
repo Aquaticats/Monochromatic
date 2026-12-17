@@ -241,10 +241,10 @@ test(
   'reads the record helix-lsp writes for a line of a server standard error',
   () => {
     // The shapes are the ones doc/troubleshooting/helix-lsp-transport-error-level-records.md captured from real servers.
-    assert.equal(isServerStandardErrorLine('helix_lsp::transport: scripted-ls err <- "context canceled\\n"'), true);
+    assert.equal(isServerStandardErrorLine(String.raw`helix_lsp::transport: scripted-ls err <- "context canceled\n"`), true);
     assert.equal(
       isServerStandardErrorLine(
-        'helix_lsp::transport: rust-analyzer err <- "2026-10-05T14:50:17.468643919-04:00  WARN notify error: No path was found.\\n"'
+        String.raw`helix_lsp::transport: rust-analyzer err <- "2026-10-05T14:50:17.468643919-04:00  WARN notify error: No path was found.\n"`
       ),
       true
     );
@@ -284,7 +284,7 @@ test(
   () => {
     // The pattern is anchored at the end of the record and not at its start, because a log line states its level and
     // target before the module path, so the shape is found anywhere the line holds it.
-    assert.equal(isServerStandardErrorLine('ERROR helix_lsp::transport: scripted-ls err <- "context canceled\\n"'), true);
+    assert.equal(isServerStandardErrorLine(String.raw`ERROR helix_lsp::transport: scripted-ls err <- "context canceled\n"`), true);
     assert.equal(isServerStandardErrorLine('2026-11-10T12:00:00.123456Z  WARN helix_lsp::transport: scripted-ls err <- "a"'), true);
   }
 );

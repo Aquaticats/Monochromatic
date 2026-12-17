@@ -25,7 +25,7 @@ test(
     assert.equal(projectStateDirectoryName('/agent/a b c'), 'a_b_c');
     assert.equal(projectStateDirectoryName('/agent/tab\tname'), 'tab_name');
     assert.equal(projectStateDirectoryName('/agent/line\nname'), 'line_name');
-    assert.equal(projectStateDirectoryName('/agent/slash\\name'), 'slash_name');
+    assert.equal(projectStateDirectoryName(String.raw`/agent/slash\name`), 'slash_name');
   }
 );
 
