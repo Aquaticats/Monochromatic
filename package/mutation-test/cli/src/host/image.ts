@@ -36,9 +36,11 @@ import {
 
 import {
   createRuntimeImageContext,
+} from './image-context.ts';
+import {
   RUNTIME_IMAGE_CONTAINER_IGNOREFILE,
   RUNTIME_IMAGE_CONTAINERFILE,
-} from './image-context.ts';
+} from './image-context-excludes.ts';
 
 /**
  Module logger for host-side image management.

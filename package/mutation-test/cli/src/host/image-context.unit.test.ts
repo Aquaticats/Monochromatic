@@ -12,7 +12,9 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  readlink,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -123,6 +125,13 @@ async function makeCheckout(): Promise<{
       'package/a/keep.ts',
     ),
     'export const kept = 1;\n',
+  );
+  await symlink(
+    'keep.ts',
+    join(
+      root.path,
+      'package/a/keep-link.ts',
+    ),
   );
   await mkdir(
     join(
@@ -257,6 +266,16 @@ await describe({
           'utf8',
         );
         expect(containerfileText,).toBe('FROM scratch\n',);
+        /**
+         Staged symlink target.
+         */
+        const linkTarget = await readlink(
+          join(
+            context.path,
+            'package/a/keep-link.ts',
+          ),
+        );
+        expect(linkTarget,).toBe('keep.ts',);
         /**
          Paths that the ignorefile keeps out of the staged context.
          */
