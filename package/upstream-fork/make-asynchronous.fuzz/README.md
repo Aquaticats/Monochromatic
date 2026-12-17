@@ -77,7 +77,9 @@ and gates the covered-function count per runtime source file against the frozen 
 mirroring `p-limit-fork.fuzz`'s gate.
 It measures the runtime package's `src/` reachability,
 not this sidecar:
-its `SOURCE_MARKER` targets `package/upstream-fork/make-asynchronous/src`.
+the shared `@monochromatic-dev/fuzz-coverage-gate` is given
+`package/upstream-fork/make-asynchronous` as its subject package,
+so its source marker targets `package/upstream-fork/make-asynchronous/src`.
 The frozen baseline reaches every function in every gated runtime file,
 so any change
 that makes a function unreachable from the public API fails the check.

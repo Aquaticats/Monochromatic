@@ -353,9 +353,7 @@ internal object PlayerRouteRules {
 
     // What:     `fun backFromHost(route: PlayerRoute, settingsIsWide: Boolean): PlayerRoute` names where the Back
     //           button and Escape lead on the screen the host draws.
-    // Why:      The wide Settings page shows its editor in place, so Back closes Settings from either route and
-    //           skips the Settings route; the Licenses page is a page of its own on every width and returns to
-    //           Settings.
+    // Why:      Wide Settings already shows its list alongside either detail, so Back goes to the player.
     //
     // In TS you'd write (pseudocode):
     // ```ts

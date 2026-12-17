@@ -29,6 +29,14 @@ function __before_enter_accept
       eval $action
     end
   end
+  # With vi keys Enter also goes back to the mode for typing.
+  # Without that the next command would be read as keys that move and delete.
+  # What fish does itself is looked up now,
+  # because a person can switch to vi keys at any time.
+  set -l next __before_enter_mode_$argv[1]
+  set next $$next
+  test -n "$next"; or set next (bind --preset --mode "$fish_bind_mode" enter 2> /dev/null | string match --regex --groups-only '^bind --preset (?:-M \S+ )?-m (\S+)')
+  test -n "$next"; and set -g fish_bind_mode $next
 end
 # fish stops a running function on Ctrl+C, so the line is dropped here, as Ctrl+C at the prompt does.
 function __before_enter_interrupted --on-signal INT
@@ -64,13 +72,22 @@ function __before_enter_check
   set -g __before_enter_checking 1
   # When a rule holds the line the program asks on the terminal,
   # and the answer comes when the person has decided.
-  # It draws below the text and has to know how much of it is below the cursor.
-  set -l below (math (commandline | count) - (commandline --line))
-  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --hook=HOOK_MARK --session=$__before_enter_session --ask --rows-below=$below)
+  # It draws below the text and has to know how much of it is below the cursor,
+  # which only matters when the cursor is not at the end.
+  set -l cursor (commandline --cursor)
+  set -l place
+  test $cursor -lt (string length -- $line); and set place --cursor=$cursor
+  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --hook=HOOK_MARK --session=$__before_enter_session --ask $place)
   # `pipestatus` has the exit code of every part of the pipe;
   # the second part is the program.
   set -l code $pipestatus[2]
   set -g __before_enter_checking
+  # `ask` comes before the answer when the program asks the person.
+  set -l asked
+  if test "$out[1]" = ask
+    set asked yes
+    set --erase out[1]
+  end
   # The first line of the answer:
   # `run`, `edit` or `drop`,
   # and how many lines of messages follow.
@@ -85,16 +102,18 @@ function __before_enter_check
     test "$new" = "$line"; or commandline --replace -- $new
     # A line to edit and the empty one after a drop stay at the prompt.
     test $first[2] = run; or return
-  else if test -z "$code"; or contains -- "$code" 129 130 137 143
-    # Something from outside has ended the program:
-    # Ctrl+C,
-    # a closed terminal,
-    # or a system without memory.
-    # It may have been asking,
-    # so nobody has agreed to the line and it stays at the prompt.
-    # The codes show the cursor and wrap long rows again,
-    # which the question had changed.
-    printf '\e[?25h\e[?7h' >&2
+  else if set -q asked[1]; or test -z "$code"; or test "$code" = 130
+    # The program ended without an answer.
+    # When it had asked,
+    # nobody has agreed to the line,
+    # and Ctrl+C says that it is not to run.
+    # What the question has changed is put back:
+    # its rows go,
+    # the cursor is shown,
+    # long rows are wrapped,
+    # and the line is drawn again.
+    printf '\e7\r\n\e[J\e8\e[?25h\e[?7h' >&2
+    commandline -f repaint
     return
   end
   __before_enter_accept $argv[1]
@@ -102,15 +121,21 @@ end
 set -l index 0
 # Enter and Ctrl+J with and without vi keys.
 # What the person bound themselves is read first and called afterwards.
-for mode in default insert
+for mode in default insert replace
   for key in enter ctrl-j
     set index (math $index + 1)
-    set -l old (bind --mode $mode --user $key 2> /dev/null | string replace --regex "^bind (?:(?:-M|-m|--mode|--sets-mode) \S+ )*$key " '')
+    set -l binding (bind --mode $mode --user $key 2> /dev/null)
+    set -l old (string replace --regex "^bind (?:(?:-M|-m|--mode|--sets-mode) \S+ )*$key " '' -- $binding)
     # After a start file was loaded again the key already leads here,
     # and what it did before that is known.
     string match --quiet '*__before_enter_check*' -- $old; and continue
     set -g __before_enter_old_$index execute
-    test -n "$old[1]"; and eval "set -g __before_enter_old_$index $old[1]"
+    set -g __before_enter_mode_$index
+    if test -n "$old[1]"
+      eval "set -g __before_enter_old_$index $old[1]"
+      # A binding that names no other mode stays in its own.
+      set -g __before_enter_mode_$index (string match --regex --groups-only '^bind (?:-M \S+ )?-m (\S+)' -- $binding[1]; or echo $mode)
+    end
     bind --mode $mode $key "__before_enter_check $index"
   end
 end

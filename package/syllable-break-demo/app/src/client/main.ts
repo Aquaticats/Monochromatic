@@ -5,13 +5,68 @@
  inserting zero-width spaces at syllable boundaries instead of soft hyphens.
  The browser then wraps at those boundaries without showing a hyphen character.
  */
-import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import { hyphenateSync, } from 'hyphen/en-us';
 
 /**
  Zero-width space character used as an invisible break opportunity.
  */
 const ZWS = '\u200B';
+
+/**
+ Raised when the page does not hold an element the client script requires.
+ */
+class MissingPageElementError extends Error {
+  /**
+   Selector of the element the page does not hold.
+   */
+  readonly selector: string;
+
+  /**
+   @param selector - CSS selector whose element the page does not hold
+   */
+  constructor(selector: string,) {
+    super(
+      `The page does not hold an element matching selector "${selector}". `
+        + 'Add an element with that selector to the page, or change the selector this script looks up.',
+    );
+    this.name = 'MissingPageElementError';
+    this.selector = selector;
+  }
+}
+
+/**
+ Element type returned for each selector the page must hold.
+ */
+type RequiredElementBySelector = {
+  '#input-text': HTMLTextAreaElement;
+  '#output-hyphens-auto': HTMLElement;
+  '#output-plain': HTMLElement;
+  '#output-zws': HTMLElement;
+  '#processed-text': HTMLElement;
+  '#width-label': HTMLElement;
+  '#width-slider': HTMLInputElement;
+};
+
+/**
+ Looks up an element the page must hold.
+ 
+ @param selector - CSS selector for the required element
+ 
+ @returns matching element
+ 
+ @throws MissingPageElementError when the page holds no element matching the selector
+ */
+function requiredElement<const Selector extends keyof RequiredElementBySelector,>(
+  selector: Selector,
+): RequiredElementBySelector[Selector] {
+  /**
+   Element matching the selector, or null when the page holds none.
+   */
+  const element = document.querySelector<RequiredElementBySelector[Selector]>(selector,);
+  if (element === null)
+    throw new MissingPageElementError(selector,);
+  return element;
+}
 
 /**
  Inserts zero-width spaces at syllable boundaries in the given text.
@@ -52,19 +107,19 @@ function updateOutputs(text: string,): void {
   /**
    Output container that renders text with zero-width spaces inserted at syllable boundaries.
    */
-  const zwsOutput = nonNullishOrThrow(document.querySelector<HTMLElement>('#output-zws',),);
+  const zwsOutput = requiredElement('#output-zws',);
   /**
    Output container that renders raw text styled with CSS hyphens: auto, for comparison.
    */
-  const hyphensAutoOutput = nonNullishOrThrow(document.querySelector<HTMLElement>('#output-hyphens-auto',),);
+  const hyphensAutoOutput = requiredElement('#output-hyphens-auto',);
   /**
    Output container that renders raw text without any break opportunities, as a control.
    */
-  const plainOutput = nonNullishOrThrow(document.querySelector<HTMLElement>('#output-plain',),);
+  const plainOutput = requiredElement('#output-plain',);
   /**
    Debug view that surfaces the otherwise-invisible zero-width spaces as middle-dot markers.
    */
-  const processedDisplay = nonNullishOrThrow(document.querySelector<HTMLElement>('#processed-text',),);
+  const processedDisplay = requiredElement('#processed-text',);
 
   zwsOutput.textContent = processed;
   hyphensAutoOutput.textContent = text;
@@ -85,25 +140,25 @@ function updateWidth(): void {
   /**
    Width slider that drives the inline-size of every output container.
    */
-  const slider = nonNullishOrThrow(document.querySelector<HTMLInputElement>('#width-slider',),);
+  const slider = requiredElement('#width-slider',);
   /**
    Label that mirrors the current slider value next to the slider control.
    */
-  const widthLabel = nonNullishOrThrow(document.querySelector<HTMLElement>('#width-label',),);
+  const widthLabel = requiredElement('#width-label',);
 
   /**
    Slider position formatted as a ch-unit length, shared by every output container and the label.
    */
   const value = `${slider.value}ch`;
-  for (const id of [
-    'output-zws',
-    'output-hyphens-auto',
-    'output-plain',
-  ]) {
+  for (const selector of [
+    '#output-zws',
+    '#output-hyphens-auto',
+    '#output-plain',
+  ] as const) {
     /**
-     Current output container in the iteration, resolved from its id.
+     Current output container in the iteration, resolved from its selector.
      */
-    const el = nonNullishOrThrow(document.querySelector<HTMLElement>(`#${id}`,),);
+    const el = requiredElement(selector,);
     el.style
       .inlineSize = value;
   }
@@ -118,11 +173,11 @@ const DEFAULT_TEXT = 'Ribulose-1,5-bisphosphate carboxylase/oxygenase';
 /**
  Input textarea where the user types or pastes the text to process.
  */
-const textarea = nonNullishOrThrow(document.querySelector<HTMLTextAreaElement>('#input-text',),);
+const textarea = requiredElement('#input-text',);
 /**
  Range slider that adjusts the width of the output containers.
  */
-const slider = nonNullishOrThrow(document.querySelector<HTMLInputElement>('#width-slider',),);
+const slider = requiredElement('#width-slider',);
 
 textarea.value = DEFAULT_TEXT;
 textarea.addEventListener(

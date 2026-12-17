@@ -39,8 +39,10 @@ Implementation plan and status:
    every one imports the built runtime artifact through the package name,
    never the runtime package's source.
 - `src/coverage-driver.ts` and the other `src/coverage-*.ts` modules:
-   the fixed-seed reachability driver over the runtime package's `/ts` source
-   and the V8 line-coverage projector and baseline gate.
+   the fixed-seed reachability driver over the runtime package's `/ts` source;
+   `src/coverage-report.ts` calls the shared
+   `@monochromatic-dev/fuzz-coverage-gate` for the V8 line-coverage projector
+   and baseline gate with this sidecar's title and conformance/test exclusions.
 - `coverage-baseline.json`:
    covered code lines per runtime source file;
    the gate fails on any per-file decrease.

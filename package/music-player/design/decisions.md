@@ -3119,20 +3119,26 @@ and the README names the source.
 #### Appearance and Settings icon colors (2026-12-17T02:58:46-05:00)
 
 The owner requested "Use colorful settings row icons with predefined colors."
-and clarified "No, not white symbol. Oh right look at my phone for inspiration."
+and clarified "No,
+not white symbol.
+Oh right look at my phone for inspiration."
 Codex measured the Pixel 6 Settings icon pairs and assigned them by category.
-Keep the same circle and symbol colors on both platforms, in both themes and during selection.
+Keep the same circle and symbol colors on both platforms,
+in both themes and during selection.
 
 - Templates uses `#67D4FF` and `#004D68`.
 - Playback uses `#FFAEE4` and `#8D0053`.
 - Appearance uses `#FFB683` and `#753403`.
 - About uses `#A1C9FF` and `#04409F`.
 
-Only leading icons change. Selection still has its fill and bold title.
+Only leading icons change.
+Selection still has its fill and bold title.
 Appearance follows Playback and precedes About.
-The owner chose "Keep Android on system sizing. Put only Invert theme under Appearance there
+The owner chose "Keep Android on system sizing.
+Put only Invert theme under Appearance there
 and keep the expandable size controls on desktop."
-Both apps remember the Invert theme switch. It starts off and flips the active scheme when on.
+Both apps remember the Invert theme switch.
+It starts off and flips the active scheme when on.
 Desktop Text size starts collapsed and opens in place to show the existing controls and reset.
 
 ### D110. Settings is two panes of half the screen each when unfolded, and its text dodges the crease (2026-10-12)
@@ -3469,9 +3475,12 @@ This narrows D108's near-gray rule and D41's stable neutrals.
 #### Raise the dark playback deck (2026-12-17T02:40:55-05:00)
 
 The owner requested "5% addition in oklch lightness" and confirmed
-"Leave light mode as it is. Only the dark deck gets more separation."
-On Android and desktop add 0.05 to the dark deck's OKLCH lightness, from 0.1463 to 0.1963.
-Keep the existing chroma and hue rules, black canvas and selected track color.
+"Leave light mode as it is.
+Only the dark deck gets more separation."
+On Android and desktop add 0.05 to the dark deck's OKLCH lightness,
+from 0.1463 to 0.1963.
+Keep the existing chroma and hue rules,
+black canvas and selected track color.
 Keep the light deck at 0.9669.
 [Issue 7018](https://github.com/Aquaticats/Monochromatic/issues/7018) tracks a future light mode review.
 
@@ -4562,10 +4571,35 @@ The player follows the layout of About tablet.
 This amends D132's full-screen rule on both platforms.
 
 Use D110's existing width decision and pane split.
-On wide screens keep the list and Back on the left, mark Licenses as selected and show notices on the right.
-Selecting a template brings its editor back. Back or Escape closes wide Settings.
+On wide screens keep the list and Back on the left,
+mark Licenses as selected and show notices on the right.
+Selecting a template brings its editor back.
+Back or Escape closes wide Settings.
 On narrow screens keep the separate detail view and return to the list with Back.
 The desktop attribution and the Android notice reader stay in the detail view.
+
+#### Verify the Settings detail and color changes (2026-12-17T03:29:02-05:00)
+
+Codex built and checked the D109, D118 and D132 amendments.
+The owner specified "I want it to display on the right side when it allows."
+There is no owner acceptance of the new player builds in this record.
+
+- In a nested desktop window, selecting Licenses kept the list and displayed the Slint attribution on the right.
+  Resizing from 1280 to 455 logical pixels gave the notices the whole window.
+  Escape restored the list with the Licenses row focused.
+  Expanding Text size, changing the pane title from 20 to 21 px and restarting retained 21 px.
+  Inversion survived restart and the player changed to dark when the test desktop switched to light.
+- On the API 37 Fold emulator, opening Licenses on the cover and unfolding kept the notices open beside the list.
+  Invert theme persisted across a cold start.
+  In each running app the baseline dark deck measured `#151518`.
+  Both themes showed all four icon color pairs, with contrast between 5.45 and 5.51 to one within the pairs.
+  Both development builds showed their short notice in place of a release's full bundle.
+- The Android suite passed 1,557 tests including the wide and narrow paths.
+  Desktop tests exposed stale keyboard assumptions and an assertion that required the old icon colors.
+  The updated test checks the actual pixels.
+  The focused desktop rerun passed all 99 Settings tests.
+  The desktop end-to-end scripts passed the type check.
+  The final Android icon constant and documentation cleanup passed Detekt.
 
 ### D133. Auto-play on select defaults to on on every platform (2026-10-22)
 

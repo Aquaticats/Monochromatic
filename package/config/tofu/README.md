@@ -193,6 +193,12 @@ The configuration aggregates IPs from:
    OpenRouter,
    etc.)
 
+The hostname-keyed seed,
+cache,
+accumulation and result maps in `resolve_hosts.ts` are built with `nullRecord`
+from `@monochromatic-dev/null-record-core`,
+so a configured hostname named after an inherited property is looked up as an ordinary name.
+
 ## Caddy
 
 The server runs a custom Caddy build with plugins via xcaddy.

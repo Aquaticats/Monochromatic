@@ -497,6 +497,13 @@ Say in the report that it happened and in which tree.
   reads the manager's environment not the run's,
   outlives the stopped or killed unit,
   and the launcher removes left containers by their label once the run's unit has ended;
+  `podman system migrate`,
+  `podman system reset`,
+  `podman system prune` and the stop or removal of a container a run did not start are not the run's to use,
+  because the list of containers belongs to the whole account and other runs work in theirs,
+  and where `podman` does not see the worktree that check did not run,
+  which the report says in these words
+  (`doc/troubleshooting/podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md`);
   `link()` and `rename()` between two writable folders or between one and anywhere else end `EXDEV`;
   copy instead (`cp`,
   `mv`).

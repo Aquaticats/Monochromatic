@@ -368,5 +368,26 @@ await describe({
     },),
 
     //endregion Accepted modes
+
+    //region Missing baseline
+
+    it({
+      name: 'check fails when the committed baseline is missing',
+      fn: async () => {
+        await using fixtureDir = await mkdtempDisposable(join(scratchRoot(), 'toml-edit-coverage-missing-baseline-',),);
+        /**
+         Coverage fixture whose baseline path does not exist.
+         */
+        const fixture = await writeCoverageFixture(fixtureDir.path,);
+        /**
+         Gate run in check mode with no baseline on disk.
+         */
+        const run = await runGate(['check', fixture.coverageDir, join(fixtureDir.path, 'absent-baseline.json',),],);
+        expect(run.status,).not.toBe(0,);
+        expect(run.stderr,).toContain('ENOENT',);
+      },
+    },),
+
+    //endregion Missing baseline
   ],
 },);

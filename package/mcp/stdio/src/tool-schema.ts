@@ -1,6 +1,7 @@
 // Tool argument schemas: one valibot declaration drives both advertisement and validation.
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 import {
   type JsonSchema,
   toJsonSchema,
@@ -49,13 +50,11 @@ export function strictArguments<const TEntries extends v.ObjectEntries,>(
 ): v.StrictObjectSchema<TEntries, undefined> {
   /**
    Same entries on a prototype-free object, so `key in entries` sees only declared names.
-   The literal's `__proto__: null` sets the prototype rather than adding a property,
-   and the spread keeps the declared entry types intact.
    */
-  const bareEntries: TEntries = {
-    __proto__: null,
-    ...entries,
-  };
+  const bareEntries: TEntries = Object.assign(
+    nullRecord<string, v.GenericSchema>(),
+    entries,
+  );
   return v.strictObject(bareEntries,);
 }
 

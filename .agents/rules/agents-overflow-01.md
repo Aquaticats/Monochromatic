@@ -20,6 +20,16 @@ and never a tool this repository publishes.
 Test on current releases only:
 a failure on an older one is no defect.
 
+IMB:
+Apple targets are arm64 only,
+Macs and simulators alike:
+leave Intel Macs (`x86_64-apple-*`,
+`darwin-x64`) out of every build,
+release,
+runner,
+dependency and instruction.
+[Why](doc/decision/no-intel-mac.md).
+
 SPG:
 Automation that spawns agent sessions needs an explicit recursion guard (environment variable flag,
 session type filter,

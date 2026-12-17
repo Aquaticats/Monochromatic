@@ -13,7 +13,10 @@
 //! forgetPrograms(configWithInactiveUnit, gitDir, ids); expect(startsAsked).toBe(0);
 //! ```
 
-use super::forget_programs;
+use super::{
+    forget_programs,
+    wake_and_answer,
+};
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
@@ -235,5 +238,159 @@ fn a_running_service_is_told_which_records_can_no_longer_run() {
         STARTS_ASKED.load(Ordering::SeqCst),
         0,
         "a service that answered needed no start"
+    );
+}
+
+/// What:
+///  The greeting a stand-in service sends,
+///  and a helper that reads one line and closes,
+///  reads one line and holds the connection open,
+///  greets and reads nothing,
+///  or answers a refusal.
+///  A test of `wake` drives each so the client's own answer is checked against what the service did.
+fn greet(stream: &std::os::unix::net::UnixStream) {
+    let mut greeting: String = encode_service(&ServiceMessage::Welcome {
+        version: PROTOCOL_VERSION,
+        release: Some(String::from(RELEASE)),
+    });
+    greeting.push('\n');
+    (&*stream).write_all(greeting.as_bytes()).expect("greet");
+}
+
+/// What:
+///  A wake line the service reads and closes is answered `Taken`.
+/// Why:
+///   The close after reading a work line is the confirmation a caller waits for,
+///  and a client that waited for its own write alone would call a service that never read it a holder.
+#[test]
+fn a_wake_the_service_reads_and_closes_is_taken() {
+    let name: String = an_address("wake-reads-and-closes");
+    let service: UnixListener = a_listener_on(name.as_str());
+    let serving = std::thread::spawn(move || {
+        let (stream, _) = service.accept().expect("the client connects");
+        greet(&stream);
+        let mut line: String = String::new();
+        let _read = std::io::BufReader::new(&stream).read_line(&mut line);
+        drop(stream);
+    });
+    let config: ClientConfig = a_config(name.as_str(), None);
+    let spoken: Result<
+        crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    let _joined = serving.join();
+    assert!(
+        matches!(
+            spoken,
+            Ok(crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken::Taken)
+        ),
+        "the service read the line and closed, so the wake was taken: {spoken:?}"
+    );
+}
+
+/// What:
+///  A service that takes the line and keeps the connection open is `Taken`,
+///  because the connection holds none of the line after it was read.
+/// Why:
+///   The bytes the peer has not consumed are charged to this end (`TIOCOUTQ`),
+///  and a service that read and kept talking is work this wake reached.
+#[test]
+fn a_wake_the_service_reads_without_closing_is_taken() {
+    let name: String = an_address("wake-reads-without-closing");
+    let service: UnixListener = a_listener_on(name.as_str());
+    let serving = std::thread::spawn(move || {
+        let (stream, _) = service.accept().expect("the client connects");
+        greet(&stream);
+        let mut line: String = String::new();
+        let _read = std::io::BufReader::new(&stream).read_line(&mut line);
+        std::thread::sleep(Duration::from_millis(500));
+        drop(stream);
+    });
+    let config: ClientConfig = a_config(name.as_str(), None);
+    let spoken: Result<
+        crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    let _joined = serving.join();
+    assert!(
+        matches!(
+            spoken,
+            Ok(crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken::Taken)
+        ),
+        "the service read the line, so the wake was taken: {spoken:?}"
+    );
+}
+
+/// What:
+///  A service that greets and reads nothing leaves the wake `Buffered`,
+///  not taken.
+/// Why:
+///   The wake fits the socket's buffers,
+///  so its write returns even though the service read nothing;
+///  the connection still holds the line,
+///  and the caller must do the work itself.
+#[test]
+fn a_wake_the_service_reads_nothing_is_buffered() {
+    let name: String = an_address("wake-reads-nothing");
+    let service: UnixListener = a_listener_on(name.as_str());
+    let serving = std::thread::spawn(move || {
+        let (stream, _) = service.accept().expect("the client connects");
+        greet(&stream);
+        std::thread::sleep(Duration::from_millis(500));
+        drop(stream);
+    });
+    let config: ClientConfig = a_config(name.as_str(), None);
+    let spoken: Result<
+        crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    let _joined = serving.join();
+    assert!(
+        matches!(
+            spoken,
+            Ok(crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken::Buffered)
+        ),
+        "the service read nothing of the line: {spoken:?}"
+    );
+}
+
+/// What:
+///  A service that refuses the work line is `Refused`,
+///  not taken.
+/// Why:
+///   The service answers a work line it will not act on with `Failed`,
+///  and a caller that read the close after that message as a take would promise work nothing runs.
+#[test]
+fn a_wake_the_service_refuses_is_refused() {
+    let name: String = an_address("wake-refused");
+    let service: UnixListener = a_listener_on(name.as_str());
+    let serving = std::thread::spawn(move || {
+        let (stream, _) = service.accept().expect("the client connects");
+        greet(&stream);
+        let mut line: String = String::new();
+        let _read = std::io::BufReader::new(&stream).read_line(&mut line);
+        let mut failure: String = encode_service(&ServiceMessage::Failed {
+            id: String::new(),
+            code: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected,
+            cause: None,
+        });
+        failure.push('\n');
+        (&stream).write_all(failure.as_bytes()).expect("refuse");
+        drop(stream);
+    });
+    let config: ClientConfig = a_config(name.as_str(), None);
+    let spoken: Result<
+        crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = wake_and_answer(&config, Path::new("/repository/.git"), None, &[], &mut std::io::sink());
+    let _joined = serving.join();
+    assert!(
+        matches!(
+            spoken,
+            Ok(crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_became_of_a_wake::Woken::Refused {
+                code: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::Rejected
+            })
+        ),
+        "the service refused the line: {spoken:?}"
     );
 }

@@ -206,8 +206,11 @@ internal fun isPlayerInDarkTheme(): Boolean = isSystemInDarkTheme() != LocalThem
 /** Provides the Material scheme and the derived roles of the current appearance to [content]. */
 @Composable
 internal fun playerTheme(content: @Composable () -> Unit) {
+    /** Activity context for the accent resources and the saved preference. */
     val context: Context = LocalContext.current
+    /** Saved preference, independent of the current system scheme. */
     var inverted by remember(context) { mutableStateOf(SessionStore.loadInvertTheme(context)) }
+    /** Switch state shared with the Settings list. */
     val inversion = remember(context, inverted) {
         ThemeInversion(inverted) {
             inverted = !inverted
@@ -215,6 +218,7 @@ internal fun playerTheme(content: @Composable () -> Unit) {
             Log.i(THEME_TAG, "Invert theme set to $inverted")
         }
     }
+    /** Select the opposite scheme when the switch is on. */
     val dark: Boolean = isSystemInDarkTheme() != inverted
     /** Read so that a configuration change, which accompanies an accent change, derives the palette again. */
     val configuration = LocalConfiguration.current

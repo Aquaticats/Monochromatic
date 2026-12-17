@@ -328,6 +328,38 @@ function fetchStubImportUrl(implementation: string,): string {
 }
 
 /**
+ Builds the `--import` URL that answers both DNS families with no addresses,
+ so a case can run an inherited-looking hostname without reaching a resolver.
+
+ @returns Data URL module Node evaluates before the script.
+
+ @example
+ ```ts
+ const importUrl = dnsStubImportUrl();
+ ```
+ */
+function dnsStubImportUrl(): string {
+  const source = [
+    "import { registerHooks } from 'node:module';",
+    'registerHooks({',
+    '  resolve(specifier, context, nextResolve) {',
+    "    if (specifier === 'node:dns/promises') return { url: 'stub:dns', shortCircuit: true };",
+    '    return nextResolve(specifier, context);',
+    '  },',
+    '  load(url, context, nextLoad) {',
+    "    if (url === 'stub:dns') return {",
+    "      format: 'module',",
+    "      source: 'export async function resolve4() { return []; } export async function resolve6() { return []; }',",
+    '      shortCircuit: true,',
+    '    };',
+    '    return nextLoad(url, context);',
+    '  },',
+    '});',
+  ].join('\n',);
+  return `data:text/javascript,${encodeURIComponent(source,)}`;
+}
+
+/**
  Collects the stderr lines that report a DNS lookup failure.
  
  @param stderr - Captured standard error text of one run.
@@ -771,6 +803,20 @@ await describe({
             return line.includes(`] ${family} lookup for `,);
           },),).toBe(true,);
         }
+      },
+    }),
+    it({
+      name: 'treats a hostname named after an inherited property as an ordinary host',
+      fn: async () => {
+        await using staged = await stageScript('resolve_hosts.ts',);
+        const run = await staged.run({
+          importUrl: dnsStubImportUrl(),
+          stdin: JSON.stringify({ hostnames: 'constructor', },),
+        },);
+
+        expect(run.exitCode,).toBe(1,);
+        expect(run.stderr.includes('resolution failed and no seed or cache fallback available'),).toBe(true,);
+        expect(run.stderr.includes('TypeError'),).toBe(false,);
       },
     },),
   ],

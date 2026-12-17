@@ -1,7 +1,7 @@
 // Licenses page opened by the Licenses row of Settings (doc/decision/music-player-third-party-licenses.md). It holds the
 // "Made with Slint" widget that Slint's Royalty-free license asks for in an About screen, and the license notices of
-// everything built into the program, the same text `music-player --licenses` prints. The page covers the whole window in
-// both forms. It is drawn on the one canvas color like Settings: no band, card or divider, only spacing.
+// everything built into the program, the same text `music-player --licenses` prints. The page occupies the right pane of wide
+// Settings and fills a narrow window. It is drawn on the one canvas color like Settings: no band, card or divider, only spacing.
 // The notice text is about 40,000 lines, so the page never holds it as one string: the host fills `lines` with a model
 // that hands out one line at a time, and the ListView builds only the lines in view.
 import { Theme } from "theme.slint";

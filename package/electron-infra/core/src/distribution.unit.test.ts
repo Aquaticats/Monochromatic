@@ -39,6 +39,11 @@ const unknownDistributionArgument = '--no-such-option';
 const unknownTargetKey = 'linux-arm';
 
 /**
+ Target key of an Intel Mac, which this repository does not support (`doc/decision/no-intel-mac.md`).
+ */
+const intelMacTargetKey = 'darwin-x64';
+
+/**
  Product name Electron Packager rejects before downloading Electron.
  
  The rejection text is the installed packager's own:
@@ -54,7 +59,6 @@ const expectedTargetKeys = [
   'linux-arm64',
   'win32-x64',
   'win32-arm64',
-  'darwin-x64',
   'darwin-arm64',
 ];
 
@@ -137,7 +141,7 @@ await describe({
       name: 'DISTRIBUTION_TARGETS',
       children: [
         it({
-          name: 'contains Linux, Windows, and macOS x64 and arm64 targets',
+          name: 'contains Linux and Windows on x64 and arm64, and macOS on arm64 alone',
           fn: async () => {
             expect(DISTRIBUTION_TARGETS.map(function toKey(target,) {
               return targetKey({ target, },);
@@ -203,6 +207,14 @@ await describe({
             expect(function selectUnknownTarget(): void {
               selectDistributionTargets({ selectedTargetKeys: [unknownTargetKey,], },);
             },).toThrow(`Unknown distribution target(s): ${unknownTargetKey}`,);
+          },
+        },),
+        it({
+          name: 'refuses an Intel Mac target',
+          fn: async () => {
+            expect(function selectIntelMacTarget(): void {
+              selectDistributionTargets({ selectedTargetKeys: [intelMacTargetKey,], },);
+            },).toThrow(`Unknown distribution target(s): ${intelMacTargetKey}`,);
           },
         },),
       ],

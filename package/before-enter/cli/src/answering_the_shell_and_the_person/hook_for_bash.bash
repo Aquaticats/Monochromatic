@@ -84,17 +84,11 @@ __before_enter_check() {
   # so the exit code behind `|` keeps them in.
   out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --hook=HOOK_MARK --session="$__before_enter_session" --earlier-lines="${#earlier}" --ask; printf '|%s' "${PIPESTATUS[1]}")
   mapfile -t lines <<< "$out"
-  # Something from outside has ended the program:
-  # Ctrl+C,
-  # a closed terminal,
-  # or a system without memory.
-  # It may have been asking,
-  # so nobody has agreed to the line and it stays at the prompt.
-  # The codes show the cursor and wrap long rows again,
-  # which the question had changed.
-  if [[ -z $out || ${lines[-1]} == *'|'@(129|130|137|143) ]]; then
-    printf '\e[?25h\e[?7h' >&2
-    return
+  # `ask` comes before the answer when the program asks the person.
+  local asked=
+  if [[ ${lines[0]} == ask ]]; then
+    asked=1
+    lines=("${lines[@]:1}")
   fi
   # A whole answer is `run`, `edit` or `drop` with the number of messages,
   # these messages,
@@ -115,7 +109,22 @@ __before_enter_check() {
     READLINE_POINT=${#READLINE_LINE}
     # The second half still only draws the line,
     # so a line to edit and the empty one after a drop stay at the prompt.
-    [[ ${lines[0]} == run* ]] || return
+    [[ ${lines[0]} != run* ]] || __before_enter_accept "$1"
+    return 0
+  fi
+  # The program ended without an answer.
+  # When it had asked,
+  # nobody has agreed to the line,
+  # and Ctrl+C says that it is not to run.
+  # What the question has changed is put back:
+  # its rows go,
+  # the cursor is shown,
+  # long rows are wrapped,
+  # and Ctrl+C works again.
+  if [[ -n $asked || -z $out || ${lines[-1]} == *'|130' ]]; then
+    printf '\e7\r\n\e[J\e8\e[?25h\e[?7h' >&2
+    stty isig iexten opost < /dev/tty 2> /dev/null
+    return 0
   fi
   __before_enter_accept "$1"
 }

@@ -154,7 +154,11 @@ function decycleValue({
      */
     const objectCopy: Record<string, unknown> = {};
     for (const [key, child,] of Object.entries(value)) {
-      objectCopy[key] = decycleValue({
+      /**
+       Decycled child stored as an own data property, so `__proto__` never
+       reaches the prototype setter.
+       */
+      const copiedChild = decycleValue({
         value: child,
         seenObjects,
         path: [
@@ -162,6 +166,16 @@ function decycleValue({
           key,
         ],
       },);
+      Reflect.defineProperty(
+        objectCopy,
+        key,
+        {
+          configurable: true,
+          enumerable: true,
+          value: copiedChild,
+          writable: true,
+        },
+      );
     }
     copy = objectCopy;
   }

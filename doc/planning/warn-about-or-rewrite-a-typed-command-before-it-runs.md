@@ -140,6 +140,12 @@ these count.
   "I'm reversing that parallel rule same command decision:
   In this case all shall be offered but hold need to be set to true for every,
   else we warn."
+- No waiting,
+  after a version in which Enter counted only after 0.7 seconds and every other key after 0.2 seconds:
+  "we shouldn't really add a delay here.
+  Sometimes the user is pretty confident and wants to get it over with.
+  And we shouldn't add artificial delays to numbers and arrows too."
+  So a second Enter out of impatience or a key held down answers the question.
 - Prior art the owner named:
   [thefuck](https://github.com/nvbn/thefuck),
   which shows one suggestion with `[enter/↑/↓/ctrl+c]` and hands one line to the shell,
@@ -521,10 +527,25 @@ $ claude --yolo
 - Tab puts the marked line back at the prompt.
   What is typed there is checked again.
 - Esc and Ctrl+C drop the line.
-- Keys pressed before the question can have been read are thrown away,
-  so neither keys typed ahead nor an Enter that bounced can answer it.
+- Every key counts as soon as the question stands.
+  What was typed before that is thrown away,
+  and the question says so.
+  A pasted text is no answer:
+  the terminal marks it,
+  so this needs no waiting either.
+  Only Escape takes a moment (0.05 seconds),
+  because the arrow keys begin with the same byte.
+- Long lines and messages are wrapped.
+  When not everything fits,
+  the marked line always stays visible,
+  each line shows the rows in which it differs,
+  and the last row says how many lines are hidden.
+- Characters that cannot be seen or that a terminal obeys are shown by name.
 - The question disappears afterwards,
   and the chosen line stands at the prompt as if it had been typed.
+
+What a reviewer found in the first version of it is in
+[what the review of the question found](../../package/before-enter/cli/doc/what-the-review-of-the-question-found.md).
 
 ## When something is wrong
 
@@ -575,10 +596,12 @@ $ claude --yolo
   that is printed while their line editor is active,
   so only the hook can show them in the right place.
   An answer that lacks any of it counts as none.
-  Any exit code but 0 means the line runs as typed,
-  unless something from outside ended the program:
-  it may have been asking,
-  and then the line stays at the prompt.
+  Any exit code but 0 means the line runs as typed.
+  Before it asks,
+  the program prints a line with `ask`:
+  when it ends after that without an answer,
+  for whatever reason,
+  the line stays at the prompt.
 - `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
   their joined patterns,
   and what each did,
@@ -609,11 +632,14 @@ $ claude --yolo
   Until the question came to the program,
   each hook kept the held text and compared it at the next Enter,
   and most faults that were found in the hooks came from that.
-- fish binds Enter and Ctrl+J in its insert and default modes.
+- fish binds Enter and Ctrl+J in its modes for inserting,
+  for commands and for replacing.
+  With vi keys its own binding also goes back to inserting,
+  and the hook does the same when the line runs.
   Messages about a line that runs are printed at its `fish_preexec` event,
   because a repaint at Enter would mix up lines that were typed ahead.
 - Other ways to submit a line,
-  such as Ctrl+O in bash,
+  such as Ctrl+O in bash or Enter in its vi mode for replacing,
   are not covered.
   That is acceptable for a nudge.
 

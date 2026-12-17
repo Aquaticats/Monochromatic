@@ -40,7 +40,6 @@ which the main-process bundle inlines.
 - Linux arm64
 - Windows x64
 - Windows arm64
-- macOS x64
 - macOS arm64
 
 These are unpacked platform-native Electron bundles.

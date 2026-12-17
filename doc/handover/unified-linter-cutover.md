@@ -242,6 +242,7 @@ Both releases carry eight archives:
 `x86_64-unknown-linux-gnu` and `x86_64-unknown-linux-musl`
 (`gh release view monochromatic-lint-v0.1.1`).
 Only `x86_64-unknown-linux-gnu` was installed and run.
+Releases after 2026-12-17 carry no `x86_64-apple-darwin` archive ([No Intel Macs](../decision/no-intel-mac.md)).
 
 ## Landing choreography
 

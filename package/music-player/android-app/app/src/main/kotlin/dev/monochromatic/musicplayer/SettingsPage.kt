@@ -550,8 +550,11 @@ private fun settingsListPane(
             val playbackHeadingChild: Int = templateChildAt(TemplateKind.entries.size - 1) + 1
             /** Child index of the Auto-play on select row, which follows the Playback heading. */
             val playbackRowChild: Int = playbackHeadingChild + 1
+            /** Hinge clearance index for the Appearance heading after Playback. */
             val appearanceHeadingChild: Int = playbackRowChild + 1
+            /** Hinge clearance index of the Invert theme row. */
             val appearanceRowChild: Int = appearanceHeadingChild + 1
+            /** Hinge clearance index of the About heading following Appearance. */
             val aboutHeadingChild: Int = appearanceRowChild + 1
             /** Child index of the Licenses row, which follows the About heading. */
             val aboutRowChild: Int = aboutHeadingChild + 1
@@ -605,8 +608,9 @@ private fun settingsListPane(
                     }
                 }
             }
+            /** Saved preference and the action that updates the live theme. */
             val inversion = LocalThemeInversion.current
-            // Use the same switch layout and hinge clearance for both settings.
+            /** Both switches share a layout and report separate text bounds for hinge clearance. */
             @Composable
             fun switchGroup(
                 heading: String,
@@ -707,7 +711,7 @@ private fun settingsListPane(
     }
 }
 
-// What:     `@Composable private fun settingsLinkRow(...)` draws one row that opens a page of its own.
+// What:     `@Composable private fun settingsLinkRow(...)` draws a row with a detail view.
 // Why:      The row has the 72 dp size, the 40 dp icon circle, the title and one supporting line of the other rows; the
 //           whole row is the button target (role Button), so a tap, Enter and Space open the page.
 //
@@ -739,6 +743,7 @@ private fun settingsLinkRow(
         bottomStart = radii.bottomDp.dp,
         bottomEnd = radii.bottomDp.dp,
     )
+    /** Wide Settings highlights the row whose notices are visible. */
     val chosen = selected == true
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -764,7 +769,11 @@ private fun settingsLinkRow(
         ) {
             Text(
                 text = title,
-                color = if (chosen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                color = if (chosen) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = SETTINGS_SWITCH_TITLE_LINES,
@@ -772,7 +781,11 @@ private fun settingsLinkRow(
             )
             Text(
                 text = supportingText,
-                color = if (chosen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (chosen) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = SETTINGS_SWITCH_SUPPORTING_LINES,
                 overflow = TextOverflow.Ellipsis,
@@ -866,7 +879,7 @@ private fun settingsSwitchRow(
     }
 }
 
-// What:     `@Composable private fun settingsSwitchControl(checked: Boolean, switchTag: String)` draws the Material 3 switch of a row.
+// What:     `settingsSwitchControl` draws the Material 3 switch of a row.
 // Why:      The row owns the toggle, so the switch only draws the state (thumb position, track fill and the mark in the
 //           thumb) and has no click or semantics of its own. One function serves the beside and the stacked place.
 //
@@ -1086,21 +1099,29 @@ private fun settingsTemplateRow(
 }
 
 /** Fixed circle and symbol pairs sampled from the Pixel Settings categories. */
-private enum class SettingsIconColors(val circle: Color, val glyph: Color) {
-    TEMPLATES(Color(0xFF67D4FF), Color(0xFF004D68)),
-    PLAYBACK(Color(0xFFFFAEE4), Color(0xFF8D0053)),
-    APPEARANCE(Color(0xFFFFB683), Color(0xFF753403)),
-    ABOUT(Color(0xFFA1C9FF), Color(0xFF04409F)),
-}
+private data class SettingsIconColors(val circle: Color, val glyph: Color)
+
+/** Cyan for both template editors. */
+private val TEMPLATES_ICON_COLORS = SettingsIconColors(Color(0xFF67D4FF), Color(0xFF004D68))
+
+/** Pink for Playback. */
+private val PLAYBACK_ICON_COLORS = SettingsIconColors(Color(0xFFFFAEE4), Color(0xFF8D0053))
+
+/** Orange for Appearance. */
+private val APPEARANCE_ICON_COLORS = SettingsIconColors(Color(0xFFFFB683), Color(0xFF753403))
+
+/** Blue for About. */
+private val ABOUT_ICON_COLORS = SettingsIconColors(Color(0xFFA1C9FF), Color(0xFF04409F))
 
 /** Icons keep their group colors through theme changes, accent changes and template selection. */
 @Composable
 private fun settingsIconCircle(icon: ImageVector) {
+    /** Each leading symbol uses the pair assigned to its Settings group. */
     val colors = when (icon) {
-        SETTINGS_TRACK_ROWS_ICON, SETTINGS_PLAYING_TRACK_ICON -> SettingsIconColors.TEMPLATES
-        SETTINGS_AUTO_PLAY_ICON -> SettingsIconColors.PLAYBACK
-        SETTINGS_INVERT_THEME_ICON -> SettingsIconColors.APPEARANCE
-        SETTINGS_LICENSES_ICON -> SettingsIconColors.ABOUT
+        SETTINGS_TRACK_ROWS_ICON, SETTINGS_PLAYING_TRACK_ICON -> TEMPLATES_ICON_COLORS
+        SETTINGS_AUTO_PLAY_ICON -> PLAYBACK_ICON_COLORS
+        SETTINGS_INVERT_THEME_ICON -> APPEARANCE_ICON_COLORS
+        SETTINGS_LICENSES_ICON -> ABOUT_ICON_COLORS
         else -> error("Missing Settings colors for ${icon.name}")
     }
     Box(

@@ -20,6 +20,8 @@
 //! };
 //! ```
 
+/// Import the anchor table the walk remembers.
+use crate::workflow_anchors::Anchors;
 /// Import one line of a workflow file.
 use crate::workflow_lines::Line;
 /// Import the records the walk fills in.
@@ -51,6 +53,8 @@ pub(crate) struct Walker<'a> {
     /// Whether any content line has been read,
     ///  to refuse a second document.
     pub(crate) content_seen: bool,
+    /// The anchors seen so far in document order.
+    pub(crate) anchors: Anchors,
 }
 
 /// Frame bookkeeping.

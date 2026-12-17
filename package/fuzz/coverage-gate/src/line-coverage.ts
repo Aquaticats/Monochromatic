@@ -1,13 +1,13 @@
 /**
- Raw V8 coverage reader for the toml-edit fuzz coverage gate.
- 
- Node v26 runs the package `.ts` source directly and its type stripping is
+ Raw V8 coverage reader and line projector for line-coverage gates (generation B).
+
+ Node runs the package `.ts` source directly and its type stripping is
  position preserving (type syntax is blanked to whitespace, never shifted), so
  a `NODE_V8_COVERAGE` JSON range offset indexes the on-disk `.ts` source
  one-to-one. This module turns those raw ranges into a per-file covered-line
  count for the runtime package's implementation files (the coverage targets),
- excluding its conformance adapters and test files.
- 
+ excluding each sidecar's configured non-target fragments.
+
  The metric is V8 block coverage projected to lines: paint a per-character
  bitmap where the innermost range's count decides coverage (paint the longest
  range first so a never-taken block inside a covered function wins), then a
@@ -15,7 +15,7 @@
  covered offset. Coverage is unioned at the line-set level so a file split
  across coverage processes stays the union of its runs, and no mutable bitmap
  or map is ever passed across a function boundary.
- 
+
  @module
  */
 
@@ -60,11 +60,11 @@ export type V8CoverageFile = {
 /**
  Whether parsed JSON has the coverage-file shape (a `result` array), narrowing
  from `unknown` without an `as` assertion.
- 
+
  @param value - Parsed JSON to test before reading as coverage.
- 
+
  @returns Whether `value` can be read as a coverage file.
- 
+
  @example
  ```ts
  if (isCoverageFile(parsed)) {
@@ -111,46 +111,42 @@ export type CoverageMap = Readonly<Record<string, FileCoverage>>;
 //region URL classification
 
 /**
- Path fragments that mark a `src` `.ts` file as a conformance adapter or a
- test rather than a coverage target; the fuzz helpers themselves live in this
- sidecar and never match the runtime package root.
- */
-const NON_TARGET_FRAGMENTS: readonly string[] = [
-  '/conformance/',
-  '.test.',
-];
-
-/**
  Classification of one V8 script URL against the coverage-target rule.
  */
 export type UrlClass =
   | {
     readonly kind: 'target';
     readonly relPath: string;
-    readonly absPath: string
+    readonly absPath: string;
   }
     | { readonly kind: 'other'; };
 
 /**
  Classify a V8 script URL as a shipped-implementation coverage target or not.
- 
+
+ @param url - URL reported by V8 coverage.
+
+ @param packageRoot - Absolute root of the subject package.
+
+ @param nonTargetFragments - Path fragments excluded from the target set.
+
  @returns Target descriptor for `src` implementation files under `packageRoot`;
    otherwise an `other` marker for dependencies, helpers, and test files.
- 
+
  @example
  ```ts
- const cls = classifyUrl({ url: script.url, packageRoot, },);
+ const cls = classifyUrl({ url: script.url, packageRoot, nonTargetFragments: ['.test.'] });
  ```
  */
-export function classifyUrl(
-  {
-    url,
-    packageRoot,
-  }: {
-    readonly url: string;
-    readonly packageRoot: string;
-  },
-): UrlClass {
+export function classifyUrl({
+  url,
+  packageRoot,
+  nonTargetFragments,
+}: {
+  readonly url: string;
+  readonly packageRoot: string;
+  readonly nonTargetFragments: readonly string[];
+},): UrlClass {
   if (!url.startsWith('file:',)) return { kind: 'other', };
   /**
    Absolute filesystem path behind the `file:` URL.
@@ -165,7 +161,7 @@ export function classifyUrl(
   );
   if (!rel.startsWith('src/',)) return { kind: 'other', };
   if (!rel.endsWith('.ts',)) return { kind: 'other', };
-  if (NON_TARGET_FRAGMENTS.some(function present(fragment,) {
+  if (nonTargetFragments.some(function present(fragment,) {
     return rel.includes(fragment,);
   },)) {
     return { kind: 'other', };
@@ -189,21 +185,23 @@ const WHITESPACE_CHARS = ' \t\r\f\v';
 
 /**
  Paint a per-character covered bitmap from one script's ranges.
- 
+
  Ranges nest; painting longest first lets the innermost range's count decide,
  so a never-taken block inside a covered function paints uncovered.
- 
+
+ @param length - Source length in UTF-16 code units.
+
+ @param functions - Function coverage entries for one script.
+
  @returns Bitmap of length `length` where `1` marks a covered character offset.
  */
-function paintBitmap(
-  {
-    length,
-    functions,
-  }: {
-    readonly length: number;
-    readonly functions: readonly V8Function[];
-  },
-): Uint8Array {
+function paintBitmap({
+  length,
+  functions,
+}: {
+  readonly length: number;
+  readonly functions: readonly V8Function[];
+},): Uint8Array {
   /**
    Every range across the script's functions, longest first.
    */
@@ -231,8 +229,6 @@ function paintBitmap(
       range.endOffset,
       length,
     );
-    // The offset is the bitmap's own index, so the loop walks offsets rather
-    // than the members of any collection.
     for (let offset = Math.max(
       range.startOffset,
       0,
@@ -245,7 +241,9 @@ function paintBitmap(
 
 /**
  Whether `line` holds at least one non-whitespace character (is a code line).
- 
+
+ @param line - One source line without its terminating newline.
+
  @returns Whether the line denominator should count this line.
  */
 function lineHasCode({ line, }: { readonly line: string; },): boolean {
@@ -258,22 +256,24 @@ function lineHasCode({ line, }: { readonly line: string; },): boolean {
 /**
  Whether `line` holds a non-whitespace character at a covered bitmap offset.
  Indexed in code units so the offset aligns with V8's character offsets.
- 
+
+ @param line - One source line without its terminating newline.
+
+ @param start - Bitmap offset where the line begins.
+
+ @param bitmap - Covered-character bitmap for the whole source.
+
  @returns Whether the line counts as covered.
  */
-function lineHasCoveredCode(
-  {
-    line,
-    start,
-    bitmap,
-  }: {
-    readonly line: string;
-    readonly start: number;
-    readonly bitmap: Uint8Array;
-  },
-): boolean {
-  // The index is read twice, as the line's code unit and as the bitmap offset
-  // that unit lands on, so the scan needs the position rather than the value.
+function lineHasCoveredCode({
+  line,
+  start,
+  bitmap,
+}: {
+  readonly line: string;
+  readonly start: number;
+  readonly bitmap: Uint8Array;
+},): boolean {
   for (let index = 0; index < line.length; index += 1) {
     if ((!WHITESPACE_CHARS.includes(line[index] ?? ' ',)) && (bitmap[start + index] === 1)) return true;
   }
@@ -282,23 +282,25 @@ function lineHasCoveredCode(
 
 /**
  Project one script's ranges onto the set of covered one-based line numbers.
- 
+
+ @param source - Source text the ranges index.
+
+ @param functions - Function coverage entries for one script.
+
  @returns Covered code-line numbers for this script.
- 
+
  @example
  ```ts
  const covered = projectCovered({ source: 'x = 1\n', functions: [] });
  ```
  */
-export function projectCovered(
-  {
-    source,
-    functions,
-  }: {
-    readonly source: string;
-    readonly functions: readonly V8Function[];
-  },
-): ReadonlySet<number> {
+export function projectCovered({
+  source,
+  functions,
+}: {
+  readonly source: string;
+  readonly functions: readonly V8Function[];
+},): ReadonlySet<number> {
   /**
    Per-character covered bitmap, local to this projection.
    */
@@ -332,23 +334,25 @@ export function projectCovered(
 
 /**
  Project a covered-line set onto per-file coverage counts.
- 
+
+ @param source - Source text the covered line numbers refer to.
+
+ @param coveredLines - One-based covered line numbers.
+
  @returns Covered and total code-line counts plus the uncovered line numbers.
- 
+
  @example
  ```ts
  const coverage = fileCoverageFrom({ source: 'x = 1\n', coveredLines: new Set([1]) });
  ```
  */
-export function fileCoverageFrom(
-  {
-    source,
-    coveredLines,
-  }: {
-    readonly source: string;
-    readonly coveredLines: ReadonlySet<number>;
-  },
-): FileCoverage {
+export function fileCoverageFrom({
+  source,
+  coveredLines,
+}: {
+  readonly source: string;
+  readonly coveredLines: ReadonlySet<number>;
+},): FileCoverage {
   /**
    One-based numbers of code lines that stayed uncovered, pushed in order.
    */

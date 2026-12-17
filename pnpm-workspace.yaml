@@ -266,6 +266,9 @@ minimumReleaseAgeStrict: true
 nodeLinker: isolated
 
 overrides:
+  # Intel Macs are banned from this repository (doc/decision/no-intel-mac.md). `supportedArchitectures` pairs every
+  # operating system with every processor, so leaving out macOS on x64 takes a removal by package name.
+  '*darwin-x64*:optional': '-'
   '@anthropic-ai/sdk': 'catalog:'
   # Clear the node-tar advisories Dependabot opened on tar@7.5.24 (19 alerts,
   # 18 high and 1 medium; GHSA-xm6h-2993-3ch9 and its siblings, whose first
@@ -639,7 +642,8 @@ strictPeerDependencies: true
 # from the lockfile. Listing darwin/linux, x64/arm64, and glibc/musl here
 # ensures the lockfile is portable across the mixed local-dev/CI
 # environments we actually have. Tradeoff: the pnpm virtual store
-# (~1.2 GB) includes unused platform binaries.
+# (~1.2 GB) includes unused platform binaries. The one combination nobody
+# uses, macOS on x64, is removed by the '*darwin-x64*:optional' override.
 #
 # See doc/decision/pnpm-supported-architectures.md for full rationale.
 supportedArchitectures:

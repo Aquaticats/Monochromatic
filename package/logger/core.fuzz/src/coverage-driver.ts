@@ -20,6 +20,7 @@ import { exerciseConsoleSink, } from './coverage-console.ts';
 import { exerciseKeysAndQuota, } from './coverage-keys-quota.ts';
 import { exerciseNodeSinks, } from './coverage-node-sinks.ts';
 import { exerciseOrchestration, } from './coverage-orchestration.ts';
+import { exerciseRetentionSweepThrottle, } from './coverage-retention-sweep.ts';
 import { exerciseWebStorageSinks, } from './coverage-web-storage.ts';
 
 /**
@@ -122,5 +123,6 @@ using _fixedLogDirectory = withoutLogDirectoryOverride();
 await exerciseOrchestration();
 await exerciseConsoleSink();
 await exerciseNodeSinks();
+await exerciseRetentionSweepThrottle();
 await exerciseWebStorageSinks();
 exerciseKeysAndQuota();
