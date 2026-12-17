@@ -1,0 +1,202 @@
+// Reproduce issue 7020 by reading the folder, slash and track ink in a real Compose deck.
+package dev.monochromatic.musicplayer.wiring
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.TransportDeckActions
+import dev.monochromatic.musicplayer.TransportDeckModel
+import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.transportDeck
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Rounded-up width of a 1080 px screen at the reporting Pixel's 356 dpi. */
+private const val PHONE = "w486dp-h1080dp-356dpi"
+
+/** Short, single-line name in the report. */
+private const val FOLDER = "Music"
+
+/** A short title that previously had two empty lines beneath the visible letters. */
+private const val SHORT = "01 Snow"
+
+/** A mixed-script name that still needs an ellipsis at two lines. */
+private const val LONG = "02 Through the Night 【春の光】 Galaxy Ensemble 光あふれる空の下で " +
+    "(Festival performance with the Astral Orchestra)"
+
+/** Distinct text underneath the heading makes the layout observable across track changes. */
+private const val COUNT = "2 of 8"
+
+/** The system text scale from the report and the scales on either side. */
+private val SCALES = listOf(1.3f, 1.5f, 2f)
+
+/** Android minimum size of each separate button. */
+private val TARGET = 48.dp
+
+/** Renders the actual deck with the two independent reveal actions enabled. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = PHONE)
+class DeckHeadingWiringTest {
+    /** The test uses the Android font engine and native drawing. */
+    @get:Rule
+    val compose = createComposeRule()
+
+    /** Mutable input so selecting a track does not replace the whole composition. */
+    private val track = mutableStateOf(FOLDER to SHORT)
+
+    /** The player's configuration follows Android's text setting. */
+    private val scale = mutableStateOf(SCALES.first())
+
+    /** Reveal actions, recorded separately to distinguish folder and track clicks. */
+    private val clicks = mutableListOf<String>()
+
+    /** Color only the relevant text, so the ink test ignores the background and button hit areas. */
+    private fun show() {
+        compose.setContent {
+            MaterialTheme(colorScheme = darkColorScheme(onSurfaceVariant = Color.Magenta)) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(LocalDensity.current.density, scale.value),
+                    LocalContentColor provides Color.Magenta,
+                ) {
+                    transportDeck(
+                        model = TransportDeckModel(
+                            title = track.value.second,
+                            folderLabel = track.value.first,
+                            subtitle = COUNT,
+                            positionSec = 0.0,
+                            durationSec = 80.0,
+                            playing = false,
+                            mode = PlaybackMode.IN_ORDER,
+                            shuffleFolderLabel = "Stage",
+                        ),
+                        actions = TransportDeckActions(
+                            onSeek = {},
+                            onPrevious = {},
+                            onTogglePlay = {},
+                            onNext = {},
+                            onSelectMode = {},
+                            onRevealFolder = { clicks.add("folder") },
+                            onRevealPlaying = { clicks.add("track") },
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+
+    /** A contributing pixel has more magenta than green, as in PhoneBarsWiringTest. */
+    private fun inkCenterY(text: String): Float {
+        val node = compose.onNodeWithText(text, useUnmergedTree = true)
+        val top = node.fetchSemanticsNode().boundsInRoot.top
+        val pixels = node.captureToImage().toPixelMap()
+        val rows = (0 until pixels.height).filter { y ->
+            (0 until pixels.width).any { x ->
+                val color = pixels[x, y]
+                minOf(color.red, color.blue) - color.green > 0.5f
+            }
+        }
+        assertTrue("No visible text for $text", rows.isNotEmpty())
+        return top + (rows.first() + rows.last()) / 2f
+    }
+
+    /** Layout data distinguishes intentional ellipsis from losing the end behind a clip. */
+    private fun layout(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config
+            .getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return results.single()
+    }
+
+    /** The space for wrapping belongs to the row, never below a single line of text. */
+    @Test
+    fun visibleFolderAndTrackStayCenteredOnTheSeparator() {
+        show()
+        for (fontScale in SCALES) {
+            scale.value = fontScale
+            for ((folder, title) in listOf(FOLDER to SHORT, FOLDER to LONG, LONG to SHORT)) {
+                track.value = folder to title
+                compose.waitForIdle()
+                val slash = inkCenterY("/")
+                // Latin and Japanese glyphs differ in their natural ascenders and descenders.
+                val tolerance = with(compose.density) { 4.dp.toPx() }
+                assertEquals("folder ink at $fontScale", slash, inkCenterY(folder), tolerance)
+                assertEquals("title ink at $fontScale", slash, inkCenterY(title), tolerance)
+            }
+        }
+    }
+
+    /** Compact, scaled typography and a common line limit keep the controls steady. */
+    @Test
+    fun largeTextWrapsOnceAndSwitchingTracksKeepsTheDeckSteady() {
+        show()
+        for (fontScale in SCALES) {
+            scale.value = fontScale
+            track.value = FOLDER to SHORT
+            compose.waitForIdle()
+            val before = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
+            val short = layout(SHORT)
+            assertEquals(1, short.lineCount)
+            assertFalse(short.isLineEllipsized(0))
+            track.value = FOLDER to LONG
+            compose.waitForIdle()
+            val long = layout(LONG)
+            val large = fontScale >= 1.5f
+            val style = if (large) Typography().titleSmall else Typography().titleMedium
+            assertEquals("text role at $fontScale", style.fontSize, long.layoutInput.style.fontSize)
+            assertEquals("maximum lines at $fontScale", if (large) 2 else 1, long.lineCount)
+            assertTrue(long.isLineEllipsized(long.lineCount - 1))
+            val after = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
+            assertEquals("subtitle moved at $fontScale", before, after, 1f)
+        }
+    }
+
+    /** Clicks reveal different things, and a track without a directory has no slash or stray folder action. */
+    @Test
+    fun revealTargetsStayIndependentAndKeepTheFullNames() {
+        show()
+        for (fontScale in SCALES) {
+            scale.value = fontScale
+            track.value = FOLDER to LONG
+            compose.waitForIdle()
+            clicks.clear()
+            for (name in listOf(FOLDER, LONG)) {
+                compose.onNodeWithText(name).assertHeightIsAtLeast(TARGET).assertWidthIsAtLeast(TARGET).performClick()
+            }
+            assertEquals(listOf("folder", "track"), clicks)
+            track.value = "" to SHORT
+            compose.waitForIdle()
+            compose.onNodeWithText("/").assertDoesNotExist()
+            compose.onNodeWithText(FOLDER).assertDoesNotExist()
+            compose.onNodeWithText(SHORT).assertHeightIsAtLeast(TARGET).performClick()
+            assertEquals(listOf("folder", "track", "track"), clicks)
+        }
+    }
+}
