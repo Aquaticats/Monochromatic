@@ -465,7 +465,8 @@ so `sudo wg-quicker opensnitch-rules answer` still asks about the person who ran
 Each destination word changes that connection:
 
 - `--port <port>` sets `dest.port` and the daemon's numeric port,
-  from 0 to 65535; the default is 443.
+  from 0 to 65535;
+  the default is 443.
 - `--host <name>` sets `dest.host` to the name as typed.
   The command resolves no host name itself and sends no DNS query;
   it cannot know whether the daemon's resolver had already mapped the address to that name.
@@ -473,11 +474,16 @@ Each destination word changes that connection:
   and the `dest.host` value alone decides rules that compare the host.
 - `--address <ip>` sets `dest.ip` to Go's `net.IP.String()` form
   and gives `dest.network` its address bytes.
-  Without `--host`, `dest.host` is empty, as the daemon leaves `DstHost` empty for a bare IP destination.
+  Without `--host`,
+  `dest.host` is empty,
+  as the daemon leaves `DstHost` empty for a bare IP destination.
 - `--protocol <tcp|udp|udplite|sctp|icmp>` picks the protocol family.
-  The daemon stores `tcp4` or `tcp6`, `udp4` or `udp6`, and so on,
+  The daemon stores `tcp4` or `tcp6`,
+  `udp4` or `udp6`,
+  and so on,
   except IPv4 ICMP which it stores as `icmp`.
-  The default is `tcp`; an address decides the `4` or `6` suffix,
+  The default is `tcp`;
+  an address decides the `4` or `6` suffix,
   and a question with neither default nor `--address` leaves both suffixes possible.
   ICMP has no port and refuses `--port`.
 
