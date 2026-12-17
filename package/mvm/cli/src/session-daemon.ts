@@ -62,10 +62,12 @@ import {
 } from './session-daemon-question.ts';
 import {
   retryStartsUntil,
+  type EarlierStarts,
   type StartOutcome,
 } from './session-daemon-retry.ts';
 import {
   CommandFailedError,
+  CommandTimedOutError,
   ExecutableNotFoundError,
   renderCommandLine,
 } from './spawn-errors.ts';
@@ -171,6 +173,8 @@ async function systemdRunExists(): Promise<boolean> {
 
  @param deadlineMs - Milliseconds this attempt may take, never more than what is left of the caller's deadline
 
+ @param earlierStarts - What the attempts before this one answered
+
  @param memoryMax - Cap on the memory of every guest together
 
  @param virsh - Command mvm runs `virsh` with, used for the failure's advice
@@ -187,11 +191,13 @@ async function systemdRunExists(): Promise<boolean> {
 async function startUnit({
   daemon,
   deadlineMs,
+  earlierStarts,
   memoryMax,
   virsh,
 }: {
   readonly daemon: readonly string[];
   readonly deadlineMs: number;
+  readonly earlierStarts: EarlierStarts;
   readonly memoryMax: string;
   readonly virsh: ToolCommand;
 },): Promise<StartOutcome> {
@@ -257,6 +263,7 @@ async function startUnit({
     throw new SessionDaemonStartError({
       cause: error,
       startCommandLine: commandLine,
+      unitStillLoaded: earlierStarts.lastStartRefused && (error instanceof CommandTimedOutError),
       virsh,
     },);
   }
@@ -315,13 +322,17 @@ async function startAndWait({
         },);
       },
       now: Date.now,
-      start({ remainingMs, },) {
+      start(
+        { remainingMs, },
+        earlierStarts,
+      ) {
         return startUnit({
           daemon,
           deadlineMs: Math.min(
             SYSTEMD_RUN_DEADLINE_MS,
             remainingMs,
           ),
+          earlierStarts,
           memoryMax,
           virsh,
         },);

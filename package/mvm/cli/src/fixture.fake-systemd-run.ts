@@ -152,7 +152,7 @@ export function systemdRunBody(): string {
     });`,
     // A held start records itself and blocks past every case's deadline; mvm's own deadline stops it.
     'if (outcome === \'held\') {',
-    '  appendFileSync(callsFile, JSON.stringify({ accepted: false, args }) + \'\\n\');',
+    String.raw`  appendFileSync(callsFile, JSON.stringify({ accepted: false, args }) + '\n');`,
     `  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(HELD_START_MS,)});`,
     '  process.exit(1);',
     '}',
@@ -172,7 +172,7 @@ export function systemdRunBody(): string {
     '    if (error.code !== \'EEXIST\') { throw error; }',
     '  }',
     '}',
-    'appendFileSync(callsFile, JSON.stringify({ accepted, args }) + \'\\n\');',
+    String.raw`appendFileSync(callsFile, JSON.stringify({ accepted, args }) + '\n');`,
     'if (accepted) {',
     String.raw`  process.stdout.write('Running as unit: ' + unit + '.service\n');`,
     '}',
