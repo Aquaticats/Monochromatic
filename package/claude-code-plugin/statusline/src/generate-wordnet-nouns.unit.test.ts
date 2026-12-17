@@ -104,6 +104,12 @@ const RULE_CASES: readonly RuleCase[] = [
     listed: false,
   },
   {
+    name: 'leaves out an exception, though WordNet counts it as a noun',
+    word: 'grouping',
+    lines: ['grouping%1:14:00:: 00000001 1 6', 'group%2:31:00:: 00000002 1 5',],
+    listed: false,
+  },
+  {
     name: 'leaves out a phrase, which the scanner never reports as one word',
     word: 'living_thing',
     lines: ['living_thing%1:03:00:: 00000001 1 4',],

@@ -344,11 +344,11 @@ function scriptedNight({
       `${REPOSITORY}/pnpm-lock.yaml`,
       textOf('pnpm-lock.yaml',)
         .replace(
-          `'@luma.gl/engine':\n      specifier: '${valueAfter({
+        `'@luma.gl/engine':\n      specifier: '${valueAfter({
             text: textOf('pnpm-lock.yaml',),
             key: `'@luma.gl/engine':\n      specifier: '`,
           },)}'\n      version: ${lockVersionOf(textOf('pnpm-lock.yaml',),)}\n`,
-          `'@luma.gl/engine':\n      specifier: '${specifier}'\n      version: ${version}\n`,
+        `'@luma.gl/engine':\n      specifier: '${specifier}'\n      version: ${version}\n`,
         )
         // The two floors the night moved beside the family, which is what makes the lock differ from the one the group
         // found.
@@ -386,7 +386,7 @@ function scriptedNight({
      Whether this resolution is the one the peers refuse: the one that crosses the family, or any resolution at all on a
      night the family cannot be put back.
      */
-    const refused = ((version === '10.0.0') && !familyCanMove)
+    const refused = ((version === '10.0.0') && (!familyCanMove))
       || (refusesEvenHeld && (declaredRange() === '9.4.2'));
     return refused
       ? {
@@ -406,95 +406,7 @@ function scriptedNight({
       if (command.label === TAIL_FIRST_COMMAND_LABEL)
         world.lockSeenByTheTail = textOf('pnpm-lock.yaml',);
       if (command.label === 'mise run chromapm:update') {
-          world.files.set(`${REPOSITORY}/chromapm.lock.json`, 'lock-after',);
-          return Promise.resolve({
-            exitCode: 0,
-            timedOut: false,
-            outputScan: '',
-            outputScanStandardOutput: '',
-            outputTail: '',
-          },);
-      }
-      else if (command.label === 'mise run deps:update') {
-          /**
-           The resolution the update asks pnpm for: the newest the declarations allow, never the lock's version.
-           */
-          const resolution = resolve({ keepLocked: false, },);
-          return Promise.resolve({
-            exitCode: resolution.exitCode,
-            timedOut: false,
-            outputScan: resolution.output,
-            outputScanStandardOutput: '',
-            outputTail: resolution.output,
-          },);
-      }
-      else if (command.label === 'mise exec -- cargo-shadow update') {
-          world.files.set(`${REPOSITORY}/package/a/Cargo.lock`, 'cargo-lock-after',);
-          return Promise.resolve({
-            exitCode: 0,
-            timedOut: false,
-            outputScan: '',
-            outputScanStandardOutput: '',
-            outputTail: '',
-          },);
-      }
-      else if (command.label === TAIL_FIRST_COMMAND_LABEL) {
-          // Every floor rises to what the last resolution installed, which is what raises the family's own row once a
-          // failed resolution has already linked a version the peers refuse.
-          world.files.set(
-            `${REPOSITORY}/pnpm-workspace.yaml`,
-            textOf('pnpm-workspace.yaml',)
-              .replace('\'@luma.gl/engine\': \'>=9.4.2\'', world.installed === '10.0.0' ? RAISED_ROW : '\'@luma.gl/engine\': \'>=9.4.2\'',)
-              .replace('jsonc-eslint-parser: \'>=3.3.1\'', 'jsonc-eslint-parser: \'>=3.3.2\'',)
-              .replace('sharp: \'>=0.35.5\'', 'sharp: \'>=0.35.6\'',),
-          );
-          return Promise.resolve({
-            exitCode: 0,
-            timedOut: false,
-            outputScan: '',
-            outputScanStandardOutput: '',
-            outputTail: '',
-          },);
-      }
-      else if (command.label === 'mise exec -- pnpm install') {
-          /**
-           The plain install: the lock's version stays when it satisfies the declarations, and the declarations are
-           re-recorded next to it.
-           */
-          const resolution = resolve({ keepLocked: true, },);
-          return Promise.resolve({
-            exitCode: resolution.exitCode,
-            timedOut: false,
-            outputScan: resolution.output,
-            outputScanStandardOutput: '',
-            outputTail: resolution.output,
-          },);
-      }
-      else if (command.label === 'mise exec -- pnpm install --frozen-lockfile') {
-          /**
-           The catalog value the lock records.
-           */
-          const recorded = valueAfter({
-            text: textOf('pnpm-lock.yaml',),
-            key: `'@luma.gl/engine':\n      specifier: '`,
-          },);
-          return declaredRange() === recorded
-            ? Promise.resolve({
-              exitCode: 0,
-              timedOut: false,
-              outputScan: '',
-              outputScanStandardOutput: '',
-              outputTail: '',
-            },)
-            : Promise.resolve({
-              exitCode: 1,
-              timedOut: false,
-              outputScan: `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH: the workspace has ${declaredRange()} and the lock has ${String(recorded,)}`,
-              outputScanStandardOutput: '',
-              outputTail: 'ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',
-            },);
-      }
-      else {
+        world.files.set(`${REPOSITORY}/chromapm.lock.json`, 'lock-after',);
         return Promise.resolve({
           exitCode: 0,
           timedOut: false,
@@ -503,6 +415,93 @@ function scriptedNight({
           outputTail: '',
         },);
       }
+      else if (command.label === 'mise run deps:update') {
+          /**
+           The resolution the update asks pnpm for: the newest the declarations allow, never the lock's version.
+           */
+        const resolution = resolve({ keepLocked: false, },);
+        return Promise.resolve({
+          exitCode: resolution.exitCode,
+          timedOut: false,
+          outputScan: resolution.output,
+          outputScanStandardOutput: '',
+          outputTail: resolution.output,
+        },);
+      }
+      else if (command.label === 'mise exec -- cargo-shadow update') {
+        world.files.set(`${REPOSITORY}/package/a/Cargo.lock`, 'cargo-lock-after',);
+        return Promise.resolve({
+          exitCode: 0,
+          timedOut: false,
+          outputScan: '',
+          outputScanStandardOutput: '',
+          outputTail: '',
+        },);
+      }
+      else if (command.label === TAIL_FIRST_COMMAND_LABEL) {
+          // Every floor rises to what the last resolution installed, which is what raises the family's own row once a
+          // failed resolution has already linked a version the peers refuse.
+        world.files.set(
+          `${REPOSITORY}/pnpm-workspace.yaml`,
+          textOf('pnpm-workspace.yaml',)
+            .replace('\'@luma.gl/engine\': \'>=9.4.2\'', world.installed === '10.0.0' ? RAISED_ROW : '\'@luma.gl/engine\': \'>=9.4.2\'',)
+            .replace('jsonc-eslint-parser: \'>=3.3.1\'', 'jsonc-eslint-parser: \'>=3.3.2\'',)
+            .replace('sharp: \'>=0.35.5\'', 'sharp: \'>=0.35.6\'',),
+        );
+        return Promise.resolve({
+          exitCode: 0,
+          timedOut: false,
+          outputScan: '',
+          outputScanStandardOutput: '',
+          outputTail: '',
+        },);
+      }
+      else if (command.label === 'mise exec -- pnpm install') {
+          /**
+           The plain install: the lock's version stays when it satisfies the declarations, and the declarations are
+           re-recorded next to it.
+           */
+        const resolution = resolve({ keepLocked: true, },);
+        return Promise.resolve({
+          exitCode: resolution.exitCode,
+          timedOut: false,
+          outputScan: resolution.output,
+          outputScanStandardOutput: '',
+          outputTail: resolution.output,
+        },);
+      }
+      else if (command.label === 'mise exec -- pnpm install --frozen-lockfile') {
+          /**
+           The catalog value the lock records.
+           */
+        const recorded = valueAfter({
+          text: textOf('pnpm-lock.yaml',),
+          key: `'@luma.gl/engine':\n      specifier: '`,
+        },);
+        return declaredRange() === recorded
+          ? Promise.resolve({
+            exitCode: 0,
+            timedOut: false,
+            outputScan: '',
+            outputScanStandardOutput: '',
+            outputTail: '',
+          },)
+          : Promise.resolve({
+            exitCode: 1,
+            timedOut: false,
+            outputScan: `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH: the workspace has ${declaredRange()} and the lock has ${recorded}`,
+            outputScanStandardOutput: '',
+            outputTail: 'ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',
+          },);
+      }
+      return Promise.resolve({
+        exitCode: 0,
+        timedOut: false,
+        outputScan: '',
+        outputScanStandardOutput: '',
+        outputTail: '',
+      },);
+      
     },
     dirtyPaths: () => Promise.resolve([],),
     trackedPaths: () => Promise.resolve(Object.keys(TRACKED,),),

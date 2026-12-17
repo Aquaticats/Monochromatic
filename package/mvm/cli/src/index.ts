@@ -387,8 +387,13 @@ export {
   ensureImage,
   ensureMiseWindows,
   ensureWinFsp,
+  refreshImage,
+  refreshVirtioWin,
 } from './image.ts';
-export { ensureTemplate, } from './template.ts';
+export {
+  ensureTemplate,
+  refreshTemplate,
+} from './template.ts';
 export { ensureLinuxTemplate, } from './template-linux.ts';
 /**
  The VirtioFS installer a Windows bake runs in its guest, exposed for

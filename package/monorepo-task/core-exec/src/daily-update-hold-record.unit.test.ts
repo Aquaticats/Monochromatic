@@ -70,7 +70,9 @@ await describe({
              */
             const record = holdRecordOf(RECORD,);
             expect(recordText(record,),).toBe(RECORD,);
-            expect(holdRecordOf(recordText(record,),),).toEqual(record,);
+            expect(
+              holdRecordOf(recordText(record,),),
+            ).toEqual(record,);
           },
         },),
       ],

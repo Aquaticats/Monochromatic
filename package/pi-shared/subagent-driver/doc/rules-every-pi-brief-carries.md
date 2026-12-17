@@ -101,6 +101,16 @@ Each rule is the project's own requirement.
   An empty variable widens what gets deleted (`AGENTS.md` rule `RLW`),
   and a hook refuses the rest
   (`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`).
+- Text that holds commands,
+  such as test cases or fixtures,
+  is written with the write or edit tool,
+  never through a here-document in a shell command.
+  A case that itself holds the here-document's end word ends it early,
+  and the shell runs every line after it.
+  On 2026-12-16 a file of test lines for `before-enter` held an `EOF` of its own,
+  so `npm i` and `git push -f origin main --tags` ran in the round's worktree:
+  `main` was not rewritten,
+  and three local tags reached GitHub and were deleted again.
 - Before the first edit of code,
   read whole the skill for its language
   (`.agents/skills/dum-dum-non-ts/SKILL.md` for any language but TypeScript,

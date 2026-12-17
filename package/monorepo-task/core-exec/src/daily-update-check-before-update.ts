@@ -8,7 +8,10 @@
 import { join, } from 'node:path';
 
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
-import { CHECK_KINDS, runChecks, } from './daily-update-check-run.ts';
+import {
+  CHECK_KINDS,
+  runChecks,
+} from './daily-update-check-run.ts';
 import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { PNPM_LOCK_FILE, } from './daily-update-lock-moves.ts';
 import {
@@ -163,7 +166,8 @@ function kindCounts(checks: readonly PackageCheck[],): string {
   return CHECK_KINDS.map(function countOf(kind,) {
     return `${checks.filter(function isKind(check,) {
       return check.kind === kind;
-    },).length} ${kind}`;
+    },)
+      .length} ${kind}`;
   },)
     .join(' and ',);
 }

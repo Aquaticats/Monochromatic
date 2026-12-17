@@ -1027,7 +1027,7 @@ await describe({
                   console,
                   'warn',
                 );
-                const quick = recordingSink({ writeDelayMs: 1, },);
+                const quick = parkedFirstWriteSink();
                 const {
                   logger,
                   initPromise,
@@ -1037,7 +1037,14 @@ await describe({
                 },);
                 await initPromise;
                 logger.info('fast',);
-                await logger.flush();
+                /**
+                 Flush waiting on the parked write, which the test releases by observation rather than a clock.
+                 */
+                const flushing = logger.flush();
+                expect(messages({ recording: quick, },),)
+                  .toEqual([],);
+                quick.settleParked.resolve();
+                await flushing;
 
                 expect(messages({ recording: quick, },),)
                   .toEqual(['fast',],);

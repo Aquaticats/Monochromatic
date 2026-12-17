@@ -68,6 +68,7 @@ mod size_text;
 
 /// Imports the parsed option type.
 use du_arguments::DuOptions;
+/// Imports the `du` option parser from `du_arguments`.
 use du_arguments::parse_du_arguments;
 
 /// Imports the walk entry points and shared state.

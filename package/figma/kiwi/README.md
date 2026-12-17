@@ -63,6 +63,7 @@ only the 8-byte prelude selects the file type.
 The document is decoded only from a zstd frame,
 so a pre-zstd export yields `FIGMA_DOCUMENT_ABSENT` without a diagnostic.
 An unrecognized prelude throws an error that quotes it and lists the accepted ones.
+An archive entry whose decompressed bytes do not match the CRC32 in its central directory header is refused.
 
 ## Decoded document structure
 

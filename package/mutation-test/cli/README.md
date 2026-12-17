@@ -191,6 +191,12 @@ The regex family is a reduced-scope token mutator (quantifier swaps,
 anchor drops,
 escape-class negations),
 not a weapon-regex port.
+Conditional is likewise narrower than Stryker's ConditionalExpression mutator:
+it leaves out emptying non-fallthrough `switch` cases,
+inserting `test: false` into a `for (;;)` loop with no test,
+and trimming subsumed logical mutants such as `true || y`.
+Those omissions are deliberate for the packages this engine runs on;
+`src/engine/operator/conditional.ts` says what it covers.
 
 ## Design record
 

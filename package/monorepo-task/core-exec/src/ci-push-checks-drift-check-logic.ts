@@ -152,7 +152,9 @@ export function checkNamed({ name, }: { readonly name: string; },): DriftCheck {
  Runs one drift check's commands, in order, and stops at the first that fails.
 
  @param check - the drift check to run
+ 
  @param cwd - the checkout
+ 
  @param run - what runs one command
 
  @returns 0 when every command passed, and the first failing command's status otherwise
@@ -169,7 +171,10 @@ export async function runDriftCheck({
 }: {
   readonly check: DriftCheck;
   readonly cwd: string;
-  readonly run: (command: DriftCommand, cwd: string,) => Promise<number>;
+  readonly run: (
+    command: DriftCommand,
+    cwd: string,
+  ) => Promise<number>;
 },): Promise<number> {
   /* oxlint-disable eslint/no-await-in-loop -- the commands are ordered: the second compares what the first has just left in the tree. */
   for (const command of check.commands) {

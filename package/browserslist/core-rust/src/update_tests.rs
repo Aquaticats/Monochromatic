@@ -144,6 +144,11 @@ fn malformed_answers_are_refused() {
         ),
         ("/s/latest", 200, b"{\"dist\":{}}".to_vec()),
         ("/t/latest", 200, b"nope".to_vec()),
+        (
+            "/u/latest",
+            200,
+            version_document("../x", &integrity_of(b"x")),
+        ),
         ("/m1", 200, b"{}".to_vec()),
         ("/m2", 200, b"{\"FIREFOX_ESR\":153}".to_vec()),
     ]);
@@ -156,6 +161,14 @@ fn malformed_answers_are_refused() {
             "{name}: {message}"
         );
     }
+    // A version the lock reader rejects must stop the update before anything is written.
+    let version_message = latest_package(&registry.url(), "u")
+        .expect_err("refused")
+        .to_string();
+    assert!(
+        version_message.contains("outside letters"),
+        "{version_message}"
+    );
     for path in ["/m1", "/m2"] {
         let message = latest_firefox_esr(&format!("{}{path}", registry.url()))
             .expect_err("refused")

@@ -64,18 +64,15 @@ const VOID_ELEMENTS: &[&str] = &[
 fn element_name(rest: &str) -> Option<String> {
     // A tag name begins with a letter, so `<3` and `<=` are text a reader reads.
     let bytes: &[u8] = rest.as_bytes();
-    if bytes
-        .first()
-        .is_none_or(|byte: &u8| return !byte.is_ascii_alphabetic())
-    {
+    let starts_with_letter: bool = match bytes.first() {
+        Some(byte) => byte.is_ascii_alphabetic(),
+        None => false,
+    };
+    if !starts_with_letter {
         return None;
     }
     // A name runs to the first byte that is no letter, digit or hyphen, which whitespace, `/` and `>` are.
-    let end: usize = rest
-        .find(|character: char| {
-            return !(character.is_ascii_alphanumeric() || character == '-');
-        })
-        .unwrap_or(rest.len());
+    let end: usize = rest.find(is_tag_name_end).unwrap_or(rest.len());
     // `find` answered a character boundary of this same string, so the slice is exact.
     let written: &str = &rest[..end];
     if written.is_empty() {
@@ -138,9 +135,12 @@ fn end_tag_name(tag: &str) -> Option<String> {
 /// function holdsALetter(text: string): boolean;
 /// ```
 fn holds_a_letter(text: &str) -> bool {
-    return text
-        .chars()
-        .any(|character: char| return character.is_alphabetic());
+    for character in text.chars() {
+        if character.is_alphabetic() {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -164,10 +164,13 @@ fn inside_a_link(
     let Ok(chain) = context.ancestors(id) else {
         return false;
     };
-    return chain.iter().any(|ancestor: &u32| {
+    for ancestor in &chain {
         let kind: MdastNodeType = context.kind(*ancestor);
-        return kind == MdastNodeType::Link || kind == MdastNodeType::LinkReference;
-    });
+        if kind == MdastNodeType::Link || kind == MdastNodeType::LinkReference {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -272,9 +275,13 @@ impl ParagraphProse {
                     // The innermost element of that name is the one this end tag leaves, with any it holds.
                     if let Some(closing) = end_tag_name(tag) {
                         // The innermost element of that name is the one this end tag leaves, with any it holds.
-                        let at: Option<usize> = open
-                            .iter()
-                            .rposition(|open_name| return *open_name == closing);
+                        let mut at: Option<usize> = None;
+                        for index in (0..open.len()).rev() {
+                            if open[index] == closing {
+                                at = Some(index);
+                                break;
+                            }
+                        }
                         if let Some(index) = at {
                             open.truncate(index);
                         }
@@ -450,6 +457,20 @@ impl ParagraphProse {
         }
         return found;
     }
+}
+
+/// What:
+///  Whether this character ends an element name in a start or end tag.
+/// Why:
+///  A tag name runs to the first character that is no letter,
+///  digit or hyphen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isTagNameEnd(character: string): boolean { return !(/[a-z0-9-]/i.test(character)); }
+/// ```
+fn is_tag_name_end(character: char) -> bool {
+    return !(character.is_ascii_alphanumeric() || character == '-');
 }
 
 /// The fold's own controls are test-only.

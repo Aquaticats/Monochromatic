@@ -56,7 +56,9 @@ use ide_app::shaped_text::{
     tile_cap,
     tile_texture_rows,
 };
-/// The channel, thread, and delay that show a reader waits while another case holds the side.
+/// The channel,
+/// thread,
+/// and delay that show a reader waits while another case holds the side.
 use std::{
     sync::mpsc,
     thread,

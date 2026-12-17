@@ -242,7 +242,9 @@ async function runProgramInFolder({
    The folder this case owns, removed when this returns however it returns.
    */
   await using folder = await mkdtempDisposable(join(scratchRoot(), 'playwright-bun-pin-',),);
-  for (const file of files) await writeFile(join(folder.path, file.name,), file.text, 'utf8',);
+  await Promise.all(files.map(async function write(file,) {
+    await writeFile(join(folder.path, file.name,), file.text, 'utf8',);
+  },),);
   /**
    The program's own run, bounded so a program that never ends fails this case instead of the suite.
    */
@@ -345,7 +347,9 @@ await describe({
             },);
             expect(outcome.succeeded,).toBe(true,);
             expect(outcome.stdout,).toContain(`unchanged ${DOCKERFILE_NAME}`,);
-            expect(outcome.dockerfileBytes.equals(Buffer.from(committedText, 'utf8',),),).toBe(true,);
+            expect(
+              outcome.dockerfileBytes.equals(Buffer.from(committedText, 'utf8',),),
+            ).toBe(true,);
           },
         },),
         it({
@@ -363,7 +367,9 @@ await describe({
             expect(outcome.stderr,).toContain(DOCKERFILE_NAME,);
             expect(outcome.stderr,).toContain(`ARG ${VERSION_ARGUMENT}=`,);
             expect(outcome.stderr,).toContain('holds no',);
-            expect(outcome.dockerfileBytes.equals(Buffer.from(withoutVersion, 'utf8',),),).toBe(true,);
+            expect(
+              outcome.dockerfileBytes.equals(Buffer.from(withoutVersion, 'utf8',),),
+            ).toBe(true,);
           },
         },),
         it({
@@ -382,7 +388,9 @@ await describe({
             expect(outcome.stderr,).toContain(DOCKERFILE_NAME,);
             expect(outcome.stderr,).toContain(`ARG ${arm64Argument}=`,);
             expect(outcome.stderr,).toContain('2',);
-            expect(outcome.dockerfileBytes.equals(Buffer.from(doubled, 'utf8',),),).toBe(true,);
+            expect(
+              outcome.dockerfileBytes.equals(Buffer.from(doubled, 'utf8',),),
+            ).toBe(true,);
           },
         },),
         ...([
@@ -433,7 +441,9 @@ await describe({
               },);
               expect(outcome.succeeded,).toBe(false,);
               for (const name of refusal.names) expect(outcome.stderr,).toContain(name,);
-              expect(outcome.dockerfileBytes.equals(Buffer.from(committedText, 'utf8',),),).toBe(true,);
+              expect(
+                outcome.dockerfileBytes.equals(Buffer.from(committedText, 'utf8',),),
+              ).toBe(true,);
             },
           },);
         },),
