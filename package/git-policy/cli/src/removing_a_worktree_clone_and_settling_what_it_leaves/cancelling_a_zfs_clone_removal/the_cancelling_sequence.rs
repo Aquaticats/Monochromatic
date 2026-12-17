@@ -135,12 +135,22 @@ pub fn reverse_the_removal(
     let proof: MountProof = verify_the_mount_answer(&answer, &expected)?;
     let clone_guid: DatasetGuid = input.recorded.clone_guid;
     let staged: StagedSettlement = input.staged.after_reversal(clone_guid, previous.as_ref());
-    let plans: ThePlansFate = the_plan_a_cancellation_leaves(
+    let plans: ThePlansFate = match the_plan_a_cancellation_leaves(
         input.common_dir,
         input.recorded,
         input.plan,
         input.destroyed,
-    )?;
+    ) {
+        Ok(fate) => fate,
+        Err(CancelRefusal::ThePlanCouldNotGo {
+            path,
+            said,
+        }) => ThePlansFate::KeptWithFailure {
+            path,
+            said,
+        },
+        Err(refusal) => return Err(refusal),
+    };
     return Ok(TheReversalDone {
         nonce: intent.nonce.as_str().to_string(),
         mount_id: proof.mount.mount_id,

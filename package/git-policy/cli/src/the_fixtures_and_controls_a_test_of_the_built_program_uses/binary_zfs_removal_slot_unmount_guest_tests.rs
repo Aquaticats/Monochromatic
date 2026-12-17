@@ -440,6 +440,38 @@ fn cut_after_unmount_scenario() {
     std::fs::create_dir_all(staging.as_path()).expect("the staging folder is made");
     std::fs::set_permissions(staging.as_path(), std::fs::Permissions::from_mode(0o700))
         .expect("the staging folder holds 0700");
+    // What: a staging claim naming a live command and this request's nonce.
+    // Why:  root's pass answers an unmount request only while the command that wrote it still waits
+    //  or a destruction plan names the same request (issue 7031).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeStagingClaim(common, cloneGuid, NONCE, liveOwnerToken());
+    // ```
+    let owner: String = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+        .expect("this process has an owner token")
+        .token();
+    let first: std::path::PathBuf = arm
+        .place
+        .common
+        .join("monochromatic-git-policy-cli-worktree-copy");
+    let claims: std::path::PathBuf = first.join("staging");
+    std::fs::create_dir_all(claims.as_path()).expect("the claims folder is made");
+    for folder in [first.as_path(), claims.as_path()] {
+        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700))
+            .expect("the claims folder is private");
+    }
+    let claim_text: String = format!(
+        "{{\"version\":\"v1\",\"kind\":\"staging-claim\",\"guid\":\"{guid}\",\"nonce\":\"{nonce}\",\"owner\":\"{owner}\",\"attempt\":\"00112233445566778899aabbccddeeff\",\"attempt-ended\":\"false\",\"device\":\"1\",\"inode\":\"1\",\"birth\":\"none\",\"owner-uid\":\"0\",\"mode\":\"0700\"}}\n",
+        guid = arm.clone_guid.file_name(),
+        nonce = NONCE,
+        owner = owner,
+    );
+    std::fs::write(
+        claims.join(format!("{}.staged", arm.clone_guid.file_name())),
+        claim_text,
+    )
+    .expect("the staging claim is written");
     let unmounted: Run = sweep();
     assert_eq!(
         unmounted.status,

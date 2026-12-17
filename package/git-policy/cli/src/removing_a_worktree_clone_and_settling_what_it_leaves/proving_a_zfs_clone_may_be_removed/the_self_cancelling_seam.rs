@@ -82,6 +82,13 @@ pub enum TheStopPoint {
     /// The root service's report was missing,
     /// mismatched or named another mount.
     AtTheRootScan,
+    /// The removal's unmount request was refused,
+    /// did not answer or did not prove the clone absent,
+    /// so the removal gives it up and takes it back.
+    AtTheUnmount,
+    /// The removal stopped after its unmount was proved and before its plan was written,
+    /// so the clone stands unmounted with no plan and the removal takes its request back.
+    AfterTheUnmount,
     /// The head destroy was refused `dataset is busy` with the clone's own snapshot list empty.
     AtTheHeadDestroy,
 }
@@ -95,6 +102,12 @@ impl TheStopPoint {
             }
             TheStopPoint::AtTheRootScan => {
                 "the service's scan for this unmount did not clear the clone for deletion"
+            }
+            TheStopPoint::AtTheUnmount => {
+                "the removal's unmount request was refused, did not answer or did not prove the clone absent"
+            }
+            TheStopPoint::AfterTheUnmount => {
+                "the removal stopped after its unmount was proved and before its plan was written"
             }
             TheStopPoint::ByAScanBeforeADelete => {
                 "the all-namespace scan before a snapshot delete saw a holder"

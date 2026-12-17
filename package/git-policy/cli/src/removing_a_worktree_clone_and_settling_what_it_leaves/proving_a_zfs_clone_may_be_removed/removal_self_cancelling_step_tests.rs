@@ -221,27 +221,58 @@ fn a_private_mount_before_the_move_reverses_the_request_and_keeps_the_scan() {
     }
 }
 
-/// A forced refusal stays on its own recovery path.
-/// A mismatched receipt does not prove a preflight refusal even if the message mentions a holder.
+/// Every refused or unproved unmount request is taken back,
+/// whether the removal carried a force or the receipt disagreed with the request.
 #[test]
-fn a_forced_or_unproved_refusal_does_not_invent_a_cancellation() {
+fn a_forced_or_unproved_refusal_reverses_its_unmount_request() {
     let entry = RemovalEntry {
         common_dir: Path::new("repository.git"),
         slot: "not-a-confirmed-refusal",
     };
-    let answer = ScriptedAnswer::cancelling();
     for (force, step) in [
         (RemovalForce::of_count(1), RefusalWord::HolderHeld.word()),
         (RemovalForce::none(), "answer-nonce"),
     ] {
+        let answer = ScriptedAnswer::cancelling();
         let stop = RemovalStop::UnmountFailed {
             step: String::from(step),
-            said: String::from(RefusalWord::HolderHeld.word()),
+            said: String::from("the handler refused the unmount"),
         };
         let outcome = at_the_unmount(&entry, Some(&answer), force, stop);
-        assert!(matches!(outcome, RemovalStop::UnmountFailed { .. }));
+        assert_eq!(
+            answer.asked.borrow().as_slice(),
+            [(String::from(entry.slot), 0, TheStopPoint::AtTheUnmount)].as_slice(),
+            "a refused or unproved unmount writes a fresh mount request"
+        );
+        let text = outcome.message();
+        assert!(text.contains(THE_ANSWERS_LINES[0]), "{text}");
+        assert!(
+            text.contains("the handler refused the unmount"),
+            "the stop keeps the handler's own reason: {text}"
+        );
     }
-    assert!(answer.asked.borrow().is_empty());
+}
+
+/// A refused unmount whose own request cannot be taken back names the command that does it.
+#[test]
+fn a_refused_unmount_that_cannot_be_taken_back_names_the_command_that_does() {
+    let entry = RemovalEntry {
+        common_dir: Path::new("repository.git"),
+        slot: "refused-unmount",
+    };
+    let answer = ScriptedAnswer::refusing();
+    let stop = RemovalStop::UnmountFailed {
+        step: String::from("unmount"),
+        said: String::from("the handler refused the unmount"),
+    };
+    let outcome = at_the_unmount(&entry, Some(&answer), RemovalForce::none(), stop);
+    let text = outcome.message();
+    assert!(
+        text.contains("could not take its own `unmount` request back"),
+        "{text}"
+    );
+    assert!(text.contains(THE_FAILURE_SENTENCE), "{text}");
+    assert!(text.contains("cancel-worktree-removal"), "{text}");
 }
 
 #[test]

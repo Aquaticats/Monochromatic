@@ -28,6 +28,7 @@ import {
   theFailingBoots,
 } from './boot.ts';
 import { migrateAndRollBack, } from './migration.ts';
+import { theRefusedRemovalArm, } from './refused-removal.ts';
 import { theStopsPassInARealShutdown, } from './shutdown.ts';
 
 /**
@@ -70,4 +71,5 @@ export async function everyArm({
     bootPlan: 'reboot',
   },);
   await removeThePlan({ chosen, },);
+  await theRefusedRemovalArm({ chosen, },);
 }

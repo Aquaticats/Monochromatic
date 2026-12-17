@@ -63,6 +63,8 @@ fn where_it_stopped(stop: TheStopPoint) -> WhereItStopped {
     return match stop {
         TheStopPoint::InStaging => WhereItStopped::InStaging,
         TheStopPoint::AtTheRootScan => WhereItStopped::AtTheRootScan,
+        TheStopPoint::AtTheUnmount => WhereItStopped::AtTheUnmount,
+        TheStopPoint::AfterTheUnmount => WhereItStopped::AfterTheUnmount,
         TheStopPoint::ByAScanBeforeADelete => WhereItStopped::ByAScanBeforeADelete,
         TheStopPoint::AtTheHeadDestroy => WhereItStopped::AtTheHeadDestroy,
     };

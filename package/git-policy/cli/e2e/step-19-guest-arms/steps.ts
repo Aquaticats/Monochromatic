@@ -40,6 +40,7 @@ import {
   recordTheCheckout,
 } from './layout.ts';
 import { migrateAndRollBack, } from './migration.ts';
+import { theRefusedRemovalArm, } from './refused-removal.ts';
 import { theStopsPassInARealShutdown, } from './shutdown.ts';
 
 /**
@@ -250,6 +251,12 @@ export function theSteps({
       'shutdown',
       async function shutdown(): Promise<void> {
         await theStopsPassInARealShutdown({ chosen, },);
+      },
+    ],
+    [
+      'refused-removal',
+      async function refusedRemoval(): Promise<void> {
+        await theRefusedRemovalArm({ chosen, },);
       },
     ],
     [
