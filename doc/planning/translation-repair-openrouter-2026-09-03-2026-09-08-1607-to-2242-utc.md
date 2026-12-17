@@ -795,6 +795,27 @@ then passed;
 the footnote exports moved to `footnote-barrel.ts` at the pipeline barrel's line budget;
 full suite 973 `PASS` and 0 `FAIL`,
 oxlint and types clean.
+
+Note 2026-12-17T11:14:00-05:00:
+`footnote-barrel.ts` was deleted on 2026-10-18 in `4bd1aea8d54`,
+when `package/module/translation-repair` was split into the 36 packages under `package/translation-repair`
+(now `package-paused/translation-repair`,
+paused on 2026-12-15 in `7626767621b`).
+Its exports now live in `package-paused/translation-repair/archive/src/` (`archive-footnote-order.ts`,
+`archive-footnote-closure.ts`),
+`corpus-source/src/` (`archive-footnote-relabel.ts`,
+`archive-footnote-relabel-widen.ts`),
+`corpus-pass/src/corpus-run/` (`pass-footnote-relabel.ts`),
+`document-structure/src/` (`footnote-graph.ts`,
+`footnote-identifier.ts`,
+`footnote-mentions.ts`,
+`footnote-definition-starts.ts`,
+`footnote-parsed-spans.ts`,
+`footnote-rewrite-error.ts`),
+`page-pass/src/apply-footnote-relabel.ts`,
+and `stage/src/pair-definition-order.ts`,
+exported through each package's `src/index.ts`.
+
 The fifteenth `hakureico` and the third `yuki418330012` were killed at 22:16 UTC under the rule
 (the last reading before the kills:
 Bedrock 197.01 USD,

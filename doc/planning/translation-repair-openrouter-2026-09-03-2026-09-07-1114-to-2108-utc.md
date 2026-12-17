@@ -500,6 +500,20 @@ in the same throwaway worktree and for the same reason.
   Types clean,
   oxlint 0 and 0.
 
+Note 2026-12-17T11:14:00-05:00:
+`bedrock-barrel.ts` and `provider-barrel.ts` were deleted on 2026-10-18 in `4bd1aea8d54`,
+when `package/module/translation-repair` was split into the 36 packages under `package/translation-repair`
+(now `package-paused/translation-repair`,
+paused on 2026-12-15 in `7626767621b`).
+The Bedrock modules now sit in `package-paused/translation-repair/provider/src/`
+(`bedrock-catalog.ts`,
+`bedrock-client.ts`,
+`bedrock-cost.ts`,
+`bedrock-ledger.ts`,
+`bedrock-stream-end.ts`,
+and `bedrock-bound-ledger.ts`) and are exported from its `index.ts`;
+the remaining exports of `provider-barrel.ts` are exported from the 36 packages' `src/index.ts` files.
+
 ### What is asked of the owner
 
 Where the two new Gemma 4 sizes sit.
