@@ -128,6 +128,16 @@ Ctrl+C,
 the arrow down and Enter on the number pad in the newer ones as well,
 in all three shells.
 
+Real key presses in OdyTTY 0.17.5,
+in an invisible window of `monochromatic-nested-wayland-session`,
+showed the same.
+With `0.1.0-alpha.7` Esc,
+Ctrl+C and Enter on the number pad did nothing in bash and zsh,
+and the next Enter ran the marked line.
+With the correction each of them did what it should.
+fish was never affected,
+because it turns the encoding off while the program runs.
+
 ## Not covered
 
 The reviewers had no tmux and no real terminal window,
