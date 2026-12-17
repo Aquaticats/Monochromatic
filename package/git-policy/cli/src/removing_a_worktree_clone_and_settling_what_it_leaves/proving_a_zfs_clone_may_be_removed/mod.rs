@@ -88,8 +88,15 @@
 //!   its holders' process identities and words,
 //!   and whether any recorded holder still runs.
 //!
+//! - `the_holder_lines_a_scan_prints.rs`:
+//!   the names and record shapes one scan's holders print as.
+//!
 //! - `fresh_holder_scan.rs`:
 //!   the fresh all-namespace scan each destroy is preceded by.
+//!
+//! - `holder_pidfd.rs`:
+//!   whether a holder process a scan saw has ended,
+//!   learned from a pidfd.
 //!
 //! - `holder_report.rs`:
 //!   one scan's answer as a report that names holders reads it.
@@ -311,6 +318,9 @@
 //! - `removal_completion_head_gone.rs`:
 //!   the steps a removal takes when its plan's head word is already `gone`.
 //!
+//! - `removal_completion_owe.rs`:
+//!   the removal whose mount-only holder leaves its destruction owed.
+//!
 //! - `removal_completion_head_present.rs`:
 //!   the steps one removal takes while its clone still stands.
 //!
@@ -338,6 +348,7 @@ pub mod forced_act_traces;
 pub(crate) mod held_worktree_record;
 
 pub mod fresh_holder_scan;
+mod the_holder_lines_a_scan_prints;
 
 pub mod holder_report;
 
@@ -382,6 +393,13 @@ pub mod removal_completion;
 pub mod removal_completion_head_gone;
 
 pub mod removal_completion_head_present;
+
+/// The path of a removal whose destruction is owed until its mount has no copy.
+mod removal_completion_owe;
+
+/// Whether a holder process a scan saw has ended,
+/// learned from a pidfd.
+pub(crate) mod holder_pidfd;
 
 pub mod removal_completion_holder_scan;
 
@@ -559,7 +577,6 @@ pub use bookmark_rule::{
 pub use fresh_holder_scan::{
     FreshHolderScan,
     TheLiveHolderScan,
-    the_holder_lines,
 };
 
 pub use lineage_proof::{
@@ -682,11 +699,6 @@ pub use removal_identities::{
 pub use removal_inventory::{
     LiveInventory,
     LiveObject,
-};
-
-pub use removal_reading::{
-    RemovalReading,
-    read_the_removal,
 };
 
 pub use removal_reads::{

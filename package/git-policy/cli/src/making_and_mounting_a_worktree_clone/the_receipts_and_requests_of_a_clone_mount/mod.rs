@@ -21,6 +21,8 @@
 //! - `local_user_property.rs`:
 //!   the property reply's `value` and `source` pair,
 //!   and the local-versus-inherited decision.
+//! - `clone_slot_and_owed_properties.rs`:
+//!   the slot a clone's worktree name gives and whether its destruction is owed.
 //! - `clone_mount_intent.rs`:
 //!   the intent grammar and the reading that separates a request from an inherited or malformed value.
 //! - `clone_mount_sweep_nonce.rs`:
@@ -141,6 +143,9 @@ pub mod local_user_property;
 
 /// The durable mount intent.
 pub mod clone_mount_intent;
+
+/// The clone's slot and owed-destruction local properties.
+pub mod clone_slot_and_owed_properties;
 
 /// The clone-local sweep nudge.
 pub mod clone_mount_sweep_nonce;

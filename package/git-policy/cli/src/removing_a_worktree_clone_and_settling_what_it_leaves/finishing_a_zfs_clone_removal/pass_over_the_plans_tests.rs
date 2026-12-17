@@ -21,14 +21,23 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::{
     AFolder,
     AGate,
+    AOwedDestroyer,
     AProbe,
     ASettle,
     a_plan_for,
     stands,
     the_home,
     the_pass,
+    the_pass_with_owed,
     the_plan_folder,
     write_the_plan,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::OwedDestruction;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_fixtures::{
+    ScriptedHolders,
+    a_clear_scan,
+    a_scan_with_a_holder,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_plans_folder::{
     FolderLook,
@@ -36,6 +45,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zf
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE_GUID,
     RemovalFixture,
@@ -241,5 +251,98 @@ fn the_plan_is_filed_under_its_clone_guid_and_no_other_name() {
             .map(|name| return name.to_string_lossy().into_owned()),
         Some(CLONE_GUID.to_string()),
         "the plan is filed under its clone's GUID"
+    );
+}
+
+/// What:
+///  An owed plan waits while a holder remains,
+///  is destroyed when clear,
+///  and a busy pool leaves it as it is.
+/// Why:
+///  The finish pass is the later command that takes an owed record up,
+///  and it must not ask the pool while a copy of the mount stands.
+#[test]
+fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("finish-pass-owed");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let path: PathBuf = write_the_plan(&fixture, &plan);
+    let held: ScriptedHolders = ScriptedHolders::always(a_scan_with_a_holder());
+    let busy: AOwedDestroyer = AOwedDestroyer {
+        outcome: OwedDestruction::StillBusy,
+        calls: std::cell::Cell::new(0),
+    };
+    let held_lines: Vec<String> = the_pass_with_owed(
+        &fixture,
+        &TheLivePlansFolder,
+        &AGate::passing(),
+        &AProbe::absent(),
+        &ASettle::succeeding(),
+        &held,
+        &busy,
+    );
+    assert!(
+        held_lines.is_empty(),
+        "a holder leaves the owed plan silently: {held_lines:?}"
+    );
+    assert_eq!(
+        busy.calls.get(),
+        0,
+        "the destroyer is not asked while a holder stands"
+    );
+    assert!(stands(path.as_path()), "the owed plan stands");
+
+    let clear: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let clear_lines: Vec<String> = the_pass_with_owed(
+        &fixture,
+        &TheLivePlansFolder,
+        &AGate::passing(),
+        &AProbe::absent(),
+        &ASettle::succeeding(),
+        &clear,
+        &busy,
+    );
+    assert_eq!(
+        busy.calls.get(),
+        1,
+        "the clear holder state asks the destroyer once"
+    );
+    assert!(
+        clear_lines.is_empty(),
+        "a still-busy pool leaves the plan as it is: {clear_lines:?}"
+    );
+    assert!(
+        stands(path.as_path()),
+        "the busy pool leaves the owed plan standing"
+    );
+
+    let destroyed: AOwedDestroyer = AOwedDestroyer {
+        outcome: OwedDestruction::Destroyed {
+            origin: OriginCleanupDone::NoRecord {
+                said: String::from("no origin cleanup was owed"),
+            },
+        },
+        calls: std::cell::Cell::new(0),
+    };
+    let destroyed_lines: Vec<String> = the_pass_with_owed(
+        &fixture,
+        &TheLivePlansFolder,
+        &AGate::passing(),
+        &AProbe::absent(),
+        &ASettle::succeeding(),
+        &clear,
+        &destroyed,
+    );
+    assert_eq!(
+        destroyed.calls.get(),
+        1,
+        "the destroyed state asks the destroyer once"
+    );
+    assert!(
+        !stands(path.as_path()),
+        "the owed plan goes once the clone is destroyed"
+    );
+    assert!(
+        !destroyed_lines.is_empty(),
+        "the pass prints that the owed plan finished"
     );
 }
