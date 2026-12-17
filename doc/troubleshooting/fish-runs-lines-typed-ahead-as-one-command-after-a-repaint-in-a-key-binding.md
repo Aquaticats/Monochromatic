@@ -62,7 +62,8 @@ The order is a known compromise.
 The commit that made it,
 [a19ff4989a13](https://github.com/fish-shell/fish-shell/commit/a19ff4989a1322cde2feed7567d1bc06d26f75ee)
 ("Prevent out-of-order execution following repaint"),
-says "The implementation feels hacky; we might find odd situations."
+says "The implementation feels hacky;
+we might find odd situations."
 
 ## Verification
 
