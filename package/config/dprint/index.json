@@ -14,7 +14,7 @@
     "**/src/i18n/**",
     "**/test-fixture/*/src/invalid/**/*.*",
     "package/test-fixture/toml-edit/src/valid/date01-leading-zero-input.toml",
-    "package/test-fixture/toml-edit/src/valid/datetime01-input.toml",
+    "package/test-fixture/toml-edit/src/valid/date-time04-range-input.toml",
     "package/test-fixture/toml-edit/src/valid/date-time03-min-input.toml",
     "package/test-fixture/toml-edit/src/valid/inline-table-sample01-1.1-input.toml",
     "package/test-fixture/toml-edit/src/valid/leap-second01-input.toml",

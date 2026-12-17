@@ -11223,7 +11223,7 @@ and what the probe shows.
   and this is evidence for it
 ## Git wrapper and shadows
 
-### Where the work stands at 2026-12-16T22:16:47-05:00
+### Where the work stands at 2026-12-16T23:18:01-05:00
 
 This section holds what is open now.
 Rewrite it when the state changes,
@@ -11257,12 +11257,25 @@ The installed service tries again and again to remove worktrees another program 
 it took 28 % of one processor over five hours that evening,
 and 6996 ends that.
 
-1.  The whole gate runs on a rented machine
-    (`native:rented:gate`).
-    Read its verdict.
+1.  The whole gate ran on a machine at Beam on 2026-12-16 and is red:
+    the lint of the package,
+    and 24 tests.
+    Twenty of them are tests of merges that meet a parked merge (issue 7000),
+    and they fail in the main checkout too.
+    Three start a build and find no `mise` on the rented machine.
+    One test of `doctor` was out of date and is mended.
+    The branches that end in `a-merge-in-conflict-is-parked-and-lands-later`,
+    `the-wrapper-package-passes-its-own-lint` and
+    `built-files-in-conflict-are-built-again` mend the rest.
+    Every landing in the wrapper now runs `native:test:binary:host` as well,
+    which would have shown the twenty.
+    When the three have landed,
+    run the gate again.
 2.  Release,
     install,
     and see that the service stays quiet.
+    The wrapper names one exact version of the scanner,
+    so it has to name `forbidden-strings` 0.7.0 by then.
 3.  Time ten worktree adds,
     then close 6974.
 4.  Try each issue named here with the installed program,
@@ -11281,14 +11294,20 @@ The branch `feat/git-policy-cli-built-files-in-conflict-are-built-again` is back
 
 #### The way to `task-run` and to Pants
 
-1.  `task-run` becomes a command in every checkout
-    (the branch that ends in `every-checkout-can-start-task-run`).
-2.  Both task lists of every package match
-    (the branch that ends in `every-test-a-package-lists-runs-on-github-too`,
-    issue 3384).
-    A test holds it.
-3.  Then the rules `CM3` and `CM5` in `AGENTS.md`,
-    the brief template and the skills name `task-run`.
+Agents start a package's task with `task-run` since 2026-12-16 (rules `CM3`,
+`CM5` and `CM6` in `AGENTS.md`).
+It is a command in every checkout,
+and it hands a package without a `task.ts` over to `mise run`.
+The tasks of the root stay with `mise run`.
+
+The owner wants Pants in place and `task-run` gone as soon as possible:
+no work goes into `task-run` beyond keeping today's tasks starting,
+and the tasks for Pants come first when a place for an agent is free.
+Beside the pilot three branches prepare the move:
+`every-task-is-sorted-by-what-it-needs-from-pants`,
+`a-generator-writes-the-pants-files-from-the-task-files` and
+`the-push-checks-start-through-pants-without-mise`.
+None of them goes to `main` before the owner has seen the numbers of the pilot.
 
 The Pants pilot is the first stage of the migration
 (the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`).
@@ -11311,20 +11330,24 @@ so each release is followed by a use of the installed program and then by closin
   in the released version too.
 - `logger-core` 0.5.0 and `fs-path-core` 0.2.3 are on npm.
   Issues 2349 and 2352 wait for a use of the installed package that shows their mend.
-- `forbidden-strings`:
-  its sources are ready.
-  Release it from 0.6.2,
-  install it,
-  let it check a real commit,
-  and close its issues.
-- The editor:
-  0.2.0,
-  from a branch with a dry run first
-  ([runbook](../runbook/release-the-ide.md)).
-  Look at the window of exactly that build before the release.
+- `forbidden-strings` 0.7.0 and `forbidden-regex` 0.1.3 are on crates.io,
+  and the programs for eight platforms are on GitHub.
+  The issues that waited for them are closed.
+  The scanner inside the wrapper becomes the new one with the next wrapper alpha.
+- The editor 0.2.0 is published for x86-64 and ARM64.
+  Nobody has opened its window on ARM64,
+  and the release says so
+  ([the owner's answer](../decision/ide-releases.md)).
 - The music player has the most mends waiting,
   and another session works there.
   Its release is not part of this list.
+
+- The linter has a rule for code blocks nobody closed (`markdown/non-closing-fence-delimiter`,
+  issue 289),
+  which its settings do not name yet.
+  The installed linter ends every lint on a rule it does not know,
+  so first release and install it,
+  then add the rule.
 
 `@monochromatic-dev/type-guard-core` is on `main` and not on npm.
 Publish it before the first release of `config-rolldown` or `watch-restart-cli`,
@@ -11341,10 +11364,24 @@ if their built files import it then.
 How many run at once and what bounds them is in [agents at once on this machine](agents-at-once-on-this-machine.md).
 The scripts of the coordinating session share one lock for everything they write to `main`,
 until the wrapper that parks a merge is installed.
-The Beam pilot runs on the branch that ends in `any-work-of-this-repository-runs-on-beam`:
-one command for any command line,
-a dozen real tasks of different kinds,
-and the kinds of machine compared.
+
+#### Work on Beam, and the checks of a push
+
+`mvm --backend beam run-commit -- <command>` runs any command on a fresh machine at Beam
+that holds one pushed commit of this repository
+([README](../../package/mvm/cli/README.md)).
+Two callers who give the same name can remove each other's machine,
+so leave the name out until the second round of
+`any-work-of-this-repository-runs-on-beam` has landed,
+and let no agent use it before that.
+Containers need `CONTAINER_LIMIT_DISK_WEIGHT=off` there,
+which the branch `a-container-starts-where-the-kernel-has-no-disk-weight` takes away.
+
+The checks GitHub runs after a push to `main` gave no result on the evening of 2026-12-16:
+the next push came before they began.
+The branch `main-gets-a-result-although-a-push-comes-every-minute` mends that.
+Until then `main` is checked by what each landing runs here,
+so every landing runs the lint of the packages it touches.
 
 ### Current workstation at 2026-12-15T13:59:02+00:00
 

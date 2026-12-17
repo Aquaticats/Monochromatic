@@ -878,6 +878,9 @@ jobs:
     outputs:
       semantic-bridge-windows-outcome: ${{ steps.semantic-bridge-windows.outcome }}
     steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -936,6 +939,9 @@ jobs:
     outputs:
       fs-id-windows-outcome: ${{ steps.fs-id-windows.outcome }}
     steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

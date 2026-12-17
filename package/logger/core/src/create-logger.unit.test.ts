@@ -745,31 +745,81 @@ await describe({
     },),
 
     it({
-      name: 'a rejecting flush hook disables that sink without failing the aggregate flush',
+      name: 'a rejecting flush hook leaves the sink available and the next flush retries its hook',
       fn: async () => {
-        const bad = recordingSink({
+        /**
+         Flush-hook calls seen so far; the first rejects transiently and the
+         second proves the logger retried the hook rather than retiring it.
+         */
+        const flushCalls: { count: number; } = { count: 0, };
+        const flaky = recordingSink({
           flush: async function flushHook(): Promise<void> {
-            throw new Error('flush hook failed',);
+            flushCalls.count++;
+            if (flushCalls.count === 1)
+              throw new Error('transient flush hook failure',);
           },
         },);
         const good = recordingSink();
         const {
           logger,
           initPromise,
-        } = createLogger({ sinks: [bad.sink, good.sink,], },);
+        } = createLogger({ sinks: [flaky.sink, good.sink,], },);
         await initPromise;
 
-        await expect(logger.flush(),)
-          .resolves
+        logger.info('before',);
+        const firstFlush = await logger.flush();
+        expect(firstFlush,)
           .toBeUndefined();
 
-        // The rejecting hook retired its sink; subsequent records skip it.
+        // The rejecting hook did not retire its sink; later records reach it.
         logger.info('after',);
         await logger.flush();
-        expect(bad.records,)
-          .toEqual([],);
+        expect(flushCalls.count,)
+          .toBe(2,);
+        expect(messages({ recording: flaky, },),)
+          .toEqual(['before', 'after',],);
         expect(messages({ recording: good, },),)
-          .toEqual(['after',],);
+          .toEqual(['before', 'after',],);
+      },
+    },),
+
+    it({
+      name: 'a sole sink whose flush hook rejects keeps logging and does not throw on the next call',
+      fn: async ({ sinon, },) => {
+        const warn = sinon.stub(
+          console,
+          'warn',
+        );
+        /**
+         Flush-hook calls; the first rejects transiently, so a logger that
+         retired its only sink would throw on the next log call.
+         */
+        const flushCalls: { count: number; } = { count: 0, };
+        const flaky = recordingSink({
+          flush: async function flushHook(): Promise<void> {
+            flushCalls.count++;
+            if (flushCalls.count === 1)
+              throw new Error('transient flush hook failure',);
+          },
+        },);
+        const {
+          logger,
+          initPromise,
+        } = createLogger({ sinks: [flaky.sink,], },);
+        await initPromise;
+
+        logger.info('before',);
+        await logger.flush();
+        logger.info('after',);
+        await logger.flush();
+
+        expect(messages({ recording: flaky, },),)
+          .toEqual(['before', 'after',],);
+        expect(breadcrumbMessages({
+          needle: 'sink flush failed',
+          warn,
+        },),)
+          .toHaveLength(1,);
       },
     },),
 
@@ -1234,6 +1284,34 @@ await describe({
                   .toContain('kept',);
                 expect(reported[0],)
                   .toContain('verifyTimeoutMs',);
+              },
+            },),
+
+            it({
+              name: 'a verify deadline report is a note about a slow probe, not an internal error',
+              timeout: DEADLINE_TEST_TIMEOUT_MS,
+              fn: async ({ sinon, },) => {
+                const warn = sinon.stub(
+                  console,
+                  'warn',
+                );
+                const wedged = recordingSink({
+                  name: 'slow backend',
+                  verify: function verifyForever(): Promise<boolean> {
+                    return neverSettles();
+                  },
+                },);
+                const { initPromise, } = createLogger({
+                  sinks: [wedged.sink,],
+                  verifyTimeoutMs: SHORT_DEADLINE_MS,
+                },);
+                await initPromise;
+
+                const reported = verifyDeadlineBreadcrumbs({ warn, },);
+                expect(reported,)
+                  .toHaveLength(1,);
+                expect(reported[0],)
+                  .not.toContain('logger internal error',);
               },
             },),
 

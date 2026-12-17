@@ -9,6 +9,11 @@ upstream invalid IDs 24 through 28 for syntax that TOML 1.0 rejected and TOML 1.
 the invalid numbering is expected to skip those IDs.
 The `src/invalid/` directory contains TOML inputs expected to throw `TomlEditError` during parse.
 
+This private package declares no `exports` map;
+consumers read `src/valid/` and `src/invalid/` by relative path.
+Valid fixture names are lowercase hyphenated words that name the concept and case;
+the date-time family spells the concept `date-time` with a hyphen.
+
 Tests read only files whose names end with `-input.toml`,
 so a fixture named another way is ignored.
 Each directory's fixture count is checked in `package/toml-edit/core/src/fixtures.unit.test.ts`,

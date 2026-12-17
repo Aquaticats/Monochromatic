@@ -273,8 +273,9 @@ so those records reach the backend before the log call returns.
 Call `logger.flush()` before assertions or process shutdown to wait for startup verification,
 pending sink writes,
 and sink-owned flush hooks.
-A sink is dropped only when its `verify` reports the backend unavailable (resolves `false` or rejects);
-a sink whose `flush` hook rejects is also dropped.
+A sink is dropped only when its `verify` reports the backend unavailable (resolves `false` or rejects).
+A rejecting `flush` hook is reported as one internal error and leaves the sink available,
+and the next `flush()` retries it.
 Individual `write` failures are the sink's own concern and do not disable the backend,
 so one transient I/O hiccup never silently kills a sink for the rest of the run.
 
@@ -336,16 +337,19 @@ and localStorage sinks write records as one JSON object per line (JSONL).
    so this is reachable only through `createLogger` with sinks that all fail verification
 - A sink is dropped when its `verify` reports unavailable,
    rejects,
-   throws,
-   or its flush hook rejects;
+   or throws;
+   a rejecting `flush` hook is reported and leaves the sink available;
    remaining sinks continue
 - A verify that runs past `verifyTimeoutMs` in hosts with timers drops nothing:
    startup stops waiting for that probe,
    records stay held for it,
    and its answer decides the sink whenever it arrives.
-   The report naming that wait says so,
+   The note naming that wait says so,
    names the sink,
-   and names the `verifyTimeoutMs` option that changes it
+   and names the `verifyTimeoutMs` option that changes it;
+   it is a condition note,
+   never an internal error,
+   because a slow probe is not a logger failure
 - Individual `write` failures are handled per sink and do not disable the backend
 - Records logged while any sink still has no verdict are held under `STARTUP_BUFFER_CAP`;
    on overflow the oldest is dropped and the count is reported as one `warn` record once every sink has a verdict,
@@ -462,8 +466,8 @@ See the repository file `DECISIONS.md` for rationale on:
    no auto-stringify
 - Sinks are self-describing factories;
    the logger owns availability
-- Write failures do not disable a sink;
-   verify failure or a rejected flush hook does
+- Write failures and flush-hook rejections do not disable a sink;
+   only verify failure does
 - localStorage and IndexedDB sink designs and measurements
 - Console output neutralizes control characters
 - `flush()` has a deadline

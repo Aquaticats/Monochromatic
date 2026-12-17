@@ -101,16 +101,6 @@ Each rule is the project's own requirement.
   An empty variable widens what gets deleted (`AGENTS.md` rule `RLW`),
   and a hook refuses the rest
   (`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`).
-- Text that holds commands,
-  such as test cases or fixtures,
-  is written with the write or edit tool,
-  never through a here-document in a shell command.
-  A case that itself holds the here-document's end word ends it early,
-  and the shell runs every line after it.
-  On 2026-12-16 a file of test lines for `before-enter` held an `EOF` of its own,
-  so `npm i` and `git push -f origin main --tags` ran in the round's worktree:
-  `main` was not rewritten,
-  and three local tags reached GitHub and were deleted again.
 - Before the first edit of code,
   read whole the skill for its language
   (`.agents/skills/dum-dum-non-ts/SKILL.md` for any language but TypeScript,
@@ -369,6 +359,13 @@ Each rule is the project's own requirement.
   in the commit service after the add returns
   or in the add itself where no service answers,
   and the launcher that started the run installs nothing for the same reason.
+  The relink can take minutes after the run has started.
+  Until then some package links lead nowhere,
+  and a command ends with `Cannot find module` and a path that holds `.local/share/pnpm/store`.
+  That is no fault of the code and nothing to repair by hand:
+  read what the task needs first,
+  and run the command again later.
+  Two runs rewrote the links themselves on 2026-12-16 while the relink was still to come.
   An install started in that window left two worktrees on 2026-11-21 whose copy could never finish,
   with a warning on every `git` command of every session until they were removed
   (issue 6339).

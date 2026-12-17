@@ -237,6 +237,51 @@ fn generated_rules_files(
     return (JsoncValue::array(values), files);
 }
 
+/// The policy option keys the generator knows,
+/// one `<policy name> <option key>` per line.
+/// The wrapper's own configuration tests hold this list to the option keys the wrapper accepts,
+/// so a policy or option added there fails there and names this generator.
+/// Why:
+///  The wrapper keeps its typed policy options crate-private,
+///  so the generator cannot name them without a public name the published-surface check refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const GENERATOR_POLICY_OPTIONS = readFileSync('.../fuzz_generator_policy_options.txt', 'utf8');
+/// ```
+const GENERATOR_POLICY_OPTIONS: &str = include_str!(
+    "../../cli/src/source_guard/fuzz_generator_policy_options.txt"
+);
+
+/// What:
+///  Whether the generator knows one policy option key.
+/// Why:
+///  A policy option the wrapper gains or renames is left out of generated documents instead of
+///  making the generator emit a key the schema refuses,
+///  and the wrapper's own test fails naming this generator until the list is updated.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // function generatorKnowsOption(policy: string, key: string): boolean
+/// ```
+fn generator_knows_option(
+    policy: &str,
+    key: &str,
+) -> bool {
+    // `for line in ...lines()` borrows each line of the embedded list.
+    for line in GENERATOR_POLICY_OPTIONS.lines() {
+        let trimmed: &str = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let mut words = trimmed.split_whitespace();
+        if words.next() == Some(policy) && words.next() == Some(key) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// What:
 ///  Build a valid configuration document and its expected settings from fuzz bytes.
 /// Why:
@@ -275,27 +320,29 @@ pub fn generated_config(data: &[u8]) -> GeneratedConfig {
         }
         let mut options: Vec<JsoncEntry> = Vec::<JsoncEntry>::new();
         if descriptor.id == PolicyId::ForbiddenStrings {
-            if (choice / 8) % 2 == 1 {
+            if (choice / 8) % 2 == 1
+                && generator_knows_option(descriptor.name, "builtinRules")
+            {
                 let enabled: bool = (choice / 16) % 2 == 1;
                 expected.policies.forbidden_strings.builtin_rules = enabled;
                 options.push(entry("builtinRules", JsoncValue::boolean(enabled)));
             }
             // The top three bits pick the `rulesFile` shape: absent, a string, or an array.
             let shape: u8 = choice / 32;
-            if shape > 0 {
+            if shape > 0 && generator_knows_option(descriptor.name, "rulesFile") {
                 let (value, files): (JsoncValue, Vec<RulesFileEntry>) =
                     generated_rules_files(shape, byte_at(data, 11));
                 expected.policies.forbidden_strings.rules_files = Some(files);
                 options.push(entry("rulesFile", value));
             }
-        } else {
-            if (choice / 8) % 2 == 1 {
+        } else if descriptor.id == PolicyId::MarkdownAutofix {
+            if (choice / 8) % 2 == 1 && generator_knows_option(descriptor.name, "rules") {
                 options.push(entry(
                     "rules",
                     JsoncValue::array(vec![text(markdown_rule_name(MarkdownRule::LfsImageUrl))]),
                 ));
             }
-            if (choice / 16) % 2 == 1 {
+            if (choice / 16) % 2 == 1 && generator_knows_option(descriptor.name, "exclude") {
                 let mut patterns: Vec<JsoncValue> = Vec::<JsoncValue>::new();
                 let mut texts: Vec<String> = Vec::<String>::new();
                 // `0..n` counts from 0 up to, not including, `n`.
@@ -308,6 +355,9 @@ pub fn generated_config(data: &[u8]) -> GeneratedConfig {
                 options.push(entry("exclude", JsoncValue::array(patterns)));
             }
         }
+        // Any other option-bearing policy gets the empty options object, which names the policy
+        // at its default and keeps the document valid while the wrapper's own test names this
+        // generator until its option list is updated.
         policies.push(entry(
             descriptor.name,
             JsoncValue::array(vec![word, JsoncValue::record(options)]),
@@ -432,6 +482,14 @@ pub fn canonical_document(config: &CliGitConfig) -> JsoncValue {
             policies.push(entry(
                 descriptor.name,
                 JsoncValue::array(vec![word, options]),
+            ));
+        } else if descriptor.id == PolicyId::WorktreePlace {
+            // The typed options and the default place are crate-private in the wrapper,
+            // so the generator cannot state a non-default expected place; the empty object
+            // still exercises the options form and the wrapper's default.
+            policies.push(entry(
+                descriptor.name,
+                JsoncValue::array(vec![word, JsoncValue::record(Vec::<JsoncEntry>::new())]),
             ));
         } else {
             policies.push(entry(descriptor.name, word));
