@@ -50,7 +50,7 @@ const scratch = (): { readonly path: string; readonly [Symbol.dispose]: () => vo
   };
 };
 
-const namesBelow = (root: string): string[] => readdirSync(root, { recursive: true }).map(String).sort();
+const namesBelow = (root: string): string[] => readdirSync(root, { recursive: true }).map(String).toSorted();
 
 // Runs a TypeScript program in a child node process and resolves with its exit status and output.
 const runChild = async ({ program, args }: { program: string; args: string[] }) => {
@@ -201,7 +201,7 @@ void test('several processes publishing the same files at once all succeed and l
   for (const result of results) {
     assert.equal(result.status, 0, result.output);
   }
-  assert.deepEqual(namesBelow(destination), [...names, 'manifest.json'].sort());
+  assert.deepEqual(namesBelow(destination), [...names, 'manifest.json'].toSorted());
   for (const name of names) {
     assert.equal(readFileSync(join(destination, name), 'utf8'), readFileSync(join(source, name), 'utf8'));
   }

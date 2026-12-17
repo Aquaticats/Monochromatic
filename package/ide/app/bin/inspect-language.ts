@@ -716,7 +716,7 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
    */
   const walk = async function directoryCallback(directory: string): Promise< void > {
     for (const name of (await readdir(directory))
-      .sort()) {
+      .toSorted()) {
       /**
        The path value.
        */
@@ -1198,7 +1198,7 @@ for (const item of cases) {
     leftovers: left,
     projectEntries: (await readdir(item.plan
       .project))
-      .sort(),
+      .toSorted(),
     checks: checks.map(function mapName([name, passed]) { return ({
       name,
       passed

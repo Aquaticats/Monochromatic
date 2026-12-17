@@ -1211,7 +1211,7 @@ for (const item of cases) {
   /**
    The processes value.
    */
-  const processes = [...peaks.values()].sort(function sortLeft(
+  const processes = [...peaks.values()].toSorted(function sortLeft(
     left,
     right
   ) { return right.watches - left.watches; });

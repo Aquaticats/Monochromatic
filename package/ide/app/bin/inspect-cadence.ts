@@ -561,7 +561,7 @@ if (run === undefined) throw new Error('The compositor session ended without a r
  */
 const names = (await readdir(framesDirectory))
   .filter(function filterName(name) { return name.endsWith('.bmp'); })
-  .sort();
+  .toSorted();
 /**
  The hashes value.
  */

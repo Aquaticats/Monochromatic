@@ -1149,7 +1149,7 @@ function sample(sweep: number) {
    The gaps value.
    */
     const gaps = differences(sweeps)
-      .sort(function sortLeft(
+      .toSorted(function sortLeft(
         left,
         right
       ) { return left - right; });
@@ -1450,7 +1450,7 @@ function spread(values: number[]): string {
   /**
    The sorted value.
    */
-  const sorted = [...values].sort(function sortLeft(
+  const sorted = [...values].toSorted(function sortLeft(
     left,
     right
   ) { return left - right; });

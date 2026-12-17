@@ -316,7 +316,7 @@ async function filesBelow(directory: string): Promise< string[] > {
       entry.name
     )
       .slice(directory.length + 1); })
-    .sort();
+    .toSorted();
 }
 /**
  The grammar library names the manifest lists, validated the way the build script reads them.
@@ -2365,7 +2365,7 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
    The left value.
    */
   const left = (await readdir(runtimeCache))
-    .sort();
+    .toSorted();
   demand({
     condition: !left.includes('0000000000000031'),
     message: `the folder unused for 31 days remains: ${  JSON.stringify(left)}`

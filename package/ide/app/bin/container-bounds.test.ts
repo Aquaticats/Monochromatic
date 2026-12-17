@@ -36,7 +36,7 @@ const packageDirectory = join(import.meta.dirname, '..');
 // as sets. A rename in one document alone leaves the old name there and the new one here.
 const documentedVariableNames = (file: string): string[] => {
   const text = readFileSync(join(packageDirectory, file), 'utf8');
-  return [...new Set(text.match(/IDE_CONTAINER_[A-Z0-9_]+/ug) ?? [])].sort();
+  return [...new Set(text.match(/IDE_CONTAINER_[A-Z0-9_]+/ug) ?? [])].toSorted();
 };
 // The bound the module computes from a host: the named share rounded down, with the named floors.
 const sharedBound = (host: { cpus: number; memoryBytes: number }) => ({
@@ -216,7 +216,7 @@ void test('the error for memory states the accepted form', () => {
 });
 
 void test('the variables are the ones the README and mise.toml name', () => {
-  const accepted: string[] = Object.values(variableNames).sort();
+  const accepted: string[] = Object.values(variableNames).toSorted();
   for (const file of ['README.md', 'mise.toml']) {
     assert.deepEqual(documentedVariableNames(file), accepted, `${file} names different IDE_CONTAINER_* variables than bin/container-bounds.ts`);
   }

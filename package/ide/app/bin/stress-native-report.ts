@@ -184,7 +184,7 @@ export function summarize(logs: readonly string[]): Tally {
   /**
    The tests value.
    */
-  const tests = [...counts.keys()].sort();
+  const tests = [...counts.keys()].toSorted();
   for (const test of tests) {
     /**
      The counted value.

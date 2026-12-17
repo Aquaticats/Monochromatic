@@ -394,7 +394,7 @@ for (let run = 1; run <= runs; run++) {
      */
     const stale = measured.stale_ms
       .filter(function filterValue(value) { return value > 0; })
-      .sort(function sortLeft(
+      .toSorted(function sortLeft(
         left,
         right
       ) { return left - right; });

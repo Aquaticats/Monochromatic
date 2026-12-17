@@ -22,7 +22,7 @@ export function median(values: readonly number[]): number | undefined {
   /**
    The sorted value.
    */
-  const sorted = [...values].sort(function sortLeft(
+  const sorted = [...values].toSorted(function sortLeft(
     left,
     right
   ) { return left - right; });

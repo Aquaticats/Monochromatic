@@ -490,7 +490,7 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
    */
   const walk = async function directoryCallback(directory: string): Promise< void > {
     for (const name of (await readdir(directory))
-      .sort()) {
+      .toSorted()) {
       /**
        The path value.
        */
@@ -678,7 +678,7 @@ async function scratchOf(state: string): Promise< string > {
   /**
    The newest value.
    */
-  const newest = entries.sort(function sortLeft(
+  const newest = entries.toSorted(function sortLeft(
     left,
     right
   ) { return right.at - left.at; })[0];
