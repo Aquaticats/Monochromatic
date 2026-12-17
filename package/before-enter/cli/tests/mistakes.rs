@@ -113,7 +113,7 @@ fn an_unknown_key_turns_one_rule_off() {
     let rules = r#"{"rules":[{"name":"bad","when":"^a","warn":"w","bogus":1},{"name":"good","when":"^b","rewrite":{"replace":"^b","with":"c"}}]}"#;
     let (home, program) = messages(&[("rules.jsonc", rules)]);
     let text = joined_mistakes(&program);
-    assert!(text.contains("unknown key \"bogus\""), "{text}");
+    assert!(text.contains("unknown field `bogus`"), "{text}");
     let result = common::evaluate_inline(&[("rules.jsonc", rules)], "b", Shell::Bash, None);
     assert_eq!(result.line, "c");
     drop(home);
@@ -227,7 +227,9 @@ fn a_broken_file_is_off_while_a_good_file_still_works() {
 #[test]
 fn a_file_that_is_not_an_object_is_off_as_a_whole() {
     let (home, program) = messages(&[("rules.jsonc", "[]")]);
-    assert!(joined_mistakes(&program).contains("must hold a JSON object"));
+    assert!(
+        joined_mistakes(&program).contains("expected an object with \"strings\" and \"rules\"")
+    );
     drop(home);
 }
 
@@ -247,17 +249,20 @@ fn malformed_rule_fields_are_each_reported() {
     let rules = r#"{"rules":[{"when":"a"},{"name":"no-when"},{"name":"bad-hold","when":"a","hold":"yes"},{"name":"bad-on","when":"a","on":"screen"},{"name":"bad-rewrite","when":"a","rewrite":{"replace":"a","extra":1}}]}"#;
     let (home, program) = messages(&[("rules.jsonc", rules)]);
     let text = joined_mistakes(&program);
-    assert!(text.contains("no \"name\""), "{text}");
+    assert!(text.contains("missing field `name`"), "{text}");
     assert!(
         text.contains("needs \"when\" unless it has a \"rewrite\""),
         "{text}"
     );
-    assert!(text.contains("\"hold\" must be true or false"), "{text}");
     assert!(
-        text.contains("\"on\" must be \"command\" or \"line\""),
+        text.contains("hold: invalid type: string \"yes\", expected a boolean"),
         "{text}"
     );
-    assert!(text.contains("unknown key \"extra\""), "{text}");
+    assert!(
+        text.contains("on: unknown variant `screen`, expected `command` or `line`"),
+        "{text}"
+    );
+    assert!(text.contains("rewrite: unknown field `extra`"), "{text}");
     drop(home);
 }
 

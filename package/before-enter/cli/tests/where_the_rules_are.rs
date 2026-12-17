@@ -79,12 +79,12 @@ fn every_rule_file_is_listed_with_its_path_and_what_is_in_it() {
     let (about_first, about_second) = from_first.split_once(&second).expect("b.jsonc is next");
     assert!(
         about_first
-            .starts_with("  1 rule: one without a name (off because of a mistake)\n  mistake: "),
+            .starts_with("  1 rule: a rule without a name (off because of a mistake)\n  mistake: a rule without a name: "),
         "{text}"
     );
     assert!(
         about_second.starts_with(
-            "  2 rules: works, broken (off because of a mistake)\n  1 named string: end\n  mistake: "
+            "  2 rules: works, broken (off because of a mistake)\n  1 named string: end\n  mistake: rule \"broken\": "
         ),
         "{text}"
     );
@@ -100,7 +100,10 @@ fn a_file_that_cannot_be_used_is_listed_with_its_mistake() {
     let text: String = common::stdout_text(&output);
     let path: String = rules.join("broken.jsonc").display().to_string();
     assert!(text.contains(&format!("\n{path}\n  0 rules\n")), "{text}");
-    assert!(text.contains(&format!("  mistake: {path}:")), "{text}");
+    assert!(
+        text.contains("  mistake: not valid .jsonc on line 1: "),
+        "{text}"
+    );
 }
 
 /// Listing a file that is never read would send a person to edit it in vain.
