@@ -33,6 +33,8 @@ import {
  The control function.
 
  @returns The control result.
+
+ @internal
  */
 export async function control({
   socketPath,
@@ -64,6 +66,8 @@ export async function control({
 /**
  Keys are paced: a burst faster than the IDE reads its events overflows the compositor's 4096-byte
  buffer for the client, and libwayland then disconnects the IDE (measured: 'Data too big for buffer').
+
+ @internal
  */
 export async function key({
   socketPath,
@@ -115,6 +119,8 @@ async function lines(): Promise< string[] > {
  The own function.
 
  @returns The own result.
+
+ @internal
  */
 export async function own(): Promise<string[]> {
   return (await lines())
@@ -126,6 +132,8 @@ export async function own(): Promise<string[]> {
  @param line - The line argument.
 
  @returns The stampOf result.
+
+ @internal
  */
 export function stampOf(line: string): number {
   return Date.parse(`${line.slice(
@@ -228,6 +236,8 @@ export const results: WatchLimitResults = {
  The save function.
 
  @returns The save result.
+
+ @internal
  */
 export async function save(): Promise<void> {
   (await writeFile(

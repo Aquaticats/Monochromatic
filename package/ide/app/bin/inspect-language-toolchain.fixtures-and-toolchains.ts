@@ -95,6 +95,8 @@ console.log(`LANGUAGE_TOOLCHAIN_ARTIFACT=${  base}`);
 
 /**
  The write function.
+
+ @internal
  */
 export async function write({
   root,
@@ -128,6 +130,8 @@ export async function write({
  The offsetOf function.
 
  @returns The offsetOf result.
+
+ @internal
  */
 export function offsetOf({
   text,

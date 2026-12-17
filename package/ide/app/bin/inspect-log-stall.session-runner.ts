@@ -51,6 +51,8 @@ import { prepareSession } from './inspect-log-stall.session-preparation.ts';
  @param variant - The variant argument.
 
  @returns The session result.
+
+ @internal
  */
 export async function session(variant: Variant): Promise<Variant> {
   const {

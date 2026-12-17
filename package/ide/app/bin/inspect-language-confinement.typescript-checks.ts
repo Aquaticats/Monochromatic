@@ -39,6 +39,8 @@ import { type CaseRun } from './inspect-language-confinement.rust-case.ts';
  region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.
  
  @returns The tsCase result.
+
+ @internal
  */
 export async function tsCase({
   name,
@@ -174,6 +176,8 @@ export async function tsCase({
 }
 /**
  The checkTs function.
+
+ @internal
  */
 export async function checkTs({
   label,

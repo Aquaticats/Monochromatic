@@ -112,6 +112,8 @@ if (fontWarmup.status !== 0) throw new Error(`fc-list failed while building the 
  come in 10 s is a failure of the compositor, not a stall of the IDE.
  
  @returns The control result.
+
+ @internal
  */
 export async function control({
   socketPath,
@@ -163,6 +165,8 @@ export async function control({
  The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
  
  @returns The pictureHash result.
+
+ @internal
  */
 export async function pictureHash({
   socketPath,
@@ -190,6 +194,8 @@ export async function pictureHash({
 @param edges - The edges argument.
  
  @returns The longestGap result.
+
+ @internal
  */
 export function longestGap(edges: number[]): number | null {
   return edges.length > 1 ? Math.max(...edges.slice(1)
@@ -205,6 +211,8 @@ export function longestGap(edges: number[]): number | null {
  @param input - The variant and measured counters.
  
  @returns The same variant, now carrying the measurements.
+
+ @internal
  */
 export function finishSession({
   variant,

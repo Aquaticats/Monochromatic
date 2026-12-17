@@ -41,6 +41,8 @@ type SnapshotEntry = {
  @param root - The root argument.
 
  @returns The snapshot result.
+
+ @internal
  */
 export async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**

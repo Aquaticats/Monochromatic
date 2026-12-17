@@ -15,6 +15,8 @@ import {
  Processes whose working directory is inside the fixture, read from /proc.
  
  @returns The leftovers result.
+
+ @internal
  */
 export async function leftovers(): Promise<Array<Promise<string[]>>> {
   return (await readdir('/proc'))

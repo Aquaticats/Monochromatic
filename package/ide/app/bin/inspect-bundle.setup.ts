@@ -213,6 +213,8 @@ console.log(`BUNDLE_CHECK_RUNTIME=${  runtime}`);
 export const helixRevisionLength = 40;
 /**
  The demand function.
+
+ @internal
  */
 export function demand({
   condition,
@@ -227,6 +229,8 @@ export function demand({
  @param path - The path argument.
 
  @returns The isFile result.
+
+ @internal
  */
 export async function isFile(path: string): Promise< boolean > {
   try {
@@ -240,6 +244,8 @@ export async function isFile(path: string): Promise< boolean > {
  @param path - The path argument.
 
  @returns The isDirectory result.
+
+ @internal
  */
 export async function isDirectory(path: string): Promise< boolean > {
   try {
@@ -253,6 +259,8 @@ export async function isDirectory(path: string): Promise< boolean > {
 @param directory - The directory argument.
  
  @returns The filesBelow result.
+
+ @internal
  */
 export async function filesBelow(directory: string): Promise< string[] > {
   return (await readdir(
@@ -274,6 +282,8 @@ export async function filesBelow(directory: string): Promise< string[] > {
  The grammar library names the manifest lists, validated the way the build script reads them.
  
  @returns The listedGrammars result.
+
+ @internal
  */
 export async function listedGrammars(): Promise< {
   readonly revision: unknown;
@@ -308,6 +318,8 @@ export async function listedGrammars(): Promise< {
  Every file the build script embeds, as [path in the embedded layout, file on disk]: the same list as build.rs.
  
  @returns The expectedFiles result.
+
+ @internal
  */
 export async function expectedFiles(): Promise<[
   string,
@@ -419,6 +431,8 @@ let binaryBytes: Buffer | undefined;
  The binary function.
 
  @returns The binary result.
+
+ @internal
  */
 export async function binary(): Promise< Buffer > {
   binaryBytes ??= (await readFile(executable));
@@ -430,6 +444,8 @@ export async function binary(): Promise< Buffer > {
 @param paths - The paths argument.
  
  @returns The notEmbedded result.
+
+ @internal
  */
 export async function notEmbedded(paths: string[]): Promise<string[]> {
   /**

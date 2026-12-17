@@ -120,6 +120,8 @@ export const beforeSeconds: number = Number(process.env
 
 /**
  The write function.
+
+ @internal
  */
 export async function write({
   root,
@@ -155,12 +157,16 @@ export async function write({
 let directories = 0;
 /**
  Record one more directory in a fixture tree.
+
+ @internal
  */
 export function incrementDirectoryCount(): void {
   directories += 1;
 }
 /**
  The folder function.
+
+ @internal
  */
 export async function folder({
   root,
@@ -182,6 +188,8 @@ export async function folder({
  Directories that should not affect results: a build tree and a git directory of realistic shape.
  
 @param root - The root argument.
+
+ @internal
  */
 export async function filler(root: string): Promise<void> {
   for (let index = 0; index < VALUE_3_000; index++) (await folder({

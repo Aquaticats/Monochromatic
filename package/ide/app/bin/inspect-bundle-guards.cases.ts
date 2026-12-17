@@ -25,6 +25,8 @@ export const runtime: string = (await realpath(resolve(process.env
 @param sourceFile - The sourceFile argument.
  
  @returns The flipInside result.
+
+ @internal
  */
 export function flipInside(sourceFile: string) {
   return async function copyCallback(copy: string): Promise< void > {

@@ -14,6 +14,8 @@
  @param before - anchor that the guard exists to protect; absence means the guard moved with its code
  
  @param after - replacement that removes the guard
+
+ @internal
  */
 export function replaceOne({
   text,

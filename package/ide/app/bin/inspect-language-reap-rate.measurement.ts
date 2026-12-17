@@ -65,6 +65,8 @@ if (!process.env
  The disposable function.
 
  @returns The disposable result.
+
+ @internal
  */
 export async function disposable({
   value,
@@ -129,6 +131,8 @@ export const source: string = join(
  The bounded function.
 
  @returns The bounded result.
+
+ @internal
  */
 export async function bounded({
   volumes,
@@ -192,6 +196,8 @@ export const results: ReapResult[] = [];
  The measure function.
 
  @param label - The label argument.
+
+ @internal
  */
 export async function measure(label: string): Promise< void > {
   /**

@@ -41,6 +41,8 @@ export type SnapshotEntry = {
  @param root - The root argument.
 
  @returns The snapshot result.
+
+ @internal
  */
 export async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**
@@ -103,6 +105,8 @@ type TreeDiff = {
  The treeDiff function.
 
  @returns The treeDiff result.
+
+ @internal
  */
 export function treeDiff({
   before,
@@ -124,6 +128,8 @@ export function treeDiff({
 @param marker - The marker argument.
  
  @returns The marked result.
+
+ @internal
  */
 export async function marked(marker: string): Promise< string[] > {
   /**
@@ -157,6 +163,8 @@ export async function marked(marker: string): Promise< string[] > {
  @param milliseconds - The milliseconds argument.
 
  @returns The sleep result.
+
+ @internal
  */
 export function sleep(milliseconds: number): 'ok' | 'not-equal' | 'timed-out' {
   return Atomics.wait(
@@ -180,6 +188,8 @@ export const stateRoot: string = join(
  `<state root>/<project name>-<FNV-1a 64 of the project path>/<server>`, computed independently here.
  
  @returns The stateOf result.
+
+ @internal
  */
 export function stateOf({
   project,
@@ -219,6 +229,8 @@ export function stateOf({
 @param state - The state argument.
  
  @returns The scratchOf result.
+
+ @internal
  */
 export async function scratchOf(state: string): Promise< string > {
   /**
@@ -275,6 +287,8 @@ export type ProbeDocument = {
  @param directory - The directory argument.
 
  @returns The probeDocuments result.
+
+ @internal
  */
 export async function probeDocuments(directory: string): Promise< ProbeDocument[] > {
   return await Promise.all(((await pathExists(directory)) ? (await readdir(directory)) : [])
@@ -293,6 +307,8 @@ export async function probeDocuments(directory: string): Promise< ProbeDocument[
  @param variables - The variables argument.
 
  @returns The tomlTable result.
+
+ @internal
  */
 export function tomlTable(variables: Record<string, string>): string {
   return `{ ${
@@ -325,6 +341,8 @@ export const hostNamespaces: any = Object.fromEntries(
  The offsetOf function.
 
  @returns The offsetOf result.
+
+ @internal
  */
 export function offsetOf({
   text,

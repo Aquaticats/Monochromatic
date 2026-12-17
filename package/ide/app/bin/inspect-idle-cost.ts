@@ -69,6 +69,8 @@ import { results } from './inspect-idle-cost.samples-results.ts';
 @param values - The values argument.
  
  @returns The spread result.
+
+ @internal
  */
 export function spread(values: number[]): string {
   /**

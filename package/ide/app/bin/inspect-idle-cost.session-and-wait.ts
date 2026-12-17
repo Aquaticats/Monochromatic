@@ -45,6 +45,8 @@ export const live: string = (await mkdtemp(join(
  The session function.
 
  @returns The session result.
+
+ @internal
  */
 export async function session<Value>({
   variant,

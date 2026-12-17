@@ -58,6 +58,8 @@ function paethPredictor(left: number, up: number, upLeft: number): number {
  @returns the count of distinct sampled pixel colors after undoing each scanline's filter
 
  @throws {Error} when the bytes are not an 8-bit RGBA PNG or a scanline filter is unknown
+
+ @internal
  */
 export function sampledColors(png: Buffer): number {
   if (png.length < minimumPngLength || !png.subarray(0, pngSignature.length).equals(pngSignature)) {

@@ -27,6 +27,8 @@ import {
 } from './inspect-language-confinement.rust-case.ts';
 /**
  `stateBase` is the resolved state root the application derives from the run's XDG_CACHE_HOME.
+
+ @internal
  */
 export async function checkRust({
   label,

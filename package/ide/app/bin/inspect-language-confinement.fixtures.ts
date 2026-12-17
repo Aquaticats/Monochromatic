@@ -133,6 +133,8 @@ console.log(`LANGUAGE_CONFINEMENT_ARTIFACT=${  base}`);
 
 /**
  region fixtures
+
+ @internal
  */
 export async function write({
   path,
@@ -220,6 +222,8 @@ fn main() {
  The makeRust function.
 
  @param root - The root argument.
+
+ @internal
  */
 export async function makeRust(root: string): Promise<void> {
   (await write({
@@ -303,6 +307,8 @@ export const tsIndex = "import { greet } from './util.js';\n\nconst message = gr
  TypeScript 7: the project-supplied launcher runs the probe first, then the real launcher.
  
 @param root - The root argument.
+
+ @internal
  */
 export async function makeTypeScript(root: string): Promise< void > {
   (await write({

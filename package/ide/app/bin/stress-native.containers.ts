@@ -111,6 +111,8 @@ const rootClippyConfig = resolve(
  @param inherit - The inherit argument.
 
  @returns The podman result.
+
+ @internal
  */
 export async function podman(
   args: readonly string[],
@@ -132,6 +134,8 @@ export async function podman(
 
 /**
  Remove both containers; safe to call twice.
+
+ @internal
  */
 export async function cleanUp(): Promise<void> {
   (await podman([
@@ -208,6 +212,8 @@ export const pressure: { vramPeak: number; vramTotal: number; loadPeak: number; 
 };
 /**
  The sample function.
+
+ @internal
  */
 export async function sample(): Promise<void> {
   /**
@@ -238,6 +244,8 @@ export async function sample(): Promise<void> {
 @param logFile - The logFile argument.
  
  @returns The execute result.
+
+ @internal
  */
 export function execute(
   container: string,
@@ -291,6 +299,8 @@ export function execute(
 @param container - The container argument.
  
 @param bound - The bound argument.
+
+ @internal
  */
 export async function startContainer(
   container: string,

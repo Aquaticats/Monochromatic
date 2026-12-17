@@ -55,6 +55,8 @@ export type Outcome = {
  The run function.
 
  @returns The run result.
+
+ @internal
  */
 export async function run({
   name,

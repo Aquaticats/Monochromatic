@@ -89,6 +89,8 @@ export const summary: {
 export let failed = false;
 /**
  The record function.
+
+ @internal
  */
 export async function record({
   name,

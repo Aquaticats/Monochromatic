@@ -139,6 +139,8 @@ async function write({
  Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
  
  @returns The offsetOf result.
+
+ @internal
  */
 export function offsetOf({
   text,

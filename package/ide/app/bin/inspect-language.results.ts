@@ -9,6 +9,8 @@ import type { LanguagePlan } from './inspect-language.plans-and-cases.ts';
  @param input - The results directory, case name and plan.
  
  @returns The path of the written plan.
+
+ @internal
  */
 export async function writePlan({
   results,
@@ -40,6 +42,8 @@ export async function writePlan({
  @param input - The results directory, summary and failure flag.
  
  @returns The path of the written summary.
+
+ @internal
  */
 export async function writeReport({
   results,

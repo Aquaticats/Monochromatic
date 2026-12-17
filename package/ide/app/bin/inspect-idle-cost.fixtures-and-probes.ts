@@ -37,6 +37,8 @@ import {
 @param count - The count argument.
  
  @returns The fixture result.
+
+ @internal
  */
 export async function fixture(count: number): Promise< {
   readonly project: string;
@@ -157,6 +159,8 @@ if (runtime) environment.HELIX_RUNTIME = runtime;
  @param pid - The pid argument.
 
  @returns The cpuTicks result.
+
+ @internal
  */
 export async function cpuTicks(pid: string): Promise< number > {
   /**
@@ -180,6 +184,8 @@ export async function cpuTicks(pid: string): Promise< number > {
 @param pid - The pid argument.
  
  @returns The inotifyWatches result.
+
+ @internal
  */
 export async function inotifyWatches(pid: string): Promise< number > {
   /**
@@ -225,6 +231,8 @@ type ProcessIo = {
  @param pid - The pid argument.
 
  @returns The io result.
+
+ @internal
  */
 export async function io(pid: string): Promise< ProcessIo > {
   return Object.fromEntries((await readFile(
@@ -253,6 +261,8 @@ export const ticksPerSecond: number = Number((await spawnProcess(
  Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
  
  @returns The pressure result.
+
+ @internal
  */
 export async function pressure(): Promise<Record<string, number>> {
   /**
@@ -281,6 +291,8 @@ export async function pressure(): Promise<Record<string, number>> {
  The control function.
 
  @returns The control result.
+
+ @internal
  */
 export async function control({
   socketPath,
@@ -313,6 +325,8 @@ export async function control({
  The round function.
 
  @returns The round result.
+
+ @internal
  */
 export function round({
   value,
@@ -327,6 +341,8 @@ export function round({
 @param values - The values argument.
  
  @returns The differences result.
+
+ @internal
  */
 export function differences(values: number[]): number[] {
   return values.slice(1)
@@ -341,6 +357,8 @@ export function differences(values: number[]): number[] {
  @param line - The line argument.
 
  @returns The stampOf result.
+
+ @internal
  */
 export function stampOf(line: string): number {
   return Date.parse(`${line.slice(
@@ -353,6 +371,8 @@ export function stampOf(line: string): number {
  Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
  to the tree, then Right expands a collapsed folder and Down moves on. Late listings shift rows under the
  focused index, which only makes the walk revisit rows, so each round presses twice the final row count.
+
+ @internal
  */
 export async function expandAll({
   socketPath,

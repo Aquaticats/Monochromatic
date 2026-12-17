@@ -39,6 +39,8 @@ export type SessionPreparation = {
  @param input - The variant and fixture paths.
  
  @returns The prepared session resources.
+
+ @internal
  */
 export async function prepareSession({
   variant

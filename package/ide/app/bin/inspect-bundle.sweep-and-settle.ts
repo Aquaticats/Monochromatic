@@ -5,6 +5,8 @@ import { preparedSyntaxSpanCount } from './prepared-syntax-record.ts';
  The sweep function.
 
  @returns The sweep result.
+
+ @internal
  */
 export async function sweep({
   compositorProcess,
@@ -29,6 +31,8 @@ export const unavailable = 'highlighting unavailable; retaining readable source'
  @param text - The text argument.
 
  @returns The settledOnSyntax result.
+
+ @internal
  */
 export function settledOnSyntax(text: string): boolean {
   return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable); 

@@ -36,6 +36,8 @@ const summary: {
 export let failed = false;
 /**
  The record function.
+
+ @internal
  */
 export async function record({
   name,
@@ -106,6 +108,8 @@ function mustSucceed(label: string): boolean {
  @param documents - The documents argument.
 
  @returns The probeVerdicts result.
+
+ @internal
  */
 export function probeVerdicts(documents: ProbeDocument[]): Array<{ readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }> {
   return documents.flatMap(function flatMapDocument(document) {
@@ -123,6 +127,8 @@ export function probeVerdicts(documents: ProbeDocument[]): Array<{ readonly who:
 @param documents - The documents argument.
  
  @returns The projectWritesNotReadOnly result.
+
+ @internal
  */
 export function projectWritesNotReadOnly(documents: ProbeDocument[]): Array<{ readonly who: string; readonly label: string; readonly ok?: boolean; readonly code?: string; readonly stderr?: string }> {
   return documents.flatMap(function flatMapDocument(document) {
@@ -140,6 +146,8 @@ export function projectWritesNotReadOnly(documents: ProbeDocument[]): Array<{ re
  The allowedMount function.
 
  @returns The allowedMount result.
+
+ @internal
  */
 export function allowedMount({
   mount,
@@ -169,6 +177,8 @@ export const userRuntimeDirectory: string = process.env
  The probeVariables function.
 
  @returns The probeVariables result.
+
+ @internal
  */
 export function probeVariables({
   project,

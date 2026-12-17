@@ -22,6 +22,8 @@ import {
 
 /**
  Prove the tree comparison sees a created file and leaves no scratch note behind.
+
+ @internal
  */
 export async function runPositiveControl(): Promise<void> {
   const control = join(

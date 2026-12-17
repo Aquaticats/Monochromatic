@@ -42,6 +42,8 @@ import {
  The session function.
 
  @returns The session result.
+
+ @internal
  */
 export async function session({
   name,

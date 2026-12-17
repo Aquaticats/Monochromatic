@@ -75,6 +75,8 @@ async function processes(): Promise< ProcessInfo[] > {
 @param root - The root argument.
  
  @returns The descendants result.
+
+ @internal
  */
 export async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
   /**
@@ -113,6 +115,8 @@ export async function descendants(root: number | undefined): Promise<ProcessInfo
 @param recorded - The recorded argument.
  
  @returns The surviving result.
+
+ @internal
  */
 export async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
   /**
@@ -131,6 +135,8 @@ export async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]>
 @param marker - The marker argument.
  
  @returns The marked result.
+
+ @internal
  */
 export async function marked(marker: string): Promise< string[] > {
   /**
@@ -179,6 +185,8 @@ export async function marked(marker: string): Promise< string[] > {
 @param text - The text argument.
  
  @returns The logRecords result.
+
+ @internal
  */
 export function logRecords(text: string): string[] {
   return withoutColourSequences(text)
@@ -220,6 +228,8 @@ export const helixShapes: [
  @param variables - The variables argument.
 
  @returns The tomlTable result.
+
+ @internal
  */
 export function tomlTable(variables: Record<string, string>): string {
   return `{ ${

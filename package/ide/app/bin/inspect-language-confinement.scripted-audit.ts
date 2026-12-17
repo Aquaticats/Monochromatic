@@ -133,6 +133,8 @@ export type ScriptedLine = {
  The scriptedPlanFor function.
 
  @returns The scriptedPlanFor result.
+
+ @internal
  */
 export function scriptedPlanFor({
   project,
@@ -175,6 +177,8 @@ export function scriptedPlanFor({
  @param state - The scripted state root.
  
  @returns The scratch directory and parsed report lines.
+
+ @internal
  */
 export async function scriptedReport(state: string): Promise<{
   readonly scratch: string;

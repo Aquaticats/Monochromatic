@@ -33,6 +33,8 @@ type SnapshotEntry = {
  @param root - The root argument.
 
  @returns The snapshot result.
+
+ @internal
  */
 export async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**
@@ -95,6 +97,8 @@ type TreeDifference = {
  The difference function.
 
  @returns The difference result.
+
+ @internal
  */
 export function difference({
   before,
@@ -116,6 +120,8 @@ export function difference({
  @param tree - The tree argument.
 
  @returns The unchanged result.
+
+ @internal
  */
 export function unchanged(tree: TreeDifference): boolean {
   return (tree.added
@@ -132,6 +138,8 @@ export function unchanged(tree: TreeDifference): boolean {
  Processes of the fixtures: a working directory inside a fixture.
  
  @returns The leftovers result.
+
+ @internal
  */
 export async function leftovers(): Promise<Array<Promise<string[]>>> {
   return (await readdir('/proc'))
@@ -188,6 +196,8 @@ export const summary: {
 export let failed = false;
 /**
  The report function.
+
+ @internal
  */
 export function report({
   name,
@@ -205,6 +215,8 @@ export function report({
 @param path - The path argument.
  
  @returns The environment result.
+
+ @internal
  */
 export function environment(path: string): NodeJS.ProcessEnv {
   return {
@@ -237,6 +249,8 @@ export type LookupEvent = {
  @param events - The events argument.
 
  @returns The noticeText result.
+
+ @internal
  */
 export function noticeText(events: LookupEvent[]): string {
   return events.flatMap(function flatMapEvent(event) {

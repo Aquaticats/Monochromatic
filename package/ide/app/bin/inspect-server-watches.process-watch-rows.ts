@@ -14,6 +14,8 @@ import { inotifyWatchCount } from './inotify-fdinfo.ts';
  @param root - The root argument.
 
  @returns The countDirectories result.
+
+ @internal
  */
 export async function countDirectories(root: string): Promise<number> {
   /**
@@ -58,6 +60,8 @@ type WatchRow = {
  @param root - The root argument.
 
  @returns The descendants result.
+
+ @internal
  */
 export async function descendants(root: number | undefined): Promise< WatchRow[] > {
   // A process that did not start has no descendants.

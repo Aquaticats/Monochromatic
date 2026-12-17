@@ -17,6 +17,8 @@
  @param after - replacement that removes the guard
  
  @param occurrence - zero-based match to replace, for anchors that repeat
+
+ @internal
  */
 export function replaceOne({
   text,

@@ -37,6 +37,8 @@ export type CaseRun = {
  The rustCase function.
 
  @returns The rustCase result.
+
+ @internal
  */
 export async function rustCase({
   name,

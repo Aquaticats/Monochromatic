@@ -29,6 +29,8 @@ import { unavailable } from './inspect-bundle.sweep-and-settle.ts';
 @param name - The name argument.
  
  @returns The loneCopy result.
+
+ @internal
  */
 export async function loneCopy(name: string): Promise< string > {
   /**
@@ -70,6 +72,8 @@ export async function loneCopy(name: string): Promise< string > {
  The spansOf function.
 
  @returns The spansOf result.
+
+ @internal
  */
 export function spansOf({
   output,
@@ -102,6 +106,8 @@ export function spansOf({
 @param cache - The cache argument.
  
  @returns The keyFolder result.
+
+ @internal
  */
 export async function keyFolder(cache: string): Promise< string > {
   /**
@@ -139,6 +145,8 @@ export async function keyFolder(cache: string): Promise< string > {
  @param cache - The cache argument.
 
  @returns The cachedSql result.
+
+ @internal
  */
 export async function cachedSql(cache: string): Promise<string> {
   return join(
@@ -151,6 +159,8 @@ export async function cachedSql(cache: string): Promise<string> {
  The sqlLibrary function.
 
  @returns The sqlLibrary result.
+
+ @internal
  */
 export async function sqlLibrary(): Promise< Buffer > {
   return (await readFile(join(
@@ -165,6 +175,8 @@ export async function sqlLibrary(): Promise< Buffer > {
  @param cache - The cache argument.
 
  @returns The partials result.
+
+ @internal
  */
 export async function partials(cache: string): Promise< string[] > {
   return (await readdir(join(
@@ -177,6 +189,8 @@ export async function partials(cache: string): Promise< string[] > {
  The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
  
  @returns The elapsed result.
+
+ @internal
  */
 export function elapsed({
   output,

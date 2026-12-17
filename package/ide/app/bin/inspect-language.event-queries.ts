@@ -29,6 +29,8 @@ export type EventQueries = {
  @param input - The plan and recorded events.
  
  @returns The query helpers.
+
+ @internal
  */
 export function eventQueries({
   plan,

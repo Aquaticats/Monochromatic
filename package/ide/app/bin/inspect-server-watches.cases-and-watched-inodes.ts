@@ -236,6 +236,8 @@ export const inodes: Map<string, Map<number, string>> = new Map<string, Map<numb
 @param pid - The pid argument.
  
  @returns The watchedInodes result.
+
+ @internal
  */
 export async function watchedInodes(pid: number): Promise< number[] > {
   /**
