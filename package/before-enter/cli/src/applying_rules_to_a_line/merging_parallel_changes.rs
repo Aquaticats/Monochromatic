@@ -1,13 +1,12 @@
 //! What:
-//! Compares and merges the results of members of a parallel group.
+//! Finds what parallel rules changed and whether they clash.
 //! Why:
-//! Disjoint changes merge;
-//! different changes to overlapping text warn,
-//! hold the line and leave the result undefined.
+//! Each of them gives back a whole line,
+//! and only what differs can be put together.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function diffChange(base: string, result: string): MemberChange;
+//! function findChange(base: string, changed: string, authors: string[]): MemberChange;
 //! function findConflicts(changes: MemberChange[]): [number, number][];
 //! ```
 
@@ -15,7 +14,7 @@
 /// What one member of a parallel group changed.
 /// Why:
 /// Members are compared only by these,
-/// so it does not matter which rule or group made the change.
+/// so it does not matter whether a rule or a whole group made the change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -24,77 +23,90 @@
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberChange;
 
 /// What:
-/// Describes how one member's result differs from the parallel base line.
+/// One piece of text to replace.
 /// Why:
-/// The common prefix and suffix leave the changed range that clashes are checked for.
-pub(crate) fn diff_change(
-    member_index: usize,
+/// What a member changed is one piece of text to replace,
+/// like the change of a single rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TextEdit } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::TextEdit;
+
+/// What:
+/// Finds the piece that differs between the line all members started from and what one of them made of it.
+/// Why:
+/// Everything that is the same at the start and at the end was not touched by the member.
+pub(crate) fn find_change(
     base: &str,
-    result: &str,
+    changed: &str,
     authors: Vec<String>,
 ) -> MemberChange {
-    let base_chars: Vec<char> = base.chars().collect();
-    let result_chars: Vec<char> = result.chars().collect();
-    let shortest: usize = base_chars.len().min(result_chars.len());
-    let mut prefix_chars: usize = 0;
-    while prefix_chars < shortest && base_chars[prefix_chars] == result_chars[prefix_chars] {
-        prefix_chars += 1;
-    }
-    let mut suffix_chars: usize = 0;
-    while suffix_chars < shortest.saturating_sub(prefix_chars)
-        && base_chars[base_chars.len() - 1 - suffix_chars]
-            == result_chars[result_chars.len() - 1 - suffix_chars]
-    {
-        suffix_chars += 1;
-    }
-    let prefix_bytes: usize = base_chars[..prefix_chars]
-        .iter()
-        .map(|character| return character.len_utf8())
-        .sum();
-    let base_suffix_bytes: usize = base_chars[base_chars.len() - suffix_chars..]
-        .iter()
-        .map(|character| return character.len_utf8())
-        .sum();
-    let result_suffix_bytes: usize = result_chars[result_chars.len() - suffix_chars..]
-        .iter()
-        .map(|character| return character.len_utf8())
-        .sum();
-    let start: usize = prefix_bytes;
-    let end: usize = base.len() - base_suffix_bytes;
-    let replacement: String = result[prefix_bytes..result.len() - result_suffix_bytes].to_string();
+    let start: usize = same_bytes(base.chars(), changed.chars());
+    // What:
+    // `rev` goes through the characters from the end.
+    // `&base[start..]` leaves out what was already counted as the same.
+    // Why:
+    // In `aa` turned into `a` the same letter would otherwise count at both ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const same = sameLength([...base.slice(start)].reverse(), [...changed.slice(start)].reverse());
+    // ```
+    let same_at_end: usize = same_bytes(base[start..].chars().rev(), changed[start..].chars().rev());
     return MemberChange {
-        member_index,
-        start,
-        end,
-        replacement,
+        edit: TextEdit {
+            start,
+            end: base.len() - same_at_end,
+            replacement: changed[start..changed.len() - same_at_end].to_string(),
+        },
         authors,
     };
 }
 
 /// What:
-/// Finds every pair of changes from different members whose text ranges touch.
+/// Counts the bytes of the characters that are the same from the first one on.
+/// `impl Iterator<Item = char>` is anything that hands out characters one after another.
 /// Why:
-/// The design warns naming both,
-/// holds the line and leaves the result undefined.
+/// Whole characters are compared,
+/// because a position inside one would end the program when the line is cut there.
+fn same_bytes(
+    left: impl Iterator<Item = char>,
+    right: impl Iterator<Item = char>,
+) -> usize {
+    // What:
+    // `zip` walks through both at once,
+    // `take_while` stops at the first pair that differs,
+    // and `sum` adds up what `map` gives.
+    // Why:
+    // The first difference is where the change begins.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let length = 0;
+    // while (left[length] !== undefined && left[length] === right[length]) length += 1;
+    // ```
+    return left
+        .zip(right)
+        .take_while(|(one, other)| return one == other)
+        .map(|(one, _)| return one.len_utf8())
+        .sum();
+}
+
+/// What:
+/// Finds every pair of changes that touch the same text and do not agree.
+/// Why:
+/// The warning names the rules on either side,
+/// so it is not enough to know that there is a clash.
 pub(crate) fn find_conflicts(changes: &[MemberChange]) -> Vec<(usize, usize)> {
     let mut conflicts: Vec<(usize, usize)> = Vec::new();
     for left in 0..changes.len() {
+        // Starting behind `left` looks at each pair once.
         for right in (left + 1)..changes.len() {
-            if changes[left].member_index == changes[right].member_index {
-                continue;
-            }
-            if changes[left].start == changes[right].start
-                && changes[left].end == changes[right].end
-                && changes[left].replacement == changes[right].replacement
-            {
-                continue;
-            }
-            if ranges_overlap(
-                changes[left].start,
-                changes[left].end,
-                changes[right].start,
-                changes[right].end,
-            ) {
+            let (one, other): (&TextEdit, &TextEdit) = (&changes[left].edit, &changes[right].edit);
+            // The same change made twice is no disagreement.
+            if one != other && touch(one, other) {
                 conflicts.push((left, right));
             }
         }
@@ -103,59 +115,17 @@ pub(crate) fn find_conflicts(changes: &[MemberChange]) -> Vec<(usize, usize)> {
 }
 
 /// What:
-/// Whether two changed ranges overlap.
+/// Whether two changes are about the same text.
 /// Why:
-/// An insertion at the same point or inside a replacement is an overlap too.
-fn ranges_overlap(
-    left_start: usize,
-    left_end: usize,
-    right_start: usize,
-    right_end: usize,
+/// A change that only puts text in covers no bytes,
+/// and then it already counts when it stands at the edge of the other one:
+/// nobody can say which of the texts should come first.
+fn touch(
+    one: &TextEdit,
+    other: &TextEdit,
 ) -> bool {
-    if left_start == left_end && right_start == right_end {
-        return left_start == right_start;
+    if one.start == one.end || other.start == other.end {
+        return one.start <= other.end && other.start <= one.end;
     }
-    if left_start == left_end {
-        return right_start <= left_start && left_start <= right_end;
-    }
-    if right_start == right_end {
-        return left_start <= right_start && right_start <= left_end;
-    }
-    return left_start < right_end && right_start < left_end;
-}
-
-/// What:
-/// Applies non-overlapping parallel changes to the base line.
-/// Why:
-/// The changes were checked not to overlap,
-/// so one ascending pass rebuilds the merged line.
-pub(crate) fn apply_changes(
-    base: &str,
-    changes: &[MemberChange],
-) -> String {
-    let mut sorted: Vec<&MemberChange> = changes.iter().collect();
-    sorted.sort_by_key(|change| return (change.start, change.end));
-    let mut out: String = String::with_capacity(base.len());
-    let mut cursor: usize = 0;
-    let mut previous: Option<(usize, usize, &str)> = None;
-    for change in sorted {
-        if let Some((last_start, last_end, last_text)) = previous
-            && last_start == change.start
-            && last_end == change.end
-            && last_text == change.replacement
-        {
-            continue;
-        }
-        previous = Some((change.start, change.end, change.replacement.as_str()));
-        if change.start < cursor || change.start > change.end || change.end > base.len() {
-            continue;
-        }
-        if change.start > cursor {
-            out.push_str(&base[cursor..change.start]);
-        }
-        out.push_str(&change.replacement);
-        cursor = change.end;
-    }
-    out.push_str(&base[cursor..]);
-    return out;
+    return one.start < other.end && other.start < one.end;
 }

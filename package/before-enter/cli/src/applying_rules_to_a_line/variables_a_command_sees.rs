@@ -162,12 +162,36 @@ impl CommandEnvironment {
         &self,
         name: &str,
     ) -> Option<String> {
+        // What:
+        // `if let Some(value)` runs the block when there is a value.
+        // Why:
+        // A variable in front of the command is what the command sees,
+        // whatever is exported.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const value = this.written.get(name);
+        // if (value !== undefined) return value;
+        // ```
         if let Some(value) = self.written.get(name) {
             return Some(value.clone());
         }
+        // The command will not see it,
+        // also when it is exported here.
         if self.removed.contains(name) || self.ignore_exported {
             return None;
         }
+        // What:
+        // `ok` turns a failure into `None`.
+        // Why:
+        // A variable that is not set,
+        // or is no valid text,
+        // cannot match any pattern.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return process.env[name];
+        // ```
         return std::env::var(name).ok();
     }
 
@@ -179,6 +203,8 @@ impl CommandEnvironment {
         &self,
         name: &str,
     ) -> bool {
+        // What the person typed wins over a rule,
+        // also when they took the variable away.
         return self.written.contains_key(name) || self.removed.contains(name);
     }
 }
@@ -193,11 +219,16 @@ pub fn command_environment(
     line: &str,
     occurrence: &CommandOccurrence,
 ) -> CommandEnvironment {
+    // Nothing is written,
+    // removed or hidden until the line says so.
     let mut environment: CommandEnvironment = CommandEnvironment::default();
     let prefix_start: usize = occurrence.raw_start.min(line.len());
     let prefix_end: usize = occurrence.start.min(line.len());
+    // Whatever stands between the start of the piece and the name of the command are variables.
     if prefix_start < prefix_end {
         let tokens: Vec<WordToken> = tokenize_words(shell, &line[prefix_start..prefix_end]);
+        // A word that is no assignment there is a redirection,
+        // which is of no interest.
         for token in tokens {
             if let Some((name, value)) = parse_assignment(shell, &token.raw) {
                 environment.written.insert(name, value);
@@ -207,16 +238,31 @@ pub fn command_environment(
     let command_text: &str =
         &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
     let tokens: Vec<WordToken> = tokenize_words(shell, command_text);
+    // What:
+    // `let ... else` takes the first word out when there is one,
+    // and runs the block when there is none.
+    // Why:
+    // A command without a word cannot start another one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = tokens[0];
+    // if (first === undefined) return environment;
+    // ```
     let Some(first) = tokens.first() else {
         return environment;
     };
+    // `sudo` starts with variables of its own,
+    // and takes new ones behind its options.
     if first.raw == "sudo" {
+        // Options without a command behind them start nothing.
         let Some(options_end) = sudo_options_end(&tokens) else {
             return environment;
         };
         parse_after_sudo(shell, &tokens, options_end, &mut environment);
         return environment;
     }
+    // `env` exists to change the variables of the command behind it.
     if first.raw == "env" {
         parse_env_wrapper(shell, &tokens, 1, &mut environment);
     }
@@ -234,6 +280,7 @@ fn parse_after_sudo(
     environment: &mut CommandEnvironment,
 ) {
     let mut index: usize = start;
+    // The first word that is neither `env` nor a variable is the command itself.
     while index < tokens.len() {
         let raw: &str = tokens[index].raw.as_str();
         if raw == "env" {
@@ -241,6 +288,8 @@ fn parse_after_sudo(
             return;
         }
         if let Some((name, value)) = parse_assignment(shell, raw) {
+            // Setting a variable ends an earlier removal,
+            // because the last word counts.
             environment.removed.remove(&name);
             environment.written.insert(name, value);
             index += 1;
@@ -265,11 +314,21 @@ fn parse_env_wrapper(
     let mut after_double_dash: bool = false;
     while index < tokens.len() {
         let raw: &str = tokens[index].raw.as_str();
+        // After `--` nothing is an option any more.
         if !after_double_dash && raw == "--" {
             after_double_dash = true;
             index += 1;
             continue;
         }
+        // What:
+        // `raw["--unset=".len()..]` lends what stands behind that text.
+        // Why:
+        // Counting the characters by hand would break when the option is renamed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = raw.slice('--unset='.length);
+        // ```
         if !after_double_dash && raw.starts_with("--unset=") {
             let name: &str = &raw["--unset=".len()..];
             environment.written.remove(name);
@@ -277,6 +336,7 @@ fn parse_env_wrapper(
             index += 1;
             continue;
         }
+        // The name can also stand in the next word.
         if !after_double_dash && (raw == "--unset" || raw == "-u") {
             if let Some(name_token) = tokens.get(index + 1) {
                 environment.written.remove(&name_token.raw);
@@ -286,11 +346,14 @@ fn parse_env_wrapper(
             }
             return;
         }
+        // With this option the command sees only what is written in the line.
         if !after_double_dash && (raw == "-i" || raw == "--ignore-environment") {
             environment.ignore_exported = true;
             index += 1;
             continue;
         }
+        // The folder to work in has nothing to do with variables,
+        // so it is stepped over.
         if !after_double_dash && raw == "-C" {
             index += 2;
             continue;
@@ -324,12 +387,16 @@ pub fn env_insertion_offset(
     let command_text: &str =
         &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
     let tokens: Vec<WordToken> = tokenize_words(shell, command_text);
+    // Without a word the start of the command is as good as any place.
     let Some(first) = tokens.first() else {
         return Some(occurrence.start);
     };
+    // In front of any other command is where a shell looks for variables.
     if first.raw != "sudo" {
         return Some(occurrence.start);
     }
+    // `sudo` drops the variables in front of it,
+    // so new ones go right before the command it starts.
     let options_end: usize = sudo_options_end(&tokens)?;
     let target: &WordToken = tokens.get(options_end)?;
     return Some(occurrence.start + target.start);
@@ -343,6 +410,8 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
     let mut index: usize = 1;
     while index < tokens.len() {
         let raw: &str = tokens[index].raw.as_str();
+        // Behind `--` comes the command,
+        // whatever it looks like.
         if raw == "--" {
             index += 1;
             return if index < tokens.len() {
@@ -357,6 +426,8 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
                 .map(|(left, _)| return left)
                 .unwrap_or(&raw[2..]);
             let has_value: bool = raw[2..].contains('=');
+            // These options are followed by a value,
+            // which must not be taken for the command.
             let takes_value: bool = matches!(
                 name,
                 "close-from"
@@ -370,15 +441,20 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
                     | "user"
             );
             index += 1;
+            // With `=` the value is part of the same word.
             if takes_value && !has_value {
                 index += 1;
             }
             continue;
         }
+        // Short options can be written together,
+        // as in `-Eu root`.
         if raw.starts_with('-') && raw.len() > 1 {
             let cluster: &str = &raw[1..];
             let mut characters = cluster.chars();
             while let Some(character) = characters.next() {
+                // The rest of the word is the value of such a letter,
+                // or the next word is when nothing is left.
                 if matches!(
                     character,
                     'C' | 'D' | 'g' | 'h' | 'p' | 'R' | 'T' | 'U' | 'u'
@@ -407,6 +483,8 @@ pub fn build_env_prefix(
     operations: &[CompiledEnvOp],
     environment: &CommandEnvironment,
 ) -> Option<String> {
+    // Both kinds are collected first,
+    // because they are written in different ways.
     let mut assignments: Vec<String> = Vec::new();
     let mut unsets: Vec<String> = Vec::new();
     for operation in operations {
@@ -415,6 +493,7 @@ pub fn build_env_prefix(
                 name,
                 value,
             } => {
+                // What was typed stays as it was typed.
                 if environment.has_written_or_removed(name) {
                     continue;
                 }
@@ -423,6 +502,7 @@ pub fn build_env_prefix(
             CompiledEnvOp::Remove {
                 name,
             } => {
+                // Here too the person has the last word.
                 if environment.has_written_or_removed(name) {
                     continue;
                 }
@@ -432,6 +512,7 @@ pub fn build_env_prefix(
             }
         }
     }
+    // An empty prefix would count as a change that is none.
     if assignments.is_empty() && unsets.is_empty() {
         return None;
     }
@@ -440,6 +521,8 @@ pub fn build_env_prefix(
         prefix.push_str(&assignment);
         prefix.push(' ');
     }
+    // No shell can take a variable away in front of a command,
+    // so `env` does it.
     if !unsets.is_empty() {
         prefix.push_str("env ");
         for name in unsets {

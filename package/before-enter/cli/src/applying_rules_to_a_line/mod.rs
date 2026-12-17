@@ -10,6 +10,7 @@
 //!
 //! - `variables_a_command_sees.rs`
 //! - `what_a_rule_looks_at_and_changes.rs`
+//! - `writing_changes_into_a_line.rs`
 //! - `testing_a_condition.rs`
 //! - `applying_one_rule.rs`
 //! - `merging_parallel_changes.rs`
@@ -18,12 +19,13 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index.ts
-//! export * from './variables_a_command_sees';
-//! export * from './what_a_rule_looks_at_and_changes';
-//! export * from './testing_a_condition';
-//! export * from './applying_one_rule';
-//! export * from './merging_parallel_changes';
-//! export * from './applying_every_rule';
+//! export * from './variables_a_command_sees.ts';
+//! export * from './what_a_rule_looks_at_and_changes.ts';
+//! export * from './writing_changes_into_a_line.ts';
+//! export * from './testing_a_condition.ts';
+//! export * from './applying_one_rule.ts';
+//! export * from './merging_parallel_changes.ts';
+//! export * from './applying_every_rule.ts';
 //! ```
 
 /// Works out the variables of a command and writes new ones in front of it.
@@ -33,13 +35,16 @@ pub mod variables_a_command_sees;
 /// groups and the caller.
 pub mod what_a_rule_looks_at_and_changes;
 
+/// Writes all changes to a line at once.
+pub mod writing_changes_into_a_line;
+
 /// Decides whether a condition is true for a text.
 pub mod testing_a_condition;
 
 /// Gives one rule its turn at a line.
 pub mod applying_one_rule;
 
-/// Puts the changes of parallel rules together or finds that they clash.
+/// Finds what parallel rules changed and whether they clash.
 pub mod merging_parallel_changes;
 
 /// Goes through all rules and groups in their order.

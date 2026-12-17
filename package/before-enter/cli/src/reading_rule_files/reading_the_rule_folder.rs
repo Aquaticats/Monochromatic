@@ -357,7 +357,6 @@ pub fn config_directory() -> Result<PathBuf, String> {
 /// Dot names are passed over,
 /// and only files directly in the folder are read.
 pub fn list_rule_files(directory: &Path) -> Result<Vec<PathBuf>, String> {
-    /// Imports a dependency this module uses.
     // A person who has no rules yet has no such folder,
     // and that is no mistake.
     let entries = match fs::read_dir(directory) {

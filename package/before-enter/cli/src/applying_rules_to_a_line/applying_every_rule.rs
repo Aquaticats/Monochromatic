@@ -24,20 +24,6 @@
 use crate::reading_shell_text::shell_names::Shell;
 
 /// What:
-/// All rules,
-/// ready to run,
-/// with the files they came from.
-/// Why:
-/// Groups hold only positions,
-/// and the rules are in here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run.ts';
-/// ```
-use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
-
-/// What:
 /// A group that is ready to run.
 /// Why:
 /// It says whether its members follow each other or all start from the same line.
@@ -62,28 +48,29 @@ use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
 use crate::preparing_rules::rules_ready_to_run::CompiledMember;
 
 /// What:
-/// One rule that is ready to run.
+/// All rules,
+/// ready to run,
+/// with the files they came from.
 /// Why:
-/// It knows whether the rule is on,
-/// and a rule that is off is passed over.
+/// Groups hold only positions,
+/// and the rules are in here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CompiledRule } from '../preparing_rules/rules_ready_to_run.ts';
+/// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run.ts';
 /// ```
-use crate::preparing_rules::rules_ready_to_run::CompiledRule;
+use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
-/// Something to tell the person,
-/// printed or as a notification.
+/// What stays the same while one line is checked.
 /// Why:
-/// Parallel rules that change the same text get a warning that none of them wrote.
+/// It is made once here and lent to every rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Warning } from './what_a_rule_looks_at_and_changes.ts';
+/// import { EvalContext } from './what_a_rule_looks_at_and_changes.ts';
 /// ```
-use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalContext;
 
 /// What:
 /// What came out of applying all rules to a line.
@@ -98,15 +85,15 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
-/// What stays the same while one line is checked.
+/// What one member of a parallel group changed.
 /// Why:
-/// It is made once here and lent to every rule.
+/// What parallel members changed is compared before any of it is kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { EvalContext } from './what_a_rule_looks_at_and_changes.ts';
+/// import { MemberChange } from './what_a_rule_looks_at_and_changes.ts';
 /// ```
-use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalContext;
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberChange;
 
 /// What:
 /// What one rule or group did.
@@ -121,15 +108,38 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalConte
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Outcome;
 
 /// What:
-/// What one member of a parallel group changed.
+/// One piece of text to replace.
 /// Why:
-/// What parallel members changed is compared before any of it is kept.
+/// The changes of parallel members are written into the line like those of one rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MemberChange } from './what_a_rule_looks_at_and_changes.ts';
+/// import { TextEdit } from './what_a_rule_looks_at_and_changes.ts';
 /// ```
-use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberChange;
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::TextEdit;
+
+/// What:
+/// Something to tell the person,
+/// printed or as a notification.
+/// Why:
+/// Parallel rules that change the same text get a warning that none of them wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Warning } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
+
+/// What:
+/// A function that writes changes into a line.
+/// Why:
+/// Writes them into one line when none of them clash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeChanges } from './writing_changes_into_a_line.ts';
+/// ```
+use crate::applying_rules_to_a_line::writing_changes_into_a_line::write_changes;
 
 /// What:
 /// A function that gives one rule its turn.
@@ -143,16 +153,16 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberCha
 use crate::applying_rules_to_a_line::applying_one_rule::evaluate_rule;
 
 /// What:
-/// A function that finds what differs between two lines.
+/// A function that finds what differs between one line and another.
 /// Why:
 /// A member gives back a whole line,
 /// and what it changed has to be found by comparing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { diffChange } from './merging_parallel_changes.ts';
+/// import { findChange } from './merging_parallel_changes.ts';
 /// ```
-use crate::applying_rules_to_a_line::merging_parallel_changes::diff_change;
+use crate::applying_rules_to_a_line::merging_parallel_changes::find_change;
 
 /// What:
 /// A function that finds changes that touch the same text.
@@ -166,34 +176,18 @@ use crate::applying_rules_to_a_line::merging_parallel_changes::diff_change;
 use crate::applying_rules_to_a_line::merging_parallel_changes::find_conflicts;
 
 /// What:
-/// A function that writes several changes into one line.
+/// Applies all rules to one line.
+/// `edit_floor` is where the part starts that may still change,
+/// or `None` when all of it may.
 /// Why:
-/// Writes them into one line when none of them clash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { applyChanges } from './merging_parallel_changes.ts';
-/// ```
-use crate::applying_rules_to_a_line::merging_parallel_changes::apply_changes;
-
-/// What:
-/// Evaluates the whole program against one line.
-/// Why:
-/// The one entry point used by `check` and `explain`.
+/// `check` and `explain` both come in here,
+/// so they cannot disagree.
 pub fn evaluate(
     program: &CompiledProgram,
     line: &str,
     shell: Shell,
     edit_floor: Option<usize>,
 ) -> EvalResult {
-    if std::env::var("BEFORE_ENTER").ok().as_deref() == Some("off") {
-        return EvalResult {
-            line: line.to_string(),
-            hold: false,
-            warnings: Vec::new(),
-            reports: Vec::new(),
-        };
-    }
     let context: EvalContext = EvalContext {
         shell,
         edit_floor,
@@ -208,104 +202,114 @@ pub fn evaluate(
 }
 
 /// What:
-/// Evaluates one sequence or parallel group against its starting line.
+/// Runs the members of a group in the way the group asks for.
 /// Why:
-/// A sequence passes each member's result to the next;
-/// a parallel group merges independent results.
+/// Both ways give back the same shape,
+/// so a group can stand wherever a rule can.
 fn evaluate_group(
     group: &CompiledGroup,
     program: &CompiledProgram,
-    base: &str,
+    line: &str,
     context: &EvalContext,
 ) -> Outcome {
-    if !group.parallel {
-        let mut total: Outcome = Outcome::empty(base);
-        for member in &group.members {
-            let result: Outcome = evaluate_member(member, program, &total.line, context);
-            total.line = result.line;
-            total.hold = total.hold || result.hold;
-            total.warnings.extend(result.warnings);
-            total.reports.extend(result.reports);
-            total.changed_names.extend(result.changed_names);
-        }
-        return total;
+    if group.parallel {
+        return evaluate_in_parallel(group, program, line, context);
     }
-    let mut member_outcomes: Vec<Outcome> = Vec::with_capacity(group.members.len());
+    let mut total: Outcome = Outcome::empty(line);
     for member in &group.members {
-        member_outcomes.push(evaluate_member(member, program, base, context));
+        // What:
+        // `&total.line` lends the line as the members so far have left it.
+        // Why:
+        // That is what makes it a sequence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const outcome = evaluateMember(member, program, total.line, context);
+        // ```
+        let outcome: Outcome = evaluate_member(member, program, &total.line, context);
+        total.line = outcome.line;
+        total.hold = total.hold || outcome.hold;
+        total.warnings.extend(outcome.warnings);
+        total.reports.extend(outcome.reports);
+        total.changed_names.extend(outcome.changed_names);
     }
-    let mut merged: Outcome = Outcome::empty(base);
-    let mut changes: Vec<MemberChange> = Vec::new();
-    for (member_index, result) in member_outcomes.into_iter().enumerate() {
-        merged.hold = merged.hold || result.hold;
-        merged.warnings.extend(result.warnings);
-        let authors_from_reports: Vec<String> = result
-            .reports
-            .iter()
-            .map(|report| return report.name.clone())
-            .collect();
-        merged.reports.extend(result.reports);
-        if result.line != base {
-            let authors: Vec<String> = if result.changed_names.is_empty() {
-                authors_from_reports
-            } else {
-                result.changed_names
-            };
-            changes.push(diff_change(member_index, base, &result.line, authors));
-        }
-    }
-    let conflicts: Vec<(usize, usize)> = find_conflicts(&changes);
-    if conflicts.is_empty() {
-        merged.changed_names = changes
-            .iter()
-            .flat_map(|change| return change.authors.clone())
-            .collect();
-        merged.line = apply_changes(base, &changes);
-        return merged;
-    }
-    merged.hold = true;
-    for (left, right) in conflicts {
-        let left_names: String = changes[left].authors.join("\", \"");
-        let right_names: String = changes[right].authors.join("\", \"");
-        let names: Vec<String> = if left_names.is_empty() && right_names.is_empty() {
-            Vec::new()
-        } else {
-            vec![left_names, right_names]
-        };
-        let message: String = if names.len() == 2 {
-            format!(
-                "before-enter: rules \"{}\" and \"{}\" changed the same text; the line is held",
-                names[0], names[1]
-            )
-        } else {
-            String::from("before-enter: two parallel rules changed the same text; the line is held")
-        };
-        merged.warnings.push(Warning {
-            text: Some(message),
-            notify: None,
-        });
-    }
-    merged.line = base.to_string();
-    return merged;
+    return total;
 }
 
 /// What:
-/// Evaluates one group member.
+/// Lets every member start from the same line and puts their changes together.
 /// Why:
-/// A rule index or a nested group is handled in one place.
+/// None of them can depend on what another one did,
+/// so their order means nothing.
+fn evaluate_in_parallel(
+    group: &CompiledGroup,
+    program: &CompiledProgram,
+    line: &str,
+    context: &EvalContext,
+) -> Outcome {
+    let mut total: Outcome = Outcome::empty(line);
+    let mut changes: Vec<MemberChange> = Vec::new();
+    for member in &group.members {
+        let outcome: Outcome = evaluate_member(member, program, line, context);
+        total.hold = total.hold || outcome.hold;
+        total.warnings.extend(outcome.warnings);
+        total.reports.extend(outcome.reports);
+        if outcome.line != line {
+            changes.push(find_change(line, &outcome.line, outcome.changed_names));
+        }
+    }
+    let conflicts: Vec<(usize, usize)> = find_conflicts(&changes);
+    for (left, right) in &conflicts {
+        total.warnings.push(Warning {
+            text: Some(format!(
+                "before-enter: rules \"{}\" and \"{}\" changed the same text; the line is held",
+                changes[*left].authors.join("\", \""),
+                changes[*right].authors.join("\", \"")
+            )),
+            notify: None,
+        });
+    }
+    // The person decides what should have happened,
+    // so the line stays as it was and waits for a second Enter.
+    if !conflicts.is_empty() {
+        total.hold = true;
+        return total;
+    }
+    for change in &changes {
+        total.changed_names.extend(change.authors.clone());
+    }
+    let edits: Vec<TextEdit> = changes
+        .into_iter()
+        .map(|change| return change.edit)
+        .collect();
+    total.line = write_changes(line, &edits);
+    return total;
+}
+
+/// What:
+/// Runs one member of a group.
+/// Why:
+/// Rules that are off were left out when the groups were made ready,
+/// so every rule that is met here may run.
 fn evaluate_member(
     member: &CompiledMember,
     program: &CompiledProgram,
     line: &str,
     context: &EvalContext,
 ) -> Outcome {
+    // What:
+    // `match` picks the case for the kind of member;
+    // `*position` is the number behind the loan.
+    // Why:
+    // A group only knows the positions of its rules.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'rule' in member ? evaluateRule(rules[member.rule], ...) : evaluateGroup(member.group, ...);
+    // ```
     return match member {
-        CompiledMember::Rule(index) => {
-            let rule: &CompiledRule = &program.rules[*index];
-            if !rule.enabled {
-                return Outcome::empty(line);
-            }
-            evaluate_rule(rule, program, line, context)
+        CompiledMember::Rule(position) => {
+            evaluate_rule(&program.rules[*position], program, line, context)
         }
         CompiledMember::Group(group) => evaluate_group(group, program, line, context),
     };

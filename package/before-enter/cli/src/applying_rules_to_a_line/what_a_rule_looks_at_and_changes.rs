@@ -220,15 +220,8 @@ impl Outcome {
 /// Overlapping ranges from different members are the clash the design holds the line for.
 #[derive(Clone, Debug)]
 pub(crate) struct MemberChange {
-    /// Which member of the group made the change,
-    /// because a member never clashes with itself.
-    pub(crate) member_index: usize,
-    /// The first byte that differs from the line all members started from.
-    pub(crate) start: usize,
-    /// The byte after the last one that differs.
-    pub(crate) end: usize,
-    /// What the member has there instead.
-    pub(crate) replacement: String,
+    /// What the member changed in the line that all members started from.
+    pub(crate) edit: TextEdit,
     /// The rules behind the change,
     /// which a warning about a clash names.
     pub(crate) authors: Vec<String>,
