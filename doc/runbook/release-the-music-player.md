@@ -438,6 +438,27 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   a PipeWire output whose first report underruns now passes the scenario,
   which still requires the stream to be linked to the null sink.
 
+### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
+
+The owner requested "Publish 0.1.16 after the checks pass".
+Codex checked the failed jobs in dry run 49954181870 and fixed the test inputs in `ab8d0b2d702`.
+
+- Both Alpine jobs failed in `the_notices_script_finds_its_files_under_a_path_with_a_space`
+  with `the fixture file is copied` and `No such file or directory`.
+  The container mounts only `package/music-player`.
+  The fixture looked outside it for the root license files.
+  Codex reproduced the missing paths in the pinned image and checked that the copies in
+  `desktop-app/LICENSES` matched the originals byte for byte.
+  The test uses those copies and the Linux test images now include Node to run the script.
+  The fixture also needs the parser and accepted licenses supplied in `f11f76a426e`.
+- Every Alpine and Windows test job reported `tasks with no env field: ["lint:types"]`.
+  Each task in `package/music-player/desktop-app/task.ts` needs the Slint environment from `mise.toml`.
+  Include that field when adding a task.
+
+The TypeScript check and all 19 selected license and task tests passed locally,
+including both failing cases.
+The corrected all-platform rehearsal is run 49956854737.
+
 ## Caches
 
 The build jobs restore cargo,
