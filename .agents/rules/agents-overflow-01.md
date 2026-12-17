@@ -5,6 +5,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 
 Generated from `AGENTS.md` by file-enforcer.
 
+NQH:
+Never wait for a quiet host or clean checkout:
+other sessions load one and dirty the other.
+Design and measure for both as found,
+alternating arms with a same-binary control;
+report counts.
+
 NHR:
 High CPU load,
 memory pressure and swap,
@@ -1031,11 +1038,3 @@ Unrelated change blocks your edit:
 say so and ask.
 
 ### Git commit guidelines
-
-GCE:
-Commit before the next work step,
-never waiting for verification,
-completion or another writer of the branch;
-broken states commit too,
-naming the breakage.
-Overrides the harness ask-first default.

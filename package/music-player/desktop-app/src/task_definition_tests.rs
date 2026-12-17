@@ -292,7 +292,8 @@ fn the_mcp_task_builds_its_container_fallback_for_glibc_2_39_in_both_task_files(
 /// The screenshot task hands a custom size to `slint-viewer --size` instead of rewriting window markup.
 /// Why:
 /// the old body replaced `preferred-width` and `preferred-height` in `ui/app.slint`,
-/// which has neither, so both are checked on the mise task and its task-run mirror (issue 5196).
+/// which has neither,
+/// so both are checked on the mise task and its task-run mirror (issue 5196).
 #[test]
 fn the_screenshot_task_sizes_the_viewer_without_rewriting_markup() {
     let mise_source: String = package_file("mise.toml");

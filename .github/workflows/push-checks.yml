@@ -327,7 +327,7 @@ jobs:
       - name: record local-file-drift ci-push-checks-local-outputs-v1 ${{ steps.plan.outputs.check-local-file-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-carry != '' }}
         run: echo local-file-drift carried forward its last pass at this commit
-      - name: record logger-fuzz ci-push-checks-logger-fuzz-v1 ${{ steps.plan.outputs.check-logger-fuzz-carry }}
+      - name: record logger-fuzz ci-push-checks-logger-fuzz-v2 ${{ steps.plan.outputs.check-logger-fuzz-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-logger-fuzz-carry != '' }}
         run: echo logger-fuzz carried forward its last pass at this commit
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v3 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
@@ -665,19 +665,20 @@ jobs:
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-record == 'on-success' && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' && steps.rust-frozen-lockfile.outcome == 'success' }}
         run: echo Every Cargo lock matched its manifests at this commit
-      - name: Run the logger fuzz smoke and its coverage gate
+      - name: Run the logger burst-capacity guard, fuzz smoke and its coverage gate
         id: logger-fuzz
         if: ${{ !cancelled() && needs.quick.outputs.check-logger-fuzz-runs == 'true' }}
         continue-on-error: true
         env:
           TASKS: |
             //package/logger/core:build
+            //package/logger/core:test:burst-capacity
             //package/logger/core.fuzz:lint:types
             //package/logger/core.fuzz:test:unit
             //package/logger/core.fuzz:fuzz -- --budget 3000
             //package/logger/core.fuzz:fuzz:coverage
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record logger-fuzz ci-push-checks-logger-fuzz-v1
+      - name: record logger-fuzz ci-push-checks-logger-fuzz-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-logger-fuzz-record == 'on-success' && needs.quick.outputs.check-logger-fuzz-runs == 'true' && steps.logger-fuzz.outcome == 'success' }}
         run: echo logger-fuzz passed at this commit
       - name: Run the toml-edit fuzz smoke, the conformance suite and the coverage gate

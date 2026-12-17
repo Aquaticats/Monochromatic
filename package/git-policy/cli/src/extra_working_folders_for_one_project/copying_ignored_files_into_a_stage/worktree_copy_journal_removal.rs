@@ -297,7 +297,7 @@ pub fn remove_tree_split(path: &Path) -> std::io::Result<()> {
 /// ```ts
 /// async function removeTreeSplit(path: string): Promise<void>;
 /// ```
-async fn remove_tree_split_awaiting(path: &Path) -> std::io::Result<()> {
+pub(crate) async fn remove_tree_split_awaiting(path: &Path) -> std::io::Result<()> {
     let (subtrees, shallow): (Vec<PathBuf>, Vec<PathBuf>) =
         walk_to_the_split_depth_on_the_pool(path).await?;
     let workers: usize = sliced_workers(

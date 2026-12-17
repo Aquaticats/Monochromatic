@@ -1389,8 +1389,9 @@ run = [{ tasks = ["watch:build", "watch:test"] }]
 # `lint:*` child; packages overriding `lint` with one check add the separate
 # Kotlin KDoc scan as a dependency so `mise run lint` reaches it. Step 2 runs only
 # the repo-wide linters that have NO per-package task: dprint,
-# monochromatic-lint for Rust, Markdown and MDX, and lint:skills for SKILL.md
-# frontmatter, beside lint:forced-removal-record-amendments for the two rules two forces changed of
+# monochromatic-lint for Rust, Markdown and MDX, lint:skills for SKILL.md frontmatter and
+# lint:agents-rules for the tagged rule blocks of AGENTS.md, the skills and the package docs,
+# beside lint:forced-removal-record-amendments for the two rules two forces changed of
 # the accepted forced-removal record. lint:detekt stays absent from step 2: every
 # package carrying it has a `lint` reached by step 1 that depends on its scan, so
 # listing it here too would invoke each package's lint:detekt twice.
@@ -1399,7 +1400,7 @@ description = "Lint"
 shell = "node --input-type=module-typescript -e"
 run = [
   "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout_packages}}\n{{vars.forwarded_arguments_marker}}",
-  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills", "lint:forced-removal-record-amendments"] },
+  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills", "lint:agents-rules", "lint:forced-removal-record-amendments"] },
 ]
 [tasks."lint".env]
 OXLINT_THREADS = "1"
@@ -1472,6 +1473,22 @@ run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
 runWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', parseUsageArgs(forwardedArgumentWords()))
+{{vars.forwarded_arguments_marker}}
+"""
+
+# Checks the tagged rule blocks of AGENTS.md, .agents/skills/*/SKILL.md and the package README and doc Markdown
+# against TAG and RLM: a `[A-Z0-9]{3}:` header, unique codes across those documents, no collision with
+# forbidden-strings.append.txt or its local appendix, and the 50-word and 200-grapheme-cluster limits counted as RLM
+# says. The violations present on this tree are recorded as known in
+# package/monorepo-task/core-exec/src/agents-rules-check.ts, so only a new one fails the task. Exits 1 on new
+# violations and 0 otherwise.
+[tasks."lint:agents-rules"]
+description = "Check AGENTS.md, skill and package-doc rule tags and the RLM length limit"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.refuse_forwarded_words_without_usage}}
+{{vars.dispatch_workspace_node}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'lint-agents-rules', [])
 {{vars.forwarded_arguments_marker}}
 """
 

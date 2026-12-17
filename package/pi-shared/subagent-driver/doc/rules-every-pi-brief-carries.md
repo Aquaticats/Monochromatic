@@ -70,6 +70,12 @@ owner quotes and incidents behind these rules:
   `testing-practices` for TypeScript tests) and the package's own guide where one exists,
   on `main` (git wrapper:
   `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
+- Write no test that only compares the wording of a page,
+  a sample,
+  a manifest or a workflow file:
+  it finds no fault of a program and fails at the next good edit.
+  Show the mend of a page by its lines before and after,
+  and that each path it names exists.
 - A probe that mounts anything,
   FUSE above all,
   runs in a private mount namespace
