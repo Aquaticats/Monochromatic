@@ -655,3 +655,21 @@ fn the_play_button_on_an_unreadable_selected_row_tries_that_row_and_not_the_next
     assert!(!controller.playing);
     assert_eq!(unplayable_reports(&library), 1);
 }
+
+/// A failed saved selection may walk to another track, whose clock must start at zero.
+#[test]
+fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
+    let library = Library::new("restore-unreadable", &["A/1.mp4", "A/2.flac"]);
+    let mut controller = library.controller();
+    controller.handle_command(Command::Restore {
+        root: library.root.clone(),
+        selected: Some(library.root.join("A/1.mp4")),
+        position: 97.5,
+        volume: 0.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    assert_eq!(controller.queue.current_index(), Some(1));
+    assert!(controller.source.is_some());
+    assert!(!controller.playing);
+    assert_eq!(controller.audible_secs(), 0.0);
+}

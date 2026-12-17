@@ -140,6 +140,8 @@ pub(crate) struct PeakGainResult {
     ///       The window's row for this track takes the measure from the decision,
     /// keyed by path.
     pub(crate) path: PathBuf,
+    /// Identify the exact version read by a worker even after the listener changes tracks.
+    pub(crate) fingerprint: Option<u64>,
     /// What:
     ///      `pub(crate) decision: Decision`.
     /// The full decision the measurement stored in the cache.
@@ -528,6 +530,7 @@ fn spawn_current_track_measurement(
             // try { sender.send({ generation, gain: decision.gain, path, decision }); } catch {}
             // ```
             let _ = sender.send(PeakGainResult {
+                fingerprint,
                 generation,
                 gain: decision.gain,
                 path,

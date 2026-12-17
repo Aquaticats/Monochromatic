@@ -392,6 +392,8 @@ pub(crate) struct Controller {
     /// pendingPeak: PendingPeakMeasurement | null;
     /// ```
     pub(crate) pending_peak: Option<PendingPeakMeasurement>,
+    /// Receivers for running scans of tracks we have left. Their gain never applies to the new track.
+    pub(crate) previous_peaks: Vec<PendingPeakMeasurement>,
     /// What:
     ///      `peaks: CacheHandle`.
     ///  The synchronous handle to the persistent true-peak cache actor.
@@ -535,6 +537,7 @@ impl Controller {
             track_gain: 1.0,
             peak_generation: 0,
             pending_peak: None,
+            previous_peaks: Vec::new(),
             peaks,
             clock: PlaybackClock::new(),
             staged: None,
@@ -629,6 +632,7 @@ impl Controller {
         // ```ts
         // switch (prepareTrackGain(path, this.peaks, generation, currentWorker).kind) { /* ready or pending */ }
         // ```
+        self.retire_pending_peak();
         match prepare_track_gain(path, &self.peaks, generation, thread::current()) {
             TrackGainResolution::Ready(decision) => {
                 self.track_gain = decision.gain;
@@ -769,6 +773,7 @@ impl Controller {
     /// pollPendingPeak(): boolean { ... }
     /// ```
     pub(crate) fn poll_pending_peak(&mut self) -> bool {
+        self.collect_previous_peaks();
         // What:     `let status = match self.pending_peak.as_ref() { ... }`. Borrow the
         //           optional pending handle and poll it, or return if none exists.
         // Why:      Avoid moving the receiver unless a ready or closed status tells us to

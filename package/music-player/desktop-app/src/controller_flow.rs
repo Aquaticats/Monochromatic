@@ -160,7 +160,7 @@ impl Controller {
         self.loaded_file = None;
         self.pending.clear();
         self.pending_pos = 0;
-        self.pending_peak = None;
+        self.retire_pending_peak();
         self.peak_generation = self.peak_generation.wrapping_add(1);
         self.clock.restart(0);
     }
