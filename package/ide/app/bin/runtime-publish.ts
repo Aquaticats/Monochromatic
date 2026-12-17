@@ -328,7 +328,9 @@ export async function withExclusiveLock<Result>(
   holder.stdin
     .on(
     'error',
-    function valueCallback() {}
+    function valueCallback(): void {
+      // A holder that already died closes stdin with EPIPE; the exit is handled by the waits below.
+    }
     );
   /**
    The failed to start value.

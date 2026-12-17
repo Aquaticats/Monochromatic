@@ -694,7 +694,7 @@ type ProbeResult = {
   readonly label: string;
   readonly ok?: boolean;
   readonly code?: string;
-  readonly stderr?: unknown
+  readonly stderr?: string
 };
 /**
  The ProbeDocument type.
@@ -1148,7 +1148,7 @@ function projectWritesNotReadOnly(documents: ProbeDocument[]) {
   })
     .filter(function filterEntry(entry) { return entry.label
       .startsWith('project.'); })
-    .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(String(entry.stderr ?? ''))); });
+    .filter(function filterEntry(entry) { return (entry.code !== 'EROFS') && (!mentionsReadOnlyFileSystem(entry.stderr ?? '')); });
 }
 /**
  The allowedMount function.

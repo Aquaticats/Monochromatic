@@ -231,7 +231,9 @@ void test('the lock admits one holder at a time and returns the result of its wo
   const lines = readFileSync(log, 'utf8').trim().split('\n');
   assert.equal(lines.length, 6);
   for (let index = 0; index < lines.length; index += 2) {
-    const label = lines[index]!.slice('start '.length);
+    const line = lines[index];
+    assert.ok(line !== undefined);
+    const label = line.slice('start '.length);
     assert.equal(lines[index], `start ${  label}`);
     assert.equal(lines[index + 1], `end ${  label}`, 'a holder ends before the next one starts');
   }
