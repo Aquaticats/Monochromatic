@@ -55,7 +55,7 @@ Do not edit the tracked sources in this repository for this step.
 
 The daily update service has its own unit name and runs `mise run chromapm:update:daily`;
 it has no old cache path in its unit text.
-It moves its state files itself when the new source runs once:
+It reads its old state files while the new ones are absent and writes its new ones when the new source runs once:
 read `.cache/chromapm-daily-update-holds.json` and `.cache/chromapm-daily-update-pending-issues.json`,
 and keep the old files as ordinary old state until a release removes them.
 
