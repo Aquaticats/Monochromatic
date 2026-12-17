@@ -9,13 +9,20 @@ import { once } from 'node:events';
  Options of one awaited child process.
  */
 export type ProcessOptions = {
-  readonly cwd?: string | URL;
-  readonly env?: NodeJS.ProcessEnv;
-  readonly encoding?: BufferEncoding | 'buffer';
-  readonly input?: string | ArrayBufferView;
-  readonly maxBuffer?: number;
-  readonly timeout?: number;
-  readonly stdio?: SpawnOptions['stdio'];
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process ExecFileSyncOptions.cwd, which includes undefined.
+  readonly cwd?: string | URL | undefined;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process ExecFileSyncOptions.env, which includes undefined.
+  readonly env?: NodeJS.ProcessEnv | undefined;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process ExecFileSyncOptions.encoding, which includes null and undefined.
+  readonly encoding?: BufferEncoding | 'buffer' | null | undefined;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process ExecFileSyncOptions.input, which includes undefined.
+  readonly input?: string | ArrayBufferView | undefined;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process ExecFileSyncOptions.maxBuffer, which includes undefined.
+  readonly maxBuffer?: number | undefined;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process ExecFileSyncOptions.timeout, which includes undefined.
+  readonly timeout?: number | undefined;
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors node:child_process ExecFileSyncOptions.stdio, which includes undefined.
+  readonly stdio?: SpawnOptions['stdio'] | undefined;
 };
 
 /**

@@ -406,7 +406,7 @@ for (const item of selected) {
       text: original,
       before: item.before,
       after: item.after,
-      occurrence: item.occurrence
+      ...(item.occurrence === undefined ? {} : { occurrence: item.occurrence })
     });
     if (changed === original) throw new Error(`Mutation did not change ${  item.file}`);
     (await writeFile(

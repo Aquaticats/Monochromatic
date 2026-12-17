@@ -12,7 +12,10 @@ import {
   totalmem
 } from 'node:os';
 
-import { LOWEST_DISK_WEIGHT } from '../../../container-limit/core/src/index.ts';
+import {
+  diskWeightArguments,
+  LOWEST_DISK_WEIGHT
+} from '../../../container-limit/core/src/index.ts';
 
 /**
  The VALUE_30 value used by this script.
