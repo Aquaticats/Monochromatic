@@ -27,9 +27,15 @@ The owner confirmed it at 2026-12-16T20:48:12-05:00:
 "Yes,
 build it (Recommended)".
 The program and the hooks for bash,
-zsh and fish are built on the branch `feat/before-enter-cli-the-hooks`.
-A gate review,
-the merge and the first release are still open.
+zsh and fish are built in `package/before-enter/cli`.
+Two Claude Sonnet reviewers read and tried them
+(the same vendor as the author,
+so a second pass),
+and
+[what they found](../../package/before-enter/cli/doc/what-the-gate-review-found-before-the-first-release.md)
+is fixed or named there as left alone.
+The first crates.io release is open;
+versions labelled `alpha` go to GitHub releases.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
