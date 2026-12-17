@@ -526,17 +526,69 @@ fn a_literal_dependency_written_by_add_is_warned_about_after_cargo_succeeds_and_
 }
 
 #[test]
-fn version_prints_cargos_text_then_one_line_naming_the_wrapper_and_the_real_cargo() {
+fn version_prints_cargos_own_stdout_and_the_notice_on_stderr() {
     let world = make_world();
 
-    let output = run_shadow(&world, &["--version"], "", 0);
+    for word in ["--version", "-V"] {
+        // What: `Command::new` builds a start of the fake cargo itself, without the shadow in front of it.
+        // Why: The test compares the shadow's standard output against this same tool's output byte for byte.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const direct = spawnSync(join(world.fakeDirectory, 'cargo'), [word], { cwd: join(world.repository, CRATE_DIR), env: { FAKE_CARGO_LOG: world.log, FAKE_CARGO_EXIT: '0' } });
+        // ```
+        let direct = Command::new(world.fake_directory.join("cargo"))
+            .arg(word)
+            .current_dir(world.repository.join(CRATE_DIR))
+            .env("FAKE_CARGO_LOG", &world.log)
+            .env("FAKE_CARGO_EXIT", "0")
+            .output()
+            .expect("run the fake cargo directly");
+        let shadowed = run_shadow(&world, &[word], "", 0);
+        // What: `assert_eq!` on the two byte vectors compares standard output exactly.
+        // Why: The shadow must leave standard output byte for byte as the real tool wrote it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(shadowed.stdout.equals(direct.stdout)).toBe(true);
+        // ```
+        assert_eq!(shadowed.stdout, direct.stdout, "word {word}");
+        // What: `String::from_utf8_lossy` borrows the standard error bytes as text.
+        // Why: The notice is text and belongs on standard error, not on standard output.
+        assert_eq!(
+            String::from_utf8_lossy(&shadowed.stderr),
+            format!(
+                "cargo-shadow {}, shadowing cargo at {}\n",
+                env!("CARGO_PKG_VERSION"),
+                world.fake_directory.join("cargo").display()
+            ),
+            "word {word}"
+        );
+    }
+}
 
-    let expected: String = format!(
-        "{FAKE_MARKER} --version\ncargo-shadow {}, shadowing cargo at {}\n",
-        env!("CARGO_PKG_VERSION"),
-        world.fake_directory.join("cargo").display()
-    );
-    assert_eq!(String::from_utf8_lossy(&output.stdout), expected);
+#[test]
+fn help_prints_cargos_own_stdout_and_a_section_naming_the_wrapper_on_stderr() {
+    let world = make_world();
+
+    for word in ["--help", "-h", "help"] {
+        // What: `Command::new` starts the fake cargo with no shadow in front of it for the same word.
+        // Why: Standard output must equal what the real tool prints for that help request.
+        let direct = Command::new(world.fake_directory.join("cargo"))
+            .arg(word)
+            .current_dir(world.repository.join(CRATE_DIR))
+            .env("FAKE_CARGO_LOG", &world.log)
+            .env("FAKE_CARGO_EXIT", "0")
+            .output()
+            .expect("run the fake cargo directly");
+        let shadowed = run_shadow(&world, &[word], "", 0);
+        assert_eq!(shadowed.stdout, direct.stdout, "word {word}");
+        assert_eq!(
+            String::from_utf8_lossy(&shadowed.stderr),
+            cargo_shadow::shadow_notice::help_section(&world.fake_directory.join("cargo")),
+            "word {word}"
+        );
+    }
 }
 
 #[test]
