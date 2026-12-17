@@ -1133,8 +1133,9 @@ The before pass used the generator from the previous round; the after pass used 
   Pants unchanged repeat 0.59 s (0.28 to 0.68);
 
 `package/pi-shared/subagent-driver:test:unit` is missing from both lists.
-The demo checkout has no `.git` directory; after mounting `sops` and `age`, the task still
-failed 95 tests that inspect git worktrees, and `task-run` failed the same tests.
+The demo checkout has no `.git` directory; the container also lacked `sops`. After mounting
+`sops` and `age`, `task-run` still failed 95 tests that inspect git worktrees; the earlier Pants
+attempt without `sops` failed those tests too.
 The unit-task kind is therefore measured on `package/pi-shared/model-pool:test:unit`.
 
 ### What speaks against the sandbox for TypeScript packages
