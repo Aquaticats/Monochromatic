@@ -2767,6 +2767,7 @@ const HANDED_OVER_WORDS: &str = "because the commit service runs it after this c
 const RELINKED_HERE_WORDS: &str = "work at its new location";
 
 /// What a stand-in commit service does after it greets a connection.
+#[derive(Clone, Copy)]
 enum StandInBehavior {
     /// It greets and reads nothing of the wake.
     ReadsNothing,
@@ -2852,48 +2853,87 @@ fn stand_in_at(
             release: Some(String::from(RELEASE)),
         });
         greeting.push('\n');
+        let ended: std::sync::Arc<std::sync::atomic::AtomicBool> =
+            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let dropped: std::sync::Arc<std::sync::atomic::AtomicBool> =
+            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let handlers: std::sync::Arc<std::sync::Mutex<Vec<std::thread::JoinHandle<()>>>> =
+            std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let mut listener: Option<UnixListener> = Some(listener);
-        while !flag.load(std::sync::atomic::Ordering::SeqCst) {
-            let Ok((mut stream, _)) = listener.as_ref().expect("the stand-in's listener").accept()
+        while !flag.load(std::sync::atomic::Ordering::SeqCst)
+            && !ended.load(std::sync::atomic::Ordering::SeqCst)
+        {
+            let Ok((stream, _)) = listener.as_ref().expect("the stand-in's listener").accept()
             else {
                 std::thread::sleep(Duration::from_millis(5));
                 continue;
             };
-            stream.set_nonblocking(false).expect("blocking");
-            stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
-            let _sent = Write::write_all(&mut stream, greeting.as_bytes());
-            match behavior {
-                StandInBehavior::ReadsNothing => {
-                    // Held open and never read, which is what a service inside a stopped read leaves the client to find.
-                    let until: std::time::Instant =
-                        std::time::Instant::now() + Duration::from_secs(30);
-                    while !flag.load(std::sync::atomic::Ordering::SeqCst)
-                        && std::time::Instant::now() < until
-                    {
-                        std::thread::sleep(Duration::from_millis(5));
+            let greeting: String = greeting.clone();
+            let stop: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&flag);
+            let ended: std::sync::Arc<std::sync::atomic::AtomicBool> =
+                std::sync::Arc::clone(&ended);
+            let dropped: std::sync::Arc<std::sync::atomic::AtomicBool> =
+                std::sync::Arc::clone(&dropped);
+            let handler: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+                let mut stream = stream;
+                stream.set_nonblocking(false).expect("blocking");
+                stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
+                let _sent = Write::write_all(&mut stream, greeting.as_bytes());
+                match behavior {
+                    StandInBehavior::ReadsNothing => {
+                        // Held open and never read, which is what a service inside a stopped read leaves the client to find.
+                        let until: std::time::Instant =
+                            std::time::Instant::now() + Duration::from_secs(30);
+                        while !stop.load(std::sync::atomic::Ordering::SeqCst)
+                            && std::time::Instant::now() < until
+                        {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        let _ = stream.shutdown(std::net::Shutdown::Both);
                     }
-                    let _ = stream.shutdown(std::net::Shutdown::Both);
-                }
-                StandInBehavior::ReadsAndEnds => {
-                    let mut raw: String = String::new();
-                    let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
-                    let line: String = raw.trim_end().to_string();
-                    if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(line.as_str())
-                        && let Some(git_dir) =
-                            parsed.get("gitDir").and_then(serde_json::Value::as_str)
-                    {
-                        let work: PathBuf = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(Path::new(git_dir));
-                        let _claimed = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
-                            work.as_path(),
-                            &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
-                            &[git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink],
-                        );
+                    StandInBehavior::ReadsAndEnds => {
+                        let mut raw: String = String::new();
+                        let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
+                        let line: String = raw.trim_end().to_string();
+                        if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(line.as_str())
+                            && let Some(git_dir) =
+                                parsed.get("gitDir").and_then(serde_json::Value::as_str)
+                        {
+                            let work: PathBuf = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(Path::new(git_dir));
+                            let _claimed = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
+                                work.as_path(),
+                                &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+                                &[git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink],
+                            );
+                        }
+                        // The service ends: its listener is gone before the connection closes, so a client that asks
+                        // whether the service still holds the address sees it gone.
+                        ended.store(true, std::sync::atomic::Ordering::SeqCst);
+                        let until: std::time::Instant =
+                            std::time::Instant::now() + Duration::from_secs(5);
+                        while !dropped.load(std::sync::atomic::Ordering::SeqCst)
+                            && std::time::Instant::now() < until
+                        {
+                            std::thread::sleep(Duration::from_millis(1));
+                        }
+                        let _ = stream.shutdown(std::net::Shutdown::Both);
                     }
-                    let _ = stream.shutdown(std::net::Shutdown::Both);
-                    drop(listener.take());
-                    break;
                 }
-            }
+            });
+            handlers
+                .lock()
+                .expect("the stand-in's handlers")
+                .push(handler);
+        }
+        drop(listener.take());
+        dropped.store(true, std::sync::atomic::Ordering::SeqCst);
+        let taken: Vec<std::thread::JoinHandle<()>> = handlers
+            .lock()
+            .expect("the stand-in's handlers")
+            .drain(..)
+            .collect();
+        for handler in taken {
+            let _joined = handler.join();
         }
     });
     return StandIn {
