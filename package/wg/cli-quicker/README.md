@@ -470,7 +470,9 @@ never `allow`.
 A rule file that cannot be read (the daemon's rules are mode `0600` and root-owned,
 so a user run reports `not known` and names the file)
 also makes every answer `not known`.
-A rule file the daemon would fail to parse or compile is skipped as the daemon skips it.
+A rule file the daemon would fail to parse, or whose operator it would fail to compile in the forms modelled here,
+is skipped as the daemon skips it;
+a regular expression or operator kind this command cannot model answers `not known`.
 The rules are a model written from the daemon's source, not the daemon itself;
 read [the auto-reject record](../../../doc/troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)
 for the source lines and their limits.
