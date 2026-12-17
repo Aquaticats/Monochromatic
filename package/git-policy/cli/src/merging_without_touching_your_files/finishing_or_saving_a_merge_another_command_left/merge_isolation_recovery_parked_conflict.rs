@@ -135,34 +135,23 @@ pub(crate) async fn settle_a_parked_conflict_awaiting<W: Write + ?Sized>(
         Err(_unread) => return Ok(MergeRecoveryAction::OwnerActive),
     };
     let Some(tip) = typed_now else {
-        let line: String = the_parked_merge_dropped_for_a_branch_that_is_gone(
-            typed_ref, target, side_ref,
-        );
+        let line: String =
+            the_parked_merge_dropped_for_a_branch_that_is_gone(typed_ref, target, side_ref);
         return drop_parked_conflict(place, root, record, intent, out, line).await;
     };
-    let already_contained: bool =
-        is_ancestor_awaiting(place, root, tip.as_str(), head.as_str())
-            .await
-            .unwrap_or_default();
+    let already_contained: bool = is_ancestor_awaiting(place, root, tip.as_str(), head.as_str())
+        .await
+        .unwrap_or_default();
     if already_contained {
-        let line: String = the_parked_merge_dropped_as_already_contained(
-            typed_ref, target, side_ref,
-        );
+        let line: String =
+            the_parked_merge_dropped_as_already_contained(typed_ref, target, side_ref);
         return drop_parked_conflict(place, root, record, intent, out, line).await;
     }
     if conflict_check_matches(record, tip.as_str(), head.as_str()) {
         return Ok(MergeRecoveryAction::OwnerActive);
     }
-    match the_saved_merge_made_again_awaiting(
-        place,
-        root,
-        record,
-        intent,
-        head.as_str(),
-        out,
-        true,
-    )
-    .await?
+    match the_saved_merge_made_again_awaiting(place, root, record, intent, head.as_str(), out, true)
+        .await?
     {
         Some(action) => return Ok(action),
         None => {

@@ -311,14 +311,15 @@ fn without_the_setting_a_built_file_conflict_is_parked() {
 #[test]
 fn a_parked_merge_whose_source_conflict_went_away_is_built_again_and_lands() {
     let fixture: Fixture = fixture("built-files-parked-retry");
-    let repo: PathBuf = conflicting_built_file_repository(
-        &fixture,
-        "cp plugin/src.txt plugin/built.txt",
-        true,
-    );
+    let repo: PathBuf =
+        conflicting_built_file_repository(&fixture, "cp plugin/src.txt plugin/built.txt", true);
     let parked = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     let parked_said: String = stderr_of(&parked);
-    assert_eq!(parked.code, Some(1), "the first merge is parked: {parked_said}");
+    assert_eq!(
+        parked.code,
+        Some(1),
+        "the first merge is parked: {parked_said}"
+    );
     assert!(
         parked_said.contains("parked on refs/cli-git/kept/"),
         "the first merge parks: {parked_said}"
@@ -331,7 +332,12 @@ fn a_parked_merge_whose_source_conflict_went_away_is_built_again_and_lands() {
     git(
         &fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--all", "--message=main takes topic other"],
+        &[
+            "commit",
+            "--quiet",
+            "--all",
+            "--message=main takes topic other",
+        ],
     );
     let landed = run_wrapped(&fixture, repo.as_path(), &["status", "--short"]);
     let said: String = stderr_of(&landed);

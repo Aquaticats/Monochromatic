@@ -337,12 +337,7 @@ pub(crate) fn plan_management_with_sections(
         ManagementAction::ParkedMerges {
             take_back,
         } => {
-            return plan_parked_merges(
-                take_back,
-                git_global_arguments,
-                environment,
-                inputs,
-            );
+            return plan_parked_merges(take_back, git_global_arguments, environment, inputs);
         }
         ManagementAction::CancelWorktreeRemoval(invocation) => {
             let route: Result<TheRoute, AnAnswer> = the_route_of(

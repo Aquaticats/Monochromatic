@@ -347,9 +347,17 @@ fn a_conflict_check_marker_matches_only_its_two_oids_and_goes_with_the_record() 
             .expect("the record");
     let typed: String = "c".repeat(40);
     let target: String = "d".repeat(40);
-    assert!(!conflict_check_matches(record.as_path(), typed.as_str(), target.as_str()));
+    assert!(!conflict_check_matches(
+        record.as_path(),
+        typed.as_str(),
+        target.as_str()
+    ));
     remember_conflict_check(record.as_path(), typed.as_str(), target.as_str());
-    assert!(conflict_check_matches(record.as_path(), typed.as_str(), target.as_str()));
+    assert!(conflict_check_matches(
+        record.as_path(),
+        typed.as_str(),
+        target.as_str()
+    ));
     assert!(!conflict_check_matches(
         record.as_path(),
         "e".repeat(40).as_str(),

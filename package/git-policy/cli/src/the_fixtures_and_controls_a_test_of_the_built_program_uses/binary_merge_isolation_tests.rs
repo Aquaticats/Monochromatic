@@ -951,8 +951,7 @@ fn a_conflicting_merge_is_parked_and_changes_nothing() {
     let mut saw_conflicts: bool = false;
     for item in std::fs::read_dir(kept_record.as_path()).expect("kept reference records") {
         let record_path = item.expect("an entry").path();
-        let body: String =
-            std::fs::read_to_string(record_path).expect("the kept reference record");
+        let body: String = std::fs::read_to_string(record_path).expect("the kept reference record");
         saw_conflicts |= body.contains("it conflicts");
     }
     assert!(saw_conflicts, "the kept reference says why it was kept");
@@ -1109,11 +1108,7 @@ fn a_clean_index_conflict_is_parked_and_lands_on_the_next_command() {
     );
     // The branch now merges cleanly into main: resolve feature against main by
     // taking main's line on top of feature's commit.
-    git(
-        &fixture,
-        repo.as_path(),
-        &["switch", "--quiet", "feature"],
-    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "feature"]);
     std::fs::write(repo.join("f.txt"), b"f.txt main\n").expect("file");
     git(
         &fixture,
@@ -1129,7 +1124,11 @@ fn a_clean_index_conflict_is_parked_and_lands_on_the_next_command() {
         "the command that lands the parked merge says so: {told}"
     );
     assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-list", "--count", "--merges", "HEAD"]),
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--count", "--merges", "HEAD"]
+        ),
         "1\n",
         "the merge landed"
     );
@@ -1196,8 +1195,7 @@ fn a_parked_merge_names_an_existing_worktree_and_lands_after_its_resolution() {
     let said: String = text(&parked.stderr);
     assert_eq!(parked.code, Some(1), "{said}");
     assert!(
-        said.contains(linked.to_str().expect("a text path"))
-            && !said.contains("git worktree add"),
+        said.contains(linked.to_str().expect("a text path")) && !said.contains("git worktree add"),
         "the line names the worktree that already has the branch: {said}"
     );
     assert!(said.contains("conflicts in f.txt"), "{said}");
@@ -1356,7 +1354,12 @@ fn a_second_merge_of_a_parked_branch_replaces_the_first() {
     git(
         &fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--all", "--message=feature changes again"],
+        &[
+            "commit",
+            "--quiet",
+            "--all",
+            "--message=feature changes again",
+        ],
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     let second: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
@@ -1368,14 +1371,16 @@ fn a_second_merge_of_a_parked_branch_replaces_the_first() {
             .expect("the line names the side ref");
         format!("refs/{}", rest.split_whitespace().next().expect("a ref"))
     };
-    assert_ne!(first_side, second_side, "a newer side ref keeps the newer merge");
+    assert_ne!(
+        first_side, second_side,
+        "a newer side ref keeps the newer merge"
+    );
     let records: Vec<PathBuf> = records_in(
         repo.join(".git/monochromatic-git-policy-cli-merges")
             .as_path(),
     );
     assert_eq!(records.len(), 1, "one parked merge remains for the branch");
-    let record: String =
-        std::fs::read_to_string(records[0].as_path()).expect("the newer record");
+    let record: String = std::fs::read_to_string(records[0].as_path()).expect("the newer record");
     assert!(record.contains(second_side.as_str()), "{record}");
     assert_eq!(
         kept_refs_of(&fixture, repo.as_path()),
@@ -1399,7 +1404,11 @@ fn a_parked_merge_whose_branch_is_gone_is_dropped() {
     let head_before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
-    git(&fixture, repo.as_path(), &["branch", "--quiet", "-D", "feature"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["branch", "--quiet", "-D", "feature"],
+    );
     let observed: Observed = run(&fixture, repo.as_path(), &["status", "--short"]);
     let told: String = text(&observed.stderr);
     assert_eq!(observed.code, Some(0), "{told}");
@@ -1416,7 +1425,10 @@ fn a_parked_merge_whose_branch_is_gone_is_dropped() {
         0,
         "the record went"
     );
-    assert!(kept_refs_of(&fixture, repo.as_path()).is_empty(), "the side ref went");
+    assert!(
+        kept_refs_of(&fixture, repo.as_path()).is_empty(),
+        "the side ref went"
+    );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
         head_before,
@@ -1441,10 +1453,7 @@ fn a_parked_merge_already_contained_is_dropped() {
     let observed: Observed = run(&fixture, repo.as_path(), &["status", "--short"]);
     let told: String = text(&observed.stderr);
     assert_eq!(observed.code, Some(0), "{told}");
-    assert!(
-        told.contains("main already contains feature"),
-        "{told}"
-    );
+    assert!(told.contains("main already contains feature"), "{told}");
     assert_eq!(
         records_in(
             repo.join(".git/monochromatic-git-policy-cli-merges")
@@ -1454,7 +1463,10 @@ fn a_parked_merge_already_contained_is_dropped() {
         0,
         "the record went"
     );
-    assert!(kept_refs_of(&fixture, repo.as_path()).is_empty(), "the side ref went");
+    assert!(
+        kept_refs_of(&fixture, repo.as_path()).is_empty(),
+        "the side ref went"
+    );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
         contained,
@@ -1470,21 +1482,19 @@ fn a_parked_merge_whose_branch_and_target_did_not_move_asks_nothing_again() {
     let fixture: Fixture = fixture("merge-parked-unchanged");
     let (repo, _said): (PathBuf, String) = a_repo_with_a_parked_conflict(&fixture, "repo");
     let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
-    let before: String = std::fs::read_to_string(records_in(records.as_path())[0].as_path())
-        .expect("the record");
+    let before: String =
+        std::fs::read_to_string(records_in(records.as_path())[0].as_path()).expect("the record");
     let mut command: Command = wrapped_in(&fixture, repo.as_path(), &["status", "--short"]);
     command.env("MONOCHROMATIC_VERBOSE", "true");
     let observed: Observed = observe(&mut command, b"");
     let told: String = text(&observed.stderr);
     assert_eq!(observed.code, Some(0), "{told}");
     assert!(
-        !told.contains("theSavedMergeMadeAgain")
-            && !told.contains("cannot be made again"),
+        !told.contains("theSavedMergeMadeAgain") && !told.contains("cannot be made again"),
         "the unchanged branch and target did not ask the merge again: {told}"
     );
     assert_eq!(
-        std::fs::read_to_string(records_in(records.as_path())[0].as_path())
-            .expect("the record"),
+        std::fs::read_to_string(records_in(records.as_path())[0].as_path()).expect("the record"),
         before,
         "the record did not change"
     );
@@ -1513,7 +1523,8 @@ fn parked_merges_lists_and_takes_one_back() {
     assert!(listed.contains("1 parked merge."), "{listed}");
     assert!(listed.contains(side.as_str()), "{listed}");
     assert!(
-        listed.contains("keeps the merge of feature into main") && listed.contains("conflicts: f.txt"),
+        listed.contains("keeps the merge of feature into main")
+            && listed.contains("conflicts: f.txt"),
         "{listed}"
     );
     let back: Observed = run(
@@ -1541,7 +1552,10 @@ fn parked_merges_lists_and_takes_one_back() {
         0,
         "the record went"
     );
-    assert!(kept_refs_of(&fixture, repo.as_path()).is_empty(), "the side ref went");
+    assert!(
+        kept_refs_of(&fixture, repo.as_path()).is_empty(),
+        "the side ref went"
+    );
     // Feature now merges cleanly; the withdrawn merge must not land.
     git(&fixture, repo.as_path(), &["switch", "--quiet", "feature"]);
     std::fs::write(repo.join("f.txt"), b"f.txt main\n").expect("file");

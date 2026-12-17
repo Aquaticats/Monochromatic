@@ -120,7 +120,10 @@ pub(crate) async fn the_merge_tree_made_again_awaiting(
     )
     .await;
     // Only a rebuilt tree lets the merge land; any other ending leaves the parked record for a later command.
-    if let BuiltFilesOutcome::Resolved { tree: rebuilt_tree } = built {
+    if let BuiltFilesOutcome::Resolved {
+        tree: rebuilt_tree,
+    } = built
+    {
         return Some(rebuilt_tree);
     }
     return None;

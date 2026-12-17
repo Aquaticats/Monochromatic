@@ -609,8 +609,14 @@ fn parked_merges_parses_a_listing_and_a_take_back() {
             "{arguments:?}"
         );
     }
-    assert!(MANAGEMENT_USAGE.contains("parked-merges [--take-back"), "{MANAGEMENT_USAGE}");
-    assert!(MANAGEMENT_HELP.contains("parked-merges"), "{MANAGEMENT_HELP}");
+    assert!(
+        MANAGEMENT_USAGE.contains("parked-merges [--take-back"),
+        "{MANAGEMENT_USAGE}"
+    );
+    assert!(
+        MANAGEMENT_HELP.contains("parked-merges"),
+        "{MANAGEMENT_HELP}"
+    );
     assert!(
         MANAGEMENT_HELP.contains("--take-back <side reference or typed branch>"),
         "{MANAGEMENT_HELP}"

@@ -181,10 +181,7 @@ async fn drop_side_ref(
     root: &Path,
     side_ref: &str,
 ) -> Result<(), String> {
-    let request: GitRequest = GitRequest::new(
-        root,
-        &["update-ref", "--no-deref", "-d", side_ref],
-    );
+    let request: GitRequest = GitRequest::new(root, &["update-ref", "--no-deref", "-d", side_ref]);
     return match run_git_checked_awaiting(context, &request).await {
         Ok(_dropped) => Ok(()),
         Err(error) => Err(error.to_string()),
@@ -214,22 +211,19 @@ pub(crate) fn plan_parked_merges(
         Ok(found) => found,
         Err(error) => return failure(error.to_string().as_str()),
     };
-    let git_dir: PathBuf = match status_git_dir(
-        global_arguments,
-        environment,
-        Some(real_git.as_path()),
-    ) {
-        Selection::Found(found) => found,
-        Selection::Outside => {
-            return failure("there is no repository here, so no merge is parked here");
-        }
-        Selection::Unresolved(reason) => {
-            return failure(
-                format!("this command cannot tell which repository it runs in: {reason}")
-                    .as_str(),
-            );
-        }
-    };
+    let git_dir: PathBuf =
+        match status_git_dir(global_arguments, environment, Some(real_git.as_path())) {
+            Selection::Found(found) => found,
+            Selection::Outside => {
+                return failure("there is no repository here, so no merge is parked here");
+            }
+            Selection::Unresolved(reason) => {
+                return failure(
+                    format!("this command cannot tell which repository it runs in: {reason}")
+                        .as_str(),
+                );
+            }
+        };
     let common_dir: PathBuf =
         crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass::common_directory_of_this_repository(
             git_dir.as_path(),
@@ -245,15 +239,16 @@ pub(crate) fn plan_parked_merges(
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => {
                 return failure(
-                    format!("the merge record {} could not be read: {error}", record.display())
-                        .as_str(),
+                    format!(
+                        "the merge record {} could not be read: {error}",
+                        record.display()
+                    )
+                    .as_str(),
                 );
             }
         };
         let Some(intent) = parse_merge_intent(bytes.as_slice()) else {
-            return failure(
-                format!("the merge record {} is malformed", record.display()).as_str(),
-            );
+            return failure(format!("the merge record {} is malformed", record.display()).as_str());
         };
         if intent.conflict_paths.is_some() {
             parked.push((record, intent));
@@ -290,7 +285,11 @@ pub(crate) fn plan_parked_merges(
                 let mut refs: Vec<String> = Vec::new();
                 for entry in &found {
                     refs.push(String::from(
-                        entry.1.side_ref.as_deref().unwrap_or("a merge with no side reference"),
+                        entry
+                            .1
+                            .side_ref
+                            .as_deref()
+                            .unwrap_or("a merge with no side reference"),
                     ));
                 }
                 failure(

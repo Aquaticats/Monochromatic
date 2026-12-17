@@ -231,7 +231,8 @@ fn keep_parked_merge_on_a_side_ref(
     for step in 0..SIDE_REF_ATTEMPTS {
         let name: String = format!("refs/cli-git/kept/{}", first + step);
         // `keep_on_a_side_ref` answers nothing when the create-only write names the commit, and Git's words when it does not.
-        if keep_on_a_side_ref(&session.context, Path::new("."), name.as_str(), merge_oid).is_none() {
+        if keep_on_a_side_ref(&session.context, Path::new("."), name.as_str(), merge_oid).is_none()
+        {
             return Some(name);
         }
     }
@@ -267,10 +268,7 @@ pub(crate) fn park_a_conflict(
         paths.push(path_message_text(path.as_slice()));
     }
     let Some(typed_ref) = the_ref_the_person_typed(session, reference) else {
-        return Err(refused(
-            2,
-            conflict_finding(reference, paths.as_slice()),
-        ));
+        return Err(refused(2, conflict_finding(reference, paths.as_slice())));
     };
     let typed: String = short_name(typed_ref.as_str());
     let target_ref: Option<String> = match session.text(&["symbolic-ref", "--quiet", "HEAD"]) {
@@ -297,10 +295,7 @@ pub(crate) fn park_a_conflict(
     };
     let message: Vec<u8> = clean_message(&session.context, written.as_slice())?;
     let created: GitOutput = session
-        .run_with_input(
-            &["commit-tree", tree, "-p", head, "-p", target],
-            message,
-        )
+        .run_with_input(&["commit-tree", tree, "-p", head, "-p", target], message)
         .map_err(Bail::from)?;
     if !created.succeeded() {
         return Err(refused(
@@ -368,12 +363,7 @@ pub(crate) fn park_a_conflict(
             continue;
         }
         if let Some(old_side) = old.side_ref.as_deref() {
-            let _dropped = session.run(&[
-                "update-ref",
-                "--no-deref",
-                "-d",
-                old_side,
-            ]);
+            let _dropped = session.run(&["update-ref", "--no-deref", "-d", old_side]);
             remove_record(common_dir, old_side);
         }
         let _removed = remove_merge_intent(old_record.as_path());
@@ -385,12 +375,7 @@ pub(crate) fn park_a_conflict(
                 "parkAConflict",
                 format!("the parked merge could not be recorded: {error}").as_str(),
             );
-            let _dropped = session.run(&[
-                "update-ref",
-                "--no-deref",
-                "-d",
-                side_ref.as_str(),
-            ]);
+            let _dropped = session.run(&["update-ref", "--no-deref", "-d", side_ref.as_str()]);
             remove_record(common_dir, side_ref.as_str());
             return Err(refused(
                 2,
@@ -403,9 +388,7 @@ pub(crate) fn park_a_conflict(
     // The typed branch and the target as they stand now are the pair the conflict was found on:
     //  a later command whose two oids are still these gets the same answer without asking `merge-tree` again.
     remember_conflict_check(record_path.as_path(), target, head);
-    let now_ms: u128 = match std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-    {
+    let now_ms: u128 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
         Ok(elapsed) => elapsed.as_millis(),
         Err(_) => 0,
     };
