@@ -183,10 +183,10 @@ export const nativeArgumentSets: readonly ArgumentSet[] = [
     {}
   ],
   [
-    'reject-file-outside-native',
+    'reject-file-outside-src',
     [
       '--file',
-      'src/other/x.rs'
+      'other/x.rs'
     ],
     {}
   ],

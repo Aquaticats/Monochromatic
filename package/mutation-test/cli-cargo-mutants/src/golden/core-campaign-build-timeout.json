@@ -19,10 +19,10 @@
       "--cpu-period=100000",
       "--cpu-quota=200000",
       "--iidfile",
-      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/forbidden-strings/core/node_modules/.monochromatic/forbidden-regex/forbidden-regex-mutation-<ID>/image-id",
+      "<PACKAGE>/forbidden-strings/core/node_modules/.monochromatic/forbidden-regex/forbidden-regex-mutation-<ID>/image-id",
       "--tag",
       "localhost/forbidden-regex-mutation:golden",
-      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/forbidden-strings/core/node_modules/.monochromatic/forbidden-regex/forbidden-regex-mutation-<ID>"
+      "<PACKAGE>/forbidden-strings/core/node_modules/.monochromatic/forbidden-regex/forbidden-regex-mutation-<ID>"
     ],
     [
       "image",

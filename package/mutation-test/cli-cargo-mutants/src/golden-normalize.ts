@@ -20,6 +20,16 @@ export const packageRoot: string = resolve(
 );
 
 /**
+ Root of this package's frozen copies of the product adapters, replaced by `<PACKAGE>` so goldens show the product's
+ package-relative path rather than the copy's location.
+ */
+export const goldenFixturesRoot: string = resolve(
+  import.meta.dirname,
+  'golden',
+  'fixtures',
+);
+
+/**
  What a scenario produced, with the paths and random suffixes that differ between runs replaced.
  */
 export type GoldenOutcome = {
@@ -212,6 +222,14 @@ export async function pathReplacements(fake: FakePodman): Promise<PathReplacemen
     [
       fake.directory,
       '<FAKE>'
+    ],
+    [
+      await realpath(goldenFixturesRoot),
+      '<PACKAGE>'
+    ],
+    [
+      goldenFixturesRoot,
+      '<PACKAGE>'
     ],
     [
       packageRoot,

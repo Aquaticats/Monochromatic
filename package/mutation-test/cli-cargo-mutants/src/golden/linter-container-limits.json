@@ -19,10 +19,10 @@
       "--cpu-period=100000",
       "--cpu-quota=300000",
       "--iidfile",
-      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>/image-id",
+      "<PACKAGE>/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>/image-id",
       "--tag",
       "localhost/monochromatic-lint-mutation:golden",
-      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>"
+      "<PACKAGE>/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>"
     ],
     [
       "image",
