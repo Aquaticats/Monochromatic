@@ -4,11 +4,12 @@
   "description": "Caps the CPU use of Claude Code tool commands and logs CPU temperature, power and fan samples on the host.",
   "type": "module",
   "files": [
-    "src",
+    "dist/final",
     "systemd",
     "LICENSES"
   ],
   "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

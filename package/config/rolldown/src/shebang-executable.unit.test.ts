@@ -13,7 +13,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { shebangExecutablePlugin, } from './shebang-executable.ts';
+import { shebangExecutablePlugin, } from '../dist/final/node/index.node.mjs';
 
 /**
  Owner-executable permission probe mask.

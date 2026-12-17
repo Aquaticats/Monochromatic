@@ -42,9 +42,6 @@ export const tsdocRules: DummyRuleMap = {
   // Modifier tags (@public, @readonly, @override, etc.) must stand alone with no content.
   'tsdoc/empty-tags': 'error',
 
-  // Unescaped *\/ inside comment content must be written as *\/.
-  'tsdoc/escape-inline-tags': 'error',
-
   // Only TSDoc-standard tags allowed. Unescaped @ in prose is flagged: escape as \@.
   'tsdoc/check-tag-names': 'error',
 

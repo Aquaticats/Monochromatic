@@ -37,12 +37,18 @@
 //!   every state that prevents the command,
 //!   with its exit code and the sentence a person reads.
 //!
+//! - `the_pointer_refusal_as_a_cancel_refusal.rs`:
+//!   the pointer refusal as the cancel command's own.
+//!
 //! - `the_removal_claim.rs`:
 //!   the per-clone removal claim,
 //!   taken through the repository's own generation claim.
 //!
 //! - `the_destroy_outcomes.rs`:
 //!   the plan's tuples settled by the clone's live inventory.
+//!
+//! - `the_owed_removal_without_its_slot.rs`:
+//!   the owed plan whose slot folder is already gone.
 //!
 //! - `the_proof_inputs.rs`:
 //!   what the proof reads and everything one proof establishes.
@@ -110,11 +116,17 @@ mod the_refusal_for_a_slot_pointer;
 /// with its exit code and its sentence.
 pub mod cancel_refusal;
 
+/// The pointer refusal as the cancel command's own.
+pub mod the_pointer_refusal_as_a_cancel_refusal;
+
 /// The per-clone removal claim one account takes for the whole removal.
 pub mod the_removal_claim;
 
 /// The plan's tuples settled by the live inventory.
 pub mod the_destroy_outcomes;
+
+/// The owed plan whose slot folder is already gone.
+pub mod the_owed_removal_without_its_slot;
 
 /// Which slot,
 /// which clone and which records the command proves.

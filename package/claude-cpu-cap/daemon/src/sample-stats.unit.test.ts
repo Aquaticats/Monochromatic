@@ -3,15 +3,15 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { MS_PER_DAY, } from './constants.ts';
 import {
+  MS_PER_DAY,
   columnStats,
   cutoffFor,
   parseSampleRows,
   percentile,
   summarizeBuckets,
   type SampleRow,
-} from './sample-stats.ts';
+} from '../dist/final/node/index.mjs';
 
 /**
  Builds rows at one power level with rising temperatures.

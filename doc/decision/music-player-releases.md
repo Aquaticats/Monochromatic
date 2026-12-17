@@ -189,12 +189,14 @@ The byte check passed the files from run 49989451286 and rejected a changed noti
 The owner said "Publish."
 Codex verified [the production run for 0.1.17](https://github.com/Aquaticats/Monochromatic/actions/runs/50012094810).
 All nine required jobs passed on the first attempt.
-Detection published the shared notice artifact, both Linux jobs produced glibc and musl archives,
+Detection published the shared notice artifact,
+both Linux jobs produced glibc and musl archives,
 and the Windows x64 job produced both compiler variants.
 Android [restored the Gradle downloads](ci-caching.md#gradle-downloads-for-the-player) and signed both APKs.
 Its recovery job skipped.
 The release job checked the attachment list and bytes before creating the immutable pre-release.
-No separate rehearsal ran. This records publication and verification only.
+No separate rehearsal ran.
+This records publication and verification only.
 
 ### Files
 

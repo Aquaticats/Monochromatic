@@ -20,7 +20,6 @@ import {
 import {
   checkAlignment,
   emptyTags,
-  escapeInlineTags,
   multilineBlocks,
   noMultiAsterisks,
   tagLines,
@@ -69,7 +68,6 @@ const plugin: Plugin = eslintCompatPlugin({
     'no-multi-asterisks': noMultiAsterisks,
     'tag-lines': tagLines,
     'empty-tags': emptyTags,
-    'escape-inline-tags': escapeInlineTags,
     //endregion Structural formatting
 
     //region Tag validation
@@ -176,13 +174,6 @@ export {
  @internal
  */
 export { containsBoundedAccessTag, } from './rule/tag-validation.ts';
-
-/**
- Comment-close escaping, exposed for built-artifact verification.
-
- @internal
- */
-export { hasUnescapedCommentClose, } from './rule/tag-escaping.ts';
 
 /**
  Tagged-line parsing, exposed for built-artifact verification.

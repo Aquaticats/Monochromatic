@@ -16,20 +16,19 @@ import {
   IO_BFQ_WEIGHT_MAX,
   IO_WEIGHT_MAX,
   NOT_MEASURED,
-} from './constants.ts';
-import { pathExists, } from './files.ts';
-import { IoWeightError, } from './io-weight-error.ts';
-import {
+  pathExists,
+  IoWeightError,
   clampWeight,
   parseDefaultWeight,
   reconcileIoWeight,
   reconcileIoWeightOrLog,
-} from './io-weight.ts';
+  type Paths,
+} from '../dist/final/node/index.mjs';
+
 import {
   makeHost,
   recordingLogger,
 } from './test-fixture.ts';
-import type { Paths, } from './types.ts';
 
 /**
  Whether the tests run as root, which ignores file modes and so cannot provoke a refused write with `chmod`.

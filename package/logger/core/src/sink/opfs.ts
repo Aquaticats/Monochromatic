@@ -1,10 +1,7 @@
 import { reportLoggerInternalError, } from '../error-format.ts';
-import { createRecordBuffer, } from './record-buffer.ts';
+import { createBufferedSink, } from './buffered-sink.ts';
 
-import type {
-  Level,
-  Sink,
-} from '../types.ts';
+import type { Sink, } from '../types.ts';
 
 /**
  Suffix of the probe file this sink's verification owns.
@@ -28,7 +25,7 @@ const PROBE_NONCE_LENGTH = 4;
 
 /**
  Builds an OPFS sink that buffers serialized records through the shared
- {@link createRecordBuffer} policy and appends each newline-joined JSONL
+ {@link createBufferedSink} helper and appends each newline-joined JSONL
  batch to a per-session file in the Origin Private File System with one
  stream write per batch. The kept-open writable stream lives in this
  instance's closure (no module-global state), so independent loggers and
@@ -36,7 +33,7 @@ const PROBE_NONCE_LENGTH = 4;
  
  Flush triggers (32 KiB in-write cap, `warn`-or-worse severity, 250 ms
  quiet-period deadline, page lifecycle, and the `flush` hook) are the
- buffer's; see {@link createRecordBuffer}. Batch writes queue on the stream
+ buffer's; see {@link createBufferedSink}. Batch writes queue on the stream
  in issue order, so ordering holds at the batch boundary, and the sink's
  `flush` hook awaits every issued batch before resolving.
  
@@ -54,12 +51,6 @@ export function createOpfsSink(): Sink {
    every batch write. Absent until a successful verification.
    */
   const state: { writable?: FileSystemWritableFileStream; } = {};
-
-  /**
-   Batch writes issued to the stream and not yet settled; the `flush` hook
-   drains this so logger-level `flush()` observes every issued batch.
-   */
-  const pendingBatchWrites = new Set<Promise<void>>();
 
   /**
    Verifies OPFS is available by round-tripping a probe file it removes, then
@@ -197,75 +188,9 @@ export function createOpfsSink(): Sink {
     }
   }
 
-  /**
-   Removes a tracked batch write from {@link pendingBatchWrites} once it
-   settles.
-   
-   @param pending - Promise returned by {@link writeBatch}.
-   */
-  async function removePendingWhenSettled(pending: Promise<void>,): Promise<void> {
-    await pending;
-    pendingBatchWrites.delete(pending,);
-  }
-
-  /**
-   Backend handoff for the buffer: issues the batch write without awaiting
-   (stream writes queue in issue order) and tracks it for the `flush` hook.
-   
-   @param batch - Newline-joined JSONL batch from the buffer.
-   */
-  function handOffBatch(batch: string,): void {
-    /**
-     In-flight batch write; never rejects, because {@link writeBatch} reports internally.
-     */
-    const pending = writeBatch(batch,);
-    pendingBatchWrites.add(pending,);
-    void removePendingWhenSettled(pending,);
-  }
-
-  /**
-   Shared buffering stage; every flush trigger issues one queued stream
-   write per joined batch.
-   */
-  const buffer = createRecordBuffer({ onFlush: handOffBatch, },);
-
-  /**
-   Buffers a log record through the shared policy; see
-   {@link createRecordBuffer} for the flush triggers.
-   
-   @param record - Log record to buffer and eventually append.
-   
-   @mutates record - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.
-   */
-  function write(record: {
-    level: Level;
-    message: string;
-    timestamp: number;
-  },): Promise<void> {
-    buffer.add({
-      level: record.level,
-      serialized: JSON.stringify(record,),
-    },);
-    return Promise.resolve();
-  }
-
-  /**
-   Drains the buffer onto the stream and resolves once every issued batch
-   write has settled.
-   */
-  async function flush(): Promise<void> {
-    buffer.drain();
-    /**
-     Snapshot of in-flight batch writes at drain time.
-     */
-    const writes = [...pendingBatchWrites,];
-    await Promise.all(writes,);
-  }
-
-  return {
-    flush,
+  return createBufferedSink({
     name: 'OPFS',
     verify,
-    write,
-  };
+    writeBatch,
+  },);
 }

@@ -255,6 +255,37 @@ await describe({
     },),
 
     it({
+      name: 'advances the oldest index across successive own evictions',
+      fn: async () => {
+        const fake = createFakeStorage();
+        using _storage = installFakeLocalStorage(fake,);
+        const store = createLocalStorageStore();
+
+        store.persist('a'.repeat(MIB,),);
+        store.persist('b'.repeat(MIB,),);
+        // The third mebibyte exceeds the half-quota cap, evicting slot zero.
+        store.persist('c'.repeat(MIB,),);
+        // The fourth exceeds it again, so the walk must advance past slot
+        // zero and reclaim slot one instead of targeting the same key twice.
+        store.persist('d'.repeat(MIB,),);
+
+        expect(fake.removed
+          .map(key => parseLogKey(key,).parsed?.index,),)
+          .toEqual([0, 1,],);
+        /**
+         Indices still present after the second eviction, in insertion order.
+         */
+        const remaining = [...fake.backing.keys(),]
+          .flatMap((key,) => {
+            const { parsed: identity, } = parseLogKey(key,);
+            return (identity === undefined) ? [] : [identity.index,];
+          },);
+        expect(remaining,)
+          .toEqual([2, 3,],);
+      },
+    },),
+
+    it({
       name: 'reactively evicts on a quota overflow the tally did not predict',
       fn: async () => {
         // Real capacity far below the runtime cap heuristic, as when another

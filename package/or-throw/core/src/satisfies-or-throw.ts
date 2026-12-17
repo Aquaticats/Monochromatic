@@ -190,7 +190,27 @@ function formatSatisfactionValue(value: unknown,): string {
 }
 
 /**
+ Whether a predicate result is a thenable the synchronous helper cannot await.
+ 
+ @param value - raw value a predicate returned
+ 
+ @returns true when value has a callable `then` method
+ */
+function isPromiseLike(value: unknown,): boolean {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('then' in value)
+    && ((typeof value.then) === 'function');
+}
+
+/**
  Builds a synchronous assertion function from an expected value and optional predicate.
+ 
+ This factory is a hand-written twin of {@link satisfiesOrThrowAsync}, including the
+ `judgeSatisfiesEquality` and `judgeSatisfiesPredicate` checkers it returns, on purpose: the two
+ sides stay parallel following `doc/decision/memoize-sync-async-parallel-impls.md` rather than
+ sharing a sync-or-async core, so a behaviour one side gains alone is a defect unless a decision
+ says otherwise.
  
  Without a predicate, the returned checker uses `Object.is(candidate, value)`
  and narrows successful candidates to the intersection of candidate and value
@@ -252,6 +272,7 @@ export function satisfiesOrThrow<const Value, const PredicateCandidate = unknown
   | (<const Candidate,>(candidate: Candidate) => Candidate & Value)
     | (<const Candidate extends PredicateCandidate,>(candidate: Candidate) => Candidate) {
   if (options.predicate === undefined) {
+    // Hand-written twin of judgeSatisfiesEqualityAsync; see the declaration's arrangement statement.
     return function judgeSatisfiesEquality<const Candidate,>(
       candidate: Candidate,
     ): Candidate & Value {
@@ -269,6 +290,7 @@ export function satisfiesOrThrow<const Value, const PredicateCandidate = unknown
     };
   }
 
+  // Hand-written twin of judgeSatisfiesPredicateAsync; see the declaration's arrangement statement.
   return function judgeSatisfiesPredicate<const Candidate extends PredicateCandidate,>(
     candidate: Candidate,
   ): Candidate {
@@ -280,12 +302,15 @@ export function satisfiesOrThrow<const Value, const PredicateCandidate = unknown
       candidate,
       value: options.value,
     },);
-    if ((typeof result) !== 'boolean')
+    if ((typeof result) !== 'boolean') {
+      if (isPromiseLike(result,))
+        throw new Error(
+          `Expected synchronous predicate to return boolean; use ${satisfiesOrThrowAsync.name} for async predicates`,
+        );
       throw new Error(
-        `Expected ${satisfiesOrThrow.name} predicate to return boolean, got ${
-          typeof result
-        }; use ${satisfiesOrThrowAsync.name} for async predicates`,
+        `Expected predicate to return boolean, got ${typeof result}`,
       );
+    }
     if (!result)
       throw new Error(
         `Expected candidate to satisfy ${formatSatisfactionValue(
@@ -298,6 +323,12 @@ export function satisfiesOrThrow<const Value, const PredicateCandidate = unknown
 
 /**
  Builds an async assertion function from an expected value and optional predicate.
+ 
+ This factory is a hand-written twin of {@link satisfiesOrThrow}, including the
+ `judgeSatisfiesEqualityAsync` and `judgeSatisfiesPredicateAsync` checkers it returns, on purpose:
+ the two sides stay parallel following `doc/decision/memoize-sync-async-parallel-impls.md` rather
+ than sharing a sync-or-async core, so a behaviour one side gains alone is a defect unless a
+ decision says otherwise.
  
  Without a predicate, the returned checker uses `Object.is(candidate, value)`
  and narrows successful candidates to the intersection of candidate and value
@@ -361,6 +392,7 @@ export function satisfiesOrThrowAsync<const Value, const PredicateCandidate = un
   | (<const Candidate,>(candidate: Candidate) => Promise<Candidate & Value>)
     | (<const Candidate extends PredicateCandidate,>(candidate: Candidate) => Promise<Candidate>) {
   if (options.predicate === undefined) {
+    // Hand-written twin of judgeSatisfiesEquality; see the declaration's arrangement statement.
     return async function judgeSatisfiesEqualityAsync<const Candidate,>(
       candidate: Candidate,
     ): Promise<Candidate & Value> {
@@ -384,6 +416,7 @@ export function satisfiesOrThrowAsync<const Value, const PredicateCandidate = un
     };
   }
 
+  // Hand-written twin of judgeSatisfiesPredicate; see the declaration's arrangement statement.
   return async function judgeSatisfiesPredicateAsync<
     const Candidate extends PredicateCandidate,
     >(
@@ -399,9 +432,7 @@ export function satisfiesOrThrowAsync<const Value, const PredicateCandidate = un
     },);
     if ((typeof result) !== 'boolean')
       throw new Error(
-        `Expected ${satisfiesOrThrowAsync.name} predicate to return boolean, got ${
-          typeof result
-        }`,
+        `Expected predicate to return boolean, got ${typeof result}`,
       );
     if (!result)
       throw new Error(

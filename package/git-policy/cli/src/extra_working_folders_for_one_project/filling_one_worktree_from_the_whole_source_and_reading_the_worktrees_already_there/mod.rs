@@ -25,6 +25,9 @@
 //! - `worktree_kept_notices.rs`:
 //!   the record of a worktree a removal kept,
 //!   which the next command of the repository shows once.
+//! - `worktree_removed_notices.rs`:
+//!   the notice that the commit service removed a worktree whose branch landed,
+//!   and the lines a handed-over removal stores for its outcome.
 //! - `worktree_operands.rs`:
 //!   the operands of one `git worktree` subcommand,
 //!   read the way Git's own option parser leaves them.
@@ -92,6 +95,10 @@ pub mod worktree_operands;
 /// The record of a worktree a removal kept,
 /// which the next command of the repository shows once.
 pub mod worktree_kept_notices;
+
+/// The notice that the commit service removed a worktree whose branch landed,
+/// which the next command of the repository shows once.
+pub mod worktree_removed_notices;
 
 /// The clone domain of a reflink:
 /// whether two paths share data blocks,

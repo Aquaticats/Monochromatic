@@ -11,14 +11,14 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { NO_CONTROLLING_TERMINAL, } from './constants.ts';
-import { statPartsOf, } from './process-table.ts';
-import type {
-  HookRunEnding,
-  HookRunEndingMode,
-  NotifyDesktop,
-  SignalDelivery,
-} from './types.ts';
+import {
+  NO_CONTROLLING_TERMINAL,
+  statPartsOf,
+  type HookRunEnding,
+  type HookRunEndingMode,
+  type NotifyDesktop,
+  type SignalDelivery,
+} from '../dist/final/node/index.mjs';
 
 /**
  Index of `utime` in the fields {@link statPartsOf} returns: `stat` field 14.

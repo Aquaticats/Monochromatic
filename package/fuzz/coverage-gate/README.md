@@ -1,8 +1,7 @@
 # @monochromatic-dev/fuzz-coverage-gate
 
 The one owner of the fuzz coverage gate every sidecar calls.
-It decides whether a fuzz coverage run covered at least its committed
-baseline,
+It decides whether a fuzz coverage run covered at least its committed baseline,
 and it keeps both ways of counting the repository uses:
 
 - **Function count** (generation A):
@@ -27,15 +26,13 @@ serialize and compare,
 the summary formatter,
 the regression gate,
 and the report command line.
-Each sidecar keeps a small `src/coverage-report.ts` naming its subject
-package,
+Each sidecar keeps a small `src/coverage-report.ts` naming its subject package,
 its target exclusions,
 and its summary title.
 
 ## Owner decision
 
-The choice recorded for issue 613 in
-`doc/handover/questions-for-the-owner-sorted-2026-12-15/lines-5577-to-8296.md`
+The choice recorded for issue 613 in `doc/handover/questions-for-the-owner-sorted-2026-12-15/lines-5577-to-8296.md`
 is kept:
 one shared package that keeps both coverage generations,
 so no sidecar's baseline changes meaning.
@@ -45,8 +42,7 @@ and its expected-error probe behavior.
 
 ## One answer where the copies disagreed
 
-Generation B used to treat a missing baseline as an empty baseline in
-`check` mode,
+Generation B used to treat a missing baseline as an empty baseline in `check` mode,
 so logger and toml-edit passed a check with no committed reachability floor,
 while every generation A sidecar stopped with `ENOENT`.
 A missing baseline now fails in both generations.
@@ -55,8 +51,7 @@ A missing baseline now fails in both generations.
 ## Deepmerge-ts stays apart
 
 `package/upstream-fork/deepmerge-ts.fuzz` keeps its own gate.
-It measures the installed third-party `deepmerge-ts` `dist` file
-against a version-keyed baseline,
+It measures the installed third-party `deepmerge-ts` `dist` file against a version-keyed baseline,
 not a workspace package's `src`,
 so its answer is a different question.
 

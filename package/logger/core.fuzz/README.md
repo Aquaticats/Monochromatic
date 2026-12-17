@@ -54,10 +54,8 @@ Plan and grill record:
    its stand-ins for storage,
    page lifecycle,
    and hostile hosts;
-   the V8 line-coverage projector and baseline gate live in
-   `@monochromatic-dev/fuzz-coverage-gate`,
-   and `src/coverage-report.ts` calls
-   it with this sidecar's title and target exclusions.
+   the V8 line-coverage projector and baseline gate live in `@monochromatic-dev/fuzz-coverage-gate`,
+   and `src/coverage-report.ts` calls it with this sidecar's title and target exclusions.
 - `coverage-baseline.json`:
    covered code lines per runtime source file;
    the gate fails on any per-file decrease.
@@ -128,26 +126,36 @@ and the coordinating session has not reviewed it.
    2026-12-16T23:13:53-05:00:
    `src/create-logger.ts` fell from 513 to 511 covered lines because
    issue 2353 removed the call that retired a sink whose flush hook rejected.
-   The same refreeze absorbed increases merged on main after the second freeze
-   in `src/node.ts`,
+   The same refreeze absorbed increases merged on main after the second freeze in `src/node.ts`,
    `src/pending-writes.ts`,
    `src/sink/file-retention-clean.ts`,
    `src/sink/indexed-db.ts`,
    `src/sink/record-buffer.ts`,
    and `src/sink/session-storage-store.ts`.
+- Fourth freeze,
+   2026-12-17T10:20:31-05:00,
+   unapproved and non-final:
+   issue 653 moved the shared buffered-sink members into
+   `src/sink/buffered-sink.ts` (150 covered lines) and the web storage
+   engines' eviction walk into `src/sink/web-storage-eviction.ts` (144 covered
+   lines),
+   lowering the six moved-from files by the moved lines while adding those two
+   files,
+   the previously unrecorded `src/sink/stderr.ts` (38 covered lines),
+   and one line in `src/sink/index.ts`.
+   The baseline holds 45 files and 5719 covered lines,
+   up from 42 files and 5691 covered lines.
 - Gate repair,
    2026-12-17T03:18:48-05:00,
    unapproved and non-final:
    `src/sink/file-retention-sweep.ts` stayed at 264 covered lines,
    and its fresh-stamp throttle return in `sweepLogDirectory` had
    been reached only when a default logger's project log directory still
-   held a `.logger-retention-sweep` stamp from an earlier run within the
-   five-minute interval,
+   held a `.logger-retention-sweep` stamp from an earlier run within the five-minute interval,
    so a hosted runner with no left-over log directory reported 263.
    The driver now sweeps one staged destination twice at one instant,
    covering the throttle return on every run,
-   and the gate names the uncovered line numbers of each regressed file
-   in its failure message.
+   and the gate names the uncovered line numbers of each regressed file in its failure message.
 
 ## Running
 

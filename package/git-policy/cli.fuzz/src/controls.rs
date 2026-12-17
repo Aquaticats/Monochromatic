@@ -73,6 +73,8 @@ use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_comma
 /// What one abort form would discard besides the operation's own state.
 use git_policy_cli::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::{AbortDiscard, DiscardBaseline};
 use git_policy_cli::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
+/// One entry that stood outside the worktree at a written place.
+use git_policy_cli::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry;
 /// The operation a guarded form ends,
 /// and the commit a skip writes back.
 use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_abort_operation::{
@@ -581,6 +583,25 @@ impl RepositoryFacts for FixedFacts {
         _revision: &OsStr,
     ) -> Result<Vec<String>, String> {
         return Ok(self.untracked_and_tracked.clone());
+    }
+
+    /// What:
+    ///  Answer that nothing stands outside the worktree at a path a form writes.
+    /// Why:
+    ///   The fake repository holds no file outside its worktree,
+    ///  and an answer here only makes the wrapper speak after the command has run,
+    ///  which the lifecycle under test never reaches.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// outsideEntriesAFormWouldWriteOver(command, region) { return []; }
+    /// ```
+    fn outside_entries_a_form_would_write_over(
+        &mut self,
+        _command: GuardedCommand,
+        _region: &[OsString],
+    ) -> Result<Vec<StandingOutsideEntry>, String> {
+        return Ok(Vec::<StandingOutsideEntry>::new());
     }
 
     /// What:

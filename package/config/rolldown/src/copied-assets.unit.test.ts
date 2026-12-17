@@ -17,7 +17,7 @@ import { rolldown, } from 'rolldown';
 import {
   type CopiedAsset,
   copiedAssetsPlugin,
-} from './copied-assets.ts';
+} from '../dist/final/node/index.node.mjs';
 
 /**
  Disposable entry-source and asset-source fixture directory.

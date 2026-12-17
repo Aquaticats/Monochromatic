@@ -13,11 +13,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import type { Plugin, } from 'rolldown';
 
-import { familyLibraryNodeConfig, } from './index.node.ts';
 import {
   familyDependencies,
   familyEntrySpecifier,
-} from './package-family.ts';
+  familyLibraryNodeConfig,
+} from '../dist/final/node/index.node.mjs';
 
 /**
  Disposable manifest fixture directory.

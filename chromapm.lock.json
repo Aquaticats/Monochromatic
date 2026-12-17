@@ -833,7 +833,7 @@
     },
     "cargo:monochromatic-nested-wayland-session": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "route": "archive",
       "bins": [
         "monochromatic-nested-wayland-session"
@@ -844,12 +844,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-nested-wayland-session-v0.7.0/monochromatic-nested-wayland-session-0.7.0-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "5cfd806196e10c99bf62abfc23adfcb6d1377d17e63d64628a143eed2b43cba9"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-nested-wayland-session-v0.7.1/monochromatic-nested-wayland-session-0.7.1-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "2adaf3846c1253823b890d73f50d1bf6dd234d4a82b3e308c2a100c7158fe7f9"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-nested-wayland-session-v0.7.0/monochromatic-nested-wayland-session-0.7.0-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "e623ca41f75c87bf21357d857ffd9784b027fed0fa428381cbe7663268068c4b"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-nested-wayland-session-v0.7.1/monochromatic-nested-wayland-session-0.7.1-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "06b58261696ddd82e698376c5863ed63b99abaf06c9e8cd50cf43d972c402847"
         }
       }
     },
@@ -1569,5 +1569,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:321b174588b72a874f088f04c6b80c4395a39bc67c8a1485cc7fa9ec467329c2"
+  "digest": "sha256:3a32894c17230ebeab9ac8efc59700a077809d1c7abb40e503297f7b602b9372"
 }

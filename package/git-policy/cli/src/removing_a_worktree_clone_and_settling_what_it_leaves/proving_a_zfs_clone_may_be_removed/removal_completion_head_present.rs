@@ -31,6 +31,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_publication::PlanFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::{
+    HoldersAfterTheUnmount,
+    holders_after_the_unmount,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_owe::owe_the_destruction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction::{
     planned_origin_of,
@@ -142,9 +147,55 @@ fn the_path_while_the_clone_stands(
     // What force did is read before the plan moves out of the value, because the report prints it and the records' end
     //  removes the plan file a forced run went past.
     let mut forced: ForcedActs = entered.forced.clone();
+    let mut residual: usize = 0;
     let mut plan: DestructionPlan = entered.plan;
     let plan_path: PathBuf = entered.plan_path;
     let pool: String = entered.pool;
+    let live_objects = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_snapshot_requests_of_the_head_present_path::the_live_snapshots(
+        input,
+        &plan,
+    )?;
+    settle_the_recorded_names(
+        &mut plan,
+        live_objects.as_slice(),
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::WhatBecameOfTheClone::Standing,
+    )?;
+    let added_before_the_holders =
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_snapshot_settlement::the_new_own_snapshots(
+            &plan,
+            live_objects.as_slice(),
+        )?;
+    if !added_before_the_holders.is_empty() {
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_snapshot_settlement::amend_the_plan(
+            &mut plan,
+            added_before_the_holders.as_slice(),
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::WhatBecameOfTheClone::Standing,
+        )?;
+        plan.facts.run = input.clock.run()?;
+    }
+    publish_the_plan(
+        &folder,
+        &plan,
+        input.entry.slot,
+        crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::WhatBecameOfTheClone::Standing,
+    )?;
+    if input.force.is_given() {
+        // Two forces still meet their holders through the forced arm after the plan.
+    } else {
+        match holders_after_the_unmount(input, &plan)? {
+            HoldersAfterTheUnmount::Clear {
+                incomplete: readers_unfinished,
+            } => residual = residual.max(readers_unfinished),
+            HoldersAfterTheUnmount::MountOnly {
+                lines,
+                incomplete,
+            } => {
+                return owe_the_destruction(
+                    input, folder, plan, plan_path, forced, lost, lines, incomplete,
+                );
+            }
+        }
+    }
     // The record is published before the first destroy, and the attempt after the head reads it again.
     //
     // What: a run that destroyed a clone it could not prove publishes no origin cleanup record, and destroys the one
@@ -163,7 +214,6 @@ fn the_path_while_the_clone_stands(
         publish_the_origin_record(input, &plan)?;
     }
     let mut requests: Vec<BatchOutcome> = Vec::new();
-    let mut residual: usize = 0;
     // One pass settles what the pool holds, amends the plan with own history it does not name, and
     // sends what remains in one request per chunk. A name the answer leaves is the next run's:
     // the design retries only after identifying the new own snapshot and reproving the plan,
@@ -178,6 +228,7 @@ fn the_path_while_the_clone_stands(
         &mut requests,
         &mut residual,
         &mut forced,
+        true,
     )?;
     let after_the_batch: Vec<
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject,
@@ -212,6 +263,7 @@ fn the_path_while_the_clone_stands(
             &mut requests,
             &mut residual,
             &mut forced,
+            false,
         )?;
         let after_the_amendment: Vec<
             crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject,

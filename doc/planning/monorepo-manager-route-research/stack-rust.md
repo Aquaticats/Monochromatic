@@ -6,6 +6,20 @@ they are unreachable from a checkout,
 so the code and raw outputs behind them are not in this tree.
 The findings and measurements recorded here remain the record of that work.
 
+Note 2026-12-17T11:12:00-05:00:
+`package/file-enforcer/core`,
+`package/file-enforcer/core/src/index.ts`,
+root `file-enforcer.config.ts`,
+and `package/test-fixture/file-enforcer-perf` were deleted on 2026-10-31
+in `e7b5130459` and `60ff5e26d59` with the TypeScript file-enforcer;
+the Rust successor is `package/file-enforcer/core-rust` and `package/file-enforcer/cli`.
+The staleness destination match was removed with the staleness manifest and has no successor
+(`doc/decision/file-enforcer-rust-rewrite.md`).
+The design sketch's new TypeScript entry in `package/file-enforcer/core` was not built:
+the rewrite made `package/file-enforcer/cli` the binary.
+Every path and line range below that names the deleted package keeps the text of its time
+and no longer resolves.
+
 Outcome on 2026-09-16:
 
 - Option 2 is out:

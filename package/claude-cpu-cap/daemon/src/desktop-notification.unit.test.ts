@@ -9,11 +9,10 @@ import {
   notificationNotSentReasonOf,
   runNotificationProcess,
   sendNotification,
-} from './desktop-notification.ts';
-import {
   NOTIFICATION_APP_NAME,
   NOTIFICATION_ATTEMPT_MILLISECONDS,
-} from './constants.ts';
+} from '../dist/final/node/index.mjs';
+
 import { recordingLogger, } from './test-fixture.ts';
 
 /**

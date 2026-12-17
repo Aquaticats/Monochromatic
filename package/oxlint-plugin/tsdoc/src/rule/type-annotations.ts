@@ -17,6 +17,7 @@ import {
   whitespaceRunEnd,
   wordRunEnd,
 } from '../comment-text.ts';
+import { findTsdocComment, } from '../tsdoc-utils.ts';
 import {
   commentLineReportLoc,
   createTsdocVisitor,
@@ -206,6 +207,7 @@ export const noTypes: CreateOnceRule = {
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     return createTsdocVisitor({
       context,
+      parse: findTsdocComment,
       handler: function noTypesHandler(
         _node,
         comment,

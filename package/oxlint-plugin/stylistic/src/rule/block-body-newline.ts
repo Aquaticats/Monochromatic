@@ -344,24 +344,50 @@ export const blockBodyNewline: CreateOnceRule = {
   },
   createOnce(context: ForeignBorrowed<Context>,): VisitorWithHooks {
     /**
-     Checks a braced node whose range starts at or before its own body brace.
+     Checks a braced body with its opening brace already located.
      
-     @param node - `BlockStatement`, `ClassBody`, `StaticBlock`, or `TSModuleBlock`
+     @param node - braced AST node whose body is checked
+     
+     @param openBrace - opening brace token of the node's body
      */
-    function checkBracedNode(node: ForeignBorrowed<Node>,): void {
+    function checkWithBraces({
+      node,
+      openBrace,
+    }: {
+      /**
+       Braced AST node whose body is checked.
+       */
+      readonly node: ForeignBorrowed<Node>;
+      /**
+       Opening brace token of the node's body.
+       */
+      readonly openBrace: SyntaxUnit;
+    },): void {
       checkBodyLayout({
         context,
         node,
         braces: {
-          openBrace: firstBraceInNode({
-            context,
-            node,
-          },),
+          openBrace,
           closeBrace: lastBraceInNode({
             context,
             node,
           },),
         },
+      },);
+    }
+
+    /**
+     Checks a braced node whose range starts at or before its own body brace.
+     
+     @param node - `BlockStatement`, `ClassBody`, `StaticBlock`, or `TSModuleBlock`
+     */
+    function checkBracedNode(node: ForeignBorrowed<Node>,): void {
+      checkWithBraces({
+        node,
+        openBrace: firstBraceInNode({
+          context,
+          node,
+        },),
       },);
     }
 
@@ -372,19 +398,12 @@ export const blockBodyNewline: CreateOnceRule = {
      @param node - switch statement being checked
      */
     function checkSwitchStatement(node: ForeignBorrowed<ESTree.SwitchStatement>,): void {
-      checkBodyLayout({
-        context,
+      checkWithBraces({
         node,
-        braces: {
-          openBrace: firstBraceAfterNode({
-            context,
-            node: node.discriminant,
-          },),
-          closeBrace: lastBraceInNode({
-            context,
-            node,
-          },),
-        },
+        openBrace: firstBraceAfterNode({
+          context,
+          node: node.discriminant,
+        },),
       },);
     }
 

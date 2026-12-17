@@ -34,6 +34,8 @@ use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioExecutor;
 /// Imports `Path` from `std::path`.
 use std::path::Path;
+/// Imports `Arc` from `std::sync`.
+use std::sync::Arc;
 /// Imports `Duration` from `std::time`.
 use std::time::Duration;
 
@@ -91,7 +93,10 @@ impl HyperClient {
             Ok(built) => built,
             Err(error) => return Err(format!("cannot start the network runtime: {error}")),
         };
-        let builder = match HttpsConnectorBuilder::new().with_native_roots() {
+        // `Arc` shares the crypto provider with the TLS connector; this is the same AWS-LC provider the deprecated call installed from the crate's default features.
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        // The explicit provider replaces the deprecated `with_native_roots` and still loads the system's root certificates.
+        let builder = match HttpsConnectorBuilder::new().with_provider_and_native_roots(provider) {
             Ok(roots) => roots,
             Err(error) => {
                 return Err(format!(

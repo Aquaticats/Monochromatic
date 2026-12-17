@@ -25,6 +25,13 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::accounting;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CLONE_DATASET;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::removal_plan_checks::PlanFileReading;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::holder_checks::NamespaceHold;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::a_plan_for;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::RemovalFixture;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_paths::path_facts;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RESULTS_DIRECTORY;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::DatasetBuilder;
@@ -527,4 +534,57 @@ fn an_absent_results_folder_a_refused_clone_read_left_empty_is_a_finding() {
     let reports: Vec<CheckReport> = route_checks(&facts);
     let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
     assert!(folder.found(), "{}", folder.line());
+}
+
+/// What:
+///  An owed plan's doctor line names the clone,
+///  size,
+///  holder and since when.
+/// Why:
+///  A person must learn what space an owed clone still uses and which holder the record waits for,
+///  even though the folder and Git entry are gone.
+#[test]
+fn an_owed_destruction_names_the_name_size_holder_and_since_when() {
+    use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CHECKOUT;
+    let fixture: RemovalFixture = RemovalFixture::healthy("doctor-route-owed");
+    let plan: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan =
+        a_plan_for(&fixture, HeadWord::Owed);
+    let started: String = plan.facts.started.clone();
+    let mut facts: RouteFacts = healthy_route_facts();
+    let clone = facts
+        .clones
+        .first_mut()
+        .expect("the healthy route has one clone");
+    clone.plan.clone = String::from(CLONE_DATASET);
+    clone.plan.reading = PlanFileReading::Standing {
+        path: std::path::PathBuf::from(format!("{CHECKOUT}/.git/plans/one")),
+        plan: Box::new(plan),
+    };
+    clone.retention.dataset = Reading::Read(accounting(CLONE_DATASET, 4096));
+    clone.holders.holders.push(NamespaceHold {
+        namespace: String::from("mnt:[4026532009]"),
+        representative_pid: 4242,
+        source: String::from(CLONE_DATASET),
+        mount_point: std::path::PathBuf::from("/srv/steam-copy"),
+        process_words: String::from("steam 4242 since 2026-12-16T10:00:00-05:00"),
+    });
+    let reports: Vec<CheckReport> = route_checks(&facts);
+    let plan_report: &CheckReport = reports
+        .iter()
+        .find(|report| return report.check == Check::RemovalPlan)
+        .expect("the plan check is reported");
+    let line: String = plan_report.line();
+    for wanted in [
+        CLONE_DATASET,
+        "4096",
+        "mnt:[4026532009]",
+        "steam 4242 since 2026-12-16T10:00:00-05:00",
+        started.as_str(),
+        "owed",
+    ] {
+        assert!(
+            line.contains(wanted),
+            "the owed line names `{wanted}`: {line}"
+        );
+    }
 }

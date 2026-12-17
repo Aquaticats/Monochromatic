@@ -376,6 +376,20 @@ impl WorkHandlers for GitHandlers {
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return super::service_work_git_handlers::review_awaiting(self, item);
     }
+
+    fn landed_sweep(
+        &self,
+        item: &WorkItem,
+    ) -> Verdict {
+        return super::service_work_worktree_upkeep::landed_sweep(self, item);
+    }
+
+    fn landed_sweep_awaiting<'a>(
+        &'a self,
+        item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return super::service_work_worktree_upkeep::landed_sweep_awaiting(self, item);
+    }
 }
 
 /// Work consumer controls stay out of the release executable.

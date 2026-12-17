@@ -1786,6 +1786,12 @@ a member of the `plasma` group,
 and nothing required it.
 Spectacle was not running.
 
+Note of 2026-12-17:
+the owner had the stub removed.
+A [`before-enter` rule](../planning/warn-about-or-rewrite-a-typed-command-before-it-runs.md) offers `lumine-capture`
+when a person types `spectacle`.
+What follows describes the stub as it was.
+
 The stub is `~/.local/bin/spectacle`,
 a Node program that writes these lines to standard error and exits with status 1:
 

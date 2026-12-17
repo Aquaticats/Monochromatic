@@ -10,8 +10,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { ABSENT, } from './constants.ts';
 import {
+  ABSENT,
   firstFieldOf,
   isAllDigits,
   isMissingFile,
@@ -21,7 +21,7 @@ import {
   readRpm,
   readTextOrEmpty,
   textAfterLinePrefix,
-} from './files.ts';
+} from '../dist/final/node/index.mjs';
 
 /**
  Creates a directory holding one sensor file, removed when the caller's scope
