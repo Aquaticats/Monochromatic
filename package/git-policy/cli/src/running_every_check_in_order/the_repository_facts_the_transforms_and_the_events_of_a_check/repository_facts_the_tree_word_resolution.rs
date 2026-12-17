@@ -135,7 +135,7 @@ fn object_of_the_word(
     named: &OsStr,
     form: TreeWordForm,
 ) -> Result<Option<OsString>, String> {
-    if false && form.prefers_a_local_branch {
+    if form.prefers_a_local_branch {
         // Ask the local branch ref first, keeping the name's own bytes.
         let mut branch: Vec<u8> = b"refs/heads/".to_vec();
         branch.extend_from_slice(named.as_encoded_bytes());
