@@ -8,8 +8,7 @@ No build,
 test,
 browser run or mutation ran;
 the new page was linted clean with `task-run lint:monochromatic-lint`.
-`origin/main` at `c7950caebb0` has twenty later commits,
-and none of them touches a path cited here.
+Later commits on `origin/main` through `c7950caebb0` touch no path cited here.
 Each claim below rests on the cited source or document line.
 
 ## 37: package manifests for statusline, research-agent and islands-black
@@ -27,7 +26,7 @@ no shim or handler module needed.
 No work needed."
 Verdict:
 `overtaken` by that package README decision;
-the two manifests landed and the remaining directory is deliberately left as-is.
+both manifests landed and the remaining directory is deliberately left as-is.
 
 ## 46: generated plugin entry shells
 
