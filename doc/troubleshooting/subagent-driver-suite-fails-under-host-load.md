@@ -2422,8 +2422,10 @@ the quota reader moved from `mise.toml` to
 `package/monorepo-task/cli/src/processor-allowance.ts`,
 and its upward walk now takes the smallest finite quota at or above the cgroup
 rather than the nearest one.
-The root `task.ts`, the shared prelude, `task-dispatch.ts`, `task-execution.ts`
-and the root `mise.toml` fanout and test-file vars all call that one reader.
+The root `task.ts`,
+the shared prelude,
+`task-dispatch.ts`,
+`task-execution.ts` and the root `mise.toml` fanout and test-file vars all call that one reader.
 
 ### What this section does not prove, and what stays open
 

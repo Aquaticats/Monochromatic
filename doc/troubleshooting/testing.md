@@ -1439,8 +1439,12 @@ and the fix removes the sharing.
 
 Issue 6720's fanout is mended in the shared task runner and root `mise.toml`:
 `package/monorepo-task/cli/src/processor-allowance.ts` reads the smallest finite
-`cpu.max` quota at or above the process's cgroup, and the root `task.ts`, the
-shared prelude, `task-dispatch.ts`, `task-execution.ts`, the root `mise.toml`
+`cpu.max` quota at or above the process's cgroup,
+and the root `task.ts`,
+the shared prelude,
+`task-dispatch.ts`,
+`task-execution.ts`,
+the root `mise.toml`
 unit runner and package fanout all call it.
 The file-transfer cases still run two at a time (`6a5edaa706e`).
 A case that fails once in a whole run and passes alone is what a reader should keep suspecting other test files of,
@@ -1781,7 +1785,8 @@ systemd-run --user --scope --slice=agent-work.slice --property=CPUQuota=200% --p
 
 ## The shared task fanouts read the smallest cgroup `cpu.max` quota above them
 
-Recorded 2026-12-17T02:45:00-05:00, unapproved and non-final.
+Recorded 2026-12-17T02:45:00-05:00,
+unapproved and non-final.
 This answers issue 6720's runner part.
 
 ### Symptom and the reader
@@ -1791,22 +1796,30 @@ In a scope of `CPUQuota=300%` under this run's own `CPUQuota=400%` scope,
 `nproc` printed 3 and `availableParallelism()` printed 32,
 while `cpu.max` of the scope read `300000 100000` and the parent read `400000 100000`.
 The task runner used `availableParallelism()` in the root `task.ts`,
-the shared prelude, `task-dispatch.ts` and `task-execution.ts`,
+the shared prelude,
+`task-dispatch.ts` and `task-execution.ts`,
 and the root `mise.toml` fans out package tasks and runs unit files with it too.
 So a task with a 3-CPU quota could start 32 children.
 
 `package/monorepo-task/cli/src/processor-allowance.ts` is now the single reader:
-it reads the `0::` line of `/proc/self/cgroup`, walks `cpu.max` from the process's
-cgroup up to `/sys/fs/cgroup` taking the smallest finite quota, reads `max` as
-no limit, floors a fractional quota to whole processors with one as the floor,
-caps the result at `availableParallelism()`, and returns `availableParallelism()`
+it reads the `0::` line of `/proc/self/cgroup`,
+walks `cpu.max` from the process's
+cgroup up to `/sys/fs/cgroup` taking the smallest finite quota,
+reads `max` as
+no limit,
+floors a fractional quota to whole processors with one as the floor,
+caps the result at `availableParallelism()`,
+and returns `availableParallelism()`
 when no cgroup v2 hierarchy or quota is readable.
 
 ### Controls
 
-`src/processor-allowance.unit.test.ts` covers the hierarchy, `max`, fractional
-and below-one quotas, malformed files, a v1-only `/proc/self/cgroup`, and the
-affinity cap.
+`src/processor-allowance.unit.test.ts` covers the hierarchy,
+`max`,
+fractional and below-one quotas,
+malformed files,
+a v1-only `/proc/self/cgroup`,
+and the affinity cap.
 The task-graph controls run a template child fanout and the shared prelude
 test-file runner in the capped scope with one more child than the allowance:
 against the old `availableParallelism()` bound both failed with
@@ -1816,27 +1829,55 @@ and with `availableProcessors()` restored both passed.
 ### Measurement
 
 `package/logger/core`'s nine unit test files ran in a fresh scope at
-`CPUQuota=300%`, `MemoryMax=4G`, `TasksMax=2048` and `IOWeight=1`,
-old and new arms alternating, each arm given the width returned by
+`CPUQuota=300%`,
+`MemoryMax=4G`,
+`TasksMax=2048` and `IOWeight=1`,
+old and new arms alternating,
+each arm given the width returned by
 `availableParallelism()` (32) or `availableProcessors()` (3) in that scope.
 All runs exited 0 with no failing file.
 
 Measured on the final asynchronous reader:
 
-- Old arm 1: wall 5988.1 ms, processor time 3.423 s, throttled 10.211 s,
-  peak processes 12, peak threads 98, peak memory current 450,768,896 bytes.
-- Old arm 2: wall 5863.1 ms, processor time 3.247 s, throttled 9.113 s,
-  peak processes 10, peak threads 92, peak memory current 453,931,008 bytes.
-- New arm 1: wall 5268.4 ms, processor time 2.849 s, throttled 0.967 s,
-  peak processes 6, peak threads 60, peak memory current 236,060,672 bytes.
-- New arm 2: wall 5902.0 ms, processor time 2.837 s, throttled 0.235 s,
-  peak processes 6, peak threads 52, peak memory current 241,795,072 bytes.
+- Old arm 1:
+  wall 5988.1 ms,
+  processor time 3.423 s,
+  throttled 10.211 s,
+  peak processes 12,
+  peak threads 98,
+  peak memory current 450,768,896 bytes.
+- Old arm 2:
+  wall 5863.1 ms,
+  processor time 3.247 s,
+  throttled 9.113 s,
+  peak processes 10,
+  peak threads 92,
+  peak memory current 453,931,008 bytes.
+- New arm 1:
+  wall 5268.4 ms,
+  processor time 2.849 s,
+  throttled 0.967 s,
+  peak processes 6,
+  peak threads 60,
+  peak memory current 236,060,672 bytes.
+- New arm 2:
+  wall 5902.0 ms,
+  processor time 2.837 s,
+  throttled 0.235 s,
+  peak processes 6,
+  peak threads 52,
+  peak memory current 241,795,072 bytes.
 
 The new arm's wall time against the old arm beside it was 0.88 and 1.01 times,
-inside the old arm's own 2 percent spread, so no wall-time difference is
-claimed; the new bound was not slower. It throttled for 0.24 to 0.97 s where
-the old arms throttled for 9.1 to 10.2 s, held 6 processes and 52 to 60 threads
-where the old arms held 10 to 12 processes and 92 to 98 threads, and held 236
+inside the old arm's own 2 percent spread,
+so no wall-time difference is
+claimed;
+the new bound was not slower.
+It throttled for 0.24 to 0.97 s where
+the old arms throttled for 9.1 to 10.2 s,
+held 6 processes and 52 to 60 threads
+where the old arms held 10 to 12 processes and 92 to 98 threads,
+and held 236
 to 242 MB where the old arms held 451 to 454 MB.
 
 ### What this does not prove

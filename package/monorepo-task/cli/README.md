@@ -93,9 +93,10 @@ Shell and Node-inline command bodies retain their existing subprocess behavior.
   treats `max` as no limit,
   caps it at `availableParallelism()`,
   and keeps that answer when no cgroup v2 hierarchy is readable.
-  The root `task.ts`, the shared prelude,
-  `src/task-dispatch.ts`, `src/task-execution.ts`
-  and the root `mise.toml` fanout and test-file vars call it,
+  The root `task.ts`,
+  the shared prelude,
+  `src/task-dispatch.ts`,
+  `src/task-execution.ts` and the root `mise.toml` fanout and test-file vars call it,
   so a task in a `CPUQuota` scope starts no more children than the quota allows.
 - `src/usage-declarations.ts` scans quoted flag and argument declarations.
 - `src/task-arguments.ts` maps argument words into the usage environment.
