@@ -145,8 +145,9 @@ test.describe('syllable break demo columns', () => {
     await page.locator('#input-text',)
       .fill(OUT_OF_DICTIONARY_TOKEN,);
     await expect.poll(function sawMissingElementError() {
-      return pageErrors.some(function namesNonish(message,) {
-        return message.includes('Expected non-nullish value',);
+      return pageErrors.some(function namesMissingSelector(message,) {
+        return message.includes('does not hold')
+          && message.includes('#output-zws');
       },);
     },).toBe(true,);
   },);
