@@ -66,7 +66,8 @@ The same source's `block/Kconfig:45` makes `BLK_CGROUP_PUNT_BIO` a hidden boolea
 Because the running kernel had `CONFIG_BTRFS_FS` unset,
 that select never ran when the kernel was built,
 so its `blkcg_punt_bio_submit` symbol is absent.
-A btrfs module built from that configuration after `scripts/config --module BTRFS_FS`
+A btrfs module built from that configuration after `scripts/config --module BTRFS_FS`,
+`scripts/config --enable BTRFS_FS_POSIX_ACL`
 and `make olddefconfig` then reports,
 
 ```text
@@ -90,7 +91,9 @@ with the running release from `uname -r`:
   `CONFIG_BTRFS_FS` unset and `CONFIG_KEXEC_FILE=y`.
 - The kernel.org tarball for that release downloaded and checked against its digest line in `sha256sums.asc`:
   `linux-<uname -r>.tar.xz: OK`.
-- `scripts/config --module BTRFS_FS` then `make olddefconfig` selected `BTRFS_FS=m`,
+- `scripts/config --module BTRFS_FS` and `scripts/config --enable BTRFS_FS_POSIX_ACL`
+  then `make olddefconfig` selected `BTRFS_FS=m`,
+  `BTRFS_FS_POSIX_ACL=y`,
   `XOR_BLOCKS=m`,
   `CRYPTO_BLAKE2B=m`,
   `CRYPTO_XXHASH=m`,

@@ -2388,7 +2388,8 @@ and each fact below removed its own share of them:
 
 A machine at Beam has no btrfs to mount:
 its kernel was built without it and brings no module files (measured on 2026-12-16).
-The preparation builds btrfs and the modules it selects from kernel.org's source of the running release,
+The preparation builds btrfs (with POSIX ACL support) and the modules it selects from kernel.org's source of the
+running release,
 loads them with `insmod`,
 keeps them under `/opt/btrfs-modules/<release from uname -r>` so a later call and a machine restart find them again,
 and builds a new release's folder when the machine's kernel changes.

@@ -515,6 +515,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     '    fi',
     '    cd /root/linux-btrfs-tree',
     '    scripts/config --module BTRFS_FS',
+    '    scripts/config --enable BTRFS_FS_POSIX_ACL',
     '    make olddefconfig',
     '    : > Module.symvers',
     '    make --jobs="$(nproc)" modules_prepare',

@@ -1147,6 +1147,7 @@ await describe({
             expect(script,).toContain(`${RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/sha256sums.asc`,);
             expect(script,).toContain(String.raw`printf '%s  %s\n' "$KERNEL_SHA256" /root/linux-btrfs.tar.xz | sha256sum --check --strict -`,);
             expect(script,).toContain('scripts/config --module BTRFS_FS',);
+            expect(script,).toContain('scripts/config --enable BTRFS_FS_POSIX_ACL',);
             expect(script,).toContain('make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=fs/btrfs modules',);
             expect(script,).toContain('make --jobs="$(nproc)" KBUILD_MODPOST_WARN=1 M=crypto modules',);
             expect(script,).toContain('CONFIG_MODVERSIONS=y',);
