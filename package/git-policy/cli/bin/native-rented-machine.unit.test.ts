@@ -51,6 +51,7 @@ import {
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 import { GUEST_BACKENDS, } from './mvm-guest-backend.ts';
+import { gateMachineSizeWords, } from './native-rented-gate-machine-size.ts';
 import {
   NEXTEST_DOWNLOAD_URL,
   prepareScriptOf,
@@ -1285,6 +1286,36 @@ await describe({
             expect(created).toHaveLength(1);
             expect(created[0]).toContain(`"${LISTED_MACHINE}"`);
             expect(await recordedVerbs({ path: standIn.callsPath })).toEqual(['list']);
+          },
+        }),
+        it({
+          name: 'asks Beam for the size the build needs when the call names none',
+          fn: async () => {
+            await using scratch = await createGateScratchDirectory({ prefix: 'rented-size-', });
+            await using standIn = await createMvmStandIn({
+              answers: { list: [{ status: 0, stdout: '', }], },
+            });
+            /**
+             What the case read of one call's answer.
+             */
+            const run = await runAStandInDriver({
+              program: makeTheMachineDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_NAME: LISTED_MACHINE,
+                LOG_DIR: scratch.path,
+                MVM_BACKEND: GUEST_BACKENDS.beam.kind,
+              },
+            });
+            expect(run.status).toBe(0);
+            /**
+             The words the recipe's step was started with, one recorded entry per step.
+             */
+            const created = await standInCalls({ path: standIn.recipeCallsPath });
+            expect(created).toHaveLength(1);
+            for (const word of gateMachineSizeWords({ backend: GUEST_BACKENDS.beam, }))
+              expect(created[0]).toContain(`"${word}"`);
           },
         }),
         it({
