@@ -1675,7 +1675,11 @@ fn a_key_that_arrives_in_pieces_is_no_answer() {
                 std::thread::sleep(Duration::from_millis(200));
             }
             session.wait_quiet(Duration::from_millis(300));
-            assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?} {pieces:?}"));
+            assert_none_exist(
+                &session,
+                &["typed", "changed"],
+                &format!("{shell:?} {pieces:?}"),
+            );
             session.write_text("0");
             let typed: PathBuf = session.home().join("typed");
             assert!(
@@ -1694,7 +1698,11 @@ fn ctrl_c_inside_a_pasted_text_is_no_answer() {
         let mut session = session_with_open_question(shell);
         session.write_text("\x1b[200~one\x03touch pasted\r\x1b[201~");
         session.wait_quiet(Duration::from_millis(400));
-        assert_none_exist(&session, &["typed", "changed", "pasted"], &format!("{shell:?}"));
+        assert_none_exist(
+            &session,
+            &["typed", "changed", "pasted"],
+            &format!("{shell:?}"),
+        );
         session.write_text("1");
         let changed: PathBuf = session.home().join("changed");
         assert!(
@@ -1754,11 +1762,8 @@ fn the_next_command_can_be_typed_after_a_drop_in_a_vi_mode() {
             Shell::Zsh => "bindkey -v",
             Shell::Fish => "fish_vi_key_bindings",
         });
-        let mut session = Session::start(
-            shell,
-            &[("r.jsonc", ASK)],
-            std::slice::from_ref(&vi_keys),
-        );
+        let mut session =
+            Session::start(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
         session.write_text("touch typed");
         session.wait_quiet(Duration::from_millis(300));
         // Escape and Enter together would be another key.
