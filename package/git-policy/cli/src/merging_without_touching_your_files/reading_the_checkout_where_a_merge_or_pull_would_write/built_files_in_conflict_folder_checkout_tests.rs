@@ -93,7 +93,7 @@ fn every_tree_path_lands_in_one_chunk_in_order() {
     assert_eq!(joined.as_slice(), paths);
     assert_eq!(chunks.len(), 4);
     assert!(
-        chunks.iter().all(|chunk| !chunk.is_empty()),
+        chunks.iter().all(|chunk| return !chunk.is_empty()),
         "every worker gets some of five paths: {chunks:?}"
     );
 }

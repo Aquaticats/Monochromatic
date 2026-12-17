@@ -226,17 +226,17 @@ pub(crate) async fn checkout_tree(
     }
     let chunks: Vec<Vec<u8>> = split_tree_paths(listed.stdout.as_slice(), CHECKOUT_INDEX_WORKERS);
     let mut worker_indexes: Vec<PathBuf> = Vec::<PathBuf>::with_capacity(CHECKOUT_INDEX_WORKERS);
-    for worker in 0..CHECKOUT_INDEX_WORKERS {
+    for (worker, chunk) in chunks.iter().enumerate() {
         let worker_index: PathBuf = state.join(format!("checkout-index-{worker}"));
-        if !chunks[worker].is_empty() {
-            if let Err(error) = std::fs::copy(index, worker_index.as_path()) {
-                for made in &worker_indexes {
-                    let _ = std::fs::remove_file(made.as_path());
-                }
-                return Err(format!(
-                    "the checkout index copy could not be made: {error}"
-                ));
+        if !chunk.is_empty()
+            && let Err(error) = std::fs::copy(index, worker_index.as_path())
+        {
+            for made in &worker_indexes {
+                let _ = std::fs::remove_file(made.as_path());
             }
+            return Err(format!(
+                "the checkout index copy could not be made: {error}"
+            ));
         }
         worker_indexes.push(worker_index);
     }
