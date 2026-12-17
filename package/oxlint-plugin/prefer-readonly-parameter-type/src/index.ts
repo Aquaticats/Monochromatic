@@ -152,6 +152,14 @@ export { createOmissionLedger, } from './prefer-readonly-parameter-types/effect-
  */
 export { readonlyPreferenceGuidance, } from './prefer-readonly-parameter-types/readonly-preference-guidance.ts';
 
+/**
+ Formats semantic evidence warnings for built-artifact branch tests.
+
+ @internal
+ */
+export { semanticEvidenceWarning, } from './prefer-readonly-parameter-types/readonly-rule-visitor.ts';
+
+
 //endregion Exports reached only by built-artifact tests
 
 //region The plugin

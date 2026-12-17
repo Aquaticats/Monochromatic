@@ -205,6 +205,10 @@ runCargo(['check'])
 {{vars.forwarded_arguments_marker}}
 """
 
+[tasks."lint:types"]
+description = "Check the typed task definitions used by the release runner"
+run = "tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts"
+
 [tasks."lint:clippy"]
 description = "Run clippy with warnings denied (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
@@ -635,12 +639,12 @@ execFileSync('ffmpeg', ['-y', '-i', 'fixture/tone.opus', '-c', 'copy', '-output_
 """
 
 [tasks."gen:icons"]
-description = "Regenerate the macOS .icns + Windows .ico from asset/icon.svg (run once, commit results)"
+description = "Regenerate macOS, Windows and legacy Android launcher icons from asset/icon.svg"
 # The host (immutable Fedora) carries none of the icon tools, so generation runs
 # in the Containerfile.icons image (built first; layer-cached after the first
 # run). rsvg-convert renders the SVG to PNG at each size; png2icns packs the macOS
 # set, icotool packs the Windows set. The PNGs are throwaway (under dist/,
-# gitignored); the committed outputs are asset/music-player.{icns,ico}.
+# gitignored). Commit the two icon containers and Android's density-specific launcher PNGs.
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}

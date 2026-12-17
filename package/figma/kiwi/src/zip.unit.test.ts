@@ -596,6 +596,19 @@ await describe({
           },
         },),
         it({
+          name: 'omits directory entries whose names end with a slash',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [
+                { content: new Uint8Array(), name: 'images/', },
+                { content: utf8('image',), name: 'images/one.png', },
+              ],
+            },);
+            const entries = await extractZipEntries(archive,);
+            expect([...entries.keys(),],).toEqual(['images/one.png',],);
+          },
+        },),
+        it({
           name: 'inflates deflated entries',
           fn: async () => {
             const { archive, } = zipArchive({
@@ -844,6 +857,21 @@ await describe({
             expect(file.meta.fileName,).toBe('demo',);
             expect([...file.images.keys(),],).toEqual(['one.png', 'two.png',],);
             expect([...file.thumbnail,],).toEqual([0x89, 0x50,],);
+          },
+        },),
+        it({
+          name: 'ignores a directory entry under images instead of making an empty image name',
+          fn: async () => {
+            const { archive, } = zipArchive({
+              entries: [
+                { content: canvasFigBytes(), name: 'canvas.fig', },
+                { content: utf8('{}',), name: 'meta.json', },
+                { content: new Uint8Array(), name: 'images/', },
+                { content: new Uint8Array([1,],), name: 'images/one.png', },
+              ],
+            },);
+            const file = await parseFigmaFile(archive,);
+            expect([...file.images.keys(),],).toEqual(['one.png',],);
           },
         },),
         it({

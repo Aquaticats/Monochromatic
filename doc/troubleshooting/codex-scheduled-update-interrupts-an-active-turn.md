@@ -8,7 +8,9 @@ Both commands survived the interruption.
 Check each job separately before repeating it.
 
 The owner accepted this behavior and chose to keep the updater as configured.
-"What we do: nothing, this behavior is acceptable."
+"What we do:
+nothing,
+this behavior is acceptable."
 
 ## Verification on Linux at 2026-12-17T00:21:12Z
 

@@ -35,6 +35,8 @@ import dev.monochromatic.musicplayer.core.TabletopRowHop
 // ```ts
 // import { verticalScroll } from "compose/foundation";
 // ```
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +49,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -101,6 +104,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -123,8 +127,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.roundToInt
 
 // What:     `private val DECK_VERTICAL_PADDING: Dp = 16.dp` names the deck's outer vertical inset.
 // Why:      The accepted deck keeps 16dp above the heading and below the mode control.
@@ -1151,25 +1157,32 @@ private fun modeCheckWidthPx(): Int = with(LocalDensity.current) {
     SegmentedButtonDefaults.IconSize.roundToPx() + SEGMENT_ICON_END_SPACING.roundToPx()
 }
 
-/** Center the visible group. Split unused check space between both sides without losing an odd pixel. */
+/** Match the deck's 150 ms selection transition on desktop. Compose applies the system animator scale. */
+internal const val MODE_SLIDE_MILLIS = 150
+
+/** Keep the same measured row. Move its contents by half the check slot and fade the check in step. */
 @Composable
-private fun modeLabelRow(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
-    /** An unselected label keeps exactly the same width budget as one beside a check. */
-    val spare = if (selected) 0 else modeCheckWidthPx()
+private fun ModeLabelRow(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
+    /** Read progress during placement and drawing so a frame never remeasures the folder name. */
+    val progress by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(durationMillis = MODE_SLIDE_MILLIS),
+        label = "Playback mode check",
+    )
+    /** Half the reserved slot centers an unselected label without changing the hit target. */
+    val shift = modeCheckWidthPx() / 2f
     Row(
-        modifier = with(LocalDensity.current) {
-            modifier.padding(start = (spare / 2).toDp(), end = (spare - spare / 2).toDp())
-        },
+        modifier = modifier.offset { IntOffset(((progress - 1f) * shift).roundToInt(), 0) },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected) {
-            Icon(
-                imageVector = CHECK_ICON,
-                contentDescription = null,
-                modifier = Modifier.padding(end = SEGMENT_ICON_END_SPACING).size(SegmentedButtonDefaults.IconSize),
-            )
-        }
+        Icon(
+            imageVector = CHECK_ICON,
+            contentDescription = null,
+            modifier = Modifier.padding(end = SEGMENT_ICON_END_SPACING)
+                .size(SegmentedButtonDefaults.IconSize)
+                .graphicsLayer { alpha = progress },
+        )
         label()
     }
 }
@@ -1293,7 +1306,7 @@ private fun shuffleLabelRow(
     val density = LocalDensity.current
     /** Center the check beside the prefix even when the folder name is short. */
     val rowWidth = labelWidthPixels + modeCheckWidthPx()
-    modeLabelRow(
+    ModeLabelRow(
         selected = selected,
         modifier = Modifier.width(with(density) { rowWidth.toDp() }).clearAndSetSemantics {},
     ) {
@@ -1400,7 +1413,7 @@ private fun variableWidthModeSegment(
                 onOverflow = onOverflow,
             )
         } else {
-            modeLabelRow(selected = isSelected) {
+            ModeLabelRow(selected = isSelected) {
                 Text(
                     text = modeLabelFor(mode, shuffleFolderLabel),
                     modifier = Modifier.clearAndSetSemantics {},

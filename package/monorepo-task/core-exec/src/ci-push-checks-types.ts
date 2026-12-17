@@ -235,6 +235,11 @@ export type RecordState =
      A record step without the token leaves this absent, which is the record of a check that keeps no extra state.
      */
     readonly state?: string;
+    /**
+     The moment of the run that observed this pass, which lets a later plan deepen the checkout's history far enough
+     to carry the commit forward after the run that observed it leaves the run-list window.
+     */
+    readonly observedAt?: Date;
   }
     | {
       readonly kind: 'absent';
@@ -303,6 +308,14 @@ export type CheckDecision = {
    Whether the check must be reported as failed without running, because its record could not be read.
    */
   readonly fail: boolean;
+  /**
+   The state token the quick job's carry record step writes for this check on a push to main, or an empty string when
+   it writes none.
+
+   A pass observed at this head carries `passed=<head>`; a check that runs, or one another system defers, carries its
+   last observed pass with `passed=<commit>` and `passedAt=<seconds>` so the pass survives any number of later pushes.
+   */
+  readonly carry?: string;
   /**
    The package list a per-package check lints, as space-separated folders or `*` for every package.
 
