@@ -495,9 +495,17 @@ mod workflow_run;
 mod workflow_shape;
 /// The structural walk that finds every step of a workflow or composite action.
 mod workflow_walk;
+/// Reading an alias where a key's value stands and copying what its anchor holds.
+mod workflow_walk_alias_values;
 /// The keys and sequence items one workflow walk keeps open,
 ///  and how a line moves that stack.
 mod workflow_walk_frames;
+/// Handling one `key: value` line at its classified path in a workflow or composite action.
+mod workflow_walk_key_lines;
+/// Reading one physical line of a workflow or composite action and advancing the walk.
+mod workflow_walk_line_steps;
+/// How many following lines a value continues over after its key's line.
+mod workflow_walk_value_extents;
 
 /// Disposable native filesystem helpers used only by tests.
 #[cfg(test)]
