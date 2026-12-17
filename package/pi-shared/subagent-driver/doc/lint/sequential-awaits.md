@@ -131,7 +131,8 @@ and the tests use one per wait inside a polling loop.
   one listing is read before the next so podman's database is not asked by two listings at once
   (`doc/troubleshooting/podman-database-locked-under-concurrent-use.md`),
   and each `--cidfile` is read before the next so a failed read names its own path.
-  Both loops have at most a handful of steps, bounded by the command's own selectors or its files.
+  Both loops have at most a handful of steps,
+  bounded by the command's own selectors or its files.
 
 - The passes of the rebuild on a move of `main`
   (`src/refreshing-the-built-files-while-main-moves.ts`):

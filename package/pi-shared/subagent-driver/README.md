@@ -2419,12 +2419,19 @@ it asks the account's own `podman` for its `ps --all --format json` container li
 and refuses the command when a container the command would reach does not carry this run's label
 `pi-container-of=<the run's unit>`:
 
-- `podman system migrate`, `podman system reset`, `podman system prune`,
+- `podman system migrate`,
+  `podman system reset`,
+  `podman system prune`,
   `podman container prune` and `podman pod prune`,
   when any container the account holds lacks this run's label;
-- `podman stop`, `kill`, `rm`, `pause`, `restart` and their `podman container` forms,
+- `podman stop`,
+  `kill`,
+  `rm`,
+  `pause`,
+  `restart` and their `podman container` forms,
   when they name a container without this run's label,
-  or when `--all`, `--latest` or `--filter` would reach one.
+  or when `--all`,
+  `--latest` or `--filter` would reach one.
   A `--cidfile` is read and its ids are checked;
   `--depend` and any option the guard's installed podman 6.2.1 table does not know
   are refused as commands whose reach podman cannot state.
@@ -2440,7 +2447,8 @@ A refusal ends with status `78` (`PODMAN_GUARD_REFUSAL_EXIT_STATUS`),
 names the protected container and the run its label names when that is known,
 and gives the three ways out of the troubleshooting page:
 run it on a machine at Beam,
-which has a Podman of its own (`package/mvm/cli/README.md`, `run-commit`);
+which has a Podman of its own (`package/mvm/cli/README.md`,
+`run-commit`);
 leave it to whoever lands the branch,
 who runs it in the main checkout,
 which Podman sees;
@@ -2450,7 +2458,8 @@ and not that it failed
 
 The guard's stand-in tests are `src/a-podman-command-that-reaches-containers-of-others.unit.test.ts`:
 they use a stand-in `podman` that prints a container list and writes down what it was asked,
-with a stand-in `systemd-run`, so no real podman command and no manager is asked.
+with a stand-in `systemd-run`,
+so no real podman command and no manager is asked.
 
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
