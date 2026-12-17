@@ -1399,7 +1399,8 @@ on `lint:types`,
 and `format:oxlint`,
 `depends = ["build"]` on `test:unit`,
 and two readers one after the other in `lint`;
-each carried that guard test, which asked `mise tasks info --json` for those declarations,
+each carried that guard test,
+which asked `mise tasks info --json` for those declarations,
 and `package/config/lfs-r2-worker` also stops reading another package's copy,
 since four of its test files now name `@monochromatic-dev/logger-core/ts`,
 that package's TypeScript source,
@@ -1426,7 +1427,8 @@ which `package/config/pnpr`,
 `package/oxlint-plugin/shared` and `package/oxlint-plugin/test-support`
 already declared for the suite while missing the three lint ones;
 each runs its two lint readers one after the other in `lint`,
-and each carried that guard test, which asked `mise tasks info --json` for those
+and each carried that guard test,
+which asked `mise tasks info --json` for those
 declarations and failed when one of them went.
 The declaration is the pick the questions file carries with the owner's veto
 open against the root `mise.toml` sentence that bans `depends`,
@@ -1439,15 +1441,18 @@ and after the change both states exit 0.
 Since 2026-12-17 one test holds this ordering for every active package:
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`.
 It reads every package's `mise.toml` and the root task templates without starting `mise`,
-derives each package's built-copy readers from source imports, path strings and task bodies,
+derives each package's built-copy readers from source imports,
+path strings and task bodies,
 and fails each task that reads that output without building it first,
-naming the package, task and declaration to write.
+naming the package,
+task and declaration to write.
 It replaced the 23 copies of `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`,
 which asked mise and failed wherever mise was missing.
 The first run named 427 offending task entries across 113 packages;
 each was mended with a one-line `depends` declaration or sequential `lint` run,
 and the `task.ts` mirrors carry the same dependencies.
-A package with no build task, or with no file or task that reads its own build output,
+A package with no build task,
+or with no file or task that reads its own build output,
 is left out for a reason read from its files.
 
 ### What does not work

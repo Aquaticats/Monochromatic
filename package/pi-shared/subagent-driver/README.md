@@ -7860,7 +7860,8 @@ the second build rewrites the same artifact and costs the same 5 s.
 The reader tasks that lint the same copy carry the build that writes it:
 `lint:oxlint` and `format:oxlint` carry `depends = ["build:js:node"]`,
 the task that writes `dist/final/node`.
-`lint:types` builds nothing, by the owner's answer of 2026-11-29,
+`lint:types` builds nothing,
+by the owner's answer of 2026-11-29,
 and a caller that needs a fresh build runs `buildAndLint:types`,
 which runs `build` and then `lint:types`.
 `lint` runs `lint:types` then `lint:oxlint` one after the other rather than through the shared fanout template,
