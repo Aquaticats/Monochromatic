@@ -339,7 +339,12 @@ fn deck_at(
     folder: &str,
     mode: i32,
 ) -> DeckGeometryWindow {
-    return deck_at_size(placement.window_px, placement.text_scale, folder, mode);
+    let deck = deck_at_size(placement.window_px, placement.text_scale, folder, mode);
+    // Setting the requested mode can start a transition from the window's default selection.
+    // Geometry comparisons need the resting position. The motion case then changes this same deck.
+    i_slint_backend_testing::mock_elapsed_time(crate::ui_render_support::PASS_STEP);
+    crate::ui_test_support::settle();
+    return deck;
 }
 
 /// What:
@@ -1298,6 +1303,38 @@ fn mode_segments_center_the_visible_content_without_recutting_the_name() {
             }
         }
     }
+}
+
+/// Only the visible group slides. Reversing before it settles starts from the current position.
+#[test]
+fn a_mode_change_slides_the_name_and_reverses_without_a_jump() {
+    let placement = one_row();
+    let deck = deck_at(placement, LONG_FOLDER, 0);
+    let cells = segments(&deck);
+    let start = shuffle_label(&deck);
+    let finish = shuffle_label(&deck_at(placement, LONG_FOLDER, 2));
+    let tail = shuffle_tail(&deck).expect("the long folder needs a tail");
+    let duration = crate::ui_render_support::PASS_STEP;
+    deck.set_mode(2);
+    crate::ui_test_support::settle();
+    assert_eq!(shuffle_label(&deck), start);
+    i_slint_backend_testing::mock_elapsed_time(duration / 2);
+    crate::ui_test_support::settle();
+    let middle = shuffle_label(&deck);
+    assert!(start.0 < middle.0 && middle.0 < finish.0, "{start:?} -> {middle:?} -> {finish:?}");
+    assert!(near(start.2, middle.2));
+    let moving_tail = shuffle_tail(&deck).expect("the tail stays visible during the slide");
+    assert!(near(moving_tail.0 - tail.0, middle.0 - start.0));
+    assert_eq!(segments(&deck), cells);
+    assert_eq!(all(&deck, "ModeSegment::check-mark").len(), 2);
+    deck.set_mode(0);
+    crate::ui_test_support::settle();
+    assert_eq!(shuffle_label(&deck), middle);
+    i_slint_backend_testing::mock_elapsed_time(duration);
+    crate::ui_test_support::settle();
+    assert_eq!(shuffle_label(&deck), start);
+    assert_eq!(segments(&deck), cells);
+    assert_eq!(all(&deck, "ModeSegment::check-mark").len(), 1);
 }
 
 /// D135 and D136:

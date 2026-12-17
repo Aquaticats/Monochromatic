@@ -180,6 +180,11 @@ export type StorageBackend = {
   readonly delete: (key: string,) => Promisable<unknown>;
 
   /**
+   Optional removal of all entries, called by `store.clear` when present.
+   */
+  readonly clear?: () => Promisable<unknown>;
+
+  /**
    Optional priority tier for consensus voting.
    Higher values indicate higher trust.
    Defaults to `0` when omitted.
@@ -224,6 +229,16 @@ export type SyncStorageBackend = {
    @param key - key to remove
    */
   readonly delete: (key: string,) => unknown;
+
+  /**
+   Optional removal of all entries, called by `store.clear` when present.
+   */
+  readonly clear?: () => unknown;
+
+  /**
+   Optional entry count read by `SyncStore.size`; absent reads as zero.
+   */
+  readonly size?: number;
 
   /**
    Optional priority tier for consensus voting.

@@ -69,6 +69,9 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
   one attempt,
   bounded and never awaited,
   the shape `package/pi-shared/subagent-driver` uses.
+- `src/days-back-argument.ts`:
+  the optional days-back argument `src/summarize-samples.ts` reads,
+  refusing blank or non-positive text instead of treating it as no cutoff.
 - `src/summarize-samples.ts`:
   Tctl per package-power bucket from the sample log.
 - `src/analyze-episode.ts`:
