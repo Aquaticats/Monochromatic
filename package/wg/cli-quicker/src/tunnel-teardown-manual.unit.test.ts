@@ -12,7 +12,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { runAllowingFailure, } from '../dist/final/node/runner.mjs';
 import { shellQuote, } from '../dist/final/node/shell-quote.mjs';
 import {
   blockStatements,
@@ -23,6 +22,10 @@ import {
   trafficBlockScript,
   trafficBlockTable,
 } from '../dist/final/node/tunnel-traffic-block.mjs';
+import {
+  WG_OFF_STAND_IN_SOURCE,
+  writeStandInProgram,
+} from './fixture.stand-in-programs.ts';
 
 /**
  Interface the steps are written for.
@@ -130,31 +133,6 @@ function commandsOf({ lines, }: { readonly lines: readonly string[]; },): readon
 }
 
 /**
- Runs a printed command in bash with `sudo` replaced by a function that prints each word it is given in angle brackets,
- so what the shell made of the quoting can be read back.
-
- @param line - A printed command line.
-
- @returns What the stand-in printed,
- or the failure of the shell.
-
- @example
- ```ts
- await wordsOf({ line: '  sudo cat \'a b\'' }); // '<cat><a b>\n'
- ```
- */
-async function wordsOf({ line, }: { readonly line: string; },): Promise<string> {
-  /**
-   What the shell ran.
-   */
-  const result = await runAllowingFailure({
-    command: 'bash',
-    args: ['-c', `sudo() { printf '<%s>' "$@"; printf '\\n'; }\nps() { printf '<%s>' "$@"; printf '\\n'; }\n${line}`,],
-  },);
-  return result.exitCode === 0 ? result.stdout : `shell failed with ${String(result.exitCode,)}: ${result.stderr}`;
-}
-
-/**
  A runtime directory of the ownership state that is empty,
  which stays set for the interface name of the scope.
  */
@@ -211,6 +189,25 @@ await describe({
       fn: async () => {
         // One scope for all cases: the runtime directory is a variable of the whole process, so cases must not overlap.
         await using runtime = await emptyRuntimeDirectory();
+        /**
+         Directory holding the stand-in `wg`.
+         */
+        const bin = await mkdtemp(join(scratchRoot(), 'wg-quicker-manual-bin-',),);
+        await writeStandInProgram({ directory: bin, name: 'wg', source: WG_OFF_STAND_IN_SOURCE, },);
+        /**
+         Search path the process had before this case.
+         */
+        const previousPath = process.env.PATH;
+        process.env.PATH = bin;
+        await using restorePath = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            if (previousPath === undefined)
+              delete process.env.PATH;
+            else
+              process.env.PATH = previousPath;
+            await rm(bin, { recursive: true, force: true, },);
+          },
+        };
         expect((await readManualFacts({ interfaceName: 'wgtest', },)).routeWatcherPid,).toBe(undefined,);
         const { statePath, } = await readManualFacts({ interfaceName: 'wgtest', },);
         // Nothing is written unless the path is inside the scratch directory.
@@ -404,27 +401,6 @@ await describe({
         for (const line of commandsOf({ lines: KNOWN, },))
           expect(line.includes('(',) || line.includes('    ',),).toBe(false,);
         expect(KNOWN.filter((line,) => line.startsWith('  # ',),).length,).toBeGreaterThan(0,);
-      },
-    },),
-    it({
-      name: 'quotes the state path and the program path, so that a shell reads each as one word whatever they hold',
-      fn: async () => {
-        expect(await wordsOf({ line: `  sudo cat x`, },),).toBe('<cat><x>\n',);
-        /**
-         The command lines for the hostile paths.
-         */
-        const commands = commandsOf({ lines: HOSTILE, },);
-        for (const command of commands) {
-          // oxlint-disable-next-line eslint/no-await-in-loop -- Each command starts its own shell.
-          const printed = await wordsOf({ line: command, },);
-          expect(printed.startsWith('<',),).toBe(true,);
-          expect(printed.endsWith('>\n',),).toBe(true,);
-        }
-        expect(await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo nft ',) && (!line.includes(' delete ',)),) ?? '', },),).toBe(`<nft><${blockStatements({ interfaceName: INTERFACE_NAME, },)}>\n`,);
-        expect(await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo mv ',),) ?? '', },),).toBe(`<mv><${HOSTILE_STATE_PATH}><${HOSTILE_STATE_PATH}.damaged>\n`,);
-        expect(await wordsOf({ line: commands.find((line,) => line.includes(' watch-stop ',),) ?? '', },),).toBe(`<${HOSTILE_COMPANION_PATH}><watch-stop><${INTERFACE_NAME}>\n`,);
-        expect(await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo cat ',) && line.includes('watcher',),) ?? '', },),).toBe(`<cat><${HOSTILE_STATE_PATH}.watcher.json>\n`,);
-        expect(await wordsOf({ line: commands.find((line,) => line.startsWith('  sudo rm ',),) ?? '', },),).toBe(`<rm><--force><${HOSTILE_STATE_PATH}><${HOSTILE_STATE_PATH}.watcher.json>\n`,);
       },
     },),
     it({

@@ -681,6 +681,16 @@ the wrapper checks the merge tree out into the program's private per-user scratc
 copies the main checkout's dependency links there,
 runs each matched entry's task there in config order,
 and writes every file that task added or changed inside its pattern into the merge tree as a blob.
+The checkout runs as four `git checkout-index` workers,
+each with a private copy of the tree index and its own contiguous path chunk from `git ls-tree`,
+and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
+A folder snapshot records each file's length,
+mode and modification and change times instead of hashing every byte;
+before each task starts the wrapper waits until the wall clock has passed the newest recorded stamp by ten milliseconds,
+the margin measured on ZFS and Btrfs on 2026-12-17
+(waiting only until the clock passed the newest stamp left 4 of 100 same-size rewrites with unchanged stamps on ZFS,
+while a 1 ms margin left none of 60 on ZFS and none of 60 on Btrfs),
+so a same-size rewrite outside the pattern is still a change.
 Only entries whose pattern matches a conflicted path run.
 A task's process tree is bounded at 120 seconds of wall time,
 4 GiB of summed resident memory and 64 processes.
@@ -690,6 +700,12 @@ Those figures rest on a measurement of one plugin build through mise on 2026-12-
 and on the brief's measurement of all nine plugin bundles taking 110 seconds together on a busy machine.
 The merge prints on standard error a line naming the conflicted built files,
 the task it runs and that the merge conflicts only on those built files.
+After the task ends another line names the files it built and how long it took.
+A task's tree and elapsed time are looked at every half second,
+and its exit is noticed at once through its pidfd.
+The task runs with `MISE_TRUSTED_CONFIG_PATHS` naming the build folder and `MISE_STATE_DIR`
+naming a scratch state folder beside it that is removed with the build folder,
+so mise writes no trusted-config entry for the build folder into the person's list.
 A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
 so the next command after the branch or target moved costs one build of the matching entries,
 bounded as below,
@@ -705,7 +721,8 @@ the task passes a bound,
 the task writes a path outside its pattern,
 deletes a built file,
 or leaves a conflicted built file unwritten.
-The separate folder is removed when the attempt ends.
+The separate folder is removed when the attempt ends,
+with a finished folder's tree removed side by side.
 
 ## Command facts and classification
 
@@ -10789,8 +10806,7 @@ the checkout is `ready` when the no-crossing walk reaches its
 the path is not canonical or the mount is private,
 and `unknown` for every other walk refusal and for a mount that cannot be read.
 `unknown` admits nothing.
-The removal unmounts at the slot and needs the checkout shared so its unmount reaches the copies
-other namespaces hold.
+The removal unmounts at the slot and needs the checkout shared so its unmount reaches the copies other namespaces hold.
 One safety is this build's own and not the readiness record's:
 the pool and the checkout are checked live before every sweep,
 so a ZED event in a boot whose record is `running` still attaches on the
@@ -11045,8 +11061,7 @@ The propagation service's reload reaches the step as well,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's
-mount is shared.
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared.
 A checkout an older boot made private is made shared here,
 so it changes over at the next root run or boot:
 
@@ -11459,8 +11474,7 @@ and no line was added to `layout-allow-list/folder-rule.txt`.
 This section states what plan step 9 builds for the unmount half of the ZFS worktree route,
 as changed by the slot-unmount proposal of 2026-12-16
 (`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`,
-resting on
-`doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md`),
+resting on `doc/planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md`),
 and what remains of the staging under the cache design
 (`doc/decision/cli-git-zfs-staging-under-cache.md`).
 The code is `package/git-policy/cli/src/making_and_mounting_a_worktree_clone/unmounting_a_zfs_clone_folder/`,
@@ -11486,13 +11500,10 @@ Every mismatch refuses before any mount call.
 The turn then holds the `.claude/worktrees` folder by the no-crossing walk,
 drops the slot descriptor so the clone is not held busy,
 reads the mount table,
-requires the topmost mount at the canonical slot to be the clone's own mount by mount ID and
-source,
-and unmounts the clone at its slot with
-`umount2("/proc/self/fd/<parent descriptor>/<slot>", 0)`.
+requires the topmost mount at the canonical slot to be the clone's own mount by mount ID and source,
+and unmounts the clone at its slot with `umount2("/proc/self/fd/<parent descriptor>/<slot>", 0)`.
 No force and no lazy detach are passed.
-It reads the table again and reports `done` only when the clone's mount ID is absent and no mount
-stands at the slot.
+It reads the table again and reports `done` only when the clone's mount ID is absent and no mount stands at the slot.
 A holder with an open file or a working directory in the clone or in a copy that follows the
 host's shared mounts makes the call answer `EBUSY`;
 the clone stays at its slot and the turn answers the checked busy reattach outcome,
@@ -11517,8 +11528,7 @@ before.
 The staging folder,
 its record and its private bind no longer take part in a removal's unmount turn.
 They remain for the wrapper's claims,
-notices and cleanup and for recovering a staged clone an
-earlier release left under `~/.cache`:
+notices and cleanup and for recovering a staged clone an earlier release left under `~/.cache`:
 the sections below state that retained surface and the recovery calls it owns.
 
 #### Receipts an unmount files
@@ -11531,8 +11541,7 @@ a detached holder in another namespace can keep the dataset busy,
 which the all-namespace holder scan reports and a `zfs destroy` still refuses.
 A busy unmount that leaves the clone at its slot,
 a retained mount,
-and a refusal before the turn's call file a `cancelled` receipt whose `failed-step` names what
-refused,
+and a refusal before the turn's call file a `cancelled` receipt whose `failed-step` names what refused,
 which is the outcome `ReceiptOutcome::Cancelled` records
 (`clone_mount_receipt.rs`).
 The one `cancelled` receipt that names a mount is the busy answer's,
@@ -11576,14 +11585,11 @@ notices and `doctor` already own that surface.
 The folder's staged-folder record is the same component with `.json`,
 and the repository's staging claim is `<guid>.staged` under
 `<common>/monochromatic-git-policy-cli-worktree-copy/staging/`.
-The claim names the removal attempt that made it by a token of its own and whether that attempt
-has ended.
+The claim names the removal attempt that made it by a token of its own and whether that attempt has ended.
 An attempt gives its claim back when it ends without removing the clone by marking it ended,
-and the next removal takes over a claim whose attempt ended even while the process that ran the
-attempt lives on.
+and the next removal takes over a claim whose attempt ended even while the process that ran the attempt lives on.
 An active claim is taken over only when the process it names has ended.
-A claim an earlier release wrote carries no attempt token or state and is read by its process
-owner alone.
+A claim an earlier release wrote carries no attempt token or state and is read by its process owner alone.
 
 The record is one JSON object holding the folder's component,
 the clone's dataset and GUID,

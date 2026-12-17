@@ -143,10 +143,15 @@ await describe({
       fn: async () => {
         await using root = await createScratch({ prefix: 'wg-quicker-subject-script-', },);
         /**
+         Stand-in interpreter executable, so the test needs no shell of the computer.
+         */
+        const interpreterPath = join(root.path, 'interpreter',);
+        await writeFile(interpreterPath, 'stand-in interpreter the test never runs\n', { mode: 0o700, },);
+        /**
          Script file with a direct interpreter shebang.
          */
         const script = join(root.path, 'script',);
-        await writeFile(script, '#!/bin/sh\necho hello\n', { mode: 0o700, },);
+        await writeFile(script, `#!${interpreterPath}\necho hello\n`, { mode: 0o700, },);
         /**
          Resolution of the script with two arguments.
          */
@@ -156,8 +161,8 @@ await describe({
         },);
         expect(resolution,).toEqual({
           kind: 'resolved',
-          processPath: await realpath('/bin/sh',),
-          commandLine: `/bin/sh ${script} one two`,
+          processPath: await realpath(interpreterPath,),
+          commandLine: `${interpreterPath} ${script} one two`,
         },);
       },
     },),
@@ -166,21 +171,26 @@ await describe({
       fn: async () => {
         await using root = await createScratch({ prefix: 'wg-quicker-subject-nested-', },);
         /**
+         Stand-in interpreter named env, so the test needs no env program of the computer.
+         */
+        const envPath = join(root.path, 'env',);
+        await writeFile(envPath, 'stand-in interpreter the test never runs\n', { mode: 0o700, },);
+        /**
          Script whose interpreter is env.
          */
         const envScript = join(root.path, 'env-script',);
-        await writeFile(envScript, '#!/usr/bin/env node\n', { mode: 0o700, },);
+        await writeFile(envScript, `#!${envPath} node\n`, { mode: 0o700, },);
         /**
          Resolution of the env script.
          */
         const envResolution = await resolveProgramSubject({ word: envScript, },);
         expect(envResolution.kind,).toBe('not known',);
-        expect(envResolution.kind === 'not known' ? envResolution.reason : '',).toContain('/usr/bin/env',);
+        expect(envResolution.kind === 'not known' ? envResolution.reason : '',).toContain(envPath,);
         /**
          Interpreter file that is itself a script.
          */
         const inner = join(root.path, 'inner-script',);
-        await writeFile(inner, '#!/bin/sh\n', { mode: 0o700, },);
+        await writeFile(inner, `#!${envPath}\n`, { mode: 0o700, },);
         /**
          Script naming the script interpreter.
          */

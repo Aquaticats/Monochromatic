@@ -185,12 +185,14 @@ pub fn remove_within(
 }
 
 /// What:
-///  `remove_within`, keeping `kept` alive until the removal's own work ends,
+///  `remove_within`,
+///  keeping `kept` alive until the removal's own work ends,
 ///  so a claim on the tree survives a removal whose caller stopped waiting.
 /// Why:
 ///   A removal that outlived its ceiling goes on deleting on its own thread,
 ///  and what the caller kept off the tree must not end when the caller stops waiting
-///  (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
+///  (`tree_held_by_a_live_process.rs`,
+///  `remove_as_a_sweep`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -286,7 +288,8 @@ fn remove_entry(path: &Path) -> std::io::Result<()> {
     };
 }
 
-/// The instant before a removal's thread deletes, for the control that holds it there.
+/// The instant before a removal's thread deletes,
+/// for the control that holds it there.
 #[cfg(test)]
 #[path = "scratch_entry_removal_control_test_support.rs"]
 pub(crate) mod test_hold;

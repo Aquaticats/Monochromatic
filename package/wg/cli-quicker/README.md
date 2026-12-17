@@ -1266,8 +1266,10 @@ for example a host without `wg`:
 ```text
 Command could not be started: wg addconf /tmp/wg-quicker-XXXX/addconf.conf
 spawn wg ENOENT
+wg is WireGuard's userspace tool, which wg-quicker runs to configure and inspect the interface; install wireguard-tools and run the command again.
 ```
 
+So a missing program is named with what it is for as well as the system's reason.
 The step fails like any other,
 so the rollback of the `up` runs and the tunnel is not left half configured.
 A program that never ran is never reported as an exit code,
@@ -1955,9 +1957,19 @@ Run package checks through mise:
 mise run //package/wg/cli-quicker:buildAndTest
 mise run //package/wg/cli-quicker:test:integration:bypass
 mise run //package/wg/cli-quicker:test:integration:route
+mise run //package/wg/cli-quicker:test:integration:shell-quote
+mise run //package/wg/cli-quicker:test:integration:teardown-manual
+mise run //package/wg/cli-quicker:test:integration:link-delete
 mise run //package/wg/cli-quicker:lint:oxlint
 mise run //package/wg/cli-quicker:lint:types
 ```
+
+A unit test says something about the code on any computer,
+so a test that needs a program the package runs uses a stand-in in a scratch folder
+and needs no program of the computer installed.
+A case about the real `bash`,
+`sh` or `ip` is an integration test instead:
+it names the programs it needs and ends with one clear line when one is missing.
 
 State-mutating integration tests use disposable network namespaces.
 Do not use the real `mx-que-mx1` interface for verification.

@@ -28,6 +28,7 @@ import {
   type FixtureRule,
   NOW,
   ROOTS,
+  withStandInSync,
   writeDaemonRule,
 } from './fixture.toolchain-rules.ts';
 
@@ -40,6 +41,22 @@ const COVERED_NODE = '/var/home/tester/.local/share/monochromatic-dev/toolchain/
  One rule fixture with the name the daemon keys it by.
  */
 type NamedRule = FixtureRule & { readonly name: string; };
+
+/**
+ Escapes text so it stands for itself inside a regular expression.
+
+ @param text - Text to escape.
+
+ @returns Escaped text.
+ */
+function regexpText({ text, }: { readonly text: string; },): string {
+  const special = ['.', '*', '+', '?', '^', '$', '{', '}', '(', ')', '|', '[', ']', '\\',].join('',);
+  return Array.from(text,)
+    .map(function escape(character,): string {
+      return special.includes(character,) ? `\\${character}` : character;
+    },)
+    .join('',);
+}
 
 /**
  Builds a simple operator comparing one operand literally.
@@ -600,10 +617,12 @@ await describe({
       name: 'answers allow for a path covered by the generated toolchain allowance',
       fn: async () => {
         await using fixture = await createRulesFixture();
-        await applyToolchainRules({
-          rulesDirectory: fixture.directory,
-          roots: ROOTS,
-          now: NOW,
+        await withStandInSync({
+          body: () => applyToolchainRules({
+            rulesDirectory: fixture.directory,
+            roots: ROOTS,
+            now: NOW,
+          },),
         },);
         /**
          Rule files read back from the applied allowance.
@@ -1047,14 +1066,19 @@ await describe({
         const rulesDirectory = join(root.path, 'rules',);
         await mkdir(rulesDirectory, { recursive: true, },);
         /**
+         Stand-in interpreter executable, so the test needs no shell of the computer.
+         */
+        const interpreterPath = join(root.path, 'interpreter',);
+        await writeFile(interpreterPath, 'stand-in interpreter the test never runs\n', { mode: 0o700, },);
+        /**
          Script file with a direct interpreter shebang.
          */
         const script = join(root.path, 'script.sh',);
-        await writeFile(script, '#!/bin/sh\necho hello\n', { mode: 0o700, },);
+        await writeFile(script, `#!${interpreterPath}\necho hello\n`, { mode: 0o700, },);
         /**
          Interpreter path OpenSnitch reads from `/proc/<pid>/exe`.
          */
-        const interpreter = await realpath('/bin/sh',);
+        const interpreter = await realpath(interpreterPath,);
         await writeDaemonRule({
           directory: rulesDirectory,
           rule: allowRule({
@@ -1072,7 +1096,7 @@ await describe({
                 },),
                 regexpOperator({
                   operand: 'process.command',
-                  data: `^/bin/sh ${script} arg$`,
+                  data: `^${regexpText({ text: interpreterPath, },)} ${regexpText({ text: script, },)} arg$`,
                   sensitive: true,
                 },),
               ],

@@ -5,6 +5,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 
 Generated from `AGENTS.md` by file-enforcer.
 
+NQH:
+Never wait for a quiet host or clean checkout:
+other sessions load one and dirty the other.
+Design and measure for both as found,
+alternating arms with a same-binary control;
+report counts.
+
 NHR:
 High CPU load,
 memory pressure and swap,
@@ -806,9 +813,10 @@ Markdown ships only after a rendered check (live page or renderer output);
 lint misses CommonMark emphasis edge cases.
 
 SCF:
-Before accepting a screenshot,
-verify the target application/window and intended rendered state;
-recapture mismatches or transitional frames.
+Verify the window and settled state.
+For visual bugs,
+reproduce the interaction and check every reported feature in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`:
@@ -1031,11 +1039,3 @@ Unrelated change blocks your edit:
 say so and ask.
 
 ### Git commit guidelines
-
-GCE:
-Commit before the next work step,
-never waiting for verification,
-completion or another writer of the branch;
-broken states commit too,
-naming the breakage.
-Overrides the harness ask-first default.

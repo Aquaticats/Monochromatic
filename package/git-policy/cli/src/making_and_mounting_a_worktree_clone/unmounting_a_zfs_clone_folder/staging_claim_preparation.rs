@@ -234,7 +234,9 @@ pub(crate) fn prepare_claim(
 ///  which today's rule already lets the next command take,
 ///  and a kill after it leaves an ended claim the next command takes.
 ///  Only the attempt that owns the claim gives it back;
-///  another attempt's claim, or one already ended or gone, is left alone.
+///  another attempt's claim,
+///  or one already ended or gone,
+///  is left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -312,7 +314,8 @@ pub(crate) struct StagingClaimAttempt {
     guid: DatasetGuid,
     /// The process owner token the claim names.
     owner: String,
-    /// The attempt's own token, which distinguishes it from another attempt of the same process.
+    /// The attempt's own token,
+    /// which distinguishes it from another attempt of the same process.
     attempt: String,
 }
 

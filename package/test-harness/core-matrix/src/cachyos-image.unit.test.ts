@@ -5,6 +5,10 @@
  @module
  */
 
+import { execFile, } from 'node:child_process';
+import { fileURLToPath, } from 'node:url';
+import { promisify, } from 'node:util';
+
 import {
   describe,
   expect,
@@ -22,6 +26,34 @@ import {
   resolveBaseImage,
   runCachyosImageCli,
 } from '../dist/final/node/index.mjs';
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Promisified `execFile` for the built bin that runs as its own process.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Built `cachyos-image` bin, which the package `bin` mapping points at.
+ */
+const BIN_PATH = fileURLToPath(new URL('../dist/final/node/bin.mjs', import.meta.url,),);
+
+/**
+ Level prefixes a logger-core line can start with, each including its trailing
+ space so the timestamp bracket follows the level token immediately.
+ */
+const LEVEL_TOKENS: readonly string[] = [
+  '[trace] ',
+  '[debug] ',
+  '[info] ',
+  '[warn] ',
+  '[error] ',
+  '[fatal] ',
+];
 
 /**
  Loader report of a CPU with v4, v3 and v2 (this repository's Ryzen 9 7950X host prints exactly these lines).
@@ -484,5 +516,56 @@ await describe({
     },),
 
     //endregion runCachyosImageCli
+
+    //region the cachyos-image bin
+
+    describe({
+      name: 'cachyos-image bin',
+      children: [
+        it({
+          name: 'prints the image on stdout and logger-core lines on stderr without debug noise',
+          fn: async () => {
+            const result = await execFileAsync(
+              process.execPath,
+              [BIN_PATH, '--image-name', 'terminal', '--alpine-variant',],
+              {
+                encoding: 'utf8',
+                env: {
+                  ...process.env,
+                  MONOCHROMATIC_VERBOSE: '',
+                },
+              },
+            );
+
+            expect(result.stdout.trim(),).not.toBe('',);
+            expect(result.stdout,).not.toContain('[',);
+            const stderrLines = result.stderr.split('\n',)
+              .filter(Boolean,);
+            expect(stderrLines.length,).toBeGreaterThan(0,);
+            for (const line of stderrLines) {
+              const levelToken = LEVEL_TOKENS.find(function matchesLevel(token: string,): boolean {
+                return line.startsWith(token,);
+              },);
+              expect(levelToken,).toBeDefined();
+              if (levelToken === undefined) continue;
+              const afterLevel = line.slice(levelToken.length,);
+              expect(afterLevel.startsWith('[',),).toBe(true,);
+              const timestampEnd = afterLevel.indexOf('] ',);
+              expect(timestampEnd,).toBeGreaterThan(0,);
+              const timestamp = afterLevel.slice(
+                1,
+                timestampEnd,
+              );
+              const parsedTimestamp = Date.parse(timestamp,);
+              expect(Number.isNaN(parsedTimestamp,),).toBe(false,);
+              expect(timestamp.endsWith('Z',),).toBe(true,);
+            }
+            expect(result.stderr,).not.toContain('[debug]',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion the cachyos-image bin
   ],
 },);

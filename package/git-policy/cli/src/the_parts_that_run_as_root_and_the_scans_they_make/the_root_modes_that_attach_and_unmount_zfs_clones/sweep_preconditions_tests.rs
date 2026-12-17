@@ -657,8 +657,7 @@ fn the_checkout_is_ready_only_when_the_walk_reaches_it() {
         checkout_state(fixture.checkout().as_path(), &a_shared_mount());
     assert_eq!(state, ReadyState::Ready);
     let absent: PathBuf = fixture.path.join("nothing-here");
-    let (missing, said): (ReadyState, String) =
-        checkout_state(absent.as_path(), &a_shared_mount());
+    let (missing, said): (ReadyState, String) = checkout_state(absent.as_path(), &a_shared_mount());
     assert_eq!(missing, ReadyState::NotReady, "{said}");
     assert!(
         said.contains("nothing-here"),
