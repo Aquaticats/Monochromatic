@@ -29,6 +29,14 @@ function __before_enter_accept
       eval $action
     end
   end
+  # With vi keys Enter also goes back to the mode for typing.
+  # Without that the next command would be read as keys that move and delete.
+  # What fish does itself is looked up now,
+  # because a person can switch to vi keys at any time.
+  set -l next __before_enter_mode_$argv[1]
+  set next $$next
+  test -n "$next"; or set next (bind --preset --mode "$fish_bind_mode" enter 2> /dev/null | string match --regex --groups-only '^bind --preset (?:-M \S+ )?-m (\S+)')
+  test -n "$next"; and set -g fish_bind_mode $next
 end
 # fish stops a running function on Ctrl+C, so the line is dropped here, as Ctrl+C at the prompt does.
 function __before_enter_interrupted --on-signal INT
@@ -113,15 +121,21 @@ end
 set -l index 0
 # Enter and Ctrl+J with and without vi keys.
 # What the person bound themselves is read first and called afterwards.
-for mode in default insert
+for mode in default insert replace
   for key in enter ctrl-j
     set index (math $index + 1)
-    set -l old (bind --mode $mode --user $key 2> /dev/null | string replace --regex "^bind (?:(?:-M|-m|--mode|--sets-mode) \S+ )*$key " '')
+    set -l binding (bind --mode $mode --user $key 2> /dev/null)
+    set -l old (string replace --regex "^bind (?:(?:-M|-m|--mode|--sets-mode) \S+ )*$key " '' -- $binding)
     # After a start file was loaded again the key already leads here,
     # and what it did before that is known.
     string match --quiet '*__before_enter_check*' -- $old; and continue
     set -g __before_enter_old_$index execute
-    test -n "$old[1]"; and eval "set -g __before_enter_old_$index $old[1]"
+    set -g __before_enter_mode_$index
+    if test -n "$old[1]"
+      eval "set -g __before_enter_old_$index $old[1]"
+      # A binding that names no other mode stays in its own.
+      set -g __before_enter_mode_$index (string match --regex --groups-only '^bind (?:-M \S+ )?-m (\S+)' -- $binding[1]; or echo $mode)
+    end
     bind --mode $mode $key "__before_enter_check $index"
   end
 end

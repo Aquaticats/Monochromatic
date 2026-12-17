@@ -327,15 +327,17 @@ fn choice_rows(
 ) -> Vec<String> {
     let all: Vec<String> = rows_of_command(&choice.line, columns);
     let note: String = visible(&choice.note);
-    let has_note_beside: bool =
-        all.len() == 1 && FRONT + all[0].width() + GAP.len() + note.width() <= columns;
-    let has_note_below: bool = !has_note_beside && limit > 1;
-    let room: usize = if has_note_below { limit - 1 } else { limit };
-    let skipped: usize = first_row.min(all.len().saturating_sub(room));
-    let behind: usize = all.len().min(skipped.saturating_add(room));
+    let (mut first, mut behind): (usize, usize) = part_that_fits(all.len(), first_row, limit);
+    let note_beside: String = with_place(&note, first, behind, all.len());
+    let is_beside: bool =
+        FRONT + all[first].width() + GAP.len() + note_beside.width() <= columns;
+    let is_below: bool = !is_beside && limit > 1;
+    if is_below {
+        (first, behind) = part_that_fits(all.len(), first_row, limit - 1);
+    }
     let number: String = choice.number.map_or(String::from(" "), String::from);
     let mut rows: Vec<String> = Vec::new();
-    for (place, row) in all[skipped..behind].iter().enumerate() {
+    for (place, row) in all[first..behind].iter().enumerate() {
         let front: String = match (place, is_marked) {
             (0, true) => format!("> {number}  "),
             (0, false) => format!("  {number}  "),
@@ -344,21 +346,52 @@ fn choice_rows(
         let plain: String = format!("{front}{row}");
         rows.push(if is_marked { bold(&plain) } else { plain });
     }
-    if has_note_beside && let Some(only) = rows.first_mut() {
-        only.push_str(GAP);
-        only.push_str(&dim(&note));
+    if is_beside {
+        rows[0].push_str(GAP);
+        rows[0].push_str(&dim(&note_beside));
     }
-    if has_note_below {
-        let text: String = if behind - skipped < all.len() {
-            format!("{note}, rows {} to {behind} of {}", skipped + 1, all.len())
-        } else {
-            note
-        };
-        let width: usize = columns.saturating_sub(FRONT).max(1);
+    if is_below {
+        // Further in than the command,
+        // so that nobody takes it for a part of it.
+        let front: String = format!("{}{GAP}", " ".repeat(FRONT));
+        let width: usize = columns.saturating_sub(front.len()).max(1);
+        let text: String = with_place(&note, first, behind, all.len());
         let first_piece: String = cut_into_rows(&text, width).swap_remove(0);
-        rows.push(format!("{}{}", " ".repeat(FRONT), dim(&first_piece)));
+        rows.push(format!("{front}{}", dim(&first_piece)));
     }
     return rows;
+}
+
+/// What:
+/// Chooses which rows of a command are shown when there is room for `limit`.
+/// It gives the first of them and the one behind the last.
+/// Why:
+/// The rows should begin with the difference,
+/// but no room stays empty when that is near the end.
+fn part_that_fits(
+    count: usize,
+    first_row: usize,
+    limit: usize,
+) -> (usize, usize) {
+    let first: usize = first_row.min(count.saturating_sub(limit));
+    return (first, count.min(first.saturating_add(limit)));
+}
+
+/// What:
+/// Adds to a note which rows of the command are shown,
+/// unless all of them are.
+/// Why:
+/// A person must not take a part for the whole command.
+fn with_place(
+    note: &str,
+    first: usize,
+    behind: usize,
+    count: usize,
+) -> String {
+    if behind - first == count {
+        return note.to_string();
+    }
+    return format!("{note}, rows {} to {behind} of {count}", first + 1);
 }
 
 /// What:

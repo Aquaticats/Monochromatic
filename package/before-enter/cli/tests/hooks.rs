@@ -1469,3 +1469,44 @@ fn a_second_enter_out_of_impatience_does_not_answer() {
         }
     }
 }
+
+/// With vi keys Enter goes back to the mode for typing.
+/// When that is lost,
+/// the first letters of the next command move the cursor or delete something.
+#[test]
+fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
+    for shell in installed_shells("the_next_command_can_be_typed_after_enter_in_a_vi_mode") {
+        let vi_keys: String = String::from(match shell {
+            Shell::Bash => "set -o vi",
+            Shell::Zsh => "bindkey -v",
+            Shell::Fish => "fish_vi_key_bindings",
+        });
+        // Escape goes to the mode for commands,
+        // and `R` from there to the one that replaces.
+        for keys in ["\x1b", "\x1bR"] {
+            let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[vi_keys.clone()]);
+            for (line, is_held) in [("touch first", false), ("touch typed", true), ("touch last", false)] {
+                session.write_text(line);
+                session.wait_quiet(Duration::from_millis(300));
+                for key in keys.chars() {
+                    session.write_text(&key.to_string());
+                    // Escape and a letter right behind it would be Alt with that letter.
+                    session.wait_quiet(Duration::from_millis(700));
+                }
+                session.write_text("\r");
+                if is_held {
+                    session.answer("0");
+                }
+                let made: PathBuf = session
+                    .home()
+                    .join(line.trim_start_matches("touch "));
+                assert!(
+                    session.wait_for_file(&made, Duration::from_secs(5)),
+                    "shell {shell:?} keys {keys:?} line {line:?}: {}",
+                    session.output()
+                );
+                session.wait_quiet(Duration::from_millis(300));
+            }
+        }
+    }
+}
