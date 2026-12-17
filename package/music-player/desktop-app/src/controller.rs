@@ -36,7 +36,7 @@ mod command_dispatch;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 /// Imports the path types that the controller's opened folder and tracks use.
 use std::path::{
     Path,
@@ -448,7 +448,7 @@ pub(crate) struct Controller {
     /// Files already reported as unplayable,
     /// so a failure is told once until the file decodes again (D113,
     /// D83).
-    pub(crate) reported_unplayable: Mutex<HashSet<PathBuf>>,
+    pub(crate) reported_unplayable: Mutex<HashMap<PathBuf, Option<u64>>>,
     /// The file the decoder was opened on and the fingerprint it had then,
     /// so a change of that file is noticed (D113).
     pub(crate) loaded_file: Option<(PathBuf, u64)>,
@@ -543,7 +543,7 @@ impl Controller {
             sweep_sink: noop_sink(),
             analysis_generation: 0,
             sweep_claims: Arc::new(Mutex::new(HashSet::new())),
-            reported_unplayable: Mutex::new(HashSet::new()),
+            reported_unplayable: Mutex::new(HashMap::new()),
             loaded_file: None,
             refresh: crate::refresh_coalescer::RefreshCoalescer::default(),
             pending: Vec::new(),

@@ -527,7 +527,7 @@ fn a_recorded_failure_that_is_still_broken_is_retried_by_each_change_and_told_on
             .reported_unplayable
             .lock()
             .expect("not poisoned")
-            .contains(&rig.root.join("bad.flac")),
+            .contains_key(&rig.root.join("bad.flac")),
         "and it stays recorded"
     );
 }

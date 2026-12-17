@@ -155,43 +155,30 @@ impl Controller {
         path: &Path,
         decision: &Decision,
     ) {
-        self.emit(Update::Measures(vec![(
-            path.to_path_buf(),
-            measure_from_decision(decision),
-        )]));
+        let measures = vec![(path.to_path_buf(), measure_from_decision(decision))];
+        self.forget_reports_of_decoded(&measures);
+        self.emit(Update::Measures(measures));
     }
 
-    /// What:
-    ///      `pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>)`.
-    ///  Tells the window about the files it has not yet been told about.
-    /// Why:
-    ///       D113 and D83:
-    /// a failure is reported once per file in plain words.
-    /// The same broken file fails again at every later sweep,
-    /// and a person who already saw the message does not need it again.
-    /// A file that is still being written fails with each partial state it passes through,
-    /// so the report is per file and not per state of the file;
-    /// it is forgotten when a peak is measured for the file (it decodes now),
-    /// so a file that breaks again is told again.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reportUnplayableOnce(files: string[]): void { const fresh = files.filter(f => reported.add(f)); if (fresh.length) emit({ kind: "unplayable", paths: fresh }); }
-    /// ```
-    pub(crate) fn report_unplayable_once(
-        &self,
-        files: Vec<PathBuf>,
-    ) {
-        let mut reported =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-        let mut fresh: Vec<PathBuf> = Vec::new();
-        for file in files {
-            if reported.insert(file.clone()) {
-                fresh.push(file);
+    /// Keep row marks independent from the desktop notification history. A changed file may fail
+    /// again before any successful measurement. Read metadata outside the lock and emit after releasing it.
+    pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>) {
+        let versions: Vec<_> = files.into_iter().map(|file| {
+            let version = crate::peakcache::fingerprint(&file);
+            return (file, version);
+        }).collect();
+        let mut fresh = Vec::new();
+        {
+            let mut reported =
+                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            for (file, version) in versions {
+                if reported.insert(file.clone(), version) != Some(version) {
+                    fresh.push(file);
+                }
             }
         }
         if fresh.is_empty() {
-            tracing::debug!("every unplayable file was already reported");
+            tracing::debug!("every unplayable version was already reported");
             return;
         }
         self.emit_unplayable(fresh);
