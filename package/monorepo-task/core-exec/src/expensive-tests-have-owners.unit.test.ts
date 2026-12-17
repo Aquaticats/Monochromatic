@@ -55,6 +55,11 @@ type ExpensiveTestOwner = {
 const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
 /**
+ Sentinel for no task table being open while parsing.
+ */
+const OUTSIDE_TASK_TABLE: unique symbol = Symbol('scanner is outside every task table',);
+
+/**
  Splits a `mise.toml` into its top-level task tables.
 
  @param source - the `mise.toml` text
@@ -63,12 +68,12 @@ const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),)
  */
 function taskSectionsOf(source: string,): TaskSection[] {
   const sections: TaskSection[] = [];
-  let currentName: string | undefined;
+  let currentName: string | typeof OUTSIDE_TASK_TABLE = OUTSIDE_TASK_TABLE;
   let currentLines: string[] = [];
   const closeSection = (): void => {
-    if (currentName !== undefined)
+    if (currentName !== OUTSIDE_TASK_TABLE)
       sections.push({ name: currentName, body: currentLines.join('\n',), },);
-    currentName = undefined;
+    currentName = OUTSIDE_TASK_TABLE;
     currentLines = [];
   };
   for (const line of source.split('\n',)) {
@@ -80,7 +85,7 @@ function taskSectionsOf(source: string,): TaskSection[] {
       }
       continue;
     }
-    if ((currentName !== undefined) && (!line.trimStart().startsWith('#',)))
+    if ((currentName !== OUTSIDE_TASK_TABLE) && (!line.trimStart().startsWith('#',)))
       currentLines.push(line,);
   }
   closeSection();
@@ -94,7 +99,7 @@ const owners: readonly ExpensiveTestOwner[] = await Promise.all(
   (await Array.fromAsync(glob(
     'package/*/*/src/**/*.expensive.unit.test.ts',
     { cwd: repositoryRoot, },
-  ),)).sort()
+  ),)).toSorted()
     .map(async (path,) => {
       const segments = path.split('/',);
       const packagePath = segments.slice(0, 3,)
@@ -103,8 +108,7 @@ const owners: readonly ExpensiveTestOwner[] = await Promise.all(
         .join('/',);
       const [miseText, readmeText] = await Promise.all([
         readFile(join(repositoryRoot, packagePath, 'mise.toml',), 'utf8',),
-        readFile(join(repositoryRoot, packagePath, 'README.md',), 'utf8',)
-          .catch(() => ''),
+        readFile(join(repositoryRoot, packagePath, 'README.md',), 'utf8',),
       ],);
       const taskNames = taskSectionsOf(miseText,)
         .filter((section,) => section.body.includes(relativeInPackage,),)
