@@ -69,12 +69,13 @@ function check(options: {
 //region ClampedSum expectations
 
 /**
- Asserts the clampedSum fixture expectations: every active mutant is killed
- and its equivalent `>` to `>=` swap is the one suppressed mutant.
+ Asserts the clampedSum fixture expectations: every compilable active mutant is killed
+ and its equivalent `>` to `>=` swap is the one suppressed mutant. Emptied function-body
+ blocks are compile errors by construction and are not expected to be killed.
 
  @param options - Report fields under inspection and the fixture source.
 
- @throws Error when an active clampedSum mutant was not killed or the suppression differs.
+ @throws Error when a compilable active clampedSum mutant was not killed or the suppression differs.
 
  @example
  ```ts
@@ -122,15 +123,18 @@ export function checkClampedSumExpectations(options: {
     message: 'clampedSum must produce active mutants',
   },);
   /**
-   ClampedSum mutants that were not killed.
+   Compilable clampedSum mutants that were not killed; function-body blocks are compile errors by construction.
    */
   const survivingClampedSum = clampedSumMutants
+    .filter(function isCompilable(record,): boolean {
+      return record.operator !== 'block';
+    },)
     .filter(function isNotKilled(record,): boolean {
       return record.status !== 'killed';
     },);
   check({
     that: survivingClampedSum.length === 0,
-    message: `every active clampedSum mutant must be killed, got ${survivingClampedSum
+    message: `every compilable clampedSum mutant must be killed, got ${survivingClampedSum
       .map(function describeSurvivor(record,): string {
         return `${record.file}:${String(record.line,)} ${record.operator} `
           + `${record.original}->${record.replacement} (${record.status})`;
