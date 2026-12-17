@@ -187,14 +187,11 @@ pub(crate) fn glob_reexports(
     let mut shapes: BTreeMap<(PathBuf, Vec<usize>), Vec<usize>> =
         BTreeMap::<(PathBuf, Vec<usize>), Vec<usize>>::new();
     for (index, module) in tree.modules.iter().enumerate() {
-        let shape: (PathBuf, Vec<usize>) = (
-            module.file.clone(),
-            module
-                .references
-                .iter()
-                .map(|reference| return reference.raw.offset)
-                .collect::<Vec<usize>>(),
-        );
+        let mut offsets: Vec<usize> = Vec::<usize>::new();
+        for reference in &module.references {
+            offsets.push(reference.raw.offset);
+        }
+        let shape: (PathBuf, Vec<usize>) = (module.file.clone(), offsets);
         shapes.entry(shape).or_default().push(index);
     }
     // What: each shape paired with the module node it starts at, in that node's order.
@@ -209,7 +206,7 @@ pub(crate) fn glob_reexports(
         };
         order.push((shape, first));
     }
-    order.sort_by_key(|pair| return pair.1);
+    order.sort_by(by_first_node);
     for pair in order {
         let shape: &(PathBuf, Vec<usize>) = pair.0;
         // What: every node of this shape, which is every context the file is read in.
@@ -321,4 +318,21 @@ pub(crate) fn folder_below_uses(
         }
     }
     return findings;
+}
+
+/// What:
+///  Orders two shape entries by the first module node they start at.
+/// Why:
+///  A finding belongs where the tree first reads the file that holds it,
+///  so the shapes are reported in the order of their first node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const byFirstNode = (left, right) => left[1] - right[1];
+/// ```
+fn by_first_node(
+    left: &(&(PathBuf, Vec<usize>), usize),
+    right: &(&(PathBuf, Vec<usize>), usize),
+) -> std::cmp::Ordering {
+    return left.1.cmp(&right.1);
 }

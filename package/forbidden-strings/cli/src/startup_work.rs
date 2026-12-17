@@ -54,7 +54,11 @@ enum StartupWork<'request, 'entries> {
         &'request StartupRequest<'entries>,
     ),
     /// List the files of the working tree from this root.
-    ListFiles(Option<std::path::PathBuf>),
+    ListFiles(
+        /// The root the walk starts from,
+        /// or `None` to walk `.`.
+        Option<std::path::PathBuf>,
+    ),
 }
 
 /// What one piece of startup work produced.

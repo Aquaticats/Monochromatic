@@ -147,8 +147,7 @@ fn opens_permitted_word(text: &str) -> bool {
     };
     // Punctuation a sentence puts before a word is not part of the word;
     //  a hyphen is kept, so a hyphenated compound stays its own token.
-    let word: &str = first
-        .trim_matches(|character: char| return !character.is_alphanumeric() && character != '-');
+    let word: &str = first.trim_matches(not_word_punctuation);
     if word.is_ascii() {
         for permitted in PERMITTED_WORDS {
             if permitted.eq_ignore_ascii_case(word) {
@@ -204,13 +203,31 @@ pub(crate) fn permitted(next_line: &str) -> bool {
 /// ```
 pub(crate) fn ends_in_a_reported_kind(previous_line: &str) -> bool {
     let text: &str = prose(previous_line);
-    if DASHES.iter().any(|dash| return text.ends_with(dash)) {
-        return true;
+    for dash in DASHES {
+        if text.ends_with(dash) {
+            return true;
+        }
     }
     let Some(last): Option<char> = text.chars().next_back() else {
         return false;
     };
     return closing(last);
+}
+
+/// What:
+///  Whether this character is punctuation a sentence puts before a word.
+/// Why:
+///  A hyphen stays part of a word,
+///  while other punctuation is trimmed before the word is compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function notWordPunctuation(character: string): boolean {
+///   return !/[\p{L}\p{N}]/u.test(character) && character !== "-";
+/// }
+/// ```
+fn not_word_punctuation(character: char) -> bool {
+    return !character.is_alphanumeric() && character != '-';
 }
 
 /// Kind-reading controls are test-only.
