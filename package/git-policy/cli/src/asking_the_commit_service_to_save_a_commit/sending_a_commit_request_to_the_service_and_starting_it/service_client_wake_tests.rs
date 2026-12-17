@@ -322,10 +322,13 @@ fn a_wake_the_service_reads_without_closing_is_taken() {
 }
 
 /// What:
-///  A service that greets and reads nothing leaves the wake `Buffered`, not taken.
+///  A service that greets and reads nothing leaves the wake `Buffered`,
+///  not taken.
 /// Why:
-///   The wake fits the socket's buffers, so its write returns even though the service read nothing;
-///  the connection still holds the line, and the caller must do the work itself.
+///   The wake fits the socket's buffers,
+///  so its write returns even though the service read nothing;
+///  the connection still holds the line,
+///  and the caller must do the work itself.
 #[test]
 fn a_wake_the_service_reads_nothing_is_buffered() {
     let name: String = an_address("wake-reads-nothing");
@@ -352,7 +355,8 @@ fn a_wake_the_service_reads_nothing_is_buffered() {
 }
 
 /// What:
-///  A service that refuses the work line is `Refused`, not taken.
+///  A service that refuses the work line is `Refused`,
+///  not taken.
 /// Why:
 ///   The service answers a work line it will not act on with `Failed`,
 ///  and a caller that read the close after that message as a take would promise work nothing runs.

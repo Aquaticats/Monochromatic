@@ -9,7 +9,8 @@ use super::Woken;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 
 /// What:
-///  Only `Taken` holds the work, and every other answer says why nothing took it.
+///  Only `Taken` holds the work,
+///  and every other answer says why nothing took it.
 /// Why:
 ///   A caller may skip its own work only on the one answer that names the service read the line;
 ///  the other four are states a person can act on and each names itself.

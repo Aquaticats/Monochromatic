@@ -797,7 +797,8 @@ fn serve_this_release_without_claiming(name: &str) -> FixtureService {
 /// Why:
 ///   The wake speaks the service's own protocol,
 /// and a control must hear the line the wrapper sent without a real unit and a real service;
-///  a service that takes the record claims it from `pending`, and one that only reads the line leaves it there.
+///  a service that takes the record claims it from `pending`,
+///  and one that only reads the line leaves it there.
 fn serve_this_release_claiming(
     name: &str,
     claims: bool,

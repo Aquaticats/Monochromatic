@@ -2771,7 +2771,9 @@ const RELINKED_HERE_WORDS: &str = "work at its new location";
 enum StandInBehavior {
     /// It greets and reads nothing of the wake.
     ReadsNothing,
-    /// It reads the wake line, claims the record, closes the connection and stops answering.
+    /// It reads the wake line,
+    /// claims the record,
+    /// closes the connection and stops answering.
     ReadsAndEnds,
 }
 
@@ -2785,7 +2787,9 @@ struct StandIn {
 }
 
 impl StandIn {
-    /// Stop the stand-in and wait, bounded, for its thread.
+    /// Stop the stand-in and wait,
+    /// bounded,
+    /// for its thread.
     fn finish(self) {
         self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
         let until: std::time::Instant = std::time::Instant::now() + Duration::from_secs(5);
@@ -2848,43 +2852,47 @@ fn stand_in_at(
             RELEASE,
             ServiceMessage,
         };
-        let mut greeting: String = encode_service(&ServiceMessage::Welcome {
+        let mut welcome: String = encode_service(&ServiceMessage::Welcome {
             version: PROTOCOL_VERSION,
             release: Some(String::from(RELEASE)),
         });
-        greeting.push('\n');
+        welcome.push('\n');
         let ended: std::sync::Arc<std::sync::atomic::AtomicBool> =
             std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let dropped: std::sync::Arc<std::sync::atomic::AtomicBool> =
             std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let handlers: std::sync::Arc<std::sync::Mutex<Vec<std::thread::JoinHandle<()>>>> =
             std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-        let mut listener: Option<UnixListener> = Some(listener);
+        let mut bound_listener: Option<UnixListener> = Some(listener);
         while !flag.load(std::sync::atomic::Ordering::SeqCst)
             && !ended.load(std::sync::atomic::Ordering::SeqCst)
         {
-            let Ok((stream, _)) = listener.as_ref().expect("the stand-in's listener").accept()
+            let Ok((accepted, _)) = bound_listener
+                .as_ref()
+                .expect("the stand-in's listener")
+                .accept()
             else {
                 std::thread::sleep(Duration::from_millis(5));
                 continue;
             };
-            let greeting: String = greeting.clone();
-            let stop: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&flag);
-            let ended: std::sync::Arc<std::sync::atomic::AtomicBool> =
+            let greeting_of_connection: String = welcome.clone();
+            let stop_for_handler: std::sync::Arc<std::sync::atomic::AtomicBool> =
+                std::sync::Arc::clone(&flag);
+            let ended_at_handler: std::sync::Arc<std::sync::atomic::AtomicBool> =
                 std::sync::Arc::clone(&ended);
-            let dropped: std::sync::Arc<std::sync::atomic::AtomicBool> =
+            let dropped_from_handler: std::sync::Arc<std::sync::atomic::AtomicBool> =
                 std::sync::Arc::clone(&dropped);
             let handler: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-                let mut stream = stream;
+                let mut stream = accepted;
                 stream.set_nonblocking(false).expect("blocking");
                 stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
-                let _sent = Write::write_all(&mut stream, greeting.as_bytes());
+                let _sent = Write::write_all(&mut stream, greeting_of_connection.as_bytes());
                 match behavior {
                     StandInBehavior::ReadsNothing => {
                         // Held open and never read, which is what a service inside a stopped read leaves the client to find.
                         let until: std::time::Instant =
                             std::time::Instant::now() + Duration::from_secs(30);
-                        while !stop.load(std::sync::atomic::Ordering::SeqCst)
+                        while !stop_for_handler.load(std::sync::atomic::Ordering::SeqCst)
                             && std::time::Instant::now() < until
                         {
                             std::thread::sleep(Duration::from_millis(5));
@@ -2908,10 +2916,10 @@ fn stand_in_at(
                         }
                         // The service ends: its listener is gone before the connection closes, so a client that asks
                         // whether the service still holds the address sees it gone.
-                        ended.store(true, std::sync::atomic::Ordering::SeqCst);
+                        ended_at_handler.store(true, std::sync::atomic::Ordering::SeqCst);
                         let until: std::time::Instant =
                             std::time::Instant::now() + Duration::from_secs(5);
-                        while !dropped.load(std::sync::atomic::Ordering::SeqCst)
+                        while !dropped_from_handler.load(std::sync::atomic::Ordering::SeqCst)
                             && std::time::Instant::now() < until
                         {
                             std::thread::sleep(Duration::from_millis(1));
@@ -2925,7 +2933,7 @@ fn stand_in_at(
                 .expect("the stand-in's handlers")
                 .push(handler);
         }
-        drop(listener.take());
+        drop(bound_listener.take());
         dropped.store(true, std::sync::atomic::Ordering::SeqCst);
         let taken: Vec<std::thread::JoinHandle<()>> = handlers
             .lock()
@@ -2968,7 +2976,8 @@ fn add_while_the_service_does(
 ///  A wake the service never read leaves the relink to the add,
 ///  which relinks the worktree itself and says so.
 /// Why:
-///   The record is durable, so nothing is lost either way;
+///   The record is durable,
+///  so nothing is lost either way;
 ///  what the person was promised is that the links work at the new location before their next command there,
 ///  and a wake the service did not read is no promise of that.
 #[test]

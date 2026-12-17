@@ -47,7 +47,8 @@ pub enum Woken {
     /// The service took no byte of the line for the whole silence window of a write:
     /// it stopped reading.
     NothingTaken,
-    /// The service took part of the line, and the whole of it did not go in within the ceiling of a write.
+    /// The service took part of the line,
+    /// and the whole of it did not go in within the ceiling of a write.
     PartTaken,
     /// Every byte of the line went into the connection,
     /// and the connection still holds bytes of the line:

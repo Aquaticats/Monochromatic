@@ -304,7 +304,8 @@ pub fn hand_over_with(
 ///  one that ended right after reading it leaves the record pending,
 ///  and the add must then do the work itself rather than promise a relink nothing runs.
 ///  The service claims the record from `pending` as the work of its slow lane,
-///  so the record's leaving `pending` (claimed, done or failed) is the proof that it took it.
+///  so the record's leaving `pending` (claimed,
+///  done or failed) is the proof that it took it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -332,8 +333,10 @@ fn the_service_claimed(
 ///  or answer nothing when a service still holds the address or the claim is gone.
 /// Why:
 ///   A service that claimed the record and then ended left the record in `claimed` until its lease runs out;
-///  the add waits for a live service to hold the work, and one that no longer answers at its address did not keep it.
-///  The claim is moved back to `pending` and taken by the queue's own rename, so a service that starts meanwhile
+///  the add waits for a live service to hold the work,
+///  and one that no longer answers at its address did not keep it.
+///  The claim is moved back to `pending` and taken by the queue's own rename,
+///  so a service that starts meanwhile
 ///  and claims it first keeps the work.
 ///
 /// In TS you'd write (pseudocode):

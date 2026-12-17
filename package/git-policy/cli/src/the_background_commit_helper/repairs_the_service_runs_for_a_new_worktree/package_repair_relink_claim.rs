@@ -4,12 +4,15 @@
 //! Why:
 //!   Two parties can relink one worktree:
 //!  the add that wrote the record and runs the tools itself when no service took it,
-//!  and the commit service, which claims `pending` records on every wake and on its own look.
-//!  The queue's own claim is the one step only one of them can win: a rename out of `pending`.
+//!  and the commit service,
+//!  which claims `pending` records on every wake and on its own look.
+//!  The queue's own claim is the one step only one of them can win:
+//!  a rename out of `pending`.
 //!  So whoever is about to run the tools takes the record first,
-//!  and the other, finding nothing to take, does not start.
+//!  and the other,
+//!  finding nothing to take,
+//!  does not start.
 //!   The claim is kept fresh while the tools run,
-//!  by the same renewal the service uses,
 //!  because a claim's lease is what recovers it after a kill
 //!  and one tool may run longer than the lease.
 //!
@@ -19,15 +22,6 @@
 //! const running = claim.keptFresh(); await relinkHere(); running.giveBack();
 //! ```
 
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::{
-    HeldClaims,
-    Renewer,
-    held_claims,
-    renewal_interval,
-};
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal_running::ClaimRenewal;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
     claim_of,
     find_claim,
@@ -36,19 +30,40 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     Claimed,
     WorkItem,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle_named;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
+    renew_claim,
+    settle_named,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::{
+    CLAIM_LEASE,
+    ClaimTime,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::DONE;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TakingBackTheRecord;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::sync::Mutex;
+use std::sync::{
+    Arc,
+    Mutex,
+    mpsc,
+};
+use std::thread::JoinHandle;
+use std::time::Duration;
 
 /// Tag used for diagnostics from this file's own lines.
 const TAG: &str = "packageRepairRelinkClaim";
+
+/// How many times inside one lease a held claim is renewed,
+/// so a renewal that is late by up to two intervals still beats the lease.
+const RENEWALS_PER_LEASE: u32 = 3;
+
+/// How often a held claim is renewed,
+/// a third of the lease the service uses.
+const RENEW_EVERY: Duration = Duration::from_secs(CLAIM_LEASE.as_secs() / RENEWALS_PER_LEASE as u64);
 
 /// What:
 ///  One relink record this command claimed,
@@ -68,7 +83,8 @@ const TAG: &str = "packageRepairRelinkClaim";
 pub struct HeldRelinkClaim {
     /// The work directory the record was read from.
     work_dir: PathBuf,
-    /// The record's id, which names it in every state directory but the claim.
+    /// The record's id,
+    /// which names it in every state directory but the claim.
     id: String,
     /// The claim as it was taken.
     claimed: Claimed,
@@ -123,13 +139,38 @@ impl HeldRelinkClaim {
     /// const running = claim.keptFresh(); // a renewal every third of the lease, until given back
     /// ```
     pub fn kept_fresh(self) -> RelinkClaimRunning {
-        let (claims, renewer): (HeldClaims, Renewer) = held_claims(self.work_dir.as_path());
-        claims.hold(&self.claimed);
-        let renewal: ClaimRenewal = ClaimRenewal::start(renewer, renewal_interval(CLAIM_LEASE));
+        let name: Arc<Mutex<String>> = Arc::new(Mutex::new(self.claimed.name.clone()));
+        let current: Arc<Mutex<String>> = Arc::clone(&name);
+        let work_dir: PathBuf = self.work_dir.clone();
+        let (stop, stopped): (mpsc::Sender<()>, mpsc::Receiver<()>) = mpsc::channel::<()>();
+        let renewal: JoinHandle<()> = std::thread::spawn(move || {
+            loop {
+                match stopped.recv_timeout(RENEW_EVERY) {
+                    Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                    Err(mpsc::RecvTimeoutError::Timeout) => {
+                        let held: String = match current.lock() {
+                            Ok(name) => name.clone(),
+                            Err(_poisoned) => return,
+                        };
+                        let Some(renewed) = renew_claim(
+                            work_dir.as_path(),
+                            held.as_str(),
+                            &ClaimTime::read(),
+                        ) else {
+                            return;
+                        };
+                        if let Ok(mut name) = current.lock() {
+                            *name = renewed;
+                        }
+                    }
+                }
+            }
+        });
         return RelinkClaimRunning {
             work_dir: self.work_dir,
             id: self.id,
-            claims: Mutex::new(claims),
+            name,
+            stop: Mutex::new(Some(stop)),
             renewal: Mutex::new(Some(renewal)),
         };
     }
@@ -141,26 +182,26 @@ impl HeldRelinkClaim {
 /// Why:
 ///   The renewal writes a file,
 ///  so it runs beside the tools and not on the task that waits for them;
-///  the two pieces are kept in a `Mutex` so this value may be held across the tool waits,
+///  the pieces are kept in `Mutex` values so this value may be held across the tool waits,
 ///  which a task of the runtime is allowed to do only with values that may cross threads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RelinkClaimRunning = { workDir: string; id: string; claims: HeldClaims; renewal?: ClaimRenewal };
+/// type RelinkClaimRunning = { workDir: string; id: string; name: string; renewal?: Thread };
 /// ```
 pub struct RelinkClaimRunning {
     /// The work directory the record is in.
     work_dir: PathBuf,
     /// The record's id.
     id: String,
-    /// The claims the renewal keeps fresh,
-    /// which must outlive it:
-    /// a renewal with no held claim to be told of ends.
-    claims: Mutex<HeldClaims>,
+    /// The claim's current file name,
+    /// which every renewal changes.
+    name: Arc<Mutex<String>>,
+    /// The way to tell the renewal to stop.
+    stop: Mutex<Option<mpsc::Sender<()>>>,
     /// The renewal itself,
-    /// taken out when it is stopped,
-    /// because stopping it consumes it.
-    renewal: Mutex<Option<ClaimRenewal>>,
+    /// taken out when it is stopped.
+    renewal: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl RelinkClaimRunning {
@@ -170,26 +211,43 @@ impl RelinkClaimRunning {
     /// Why:
     ///   A record left claimed after its work is done would be requeued by its lease and run again,
     ///  and a claim whose renewal runs on would keep a file nothing reads.
-    ///  The settle finds the claim's current name,
-    ///  which the renewal has changed since the claim was taken.
     pub fn give_back(&self) {
-        let renewal: Option<ClaimRenewal> = match self.renewal.lock() {
+        let stop: Option<mpsc::Sender<()>> = match self.stop.lock() {
             Ok(mut held) => held.take(),
             Err(_poisoned) => None,
         };
-        if let Some(running) = renewal {
-            running.stop_on_the_calling_thread();
+        if let Some(told) = stop {
+            let _sent = told.send(());
+        }
+        let renewal: Option<JoinHandle<()>> = match self.renewal.lock() {
+            Ok(mut held) => held.take(),
+            Err(_poisoned) => None,
+        };
+        if let Some(handle) = renewal {
+            let _joined = handle.join();
         }
         self.settle();
     }
 
     /// Move the record out of `claimed` now that its work is done,
     /// saying so where it could not be moved:
-    /// a record that stays claimed is requeued by its lease and run again, which is the work repeated and never lost.
+    /// a record that stays claimed is requeued by its lease and run again,
+    /// which is the work repeated and never lost.
     fn settle(&self) {
-        let moved: Result<(), String> = match self.claims.lock() {
-            Ok(claims) => claims.settle(self.work_dir.as_path(), self.id.as_str(), DONE),
-            Err(_poisoned) => settle_by_id(self.work_dir.as_path(), self.id.as_str()),
+        let name: String = match self.name.lock() {
+            Ok(name) => name.clone(),
+            Err(_poisoned) => String::new(),
+        };
+        let moved: Result<(), String> = match settle_named(
+            self.work_dir.as_path(),
+            name.as_str(),
+            DONE,
+        ) {
+            Ok(()) => Ok(()),
+            Err(first) => match settle_by_id(self.work_dir.as_path(), self.id.as_str()) {
+                Ok(()) => Ok(()),
+                Err(_) => Err(first),
+            },
         };
         if let Err(reason) = moved {
             debug(
@@ -206,13 +264,8 @@ impl TakingBackTheRecord for RelinkClaimRunning {
     }
 }
 
-/// What:
-///  Move the claimed record `id` to `done` without the held claims,
-///  for the case their lock cannot be taken.
-/// Why:
-///   The claim is this command's by the rename that took it,
-///  so its current name is found by its id,
-///  and the settle is the queue's own step and not a second mechanism.
+/// Move the claimed record `id` to `done` by the name it is filed under now,
+/// for the case the renewal's last name was not the one the queue holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
