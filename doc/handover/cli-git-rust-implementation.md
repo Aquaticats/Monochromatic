@@ -11296,9 +11296,10 @@ and 6996 ends that.
 6.  Measure the commit shapes (issue 6358).
 
 The setting `builtFiles` stays out of `monochromatic-git-policy-cli.config.jsonc` for now.
-The files come out byte for byte as an ordinary build makes them,
-but a merge with one bundle took three minutes and one with nine took seven to seventeen.
-The branch `feat/git-policy-cli-built-files-in-conflict-are-built-again` is back with its agent for that.
+Building them again was slow and is mended on the branch `feat/git-policy-cli-built-files-in-conflict-are-built-again`:
+a merge with one bundle went from 133 s to 14 s,
+one with nine from seven to seventeen minutes to one to two and a half.
+The setting goes in once a release that knows it is installed.
 
 #### The way to `task-run` and to Pants
 
@@ -11327,9 +11328,18 @@ Two parts have ended:
 - A program writes the Pants files of 2,930 of 3,253 package tasks,
   and of none of the 71 root tasks yet.
 - The process Pants leaves behind holds 143 to 161 MiB for each checkout and never ends by itself.
-- For a build of half a second Pants loses:
-  a reused result took 3.6 s without that process and 1.9 s with it,
+- A build of half a second looks slower with Pants:
+  a reused result took 3.6 s without the process Pants leaves behind,
   against 0.45 s for `task-run` building afresh.
+  The two sides did not run in the same place:
+  Pants in a container with 4 processors and 12 GiB,
+  `task-run` on the machine itself with 3 processors and 4 GiB,
+  in turns and timed by the same script.
+  So the third part measures both in one place.
+  With that process running,
+  a build took 1.9 s,
+  but there the task ran again,
+  so nobody has measured a reused result with it yet.
 - On GitHub it starts on Linux.
   There is no Pants for Windows,
   on macOS the task finds no `node`,
@@ -11405,11 +11415,20 @@ The checks GitHub runs after a push to `main` rarely came to an end,
 because each push started a quick check of its own and those filled every runner place.
 Since 40854c9f5aa one quick check runs and one waits
 ([README](../../package/monorepo-task/core-exec/README.md)).
-See it work on GitHub:
-heavy checks that end,
-and an overtaken run that is not red.
-The runs that did end were all red.
-The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` finds out why.
+Seen on GitHub on 2026-12-17:
+overtaken runs are green and take no runner,
+and replaced heavy checks are named as moved.
+A heavy check that ends was not seen yet.
+
+What still makes each finished run red is the lint of the whole tree.
+It finds missing line breaks in comments and pages,
+twelve files that are too long
+and three links between folders,
+nearly all of them in the wrapper's package.
+The branch `fix/the-wrapper-package-passes-its-own-lint` corrects those.
+After it has landed,
+read one finished run.
+The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` looks for anything else.
 Until a finished run is green,
 `main` is checked by what each landing runs here,
 so every landing runs the lint of the packages it touches.
