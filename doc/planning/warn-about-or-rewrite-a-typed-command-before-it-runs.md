@@ -715,20 +715,21 @@ What a reviewer found in the first version of it is in
   without running anything.
   It lists every mistake in the rule files each time,
   because a rule that seems dead is the usual reason to ask.
-- `before-enter info` prints the version,
-  the path of the program,
-  whether it is switched off,
-  and the rule folder.
-  For each rule file it gives the path,
-  the time of the last change,
-  the size,
+- `before-enter info` prints the rule folder,
+  how many rules there are,
+  and for each rule file its path,
   its rules and named strings with their lines,
   and its mistakes.
   It answers while the folder is missing or the program is switched off,
   because these are reasons why no rule acts.
+  It leaves out what `ls` tells,
+  such as the size of a file and the time of its last change.
   `--help` names the folder and this command.
   The owner asked:
-  "before-enter should show where its config file is and its metadata."
+  "before-enter should show where its config file is and its metadata.",
+  and explained:
+  "By "metadata" I meant the path and whatever users can't find through standard file or ls calls,
+  like how many rules are there."
 - It starts once for each submitted line and leaves nothing running.
   What that costs is in the package's `README.md`,
   section "What it costs".

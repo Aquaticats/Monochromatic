@@ -443,7 +443,7 @@ enum Task {
     },
     /// Say where the rules are.
     #[command(
-        about = "Prints where the rule folder is, what is in each rule file, and facts about the program",
+        about = "Prints where the rule folder is, how many rules there are and which are in each file",
         long_about = None
     )]
     Info,

@@ -1,45 +1,18 @@
 //! What:
 //! Writes what `info` prints:
-//! facts about the program,
 //! where the rule folder is,
-//! and what is in each rule file.
+//! how many rules there are,
+//! and which of them are in each file.
 //! Why:
 //! A person who wants to change a rule first has to find its file,
-//! and one whose rule does nothing wants to see whether the file was read at all.
+//! and one whose rule does nothing wants to see whether it was read at all.
+//! The name,
+//! size and time of a file are left to `ls`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function infoText(switchedOff: boolean): string;
 //! ```
-
-/// Import the facts about how the program was started.
-/// What:
-/// `env` is the part of the standard library that knows the variables,
-/// the arguments and the file of the running program.
-/// Why:
-/// With more than one copy installed,
-/// the path says which of them a shell really starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import:
-/// const program: string = process.execPath;
-/// ```
-use std::env;
-
-/// Import the file functions.
-/// What:
-/// `fs` is the part of the standard library that reads,
-/// writes and lists files.
-/// Its functions hand back a failure as a value instead of throwing it.
-/// Why:
-/// The size of a file and the time of its last change come from here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { statSync } from 'node:fs';
-/// ```
-use std::fs;
 
 /// Import the path that is only lent.
 /// What:
@@ -68,24 +41,6 @@ use std::path::Path;
 /// // Built in, so there is nothing to import: a path is a plain string in TS.
 /// ```
 use std::path::PathBuf;
-
-/// Import the time of day at a place.
-/// What:
-/// `jiff` is a library for dates and times,
-/// modeled on the `Temporal` standard of JavaScript.
-/// Its aim is that the easy way to write something is also the right one,
-/// above all with time zones.
-/// `ZonedDateTime` is a moment together with the time zone of the person.
-/// Why:
-/// The standard library gives the time of a change only as a distance from 1970,
-/// and knows neither calendar nor time zones.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import:
-/// const changed: Temporal.ZonedDateTime = instant.toZonedDateTimeISO(Temporal.Now.timeZoneId());
-/// ```
-use jiff::ZonedDateTime;
 
 /// What:
 /// A function that gives the path of the rule folder.
@@ -196,12 +151,14 @@ pub fn info_text(switched_off: bool) -> Result<String, String> {
     // const program = compile(structuredClone(parsed));
     // ```
     let program: CompiledProgram = compile(parsed.clone());
-    let mut text: String = program_text(switched_off);
-    text.push_str(&format!("rule folder: {}\n", folder.display()));
+    let mut text: String = format!("rule folder: {}\n", folder.display());
+    if switched_off {
+        text.push_str("switched off by BEFORE_ENTER=off, so no rule acts\n");
+    }
     if parsed.metas.is_empty() {
         text.push_str(no_files_text(&folder));
     } else {
-        text.push_str("rule files, in the order they apply:\n");
+        text.push_str(&totals_text(&parsed, &program));
     }
     for file_index in 0..parsed.metas.len() {
         text.push_str(&file_text(&parsed, &program, file_index));
@@ -216,58 +173,6 @@ pub fn info_text(switched_off: bool) -> Result<String, String> {
     // return text;
     // ```
     return Ok(text);
-}
-
-/// What:
-/// Writes the facts about the program itself.
-/// Why:
-/// They come from `Cargo.toml` while the program is built,
-/// so they cannot drift apart from the release.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function programText(switchedOff: boolean): string
-/// ```
-fn program_text(switched_off: bool) -> String {
-    // What:
-    // `current_exe` gives the path of the running program or a failure.
-    // `match` has one arm for each of the two.
-    // Why:
-    // Everything else is still worth printing when the system does not tell the path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const program = process.execPath;
-    // ```
-    let program: String = match env::current_exe() {
-        Ok(path) => path.display().to_string(),
-        Err(error) => format!("unknown, {error}"),
-    };
-    let off: &str = if switched_off {
-        "yes, by BEFORE_ENTER=off"
-    } else {
-        "no"
-    };
-    // What:
-    // `env!` puts a text in while the program is built,
-    // and `concat!` joins such texts.
-    // `cargo` offers the entries of `Cargo.toml` under these names.
-    // Why:
-    // Nothing has to be read or joined when the program runs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // import { version, homepage, license } from './package.json' with { type: 'json' };
-    // ```
-    let facts: &str = concat!(
-        "before-enter ",
-        env!("CARGO_PKG_VERSION"),
-        "\nhome page: ",
-        env!("CARGO_PKG_HOMEPAGE"),
-        "\nlicense: ",
-        env!("CARGO_PKG_LICENSE"),
-    );
-    return format!("{facts}\nprogram: {program}\nswitched off: {off}\n");
 }
 
 /// What:
@@ -290,8 +195,63 @@ fn no_files_text(folder: &Path) -> &'static str {
 }
 
 /// What:
-/// Writes the facts about one rule file and lists what is in it.
+/// Writes how many rules and files there are,
+/// and how many rules are off.
 /// Why:
+/// A rule that is off is easy to miss in a long list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function totalsText(parsed: ParsedFiles, program: CompiledProgram): string
+/// ```
+fn totals_text(
+    parsed: &ParsedFiles,
+    program: &CompiledProgram,
+) -> String {
+    let mut off: usize = 0;
+    for rule in &program.rules {
+        if !rule.enabled {
+            off += 1;
+        }
+    }
+    let about_off: String = if off == 0 {
+        String::new()
+    } else {
+        format!(", {off} off because of a mistake")
+    };
+    return format!(
+        "{} in {}{about_off}\n",
+        counted(program.rules.len(), "rule"),
+        counted(parsed.metas.len(), "file")
+    );
+}
+
+/// What:
+/// Writes a number with its word,
+/// with an `s` unless the number is one.
+/// `usize` is the whole number type for the length of a list;
+/// its siblings such as `u32` and `u64` would have to be converted first.
+/// Why:
+/// Most files hold a single rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function counted(count: number, word: string): string
+/// ```
+fn counted(
+    count: usize,
+    word: &str,
+) -> String {
+    let ending: &str = if count == 1 { "" } else { "s" };
+    return format!("{count} {word}{ending}");
+}
+
+/// What:
+/// Writes the path of one rule file,
+/// how many rules it has,
+/// and what is in it.
+/// Why:
+/// The files come in the order in which their rules apply.
 /// The path stands on a line of its own,
 /// so it can be copied or clicked.
 ///
@@ -302,15 +262,13 @@ fn no_files_text(folder: &Path) -> &'static str {
 fn file_text(
     parsed: &ParsedFiles,
     program: &CompiledProgram,
-    // `usize` is the whole number type for positions in a list;
-    // its siblings such as `u32` and `u64` would have to be converted first.
     file_index: usize,
 ) -> String {
-    let path: &Path = &parsed.metas[file_index].path;
-    let mut text: String = format!("\n{}\n{}", path.display(), size_and_time_text(path));
+    let mut rule_count: usize = 0;
+    let mut entries: String = String::new();
     for definition in &parsed.strings {
         if definition.place.file == file_index {
-            text.push_str(&format!(
+            entries.push_str(&format!(
                 "  string {} on line {}\n",
                 definition.name, definition.name_place.line
             ));
@@ -333,6 +291,7 @@ fn file_text(
         if written.place.file != file_index {
             continue;
         }
+        rule_count += 1;
         // What:
         // `match` looks into the `Option`:
         // `Some((name, _))` is a name with its place,
@@ -355,64 +314,22 @@ fn file_text(
         } else {
             ", off because of a mistake"
         };
-        text.push_str(&format!(
+        entries.push_str(&format!(
             "  rule {name} on line {}{off}\n",
             written.place.line
         ));
     }
     for mistake in &program.mistakes {
         if mistake.place.file == file_index {
-            text.push_str(&format!(
+            entries.push_str(&format!(
                 "  mistake: {}\n",
                 format_mistake(program, mistake)
             ));
         }
     }
-    return text;
-}
-
-/// What:
-/// Writes when a file was last changed and how big it is.
-/// Why:
-/// The time shows whether an edit has really been saved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sizeAndTimeText(path: string): string
-/// ```
-fn size_and_time_text(path: &Path) -> String {
-    let metadata: fs::Metadata = match fs::metadata(path) {
-        Ok(found) => found,
-        Err(error) => return format!("  changed and size: unknown, {error}\n"),
-    };
-    // What:
-    // `modified` gives the time of the last change,
-    // and `try_from` turns it into a time at the place of the person.
-    // Both can fail,
-    // for different reasons,
-    // so `map_err` turns each failure into text,
-    // and `and_then` does the second step only after a success.
-    // `strftime` writes the time,
-    // and `%:z` in it is the distance from UTC.
-    // Why:
-    // The size is still worth printing when the time is not known.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const changed = statSync(path, { bigint: true }).mtime.toTemporalInstant().toZonedDateTimeISO(zone);
-    // ```
-    let changed: Result<ZonedDateTime, String> = metadata
-        .modified()
-        .map_err(|error| return error.to_string())
-        .and_then(|time| {
-            return ZonedDateTime::try_from(time).map_err(|error| return error.to_string());
-        });
-    let changed_text: String = match changed {
-        Ok(time) => time.strftime("%Y-%m-%d %H:%M:%S %:z").to_string(),
-        Err(error) => format!("unknown, {error}"),
-    };
     return format!(
-        "  changed: {changed_text}\n  size: {} bytes\n",
-        metadata.len()
+        "\n{}\n  {}\n{entries}",
+        parsed.metas[file_index].path.display(),
+        counted(rule_count, "rule")
     );
 }

@@ -1,8 +1,8 @@
 //! What:
 //! What `info` prints:
 //! the rule folder,
-//! what is in each file,
-//! and facts about the program.
+//! how many rules there are,
+//! and what is in each file.
 //! Why:
 //! A person looks here when a rule does nothing,
 //! so a file or a mistake that is missing here sends them the wrong way.
@@ -14,11 +14,11 @@ mod common;
 /// `fs` is the part of the standard library that reads,
 /// writes and lists files.
 /// Why:
-/// The tests write rule files and set the time of their last change.
+/// One test makes folders where rule files are expected.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
+/// import { mkdirSync } from 'node:fs';
 /// ```
 use std::fs;
 
@@ -48,30 +48,6 @@ use std::path::PathBuf;
 /// ```
 use std::process::Output;
 
-/// Import the length of time.
-/// What:
-/// `Duration` is a length of time with its unit built in.
-/// Why:
-/// The time of a change is given as its distance from the start of 1970.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a plain number of milliseconds.
-/// ```
-use std::time::Duration;
-
-/// Import the start of 1970.
-/// What:
-/// `UNIX_EPOCH` is the moment from which computers count time.
-/// Why:
-/// A day after it has a date that anyone can check by hand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const epoch = new Date(0);
-/// ```
-use std::time::UNIX_EPOCH;
-
 const TWO_RULES: &str = r#"{
   "strings": { "end": "(?:\\s|$)" },
   "rules": [
@@ -93,23 +69,21 @@ fn every_rule_file_is_listed_with_its_path_and_what_is_in_it() {
         text.contains(&format!("\nrule folder: {}\n", rules.display())),
         "{text}"
     );
+    assert!(
+        text.contains("\n3 rules in 2 files, 2 off because of a mistake\n"),
+        "{text}"
+    );
     let first: String = format!("\n{}\n", rules.join("a.jsonc").display());
     let second: String = format!("\n{}\n", rules.join("b.jsonc").display());
     let (_, from_first) = text.split_once(&first).expect("a.jsonc is listed");
     let (about_first, about_second) = from_first.split_once(&second).expect("b.jsonc is next");
-    assert!(
-        about_first.contains(&format!("  size: {} bytes\n", other.len())),
-        "{text}"
-    );
+    assert!(about_first.starts_with("  1 rule\n"), "{text}");
     assert!(
         about_first.contains("  rule without a name on line 1, off because of a mistake\n"),
         "{text}"
     );
     assert!(about_first.contains("  mistake: "), "{text}");
-    assert!(
-        about_second.contains(&format!("  size: {} bytes\n", TWO_RULES.len())),
-        "{text}"
-    );
+    assert!(about_second.starts_with("  2 rules\n"), "{text}");
     let line_of = |words: &str| -> usize {
         return TWO_RULES
             .lines()
@@ -173,28 +147,6 @@ fn a_file_that_is_not_read_is_not_listed() {
     }
 }
 
-/// The time tells whether an edit was saved,
-/// so it has to be the one a clock on the wall would show.
-#[test]
-fn the_time_of_the_last_change_is_in_the_time_zone_of_the_person() {
-    let (home, rules) = common::home_with_rules(&[("r.jsonc", TWO_RULES)]);
-    let one_day: Duration = Duration::from_secs(24 * 60 * 60);
-    fs::File::options()
-        .write(true)
-        .open(rules.join("r.jsonc"))
-        .expect("open rule file")
-        .set_modified(UNIX_EPOCH + one_day)
-        .expect("set the time of the last change");
-    for (zone, expected) in [
-        ("UTC", "  changed: 1970-01-02 00:00:00 +00:00\n"),
-        ("Asia/Tokyo", "  changed: 1970-01-02 09:00:00 +09:00\n"),
-    ] {
-        let output: Output = common::run_cli_in_home(&["info"], "", home.path(), &[("TZ", zone)]);
-        let text: String = common::stdout_text(&output);
-        assert!(text.contains(expected), "{zone}: {text}");
-    }
-}
-
 /// Someone who has just installed the program has no folder yet,
 /// and needs its path more than anyone else.
 #[test]
@@ -245,37 +197,22 @@ fn the_folder_is_in_the_home_folder_when_no_other_is_set() {
 }
 
 /// Being switched off is one of the reasons why no rule acts,
-/// so this must not stop the answer.
+/// so this must be said and must not stop the answer.
 #[test]
-fn it_names_the_program_and_says_whether_it_is_switched_off() {
-    for (value, expected) in [
-        ("off", "\nswitched off: yes, by BEFORE_ENTER=off\n"),
-        ("on", "\nswitched off: no\n"),
-    ] {
+fn being_switched_off_is_said_and_the_rules_are_still_listed() {
+    let one_rule = r#"{"rules":[{"name":"works","when":"^atop","warn":"use sudo"}]}"#;
+    for (value, is_off) in [("off", true), ("on", false)] {
         let output: Output = common::run_cli(
             &["info"],
             "",
-            &[("r.jsonc", TWO_RULES)],
+            &[("r.jsonc", one_rule)],
             &[("BEFORE_ENTER", value)],
         );
         assert_eq!(output.status.code(), Some(0));
         let text: String = common::stdout_text(&output);
-        assert!(text.contains(expected), "{text}");
-        assert!(text.contains("  rule works on line "), "{text}");
-        assert!(
-            text.starts_with(&format!("before-enter {}\n", env!("CARGO_PKG_VERSION"))),
-            "{text}"
-        );
-        assert!(
-            text.contains(&format!("\nlicense: {}\n", env!("CARGO_PKG_LICENSE"))),
-            "{text}"
-        );
-        let program: PathBuf = fs::canonicalize(env!("CARGO_BIN_EXE_before-enter"))
-            .expect("find the program under test");
-        assert!(
-            text.contains(&format!("\nprogram: {}\n", program.display())),
-            "{text}"
-        );
+        assert_eq!(text.contains("switched off"), is_off, "{text}");
+        assert!(text.contains("\n1 rule in 1 file\n"), "{text}");
+        assert!(text.contains("  rule works on line 1\n"), "{text}");
     }
 }
 
