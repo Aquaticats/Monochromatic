@@ -192,11 +192,13 @@ and no branch carries a version line that another one changes too.
 - It considers the packages whose names the pnpr OIDC workload list trusts
   (`package/config/pnpr/config.yaml`),
   and only those with a tracked manifest at both the base and the candidate state.
-- A path is shipped when it is `package.json` or a root README, licence or notice file,
+- A path is shipped when it is `package.json` or a root README,
+  licence or notice file,
   when the manifest's `files` list includes it (later `!` entries exclude),
   or when the manifest has no `files` list and the path is tracked.
   A package whose manifest entries name `dist` or `bundle` also counts tracked non-test source under `src/`
-  and its build configuration, because those inputs make the shipped built output.
+  and its build configuration,
+  because those inputs make the shipped built output.
   Tests count only when the `files` list or its absent-list rule ships them directly.
 - A version higher than the first parent's stays as written.
   An equal or lower version rises to one patch above the higher of the two plain release versions,
@@ -207,7 +209,8 @@ and no branch carries a version line that another one changes too.
   A dependent whose worktree copy holds changes the commit does not carry is left out and named,
   as on the ordinary commit path.
 - Two packages also published to npmjs,
-  `@monochromatic-dev/fs-path-core` and `@monochromatic-dev/logger-core`, are in the pnpr list too.
+  `@monochromatic-dev/fs-path-core` and `@monochromatic-dev/logger-core`,
+  are in the pnpr list too.
   Their manifests rise under the same rule and their `.changeset` flow stays unchanged:
   the policy writes no changeset file;
   a pending changeset later versions from the manifest's current version,
