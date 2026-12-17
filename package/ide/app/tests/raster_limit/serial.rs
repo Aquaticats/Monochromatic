@@ -27,7 +27,8 @@ use ide_app::shaped_text::{
 /// The lock that serializes every case in this test binary.
 static TEXTURE_SIDE: Mutex<()> = Mutex::new(());
 
-/// Lock the shared side, recovering the lock if an earlier case panicked while holding it.
+/// Lock the shared side,
+/// recovering the lock if an earlier case panicked while holding it.
 fn lock_side() -> MutexGuard<'static, ()> {
     // What: `lock` returns `Result<MutexGuard, PoisonError>`; `unwrap_or_else` takes the guard from a poisoned lock.
     // Why: A panicking case still drops its guard and restores the side,
@@ -48,9 +49,11 @@ fn lock_side() -> MutexGuard<'static, ()> {
 /// class TextureSideCase { readonly previous: number | undefined; }
 /// ```
 pub(crate) struct TextureSideCase {
-    /// The held lock; dropping it lets the next case run.
+    /// The held lock;
+    /// dropping it lets the next case run.
     _lock: MutexGuard<'static, ()>,
-    /// The side to restore when this case ends, or nothing for a reader.
+    /// The side to restore when this case ends,
+    /// or nothing for a reader.
     previous: Option<u32>,
 }
 
@@ -63,7 +66,8 @@ impl TextureSideCase {
         };
     }
 
-    /// Hold the side and set `limit`, restoring the earlier side when the case ends.
+    /// Hold the side and set `limit`,
+    /// restoring the earlier side when the case ends.
     pub(crate) fn setting(limit: u32) -> Self {
         // Keep the lock before reading the earlier side, so no other case can change it in between.
         let lock = lock_side();
