@@ -34,6 +34,8 @@ use std::path::{
 /// Imports the exchange of two names and the errors that say the file system cannot make it,
 /// from the archive publish that already owns that wrapper.
 use super::archive_staging::{
+    Liveness,
+    Owner,
     an_exchange_was_denied,
     exchange_two_names,
     two_names_cannot_be_exchanged,
@@ -52,7 +54,10 @@ use super::launcher::{
     RECORD_SUFFIX,
 };
 /// Imports the judgement whether a hidden name is one this tool's removal or link write left.
-use super::install_support::liveness_of_the_installer;
+use super::install_support::{
+    liveness_of_the_installer,
+    the_temporary_link_of,
+};
 /// Imports `taking_an_entry_aside`'s leftover parser,
 /// which recognises the hidden names a killed removal leaves in the launcher folder.
 use super::taking_an_entry_aside::leftover_of_a_killed_run;
@@ -181,6 +186,7 @@ pub fn prepare_the_new_folders(scope: &Scope) -> Result<Vec<String>, ToolchainEr
             return Err(failure_creating(&pair.new_path, &error));
         }
         repair_a_killed_rename(&pair, &mut notes);
+        remove_dead_temporary_entries(&pair.new_path, &mut notes);
         copy_missing_entries(&pair, &mut notes)?;
         if pair.which == WhichFolder::Launchers {
             copy_missing_state_files(&pair, &mut notes)?;
@@ -305,6 +311,145 @@ fn copy_missing_entries(
 }
 
 /// What:
+/// Removes hidden temporary names of an install that ended, which a killed copy or link write left in a folder.
+/// Why:
+/// The copy makes every target whole under a temporary name and renames it, so a kill leaves the target absent and a
+/// dead temporary entry beside it; removing only entries whose owner is gone keeps a running install's entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const entry of readdirSync(folder)) if (livenessOfInstaller(entry) === 'gone') rmSync(join(folder, entry), { recursive: true, force: true })
+/// ```
+fn remove_dead_temporary_entries(
+    folder: &Path,
+    notes: &mut Vec<String>,
+) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name: String = entry.file_name().to_string_lossy().to_string();
+        if liveness_of_the_installer(&name) != Some(Liveness::Gone) {
+            continue;
+        }
+        let path: PathBuf = entry.path();
+        let Ok(metadata) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        let removed: io::Result<()> = if metadata.file_type().is_dir() {
+            fs::remove_dir_all(&path)
+        } else {
+            fs::remove_file(&path)
+        };
+        match removed {
+            Ok(()) => notes.push(format!(
+                "removed {}, a temporary entry a killed install left in {}",
+                shown_in_a_sentence(&path),
+                shown_in_a_sentence(folder)
+            )),
+            Err(error) => notes.push(format!(
+                "cannot remove {}, a temporary entry a killed install left in {}: {error}",
+                shown_in_a_sentence(&path),
+                shown_in_a_sentence(folder)
+            )),
+        }
+    }
+}
+
+/// What:
+/// A temporary sibling name for a copy of `target`, unique to this install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const temporary = theTemporaryLinkOf(target, ownerOfThisProcess());
+/// ```
+fn temporary_copy_path(target: &Path) -> PathBuf {
+    return the_temporary_link_of(target, Owner::here());
+}
+
+/// What:
+/// Copies a regular file to its target through a temporary name, so a kill leaves no partial target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const temporary = temporaryCopyPath(target); rmSync(temporary, { force: true }); copyFileSync(source, temporary); renameSync(temporary, target);
+/// ```
+fn copy_regular_file(
+    source: &Path,
+    target: &Path,
+) -> io::Result<()> {
+    let temporary: PathBuf = temporary_copy_path(target);
+    let _ = fs::remove_file(&temporary);
+    match fs::copy(source, &temporary) {
+        Ok(_bytes) => {}
+        Err(error) => {
+            let _ = fs::remove_file(&temporary);
+            return Err(error);
+        }
+    }
+    if let Err(error) = fs::rename(&temporary, target) {
+        let _ = fs::remove_file(&temporary);
+        return Err(error);
+    }
+    return Ok(());
+}
+
+/// What:
+/// Copies a folder to its target through a temporary name, so a kill leaves no partial folder at the target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const temporary = temporaryCopyPath(target); rmSync(temporary, { recursive: true, force: true }); mkdirSync(temporary, { recursive: true }); copyChildren(source, temporary); renameSync(temporary, target);
+/// ```
+fn copy_directory(
+    source: &Path,
+    target: &Path,
+    notes: &mut Vec<String>,
+) -> Result<(), ToolchainError> {
+    let temporary: PathBuf = temporary_copy_path(target);
+    if let Ok(metadata) = fs::symlink_metadata(&temporary) {
+        let _ = if metadata.file_type().is_dir() {
+            fs::remove_dir_all(&temporary)
+        } else {
+            fs::remove_file(&temporary)
+        };
+    }
+    if let Err(error) = fs::create_dir_all(&temporary) {
+        return Err(ToolchainError::failure(format!(
+            "cannot create {}: {error}",
+            shown_in_a_sentence(&temporary)
+        )));
+    }
+    let entries: fs::ReadDir = match fs::read_dir(source) {
+        Ok(found) => found,
+        Err(error) => {
+            let _ = fs::remove_dir_all(&temporary);
+            return Err(ToolchainError::failure(format!(
+                "cannot read {}: {error}",
+                shown_in_a_sentence(source)
+            )));
+        }
+    };
+    for entry in entries.flatten() {
+        let child_source: PathBuf = entry.path();
+        let child_target: PathBuf = temporary.join(entry.file_name());
+        if let Err(error) = copy_entry(&child_source, &child_target, notes) {
+            let _ = fs::remove_dir_all(&temporary);
+            return Err(error);
+        }
+    }
+    if let Err(error) = fs::rename(&temporary, target) {
+        let _ = fs::remove_dir_all(&temporary);
+        return Err(ToolchainError::failure(format!(
+            "cannot publish the copy {} as {}: {error}",
+            shown_in_a_sentence(&temporary),
+            shown_in_a_sentence(target)
+        )));
+    }
+    return Ok(());
+}
+
+/// What:
 /// Copies one entry into the new folders,
 /// recreating a link rather than following it and copying a directory's entries.
 /// Why:
@@ -355,29 +500,9 @@ fn copy_entry(
         return Ok(());
     }
     if metadata.file_type().is_dir() {
-        if let Err(error) = fs::create_dir_all(target) {
-            return Err(ToolchainError::failure(format!(
-                "cannot create {}: {error}",
-                shown_in_a_sentence(target)
-            )));
-        }
-        let entries: fs::ReadDir = match fs::read_dir(source) {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(ToolchainError::failure(format!(
-                    "cannot read {}: {error}",
-                    shown_in_a_sentence(source)
-                )));
-            }
-        };
-        for entry in entries.flatten() {
-            let child_source: PathBuf = entry.path();
-            let child_target: PathBuf = target.join(entry.file_name());
-            copy_entry(&child_source, &child_target, notes)?;
-        }
-        return Ok(());
+        return copy_directory(source, target, notes);
     }
-    if let Err(error) = fs::copy(source, target) {
+    if let Err(error) = copy_regular_file(source, target) {
         return Err(ToolchainError::failure(format!(
             "cannot copy {} to {}: {error}",
             shown_in_a_sentence(source),
@@ -420,8 +545,8 @@ fn copy_missing_state_files(
         if !is_there(&old_file) || is_there(&new_file) {
             continue;
         }
-        match fs::copy(&old_file, &new_file) {
-            Ok(_bytes) => notes.push(format!(
+        match copy_regular_file(&old_file, &new_file) {
+            Ok(()) => notes.push(format!(
                 "kept the record {} by copying it to {}",
                 shown_in_a_sentence(&old_file),
                 shown_in_a_sentence(&new_file)
