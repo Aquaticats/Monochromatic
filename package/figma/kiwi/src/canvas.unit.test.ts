@@ -40,6 +40,31 @@ const VERSION_MULTI_BYTE = 0x01_02_03_04;
 const VERSION_OFFSET = 8;
 
 /**
+ Byte offset of the little-endian schema chunk length in the header.
+ */
+const SCHEMA_CHUNK_LENGTH_OFFSET = 12;
+
+/**
+ Schema chunk length whose bytes are all non-zero, proving the little-endian read.
+ */
+const SCHEMA_CHUNK_LENGTH_MULTI_BYTE = 0x01_02_03_04;
+
+/**
+ Schema chunk length read from the real October 2026 export header bytes.
+ */
+const REAL_SCHEMA_CHUNK_LENGTH = 0x75_61;
+
+/**
+ Four-byte zstd frame magic that also fits inside a deflate stored block.
+ */
+const ZSTD_MAGIC_SEQUENCE = new Uint8Array([
+  0x28,
+  0xB5,
+  0x2F,
+  0xFD,
+],);
+
+/**
  Byte length of a ZIP local file header before the entry name.
  */
 const ZIP_LOCAL_HEADER_LENGTH = 30;
@@ -78,9 +103,11 @@ function headerBytes(
   {
     prelude,
     version,
+    schemaChunkLength = 0,
   }: {
     readonly prelude: string;
     readonly version: number;
+    readonly schemaChunkLength?: number;
   },
 ): Uint8Array {
   /**
@@ -94,6 +121,11 @@ function headerBytes(
   new DataView(bytes.buffer,).setUint32(
     VERSION_OFFSET,
     version,
+    true,
+  );
+  new DataView(bytes.buffer,).setUint32(
+    SCHEMA_CHUNK_LENGTH_OFFSET,
+    schemaChunkLength,
     true,
   );
   return bytes;
@@ -124,7 +156,7 @@ function canvasBytes(
   /**
    Deflate-compressed empty schema.
    */
-  const schema = deflateRawSync(EMPTY_SCHEMA_BYTES,);
+  const schema = new Uint8Array(deflateRawSync(EMPTY_SCHEMA_BYTES,),);
   /**
    Zstd frame of the document bytes.
    */
@@ -142,9 +174,37 @@ function canvasBytes(
     ...headerBytes({
       prelude,
       version,
+      schemaChunkLength: schema.length,
     },),
     ...schema,
     ...(withDocument ? [...sizePrefix, ...frame,] : []),
+  ],);
+}
+
+/**
+ Builds a raw deflate stored block whose payload is the given bytes, so the
+ compressed bytes carry the payload's byte sequence unchanged.
+ 
+ @param payload - bytes the block inflates to
+ 
+ @returns raw deflate block bytes
+ 
+ @example
+ ```ts
+ storedDeflateBlock(new Uint8Array([0x28, 0xB5, 0x2F, 0xFD]));
+ ```
+ */
+function storedDeflateBlock(payload: Uint8Array,): Uint8Array {
+  /**
+   Block header and length fields before the payload.
+   */
+  const header = new Uint8Array(5,);
+  header[0] = 0x01;
+  new DataView(header.buffer,).setUint16(1, payload.length, true,);
+  new DataView(header.buffer,).setUint16(3, (~payload.length) & 0xFF_FF, true,);
+  return new Uint8Array([
+    ...header,
+    ...payload,
   ],);
 }
 
@@ -296,6 +356,7 @@ await describe({
               },);
               expect(parseCanvasHeader(header,),).toEqual({
                 fileType,
+                schemaChunkLength: 0,
                 version: VERSION_OLDER,
               },);
             }
@@ -314,6 +375,7 @@ await describe({
               },);
               expect(parseCanvasHeader(header,),).toEqual({
                 fileType,
+                schemaChunkLength: 0,
                 version: VERSION_OCTOBER_2026,
               },);
             }
@@ -329,6 +391,16 @@ await describe({
           },
         },),
         it({
+          name: 'reads all four schema chunk length bytes little-endian',
+          fn: async () => {
+            expect(parseCanvasHeader(headerBytes({
+              prelude: CANVAS_FIG_MAGIC.fig,
+              version: VERSION_OLDER,
+              schemaChunkLength: SCHEMA_CHUNK_LENGTH_MULTI_BYTE,
+            },),).schemaChunkLength,).toBe(SCHEMA_CHUNK_LENGTH_MULTI_BYTE,);
+          },
+        },),
+        it({
           name: 'accepts the literal fig-kiwij bytes seen in real October 2026 exports',
           fn: async () => {
             /**
@@ -341,6 +413,7 @@ await describe({
             ],);
             expect(parseCanvasHeader(real,),).toEqual({
               fileType: 'fig',
+              schemaChunkLength: REAL_SCHEMA_CHUNK_LENGTH,
               version: VERSION_OCTOBER_2026,
             },);
           },
@@ -400,6 +473,7 @@ await describe({
             const view = padded.subarray(3,);
             expect(parseCanvasHeader(view,),).toEqual({
               fileType: 'jam',
+              schemaChunkLength: 0,
               version: VERSION_OCTOBER_2026,
             },);
           },
@@ -456,6 +530,60 @@ await describe({
           },
         },),
         it({
+          name: 'uses the header schema chunk length when the compressed schema holds the zstd magic bytes',
+          fn: async () => {
+            /**
+             Deflate stored block whose bytes include the zstd frame magic.
+             */
+            const compressedSchema = storedDeflateBlock(ZSTD_MAGIC_SEQUENCE,);
+            /**
+             Zstd frame of the document bytes.
+             */
+            const frame = zstdCompressSync(DOCUMENT_BYTES,);
+            /**
+             Little-endian size prefix of the zstd frame.
+             */
+            const sizePrefix = new Uint8Array(4,);
+            new DataView(sizePrefix.buffer,).setUint32(0, frame.length, true,);
+            /**
+             Made-up canvas file with the schema length in the header and magic bytes inside the schema.
+             */
+            const blob = new Uint8Array([
+              ...headerBytes({
+                prelude: CANVAS_FIG_MAGIC.fig,
+                version: VERSION_OCTOBER_2026,
+                schemaChunkLength: compressedSchema.length,
+              },),
+              ...compressedSchema,
+              ...sizePrefix,
+              ...frame,
+            ],);
+            /**
+             Sections read from the made-up canvas file.
+             */
+            const sections = await parseCanvasFig(blob,);
+            expect([...sections.schemaBytes,],).toEqual([...ZSTD_MAGIC_SEQUENCE,],);
+            expect([...sections.documentBytes,],).toEqual([...DOCUMENT_BYTES,],);
+          },
+        },),
+        it({
+          name: 'rejects a schema chunk whose header length runs past the file',
+          fn: async () => {
+            /**
+             Header claiming a schema chunk larger than the bytes that follow.
+             */
+            const blob = new Uint8Array([
+              ...headerBytes({
+                prelude: CANVAS_FIG_MAGIC.fig,
+                version: VERSION_OCTOBER_2026,
+                schemaChunkLength: 8,
+              },),
+              0x00,
+            ],);
+            await expect(parseCanvasFig(blob,),).rejects.toThrow('schema chunk',);
+          },
+        },),
+        it({
           name: 'rejects a schema chunk that is not deflate data',
           fn: async () => {
             /**
@@ -465,6 +593,7 @@ await describe({
               ...headerBytes({
                 prelude: CANVAS_FIG_MAGIC.fig,
                 version: VERSION_OLDER,
+                schemaChunkLength: 4,
               },),
               0xFF,
               0xFF,
