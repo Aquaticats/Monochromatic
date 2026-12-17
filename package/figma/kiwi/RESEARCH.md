@@ -2,9 +2,12 @@
 
 ## File structure
 
-All three Figma export formats (`.fig`,
-`.deck`,
-`.jam`) are ZIP archives containing:
+All three Figma export formats (.
+fig,
+.
+deck,
+.
+jam) are ZIP archives containing:
 
 - `canvas.fig`:
    Binary blob with header + compressed schema + compressed document data
@@ -256,7 +259,8 @@ For exported files,
 it typically contains:
 
 - tag 1:
-   type = MessageType.NODE_CHANGES (1)
+   type = MessageType.
+  NODE_CHANGES (1)
 - tag 2:
    sessionID = 0
 - tag 3:
@@ -268,7 +272,8 @@ it typically contains:
 
 NodeChange is a MESSAGE (tagged,
 terminated by 0).
-It has 565 fields but most are absent in any given node.
+It has 565 fields
+but most are absent in any given node.
 Only non-default fields are encoded.
 
 Key fields (by tag):

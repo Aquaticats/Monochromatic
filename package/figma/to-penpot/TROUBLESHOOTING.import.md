@@ -8,11 +8,14 @@ Upload a generated `.penpot` file to a running Penpot instance at
 ## Files
 
 - `/tmp/final-fig.penpot`:
-   36 KB (Figma .fig conversion)
+   36 KB (Figma .
+  fig conversion)
 - `/tmp/final-deck.penpot`:
-   9.7 KB (Figma .deck conversion)
+   9.7 KB (Figma .
+  deck conversion)
 - `/tmp/final-jam.penpot`:
-   100 KB (Figma .jam conversion)
+   100 KB (Figma .
+  jam conversion)
 
 ## Penpot instance details
 
@@ -96,7 +99,8 @@ The `DataTransfer` constructor ignores `data` property;
 
 ### 5. Fetch from localhost HTTP server
 
-Started an HTTP server on port 8443 serving the .penpot files,
+Started an HTTP server on port 8443 serving the .
+penpot files,
 then tried `fetch('http://localhost:8443/deck.penpot')` from the browser.
 
 **Result**:
@@ -110,7 +114,8 @@ Generated a self-signed certificate and served files via HTTPS on port 8443.
 
 **Result**:
 Chrome blocks self-signed certificates.
-The "Proceed to localhost (unsafe)" link on the interstitial page is not clickable via browseros.
+The "Proceed to localhost
+(unsafe)" link on the interstitial page is not clickable via browseros.
 
 **Possible fix**:
 Use `--ignore-certificate-errors` flag when launching Chrome,
@@ -200,7 +205,8 @@ and logging in with the password also failed (same wrong-credentials issue as cu
     Hex encoding works but is verbose.
 
 3. **CDP context lacks auth cookies**:
-    Raw CDP Runtime.evaluate runs in an unauthenticated context,
+    Raw CDP Runtime.
+   evaluate runs in an unauthenticated context,
     even with `credentials: 'include'` on fetch.
     The session cookies are invisible to CDP.
 
@@ -214,7 +220,8 @@ and logging in with the password also failed (same wrong-credentials issue as cu
 
 1. Use CDP `DOM.getDocument` to get the root node
 2. Use CDP `DOM.querySelector` with selector `input[type=file]` to get the backend node ID
-3. Use CDP `DOM.setFileInputFiles` with the backend node ID and the .penpot file path
+3. Use CDP `DOM.setFileInputFiles` with the backend node ID and the .
+   penpot file path
 4. This triggers the file input's change event,
     which Penpot's ClojureScript handler picks up for import
 
@@ -231,13 +238,16 @@ This bypasses all cookie/auth issues because the file input handler runs in the 
 
 1. Navigate to Penpot login page in a CDP-controlled browser
 2. Use CDP `Network.requestWillBeSent` to intercept the login request
-3. Type credentials via CDP Input.dispatchKeyEvent or DOM.focus + type
+3. Type credentials via CDP Input.
+   dispatchKeyEvent or DOM.
+   focus + type
 4. Capture the exact transit-encoded request body the frontend sends
 5. Use curl with the captured cookies for subsequent API calls
 
 ### Option D: Hex loading via browseros + fetch upload
 
-1. Load the .penpot file as hex via browseros_evaluate_script (5 calls of 4 KB each for the deck file)
+1. Load the .
+   penpot file as hex via browseros_evaluate_script (5 calls of 4 KB each for the deck file)
 2. Reconstruct as Uint8Array in the browser
 3. Create a Blob and File from the Uint8Array
 4. Call `fetch('/api/main/methods/import-binfile', ...)` from
@@ -249,8 +259,8 @@ This bypasses all cookie/auth issues because the file input handler runs in the 
 ## Structural verification (completed)
 
 Despite not completing the browser import,
-the converter output was structurally verified against a reference Penpot file
-(Teto.penpot,
+the converter output was structurally verified against a reference Penpot file (Teto.
+penpot,
 1,934 entries,
 Penpot 2.14.3 export).
 See the Verification section in `package/figma/to-penpot/README.md` for details.

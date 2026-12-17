@@ -135,7 +135,7 @@ export type ResourceProvider = {
  Configuration for creating an MCP server.
  `instructions` reaches the model as natural-language guidance about this server,
  so it should explain what tool descriptions cannot rather than repeat them.
- All cache hints (`discoverCache`, `toolsCache`, `resourcesCache`) default to {@link DEFAULT_CACHE_HINT}.
+ Both cache hints default to {@link DEFAULT_CACHE_HINT}.
  
  @example
  ```ts

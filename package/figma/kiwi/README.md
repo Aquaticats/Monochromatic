@@ -1,10 +1,14 @@
 # @monochromatic-dev/figma-kiwi
 
-Parser for Figma's exported binary file formats (`.fig`,
-`.deck`,
-`.jam`).
+Parser for Figma's exported binary file formats (.
+fig,
+.
+deck,
+.
+jam).
 
-These files use the Kiwi serialization format (github.com/evanw/kiwi) with a ZIP container.
+These files use the Kiwi serialization format (github.
+com/evanw/kiwi) with a ZIP container.
 This package extracts and decodes the complete file contents including the scene graph,
 metadata,
 and embedded images.

@@ -485,7 +485,8 @@ A deck with 10 slides produces 10 Penpot pages.
 
 ### .jam files (whiteboards)
 
-Same as .fig:
+Same as .
+fig:
 each CANVAS becomes a page.
 STICKY notes are converted as frames (Penpot has no sticky note type).
 SECTION,
@@ -496,6 +497,7 @@ and ROUNDED_RECTANGLE nodes map normally.
 
 Figma Paint objects have both `__type` (schema type name,
 e.g. "Paint") and `type` (enum value,
-e.g. "PaintType.SOLID").
+e.g. "PaintType.
+SOLID").
 Always check `type` first for the paint variant,
 not `__type`.
