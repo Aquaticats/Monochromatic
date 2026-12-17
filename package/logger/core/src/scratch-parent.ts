@@ -84,7 +84,8 @@ function userCacheDirectory({
  whose backing device is unknowable.
 
  Creates the directory on demand,
- so a caller can pass it straight to `mkdtemp(join(await scratchParent(), 'work-'))`.
+ so a caller can pass it straight to
+ `mkdtemp(join(await scratchParent({ name: 'mytool' }), 'work-'))`.
 
  @param name - this tool's own folder name, so two tools never share a scratch parent
 
