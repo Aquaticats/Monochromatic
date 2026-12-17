@@ -191,5 +191,12 @@
       "package/git-policy/cli",
       "package/git-policy/cli.fuzz"
     ]
+  },
+  "monochromatic-before-enter": {
+    "crateDir": "package/before-enter/cli",
+    "scope": "before-enter/cli",
+    "pinFiles": [],
+    "checkBins": ["before-enter"],
+    "lockDirs": []
   }
 }

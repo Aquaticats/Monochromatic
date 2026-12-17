@@ -33,9 +33,12 @@ A line you edit first is checked again.
 
 ## Install
 
-```sh
-cargo install monochromatic-before-enter
-```
+Take the archive for your computer from the
+[GitHub releases](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-before-enter)
+and put `before-enter` into a folder on your `PATH`.
+There are archives for Linux on x86-64 and ARM;
+those with `musl` in the name run on any distribution.
+It is not on crates.io yet.
 
 Then load the hook at the end of the start file of your shell:
 
