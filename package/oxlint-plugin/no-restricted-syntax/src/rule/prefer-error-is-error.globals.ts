@@ -4,6 +4,8 @@ import type {
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import { staticMemberName, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
 import {
   ERROR_CONSTRUCTOR_NAME,
   GLOBAL_THIS_NAME,
@@ -11,7 +13,6 @@ import {
 } from './prefer-error-is-error.constants.ts';
 import {
   getIdentifierNamed,
-  getStaticMemberName,
   isUnshadowedGlobalIdentifier,
   unwrapParentheses,
 } from './prefer-error-is-error.syntax.ts';
@@ -21,7 +22,7 @@ import {
 /**
  Checks whether expression is global `Error` or `globalThis.Error`: matches
  the {@link ERROR_CONSTRUCTOR_NAME} and {@link GLOBAL_THIS_NAME} identifiers
- via {@link getIdentifierNamed} and {@link getStaticMemberName} (after
+ via {@link getIdentifierNamed} and {@link staticMemberName} (after
  unwrapping via {@link unwrapParentheses}), and confirms each via
  {@link isUnshadowedGlobalIdentifier}.
  
@@ -68,7 +69,7 @@ export function isGlobalErrorConstructor(
   /**
    Static property read from the member expression.
    */
-  const propertyName = getStaticMemberName({ member: unwrapped, },);
+  const propertyName = staticMemberName({ member: unwrapped, },);
   if (propertyName !== ERROR_CONSTRUCTOR_NAME)
     return false;
   /**

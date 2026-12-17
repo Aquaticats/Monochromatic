@@ -15,11 +15,6 @@ import { findVariable, } from './no-sync.syntax.ts';
 export const NO_INIT_INFO: unique symbol = Symbol('no.immediate-mutation init info found',);
 
 /**
- Sentinel used when member access has no static identifier property.
- */
-export const NO_STATIC_MEMBER_NAME: unique symbol = Symbol('no.immediate-mutation static member name found',);
-
-/**
  Sentinel used when expression has no supported initializer category.
  */
 const NO_INITIALIZER_KIND = Symbol('no.immediate-mutation initializer kind found',);
@@ -80,11 +75,6 @@ type StatementList = readonly ESTree.Node[];
 type StatementListResult = StatementList | typeof NO_STATEMENT_LIST;
 
 /**
- Result of looking for a static member property name.
- */
-type StaticMemberNameResult = string | typeof NO_STATIC_MEMBER_NAME;
-
-/**
  Result of looking for a previous sibling statement.
  */
 type PreviousStatementResult = ESTree.Node | typeof NO_PREVIOUS_STATEMENT;
@@ -121,33 +111,6 @@ export function unwrapExpression(
   if (expression.type === 'TSInstantiationExpression')
     return unwrapExpression({ expression: expression.expression, },);
   return expression;
-}
-
-/**
- Returns static member property name when member access is not computed.
- 
- @param member - Member expression being inspected.
- 
- @returns Identifier property name, or {@link NO_STATIC_MEMBER_NAME} when
- member is computed/private.
- 
- @example
- ```ts
- staticMemberName({ member });
- ```
- */
-export function staticMemberName(
-  { member, }: ForeignBorrowed<{ readonly member: ESTree.MemberExpression; }>,
-): StaticMemberNameResult {
-  if (member.computed)
-    return NO_STATIC_MEMBER_NAME;
-  /**
-   Static member property node.
-   */
-  const { property, } = member;
-  if (property.type !== 'Identifier')
-    return NO_STATIC_MEMBER_NAME;
-  return property.name;
 }
 
 /**

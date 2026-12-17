@@ -1,7 +1,7 @@
 import type { ESTree, } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-import { getStaticMemberName, } from '../ast-shared.ts';
+import { staticMemberName, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
 
 /**
  Genuine sentinel for {@link staticDescription} when no static string
@@ -32,7 +32,7 @@ export function isSymbolCall({ node, }: ForeignBorrowed<{ readonly node: ESTree.
 
 /**
  Checks whether a call is `Symbol.for(...)` via a static member access,
- read with {@link getStaticMemberName}.
+ read with {@link staticMemberName}.
  
  @param node - call expression to inspect
  
@@ -50,15 +50,13 @@ export function isSymbolForCall({ node, }: ForeignBorrowed<{ readonly node: ESTr
   const { callee, } = node;
   if (callee.type !== 'MemberExpression')
     return false;
-  if (callee.computed)
-    return false;
   /**
    Object of the member access, expected to be the `Symbol` identifier.
    */
   const { object, } = callee;
   if ((object.type !== 'Identifier') || (object.name !== 'Symbol'))
     return false;
-  return getStaticMemberName({ member: callee, },) === 'for';
+  return staticMemberName({ member: callee, },) === 'for';
 }
 
 /**

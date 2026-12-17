@@ -1316,6 +1316,40 @@ await describe({
               ],);
           },
         },),
+        it({
+          name: 'reports computed member callbacks and receivers instead of trusting their property text',
+          fn: async () => {
+            using fixture = createGeneratedSource({
+              fileName: 'computed-members.ts',
+              source: [
+                'function isBig(value: number,): boolean { return value > 1; }',
+                'function hasIndexFootgun(value: number, index: number,): boolean { return value > index; }',
+                'declare const key: string;',
+                'declare const Children: string;',
+                'const holder = { key: isBig, };',
+                'export const computedCallback = [1, 2, 3,].map(holder[key],);',
+                "export const quotedCallback = [1, 2, 3,].map(holder['key'],);",
+                'export const computedReceiver = React[Children].map(hasIndexFootgun,);',
+                "export const quotedReceiver = React['Children'].map(hasIndexFootgun,);",
+                'void computedCallback;',
+                'void quotedCallback;',
+                'void computedReceiver;',
+                'void quotedReceiver;',
+                '',
+              ].join('\n',),
+            },);
+            const diagnostics = await runOxlint(fixture.filePath,);
+            expect(banRuleLines({
+              diagnostics,
+              code: NO_ARRAY_CALLBACK_REFERENCE_CODE,
+            },),).toEqual([
+              6,
+              7,
+              8,
+              9,
+            ],);
+          },
+        },),
       ],
     },),
     describe({
@@ -1447,6 +1481,38 @@ await describe({
     describe({
       name: 'prefer-error-is-error forms',
       children: [
+        it({
+          name: 'leaves computed member accesses out of legacy Error detection',
+          fn: async () => {
+            using fixture = createGeneratedSource({
+              fileName: 'computed-error-members.ts',
+              source: [
+                'declare const error: unknown;',
+                'declare const constructor: string;',
+                'declare const prototype: string;',
+                'export const dynamicConstructor = error[constructor] === Error;',
+                "export const quotedConstructor = error['constructor'] === Error;",
+                'export const dynamicGlobal = error instanceof globalThis[Error];',
+                "export const quotedGlobal = error instanceof globalThis['Error'];",
+                "export const computedObjectTag = Object[prototype].toString.call(error,) === '[object Error]';",
+                'void dynamicConstructor;',
+                'void quotedConstructor;',
+                'void dynamicGlobal;',
+                'void quotedGlobal;',
+                'void computedObjectTag;',
+                '',
+              ].join('\n',),
+            },);
+            const diagnostics = await runOxlint(fixture.filePath,);
+            expect(diagnostics
+              .filter(function isPreferErrorIsError(diagnostic,): boolean {
+                return diagnostic.code === 'no-restricted-syntax(prefer-error-is-error)';
+              },)
+              .map(function lineOf(diagnostic,): number {
+                return diagnostic.labels?.[0]?.span.line ?? 0;
+              },),).toEqual([],);
+          },
+        },),
         it({
           name: 'reports every legacy Error detector in the fixture',
           fn: async () => {
