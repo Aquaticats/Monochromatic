@@ -664,7 +664,7 @@ if (((results.scroll_retry_lines ?? 0) < 1) || (results.first_watch_call_after_s
   || ((results.first_watch_call_after_scroll_ms ?? 0) > 1_000)) failures.push('scrolling did not retry the watches within a second');
 if (results.watch_calls_before_scroll !== 0) failures.push(`watch calls in the 1.5 s before the scroll: ${  results.watch_calls_before_scroll}`);
 if (results.available_again_lines !== 1) failures.push(`expected one line when watches became available, saw ${  results.available_again_lines}`);
-if (failures.length) throw new Error(`Watch-limit control failed: ${  failures.join('; ')
+if (failures.length > 0) throw new Error(`Watch-limit control failed: ${  failures.join('; ')
    }; inspect ${
    artifact}`);
 console.log(`Watch-limit control passed: ${  artifact}`);
