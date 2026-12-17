@@ -16,11 +16,10 @@
 import { spawn, } from 'node:child_process';
 import {
   mkdir,
-  mkdtemp,
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
   join,
@@ -219,17 +218,21 @@ export async function createDisposableHome(): Promise<{
   readonly agentDir: string;
 }> {
   /**
-   Throwaway root holding everything this run writes.
+   Throwaway root holding everything this run writes, owned from creation so
+   failed setup removes it.
    */
-  const root = await mkdtemp(join(
-    scratchRoot(),
-    'pi-qwen-token-plan-individual-host-',
-  ),);
+  const directory = await usingTempDirectory({ prefix: 'pi-qwen-token-plan-individual-host-', },);
+  /**
+   Owned disposables, disarmed once setup succeeds because the caller removes
+   the root by path.
+   */
+  await using cleanup = new AsyncDisposableStack();
+  cleanup.use(directory,);
   /**
    Home the host process sees.
    */
   const home = join(
-    root,
+    directory.path,
     'home',
   );
   /**
@@ -255,8 +258,9 @@ export async function createDisposableHome(): Promise<{
         'utf8',
       );
     },),);
+  cleanup.move();
   return {
-    root,
+    root: directory.path,
     home,
     agentDir,
   };

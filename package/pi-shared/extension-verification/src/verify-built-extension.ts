@@ -317,9 +317,10 @@ export async function verifyBuiltExtension(
     return runAgainstTheHost(options,);
 
   /**
-   Throwaway `HOME` the verification runs under, put back when this scope ends.
+   Throwaway `HOME` the verification runs under, removed and restored when
+   this scope ends.
    */
-  using _state = await installProcessState({
+  await using _state = await installProcessState({
     prefix: `extension-verification-of-${options.subject
       .replaceAll(
         ' ',
