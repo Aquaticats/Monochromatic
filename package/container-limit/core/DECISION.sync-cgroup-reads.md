@@ -30,7 +30,8 @@ Each synchronous call therefore carries its own `oxlint-disable-next-line` comme
 
 ## Decision
 
-The inspection reads only existing control-group files with `readFileSync`, `statSync` and `readdirSync`,
+The inspection reads only existing control-group files with `readFileSync`,
+`statSync` and `readdirSync`,
 each call one suppression naming this record.
 The read starts no container and writes nothing.
 
