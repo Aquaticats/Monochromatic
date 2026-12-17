@@ -1647,6 +1647,22 @@ the job,
 and `doc/decision/npm-publishing.md`.
 A permission form the parser cannot read fails closed.
 
+The parser reads each workflow with the workspace's `yaml` library,
+which is declared in this package's dependencies from the catalog and keeps anchors and aliases as GitHub Actions
+reads them.
+[GitHub's workflow reuse documentation][reuse] documents anchors and aliases;
+GitHub Actions does not support YAML merge keys (`<<`),
+as GitHub staff said in [the merge-key feature request][github-merge-keys];
+so a merge key in a permission declaration,
+an unresolved alias,
+malformed YAML,
+or a permission access the parser does not know is a violation,
+never read as no write access.
+The quick job of `push-checks.yml` runs the `task-cli-setup` action before the lint step;
+that action installs the workspace dependencies by default,
+so `yaml` is present when the step starts the checked-in source on the runner's Node,
+and the built testing seam leaves declared dependencies external.
+
 Its controls are in `src/ci-push-checks-workflow-permissions.unit.test.ts`:
 the allowed workflow,
 top-level and job-level grants,
@@ -1656,6 +1672,10 @@ a missing declaration,
 a job overriding a granting top level,
 comments and quoted values,
 an unreadable value,
+an unknown permission access,
+anchor and alias sharing within and across jobs,
+the unsupported merge key,
+an unresolved alias and malformed YAML,
 one job of several offending,
 the step's printed lines and status,
 and the lint step's range and whole-tree calls.
@@ -1667,6 +1687,9 @@ the push-checks job holds no permission for the settings API,
 so a workflow that declares no permissions anywhere is treated as inheriting a default that grants
 `pull-requests: write`,
 which is the case this guard is written for.
+
+[reuse]: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
+[github-merge-keys]: https://github.com/orgs/community/discussions/185877
 
 ### The family this check stops counting
 

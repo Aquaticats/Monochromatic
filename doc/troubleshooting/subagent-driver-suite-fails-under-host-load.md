@@ -2752,3 +2752,71 @@ and there a read assumes a third party has already acted.
 The section of this record that opens "The wait for the work a run left behind" measured the wait and left this read passing under both evidences,
 and no fixture of that file can plant a late reaping without either host load or a fixture that no longer leaves the run.
 This round changed nothing of it.
+
+## The add-watch bound and the read timer asserted elapsed time, and a sops timeout ended a store read, 2026-12-17
+
+A whole-suite run of the package on 2026-12-17T00:53-05:00 failed three tests under a busy disk,
+with no code change under them:
+`an-add-watched-while-it-runs.unit.test.ts` (`expected 22616 to be below 20000`),
+`read-ordinary-file.unit.test.ts` (`expected 4271 to be below 900`),
+and `every-name-a-store-declares-is-armed-from-every-place.unit.test.ts`
+(`SecretEnvironmentUnreadableError: ... sops could not decrypt env store ... (timeout)`,
+20.1 s).
+The whole log is `keep/failure-main-2026-12-17T00-53.log` in the round's scratch folder.
+
+### The two wall-clock bounds
+
+`an-add-watched-while-it-runs` asserted that a silent add ended before twice its configured window by reading
+`Date.now()`,
+and the stand-in's silent scenario returned without leaving evidence of whether it reached its own end.
+The stand-in now writes `silent-add-ended-on-its-own.txt` only if it reaches its own end after its 15 s wait,
+and the control asserts that file is absent and that the launcher's line reports at least the bulk window it was given.
+Removing the launcher's `child.kill('SIGKILL')` made the control fail with the marker present
+(`keep/add-watched-red-kill-removed-2026-12-17.log`),
+and restoring it passed the file
+(`keep/three-files-green-2026-12-17.log`).
+
+`read-ordinary-file` measured the time between the child's last answer and its exit.
+The child now counts `Timeout` entries in `process.getActiveResourcesInfo()` before and after
+`readOrdinaryFileWithin` (after one `await wait(0)` lets logger startup clear its own timer) and asserts the count is
+unchanged.
+Replacing `using bound = aBoundOnTheWait(...)` with `const bound = ...` made the child report one timer left
+where it read zero,
+and the control failed (`keep/read-ordinary-red-timer-disposer-removed-2026-12-17.log`);
+restoring `using` passed it (`keep/read-ordinary-green-2026-12-17.log`).
+
+### The sops timeout
+
+The failing bound was the reader's own `SOPS_TIMEOUT_MS = 15_000`
+(`package/env-local-json/core/src/constants.ts:59`),
+not the fixture's `sops --encrypt` quiet window
+(`createSopsFixture` on `main` already waits on output activity and a 60,000 ms ceiling from `3edfef44977`).
+The driver read the checkout's store once,
+so one timed-out decrypt threw `SecretEnvironmentUnreadableError` and
+stopped the test's row and a real start before Pi ran.
+`valuesInTheCheckoutStore` now reads through `reading-a-store-until-sops-answers.ts`:
+a timeout prints the store,
+attempt,
+cause and pause on the driver's standard error,
+waits
+`START_PAUSE_MILLISECONDS`,
+reads once more,
+and still throws `SecretEnvironmentUnreadableError` when the second read
+also fails;
+a failure that is no timeout stops at once.
+Neither bound was resized,
+and the owner's open question in `doc/handover/questions-for-the-owner.md`
+("Two bounds no round may size (issue 6556)") stands.
+The new controls in `secret-values-in-the-checkout-store.unit.test.ts` cover a timeout answered on retry,
+two timeouts,
+and a non-timeout refusal;
+setting `STORE_READ_ATTEMPTS` to 1 made two of them fail
+(`keep/store-retry-red-attempt-removed-2026-12-17.log`),
+and restoring it passed
+(`keep/store-retry-green-2026-12-17.log` and `keep/three-files-green-2026-12-17.log`).
+
+What this does not prove:
+no whole-suite run and no real loaded host was used after the changes;
+the three files alone passed at `CPUQuota=200%` (`keep/three-files-green-2026-12-17.log`).
+The one retry leaves a real start that meets two consecutive timeouts ending as it did before,
+with the first timeout named on standard error.

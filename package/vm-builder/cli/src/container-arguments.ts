@@ -81,13 +81,13 @@ export function imageCheckLimitArguments(options: DiskWeightOptions = {},): read
 
  @param ignorefile - absolute path of the ignore file
 
- @param contextDirectory - build context, the monorepo root
+ @param contextDirectory - build context directory holding the files the Containerfile copies
 
  @returns `podman build` with its memory and CFS bound ahead of the tag
 
  @example
  ```ts
- const args = imageBuildArguments({ imageTag: 'localhost/x:latest', containerfile: '/p/Containerfile', ignorefile: '/p/.containerignore', contextDirectory: '/repo' });
+ const args = imageBuildArguments({ imageTag: 'localhost/x:latest', containerfile: '/p/Containerfile', ignorefile: '/p/.containerignore', contextDirectory: '/context' });
  ```
  */
 export function imageBuildArguments({

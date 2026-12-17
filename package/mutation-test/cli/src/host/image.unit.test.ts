@@ -21,7 +21,7 @@ import {
  */
 function fixtureArguments(): readonly string[] {
   return runtimeImageBuildArguments({
-    repoRoot: '/repo',
+    contextDirectory: '/context',
     baseImage: 'docker.io/cachyos/cachyos-v4:latest',
     reference: 'localhost/mutation-test-runtime:fixture',
   },);
@@ -53,7 +53,7 @@ await describe({
         const args = fixtureArguments();
         expect(args[0],).toBe('build',);
         expect(args,).toContain('--tag',);
-        expect(args.at(-1,),).toBe('/repo',);
+        expect(args.at(-1,),).toBe('/context',);
       },
     },),
     it({

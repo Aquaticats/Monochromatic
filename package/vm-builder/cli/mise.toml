@@ -8,16 +8,7 @@ shell = "node --input-type=module-typescript -e"
 run = '''
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process');
-const { resolve } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const { imageBuildArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
-const args = imageBuildArguments({
-  imageTag: 'localhost/monochromatic-dev:latest',
-  containerfile: resolve('Containerfile'),
-  ignorefile: resolve('.containerignore'),
-  contextDirectory: resolve('../../..'),
-});
-execFileSync('sudo', ['--non-interactive', ...args], { stdio: 'inherit' });
+execFileSync(process.execPath, ['src/image-build.ts'], { stdio: 'inherit' });
 {{vars.forwarded_arguments_marker}}
 '''
 

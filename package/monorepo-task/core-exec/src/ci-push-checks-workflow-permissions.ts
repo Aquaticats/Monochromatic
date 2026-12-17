@@ -8,8 +8,9 @@
  top-level or a job's `permissions` asks for `pull-requests: write` or `write-all`, or when its job declares no
  permissions and so inherits the repository default, which grants write access to pull requests.
 
- The line walker lives in `ci-push-checks-workflow-permissions-parse.ts`; this module judges what it reads and prints the
- lines the lint step reports.
+ The YAML read lives in `ci-push-checks-workflow-permissions-parse.ts`, which uses the workspace's `yaml` library to
+ resolve anchors and aliases and rejects merge keys GitHub Actions does not support; this module judges what it reads and
+ prints the lines the lint step reports.
 
  @module
  */
@@ -178,6 +179,11 @@ export function workflowPermissionViolationsOf({
    The permissions the workflow declares.
    */
   const permissions = workflowPermissionsOf({ text, },);
+  if (permissions.unreadable !== undefined) return [{
+    path,
+    job: '(workflow)',
+    reasons: [permissions.unreadable,],
+  },];
   return permissions.jobs
     .flatMap(function violationsOfJob(job: WorkflowJob,): readonly WorkflowPermissionViolation[] {
     /**

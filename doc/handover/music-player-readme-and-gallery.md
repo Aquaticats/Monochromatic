@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T01:10:14-05:00)
+## Current player work (2026-12-17T01:58:21-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
@@ -70,9 +70,9 @@ Run 49988918125 at `6f3f1429888` was superseded when the daily update committed 
 Codex cancelled that run.
 Run 49989451286 at `00516501a5f` includes both focus paths,
 the Inter clocks and the toolchain and Cargo updates.
-It is the all-platform rehearsal to verify before merging the release branch.
-The next checks are the combined rehearsal files,
-the production run on `main`,
+The rehearsal passed all 18 required jobs.
+Codex verified the 12 files and checksums and merged the checked candidate into `main` as `7d1fafd2d8b`.
+The next checks are production run 49994781807,
 the public downloads,
 provenance and the installed Linux launcher.
 Issue 6942 was closed again citing truncation on `main`.
@@ -89,6 +89,21 @@ The fresh-runner handoff passed in fixture run 49981820746.
 The signed Android job passed without invoking the fallback in run 49981931999.
 See [Gradle resolution](../troubleshooting/gradle-compose-plugin-rate-limit.md).
 Verify the first Gradle download cache saved by `main`.
+
+### Share setup in future releases
+
+The owner chose "Combine detection and notices" and "Share by OS and CPU."
+The follow-up branch `ci/music-player-share-platform-setup` keeps that change separate from 0.1.16.
+Codex grouped selected targets into five desktop jobs and kept Android recovery conditional.
+The plan passed checks of all 511 nonempty platform subsets.
+The checksum verification passed the original files and rejected an altered file with the same name.
+The owner requested "Update the runbook."
+The runbook now calls for a single production run.
+Finish the workflow checks and merge without starting a release.
+The owner also requested "Avoid wasting compute,
+even if free for us for now."
+and "Don't just limit it to compute."
+The broader rules in `0fc00ece152` passed validation and generated-file checks.
 
 ## State
 

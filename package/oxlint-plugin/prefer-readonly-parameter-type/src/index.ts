@@ -307,4 +307,14 @@ export {
   VERIFY_SHARED_ENVIRONMENT_VARIABLE,
 } from './prefer-readonly-parameter-types/shared-analysis-telemetry.ts';
 
+/**
+ Step budget constructor, exported so its test exercises built step counting and validation.
+
+ @internal
+ */
+export {
+  createEffectAnalysisBudget,
+  type EffectAnalysisBudget,
+} from './prefer-readonly-parameter-types/effect-analysis-budget.ts';
+
 //endregion More exports reached only by built-artifact tests

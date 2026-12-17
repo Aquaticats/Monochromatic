@@ -14,11 +14,15 @@
  ```
  */
 
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   requiredEnvironment,
   runProgramOrEnd,
   runStep,
 } from './github-actions-step-support.ts';
+import { createPlaywrightBuildContext, } from './playwright-build-context.ts';
 
 /**
  Label that links the package to this repository, so the first push creates it there.
@@ -72,6 +76,17 @@ async function buildImage(): Promise<void> {
     args: ['--version',],
     cwd: process.cwd(),
   },);
+  /**
+   Dockerfile bytes copied into the staged context.
+   */
+  const dockerfile = await readFile('playwright.Dockerfile',);
+  /**
+   Folder that holds the Dockerfile and is handed to podman as the build context.
+   */
+  await using context = await createPlaywrightBuildContext({
+    dockerfile,
+    dockerfilePath: 'playwright.Dockerfile',
+  },);
   await runProgramOrEnd({
     file: 'podman',
     args: [
@@ -80,14 +95,17 @@ async function buildImage(): Promise<void> {
       `--cpu-period=${String(BUILD_CPU_PERIOD_MICROSECONDS,)}`,
       `--cpu-quota=${String(BUILD_CPUS * BUILD_CPU_PERIOD_MICROSECONDS,)}`,
       '--file',
-      'playwright.Dockerfile',
+      join(
+        context.path,
+        'playwright.Dockerfile',
+      ),
       '--label',
       `${SOURCE_LABEL}=${requiredEnvironment('REPOSITORY_URL',)}`,
       '--label',
       `${DESCRIPTION_LABEL}=${DESCRIPTION}`,
       '--tag',
       `${requiredEnvironment('IMAGE',)}:${requiredEnvironment('TAG',)}`,
-      '.',
+      context.path,
     ],
     cwd: process.cwd(),
   },);
