@@ -21,6 +21,11 @@ RUN curl -fsSLo /etc/yum.repos.d/librewolf.repo \
 # before rpm-ostree consumes it; upgrades must update the version and checksum together.
 ARG ODYTTY_VERSION=0.17.5
 ARG ODYTTY_RPM_SHA256=66694895f83eee90b2b75250c4f8bc0acce84052b200344295b6df2c9472ad55
+
+# mise comes from the release archive its version names, checked against the SHA-256 the
+# upstream release's SHASUMS256.txt records. Change version and checksum together.
+ARG MISE_VERSION=2026.12.10
+ARG MISE_SHA256_LINUX_X64=05e5e54d05d5babc491f7eae3173a55d73a17101c0391d0d9102b09578db1119
 RUN curl --fail --silent --show-error --location \
       "https://github.com/ghreprimand/odytty/releases/download/v${ODYTTY_VERSION}/odytty-${ODYTTY_VERSION}-x86_64.rpm" \
       --output /var/tmp/odytty.rpm \
@@ -86,7 +91,16 @@ RUN mkdir -p /etc/sddm.conf.d \
 # It runs repository tasks (`mise run`) only; tool versions are not managed here.
 # Done after useradd so the home directory exists.
 USER user
-RUN curl -fsSL https://mise.jdx.dev/install.sh | sh
+RUN set -eux; \
+    mkdir --parents /tmp/mise /home/user/.local/bin; \
+    curl --fail --silent --show-error --location \
+      "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-x64.tar.gz" \
+      --output /tmp/mise.tar.gz; \
+    printf '%s  %s\n' "${MISE_SHA256_LINUX_X64}" /tmp/mise.tar.gz | sha256sum --check --strict; \
+    tar --extract --gzip --file /tmp/mise.tar.gz --directory /tmp/mise; \
+    install --mode 0755 /tmp/mise/mise/bin/mise /home/user/.local/bin/mise; \
+    rm --recursive --force /tmp/mise /tmp/mise.tar.gz; \
+    /home/user/.local/bin/mise --version
 USER root
 
 # Bake dotfiles from package/config/dotfiles/ into the user's ~/.config/.
