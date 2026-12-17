@@ -22,7 +22,7 @@ not as instructions to reopen or activate them.
 Purpose:
 tell the next session that design rounds are closed and the accepted design is being implemented,
 and where the live state is kept.
-This section is newer than every section below it.
+This section supersedes the handoff sections dated before 2026-10-10.
 
 The human closed the design rounds (D102 keyboard map accepted,
 D103 Search closed,
@@ -44,7 +44,8 @@ on the owned Fold emulator with the real `MainActivity`,
 the native library and a generated 13-track library
 (a scripted run,
 31 of 32 steps passing,
-the one remaining step explained below):
+the one remaining step is Android's own permission prompt covering the app on the folded cover,
+as designed):
 the library loads,
 rows show real length and true peak (`0:20 −21.1 dBTP`),
 tapping a row plays it and the deck follows,
@@ -437,7 +438,7 @@ this rebuild landed on 2026-10-05:
 prototype `61e2cf7764f627d40a77bdf6039143e229ad36ea` changed that paragraph,
 commit `085f372863` published the rebuilt study,
 and `questions/first-run-access.html` now says `True-peak analysis is automatic and not optional (D84)`.
-The paragraph above is superseded by "Done after those answers" and by
+The published first-run study note is superseded by "Done after those answers" and by
 `doc/planning/music-player-first-run-access.md` under "Rebuild after D84 (2026-10-05)".
 
 The next design item is D81's template editor (`open-questions.md` 11e):
@@ -991,7 +992,7 @@ Specifics still beat opinions,
 they know the domain,
 the hardware and the habits better than any design rationale does,
 but "what one person prefers" is no longer a sufficient argument for a product decision.
-The working standards below are what the project holds itself to.
+The project holds itself to these working standards:
 
 - **Every number comes from a source.**
    Spec figures come from the token files
@@ -2351,7 +2352,7 @@ then the command bar.
 See `open-questions.md` 11c.
 
 **Biggest unbuilt area is still the light theme**,
-and it is bigger than the two picks above:
+and it is bigger than D34's light theme separation and D35's secondary text in light:
 only the unfolded screen and track list exist in light.
 The cover screen,
 error bar,
@@ -4824,7 +4825,8 @@ not a Gboard simulation or user acceptance.
 The old left Search and wide results study still place the deck below content without IME avoidance;
 they are not viable choices.
 No candidate is accepted.
-The ensuing design-only matrix and review are recorded in the next section.
+The ensuing design-only matrix and review are recorded under
+`## Historical three-way deck-visible Fold Search review (2026-09-24)`.
 No KWin automation and no production edits.
 
 ## Historical three-way deck-visible Fold Search review (2026-09-24)
@@ -5666,7 +5668,8 @@ because it omitted **Search-closed player views**.
 That first 7.5mm statement was not recorded as final because the user
 explicitly requested Search-closed views and a re-ask.
 The P0/P14/P20 form was paused;
-the later complete comparison and confirmation are recorded in the final paragraph of this section.
+the later complete comparison and confirmation are recorded as the **P7.5** answer
+in `## Scale-scoped IME evidence and cover viewport review`.
 Do not treat the historical fixed-414dp/24dp player preview as E2-compliant.
 The first separately rendered Search-closed player captures exposed an
 **unaccepted gray central rectangle** from painting the whole inset Row
