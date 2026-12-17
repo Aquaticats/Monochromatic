@@ -68,6 +68,10 @@ const FIRST_MARK: u32 = 8_888;
 const SECOND_MARK: u32 = 9_999;
 /// Third mark distinguishes recovery replacement from both recorded holders.
 const RECOVERY_MARK: u32 = 7_777;
+/// Longest wait for the watcher to mark a newly created cgroup.
+const NEW_CGROUP_MARK_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
+/// Interval between checks for a newly created cgroup's mark.
+const NEW_CGROUP_MARK_POLL: std::time::Duration = std::time::Duration::from_millis(20);
 
 /// Locates normal debug CLI from any Cargo test-artifact subdirectory.
 fn cli_binary() -> io::Result<PathBuf> {
@@ -449,8 +453,20 @@ fn application_watcher_covers_named_targets_and_future_ghostty() -> io::Result<(
     assert_marks_from_child(&firefox_esr, 0)?;
     assert_marks_from_child(&unrelated, 0)?;
     std::fs::create_dir(&surface)?;
-    std::thread::sleep(std::time::Duration::from_millis(500));
-    assert_marks_from_child(&surface, FIRST_MARK)?;
+    // The watcher attaches marks to a new cgroup asynchronously, so retry until the mark appears
+    // or the wait ends; an assertion that fails only at the end names the last failure.
+    let mark_deadline = std::time::Instant::now() + NEW_CGROUP_MARK_WAIT;
+    loop {
+        match assert_marks_from_child(&surface, FIRST_MARK) {
+            Ok(()) => break,
+            Err(error) => {
+                if std::time::Instant::now() >= mark_deadline {
+                    return Err(error);
+                }
+                std::thread::sleep(NEW_CGROUP_MARK_POLL);
+            }
+        }
+    }
     // SAFETY: watcher child PID is owned by this test and handles SIGTERM through signalfd.
     let signal_result = unsafe { libc::kill(watcher.id() as i32, libc::SIGTERM) };
     if signal_result < 0 {

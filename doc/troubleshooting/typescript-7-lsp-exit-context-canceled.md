@@ -204,6 +204,7 @@ waits for one hover answer,
 ends it with one of six sequences,
 three times each,
 and prints exit status and standard error.
+A header block without a `Content-Length` header stops the probe with a `MalformedFrameError` naming the header block.
 
 ```sh
 # repository root

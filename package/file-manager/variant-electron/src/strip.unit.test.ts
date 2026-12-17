@@ -359,6 +359,44 @@ await describe({
           },
         },),
         it({
+          name: 'promotes a live duplicate when the canonical pane closes',
+          fn: async () => {
+            const root = openRoot({
+              location: directoryLocation({ path: '/home', },),
+              strip: createStrip(),
+            },);
+            const canonical = spawnChild({
+              forceDuplicate: false,
+              location: directoryLocation({ path: '/home/docs', },),
+              parent: root.id,
+              strip: root.strip,
+            },);
+            const duplicate = spawnChild({
+              forceDuplicate: true,
+              location: directoryLocation({ path: '/home/docs', },),
+              parent: root.id,
+              strip: canonical.strip,
+            },);
+            const closed = closePane({
+              id: canonical.id,
+              strip: duplicate.strip,
+            },);
+            expect(mustFind({
+              id: duplicate.id,
+              strip: closed,
+            },).registeredForDedup,).toBe(true,);
+            const revisit = spawnChild({
+              forceDuplicate: false,
+              location: directoryLocation({ path: '/home/docs', },),
+              parent: root.id,
+              strip: closed,
+            },);
+            expect(revisit.id,).toBe(duplicate.id,);
+            expect(revisit.strip.panes.length,).toBe(2,);
+            expect(revisit.strip.active,).toBe(duplicate.id,);
+          },
+        },),
+        it({
           name: 'orphans children of a closed parent into roots',
           fn: async () => {
             const root = openRoot({

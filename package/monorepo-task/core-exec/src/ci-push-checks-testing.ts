@@ -14,6 +14,7 @@ export {
   SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-catalogue.ts';
 export { SelectionError, } from './ci-push-checks-error.ts';
+export { carryTokenOf, } from './ci-push-checks-carry.ts';
 export {
   coverageOf,
   patternsOfCheck,
@@ -90,6 +91,7 @@ export {
   RUNS_READ_LIMIT,
   runsOf,
   stepsOf,
+  type RecordMark,
   type RecordTable,
 } from './ci-push-checks-records.ts';
 export {

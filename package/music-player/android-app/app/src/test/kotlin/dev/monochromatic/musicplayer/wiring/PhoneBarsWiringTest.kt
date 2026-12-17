@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
@@ -265,7 +266,9 @@ class DeckOwnRowWiringTest {
     /** Renders the deck across the whole window at ordinary text, with [mode] in effect. */
     private fun renderDeck(mode: () -> PlaybackMode) {
         composeTestRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            // Mark only the glyphs so the test can distinguish them from the deck's separate theme role.
+            val scheme = darkColorScheme(onSurface = Color.Magenta, onSecondaryContainer = Color.Magenta)
+            MaterialTheme(colorScheme = scheme) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 1f, fontScale = ORDINARY_TEXT_SCALE),
                 ) {
@@ -344,11 +347,14 @@ class DeckOwnRowWiringTest {
         )
     }
 
-    /** Bright glyph columns inside a dark mode button. The outline is dimmer than its text and check. */
+    /** Columns painted in the fixture's glyph color, independent of the system background. */
     private fun ink(bounds: Rect): IntRange {
         val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
         val columns = (bounds.left.toInt() until bounds.right.toInt()).filter { x ->
-            (bounds.top.toInt() until bounds.bottom.toInt()).any { y -> pixels[x, y].green > 0.75f }
+            (bounds.top.toInt() until bounds.bottom.toInt()).any { y ->
+                val color = pixels[x, y]
+                minOf(color.red, color.blue) - color.green > 0.5f
+            }
         }
         assertTrue("expected a visible label in $bounds", columns.isNotEmpty())
         return columns.first()..columns.last()
@@ -370,12 +376,22 @@ class DeckOwnRowWiringTest {
         try {
             composeTestRule.runOnIdle { mode.value = PlaybackMode.SHUFFLE_PAGE }
             clock.advanceTimeByFrame()
-            clock.advanceTimeBy(MODE_SLIDE_MILLIS.toLong() / 2)
-            val middle = ink(bounds)
-            assertEquals(bounds, placedBounds(label))
+            // The mode row is subcomposed during Android layout. Draw each frame so the new target reaches
+            // the row before measuring its motion, even when the host defers the layout pass.
+            composeTestRule.waitForIdle()
+            val start = clock.currentTime
+            val frames = mutableListOf<IntRange>()
+            while (clock.currentTime - start < MODE_SLIDE_MILLIS) {
+                clock.advanceTimeByFrame()
+                frames.add(ink(bounds))
+                assertEquals(bounds, placedBounds(label))
+            }
             clock.advanceTimeBy(MODE_SLIDE_MILLIS.toLong())
             val checked = ink(bounds)
-            assertTrue("name should slide $plain through $middle to $checked", middle.last > plain.last && middle.last < checked.last)
+            assertTrue(
+                "name should slide $plain through $frames to $checked",
+                frames.any { it.last > plain.last && it.last < checked.last },
+            )
             assertTrue("check appears beside the name", checked.first < plain.first)
             assertEquals(bounds.center.x, (checked.first + checked.last + 1) / 2f, bearingSlack)
             assertEquals(bounds, placedBounds(label))

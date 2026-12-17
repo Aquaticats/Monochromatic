@@ -30,7 +30,7 @@ const inlineShellSetting = 'shell = "node --input-type=module-typescript -e"';
  
  @example
  ```ts
- await taskSource({ miseFile, task: 'mutation:processors' });
+ await taskSource({ miseFile, task: 'made-up:task' });
  ```
  */
 export async function taskSource({

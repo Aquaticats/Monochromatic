@@ -774,7 +774,7 @@ pub(super) fn make_the_slot(
 /// What:
 ///  The design's layout in this guest:
 ///  a checkout dataset mounted at the configured path,
-///  its private propagation,
+///  its shared propagation,
 ///  and a sibling container.
 /// Why:
 ///  The origin rule is the checkout dataset's snapshot,
@@ -805,11 +805,11 @@ pub(super) fn make_the_designs_layout(
             checkout_dataset.as_str(),
         ],
     );
-    // The design requires a not-shared immediate parent, which its boot unit sets; this arm sets it for the checkout
-    // alone, exactly as item 3 of the design's measurements did.
+    // The route's boot unit leaves the checkout shared so an unmount at a slot reaches the copies other mount
+    // namespaces hold; this arm sets it for the checkout alone.
     command_ok(
         "mount",
-        &["--make-private", checkout.display().to_string().as_str()],
+        &["--make-shared", checkout.display().to_string().as_str()],
     );
     zfs_ok(
         sbin,

@@ -283,6 +283,7 @@ export { AdbCommandError, } from './errors.ts';
 export {
   isValidPackageName,
   parseDevices,
+  parseExemptedGet,
   parseExemptedQuery,
   parsePackageList,
   type Device,

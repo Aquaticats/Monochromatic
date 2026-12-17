@@ -189,12 +189,11 @@ fn sharing_fields(row: &MountFacts) -> Vec<&str> {
 }
 
 /// What:
-///  Whether the checkout's mount is private,
-///  which the design's boot unit and the staging route both require.
+///  Whether the checkout's mount is shared,
+///  which the boot unit and the removal route both require.
 /// Why:
-///  A shared checkout delivers a mount made on it to another namespace,
-///  which is what the guest measured as the shared arm's preserved delivery
-///  and its cost,
+///  A shared checkout delivers a mount made on it to another namespace and its unmount takes those copies away,
+///  which is the measured setting that lets a removal finish while another program holds a copy,
 ///  and propagation belongs to the mount instance,
 ///  so the live row decides.
 ///  The finding prints the one command that changes it and never runs it.
@@ -209,19 +208,23 @@ pub fn check_checkout_propagation(facts: &MountCheckFacts) -> CheckOutcome {
             "the checkout's own row is not in this caller's table exactly once, so its propagation is unproved",
         ));
     };
-    let sharing: Vec<&str> = sharing_fields(row);
-    if sharing.is_empty() {
+    if row.optional_field(SHARED_FIELD_PREFIX).is_some() {
         return pass(format!(
-            "the checkout's mount (id {}) is private",
+            "the checkout's mount (id {}) is shared",
             row.mount_id
         ));
     }
+    let sharing: Vec<&str> = sharing_fields(row);
+    let state: String = if sharing.is_empty() {
+        String::from("private")
+    } else {
+        sharing.join(", ")
+    };
     let path: String = row.mount_point.display().to_string();
     return finding(
         "propagation",
         format!(
-            "the checkout's mount is not private ({}), and the route needs a mount no other namespace receives; set it back with `mount --make-rprivate {path}` after the mount is made",
-            sharing.join(", ")
+            "the checkout's mount is not shared ({state}), and the route needs its unmount to reach the copies other namespaces hold; make it shared with `mount --make-shared {path}` after the mount is made",
         ),
     );
 }

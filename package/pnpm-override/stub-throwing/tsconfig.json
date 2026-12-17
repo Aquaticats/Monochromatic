@@ -1,6 +1,7 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
+    "skipLibCheck": false
   },
   "include": ["index.d.cts", "index.unit.test.ts"],
 }

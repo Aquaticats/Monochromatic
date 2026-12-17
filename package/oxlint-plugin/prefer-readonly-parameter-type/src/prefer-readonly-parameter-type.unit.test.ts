@@ -1907,6 +1907,28 @@ await describe({
       },
     },),
     it({
+      name: 'names the projected capability reason when a readonly projection is mutated',
+      fn: async () => {
+        const diagnostics = await lintReadonly('readonly-projected-mutation-invalid.ts',);
+        /**
+         Mutation-rule messages for the projected parameter.
+         */
+        const mutationMessages = diagnostics
+          .filter(function isMutationRule(diagnostic,): boolean {
+            return diagnostic.code
+              === 'prefer-readonly-parameter-type(no-readonly-parameter-mutations)';
+          },)
+          .map(function diagnosticMessage(diagnostic,): string {
+            return diagnostic.message;
+          },);
+        expect(mutationMessages.length,).toBe(1,);
+        expect(mutationMessages[0],).toContain(
+          'retains unknown callable capability; caller-reachable state is mutated',
+        );
+        expect(mutationMessages[0],).not.toContain('{classification.reason}',);
+      },
+    },),
+    it({
       name: 'routes each evidence category to exactly one public rule',
       fn: async () => {
         const diagnostics = await lintReadonly('readonly-split-invalid.ts',);

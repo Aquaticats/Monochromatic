@@ -30,6 +30,13 @@ export const ENCRYPTION_KEY = 'coverage-driver-key';
 export const GARBAGE_CIPHERTEXT = 'garbage-ciphertext-without-separator';
 
 /**
+ Framed `aes-256-gcm` payload whose separator sits at the framing offset while
+ its five-byte ciphertext payload is shorter than the sixteen-byte tag,
+ reaching the authentication-tag length refusal.
+ */
+export const TRUNCATED_FRAMED_GCM_CIPHERTEXT = '0123456789abcdef:short';
+
+/**
  Project version the migration fixtures migrate to.
  */
 export const MIGRATED_VERSION = '2.0.0';

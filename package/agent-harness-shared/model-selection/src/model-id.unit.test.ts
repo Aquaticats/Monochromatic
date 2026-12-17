@@ -46,6 +46,34 @@ const thirdModel = fixtureModel({
   id: 'reviewer',
 },);
 
+/** Mixed-case fixture whose canonical slug and bare id carry capital letters. */
+const mixedCaseModel = fixtureModel({
+  provider: 'OpenAI',
+  id: 'GPT-5.5',
+  name: 'GPT 5.5',
+},);
+
+/** Scope holding only the mixed-case fixture. */
+const mixedCaseScope: EffectiveModelScope = {
+  source: 'available',
+  entries: [
+    {
+      model: mixedCaseModel,
+      canonicalSlug: 'OpenAI/GPT-5.5',
+    },
+  ],
+};
+
+/** Registry holding the mixed-case fixture beside the out-of-scope fixture. */
+const mixedCaseRegistry = {
+  getAll() {
+    return [
+      mixedCaseModel,
+      thirdModel,
+    ];
+  },
+};
+
 /** Effective scope fixture. */
 const scope: EffectiveModelScope = {
   source: 'available',
@@ -147,6 +175,25 @@ await describe({
           },
         },),
         it({
+          name: 'accepts canonical and bare slugs case-insensitively',
+          fn: async function testCaseInsensitiveResolution(): Promise<void> {
+            const canonical = resolveRequestedModel({
+              scope: mixedCaseScope,
+              requestedSlug: 'openai/gpt-5.5',
+              modelRegistry: mixedCaseRegistry,
+              errorPrefix: 'advisor',
+            },);
+            const bare = resolveRequestedModel({
+              scope: mixedCaseScope,
+              requestedSlug: 'gpt-5.5',
+              modelRegistry: mixedCaseRegistry,
+              errorPrefix: 'advisor',
+            },);
+            expect(canonical.selected.canonicalSlug,).toBe('OpenAI/GPT-5.5',);
+            expect(bare.selected.canonicalSlug,).toBe('OpenAI/GPT-5.5',);
+          },
+        },),
+        it({
           name: 'rejects ambiguous bare id',
           fn: async function testAmbiguousBareId(): Promise<void> {
             const error = captureError(function resolveAmbiguousBareId() {
@@ -172,6 +219,14 @@ await describe({
                 errorPrefix: 'advisor',
               },);
             },);
+            const outOfScopeUppercase = captureError(function resolveOutOfScopeUppercase() {
+              return resolveRequestedModel({
+                scope: mixedCaseScope,
+                requestedSlug: 'THIRD/REVIEWER',
+                modelRegistry: mixedCaseRegistry,
+                errorPrefix: 'advisor',
+              },);
+            },);
             const unknown = captureError(function resolveUnknown() {
               return resolveRequestedModel({
                 scope,
@@ -181,6 +236,7 @@ await describe({
               },);
             },);
             expect((outOfScope as Error).message,).toContain('is not in scoped models',);
+            expect((outOfScopeUppercase as Error).message,).toContain('is not in scoped models',);
             expect((unknown as Error).message,).toContain('was not found in scoped models',);
           },
         },),

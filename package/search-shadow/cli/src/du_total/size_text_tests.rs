@@ -24,7 +24,11 @@ use super::{
 /// What:
 /// `const CAPTURED_BINARY_HUMAN: &[(u64, &str)]` is byte counts and the `du -h` text captured for each.
 /// Why:
-/// Each row is a boundary of GNU `du`'s rounding: below a unit, one decimal, ten and up, and promotion at the
+/// Each row is a boundary of GNU `du`'s rounding:
+/// below a unit,
+/// one decimal,
+/// ten and up,
+/// and promotion at the
 /// rounded boundary.
 ///
 /// In TS you'd write (pseudocode):

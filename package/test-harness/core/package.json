@@ -16,6 +16,10 @@
       "types": "./dist/final/node/scratch-root.d.mts",
       "default": "./dist/final/node/scratch-root.mjs"
     },
+    "./fuzz-run-count": {
+      "types": "./dist/final/node/fuzz-run-count.d.mts",
+      "default": "./dist/final/node/fuzz-run-count.mjs"
+    },
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
@@ -60,6 +64,10 @@
       "./scratch-root": {
         "types": "./dist/final/node/scratch-root.d.mts",
         "default": "./dist/final/node/scratch-root.mjs"
+      },
+      "./fuzz-run-count": {
+        "types": "./dist/final/node/fuzz-run-count.d.mts",
+        "default": "./dist/final/node/fuzz-run-count.mjs"
       }
     }
   }

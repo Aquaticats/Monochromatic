@@ -196,8 +196,8 @@ async function startCall<TArgs extends readonly unknown[], TResult>(
  @throws InvalidRejectOnClearError when `rejectOnClear` is present but not a
  boolean.
  
- @throws TypeError when the input is a non-object, non-number value that
- cannot be destructured, matching upstream `p-limit`.
+ @throws TypeError when the input is `null`, the only non-object value whose
+ destructuring fails, matching upstream `p-limit`.
  
  @example
  ```ts

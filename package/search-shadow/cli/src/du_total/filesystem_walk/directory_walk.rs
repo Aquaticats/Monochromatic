@@ -22,7 +22,9 @@ use std::collections::HashSet;
 /// Imports `io` for the error type a failed read answers with.
 use std::io;
 
-/// Imports `MetadataExt` for `.dev()`, `.ino()`, `.nlink()` and `.blocks()`.
+/// Imports `MetadataExt` for `.dev()`,
+/// `.ino()`,
+/// `.nlink()` and `.blocks()`.
 use std::os::unix::fs::MetadataExt;
 
 /// Imports `Path` (borrowed) and `PathBuf` (owned) path types.
@@ -31,7 +33,8 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the answer record, shared seen record and byte-counting helpers from the parent module.
+/// Imports the answer record,
+/// shared seen record and byte-counting helpers from the parent module.
 use super::{
     FilesystemSource,
     SeenObjects,
@@ -62,7 +65,8 @@ struct WalkState<'a> {
     one_file_system: bool,
     /// Canonical mount points that are roots of whole file systems.
     whole_mounts: &'a HashSet<PathBuf>,
-    /// Devices of nested file systems already added, so a second mount of the same file system is not double counted.
+    /// Devices of nested file systems already added,
+    /// so a second mount of the same file system is not double counted.
     counted_devices: HashSet<u64>,
     /// Files and directories already met in this invocation.
     seen: &'a mut SeenObjects,

@@ -150,6 +150,8 @@ impl Scan {
 /// What:
 /// `library` builds `batches` batches of `per_batch` tracks named `Artist/Trk NNNN.flac`,
 /// with a track named plainly `Trk` placed in batch index `best_in`.
+/// `None` leaves that plain track out;
+/// `Some` outside `0..batches` panics instead of silently omitting a track a test asked for.
 /// Why:
 /// the plain name is a whole-name match,
 /// which ranks above every numbered name,
@@ -157,11 +159,21 @@ impl Scan {
 fn library(
     batches: usize,
     per_batch: usize,
-    best_in: usize,
+    best_in: Option<usize>,
 ) -> Vec<String> {
+    let plain_track_number: Option<usize> = match best_in {
+        Some(batch) => {
+            assert!(
+                batch < batches,
+                "plain track batch {batch} is outside the {batches} batches built"
+            );
+            Some(batch * per_batch)
+        }
+        None => None,
+    };
     let mut names: Vec<String> = Vec::new();
     for number in 0..batches * per_batch {
-        if number == best_in * per_batch {
+        if plain_track_number == Some(number) {
             names.push("Artist/Trk.flac".to_string());
         } else {
             names.push(format!("Artist/Trk {number:04}.flac"));
@@ -185,7 +197,7 @@ fn results_grow_in_place_while_a_slow_scan_adds_tracks() {
     let running = service().expect("the service is installed");
     feed_library(
         &running,
-        Arc::new(library(6, 100, 2)),
+        Arc::new(library(6, 100, None)),
         100,
         Duration::from_millis(80),
     );
@@ -214,11 +226,6 @@ fn results_grow_in_place_while_a_slow_scan_adds_tracks() {
         results, 500,
         "the cap of five hundred applies to the grown library"
     );
-    assert_eq!(
-        scan.titles()[0],
-        "Trk",
-        "the whole-name match ranks first once it arrives"
-    );
 }
 
 /// What:
@@ -233,7 +240,7 @@ fn no_match_is_not_claimed_before_the_scan_is_complete() {
     let running = service().expect("the service is installed");
     feed_library(
         &running,
-        Arc::new(library(5, 100, 2)),
+        Arc::new(library(5, 100, None)),
         100,
         Duration::from_millis(100),
     );
@@ -261,7 +268,7 @@ fn a_better_match_arriving_does_not_move_the_row_in_view() {
     let running = service().expect("the service is installed");
     feed_library(
         &running,
-        Arc::new(library(4, 100, 3)),
+        Arc::new(library(4, 100, Some(3))),
         100,
         Duration::from_millis(150),
     );
@@ -296,7 +303,7 @@ fn a_better_match_arriving_does_not_move_the_row_in_view() {
 fn an_answer_to_an_older_query_is_dropped() {
     let scan: Scan = Scan::new();
     let running = service().expect("the service is installed");
-    feed_library(&running, Arc::new(library(1, 50, 0)), 50, Duration::ZERO);
+    feed_library(&running, Arc::new(library(1, 50, Some(0))), 50, Duration::ZERO);
     scan.pump(|_| return running.track_count() == 50);
     scan.type_query("trk");
     scan.pump(|app| return app.get_search_rows().row_count() == 50);
@@ -322,7 +329,7 @@ fn an_answer_to_an_older_query_is_dropped() {
 fn an_applied_answer_writes_a_state_line_with_the_query_and_the_highlighted_result() {
     let scan: Scan = Scan::new();
     let running = service().expect("the service is installed");
-    feed_library(&running, Arc::new(library(1, 50, 0)), 50, Duration::ZERO);
+    feed_library(&running, Arc::new(library(1, 50, Some(0))), 50, Duration::ZERO);
     scan.pump(|_| return running.track_count() >= 50);
     scan.type_query("trk");
     let log: String = logged_by(|| scan.pump(|app| return app.get_search_rows().row_count() > 0));

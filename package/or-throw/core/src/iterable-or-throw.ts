@@ -12,8 +12,7 @@ import { formatUnknownValue, } from './format-unknown-value.ts';
  
  The runtime check accepts:
  - strings (`typeof === 'string'`, always iterable in JS)
- - objects and functions with a `Symbol.iterator` method (`Symbol.iterator in value`
-   where `value` is a non-null object or function)
+ - objects and functions with a callable `Symbol.iterator` method
  
  Primitives other than strings, `null`, and `undefined` throw.
  
@@ -44,9 +43,13 @@ export function iterableOrThrow<T,>(value: T,): T & Iterable<unknown> {
   if ((value === null) || (value === undefined)
     || (((typeof value) !== 'object') && ((typeof value) !== 'function')))
     throw new Error(`Expected iterable, got ${typeof value} ${formatUnknownValue(value,)}`,);
-  if (!(Symbol.iterator
-    in value))
-    throw new Error(`Expected iterable, got object without Symbol.iterator`,);
+  /**
+   Whether value carries a callable `Symbol.iterator` method.
+   */
+  const hasCallableIterator = (Symbol.iterator in value)
+    && ((typeof value[Symbol.iterator]) === 'function');
+  if (!hasCallableIterator)
+    throw new Error(`Expected iterable, got object without a callable Symbol.iterator method`,);
   // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- Symbol.iterator presence narrows the runtime shape; TypeScript does not propagate this
   return value as T & Iterable<unknown>;
 }

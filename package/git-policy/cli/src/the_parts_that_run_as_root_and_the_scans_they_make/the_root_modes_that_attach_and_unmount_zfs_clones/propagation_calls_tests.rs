@@ -68,3 +68,13 @@ fn a_read_refusal_keeps_the_number_a_kernel_call_answered() {
         unsupported.message()
     );
 }
+
+#[test]
+fn the_step_sets_the_shared_flag_and_not_the_private_one() {
+    assert_eq!(
+        THE_PROPAGATION_FLAG,
+        libc::MS_SHARED,
+        "the step makes a private checkout shared so its clones follow to other namespaces"
+    );
+    assert_ne!(THE_PROPAGATION_FLAG, libc::MS_PRIVATE);
+}

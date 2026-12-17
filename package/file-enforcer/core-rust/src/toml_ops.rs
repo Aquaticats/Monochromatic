@@ -119,7 +119,9 @@ fn to_toml_value(wanted: &Evaluated) -> Value {
 /// What:
 ///  The finding for a `toml-keys` edit whose last key holds a table instead of a value.
 /// Why:
-///  The run names the manifest, the key, what stands there and the remedy,
+///  The run names the manifest,
+///  the key,
+///  what stands there and the remedy,
 /// instead of silently skipping an edit whose key cannot be replaced without deleting unowned keys and comments.
 ///
 /// In TS you'd write (pseudocode):
@@ -145,7 +147,8 @@ fn key_not_a_value(
 /// return whether anything changed.
 ///  Intermediate tables must already exist;
 /// the last key is inserted or replaced in its parent table,
-/// and a last key that already holds a table, an array of tables or an inline table is a
+/// and a last key that already holds a table,
+///  an array of tables or an inline table is a
 /// `toml-key-shape` finding instead of being replaced.
 /// Why:
 ///  The tool owns a key only where the crate already opted in with the guard,

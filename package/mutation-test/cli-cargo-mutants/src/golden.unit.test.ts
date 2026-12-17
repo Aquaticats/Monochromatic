@@ -18,7 +18,7 @@ await describe({
   concurrency: campaignScriptConcurrency,
   children: [
     describe({
-      name: 'product campaign scripts against the outcomes captured before they were shared',
+      name: 'frozen product adapter fixtures against the outcomes captured before they were shared',
       children: goldenScenarios()
         .map(function goldenCase(scenario) {
           return it({

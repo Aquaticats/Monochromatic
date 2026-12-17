@@ -1,0 +1,8 @@
+{
+  "status": 1,
+  "errorMessage": "--file must be a made-up/*.rs glob, got made-up/a b.rs.",
+  "stdout": "",
+  "calls": [],
+  "containerfiles": [],
+  "evidenceFiles": []
+}

@@ -221,10 +221,11 @@ A registration the list does not name,
 and a second handler on a listed event,
 fail it.
 
-The fake-terminal suite drives a real Pi TUI inside `tmux` and is excluded from the default run:
+The fake-terminal suite drives a real Pi TUI inside `tmux` and is excluded from the default run.
+Its own task runs it:
 
 ```sh
-mise run //package/pi-plugin/bash-poke:test:unit -- --all
+mise run //package/pi-plugin/bash-poke:test:tui
 ```
 
 It skips itself inside a Pi session,
@@ -232,7 +233,7 @@ because Pi sets `PI_CODING_AGENT` for every child process.
 Force it with the override flag:
 
 ```sh
-BASH_POKE_TUI_VERIFY=1 mise run //package/pi-plugin/bash-poke:test:unit -- --all
+BASH_POKE_TUI_VERIFY=1 mise run //package/pi-plugin/bash-poke:test:tui
 ```
 
 The nested Pi it starts uses an empty `PI_CODING_AGENT_DIR`,
