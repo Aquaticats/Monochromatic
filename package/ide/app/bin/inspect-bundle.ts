@@ -12,8 +12,11 @@ import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { compositor, demandCurrentCompositor, quietReply, silentFor, sweepSessionLeftovers } from './nested-compositor.ts';
+import { hasProjectAuthorsCopyrightLine, mentionsCopyright } from './copyright-lines.ts';
 import { isGrammarLibraryName } from './grammar-library-name.ts';
 import { isHexadecimalText } from './hexadecimal-text.ts';
+import { withoutColourSequences } from './language-log-records.ts';
+import { isRuntimeCacheKeyFolderName, isRuntimeCacheLastUsedMarker } from './runtime-cache-key.ts';
 
 const names = ['inventory', 'license-texts', 'lone-copy-highlights', 'later-start-reuses-cache', 'damaged-cache-rebuilt', 'shadowing-query-ignored', 'concurrent-first-starts', 'damaged-embedded-part-reported', 'old-cache-folders-removed', 'crate-licenses'];
 const only = process.env.usage_only ? new Set(process.env.usage_only.split(',')) : undefined;
@@ -114,7 +117,7 @@ const checks: Record<string, Check> = {
       demand({ condition: readFileSync(inputFile(relative), 'utf8').includes(phrase), message: relative + ' does not contain "' + phrase + '"' });
     }
     for (const relative of ['LICENSES/font/Inter-LICENSE.txt', 'LICENSES/font/JetBrainsMono-OFL.txt']) {
-      demand({ condition: /^Copyright .*Project Authors/m.test(readFileSync(inputFile(relative), 'utf8')), message: relative + ' lacks its copyright line' });
+      demand({ condition: hasProjectAuthorsCopyrightLine(readFileSync(inputFile(relative), 'utf8')), message: relative + ' lacks its copyright line' });
     }
     const { libraries } = listedGrammars();
     const notices: string[] = [];
@@ -124,11 +127,11 @@ const checks: Record<string, Check> = {
       demand({ condition: isDirectory(directory), message: 'runtime/licenses/' + name + ' is missing' });
       const texts = filesBelow(directory).filter(file => statSync(join(directory, file)).size > 0);
       demand({ condition: texts.length > 0, message: 'runtime/licenses/' + name + ' holds no notice' });
-      demand({ condition: texts.some(file => /copyright/i.test(readFileSync(join(directory, file), 'utf8'))), message: 'runtime/licenses/' + name + ' holds no copyright notice' });
+      demand({ condition: texts.some(file => mentionsCopyright(readFileSync(join(directory, file), 'utf8'))), message: 'runtime/licenses/' + name + ' holds no copyright notice' });
       // A REUSE-layout source keeps its copyright line only in source headers, which the runtime task extracts.
       if (isDirectory(join(directory, 'LICENSES'))) {
         const headers = join(directory, 'REUSE-headers.txt');
-        demand({ condition: isFile(headers) && /Copyright/.test(readFileSync(headers, 'utf8')), message: 'runtime/licenses/' + name + ' ships license texts without REUSE-headers.txt copyright lines' });
+        demand({ condition: isFile(headers) && readFileSync(headers, 'utf8').includes('Copyright'), message: 'runtime/licenses/' + name + ' ships license texts without REUSE-headers.txt copyright lines' });
       }
       notices.push(...texts.map(file => 'runtime/licenses/' + name + '/' + file));
     }
@@ -160,7 +163,6 @@ const checks: Record<string, Check> = {
 // Returns the combined compositor and application output once `settled` accepts it, a screenshot, the time from
 // start to the settled output, and what was wrong with the way the session ended, if anything: the caller judges
 // the output first, so a damaged file is reported by its damage and not by a slow exit.
-const plain = (text: string): string => text.replace(/\u001b\[[0-9;]*m/g, '');
 // Distinct colors among every 61st pixel of the compositor's RGBA PNG: a window not yet drawn is one flat color.
 const sampledColors = (png: Buffer): number => {
   const chunks: Buffer[] = [];
@@ -212,7 +214,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
   const chunks: Buffer[] = [];
   child.stdout.on('data', chunk => chunks.push(chunk));
   child.stderr.on('data', chunk => chunks.push(chunk));
-  const output = () => plain(Buffer.concat(chunks).toString());
+  const output = () => withoutColourSequences(Buffer.concat(chunks).toString());
   const exited = once(child, 'exit');
   const control = (line: string): Promise<string> => new Promise((resolveReply, reject) => {
     const connection = createConnection(socket);
@@ -313,7 +315,7 @@ const keyFolder = (cache: string): string => {
   demand({ condition: isDirectory(root), message: 'no unpacked runtime below ' + root });
   const keys = readdirSync(root);
   const key = keys[0];
-  if (keys.length !== 1 || key === undefined || !/^[0-9a-f]{16}$/.test(key)) throw new Error('expected one runtime key folder below ' + root + ', found ' + JSON.stringify(keys));
+  if (keys.length !== 1 || key === undefined || !isRuntimeCacheKeyFolderName(key)) throw new Error('expected one runtime key folder below ' + root + ', found ' + JSON.stringify(keys));
   return join(root, key);
 };
 const cachedSql = (cache: string): string => join(keyFolder(cache), 'grammars', 'sql.so');
@@ -427,7 +429,7 @@ checks['damaged-embedded-part-reported'] = async () => {
   demand({ condition: report.includes('Replace the executable'), message: 'the report does not give the remedy: ' + report });
   const unpackedRoot = join(home, 'cache', 'monochromatic-ide', 'runtime');
   // Every start renews its key folder's `last-used` marker; anything else below the runtime cache was unpacked.
-  const unpacked = isDirectory(unpackedRoot) ? filesBelow(unpackedRoot).filter(file => !/^[0-9a-f]{16}\/last-used$/.test(file)) : [];
+  const unpacked = isDirectory(unpackedRoot) ? filesBelow(unpackedRoot).filter(file => !isRuntimeCacheLastUsedMarker(file)) : [];
   demand({ condition: unpacked.length === 0, message: 'files were unpacked although the embedded part is damaged: ' + unpacked.join(', ') });
   demand({ condition: ending === undefined, message: ending });
   return { report: report.slice(report.indexOf(unavailable)).slice(0, 400), frame };
@@ -457,7 +459,7 @@ checks['old-cache-folders-removed'] = async () => {
     cwd: base, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 60_000,
     env: { PATH: '/usr/bin', HOME: join(base, 'home'), XDG_CACHE_HOME: join(base, 'cache'), XDG_CONFIG_HOME: join(base, 'config'), XDG_DATA_HOME: join(base, 'data'), XDG_RUNTIME_DIR: base, WAYLAND_DISPLAY: join(base, 'absent-wayland.socket'), SLINT_BACKEND: 'winit', RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' },
   });
-  const output = plain((started.stdout ?? '') + (started.stderr ?? ''));
+  const output = withoutColourSequences((started.stdout ?? '') + (started.stderr ?? ''));
   writeFileSync(join(base, 'start.log'), output);
   demand({ condition: !started.error, message: 'could not start ' + executable + ': ' + started.error?.message });
   const left = readdirSync(runtimeCache).sort();
@@ -466,7 +468,7 @@ checks['old-cache-folders-removed'] = async () => {
   demand({ condition: isFile(join(runtimeCache, '0000000000000001', 'grammars', 'sql.so')), message: 'the folder used a day ago was removed: ' + JSON.stringify(left) });
   const own = left.filter(name => name !== '0000000000000001');
   const ownFolder = own[0];
-  if (own.length !== 1 || ownFolder === undefined || !/^[0-9a-f]{16}$/.test(ownFolder)) throw new Error('expected this build\'s key folder besides the kept one: ' + JSON.stringify(left));
+  if (own.length !== 1 || ownFolder === undefined || !isRuntimeCacheKeyFolderName(ownFolder)) throw new Error('expected this build\'s key folder besides the kept one: ' + JSON.stringify(left));
   const renewed = lstatSync(join(runtimeCache, ownFolder, 'last-used')).mtimeMs;
   demand({ condition: renewed >= now - 1000, message: 'this build\'s marker was not renewed at start' });
   return { left, status: started.status, tidyElapsedUs: elapsed({ output, phrase: 'runtime cache tidied' }) };
