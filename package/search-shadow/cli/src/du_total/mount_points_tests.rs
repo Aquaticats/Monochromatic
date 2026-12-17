@@ -27,12 +27,17 @@ use std::path::{
 
 /// Imports the functions under test.
 use super::{
+    has_partial_mount_below,
     is_filesystem_root,
+    is_partial_mount,
     nested_mount_points,
     place_of,
 };
 use crate::du_total::filesystem_usage::used_bytes;
-use crate::du_total::mount_list::decode_mount_path;
+use crate::du_total::mount_list::{
+    MountEntry,
+    decode_mount_path,
+};
 
 /// Kernel escapes for a space, a backslash and a byte that is not valid text decode to those bytes.
 #[test]
@@ -83,7 +88,11 @@ fn a_plain_folder_holds_no_nested_mount_point() {
     let scratch: tempfile::TempDir = crate::test_scratch::scratch();
     let place = place_of(scratch.path()).expect("read the scratch folder");
     let root: PathBuf = PathBuf::from("/");
-    let nested: Vec<PathBuf> = nested_mount_points(&place, &[root]).expect("read the mount list");
+    let mounts: Vec<MountEntry> = vec![MountEntry {
+        path: root,
+        whole_filesystem: true,
+    }];
+    let nested: Vec<PathBuf> = nested_mount_points(&place, &mounts).expect("read the mount list");
     assert!(nested.is_empty());
     let root_answer: bool = is_filesystem_root(&place).expect("ask whether it is a root");
     assert!(!root_answer);
@@ -105,4 +114,32 @@ fn used_bytes_reads_a_folder_and_refuses_a_missing_one() {
 fn the_filesystem_root_is_a_root() {
     let place = place_of(Path::new("/")).expect("read /");
     assert!(is_filesystem_root(&place).expect("ask whether / is a root"));
+}
+
+/// A bind mount of a subfolder is recognized at its own path and below a folder that holds it.
+#[test]
+fn a_partial_mount_is_recognized() {
+    let scratch: tempfile::TempDir = crate::test_scratch::scratch();
+    let folder: PathBuf = scratch.path().join("folder");
+    std::fs::create_dir(&folder).expect("make the folder");
+    let bound: PathBuf = folder.join("bound");
+    std::fs::create_dir(&bound).expect("make the bound folder");
+    let bound_place = place_of(&bound).expect("read the bound place");
+    let folder_place = place_of(&folder).expect("read the folder place");
+    let partial_entries: Vec<MountEntry> = vec![MountEntry {
+        path: bound.clone(),
+        whole_filesystem: false,
+    }];
+
+    assert!(is_partial_mount(&bound_place, &partial_entries).expect("ask whether partial"));
+    assert!(!is_partial_mount(&folder_place, &partial_entries).expect("ask whether partial"));
+    assert!(
+        has_partial_mount_below(&folder_place, &partial_entries)
+            .expect("ask whether a partial mount is below")
+    );
+    let whole_entries: Vec<MountEntry> = vec![MountEntry {
+        path: bound,
+        whole_filesystem: true,
+    }];
+    assert!(!is_partial_mount(&bound_place, &whole_entries).expect("ask whether partial"));
 }

@@ -34,6 +34,9 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the mount-list entry type.
+use crate::du_total::mount_list::MountEntry;
+
 /// Re-exports the file system's used-byte reader so the walk and the tests reach it through this module.
 pub(crate) use crate::du_total::filesystem_usage::used_bytes;
 
@@ -126,10 +129,14 @@ pub(crate) fn is_filesystem_root(place: &Place) -> io::Result<bool> {
 /// ```
 pub(crate) fn nested_mount_points(
     place: &Place,
-    mounts: &[PathBuf],
+    mounts: &[MountEntry],
 ) -> io::Result<Vec<PathBuf>> {
     let mut result: Vec<PathBuf> = Vec::new();
-    for mount in mounts {
+    for entry in mounts {
+        if !entry.whole_filesystem {
+            continue;
+        }
+        let mount: &PathBuf = &entry.path;
         // What:     Resolve each mount point the same way as the operand before comparing paths.
         // Why:      A mount point named through a symbolic link still lies under the operand's resolved path.
         //
@@ -160,6 +167,69 @@ pub(crate) fn nested_mount_points(
         result.push(canonical_mount);
     }
     return Ok(result);
+}
+
+/// What:
+/// `pub(crate) fn is_partial_mount(place, mounts) -> io::Result<bool>` answers whether the place itself is a mount
+/// whose own root is below `/` (a bind mount of a subfolder), not the root of a whole file system.
+/// Why:
+/// Reporting the whole file system's used bytes for such a subfolder would overcount it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function isPartialMount(place: Place, mounts: MountEntry[]): boolean {
+///   return mounts.some((entry) => !entry.wholeFilesystem && realpath(entry.path) === place.canonical);
+/// }
+/// ```
+pub(crate) fn is_partial_mount(
+    place: &Place,
+    mounts: &[MountEntry],
+) -> io::Result<bool> {
+    for entry in mounts {
+        if entry.whole_filesystem {
+            continue;
+        }
+        let canonical_mount: PathBuf = match fs::canonicalize(&entry.path) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if canonical_mount == place.canonical {
+            return Ok(true);
+        }
+    }
+    return Ok(false);
+}
+
+/// What:
+/// `pub(crate) fn has_partial_mount_below(place, mounts) -> io::Result<bool>` answers whether any bind mount of a
+/// subfolder lies strictly below the place.
+/// Why:
+/// A root operand is answered without walking, so it would miss such a mount's entries;
+/// the caller declines to the real `du` when this is true.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function hasPartialMountBelow(place: Place, mounts: MountEntry[]): boolean {
+///   return mounts.some((entry) => !entry.wholeFilesystem && realpath(entry.path).startsWith(place.canonical + '/'));
+/// }
+/// ```
+pub(crate) fn has_partial_mount_below(
+    place: &Place,
+    mounts: &[MountEntry],
+) -> io::Result<bool> {
+    for entry in mounts {
+        if entry.whole_filesystem {
+            continue;
+        }
+        let canonical_mount: PathBuf = match fs::canonicalize(&entry.path) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if canonical_mount != place.canonical && canonical_mount.starts_with(&place.canonical) {
+            return Ok(true);
+        }
+    }
+    return Ok(false);
 }
 
 /// What:

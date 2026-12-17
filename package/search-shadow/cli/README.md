@@ -1121,8 +1121,8 @@ and `statvfs` figures (`src/du_total.rs`, `src/du_total/mount_points.rs`, `src/d
 `src/du_total/filesystem_walk/directory_walk.rs`, `src/du_total/du_arguments.rs`,
 `src/du_total/block_size.rs`, `src/du_total/size_text.rs`).
 A folder that is no file system of its own, such as the build folder of a machine without ZFS, stays as it is and is walked.
-A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own;
-its entries stay in the walk.
+A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own:
+a folder holding one walks its entries, and a root of a file system that holds one below it is left to the real `du`.
 
 Every other `du` command runs as it does today with the same output:
 one that is not summarized,

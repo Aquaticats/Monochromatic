@@ -60,6 +60,8 @@ use crate::du_total::mount_points::{
 struct WalkState<'a> {
     /// Whether `-x` asked the walk to stay on each operand's own file system.
     one_file_system: bool,
+    /// Canonical mount points that are roots of whole file systems.
+    whole_mounts: &'a HashSet<PathBuf>,
     /// Devices of nested file systems already added, so a second mount of the same file system is not double counted.
     counted_devices: HashSet<u64>,
     /// Files and directories already met in this invocation.
@@ -115,24 +117,29 @@ fn walk_directory(
         let child_metadata: fs::Metadata = fs::symlink_metadata(&child)?;
         if child_metadata.is_dir() {
             if child_metadata.dev() != directory_device {
-                // What:     This child is the root of another file system, so its used bytes replace its walk.
-                // Why:      The whole reason the answer is fast is that this branch never opens that folder.
+                // What:     A child on another device is either the root of a whole file system or a bind mount of a
+                //           subfolder.
+                // Why:      The whole reason the answer is fast is that this branch does not open a whole file system's
+                //           root; a bind mount's entries stay in the walk like any other folder.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (!state.oneFileSystem && state.countedDevices.add(childMetadata.dev)) {
-                //   const used = usedBytes(child);
-                //   state.filesystemSources.push({ path: child, usedBytes: used });
-                // }
-                // continue;
+                // const canonicalChild = realpath(child);
+                // if (state.wholeMounts.has(canonicalChild)) { addUsedAndSkip(); } else { walkDirectory(child, child.dev); }
                 // ```
-                if !state.one_file_system && state.counted_devices.insert(child_metadata.dev()) {
-                    let used: u64 = used_bytes(&child)?;
-                    state.filesystem_sources.push(FilesystemSource {
-                        path: child,
-                        used_bytes: used,
-                    });
+                let canonical_child: PathBuf = fs::canonicalize(&child)?;
+                if state.whole_mounts.contains(&canonical_child) {
+                    if !state.one_file_system && state.counted_devices.insert(child_metadata.dev())
+                    {
+                        let used: u64 = used_bytes(&child)?;
+                        state.filesystem_sources.push(FilesystemSource {
+                            path: child,
+                            used_bytes: used,
+                        });
+                    }
+                    continue;
                 }
+                walk_directory(&child, child_metadata.dev(), state)?;
                 continue;
             }
             walk_directory(&child, directory_device, state)?;
@@ -152,7 +159,7 @@ fn walk_directory(
 }
 
 /// What:
-/// `pub(crate) fn walk_operand(place, one_file_system, seen) -> io::Result<Total>` answers a folder on its own
+/// `pub(crate) fn walk_operand(place, one_file_system, seen, whole_mounts) -> io::Result<Total>` answers a folder on its own
 /// file system's tree,
 /// adding the used bytes of every nested file-system root it meets instead of walking into it.
 /// Why:
@@ -167,11 +174,13 @@ pub(crate) fn walk_operand(
     place: &Place,
     one_file_system: bool,
     seen: &mut SeenObjects,
+    whole_mounts: &HashSet<PathBuf>,
 ) -> io::Result<Total> {
     let mut counted_devices: HashSet<u64> = HashSet::new();
     counted_devices.insert(place.device);
     let mut state: WalkState<'_> = WalkState {
         one_file_system,
+        whole_mounts,
         counted_devices,
         seen,
         walked_bytes: 0,

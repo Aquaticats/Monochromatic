@@ -80,13 +80,18 @@ use filesystem_walk::{
 /// Imports the place resolver, root test and nested-root finder.
 use mount_points::{
     Place,
+    has_partial_mount_below,
     is_filesystem_root,
+    is_partial_mount,
     nested_mount_points,
     place_of,
 };
 
-/// Imports the mount-list reader.
-use mount_list::reads_mount_points;
+/// Imports the mount-list reader and the mount entry type.
+use mount_list::{
+    MountEntry,
+    reads_mount_points,
+};
 
 /// Imports the answer writer and its explanatory sentence builder.
 use answer_output::{
@@ -147,7 +152,7 @@ pub fn answer_du_total(
         1024
     };
     let options: DuOptions = parse_du_arguments(arguments, default_block_size)?;
-    let mounts: Vec<PathBuf> = reads_mount_points().ok()?;
+    let mounts: Vec<MountEntry> = reads_mount_points().ok()?;
 
     let mut plans: Vec<OperandPlan> = Vec::new();
     let mut canonical_paths: HashSet<PathBuf> = HashSet::new();
@@ -172,7 +177,12 @@ pub fn answer_du_total(
         if !canonical_paths.insert(place.canonical.clone()) {
             return None;
         }
-        let is_root: bool = is_filesystem_root(&place).ok()?;
+        let device_root: bool = is_filesystem_root(&place).ok()?;
+        let partial_self: bool = is_partial_mount(&place, &mounts).ok()?;
+        let is_root: bool = device_root && !partial_self;
+        if is_root && has_partial_mount_below(&place, &mounts).ok()? {
+            return None;
+        }
         let nested: Vec<PathBuf> = nested_mount_points(&place, &mounts).ok()?;
         let eligible: bool = is_root || (!options.one_file_system && !nested.is_empty());
         if eligible {
@@ -189,13 +199,28 @@ pub fn answer_du_total(
         return None;
     }
 
+    let mut whole_mounts: HashSet<PathBuf> = HashSet::new();
+    for entry in &mounts {
+        if !entry.whole_filesystem {
+            continue;
+        }
+        if let Ok(canonical) = std::fs::canonicalize(&entry.path) {
+            whole_mounts.insert(canonical);
+        }
+    }
     let mut seen: SeenObjects = new_seen_objects();
     let mut answers: Vec<(OsString, Total)> = Vec::new();
     for plan in plans {
         let total: Total = if plan.is_root {
             answer_for_filesystem_root(&plan.place, &plan.nested, options.one_file_system).ok()?
         } else {
-            walk_operand(&plan.place, options.one_file_system, &mut seen).ok()?
+            walk_operand(
+                &plan.place,
+                options.one_file_system,
+                &mut seen,
+                &whole_mounts,
+            )
+            .ok()?
         };
         answers.push((plan.operand, total));
     }

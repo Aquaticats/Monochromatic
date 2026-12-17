@@ -26,6 +26,26 @@ use std::io;
 use std::path::PathBuf;
 
 /// What:
+/// `pub(crate) struct MountEntry` is one line of the mount list that matters here:
+/// the mount point's path and whether that mount is the root of a file system of its own
+/// (its root field is `/`), as opposed to a bind mount of a subfolder.
+/// Why:
+/// Only a whole file system's used bytes may replace a walk,
+/// while a bind mount of a subfolder stays in the walk or makes the shortcut decline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MountEntry = { path: string; wholeFilesystem: boolean };
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MountEntry {
+    /// The decoded mount point path.
+    pub path: PathBuf,
+    /// Whether the mount's own root field is `/`.
+    pub whole_filesystem: bool,
+}
+
+/// What:
 /// `pub(crate) fn decode_mount_path(field: &str) -> PathBuf` decodes the octal escapes the kernel writes in a mount point
 /// (`\040` for a space, `\011` for a tab, `\012` for a newline and `\134` for a backslash).
 /// Why:
@@ -86,19 +106,22 @@ pub(crate) fn decode_mount_path(field: &str) -> PathBuf {
 }
 
 /// What:
-/// `pub(crate) fn reads_mount_points() -> io::Result<Vec<PathBuf>>` reads the mount points that are the root of a
-/// file system of their own from this process's mount namespace in `/proc/self/mountinfo`.
+/// `pub(crate) fn reads_mount_points() -> io::Result<Vec<MountEntry>>` reads every mount point of this process's
+/// mount namespace from `/proc/self/mountinfo`, marking which ones are roots of whole file systems.
 /// Why:
 /// It finds every file-system root below an operand in one read without walking any folder,
 /// so discovering a nested file-system root never descends into it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function readsMountPoints(): string[] {
-///   return readFileSync('/proc/self/mountinfo', 'utf8').split('\n').map((line) => decodeMountPath(line.split(' ')[4])).filter(Boolean);
+/// export function readsMountPoints(): MountEntry[] {
+///   return readFileSync('/proc/self/mountinfo', 'utf8').split('\n').map((line) => {
+///     const fields = line.split(' ');
+///     return { path: decodeMountPath(fields[4]), wholeFilesystem: fields[3] === '/' };
+///   });
 /// }
 /// ```
-pub(crate) fn reads_mount_points() -> io::Result<Vec<PathBuf>> {
+pub(crate) fn reads_mount_points() -> io::Result<Vec<MountEntry>> {
     // What:     Read the kernel's mount list as text.
     // Why:      Each line ends in a newline and has the mount point as its fifth space-separated field.
     //
@@ -107,7 +130,7 @@ pub(crate) fn reads_mount_points() -> io::Result<Vec<PathBuf>> {
     // const text = fs.readFileSync('/proc/self/mountinfo', 'utf8');
     // ```
     let text: String = fs::read_to_string("/proc/self/mountinfo")?;
-    let mut mount_points: Vec<PathBuf> = Vec::new();
+    let mut mount_points: Vec<MountEntry> = Vec::new();
     for line in text.lines() {
         // What:     Split on single spaces, because the kernel escapes every space inside a path as `\040`.
         // Why:      Taking the fifth field then cannot be shifted by a folder name with a space.
@@ -121,18 +144,18 @@ pub(crate) fn reads_mount_points() -> io::Result<Vec<PathBuf>> {
         if fields.len() < 5 {
             continue;
         }
-        if fields[3] != "/" {
-            // What:     A mount whose root is not `/` is a subdirectory of a file system (a bind mount), not the
-            //           root of a file system of its own.
-            // Why:      Counting the whole file system's used bytes at such a mount would double count it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (fields[3] !== '/') continue;
-            // ```
-            continue;
-        }
-        mount_points.push(decode_mount_path(fields[4]));
+        // What:     Keep whether the mount's own root is `/`, which tells a whole file system from a bind mount of a
+        //           subfolder.
+        // Why:      Only a whole file system's used bytes may stand for its walk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // mountPoints.push({ path: decodeMountPath(fields[4]), wholeFilesystem: fields[3] === '/' });
+        // ```
+        mount_points.push(MountEntry {
+            path: decode_mount_path(fields[4]),
+            whole_filesystem: fields[3] == "/",
+        });
     }
     return Ok(mount_points);
 }
