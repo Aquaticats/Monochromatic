@@ -1,0 +1,297 @@
+// disposable projects for inspect-language-lifecycle.
+import { join, resolve } from 'node:path';
+import { execFileProcess } from './async-child-process.ts';
+import { typescriptInStore } from './typescript-in-store.ts';
+import { homedir } from 'node:os';
+import { cp, mkdir, mkdtemp, realpath, stat, writeFile } from 'node:fs/promises';
+/**
+ The PRIVATE_GROUP_OTHER_BITS value used by this script.
+ */
+const PRIVATE_GROUP_OTHER_BITS = 0o077;
+/**
+ The VALUE_19 value used by this script.
+ */
+export const VALUE_19 = 19;
+/**
+ The VALUE_64 value used by this script.
+ */
+export const VALUE_64 = 64;
+/**
+ The BYTES_PER_KIBIBYTE value used by this script.
+ */
+export const BYTES_PER_KIBIBYTE = 1_024;
+/**
+ The VALUE_300 value used by this script.
+ */
+export const VALUE_300 = 300;
+/**
+ The VALUE_30 value used by this script.
+ */
+export const VALUE_30 = 30;
+/**
+ The MILLISECONDS_PER_SECOND value used by this script.
+ */
+export const MILLISECONDS_PER_SECOND = 1_000;
+/**
+ The VALUE_2_000 value used by this script.
+ */
+export const VALUE_2_000 = 2_000;
+/**
+ The VALUE_5 value used by this script.
+ */
+export const VALUE_5 = 5;
+
+/**
+ The binary value.
+ */
+export const binary: string = resolve('target/debug/ide-language-inspect');
+/**
+ The store value.
+ */
+const store = join(
+  (await execFileProcess(
+    'pnpm',
+    [
+      'store',
+      'path'
+    ],
+    { encoding: 'utf8' }
+  ))
+    .trim(),
+  'links'
+);
+/**
+ The typescript value.
+ */
+const typescript = await typescriptInStore({ store });
+/**
+ The private agent scratch root, on the same file system as real projects.
+ */
+const privateRoot = join(
+  homedir(),
+  'temp',
+  'agent'
+);
+if (((await stat(privateRoot))
+  .mode
+  & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
+/**
+ The base value.
+ */
+export const base: string = (await realpath(
+  (await mkdtemp(join(
+    privateRoot,
+    'ide-language-lifecycle-'
+  ))),
+));
+/**
+ The results value.
+ */
+export const results: string = join(
+  base,
+  'results'
+);
+(await mkdir(results));
+console.log(`LANGUAGE_LIFECYCLE_ARTIFACT=${  base}`);
+
+/**
+ region fixtures
+ */
+async function write({
+  root,
+  relative,
+  text
+}: {
+  readonly root: string;
+  readonly relative: string;
+  readonly text: string
+}): Promise< void > {
+  /**
+   The target value.
+   */
+  const target = join(
+    root,
+    relative
+  );
+  (await mkdir(
+    join(
+      target,
+      '..'
+    ),
+    { recursive: true }
+  ));
+  (await writeFile(
+    target,
+    text
+  ));
+}
+/**
+ Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
+ 
+ @returns The offsetOf result.
+ */
+export function offsetOf({
+  text,
+  needle,
+  within = 0
+}: {
+  readonly text: string;
+  readonly needle: string;
+  readonly within?: number
+}): number {
+  /**
+   The index value.
+   */
+  const index = text.indexOf(needle);
+  if (index === (-1)) throw new Error(`fixture text lacks ${  needle}`);
+  return [...text.slice(
+    0,
+    index
+  )].length + within;
+}
+/**
+ The ts value.
+ */
+export const ts: string = join(
+  base,
+  'ts-project'
+);
+(await write({
+  root: ts,
+  relative: 'package.json',
+  text: `${JSON.stringify(
+    {
+      name: 'lifecycle-ts',
+      private: true,
+      type: 'module'
+    },
+    null,
+    2
+  )  }\n`
+}));
+(await write({
+  root: ts,
+  relative: 'tsconfig.json',
+  text: `${JSON.stringify(
+    {
+      compilerOptions: {
+        target: 'es2022',
+        module: 'esnext',
+        moduleResolution: 'bundler',
+        strict: true,
+        noEmit: true
+      },
+      include: ['src']
+    },
+    null,
+    2
+  )  }\n`
+}));
+(await write({
+  root: ts,
+  relative: 'src/greet.ts',
+  text: [
+    '/** Build a greeting for one name. */',
+    'export function greet(name: string): string {',
+    '  return `hello ${name}`;',
+    '}',
+    ''
+  ].join('\n')
+}));
+/**
+ The ts main value.
+ */
+export const tsMain: string = [
+  'import { greet } from "./greet";',
+  '',
+  'const message = greet("world");',
+  'console.log(message);',
+  ''
+].join('\n');
+(await write({
+  root: ts,
+  relative: 'src/main.ts',
+  text: tsMain
+}));
+(await cp(
+  typescript.compiler,
+  join(
+    ts,
+    'node_modules',
+    'typescript'
+  ),
+  { recursive: true }
+));
+(await cp(
+  typescript.platformBinary,
+  join(
+    ts,
+    'node_modules',
+    '@typescript',
+    'typescript-linux-x64'
+  ),
+  { recursive: true }
+));
+/**
+ The rust value.
+ */
+export const rust: string = join(
+  base,
+  'rust-project'
+);
+(await write({
+  root: rust,
+  relative: 'Cargo.toml',
+  text: [
+    '[package]',
+    'name = "lifecycle-rust"',
+    'version = "0.1.0"',
+    'edition = "2024"',
+    '',
+    '[workspace]',
+    ''
+  ].join('\n')
+}));
+// A committed lockfile, as real projects have: confined, cargo cannot write one into the read-only project.
+(await write({
+  root: rust,
+  relative: 'Cargo.lock',
+  text: [
+    '# This file is automatically @generated by Cargo.',
+    '# It is not intended for manual editing.',
+    'version = 4',
+    '',
+    '[[package]]',
+    'name = "lifecycle-rust"',
+    'version = "0.1.0"',
+    ''
+  ].join('\n')
+}));
+(await write({
+  root: rust,
+  relative: 'src/shape.rs',
+  text: [
+    '/// Multiply width by height.',
+    'pub fn area(width: u32, height: u32) -> u32 {',
+    '    width * height',
+    '}',
+    ''
+  ].join('\n')
+}));
+/**
+ The rust main value.
+ */
+export const rustMain: string = [
+  'mod shape;',
+  '',
+  'fn main() {',
+  '    let total = shape::area(2, 3);',
+  '    println!("{total}");',
+  '}',
+  ''
+].join('\n');
+(await write({
+  root: rust,
+  relative: 'src/main.rs',
+  text: rustMain
+}));

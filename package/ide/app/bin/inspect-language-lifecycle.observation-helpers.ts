@@ -1,0 +1,219 @@
+// observation helpers for inspect-language-lifecycle.
+import { readFile, readdir, readlink } from 'node:fs/promises';
+import { isProcessNumberName } from './process-number-name.ts';
+import { join } from 'node:path';
+import { isMootErrorAnswer, isServerStandardErrorEnd, isServerStandardErrorLine, withoutColourSequences } from './language-log-records.ts';
+import { VALUE_19, base } from './inspect-language-lifecycle.disposable-projects.ts';
+/**
+ region observation helpers
+ Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
+ */
+type ProcessInfo = {
+  readonly pid: number;
+  readonly parent: number;
+  readonly start: string | undefined;
+  readonly name: string
+};
+/**
+ The processes function.
+
+ @returns The processes result.
+ */
+async function processes(): Promise< ProcessInfo[] > {
+  /**
+   The entries value.
+   */
+  const entries = await Promise.all((await readdir('/proc'))
+    .filter(function filterName(name) { return isProcessNumberName(name); })
+    .map(async function mapPid(pid) {
+      try {
+      /**
+       The stat value.
+       */
+        const stat = (await readFile(
+          join(
+            '/proc',
+            pid,
+            'stat'
+          ),
+          'utf8'
+        ));
+    // The command name is in parentheses and may contain spaces; fields follow the last `)`.
+      /**
+       The fields value.
+       */
+        const fields = stat.slice(stat.lastIndexOf(')') + 2)
+          .split(' ');
+        return [{
+          pid: Number(pid),
+          parent: Number(fields[1]),
+          start: fields[VALUE_19],
+          name: stat.slice(
+            stat.indexOf('(') + 1,
+            stat.lastIndexOf(')')
+          )
+        }];
+      } catch (error) { return []; }
+    }));
+  return entries.flat();
+}
+/**
+ Every descendant of `root`, found before the application process is ended.
+ 
+@param root - The root argument.
+ 
+ @returns The descendants result.
+ */
+export async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
+  /**
+   The all value.
+   */
+  const all = (await processes());
+  /**
+   The found value.
+   */
+  const found: ProcessInfo[] = [];
+  /**
+   The frontier value.
+   */
+  let frontier: (number | undefined)[] = [root];
+  while (frontier.length > 0) {
+    /**
+     The next value.
+     */
+    const next: ProcessInfo[] = [];
+    for (const item of all) {
+      if (frontier.includes(item.parent)) next.push(item);
+    }
+    found.push(...next);
+    /**
+     The frontier of the next round.
+     */
+    const nextFrontier: (number | undefined)[] = [];
+    for (const item of next) nextFrontier.push(item.pid);
+    frontier = nextFrontier;
+  }
+  return found;
+}
+/**
+ Which of the recorded processes still exist (same process number and same start time).
+ 
+@param recorded - The recorded argument.
+ 
+ @returns The surviving result.
+ */
+export async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
+  /**
+   The now value.
+   */
+  const now = (await processes());
+  return recorded.filter(function filterItem(item) {
+    return now.some(function someCurrent(current) {
+      return (current.pid === item.pid) && (current.start === item.start); 
+    }); 
+  });
+}
+/**
+ Processes carrying the session marker in their environment, or working inside the fixture.
+ 
+@param marker - The marker argument.
+ 
+ @returns The marked result.
+ */
+export async function marked(marker: string): Promise< string[] > {
+  /**
+   The entries value.
+   */
+  const entries = await Promise.all((await readdir('/proc'))
+    .filter(function filterName(name) { return isProcessNumberName(name); })
+    .map(async function mapPid(pid) {
+    /**
+     The found value.
+     */
+      let found = false;
+      try {
+        found = (await readFile(
+          join(
+            '/proc',
+            pid,
+            'environ'
+          ),
+          'latin1'
+        )).includes(`IDE_LANGUAGE_SESSION=${  marker}`);
+      } catch (error) { /* another user's process, or it ended */ }
+      try {
+        found ||= (await readlink(join(
+          '/proc',
+          pid,
+          'cwd'
+        ))).startsWith(base);
+      } catch (error) { /* as above */ }
+      try {
+        return found ? [`${pid  } ${  (await readFile(
+      join(
+        '/proc',
+        pid,
+        'comm'
+      ),
+      'utf8'
+    )).trim()}`] : [];
+      } catch (error) { return []; }
+    }));
+  return entries.flat();
+}
+/**
+ One record of the application log per line; ANSI color sequences removed.
+ 
+@param text - The text argument.
+ 
+ @returns The logRecords result.
+ */
+export function logRecords(text: string): string[] {
+  return withoutColourSequences(text)
+    .split('\n')
+    .filter(Boolean);
+}
+/**
+ A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
+ the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
+ */
+export const bareLevels: Set<string | undefined> = new Set<string | undefined>([
+  'WARN',
+  'ERROR',
+  undefined
+]);
+/**
+ The three helix-lsp record shapes for a healthy server, worded as helix-lsp words them.
+ */
+export const helixShapes: [
+  string,
+  (line: string) => boolean
+][] = [
+  [
+    'server standard error line',
+    isServerStandardErrorLine
+  ],
+  [
+    'end of server standard error',
+    isServerStandardErrorEnd
+  ],
+  [
+    'moot error answer',
+    isMootErrorAnswer
+  ],
+];
+/**
+ The tomlTable function.
+
+ @param variables - The variables argument.
+
+ @returns The tomlTable result.
+ */
+export function tomlTable(variables: Record<string, string>): string {
+  return `{ ${
+   Object.entries(variables)
+     .map(function mapName([name, value]) { return `${name  } = ${  JSON.stringify(value)}`; })
+     .join(', ')
+   } }`;
+}
+// endregion
