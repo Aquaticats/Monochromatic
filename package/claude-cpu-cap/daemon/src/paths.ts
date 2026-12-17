@@ -13,6 +13,11 @@ import type {
 } from './types.ts';
 
 /**
+ Fallback user id when the platform has no `getuid`; paths then point at the common first user.
+ */
+export const FALLBACK_UID = 1_000;
+
+/**
  Raised when a `CPU_WATCH_LIMIT_*` override is set to text that is not a finite number.
  */
 export class LimitOverrideError extends Error {
