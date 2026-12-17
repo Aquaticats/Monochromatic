@@ -9,9 +9,6 @@ __before_enter_mark=x
 __before_enter_at_prompt=0
 # The earlier lines of a command that is not finished yet.
 __before_enter_prior=
-# The text a rule held.
-# Enter on the same text runs it without asking again.
-__before_enter_held=
 # Set once the person was told that the program is missing.
 __before_enter_missing=
 # Names this shell,
@@ -64,16 +61,11 @@ __before_enter_check() {
   # The program gets the whole command so far,
   # with the new text at the end.
   local text=$__before_enter_prior$READLINE_LINE
-  # A blank line runs nothing,
-  # and a held text runs at the second Enter.
-  # `[` compares letter by letter,
-  # also when the person told `[[` to ignore upper and lower case.
-  if (( ! __before_enter_at_prompt )) || [[ $text != *[![:space:]]* ]] || [ "$text" = "$__before_enter_held" ]; then
-    __before_enter_held=
+  # A blank line runs nothing.
+  if (( ! __before_enter_at_prompt )) || [[ $text != *[![:space:]]* ]]; then
     __before_enter_accept "$1"
     return
   fi
-  __before_enter_held=
   # `type -P` looks for a program of that name and ignores functions and aliases.
   if ! type -P before-enter > /dev/null; then
     [[ -n $__before_enter_missing ]] || printf 'before-enter: command not found; commands run without checks\n' >&2
@@ -86,21 +78,23 @@ __before_enter_check() {
   local earlier=${__before_enter_prior//[!$'\n']/}
   local out count
   local -a lines
+  # When a rule holds the line the program asks on the terminal,
+  # and the answer comes when the person has decided.
   # Command substitution drops line ends at the end of what it catches,
   # so the exit code behind `|` keeps them in.
-  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session" --earlier-lines="${#earlier}"; printf '|%s' "${PIPESTATUS[1]}")
+  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --session="$__before_enter_session" --earlier-lines="${#earlier}" --ask; printf '|%s' "${PIPESTATUS[1]}")
   mapfile -t lines <<< "$out"
   # Ctrl+C ended the program,
   # and then the line is not to run.
   if [[ -z $out || ${lines[-1]} == *'|130' ]]; then
     return
   fi
-  # A whole answer is `run` or `hold` with the number of messages,
+  # A whole answer is `run`, `edit` or `drop` with the number of messages,
   # these messages,
   # the text to use and the exit code in a line of its own.
   # Anything else is no answer,
   # and the line runs as it was typed.
-  if [[ ${lines[-1]} == '|0' && ${lines[0]} =~ ^(run|hold)\ (0|[1-9][0-9]{0,3})$ ]] && (( ${#lines[@]} > BASH_REMATCH[2] + ${#earlier} + 2 )); then
+  if [[ ${lines[-1]} == '|0' && ${lines[0]} =~ ^(run|edit|drop)\ (0|[1-9][0-9]{0,3})$ ]] && (( ${#lines[@]} > BASH_REMATCH[2] + ${#earlier} + 2 )); then
     count=${BASH_REMATCH[2]}
     # bash has cleared the line on the screen by now,
     # so messages can simply be printed.
@@ -113,11 +107,8 @@ __before_enter_check() {
     READLINE_LINE=${out%$'\n'}
     READLINE_POINT=${#READLINE_LINE}
     # The second half still only draws the line,
-    # so it stays at the prompt.
-    if [[ ${lines[0]} == hold* ]]; then
-      __before_enter_held=$__before_enter_prior$READLINE_LINE
-      return
-    fi
+    # so a line to edit and the empty one after a drop stay at the prompt.
+    [[ ${lines[0]} == run* ]] || return
   fi
   __before_enter_accept "$1"
 }
@@ -126,7 +117,6 @@ __before_enter_check() {
 __before_enter_prompt() {
   __before_enter_at_prompt=1
   __before_enter_prior=
-  __before_enter_held=
 }
 # Puts the check in front of Enter.
 # A start file can be loaded again in the same shell,
