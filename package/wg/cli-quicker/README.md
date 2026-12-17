@@ -1967,7 +1967,8 @@ mise run //package/wg/cli-quicker:lint:types
 A unit test says something about the code on any computer,
 so a test that needs a program the package runs uses a stand-in in a scratch folder
 and needs no program of the computer installed.
-A case about the real `bash`, `sh` or `ip` is an integration test instead:
+A case about the real `bash`,
+`sh` or `ip` is an integration test instead:
 it names the programs it needs and ends with one clear line when one is missing.
 
 State-mutating integration tests use disposable network namespaces.
