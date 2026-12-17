@@ -256,7 +256,7 @@ on a release or a manual run of that workflow.
 
 ## Codecs
 
-One demux path (symphonia) feeds two decode paths:
+Symphonia identifies the container and the first supported audio track.
 
 - symphonia decoders:
    FLAC,
@@ -271,6 +271,26 @@ One demux path (symphonia) feeds two decode paths:
    The symphonia 0.6 meta-crate exposes no Opus decoder
   (`symphonia-codec-opus` exists but is not in its `all` feature set),
    so the dedicated library handles it.
+- If Symphonia rejects HE-AAC or HE-AAC v2 in an MP4 container,
+  the player looks for an installed FFmpeg.
+  The fallback uses only the selected audio track, even when video comes first.
+
+### Play an HE-AAC file
+
+Install FFmpeg and make `ffmpeg` (`ffmpeg.exe` on Windows) available on the player's `PATH`.
+Use an absolute directory on that search path.
+On macOS the player also checks `/opt/homebrew/bin` and `/usr/local/bin`.
+Restart the player if you changed its environment, then select the row again.
+FFmpeg must have read access to the file.
+The player does not require `ffprobe` or ship either program.
+
+The player pipes floating-point audio from FFmpeg and reads the output's sample rate and channel layout.
+Seeking restarts just that stream at the requested position.
+The current-track worker and the library sweep use the same audio source.
+A single sequential scan measures the peak on this path, including for long tracks.
+It avoids launching a new process for each measurement window.
+The original file stays in place and no converted file is saved.
+If no decoder can open the track, the row says "Can't be played".
 
 Decode tests cover WAV,
 FLAC,
@@ -278,7 +298,9 @@ MP3,
 Ogg Vorbis,
 Opus,
 AAC-LC and ALAC over the committed `fixture/` tones,
-plus seeking to the first frame of `offset.opus`;
+plus seeking to the first frame of `offset.opus`.
+The HE-AAC test uses `fixture/tone.he-aac.m4a`, a synthetic stereo tone with a change in level.
+It checks playback, both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
 ADPCM and AIFF have no committed fixture or decode test.
 
 ## Cold-scan Ogg opens
@@ -456,11 +478,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    Protocol facts and pitfalls:
   `doc/troubleshooting/plasma-job-view-progress-protocol.md`.
 - `src/unplayable_notification_logic.rs`,
+  `src/unplayable_notification_history.rs`,
   `src/unplayable_notification_wire.rs`,
   `src/unplayable_notification.rs`:
    the "cannot be played" report as one freedesktop notification (D122),
   which replaced the in-window message.
-   The logic file holds the wording and a ledger that tells each file once per run,
+   The logic file holds the wording and checks which versions have already been reported,
+   the history file saves successful deliveries across launches,
    the wire file holds the one `Notify` call (normal urgency,
   the server's default expiry,
   no action buttons,
@@ -773,6 +797,8 @@ or with nothing when the bar already shows the right thing.
   a new track,
   going idle and every change while paused are sent at once.
 - Within a track the percent never moves backward except through a seek.
+  A changed position while paused is shown immediately, including a short restore after launch.
+  There is no playback tick to correct a delayed display.
 
 ## Isolated visual verification
 
@@ -1550,11 +1576,9 @@ A file that failed to decode has no stored result,
 so it is tried again at the next library change,
 whichever file changed (every refresh sweep also takes the small set of files recorded as failed),
 and in every full refresh.
-The engine reports each file once until a peak is measured for it (a folder opened again reports it again,
-which marks its row again),
-and the row keeps its mark until a peak is measured for it.
-The desktop notification is stricter:
-one per file for a run of the app (D122).
+The engine marks each failed file even when the desktop already reported it.
+A successful measurement or a successful open with a known peak clears the mark.
+A peak left in the cache by a decoder that is no longer available cannot clear it.
 
 The selected track follows its file (`controller_reload.rs`):
 when the file that is playing is replaced,
@@ -1583,9 +1607,12 @@ The window draws no message for it.
 On Linux the same report is one desktop notification titled "Cannot play a file",
 whose text is "`name` can't be played."
 (several files collapse to a count that names the first) (D122).
-It is posted once per file for a run of the app,
-even if the engine reports the file again,
-and it names no folder.
+After the service accepts the warning, restarting or reopening the folder keeps the same failure quiet.
+A change in path, file size or modification time, or a successful recovery, allows a new warning.
+The player stores hashes in `unplayable-notices.json` next to `session.json`.
+They contain no names or tags.
+If the file's metadata is unavailable or the record cannot be written, the memory lasts only until exit.
+Replacing content without changing any of those attributes can go unnoticed until a successful decode.
 If no notification service answers,
 one warning goes to the log and nothing else is shown;
 the row mark is the only sign.

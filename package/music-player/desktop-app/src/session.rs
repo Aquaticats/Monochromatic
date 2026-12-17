@@ -70,7 +70,7 @@ mod record;
 pub use record::Session;
 
 /// What:
-///      `use file_replacement::replace_file;` brings the atomic replacement into this file.
+///      `pub(crate) use file_replacement::replace_file;` brings the atomic replacement into this file.
 /// Why:
 ///       Every save publishes through that one writer.
 ///
@@ -78,7 +78,7 @@ pub use record::Session;
 /// ```ts
 /// import { replaceFile } from "./session_file_replacement";
 /// ```
-use file_replacement::replace_file;
+pub(crate) use file_replacement::replace_file;
 
 /// What:
 ///      `use record::StoredSession;` brings the permissive read shape into this file.

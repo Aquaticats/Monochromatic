@@ -1,13 +1,12 @@
 //! Decoding:
 //!  turn an audio file on disk into interleaved `f32` PCM samples.
 //!
-//! One demux path (symphonia probes the container and demuxes packets) feeds two decode paths:
-//!  symphonia's own decoders for FLAC/WAV/MP3/Vorbis/AAC/ALAC,
-//! and the `opus` crate (libopus) for Opus,
-//!  because the symphonia 0.6 meta-crate exposes no Opus decoder (the `symphonia-codec-opus` crate exists but is not
-//! wired into the `all` feature set).
-//!  `open()` picks the path;
-//!  both implement `Source`.
+//! Symphonia selects the audio track. Opus uses libopus. Other tracks use Symphonia first.
+//! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile.
+//! Playback and both peak measurements use this same entry point.
+
+#[path = "decode_he_aac.rs"]
+mod he_aac;
 
 /// What:
 ///      `use std::fs::File;` brings the file-handle type into scope.
@@ -307,26 +306,14 @@ pub struct AudioSpec {
     pub duration_secs: f64,
 }
 
-/// What:
-///      `pub trait Source: Send { ... }` declares an interface (`trait`) that any decode source must implement.
-///  `: Send` is a SUPERTRAIT bound meaning "values of this type are safe to move to another thread".
-///  Sibling bound:
-///  `Sync` ("safe to share by reference across threads") which we do NOT require,
-///  because only one thread (the engine) ever touches a `Source`.
-/// Why:
-///       The engine runs on its own thread and owns the active source,
-///  so the source must be `Send`.
-///  The trait lets symphonia and Opus sources be used interchangeably behind `Box<dyn Source>`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface Source {
-///   spec(): AudioSpec;
-///   nextChunk(): number[];   // empty array means EOF
-///   seek(secs: number): void;
-/// }
-/// ```
+/// A decoder belongs to one worker thread. Its samples feed playback and the peak meter.
 pub trait Source: Send {
+    /// Use a single sequential pass for peak analysis if each seek would start another decoder.
+    /// This does not disable interactive seeks during playback.
+    fn prefers_sequential_analysis(&self) -> bool {
+        return false;
+    }
+
     /// What:
     ///      `fn spec(&self) -> AudioSpec;` a method signature (no body,
     ///  the implementor provides it).
@@ -576,56 +563,17 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
         (track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())
     };
 
-    // What:     `if is_opus { ... } else { ... }`. Branch on the Opus flag computed above
-    //           (the `track`/`format` borrow has ended, so `format` can move).
-    // Why:      Opus needs the libopus path; everything else uses symphonia.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (isOpus) { ... } else { ... }
-    // ```
     if is_opus {
-        // What:     `OpusSource::new(format, track, track_id)?`. Calls the Opus source
-        //           constructor, MOVING `format` and the owned `track` into it. `?` unwraps
-        //           or returns the error.
-        // Why:      Build the libopus-backed source.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const source = OpusSource.create(format, track, trackId);
-        // ```
-        let source = OpusSource::new(format, track, track_id)?;
-
-        // What:     `Ok(Box::new(source))`. `Box::new(source)` heap-allocates and erases the
-        //           concrete type to `dyn Source`; `Ok(...)` wraps it as the success value.
-        //           Tail expression -> returned.
-        // Why:      Hand back the boxed trait object on success.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return source;
-        // ```
-        return Ok(Box::new(source));
-    } else {
-        // What:     `SymphoniaSource::new(format, track, track_id)?`. Builds the
-        //           symphonia-decoder source, moving `format`/`track` in.
-        // Why:      Decode FLAC/WAV/MP3/Vorbis/AAC/ALAC with symphonia.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const source = SymphoniaSource.create(format, track, trackId);
-        // ```
-        let source = SymphoniaSource::new(format, track, track_id)?;
-
-        // What:     `Ok(Box::new(source))`. Same boxing/wrapping as above.
-        // Why:      Return the boxed trait object.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return source;
-        // ```
-        return Ok(Box::new(source));
+        return Ok(Box::new(OpusSource::new(format, track, track_id)?));
     }
+    let fallback = he_aac::Candidate::from_track(format.format_info().format, &track);
+    return match (SymphoniaSource::new(format, track, track_id), fallback) {
+        (Ok(source), _) => Ok(Box::new(source)),
+        (Err(error @ PlayerError::Decode(Error::Unsupported(_))), Some(candidate)) => {
+            candidate.open(path, error)
+        }
+        (Err(error), _) => Err(error),
+    };
 }
 
 /// What:
@@ -1536,3 +1484,8 @@ impl Source for SymphoniaSource {
 #[cfg(test)]
 #[path = "decode_tests.rs"]
 mod tests;
+
+/// Integration checks for the optional desktop HE-AAC decoder.
+#[cfg(test)]
+#[path = "decode_he_aac_tests.rs"]
+mod he_aac_tests;
