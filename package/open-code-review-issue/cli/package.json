@@ -28,6 +28,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/named-error-core": "workspace:*",
+    "@monochromatic-dev/null-record-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
   "devDependencies": {
