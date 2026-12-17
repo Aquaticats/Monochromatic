@@ -8,7 +8,6 @@
   "version": "0.0.1",
   "dependencies": {
     "@monochromatic-dev/hyperscript-core": "workspace:*",
-    "@monochromatic-dev/or-throw-core": "workspace:*",
     "hyphen": "catalog:"
   },
   "devDependencies": {
