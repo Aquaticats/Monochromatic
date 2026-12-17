@@ -103,7 +103,11 @@ export async function startMachine({
       '--name',
       container,
       `--user=${containerUser}`,
-      ...containerLimitArguments({ memory: memoryLimit, cpus: 2, pidsLimit: 1024, }),
+      ...containerLimitArguments({
+        memory: memoryLimit,
+        cpus: 2,
+        pidsLimit: 1_024,
+      },),
       '--network=none',
       '--systemd=always',
       '--security-opt=label=disable',

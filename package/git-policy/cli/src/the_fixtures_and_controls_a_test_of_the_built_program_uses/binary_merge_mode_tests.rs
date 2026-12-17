@@ -562,6 +562,9 @@ fn a_merge_that_deletes_the_file_deletes_a_mode_the_person_set() {
 ///  Real Git writes a conflicted file as a fresh entry:
 ///  its markers land in a file created with `0666` less the umask,
 ///  and the mode the person set on the file that stood there goes.
+///  The main checkout parks a conflict,
+///  so the markers are written where the decision keeps Git's way:
+///  in a linked worktree.
 ///  The index holds the path at three stages while it is conflicted,
 ///  so `checkout-index` cannot read an entry to compare with;
 ///  the answer is read from a second repository of the same shape where real Git runs the merge itself,
@@ -570,7 +573,7 @@ fn a_merge_that_deletes_the_file_deletes_a_mode_the_person_set() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const twin = diverged('conflict-real'); chmod(twin, 0o600); native(twin, ['merge', '--no-edit', 'feature']);
-/// chmod('victim.txt', 0o600); merge(); expect(read('victim.txt')).toContain('<<<<<<<'); expect(mode('victim.txt')).toBe(mode(twin, 'victim.txt')); expect(code).toBe(1);
+/// chmod('victim.txt', 0o600); mergeInLinked(); expect(read('victim.txt')).toContain('<<<<<<<'); expect(mode('victim.txt')).toBe(mode(twin, 'victim.txt')); expect(code).toBe(1);
 /// ```
 #[test]
 fn a_merge_that_conflicts_writes_the_markers_at_the_mode_git_writes() {
@@ -595,7 +598,21 @@ fn a_merge_that_conflicts_writes_the_markers_at_the_mode_git_writes() {
             let repo: PathBuf = diverged(&fixture, "conflict", WhatTheMergeDoes::Conflict);
             std::fs::set_permissions(repo.join(THE_FILE), std::fs::Permissions::from_mode(0o600))
                 .expect("the person's mode");
-            let ran: Observed = merge(&fixture, repo.as_path());
+            // The decision parks a conflict in the main checkout; a linked worktree keeps Git's markers.
+            let work: PathBuf = fixture.root.join("conflict-worktree");
+            git(
+                &fixture,
+                repo.as_path(),
+                &[
+                    "worktree",
+                    "add",
+                    "--quiet",
+                    "--detach",
+                    work.to_str().expect("a text path"),
+                    "main",
+                ],
+            );
+            let ran: Observed = merge(&fixture, work.as_path());
             assert_eq!(
                 ran.code,
                 gits_run.code,
@@ -608,7 +625,7 @@ fn a_merge_that_conflicts_writes_the_markers_at_the_mode_git_writes() {
                 "the same words reach the person as with real Git"
             );
             let written_text: String = String::from_utf8_lossy(
-                std::fs::read(repo.join(THE_FILE))
+                std::fs::read(work.join(THE_FILE))
                     .expect(THE_FILE)
                     .as_slice(),
             )
@@ -618,7 +635,7 @@ fn a_merge_that_conflicts_writes_the_markers_at_the_mode_git_writes() {
                 "the conflicted file holds both sides: {written_text}"
             );
             assert_eq!(
-                mode_at(repo.as_path(), THE_FILE),
+                mode_at(work.as_path(), THE_FILE),
                 gits,
                 "the conflicted file ends at the mode real Git writes, not the one the person set"
             );

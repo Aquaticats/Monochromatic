@@ -7,6 +7,50 @@ and to rotate or restore the Android signing key.
 The design and its reasons are in `doc/decision/music-player-releases.md`.
 The workflow is `.github/workflows/music-player-release.yml`.
 
+## Default release path
+
+Build once in the production workflow.
+Run the required checks on that run and publish the files it produced.
+A full rehearsal followed by a fresh build spends resources twice and checks a different set of bytes.
+Never require a rehearsal to ship an ordinary version bump,
+to recover a failed job or to cover unrelated changes on `main`.
+
+### Setup
+
+Use a checkout of `Aquaticats/Monochromatic` with the repository tools installed,
+an authenticated GitHub CLI and permission to publish the requested version.
+Run `gh auth status` and `gh repo view --json nameWithOwner` from the checkout.
+Confirm the account and repository before changing either manifest.
+The workflow supplies the signing material.
+
+### Steps
+
+1.  Batch the planned changes and run focused checks for the affected behavior.
+    Keep the results and the revision in the handover.
+2.  Follow [Cut a release](#cut-a-release) and merge the version bump once.
+    A push to `main` starts the production run.
+3.  Follow that run through the `release` job.
+    The job that creates the pre-release must use the artifacts of this run.
+    A failed build,
+    test,
+    license check,
+    signing check or incomplete asset set must stop publication.
+
+### What to check
+
+Confirm the intended commit,
+version and full platform set.
+Verify the public downloads and their [attestations](#verifying-attestations).
+A successful workflow can also mean an existing tag caused publication to be skipped.
+For a reported defect,
+check the installed application and keep the issue open until a user exercises the fix via the production channel.
+
+### Restore
+
+For a failure before publication use [When a job fails](#when-a-job-fails).
+After publication the release is immutable.
+Correct it by releasing a higher version.
+
 ## What a release is
 
 One release holds one file per platform and a checksum file:
@@ -104,42 +148,31 @@ and fails loudly on:
 
     The musl archives' `INSTALL.txt` and the release notes then promise the new release by themselves,
     read from the runtime image's `/etc/alpine-release`,
-    and the dry run proves the move on both architectures.
-4.  Commit the four files (five when the Alpine base moved) on a branch,
-    dispatch a dry run there (see "Dry run"),
-    and merge to `main` once it is green.
-    A push to `main` that changes either manifest starts the workflow.
-    The detect job compares the old and new version and starts the build only if the version changed.
-    The dry run must build the tree the push releases:
-    when `main` has moved a lock file or `chromapm.lock.json` since the branch's dry run
-    (the daily update moves both),
-    merge `main` into the branch and dispatch the dry run again.
-    For 0.1.15 the daily update of 2026-12-04 landed on `main` after the commit that dry run 47437313512 built,
-    and moved both lock files and the Rust nightly,
-    so dry run 47441300008 built the merged tree.
-    Right before the merge,
-    the first command prints the tree the merge makes,
-    and the other two must print nothing:
-    the paths are the ones the workflow and its composite actions read
-    (`package/nested-wayland-session` is the compositor the Alpine smoke runs under),
-    and a new file name with a character Windows refuses breaks every Windows checkout.
+    and the release run checks the move on both architectures.
+4.  Commit the version changes and review the proposed merge.
+    Check the actual release inputs,
+    including the compiler,
+    dependency locks and signing setup.
+    If a relevant input changed,
+    repeat only the checks it invalidates.
+    Check new paths for names Windows cannot check out.
+    From the branch being released run:
 
     ```bash
-    git merge-tree --write-tree origin/main <branch>
-    git diff --stat <dry-run commit> <tree> -- chromapm.lock.json chromapm.plan.jsonc .github .config \
-      package/music-player package/nested-wayland-session package/monorepo-task package/container-limit \
-      mise.toml .cargo LICENSE LICENSES rust-catalog.toml pnpm-workspace.yaml
-    git diff --name-only --diff-filter=AR <dry-run commit> <tree> | rg '[<>:"|?*]'
+    # Repository root
+    git fetch origin main
+    tree=$(git merge-tree --write-tree origin/main HEAD)
+    git diff --stat HEAD "$tree" -- chromapm.lock.json package/music-player .github/workflows/music-player-release.yml
+    git diff --name-only --diff-filter=AR origin/main "$tree" | rg '[<>:"|?*]'
+    gh run list --workflow music-player-release.yml
     ```
 
-    Merge only while no run of this workflow is in progress,
-    and dispatch nothing while the real run waits to start:
-    the workflow's concurrency group `music-player-release` keeps one run waiting at most
-    and cancels it when another run is queued
-    (GitHub's documentation source `data/reusables/actions/actions-group-concurrency.md` in `github/docs`,
-    read on 2026-12-04).
-    A cancelled real run publishes nothing;
-    dispatch `--field dry-run=false` from `main` to make the release.
+    Resolve any conflicts or incompatible file names.
+    Check for a production run already queued or active before merging.
+    Do not dispatch a second run for the same version.
+    Merge the approved version bump into `main`.
+    The push starts the production workflow.
+
 5.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
     A run on `main` is the desktop builds (the two Alpine builds are the slowest,
@@ -157,21 +190,24 @@ It never overwrites a tag.
 
 ## The first release of an existing version
 
-The version `0.1.0` was in `main` before the workflow existed,
-so no push will ever release it:
-a push releases only when the version changes.
-Release it by dispatching a real run from `main`,
-after a dry run has passed on `main`:
+For an authorized version already on `main` without a release,
+verify that the tag is absent and no production run is active or pending.
+A push that leaves the version unchanged does not trigger publication.
+Dispatch once from `main`.
 
 ```bash
-# Rehearsal first: builds and signs every platform's files (main always builds all of them), creates nothing.
-gh workflow run music-player-release.yml --ref main --field dry-run=true
-
-# The real release. Immutable: do this only after the dry run is green and you have read its output.
+# Repository root, after confirming the version and missing tag
 gh workflow run music-player-release.yml --ref main --field dry-run=false
 ```
 
 ## Dry run
+
+Use a branch dispatch only for a specific unanswered question,
+such as testing a new packaging step on a platform unavailable locally before the release is authorized.
+State the question and the narrowest platform set that answers it.
+Check whether a shared input would expand it to every platform.
+Prefer a focused local test or existing evidence when either suffices.
+A dry run is optional and its artifacts are never the release.
 
 A dry run builds,
 packages and signs the files of the platforms it builds,
@@ -364,16 +400,19 @@ Read the message:
 
 ## When a job fails
 
-Before the release job started,
-nothing is published.
-Read the failure with `gh run view <run id> --log-failed`,
-fix the cause on a branch,
-merge,
-and start a new run (a dispatch of the same version,
-or the next push).
-`gh run rerun <run id> --failed` also works for a transient failure of a build job,
-unless the failed job had already uploaded its file:
-the upload then conflicts with the earlier one and a fresh dispatch is needed.
+Read the failed step with `gh run view <run id> --log-failed`.
+If publication might have started,
+check the tag and public release before taking any other action.
+For a transient failure before upload,
+use `gh run rerun <run id> --failed` on the same revision.
+That preserves completed jobs.
+A retry that collides with an uploaded artifact needs a fresh production dispatch.
+For a code defect,
+fix the cause,
+verify the changed path and merge the correction.
+If the version is unchanged and no tag exists,
+use [the existing version procedure](#the-first-release-of-an-existing-version).
+Do not insert a full rehearsal into recovery.
 
 An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
 can be a crate whose `rust-version` is above the rustc of the Alpine image.
@@ -618,7 +657,7 @@ How to update it:
      without the leading `v`.
     Do not add `minimum_release_age` back:
      the action ignores it while `version` is set.
-3.  Run a dry run (see "Dry run").
+3.  Check the two setup steps on the next run that uses them.
     In both setup steps' logs the line `Selected mise` must be absent,
     and `mise --version` must print the new version.
 

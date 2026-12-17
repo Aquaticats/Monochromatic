@@ -67,7 +67,9 @@ export { beamClone, } from './clone.ts';
 export { beamCreate, } from './create.ts';
 export { beamSizes, } from './sizes.ts';
 export {
+  accountQuotaRefusalMessage,
   beamFailureText,
+  isAccountQuotaRefusal,
   isCapacityRefusal,
   isSharedSizeRefusal,
   locationRefusal,
@@ -104,7 +106,6 @@ export {
   branchHoldingOf,
   anonymousRemoteUrlOf,
   isFullCommitHashOf,
-  isPublishedAtRemoteOf,
   NO_BRANCH,
   pushCommandOf,
   remoteNameOf,
@@ -113,6 +114,7 @@ export {
   REMOTE_UNANSWERED,
   type AnonymousRemoteUrl,
 } from './commit-remote.ts';
+export { isPublishedAtRemoteOf, } from './commit-published-at-remote.ts';
 export {
   type GitAnswer,
   gitQueryOf,

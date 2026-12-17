@@ -287,63 +287,70 @@ fn typing_during_a_slow_scan_finds_known_and_new_tracks_within_the_bar() {
         })
         .collect();
     let generation: u64 = service.reset(library.len(), library.len() * 30);
-    let scan: Arc<SearchService> = Arc::clone(&service);
-    let scanner = thread::spawn(move || {
-        for chunk in library.chunks(per_batch) {
-            scan.append_for(generation, chunk);
-            thread::sleep(Duration::from_millis(60));
-        }
-        scan.finish(generation);
-    });
-    let mut latencies: Vec<Duration> = Vec::new();
-    let mut saw_new_batch_after_first: bool = false;
-    let mut refreshed_sizes: Vec<usize> = Vec::new();
+    // Make the first batch searchable before the typist starts. A fixed wall-clock window
+    // can close before either thread gets to run, even inside the allowed answer latency.
+    let (during_typing, after_typing) = library.split_at(batches / 2 * per_batch);
+    let (first, concurrent) = during_typing.split_at(per_batch);
+    assert!(service.append_for(generation, first));
+    let queries = ["b", "ba", "bat", "batc", "batch", "batch1", "batch1-"];
+    let key_interval = Duration::from_millis(15);
+    let keys_per_batch = 4;
     let mut sent: Vec<(u64, Instant)> = Vec::new();
-    let started: Instant = Instant::now();
-    let typing_ends: Duration = Duration::from_millis(60 * batches as u64 / 2);
-    let scan_ends: Duration = Duration::from_millis(60 * batches as u64 + 200);
-    while started.elapsed() < scan_ends {
-        if started.elapsed() < typing_ends && service.track_count() > 0 {
-            let query: String = ["b", "ba", "bat", "batc", "batch", "batch1", "batch1-"]
-                [sent.len() % 7]
-                .to_string();
-            sent.push((service.query(&query), Instant::now()));
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            for chunk in concurrent.chunks(per_batch) {
+                thread::sleep(key_interval * keys_per_batch);
+                assert!(service.append_for(generation, chunk));
+            }
+        });
+        for _ in during_typing.chunks(per_batch) {
+            for _ in 0..keys_per_batch {
+                let at = Instant::now();
+                let sequence = service.query(queries[sent.len() % queries.len()]);
+                sent.push((sequence, at));
+                thread::sleep(key_interval);
+            }
         }
-        thread::sleep(Duration::from_millis(15));
-        while let Ok(heard) = receiver.try_recv() {
-            if heard.answer.refresh {
-                refreshed_sizes.push(heard.answer.known_tracks);
-            } else if let Some((_, at)) = sent
-                .iter()
-                .find(|(sequence, _)| return *sequence == heard.answer.sequence)
-            {
-                latencies.push(heard.at.duration_since(*at));
-            }
-            if heard.answer.known_tracks > per_batch {
-                saw_new_batch_after_first = true;
-            }
+    });
+
+    // The worker may coalesce keystrokes. Measure every delivered answer by its callback
+    // timestamp, through the last query, even if the scanner finished its part first.
+    let mut latencies: Vec<Duration> = Vec::new();
+    let &(latest, _) = sent.last().expect("the typist sent a query");
+    loop {
+        let heard = receiver.recv_timeout(PATIENCE).expect("answer while scanning");
+        if heard.answer.refresh {
+            continue;
+        }
+        let (_, at) = sent
+            .iter()
+            .find(|(sequence, _)| return *sequence == heard.answer.sequence)
+            .expect("answer belongs to a typed query");
+        latencies.push(heard.at.duration_since(*at));
+        assert!(!heard.answer.complete);
+        if heard.answer.sequence == latest {
+            break;
         }
     }
-    scanner.join().expect("the scanner thread finishes");
+
+    // Keep the query open as more tracks arrive. Check each refresh before feeding the
+    // next batch so a delayed test thread cannot miss growth between throttled answers.
+    let mut known = during_typing.len();
+    for chunk in after_typing.chunks(per_batch) {
+        assert!(service.append_for(generation, chunk));
+        known += chunk.len();
+        let refreshed = wait_for(&receiver, |answer| {
+            return answer.refresh && answer.sequence == latest && answer.known_tracks == known;
+        });
+        assert!(!refreshed.complete);
+        assert!(result_count(&refreshed.state) > 0);
+    }
+    service.finish(generation);
     let last: u64 = service.query("batch");
     let done: SearchAnswer = wait_for(&receiver, |answer| {
         return answer.sequence == last && answer.complete;
     });
     assert_eq!(done.known_tracks, batches * per_batch);
-    assert!(
-        saw_new_batch_after_first,
-        "no answer ever saw a batch after the first"
-    );
-    assert!(
-        refreshed_sizes.len() >= 2,
-        "too few refresh answers while the scan appended: {refreshed_sizes:?}"
-    );
-    assert!(
-        refreshed_sizes
-            .windows(2)
-            .any(|pair| return pair[1] > pair[0]),
-        "refresh answers never saw the library grow: {refreshed_sizes:?}"
-    );
     latencies.sort();
     let slowest: Duration = latencies.last().copied().unwrap_or_default();
     let bar: Duration = if cfg!(debug_assertions) {

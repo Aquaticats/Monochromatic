@@ -146,6 +146,8 @@ and the opt-out of each:
 - `worktree-place`:
   `--no-enforce-worktree-place`,
   written directly after `add` or `move`.
+- `forced-push`:
+  `--no-enforce-forced-push`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -314,7 +316,8 @@ The optional policies (`markdown/autofix`,
 `mono/dependent-version-bump`,
 `mono/catalog-specifiers`,
 `security/forbidden-strings`,
-`name-description` and `worktree-place`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+`name-description`,
+`worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -12570,6 +12573,11 @@ with each word quoted for a shell when it needs quoting.
 A linked worktree keeps Git's way:
 a conflict there stays open with Git's `MERGE_HEAD`, conflict stages and markers.
 
+When the word-level second pass settles some conflicted files and leaves others in conflict,
+the parked merge commit keeps the settled files,
+standard error lists the parts the pass settled,
+and the parking line names only the files still in conflict.
+
 A second merge of the same branch into the same target while the first is parked replaces it:
 one record remains for that branch and target,
 the newer one and its side ref,
@@ -20428,6 +20436,63 @@ or `git worktree repair`.
 Existing worktrees outside the place are left alone,
 and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own,
 never changing its exit status and never moving anything.
+An executable that predates the policy refuses a configuration that lists it,
+as for any unknown policy ID.
+
+### The forced-push policy
+
+`forced-push` refuses,
+at `pre-forward`,
+a push through the wrapper that asks Git to force `main` on a remote
+(`src/running_every_check_in_order/the_built_in_policies/policy_forced_push.rs`,
+`forced_push_region.rs`).
+It is off unless a repository lists it,
+and it accepts no options.
+The rule does not look at deletions.
+The finding code is `forces-main`,
+and its message names `refs/heads/main` and `--no-enforce-forced-push`,
+and names the ways forward:
+push without force,
+push to another branch,
+or pass the opt-out.
+
+What counts as forcing is a force option (`-f`,
+`--force`,
+their prefixes and clusters),
+`--force-with-lease` with or without a value (also beside `--force-if-includes`),
+a refspec with a leading `+` and a non-empty source,
+`--mirror` or a configured mirror on the destination remote,
+and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
+A bare push that names no remote resolves it from `branch.<name>.pushRemote`,
+`remote.pushDefault`,
+`branch.<name>.remote` and finally `origin`,
+in process.
+`--force-if-includes` alone,
+`--no-force` after force,
+and a dry run are not refused.
+A push already up to date still counts when the command asks to force `main`.
+
+The destination refs come from the manual-push dry-run probe,
+so every `push.default` value,
+`remote.<name>.push`,
+`branch.main.merge`,
+a branch whose upstream is `main`,
+an alias and a linked worktree are judged by the refs Git itself resolves.
+A push with no force spelling returns before any Git start;
+a bare push reads configuration in process,
+so an unforced push starts no extra Git process.
+Only `refs/heads/main` is protected:
+another branch,
+a look-alike branch name,
+a tag,
+`--tags`,
+a forced push of another branch while `main` is checked out,
+and a plain push of `main` pass.
+Where the probe fails other than by Git's own refusal,
+or the location or configuration cannot be read,
+rule `BKU` lets the push run unchanged with one notice naming the reason;
+a refusal by Git's own dry run adds nothing and Git's real refusal reaches the caller.
+The policy does not reach `/usr/bin/git` or the commit service's own push.
 An executable that predates the policy refuses a configuration that lists it,
 as for any unknown policy ID.
 

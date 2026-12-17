@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T00:52:17-05:00)
+## Current player work (2026-12-17T01:58:21-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
@@ -34,6 +34,10 @@ The new window test failed with a scroll offset of 0 instead of 720.
 Codex changed pointer focus and the hidden keyboard target.
 The fixed player selected song 12 at offset 720 and the repeated click paused it at that offset.
 The keyboard controls and the regression passed in the 173 selected window tests.
+The review also found that returning to the player window after scrolling could reveal the old keyboard target.
+The window test reproduced the jump before the activation guard and passed after it.
+The desktop candidate passed 197 selected tests and lint.
+The full Linux suite then passed 1745 tests and skipped the opt-in refresh cost measurement.
 Repeat the interaction on the published binary.
 
 ### Check the clock width and visual review process
@@ -58,13 +62,22 @@ The owner chose "Publish 0.1.16 after the checks pass".
 Run 49981931999 passed before the wheel and clock changes.
 The deck,
 animation and icon changes passed local checks.
-Run 49986226529 predates the lint fix moving the clock code to its own module.
-Verify the release branch rehearsal of the split module before publishing.
-The next checks are the combined rehearsal files,
-the production run on `main`,
+Codex cancelled superseded runs 49986226529,
+49987235659 and 49987990987.
+After the daily update changed the Rust nightly,
+Codex merged `main` including the Android engine worker split into `chore/music-player-release-0-1-16`.
+Run 49988918125 at `6f3f1429888` was superseded when the daily update committed the player Cargo locks.
+Codex cancelled that run.
+Run 49989451286 at `00516501a5f` includes both focus paths,
+the Inter clocks and the toolchain and Cargo updates.
+The rehearsal passed all 18 required jobs.
+Codex verified the 12 files and checksums and merged the checked candidate into `main` as `7d1fafd2d8b`.
+The next checks are production run 49994781807,
 the public downloads,
 provenance and the installed Linux launcher.
-Keep issue 6942 open until a user has used the published correction.
+Issue 6942 was closed again citing truncation on `main`.
+Codex reopened it and marked it `blockedBy:production-use`.
+Keep it open until a user has used the published correction.
 
 ### Verify Android recovery and cache writes
 
@@ -76,6 +89,21 @@ The fresh-runner handoff passed in fixture run 49981820746.
 The signed Android job passed without invoking the fallback in run 49981931999.
 See [Gradle resolution](../troubleshooting/gradle-compose-plugin-rate-limit.md).
 Verify the first Gradle download cache saved by `main`.
+
+### Share setup in future releases
+
+The owner chose "Combine detection and notices" and "Share by OS and CPU."
+The follow-up branch `ci/music-player-share-platform-setup` keeps that change separate from 0.1.16.
+Codex grouped selected targets into five desktop jobs and kept Android recovery conditional.
+The plan passed checks of all 511 nonempty platform subsets.
+The checksum verification passed the original files and rejected an altered file with the same name.
+The owner requested "Update the runbook."
+The runbook now calls for a single production run.
+Finish the workflow checks and merge without starting a release.
+The owner also requested "Avoid wasting compute,
+even if free for us for now."
+and "Don't just limit it to compute."
+The broader rules in `0fc00ece152` passed validation and generated-file checks.
 
 ## State
 

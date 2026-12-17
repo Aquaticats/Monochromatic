@@ -98,6 +98,11 @@ and the release job re-checks the tag right before creating it.
 
 ### Safety against a bad first release
 
+The owner rejected routine rehearsals and requested "Update the runbook."
+Use one production run for an approved version.
+The required checks must stop publication in that run.
+Keep dry runs available for a distinct question that needs a runner.
+
 A run is real only when it is on `main` and is a push,
 or a dispatch with `dry-run` false.
 The detect job computes `dry_run` once from the event and the ref,
@@ -136,8 +141,50 @@ the rule and the platform table are `package/monorepo-task/core-exec/src/music-p
 
 The version `0.1.0` was already in `main` before the workflow existed,
 so no push will release it.
-Its first release is a real dispatch from `main` after a green dry run on `main`,
+Its first release is a real dispatch from `main`,
 and the owner decides when.
+
+### Group release work by operating system and CPU (2026-12-17T01:57:17-05:00)
+
+The owner requested "Combine detection and notices" and "Share by OS and CPU."
+The owner also rejected routine rehearsals and requested "Update the runbook."
+Use the production workflow to verify the files it publishes.
+The release of 0.1.16 was already running with the previous layout.
+
+A successful full run needs nine jobs.
+Detection writes the version and platform plan and produces the desktop notices once.
+Each Linux runner builds the glibc package and uses containers for Alpine on the same CPU.
+Windows x64 runs MSVC first so that GNU's tools cannot change the MSVC search path.
+Windows ARM64 and macOS ARM64 each use a native runner.
+The Android runner alone handles the signing key and both APKs.
+A replacement Android job runs only for the specified Gradle failures.
+The checksum job and the publication job remain separate.
+Only publication has repository write access.
+
+A branch selection contains only the requested targets unless the shared input rule widens it.
+An Android-only selection skips desktop notices.
+Tests and packaging on the same host share setup.
+Debug checks retain their own compiler settings.
+Each release binary still gets its own build,
+checks and attestation.
+The publishing job compares its downloads with the complete checksum file immediately before publishing.
+For a failure on one target a retry can repeat work for the other target sharing its runner.
+
+Codex inspected [run 49981931999](https://github.com/Aquaticats/Monochromatic/actions/runs/49981931999).
+The previous layout ran 18 jobs and skipped Android recovery.
+The five separate Windows and Alpine test checkouts consumed 208 runner seconds.
+Testing and packaging shared by target alone would have used 13 jobs,
+or 12 with combined detection and notices.
+The previous jobs overlapped.
+Both Windows x64 builds started at 05:19:33 UTC in that run.
+Serializing them trades some concurrency for fewer repeated setups.
+There is no measured hosted saving for the new layout yet.
+
+Codex tested all 511 nonempty selections locally,
+checked the workflow and composite action schemas and ran the release program tests.
+The byte check passed the files from run 49989451286 and rejected a changed notice file under its original name.
+The first production run on this layout must still verify the hosted runner behavior.
+This record cites the owner's design choices and no acceptance of a hosted run.
 
 ### Files
 
@@ -671,8 +718,8 @@ the Alpine jobs and the Windows GNU job ran cold):
 - The first real release of a version is permanent.
   A broken release can be fixed only by a higher version,
   and its tag stays reserved.
-  The dry run on `main` and a read of its log are the guard;
-  the runbook `doc/runbook/release-the-music-player.md` says how.
+  The production checks gate publication of their own artifacts.
+  The [release runbook](../runbook/release-the-music-player.md) says how.
 - Windows and macOS builds are unsigned.
   Windows SmartScreen and macOS Gatekeeper warn on the first launch,
   and the notes and the README tell users the steps.

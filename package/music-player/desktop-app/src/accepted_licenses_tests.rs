@@ -61,8 +61,8 @@ process.stdout.write(JSON.stringify(acceptedLicenses(input)));";
 /// What:
 /// `node_is_available` reports whether node can be started on this machine.
 /// Why:
-/// Alpine's unit-test image carries no node,
-/// so the Rust tests skip their node-backed check there instead of failing for a missing prerequisite.
+/// The Linux test images include Node for the notice script.
+/// A Windows test binary running under Wine may have no Windows Node executable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
