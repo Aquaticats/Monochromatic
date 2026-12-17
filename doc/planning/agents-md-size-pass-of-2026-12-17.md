@@ -139,8 +139,8 @@ The text each rule replaces is in `AGENTS.md` at `0fc00ece152`.
 A rule named nowhere here stays as it is.
 
 Measured on the whole proposed file:
-308 rules become 276,
-50908 bytes become 45464,
+308 rules become 277,
+50908 bytes become 45657,
 and 19695 Opus 5.5 tokens become 17621.
 
 Claude Sonnet compared a first draft with the originals for lost meaning.
@@ -291,10 +291,6 @@ stop every process and `systemd-run` unit it left (`ps`,
 
 No longer says:
 nothing.
-
-#### GPW, moved to the pi-as-subagent skill
-
-The text moves unchanged.
 
 #### XVW, removed
 
@@ -876,23 +872,29 @@ records of a past moment may quote one.
 No longer says:
 nothing.
 
-## Open for the user: 2026-12-17T01:50:33-05:00
+## Answers of round 3: 2026-12-17T01:57:18-05:00
 
-- Approval of the proposed text.
-- Which diff viewer shows the pairs.
-   IDEA is out:
-   opening a window for each of 14 pairs froze it and the user had it closed
-   ([record](../troubleshooting/intellij-idea-freezes-when-many-command-line-diffs-open-at-once.md)).
-- Whether short reviews are still paused.
-   `KRV` says they run on DeepSeek;
-   the `pi-as-subagent` skill holds the owner's instruction of 2026-12-01 to run none for now.
-   The skill also disagrees with itself on the reviewer's model:
-   one sentence says DeepSeek V4.1 Flash,
-   another names `qwen4-max`.
-- Whether `GPW` moves after all.
-   The user picked an option that named it,
-   but it also covers unattended work that starts no agent,
-   which would not load that skill.
+- The proposed text:
+   "Not yet.
+   This deserves both deepseek and 6.3 astra to take a look at it first too.
+   I don't see obvious issues on first skim,
+   but I've not finished reading yet too."
+   Nothing is applied until the user approves it after those two reads.
+- Short reviews of changes:
+   "Still paused",
+   as recommended,
+   so `KRV` goes and the skill keeps the pause.
+   The two reads of this text are the user's own request and do not end it.
+- `GPW`:
+   "Keep it loaded",
+   as recommended,
+   so it stays in `AGENTS.md` word for word.
+   This replaces its move in round 2.
+- The viewer for the pairs:
+   `diff`,
+   then `delta --side-by-side`,
+   then `less -R -S`,
+   in a new terminal window.
 
 ## To do once approved
 
