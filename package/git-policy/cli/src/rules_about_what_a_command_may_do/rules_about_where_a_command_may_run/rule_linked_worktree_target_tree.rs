@@ -63,7 +63,8 @@ pub struct TargetTree {
 
 /// What:
 ///  How one guarded form resolves the revision word it carries.
-///  A `struct` is a record with named fields; each field is true or false.
+///  A `struct` is a record with named fields;
+///  each field is true or false.
 /// Why:
 ///  `checkout` and `switch` take a local branch of a name both a branch and a tag,
 ///  guess a remote-tracking branch of a short name,
@@ -77,7 +78,8 @@ pub struct TargetTree {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TreeWordForm {
-    /// Whether `refs/heads/<name>` wins over a tag of that name, as it does for `checkout` and `switch`.
+    /// Whether `refs/heads/<name>` wins over a tag of that name,
+    /// as it does for `checkout` and `switch`.
     pub prefers_a_local_branch: bool,
     /// Whether the form guesses a local branch from a single remote-tracking branch of that name.
     pub guesses_a_remote_branch: bool,
@@ -89,7 +91,9 @@ pub struct TreeWordForm {
 
 impl TreeWordForm {
     /// What:
-    ///  The form an already stored revision names, with no branch, tag or guess reading.
+    ///  The form an already stored revision names,
+    ///  with no branch,
+    ///  tag or guess reading.
     ///  A `const` is a value built at compile time.
     /// Why:
     ///  An abort restores a commit read from the operation's own state file,
@@ -218,7 +222,8 @@ fn checkout_form(region: &[OsString]) -> TreeWordForm {
 ///  The word resolution form of a `git switch` region that overwrites.
 ///  `&[OsString]` borrows the region's tokens.
 /// Why:
-///  A switch always moves `HEAD` to a commit, prefers a local branch of the name,
+///  A switch always moves `HEAD` to a commit,
+///  prefers a local branch of the name,
 ///  accepts a symmetric range as the merge base and guesses a remote branch unless `--no-guess`.
 ///
 /// In TS you'd write (pseudocode):
@@ -245,9 +250,11 @@ fn switch_form(region: &[OsString]) -> TreeWordForm {
 
 /// What:
 ///  Whether the last `--guess` or `--no-guess` of a parsed region leaves guessing on.
-///  `&ParsedOptions` borrows the tokenized region; `bool` is true when guessing is on.
+///  `&ParsedOptions` borrows the tokenized region;
+///  `bool` is true when guessing is on.
 /// Why:
-///  Git accepts several spellings and the last one decides, as its own option table does.
+///  Git accepts several spellings and the last one decides,
+///  as its own option table does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

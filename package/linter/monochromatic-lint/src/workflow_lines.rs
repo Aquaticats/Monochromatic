@@ -135,7 +135,8 @@ pub(crate) enum Content<'a> {
 pub(crate) struct Entry<'a> {
     /// Columns of the sequence dashes at the start of the line.
     pub dashes: Vec<usize>,
-    /// The anchor written after the dashes, when one is.
+    /// The anchor written after the dashes,
+    /// when one is.
     pub anchor: Option<&'a str>,
     /// What follows the dashes.
     pub content: Content<'a>,

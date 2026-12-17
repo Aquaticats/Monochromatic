@@ -15,7 +15,8 @@
 //! function walk(text: string): Workflow; // throws WalkError
 //! ```
 
-/// Import the anchor table, its targets and its refusals.
+/// Import the anchor table,
+/// its targets and its refusals.
 use crate::workflow_anchors::{
     AnchorTarget,
     Anchors,

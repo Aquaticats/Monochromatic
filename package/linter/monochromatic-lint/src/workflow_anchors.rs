@@ -65,7 +65,8 @@ impl Anchors {
         };
     }
 
-    /// Remember one anchor; YAML requires it before any alias to it.
+    /// Remember one anchor;
+    /// YAML requires it before any alias to it.
     pub(crate) fn record(
         &mut self,
         name: &str,
