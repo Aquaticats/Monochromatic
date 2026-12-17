@@ -133,10 +133,7 @@ fn held_path(
 
 /// One field's text with the separators a record line cannot hold turned into spaces.
 fn one_line(text: &str) -> String {
-    return text
-        .replace('\n', " ")
-        .replace('\r', " ")
-        .replace('\t', " ");
+    return text.replace(['\n', '\r', '\t'], " ");
 }
 
 /// What:
@@ -331,9 +328,7 @@ fn parse_record(text: &str) -> Option<HeldWorktree> {
         if line.is_empty() {
             continue;
         }
-        let Some(holder) = parse_holder(line) else {
-            return None;
-        };
+        let holder = parse_holder(line)?;
         holders.push(holder);
     }
     return Some(HeldWorktree {
