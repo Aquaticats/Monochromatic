@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function askAbout(line: string, offers: Offer[], messages: string[], floor: number, cursor: number | undefined, shell: Shell): [AnswerWord, string];
+//! function askAbout(line: string, offers: Offer[], messages: string[], floor: number, cursor: number | undefined, shell: Shell): string;
 //! ```
 
 /// What:
@@ -46,6 +46,17 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Offer;
 /// import { AnswerWord } from './answer_for_the_hook.ts';
 /// ```
 use crate::answering_the_shell_and_the_person::answer_for_the_hook::AnswerWord;
+
+/// What:
+/// Builds the whole answer for the hook.
+/// Why:
+/// What the person decided has to reach the hook in its layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerText } from './answer_for_the_hook.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::answer_for_the_hook::answer_text;
 
 /// What:
 /// Writes the answer to standard output.
@@ -110,6 +121,18 @@ use crate::answering_the_shell_and_the_person::laying_out_the_question::question
 use crate::answering_the_shell_and_the_person::asking_on_the_terminal::Decision;
 
 /// What:
+/// The terminal while a question is on it.
+/// Why:
+/// It has to be put back before the hook goes on,
+/// which happens at the end of this function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Terminal } from './asking_on_the_terminal.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::asking_on_the_terminal::Terminal;
+
+/// What:
 /// Asks on the terminal and waits for the answer.
 /// Why:
 /// A held line runs only when the person says so.
@@ -121,10 +144,23 @@ use crate::answering_the_shell_and_the_person::asking_on_the_terminal::Decision;
 use crate::answering_the_shell_and_the_person::asking_on_the_terminal::ask;
 
 /// What:
+/// Opens the terminal and makes it hand over each key at once.
+/// Why:
+/// Without a terminal nobody can be asked,
+/// and that has to be known before the hook hears of a question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openTerminal } from './asking_on_the_terminal.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::asking_on_the_terminal::open_terminal;
+
+/// What:
 /// Asks which line to run and gives the answer for the hook.
 /// Why:
 /// The earlier lines of an unfinished command are with the shell already,
 /// so the question leaves them out and the answer has them again.
+/// It fails only when there is no terminal to ask on.
 pub fn ask_about(
     line: &str,
     offers: &[Offer],
@@ -132,7 +168,7 @@ pub fn ask_about(
     floor: usize,
     cursor: Option<usize>,
     shell: Shell,
-) -> Result<(AnswerWord, String), String> {
+) -> Result<String, String> {
     // What:
     // `split_at` gives the text before and after a byte.
     // Why:
@@ -154,14 +190,22 @@ pub fn ask_about(
             cursor: place,
         };
     });
+    let mut terminal: Terminal = open_terminal()?;
     // The hook reads this only when no answer follows:
     // then the program was ended while it asked,
     // and nobody has agreed to anything.
     print_answer("ask\n")?;
-    let (word, text): (AnswerWord, &str) = match ask(&question, text_at_prompt.as_ref(), shell)? {
-        Decision::Run(place) => (AnswerWord::Run, &question.choices[place].line),
-        Decision::Edit(place) => (AnswerWord::Edit, &question.choices[place].line),
-        Decision::Drop => (AnswerWord::Drop, ""),
-    };
-    return Ok((word, format!("{earlier}{text}")));
+    let (word, text): (AnswerWord, &str) =
+        match ask(&mut terminal, &question, text_at_prompt.as_ref(), shell) {
+            Ok(Decision::Run(place)) => (AnswerWord::Run, &question.choices[place].line),
+            Ok(Decision::Edit(place)) => (AnswerWord::Edit, &question.choices[place].line),
+            Ok(Decision::Drop) => (AnswerWord::Drop, ""),
+            // The question was open and has no answer,
+            // so the line goes back to the prompt and does not run.
+            Err(problem) => {
+                let told: String = format!("before-enter: {problem}");
+                return Ok(answer_text(AnswerWord::Edit, &[told], line));
+            }
+        };
+    return Ok(answer_text(word, &[], &format!("{earlier}{text}")));
 }

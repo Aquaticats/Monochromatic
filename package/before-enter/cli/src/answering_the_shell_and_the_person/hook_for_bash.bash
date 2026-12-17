@@ -109,7 +109,11 @@ __before_enter_check() {
     READLINE_POINT=${#READLINE_LINE}
     # The second half still only draws the line,
     # so a line to edit and the empty one after a drop stay at the prompt.
-    [[ ${lines[0]} != run* ]] || __before_enter_accept "$1"
+    case ${lines[0]} in
+      run*) __before_enter_accept "$1" ;;
+      # With vi keys the next command is typed and not read as keys that move and delete.
+      drop*) [[ ${__before_enter_maps[$1]} != vi-command ]] || bind -m vi-command "\"\e[99$1;1~\": vi-insertion-mode" ;;
+    esac
     return 0
   fi
   # The program ended without an answer.

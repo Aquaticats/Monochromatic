@@ -364,10 +364,25 @@ fn choice_rows(
         let front: String = format!("{}{GAP}", " ".repeat(FRONT));
         let width: usize = columns.saturating_sub(front.len()).max(1);
         let text: String = with_place(&note, first, behind, all.len());
-        let first_piece: String = cut_into_rows(&text, width).swap_remove(0);
-        rows.push(format!("{front}{}", dim(&first_piece)));
+        rows.push(format!("{front}{}", dim(&shortened(&text, width))));
     }
     return rows;
+}
+
+/// What:
+/// Cuts a text to a single row and ends it with dots when something is missing.
+/// Why:
+/// A note only says where a line comes from,
+/// so one row is enough for it.
+fn shortened(
+    text: &str,
+    width: usize,
+) -> String {
+    let mark: &str = "...";
+    if text.width() <= width || width <= mark.len() {
+        return cut_into_rows(text, width).swap_remove(0);
+    }
+    return cut_into_rows(text, width - mark.len()).swap_remove(0) + mark;
 }
 
 /// What:
