@@ -21,6 +21,8 @@
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
+/// The byte question that ends one printed object name.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 /// `OsString` is owned operating-system text of raw bytes (sibling `OsStr` is the borrowed one).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes.
@@ -277,7 +279,7 @@ pub(super) fn hashed(
     }
     // What: one line per object, so a name is read from the newline that ends it.
     // Why: `git hash-object` prints one object name per line, and a line ending writes no byte of its own.
-    let mut lines = answer.stdout.split(|byte| return *byte == b'\n');
+    let mut lines = answer.stdout.split(is_line_feed_byte);
     let mut compared: Vec<bool> = Vec::<bool>::with_capacity(chunk.len());
     for entry in chunk {
         let Some(line) = lines.next() else {
