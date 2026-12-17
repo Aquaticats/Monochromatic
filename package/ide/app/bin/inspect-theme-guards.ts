@@ -237,7 +237,9 @@ const only = process.env
 /**
  The selected value.
  */
-const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
+const selected = only ? cases.filter(function filterItem(item) {
+   return only.has(item.name); 
+}) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${  process.env
   .usage_only}`);
 /**
@@ -363,7 +365,9 @@ async function run({
   );
 }
 // One unmodified run per test is the baseline for every guard of that test.
-for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) (await run({
+for (const test of new Set(selected.map(function mapItem(item) {
+   return item.test; 
+}))) (await run({
   item: {
     name: `unmodified-${  test}`,
     test
@@ -417,7 +421,9 @@ for (const item of selected) {
   )); }
 }
 // One restored run per test after the last guard shows the copy builds and passes again with every guard back.
-for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) (await run({
+for (const test of new Set(selected.map(function mapItem(item) {
+   return item.test; 
+}))) (await run({
   item: {
     name: `restored-${  test}`,
     test

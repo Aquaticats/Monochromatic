@@ -877,7 +877,9 @@ for (const item of cases) {
   /**
    The steps value.
    */
-  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  const steps = events.filter(function filterEvent(event) {
+     return event.step !== undefined; 
+  });
   /**
    The indexOf function.
   
@@ -905,7 +907,9 @@ for (const item of cases) {
  
  @returns The positionOf result.
  */
-  function positionOf(event: LanguageEvent | undefined): number { return event === undefined ? -1 : events.indexOf(event); }
+  function positionOf(event: LanguageEvent | undefined): number {
+     return event === undefined ? -1 : events.indexOf(event); 
+  }
   /**
    The repliesOf function.
   
@@ -1150,8 +1154,14 @@ for (const item of cases) {
    Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).
    Each record is a full snapshot, so the largest one counts, not the sum over records.
    */
-  const compilerItems = events.flatMap(function flatMapEvent(event) { return (event.diagnostics ? [event.diagnostics] : []); })
-    .map(function mapDiagnostics(diagnostics) { return (diagnostics.items ?? []).filter(function filterDiagnostic(diagnostic) { return diagnostic.source === item.compilerSource; }); })
+  const compilerItems = events.flatMap(function flatMapEvent(event) {
+     return (event.diagnostics ? [event.diagnostics] : []); 
+  })
+    .map(function mapDiagnostics(diagnostics) {
+       return (diagnostics.items ?? []).filter(function filterDiagnostic(diagnostic) {
+       return diagnostic.source === item.compilerSource; 
+    }); 
+    })
     .reduce<DiagnosticItem[]>(
     function largestCallback(
       largest,

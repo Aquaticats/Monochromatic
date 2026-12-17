@@ -747,7 +747,9 @@ const rounds = Number(process.env
 /**
  The chosen value.
  */
-const chosen = allCases.filter(function filterItem(item) { return (!selected) || selected.has(item.name); });
+const chosen = allCases.filter(function filterItem(item) {
+   return (!selected) || selected.has(item.name); 
+});
 /**
  The cases value.
  */

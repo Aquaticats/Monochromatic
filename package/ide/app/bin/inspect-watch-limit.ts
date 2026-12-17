@@ -803,21 +803,33 @@ try {
     .split('\n')
     .filter(function filterLine(line) { return line.includes('inotify_add_watch('); });
   results.observed_seconds = Math.round((Date.now() - observedFrom) / MILLISECONDS_PER_SECOND);
-  results.limit_warnings = all.filter(function filterLine(line) { return line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'); })
+  results.limit_warnings = all.filter(function filterLine(line) {
+     return line.includes(' WARN ') && line.includes('fs.inotify.max_user_watches'); 
+  })
     .length;
-  results.directory_failure_warnings = all.filter(function filterLine(line) { return line.includes('directory watch failed'); })
+  results.directory_failure_warnings = all.filter(function filterLine(line) {
+     return line.includes('directory watch failed'); 
+  })
     .length;
-  results.warn_lines = all.filter(function filterLine(line) { return line.includes(' WARN '); })
+  results.warn_lines = all.filter(function filterLine(line) {
+     return line.includes(' WARN '); 
+  })
     .map(function mapLine(line) { return line.slice(
       VALUE_27,
       VALUE_220
     ); });
-  results.watching_lines = all.filter(function filterLine(line) { return line.includes('watching directory'); })
+  results.watching_lines = all.filter(function filterLine(line) {
+     return line.includes('watching directory'); 
+  })
     .length;
-  results.sweeps_in_window = window.filter(function filterLine(line) { return line.includes('started the safety reread'); })
+  results.sweeps_in_window = window.filter(function filterLine(line) {
+     return line.includes('started the safety reread'); 
+  })
     .length;
   results.watch_calls_in_window = trace.length;
-  results.failed_watch_calls_in_window = trace.filter(function filterLine(line) { return line.includes('ENOSPC'); })
+  results.failed_watch_calls_in_window = trace.filter(function filterLine(line) {
+     return line.includes('ENOSPC'); 
+  })
     .length;
   results.created_file_listed_after_ms = listing ? stampOf(listing) - createdAt : null;
   (await save());
@@ -875,9 +887,13 @@ try {
   results.scroll_retry_lines = (await own())
     .filter(function filterLine(line) { return line.includes('the tree scrolled while shown folders lack a watch') && (stampOf(line) >= scrolledAt); })
     .length;
-  results.watch_calls_before_scroll = scrollCalls.filter(function filterAt(at) { return at < scrolledAt; })
+  results.watch_calls_before_scroll = scrollCalls.filter(function filterAt(at) {
+     return at < scrolledAt; 
+  })
     .length;
-  results.first_watch_call_after_scroll_ms = scrollCalls.filter(function filterAt(at) { return at >= scrolledAt; })
+  results.first_watch_call_after_scroll_ms = scrollCalls.filter(function filterAt(at) {
+     return at >= scrolledAt; 
+  })
     .map(function mapAt(at) { return at - scrolledAt; })[0]
     ?? null;
   (await save());

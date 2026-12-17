@@ -122,8 +122,12 @@ void test('a failed publish removes its staging file and keeps the error', async
   // A non-empty directory at the output path makes the final rename fail after the staging file exists.
   const blocked = join(root, 'blocked');
   mkdirSync(join(blocked, 'inside'), { recursive: true });
-  await assert.rejects(function blockedFile() { return publishFile({ source, output: blocked }); });
-  await assert.rejects(function blockedBytes() { return publishBytes({ output: blocked, bytes: Buffer.from('data') }); });
+  await assert.rejects(function blockedFile() {
+     return publishFile({ source, output: blocked }); 
+  });
+  await assert.rejects(function blockedBytes() {
+     return publishBytes({ output: blocked, bytes: Buffer.from('data') }); 
+  });
   assert.deepEqual(namesBelow(root), ['blocked', 'blocked/inside', 'source']);
 });
 

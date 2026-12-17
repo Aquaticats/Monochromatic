@@ -44,7 +44,9 @@ const READ_ONLY_WORDINGS = [
  @internal
  */
 export function isMustFailLabel(label: string): boolean {
-  return MUST_FAIL_PREFIXES.some(function somePrefix(prefix) { return label.startsWith(prefix); });
+  return MUST_FAIL_PREFIXES.some(function somePrefix(prefix) {
+     return label.startsWith(prefix); 
+  });
 }
 
 /**
@@ -64,5 +66,7 @@ export function isMustFailLabel(label: string): boolean {
  @internal
  */
 export function mentionsReadOnlyFileSystem(stderr: string): boolean {
-  return READ_ONLY_WORDINGS.some(function someWording(wording) { return stderr.includes(wording); });
+  return READ_ONLY_WORDINGS.some(function someWording(wording) {
+     return stderr.includes(wording); 
+  });
 }

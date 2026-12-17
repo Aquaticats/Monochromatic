@@ -516,7 +516,11 @@ const runtime = (await Promise.all([
     cache,
     'debug/runtime'
   )
-].map(async function existingPath(path) { return (await pathExists(path)) ? path : ''; }))).find(function firstNonEmpty(path) { return path !== ''; });
+].map(async function existingPath(path) {
+   return (await pathExists(path)) ? path : ''; 
+}))).find(function firstNonEmpty(path) {
+   return path !== ''; 
+});
 /**
  The private font cache is built once before the first session; otherwise the first window waits for it
  (38 s once at a load average of 90) and the two variants would start under different conditions.
@@ -1220,6 +1224,8 @@ const resultsPath = join(
     2
   )
 ));
-if (!checks.every(function everyValue([, passed]) { return passed; })) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
+if (!checks.every(function everyValue([, passed]) {
+   return passed; 
+})) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
 console.log(`Log stall check passed: ${  resultsPath}`);
 /* oxlint-enable eslint/no-await-in-loop */

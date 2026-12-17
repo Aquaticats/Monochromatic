@@ -522,7 +522,11 @@ const runtime = (await Promise.all([
     cache,
     'debug/runtime'
   )
-].map(async function existingPath(path) { return (await pathExists(path)) ? path : ''; }))).find(function firstNonEmpty(path) { return path !== ''; });
+].map(async function existingPath(path) {
+   return (await pathExists(path)) ? path : ''; 
+}))).find(function firstNonEmpty(path) {
+   return path !== ''; 
+});
 /**
  The IDE logs warnings only unless RUST_LOG asks for more; this measurement reads its debug records and the
  compositor's close records, and both programs read RUST_LOG.
@@ -581,7 +585,9 @@ async function inotifyWatches(pid: string): Promise< number > {
   const fds = await Promise.all((await readdir(`/proc/${  pid  }/fd`)).map(async function inotifyFd(fd) {
     try { return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : ''; } catch (error) { return ''; }
   }));
-  const counts = await Promise.all(fds.filter(function present(fd) { return fd !== ''; })
+  const counts = await Promise.all(fds.filter(function present(fd) {
+     return fd !== ''; 
+  })
     .map(async function watchCount(fd) {
       return inotifyWatchCount({ fdinfo: (await readFile(
         `/proc/${  pid  }/fdinfo/${  fd}`,
@@ -1077,7 +1083,9 @@ function sample(sweep: number) { return async function pidCallback(
   /**
    The own value.
    */
-  const own = lines.filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); });
+  const own = lines.filter(function filterLine(line) {
+     return line.includes('ide_app::') || line.includes('monochromatic_ide::'); 
+  });
   /**
    The stamps value.
    */
@@ -1094,7 +1102,9 @@ function sample(sweep: number) { return async function pidCallback(
   /**
    The sweeps value.
    */
-  const sweeps = own.filter(function filterLine(line) { return line.includes('started the safety reread'); })
+  const sweeps = own.filter(function filterLine(line) {
+     return line.includes('started the safety reread'); 
+  })
     .map(stampOf);
   /**
    The gaps value.
@@ -1107,7 +1117,9 @@ function sample(sweep: number) { return async function pidCallback(
   /**
    The listed value.
    */
-  const listed = own.filter(function filterLine(line) { return line.includes('read directory snapshot'); });
+  const listed = own.filter(function filterLine(line) {
+     return line.includes('read directory snapshot'); 
+  });
   return {
     inotify_watches: (await inotifyWatches(pid)),
     cpu_ms_per_s: round({
@@ -1406,7 +1418,9 @@ for (const count of folderCounts) {
     /**
      The kept value.
      */
-    const kept = all.filter(function filterRow(row) { return !row.rejected; });
+    const kept = all.filter(function filterRow(row) {
+       return !row.rejected; 
+    });
     console.log([
       'SUMMARY',
       `folders=${  count}`,

@@ -18,7 +18,9 @@ void test('SIGINT and SIGTERM clean up, set their exit code, and throw a failure
     for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
       let caught: unknown;
       try {
-        stopForSignal({ signal, cleanUp: () => { cleaned += 1; } });
+        stopForSignal({ signal, cleanUp: () => {
+           cleaned += 1; 
+        } });
       } catch (error) {
         caught = error;
       }
@@ -36,14 +38,20 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
   const child = spawn(process.execPath, ['--input-type=module-typescript', '-e', `const { registerStopHandlers } = await import(${JSON.stringify(moduleUrl)}); registerStopHandlers(() => console.log('CLEANED')); console.log('READY'); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '';
   let stderr = '';
-  child.stdout.on('data', chunk => { stdout += chunk; });
-  child.stderr.on('data', chunk => { stderr += chunk; });
+  child.stdout.on('data', chunk => {
+     stdout += chunk; 
+  });
+  child.stderr.on('data', chunk => {
+     stderr += chunk; 
+  });
   const exited = once(child, 'exit');
   try {
     const readyDeadline = Date.now() + 10_000;
     while (!stdout.includes('READY')) {
       if (Date.now() > readyDeadline) throw new Error(`child did not become ready: ${  stderr}`);
-      await new Promise(function waitTick(resolve) { setTimeout(resolve, 50); });
+      await new Promise(function waitTick(resolve) {
+         setTimeout(resolve, 50); 
+      });
     }
     child.kill('SIGTERM');
     let timer: ReturnType<typeof setTimeout> | undefined;

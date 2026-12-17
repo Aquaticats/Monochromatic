@@ -458,7 +458,9 @@ let binaryBytes: Buffer | undefined;
 
  @returns The binary result.
  */
-async function binary(): Promise< Buffer > { return binaryBytes ??= (await readFile(executable)); }
+async function binary(): Promise< Buffer > {
+   return binaryBytes ??= (await readFile(executable)); 
+}
 /**
  The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.
  
@@ -544,7 +546,9 @@ const checks: Record<string, Check> = {
     /**
      The missing value.
      */
-    const missing = (await notEmbedded(files.map(function mapPath([path]) { return path; })));
+    const missing = (await notEmbedded(files.map(function mapPath([path]) {
+       return path; 
+    })));
     demand({
       condition: missing.length === 0,
       message: `the executable does not embed ${
@@ -561,7 +565,9 @@ const checks: Record<string, Check> = {
     /**
      The embedded bytes value.
      */
-    const sizes = await Promise.all(files.map(async function sizeOf([, path]) { return (await stat(path)).size; }));
+    const sizes = await Promise.all(files.map(async function sizeOf([, path]) {
+       return (await stat(path)).size; 
+    }));
     const embeddedBytes = sizes.reduce(
       function sumSizes(
         sum,
@@ -572,7 +578,9 @@ const checks: Record<string, Check> = {
     /**
      The highlight rules value.
      */
-    const highlightRules = files.filter(function filterPath([path]) { return path.endsWith('/highlights.scm'); })
+    const highlightRules = files.filter(function filterPath([path]) {
+       return path.endsWith('/highlights.scm'); 
+    })
       .length;
     return {
       size: (await stat(executable))
@@ -976,7 +984,9 @@ const unavailable = 'highlighting unavailable; retaining readable source';
 
  @returns The settledOnSyntax result.
  */
-function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable); }
+function settledOnSyntax(text: string): boolean {
+   return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable); 
+}
 /**
  `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
  */
@@ -2320,7 +2330,9 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
   /**
    The own value.
    */
-  const own = left.filter(function filterName(name) { return name !== '0000000000000001'; });
+  const own = left.filter(function filterName(name) {
+     return name !== '0000000000000001'; 
+  });
   /**
    The own folder value.
    */
@@ -2530,7 +2542,9 @@ checks['crate-licenses'] = async function valueCallback() {
   /**
    The uncovered value.
    */
-  const uncovered = linked.filter(function filterItem(item) { return !covered.has(item); });
+  const uncovered = linked.filter(function filterItem(item) {
+     return !covered.has(item); 
+  });
   demand({
     condition: uncovered.length === 0,
     message: `${uncovered.length
@@ -2551,7 +2565,9 @@ checks['crate-licenses'] = async function valueCallback() {
   /**
    The unnamed value.
    */
-  const unnamed = [...named].filter(function filterItem(item) { return !covered.has(item); });
+  const unnamed = [...named].filter(function filterItem(item) {
+     return !covered.has(item); 
+  });
   demand({
     condition: unnamed.length === 0,
     message: `crates whose sources the executable names have no license text: ${  unnamed.join(', ')}`
@@ -2611,7 +2627,9 @@ for (const name of names) {
 /**
  The failed value.
  */
-const failed = results.filter(function filterResult(result) { return !result.passed; })
+const failed = results.filter(function filterResult(result) {
+   return !result.passed; 
+})
   .map(function mapResult(result) { return result.name; });
 if (failed.length > 0) throw new Error(`Bundle checks failed for ${  executable
    }: ${

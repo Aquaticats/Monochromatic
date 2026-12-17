@@ -478,7 +478,9 @@ function execute(
   child.on(
     'close',
     function statusCallback(status) {
-      log.end(function endValue() {  done(status ?? 1); });
+      log.end(function endValue() {
+          done(status ?? 1); 
+      });
     }
   );
 }); }

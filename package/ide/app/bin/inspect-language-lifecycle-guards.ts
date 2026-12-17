@@ -552,13 +552,19 @@ const cases: Guard[] = [
     ]
   },
 ];
-for (const name of only ?? []) if (!cases.some(function someItem(item) { return item.name === name; })) throw new Error(`Unknown case: ${  name}`);
+for (const name of only ?? []) if (!cases.some(function someItem(item) {
+   return item.name === name; 
+})) throw new Error(`Unknown case: ${  name}`);
 /**
  The selected value.
  */
-const selected = cases.filter(function filterItem(item) { return (!only) || only.has(item.name); });
+const selected = cases.filter(function filterItem(item) {
+   return (!only) || only.has(item.name); 
+});
 // Unmodified sources: every test a selected case relies on passes.
-for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) (await run({
+for (const test of new Set(selected.map(function mapItem(item) {
+   return item.test; 
+}))) (await run({
   name: `baseline-${  test.split('::')
     .at(-1)}`,
   test,

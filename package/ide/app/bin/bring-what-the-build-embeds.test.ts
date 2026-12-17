@@ -38,7 +38,9 @@ void test('an empty cache gets the runtime of the built profile and the licence 
 void test('a missing runtime is named together with the tasks that make it', async () => {
   const { root, origin, cache } = places();
   try {
-    await rejects(function embedMissing() { return bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }); }, /debug\/runtime, which is not there\. Run `mise run \/\/package\/ide\/app:runtime`/v);
+    await rejects(function embedMissing() {
+       return bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }); 
+    }, /debug\/runtime, which is not there\. Run `mise run \/\/package\/ide\/app:runtime`/v);
   }
   finally {
     rmSync(root, { recursive: true });

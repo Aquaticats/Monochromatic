@@ -405,9 +405,13 @@ async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
     /**
      The next value.
      */
-    const next = all.filter(function filterItem(item) { return frontier.includes(item.parent); });
+    const next = all.filter(function filterItem(item) {
+       return frontier.includes(item.parent); 
+    });
     found.push(...next);
-    frontier = next.map(function mapItem(item) { return item.pid; });
+    frontier = next.map(function mapItem(item) {
+       return item.pid; 
+    });
   }
   return found;
 }
@@ -423,7 +427,11 @@ async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
    The now value.
    */
   const now = (await processes());
-  return recorded.filter(function filterItem(item) { return now.some(function someCurrent(current) { return (current.pid === item.pid) && (current.start === item.start); }); });
+  return recorded.filter(function filterItem(item) {
+     return now.some(function someCurrent(current) {
+     return (current.pid === item.pid) && (current.start === item.start); 
+  }); 
+  });
 }
 /**
  Processes carrying the session marker in their environment, or working inside the fixture.
@@ -735,7 +743,9 @@ for (const item of cases) {
   /**
    The steps value.
    */
-  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  const steps = events.filter(function filterEvent(event) {
+     return event.step !== undefined; 
+  });
   /**
    The hover text value.
    */
@@ -751,15 +761,21 @@ for (const item of cases) {
   /**
    The errors value.
    */
-  const errors = lines.filter(function filterLine(line) { return levelOf(line) === 'ERROR'; });
+  const errors = lines.filter(function filterLine(line) {
+     return levelOf(line) === 'ERROR'; 
+  });
   /**
    The bare value.
    */
-  const bare = lines.filter(function filterLine(line) { return isBareShutdownError(line) && bareLevels.has(levelOf(line)); });
+  const bare = lines.filter(function filterLine(line) {
+     return isBareShutdownError(line) && bareLevels.has(levelOf(line)); 
+  });
 /**
    Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
    */
-  const relabelled = lines.flatMap(function flatMapLine(line) { return helixShapes.filter(function filterValue([, matches]) { return matches(line); })
+  const relabelled = lines.flatMap(function flatMapLine(line) { return helixShapes.filter(function filterValue([, matches]) {
+     return matches(line); 
+  })
     .map(function mapShape([shape]) { return ({
       shape,
       level: levelOf(line),

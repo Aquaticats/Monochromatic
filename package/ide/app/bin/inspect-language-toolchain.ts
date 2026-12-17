@@ -959,7 +959,9 @@ type LookupEvent = {
 
  @returns The noticeText result.
  */
-function noticeText(events: LookupEvent[]): string { return events.flatMap(function flatMapEvent(event) { return (event.diagnostics ? [event.diagnostics] : []); })
+function noticeText(events: LookupEvent[]): string { return events.flatMap(function flatMapEvent(event) {
+   return (event.diagnostics ? [event.diagnostics] : []); 
+})
   .flatMap(function flatMapDiagnostics(diagnostics) { return diagnostics.items ?? []; })
   .filter(function filterItem(item) { return item.source === 'language support'; })
   .map(function mapItem(item) { return item.message; })
@@ -1037,7 +1039,9 @@ for (const item of cases) {
   /**
    The steps value.
    */
-  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  const steps = events.filter(function filterEvent(event) {
+     return event.step !== undefined; 
+  });
   /**
    The result function.
   
@@ -1056,7 +1060,9 @@ for (const item of cases) {
   /**
    The replies value.
    */
-  const replies = events.flatMap(function flatMapEvent(event) { return (event.reply ? [event.reply] : []); });
+  const replies = events.flatMap(function flatMapEvent(event) {
+     return (event.reply ? [event.reply] : []); 
+  });
   /**
    The hover value.
    */
@@ -1078,7 +1084,9 @@ for (const item of cases) {
   /**
    The elapsed value.
    */
-  const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(function mapFound(found) { return Number(found[1]); });
+  const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(function mapFound(found) {
+     return Number(found[1]); 
+  });
   /**
    The checks value.
    */

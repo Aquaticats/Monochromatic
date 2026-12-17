@@ -65,7 +65,9 @@ void test(
       { name: '@typescript/typescript-linux-x64', version: '7.1.0-beta' },
     ]);
     try {
-      assert.ok((await saidBy(function readCompiler() { return typescriptInStore({ store }); })).includes('7.0.2, 7.1.0-beta'), 'both versions are named');
+      assert.ok((await saidBy(function readCompiler() {
+         return typescriptInStore({ store }); 
+      })).includes('7.0.2, 7.1.0-beta'), 'both versions are named');
     } finally {
       rmSync(store, { recursive: true, force: true });
     }
@@ -77,7 +79,9 @@ void test(
   async () => {
     const store = storeHolding([{ name: 'typescript-eslint', version: '8.0.0' }]);
     try {
-      assert.ok((await saidBy(function readCompiler() { return typescriptInStore({ store }); })).includes('holds no versions of typescript'), 'the error names what the store lacks');
+      assert.ok((await saidBy(function readCompiler() {
+         return typescriptInStore({ store }); 
+      })).includes('holds no versions of typescript'), 'the error names what the store lacks');
     } finally {
       rmSync(store, { recursive: true, force: true });
     }

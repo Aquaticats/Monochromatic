@@ -643,7 +643,9 @@ async function scratchOf(state: string): Promise< string > {
   /**
    The names value.
    */
-  const names = ((await pathExists(state)) ? (await readdir(state)) : []).filter(function filterName(name) { return /^tmp-\d+-[0-9a-f]+$/.test(name); });
+  const names = ((await pathExists(state)) ? (await readdir(state)) : []).filter(function filterName(name) {
+     return /^tmp-\d+-[0-9a-f]+$/.test(name); 
+  });
   /**
    The newest value.
    */
@@ -804,7 +806,9 @@ const homeBefore = await snapshot(home);
 /**
  A loopback listener: reachable without a network namespace, unreachable with one.
  */
-const listener = createServer(function socketCallback(socket) { socket.destroy(); });
+const listener = createServer(function socketCallback(socket) {
+   socket.destroy(); 
+});
 await new Promise<void>(function doneCallback(done) { listener.listen(
   0,
   '127.0.0.1',
@@ -948,7 +952,9 @@ async function run({
   /**
    The steps value.
    */
-  const steps = events.filter(function filterEvent(event) { return event.step !== undefined; });
+  const steps = events.filter(function filterEvent(event) {
+     return event.step !== undefined; 
+  });
   /**
    The index of value.
    */
@@ -957,7 +963,9 @@ async function run({
 /**
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
    */
-  const positionOf = function eventCallback(event: ConfinementEvent | undefined): number { return (event === undefined ? -1 : events.indexOf(event)); };
+  const positionOf = function eventCallback(event: ConfinementEvent | undefined): number {
+     return (event === undefined ? -1 : events.indexOf(event)); 
+  };
   /**
    The replies value.
    */
@@ -1059,7 +1067,9 @@ async function record({
  
  @returns The mustFail result.
  */
-function mustFail(label: string): boolean { return isMustFailLabel(label); }
+function mustFail(label: string): boolean {
+   return isMustFailLabel(label); 
+}
 /**
  The mustSucceed function.
 
@@ -1307,7 +1317,9 @@ async function checkRust({
   }: {
     readonly who: string;
     target: string
-  }): (string | undefined)[] { return probeLines.filter(function filterLine(line) { return (line[0] === who) && (line[1] === target); })
+  }): (string | undefined)[] { return probeLines.filter(function filterLine(line) {
+     return (line[0] === who) && (line[1] === target); 
+  })
     .map(function mapLine(line) { return line[2]; }); };
   /**
    The documents value.
@@ -1323,7 +1335,9 @@ async function checkRust({
   /**
    The mounts value.
    */
-  const mounts = documents.flatMap(function flatMapDocument(document) { return document.writableMounts ?? []; });
+  const mounts = documents.flatMap(function flatMapDocument(document) {
+     return document.writableMounts ?? []; 
+  });
   /**
    The leaked value.
    */
@@ -1621,7 +1635,9 @@ async function checkTs({
   /**
    The launcher value.
    */
-  const launcher = documents.find(function findDocument(document) { return document.who === 'ts7-launcher'; });
+  const launcher = documents.find(function findDocument(document) {
+     return document.who === 'ts7-launcher'; 
+  });
 /**
    The allowlist, the redirects, and PWD, which bubblewrap itself sets to the working directory after
    clearing the environment (measured: `bwrap ... --clearenv -- /usr/bin/env` prints only PWD).
@@ -2047,7 +2063,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The audit value.
    */
-  const audit = lines.find(function findLine(line) { return line.audit; })
+  const audit = lines.find(function findLine(line) {
+     return line.audit; 
+  })
     ?.audit;
   /**
    The audit mounts value.
@@ -2299,7 +2317,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The audit value.
    */
-  const audit = lines.find(function findLine(line) { return line.audit; })
+  const audit = lines.find(function findLine(line) {
+     return line.audit; 
+  })
     ?.audit;
   /**
    The writes value.
@@ -2311,7 +2331,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The initialize value.
    */
-  const initialize = lines.find(function findLine(line) { return line.received === 'initialize'; })
+  const initialize = lines.find(function findLine(line) {
+     return line.received === 'initialize'; 
+  })
     ?.params;
   (await record({
     name: 'scripted-pwd-alias',
@@ -2447,7 +2469,9 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   }: {
     readonly who: string;
     readonly label: string
-  }) { return documents.find(function findDocument(document) { return document.who === who; })
+  }) { return documents.find(function findDocument(document) {
+     return document.who === who; 
+  })
     ?.results
     .find(function findResult(result) { return result.label === label; }); }
   /**

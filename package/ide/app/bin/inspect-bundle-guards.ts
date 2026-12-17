@@ -263,7 +263,9 @@ const only = process.env
 /**
  The selected value.
  */
-const selected = only ? cases.filter(function filterItem(item) { return only.has(item.name); }) : cases;
+const selected = only ? cases.filter(function filterItem(item) {
+   return only.has(item.name); 
+}) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
      .usage_only}`);
@@ -366,7 +368,9 @@ async function note(entry: unknown): Promise< void > { results.push(entry);
 /**
  The undamaged executable passes every check any case runs; this is the baseline for all of them.
  */
-const used = [...new Set(selected.flatMap(function flatMapItem(item) { return item.checks; }))];
+const used = [...new Set(selected.flatMap(function flatMapItem(item) {
+   return item.checks; 
+}))];
 /**
  The baseline value.
  */
@@ -446,7 +450,9 @@ for (const item of selected) {
   /**
    The accepted value.
    */
-  const accepted = (status !== 0) && verdicts.every(function everyVerdict(verdict) { return verdict.asExpected; });
+  const accepted = (status !== 0) && verdicts.every(function everyVerdict(verdict) {
+     return verdict.asExpected; 
+  });
   (await note({
     name: item.name,
     phase: 'damaged',

@@ -408,7 +408,11 @@ export async function sweepSessionLeftovers({
     /**
      The bus process value.
      */
-    const busProcess = directories.some(function someDirectory(directory) { return parts.some(function somePart(part) { return part.includes(directory + sep); }); });
+    const busProcess = directories.some(function someDirectory(directory) {
+       return parts.some(function somePart(part) {
+       return part.includes(directory + sep); 
+    }); 
+    });
     /**
      The hosted application value.
      */
