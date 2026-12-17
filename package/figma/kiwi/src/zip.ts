@@ -11,6 +11,7 @@ import { promisify, } from 'node:util';
 import { inflateRaw, } from 'node:zlib';
 
 import { ensureZipRange, } from './zip-archive-reads.ts';
+import { fileEntriesOnly, } from './zip-file-entries.ts';
 import {
   parseCentralDirectoryLocation,
   resolveCentralEntryValues,
@@ -180,12 +181,16 @@ export async function extractZipEntries(buffer: Uint8Array,): Promise<Map<string
     view,
   },);
 
-  return new Map(await parseCentralDirectory({
+  /**
+   Parsed central directory entries before directory entries are dropped.
+   */
+  const entries = await parseCentralDirectory({
     buffer,
     view,
     centralDirectoryOffset: location.centralDirectoryOffset,
     centralDirectoryEntries: location.centralDirectoryEntries,
-  },),);
+  },);
+  return new Map(fileEntriesOnly(entries,),);
 }
 
 /**
