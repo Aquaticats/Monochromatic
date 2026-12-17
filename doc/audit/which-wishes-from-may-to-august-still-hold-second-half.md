@@ -21,6 +21,12 @@ such as `?? 0`,
 `?? -1`,
 `=== -1` and `NaN`,
 including source and test files.
+Measured with `rg` over active `package/**/*.ts` excluding `node_modules` and `dist`,
+587 files hold 1,061 lines matching `?? 0`,
+`?? -1`,
+`=== -1`,
+`!== -1`,
+`?? []` or `?? {}`.
 The lint rules `no-nullish-union` and `no-optional-escape` at
 `package/config/oxlint/src/rule/restriction.ts:106` and `:117` cover type syntax only,
 not runtime defaults,
@@ -298,7 +304,8 @@ position-aware foreign collection observers,
 and cold,
 warm and worker fingerprint parity.
 The issue remains open for the remainder also recorded in issue 453:
-`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/effect-element-application.ts:123-135`
+`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/`
+at `effect-element-application.ts:123-135`
 still records an observer's returned receiver state as opacity on the receiver,
 so identity observers produce unnamed-call opacity diagnostics,
 and `flat` lacks collection-specific guidance;
@@ -329,7 +336,12 @@ diagnostics and unit tests.
 - No code or test changed,
   so there was no before-and-after test run
   and no guard was removed to show red under rule GFP.
-- The report is added by one commit on the run's branch.
+- The report is added by commits on the run's branch.
+- The repository markdown linter first reported `markdown/semantic-line-breaks` errors and
+  `markdown/semantic-line-breaks-at-no-boundary` warnings on the draft report;
+  `monochromatic-lint --fix-content` edited the report and a rerun exited 0.
+  Both logs and the before-fix copy are in `keep/`.
+- No process or `systemd-run` scope started by this run is left.
 - Left out:
   no issue comment was posted,
   no release was made,
