@@ -325,6 +325,7 @@ fn a_coordinated_forward_whose_git_cannot_start_ends_with_status_two_and_its_wor
         },
         environment: Vec::new(),
         copy: None,
+        outside_watch: None,
     };
     // What: the coordinated run is a step, so the control drives it exactly as the top level does.
     // Why:  The words a person reads when Git cannot be started come from the arm that tries to start it.

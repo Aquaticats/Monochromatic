@@ -1001,8 +1001,7 @@ named so a reader does not trust it further than it goes:
   which loads no guard at all.
 
 These are the routes the guard's own reading does not judge,
-and for a run the launcher started in a worktree they are refused
-by the second layer:
+and for a run the launcher started in a worktree they are refused by the second layer:
 the unit's checkout is held read-only by systemd's path properties
 ("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below),
 so the operating system refuses a write there whatever words the shell wrote.
@@ -2238,13 +2237,11 @@ The unit's `RuntimeMaxSec` is the run's wall clock plus what the driver needs to
 which is the only bound that reaches a driver stuck in a file system call.
 The unit carries the runtime directory the launcher itself reached the manager through,
 but only when the manager's own socket is in it,
-because every brief on this machine tells a run to put its commands into a
-`systemd-run --user --scope` of their own,
+because every brief on this machine tells a run to put its commands into a `systemd-run --user --scope` of their own,
 and a scope reaches the manager through that folder.
 A launcher whose `XDG_RUNTIME_DIR` is not the manager's (a disposable one,
 an ssh session,
-a login session's scope)
-would otherwise hand the run a folder whose scopes cannot reach the manager at all:
+a login session's scope) would otherwise hand the run a folder whose scopes cannot reach the manager at all:
 measured,
 a scope there ends `Failed to connect to user scope bus via local transport`,
 and a commit through this repository's Git wrapper ends by failing to find the wrapper's commit service.
@@ -2408,10 +2405,58 @@ once the unit has ended.
 The service carries `KillMode=process`,
 because the manager's default killed the cleanup child,
 `conmon`,
-`fuse-overlayfs` and the network helper as soon as the podman client
-exited;
+`fuse-overlayfs` and the network helper as soon as the podman client exited;
 that left a stopped container whose rootfs was gone while its record still named the merged folder,
 and a later `podman cp` from it failed with `could not be found on container`.
+
+That program also keeps a run from reaching the containers of others.
+Before it hands a command on,
+it asks the account's own `podman` for its `ps --all --format json` container list through the same manager route,
+and refuses the command when a container the command would reach does not carry this run's label
+`pi-container-of=<the run's unit>`:
+
+- `podman system migrate`,
+  `podman system reset`,
+  `podman system prune`,
+  `podman container prune` and `podman pod prune`,
+  when any container the account holds lacks this run's label;
+- `podman stop`,
+  `kill`,
+  `rm`,
+  `pause`,
+  `restart` and their `podman container` forms,
+  when they name a container without this run's label,
+  or when `--all`,
+  `--latest` or `--filter` would reach one.
+  A `--cidfile` is read and its ids are checked;
+  `--depend` and any option the guard's installed podman 6.2.1 table does not know
+  are refused as commands whose reach podman cannot state.
+
+Everything else stays allowed,
+and so do these commands when they reach only this run's own containers.
+The guard passes the command's `--filter` and `--latest` selectors to the listing,
+and its `--all` covers the states the command's own man page says it reaches,
+so a stopped container of another run does not refuse `podman stop --all` while another run's running one does.
+If podman cannot list the containers or its answer cannot be read,
+the command is refused and the refusal says that podman could not say what it would reach.
+A refusal ends with status `78` (`PODMAN_GUARD_REFUSAL_EXIT_STATUS`),
+names the protected container and the run its label names when that is known,
+and gives the three ways out of the troubleshooting page:
+run it on a machine at Beam,
+which has a Podman of its own (`package/mvm/cli/README.md`,
+`run-commit`);
+leave it to whoever lands the branch,
+who runs it in the main checkout,
+which Podman sees;
+or say in the report that the check did not run,
+and not that it failed
+(`doc/troubleshooting/podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md`).
+
+The guard's stand-in tests are `src/a-podman-command-that-reaches-containers-of-others.unit.test.ts`:
+they use a stand-in `podman` that prints a container list and writes down what it was asked,
+with a stand-in `systemd-run`,
+so no real podman command and no manager is asked.
+
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
 Any path property makes the unit run in a user namespace of its own that maps one uid,
@@ -2421,8 +2466,7 @@ and that namespace cannot hand `newuidmap` the subuid range rootless containers 
 `podman run` and `newuidmap` all end with `write to uid_map failed: Operation not permitted`.
 `PrivateUsers=`,
 `ProtectSystem=` and `PrivateMounts=` change none of that,
-and dropping the path properties
-gives the containers back and the confinement up.
+and dropping the path properties gives the containers back and the confinement up.
 The project's rule that work which may exhaust the host goes into `podman run` is therefore not kept by a run
 inside this unit;
 the owner decides which of the two gives.
@@ -2440,8 +2484,7 @@ rebase,
 stash,
 `gc`,
 `repack`,
-a
-`pnpm install` and a Cargo build all ran inside the unit.
+a `pnpm install` and a Cargo build all ran inside the unit.
 A write to `HEAD` or the index is refused with `Device or resource busy` where a plain write is refused with
 `Read-only file system`,
 because those two are single-file bind mounts.
@@ -5996,7 +6039,10 @@ before it makes anything
   the folder holding the run's own `podman`,
   a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
   (`src/podman-for-a-run.ts`),
-  put first on the `PATH` of every unit of the run.
+  put first on the `PATH` of every unit of the run;
+  that entry hands the command to the account's manager and refuses one that would reach a container another run owns
+  (the section "The unit is started with the checkout read-only" states what it refuses and the status a refusal ends
+  with).
   The launcher makes it just before it asks for the unit,
   so the driver's check for an earlier attempt's records leaves it out
   (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
@@ -7388,8 +7434,7 @@ whatever the ending's own bounds said about it:
 the channel reads the status the operating system gave the process,
 so a tool Pi started holding Pi's output open no longer hides that Pi has gone,
 and the summary is written after one more look at that status.
-A run that ended on its own terms whose Pi left inside or after the ending's bounds
-still ends as the run it was,
+A run that ended on its own terms whose Pi left inside or after the ending's bounds still ends as the run it was,
 with `piExit` naming the status or signal it left with;
 a late failure such as a feed that could not be written still replaces that reason as it did before.
 Issue 6651 names the incident,

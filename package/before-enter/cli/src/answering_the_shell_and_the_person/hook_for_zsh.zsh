@@ -91,6 +91,8 @@ __before_enter_ask() {
   # `(F)` puts line ends between the lines again.
   BUFFER="${(F)lines[count + ${#earlier} + 2,-2]}"
   CURSOR=${#BUFFER}
+  # With vi keys the next command is typed and not read as keys that move and delete.
+  [[ ${lines[1]} != drop* ]] || zle -K main
   # A line to edit and the empty one after a drop stay at the prompt.
   [[ ${lines[1]} == run* ]]
 }

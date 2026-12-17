@@ -59,6 +59,11 @@ pub(crate) struct ScriptedFacts {
     pub(crate) untracked_at_the_tree: Result<Vec<String>, String>,
     /// The answer to `entries_those_forms_write_over`.
     pub(crate) entries_in_the_way: Result<Vec<String>, String>,
+    /// The answer to `outside_entries_a_form_would_write_over`.
+    pub(crate) outside_entries_in_the_way: Result<
+        Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>,
+        String,
+    >,
     /// The answer to `index_work_no_status_names`.
     pub(crate) no_status_names: Result<WorkNoStatusNames, String>,
     /// The answer to `submodules_holding_changes`.
@@ -163,6 +168,7 @@ pub(crate) fn scripted_facts() -> ScriptedFacts {
         untracked_and_tracked: Ok(Vec::<String>::new()),
         untracked_at_the_tree: Ok(Vec::<String>::new()),
         entries_in_the_way: Ok(Vec::<String>::new()),
+        outside_entries_in_the_way: Ok(Vec::new()),
         no_status_names: Ok(WorkNoStatusNames {
             hidden: HiddenChanges {
                 assume_unchanged: Vec::<String>::new(),

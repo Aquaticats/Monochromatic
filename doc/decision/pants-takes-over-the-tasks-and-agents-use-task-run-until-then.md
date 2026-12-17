@@ -96,8 +96,57 @@ and 47 percent at most:
 the first number leaves out every pair with a command between that might have written a file,
 the second only those with an edit between.
 
-The trial's page with its method is on the branch
-`docs/what-pants-costs-with-many-checkouts-and-one-package`.
+The trial's page with its method is on the branch `docs/what-pants-costs-with-many-checkouts-and-one-package`.
+
+## The move begins
+
+Recorded 2026-12-17T09:52:25-05:00.
+The cause is known:
+the root `.gitignore` was no input of Pants' sandbox,
+so every tool in it read far more files than it should.
+The times were measured again with Pants' background process running,
+and went to the owner with four ways to go on:
+migrate now,
+speed up the slower tasks first,
+move only the tasks that are fast,
+or keep `task-run`.
+The owner chose "Migrate now (Recommended)".
+
+What the chosen option said:
+
+- The generator writes Pants' task lists from today's `mise.toml` files.
+  It covers 2,930 of 3,253 tasks,
+  and the rest comes first.
+- Then the packages move in groups,
+  and `task-run` goes at the end.
+- A first type check takes about 2 s longer,
+  a first lint of a large package about 10 s,
+  and each checkout in use keeps about 150 MB of memory.
+
+Medians in one container
+(`task-run`,
+a first run with the process running,
+an unchanged repeat):
+
+- lint of a small package:
+  2.7 s,
+  2.7 s,
+  0.2 s;
+- unit tests of a small package:
+  2.8 s,
+  2.4 s,
+  0.2 s;
+- type check of a small package:
+  0.8 s,
+  2.9 s,
+  0.2 s;
+- lint of a large package:
+  17 s,
+  26 s,
+  0.3 s.
+
+The method and the ranges are in the trial's page,
+[`task-slice-pants-pilot.md`](../planning/task-slice-pants-pilot.md).
 
 ## Why
 

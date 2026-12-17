@@ -163,7 +163,7 @@ const TOP_FOLDER_MODULE = 'comment-text.ts';
 /**
  Product module one folder down, scanned to show the walk reaches `src/rule`.
  */
-const NESTED_FOLDER_MODULE = 'rule/tag-escaping.ts';
+const NESTED_FOLDER_MODULE = 'rule/structural-tags.ts';
 
 /**
  Module text whose second parameter names its element with one character, so the

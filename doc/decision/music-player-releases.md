@@ -178,13 +178,25 @@ or 12 with combined detection and notices.
 The previous jobs overlapped.
 Both Windows x64 builds started at 05:19:33 UTC in that run.
 Serializing them trades some concurrency for fewer repeated setups.
-There is no measured hosted saving for the new layout yet.
+The job counts alone do not measure a saving in runner time.
 
 Codex tested all 511 nonempty selections locally,
 checked the workflow and composite action schemas and ran the release program tests.
 The byte check passed the files from run 49989451286 and rejected a changed notice file under its original name.
-The first production run on this layout must still verify the hosted runner behavior.
-This record cites the owner's design choices and no acceptance of a hosted run.
+
+#### First grouped release (2026-12-17T04:26:31-05:00)
+
+The owner said "Publish."
+Codex verified [the production run for 0.1.17](https://github.com/Aquaticats/Monochromatic/actions/runs/50012094810).
+All nine required jobs passed on the first attempt.
+Detection published the shared notice artifact,
+both Linux jobs produced glibc and musl archives,
+and the Windows x64 job produced both compiler variants.
+Android [restored the Gradle downloads](ci-caching.md#gradle-downloads-for-the-player) and signed both APKs.
+Its recovery job skipped.
+The release job checked the attachment list and bytes before creating the immutable pre-release.
+No separate rehearsal ran.
+This records publication and verification only.
 
 ### Files
 

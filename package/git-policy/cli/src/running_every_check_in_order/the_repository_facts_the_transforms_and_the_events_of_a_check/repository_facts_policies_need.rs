@@ -248,6 +248,19 @@ impl RepositoryFacts for GitFacts {
         );
     }
 
+    fn outside_entries_a_form_would_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<
+        Vec<crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::StandingOutsideEntry>,
+        String,
+    > {
+        return crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_entries_in_the_way::outside_entries_a_form_would_write_over(
+            self, command, region,
+        );
+    }
+
     fn index_work_no_status_names(
         &mut self,
         marks: crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver,

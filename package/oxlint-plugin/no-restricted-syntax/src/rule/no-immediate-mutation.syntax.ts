@@ -4,6 +4,8 @@ import type {
 } from '@oxlint/plugins';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+import { unwrapExpression, } from '@monochromatic-dev/oxlint-plugin-shared/ts';
+
 import { NO_VARIABLE, } from './no-sync.constants.ts';
 import { findVariable, } from './no-sync.syntax.ts';
 
@@ -82,36 +84,6 @@ type PreviousStatementResult = ESTree.Node | typeof NO_PREVIOUS_STATEMENT;
 //endregion Sentinels and types
 
 //region Generic AST helpers
-
-/**
- Returns expression with transparent wrappers removed so initializer checks see real syntax.
- 
- @param expression - Expression node that may be wrapped by parentheses or TS-only casts.
- 
- @returns Inner runtime expression.
- 
- @example
- ```ts
- unwrapExpression({ expression });
- ```
- */
-export function unwrapExpression(
-  { expression, }: ForeignBorrowed<{ readonly expression: ESTree.Expression; }>,
-): ESTree.Expression {
-  if (expression.type === 'ParenthesizedExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSAsExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSSatisfiesExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSTypeAssertion')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSNonNullExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  if (expression.type === 'TSInstantiationExpression')
-    return unwrapExpression({ expression: expression.expression, },);
-  return expression;
-}
 
 /**
  Returns true when value structurally looks like requested ESTree identifier.

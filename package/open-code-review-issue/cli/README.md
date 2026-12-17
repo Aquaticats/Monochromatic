@@ -12,8 +12,7 @@ reopen,
 close,
 or deduplicate Issues from earlier runs.
 A repeated input can create duplicates.
-Response header names are parsed onto a `nullRecord` from
-`@monochromatic-dev/null-record-core`,
+Response header names are parsed onto a `nullRecord` from `@monochromatic-dev/null-record-core`,
 so a header name such as `__proto__` stays an own property.
 
 Security-classified findings are disclosure-gated.

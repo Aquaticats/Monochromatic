@@ -929,6 +929,30 @@ impl Session {
     }
 
     /// What:
+    /// Sends a signal to the program of this session that is asking.
+    /// Why:
+    /// Other sessions on the same machine can be asking as well,
+    /// and only this one has its home as the working folder.
+    pub fn signal_asking_program(
+        &self,
+        signal: &str,
+    ) {
+        for entry in fs::read_dir("/proc").expect("read /proc").flatten() {
+            let folder: PathBuf = entry.path();
+            let is_ours: bool = fs::read_link(folder.join("cwd"))
+                .is_ok_and(|place| return place == self.home)
+                && fs::read_to_string(folder.join("comm"))
+                    .is_ok_and(|name| return name.trim() == "before-enter");
+            if is_ours {
+                let _ = std::process::Command::new("kill")
+                    .arg(format!("-{signal}"))
+                    .arg(entry.file_name())
+                    .status();
+            }
+        }
+    }
+
+    /// What:
     /// Sets where the cursor stands,
     /// counted from 1 as terminals do.
     /// Why:

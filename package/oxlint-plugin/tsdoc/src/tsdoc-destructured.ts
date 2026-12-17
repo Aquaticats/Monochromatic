@@ -41,12 +41,14 @@ import {
  ```
  */
 export function extractDestructuredParamNames(
-  node: ForeignBorrowed<Span & ReadonlyRecord>,
+  node: ForeignBorrowed<Span>,
 ): ReadonlySet<string> {
   /**
    Accumulator populated by the recursive walk; returned as a read-only view.
    */
   const names = new Set<string>();
+  if (!isRecord(node,))
+    return names;
 
   /**
    Recursively collects property names from a binding pattern into the

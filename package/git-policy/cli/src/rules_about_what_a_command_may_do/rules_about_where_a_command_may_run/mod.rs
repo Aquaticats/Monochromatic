@@ -45,6 +45,10 @@
 //!   and what the region said about it.
 //! - `rule_worktree_the_marks_the_index_hides.rs`:
 //!   which index marks a guarded form writes over.
+//! - `rule_linked_worktree_outside_overwritten.rs`:
+//!   the entries standing outside the worktree where a command writes,
+//!   their identity before and after Git ran,
+//!   and the one notice naming the ones Git overwrote.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -109,3 +113,8 @@ pub mod guarded_forwarded_command;
 /// the argument list of each,
 /// and the reading of its answer.
 pub mod repository_facts_abort_discard_query_arguments_and_readings;
+
+/// The entries standing outside the worktree where a command writes,
+///  their identity before and after Git ran,
+///  and the one notice naming the ones Git overwrote.
+pub mod rule_linked_worktree_outside_overwritten;

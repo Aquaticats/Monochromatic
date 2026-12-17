@@ -6,41 +6,23 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T02:31:38-05:00)
+## Current player work (2026-12-17T09:56:20-05:00)
 
-The owner requested "update handover now and update it as you go."
-Codex verified that [0.1.16](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16) is published
-and the desktop launcher is running the downloaded Linux executable.
-The release checks and the new single-run procedure are in the [runbook](../runbook/release-the-music-player.md).
-See the package design decisions D106 and D136 for the wheel and alignment checks.
-
-### Check the Android heading and the next player build (2026-12-17T03:29:02-05:00)
-
-The owner asked "The dir/title in the deck looks uncentered and too huge on my phone?"
-Codex [measured a separate problem at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
-The heading layout remains unchanged.
-Keep Android on system sizing and compare the visible text at the Pixel's scale when changing the layout.
-
-The owner specified "I want it to display on the right side when it allows."
-Codex verified the Settings changes in the desktop app and Android emulator.
-See D132 in [the player decisions](../../package/music-player/design/decisions.md).
-The Tab S4 was available for the stock Settings reference, then disconnected from USB before app testing.
-No test build was installed on either physical device.
-The owner authorized publication of the completed changes with "Publish."
-Keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) on hold for the owner's decision.
-
-### Verify Music Player 0.1.17 (2026-12-17T03:38:26-05:00)
-
-Codex merged the version bump in `872a70681ff` after the owner said "Publish."
-[Production run 50012094810](https://github.com/Aquaticats/Monochromatic/actions/runs/50012094810)
-started on that push. Follow this run and retry only failed jobs.
-The focused checks are recorded in D132. Both Cargo workspaces resolved offline with their locks enforced,
-and Claude Sonnet reported no blocker in the version diff.
-Codex verified an [exact Gradle cache hit](../decision/ci-caching.md#gradle-downloads-for-the-player)
-and successful Android signing on the first runner.
-Check the remaining [grouped jobs](../decision/music-player-releases.md),
-then the production tag, downloads, checksums, attestations and APK certificates.
-The Pixel large-text heading is outside this release.
+The owner said "Do it,
+release."
+for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
+Codex is checking the Pixel 6 [large-text report](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
+against the published 0.1.17 Android app and preparing 0.1.18.
+Both physical devices are disconnected.
+Use an isolated emulator and invented media.
+Check the visible folder,
+slash and title before and after at matching scales,
+including 150% and 200%.
+Keep both actions and system font scaling.
+Verify control positions across track changes.
+Use the [single production run](../runbook/release-the-music-player.md) and verify its public APK.
+Keep the issue open pending actual use of the published fix.
+[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) remains on hold for the owner's decision.
 
 ### Remove the remaining local worktrees
 
@@ -48,7 +30,9 @@ Codex removed the temporary remote branches and verified that the release and wo
 The diagnostic workflow is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
 The Git policy service refused to remove `.claude/worktrees/music-player-release-0-1-16`
 and `.claude/worktrees/music-player-gradle-plugin-resolution`.
-Its scan reported mounts held by Podman pause processes and the Git policy service itself.
+Codex retried both ordinary removals at 2026-12-17T04:34:17-05:00.
+The mount checks still reported Podman pause processes and the Git policy service itself.
+The 0.1.17 release worktree and its local and remote branches have been removed.
 Leave those shared processes alone.
 Retry ordinary worktree removal after the mounts are released.
 

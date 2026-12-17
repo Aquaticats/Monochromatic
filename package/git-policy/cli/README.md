@@ -5188,8 +5188,7 @@ The rule is:
   and guess a local branch from a single remote-tracking ref unless `--no-guess` or
   `checkout.guess=false` turns that off,
   while `reset` and `read-tree` read the tag first and accept no range.
-  `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form
-  writes a commit,
+  `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form writes a commit,
   so Git refuses them before writing anything
   (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
   measured with Git 2.56.1) and the guard leaves that refusal to Git.
@@ -5221,6 +5220,21 @@ The rule is:
   or where one of those paths needs a directory,
   and the rejection names the path.
   The tracked state of the worktree is still what makes the worktree clean or dirty.
+- A written path outside the worktree,
+  or one reached through a link,
+  never stops a `git checkout-index --prefix` or a `git read-tree -u --prefix`:
+  the command runs,
+  and the wrapper names the overwritten files and links afterwards in one short notice that says it kept no copy
+  (the owner's answer of 2026-12-17,
+  "Only warn").
+  What stood at those places or on the way to them is read before Git runs and again after it;
+  the notice lists at most five paths and the number of the rest,
+  names none Git left alone and nothing when the command failed before it wrote,
+  and `--quiet` or `-q` silences it as it does the wrapper's other notices.
+  A look before the run that fails still runs the command and writes one line saying the wrapper could not tell what stood there.
+  A `git mv` destination outside the worktree is still refused while an entry stands there,
+  and a place inside the worktree is still refused while an ignored or untracked entry stands there,
+  with the opt-out as for the other commands that discard.
 - A form that writes worktree files is also rejected while the worktree holds an edit an index mark hides:
    `git status` does not compare the worktree copy of an entry the index marks `assume-unchanged` or `skip-worktree`,
    so the tracked state above reports a clean worktree while the person's bytes stand at a tracked path.
@@ -5798,8 +5812,6 @@ is rare,
 and costs less than a guard for it would.
 They are known limits and not faults to mend:
 
-- A file outside the worktree that `git checkout-index -f --prefix=<path>` or `git read-tree -u --prefix=<path>` names:
-  it is overwritten as you typed it (issue 6981).
 - A removal typed inside a container or a sandbox with a process namespace of its own:
   it sees the programs of that namespace alone,
   so it takes a worktree a program outside works in.

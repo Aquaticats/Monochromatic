@@ -82,6 +82,8 @@ before-enter init fish | source
 
 Load it after anything else that changes what Enter does.
 The hook keeps what Enter did before and calls it when the line may run.
+fish runs `fish_user_key_bindings` later than its start files,
+so the hook looks there once more at the first prompt.
 
 ## Write a rule
 
