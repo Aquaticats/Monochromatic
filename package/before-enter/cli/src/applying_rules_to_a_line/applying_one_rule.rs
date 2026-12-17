@@ -246,7 +246,7 @@ pub(crate) fn evaluate_rule(
     let mut acted_any: bool = false;
     for unit in units {
         let condition_met: bool = match &rule.when {
-            Some(condition) => evaluate_condition(condition, program, &unit.text, &unit.env, 0),
+            Some(condition) => evaluate_condition(condition, program, &unit.text, &unit.env),
             None => true,
         };
         if !condition_met {

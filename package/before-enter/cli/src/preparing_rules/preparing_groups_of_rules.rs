@@ -80,15 +80,38 @@ pub(crate) fn compile_group(
     rules: &[CompiledRule],
 ) -> CompiledGroup {
     let mut members: Vec<CompiledMember> = Vec::new();
+    // What:
+    // `&group.members` lends the entries,
+    // so the group as written stays whole.
+    // Why:
+    // Every entry is looked at in the order it was written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const member of group.members) {
+    // ```
     for member in &group.members {
+        // A rule can be off;
+        // a group only when nothing in it is left.
         match member {
             GroupMemberAst::Rule(index) => {
-                if *index < rules.len() && rules[*index].enabled {
+                // What:
+                // `*index` is the number behind the loan.
+                // Why:
+                // All steps that can turn a rule off are done by now,
+                // so this answer is final.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (rules[index].enabled) members.push({ rule: index });
+                // ```
+                if rules[*index].enabled {
                     members.push(CompiledMember::Rule(*index));
                 }
             }
             GroupMemberAst::Group(nested) => {
                 let compiled: CompiledGroup = compile_group(nested, rules);
+                // An empty group would only be gone through for nothing.
                 if !compiled.members.is_empty() {
                     members.push(CompiledMember::Group(compiled));
                 }

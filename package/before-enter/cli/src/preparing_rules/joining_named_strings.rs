@@ -1,14 +1,12 @@
 //! What:
-//! Works out the finished text of named strings,
-//! and of every string in a rule that uses them.
+//! Works out the finished text of every string a rule uses.
 //! Why:
 //! Strings can use each other across files,
-//! and a rule can only be made ready from finished text.
+//! and a pattern can only be compiled from finished text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function resolveDef(index: number): string | undefined;
-//! function resolveRuleForm(form: FormAst, tables: StringTables): string | undefined;
+//! function joinString(form: FormAst, strings: NamedStrings, mistakes: Mistake[]): string | undefined;
 //! ```
 
 /// Import the lookup table.
@@ -31,13 +29,24 @@ use std::collections::HashMap;
 /// Something wrong in a rule file,
 /// and where.
 /// Why:
-/// A name that is taken or that nothing has is reported where it was written.
+/// A name that is taken or that nothing has is added to the mistakes of all files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
 /// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
+
+/// What:
+/// A function that makes a mistake out of a place and a text.
+/// Why:
+/// Such a name is reported where it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
+use crate::reading_rule_files::json_values_with_their_places::mistake_at;
 
 /// What:
 /// A string as a rule may write it:
@@ -67,8 +76,8 @@ use crate::reading_rule_files::rules_as_written::StringDefAst;
 /// What:
 /// A function that adds a mistake to a list unless it is there already.
 /// Why:
-/// Mistakes are only added through it,
-/// so the list holds each of them once.
+/// A string that several rules use is joined for each of them,
+/// and what is wrong in it should be reported once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,187 +86,84 @@ use crate::reading_rule_files::rules_as_written::StringDefAst;
 use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// What:
-/// The finished text of every named string,
-/// found by name.
+/// Every named string of all files,
+/// with a table to find one by its name.
 /// Why:
-/// Rules only read these tables,
-/// so they are lent to each rule (which is what `'a` keeps track of) instead of copied.
-pub(crate) struct StringTables<'a> {
-    /// The position of each string,
-    /// by its name.
-    pub(crate) def_map: &'a HashMap<String, usize>,
-    /// The finished text at each position;
-    /// `None` when the string is off.
-    pub(crate) results: &'a [Option<String>],
+/// The list and the table only make sense together,
+/// so they are passed on as one thing.
+pub(crate) struct NamedStrings {
+    /// The strings as they were written.
+    pub(crate) list: Vec<StringDefAst>,
+    /// Where each name is in the list.
+    pub(crate) positions: HashMap<String, usize>,
 }
 
 /// What:
-/// Current state of resolving one named string.
+/// Gives each name to the first string that has it and reports the others.
 /// Why:
-/// A cycle is detected before resolution,
-/// so an in-progress result returning absence is only a guard.
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub(crate) enum ResolveStatus {
-    /// Nobody asked for it yet.
-    Unknown,
-    /// It is being joined right now,
-    /// so meeting it again means its name leads back to itself.
-    InProgress,
-    /// It is finished,
-    /// with a text or without one.
-    Done,
-}
-
-/// What:
-/// Keeps the first definition of each string name and reports later duplicates.
-/// Why:
-/// Names are unique across all files,
-/// and the first one read keeps it.
+/// Strings that share a name would make every use of it unclear.
 pub(crate) fn register_strings(
     strings: Vec<StringDefAst>,
     mistakes: &mut Vec<Mistake>,
-) -> (Vec<StringDefAst>, HashMap<String, usize>) {
-    let mut defs: Vec<StringDefAst> = Vec::new();
-    let mut def_map: HashMap<String, usize> = HashMap::new();
+) -> NamedStrings {
+    let mut named: NamedStrings = NamedStrings {
+        list: Vec::new(),
+        positions: HashMap::new(),
+    };
     for definition in strings {
-        if def_map.contains_key(&definition.name) {
+        if named.positions.contains_key(&definition.name) {
             push_unique(
                 mistakes,
-                Mistake {
-                    place: definition.name_place.clone(),
-                    message: format!("string name \"{}\" is already taken", definition.name),
-                },
+                mistake_at(
+                    &definition.name_place,
+                    format!("string name \"{}\" is already taken", definition.name),
+                ),
             );
             continue;
         }
-        def_map.insert(definition.name.clone(), defs.len());
-        defs.push(definition);
+        // What:
+        // `clone` copies the name,
+        // and `push` then moves the whole string into the list.
+        // Why:
+        // The table and the list each own their text,
+        // because neither may depend on the other staying as it is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // named.positions.set(definition.name, named.list.length);
+        // named.list.push(definition);
+        // ```
+        named
+            .positions
+            .insert(definition.name.clone(), named.list.len());
+        named.list.push(definition);
     }
-    return (defs, def_map);
+    return named;
 }
 
 /// What:
-/// Resolves one named string definition,
-/// caching its result.
+/// Gives the finished text of a string,
+/// or `None` when a part of it cannot be had.
 /// Why:
-/// A string may be used many times;
-/// a bad definition resolves once and turns its users off.
-pub(crate) fn resolve_def(
-    index: usize,
-    defs: &[StringDefAst],
-    def_map: &HashMap<String, usize>,
-    results: &mut [Option<String>],
-    status: &mut [ResolveStatus],
-    mistakes: &mut Vec<Mistake>,
-) -> Option<String> {
-    if status[index] == ResolveStatus::Done {
-        return results[index].clone();
-    }
-    if status[index] == ResolveStatus::InProgress || defs[index].disabled {
-        status[index] = ResolveStatus::Done;
-        results[index] = None;
-        return None;
-    }
-    status[index] = ResolveStatus::InProgress;
-    let resolved: Option<String> = match &defs[index].form {
-        FormAst::Literal {
-            text,
-            ..
-        } => Some(text.clone()),
-        FormAst::Name {
-            name,
-            place,
-        } => match def_map.get(name) {
-            Some(&target) => resolve_def(target, defs, def_map, results, status, mistakes),
-            None => {
-                push_unique(
-                    mistakes,
-                    Mistake {
-                        place: place.clone(),
-                        message: format!("string \"{name}\" is not defined"),
-                    },
-                );
-                None
-            }
-        },
-        FormAst::Concat {
-            pieces,
-            ..
-        } => {
-            let mut out: String = String::new();
-            let mut failed: bool = false;
-            for piece in pieces {
-                match resolve_def_form(piece, defs, def_map, results, status, mistakes) {
-                    Some(text) => out.push_str(&text),
-                    None => failed = true,
-                }
-            }
-            if failed { None } else { Some(out) }
-        }
-    };
-    status[index] = ResolveStatus::Done;
-    results[index] = resolved.clone();
-    return resolved;
-}
-
-/// What:
-/// Resolves a form inside a string definition.
-/// Why:
-/// Each unknown name reports at the reference that names it.
-fn resolve_def_form(
+/// Strings in a circle were turned off before this is called,
+/// so following names always comes to an end.
+pub(crate) fn join_string(
     form: &FormAst,
-    defs: &[StringDefAst],
-    def_map: &HashMap<String, usize>,
-    results: &mut [Option<String>],
-    status: &mut [ResolveStatus],
+    strings: &NamedStrings,
     mistakes: &mut Vec<Mistake>,
 ) -> Option<String> {
-    return match form {
-        FormAst::Literal {
-            text,
-            ..
-        } => Some(text.clone()),
-        FormAst::Name {
-            name,
-            place,
-        } => {
-            let Some(&target) = def_map.get(name) else {
-                push_unique(
-                    mistakes,
-                    Mistake {
-                        place: place.clone(),
-                        message: format!("string \"{name}\" is not defined"),
-                    },
-                );
-                return None;
-            };
-            resolve_def(target, defs, def_map, results, status, mistakes)
-        }
-        FormAst::Concat {
-            pieces,
-            ..
-        } => {
-            let mut out: String = String::new();
-            for piece in pieces {
-                let text: String =
-                    resolve_def_form(piece, defs, def_map, results, status, mistakes)?;
-                out.push_str(&text);
-            }
-            Some(out)
-        }
-    };
-}
-
-/// What:
-/// Resolves a string form used by a rule.
-/// Why:
-/// Unknown names report at the rule's reference;
-/// a disabled or unresolved named string silently turns the rule off.
-pub(crate) fn resolve_rule_form(
-    form: &FormAst,
-    tables: &StringTables<'_>,
-    mistakes: &mut Vec<Mistake>,
-) -> Option<String> {
+    // What:
+    // `match` picks the case for the way the string is written,
+    // and `..` stands for fields that are not needed.
+    // Why:
+    // Each way has its own path to the text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ('text' in form) return form.text;
+    // if ('string' in form) return joinNamed(form);
+    // return joinPieces(form.concat);
+    // ```
     match form {
         FormAst::Literal {
             text,
@@ -267,28 +173,55 @@ pub(crate) fn resolve_rule_form(
             name,
             place,
         } => {
-            let Some(&target) = tables.def_map.get(name) else {
+            // What:
+            // `let Some(...) = ... else` takes the position out when there is one,
+            // and runs the block when there is none.
+            // Why:
+            // Nothing can stand in for a text that nobody wrote.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const position = strings.positions.get(name);
+            // if (position === undefined) { pushUnique(mistakes, /* ... */); return undefined; }
+            // ```
+            let Some(position) = strings.positions.get(name) else {
                 push_unique(
                     mistakes,
-                    Mistake {
-                        place: place.clone(),
-                        message: format!("string \"{name}\" is not defined"),
-                    },
+                    mistake_at(place, format!("string \"{name}\" is not defined")),
                 );
                 return None;
             };
-            return tables.results.get(target).cloned().flatten();
+            let definition: &StringDefAst = &strings.list[*position];
+            // What is wrong with that string was reported when it was turned off.
+            if definition.disabled {
+                return None;
+            }
+            return join_string(&definition.form, strings, mistakes);
         }
         FormAst::Concat {
             pieces,
             ..
         } => {
-            let mut out: String = String::new();
+            let mut joined: Option<String> = Some(String::new());
             for piece in pieces {
-                let resolved: String = resolve_rule_form(piece, tables, mistakes)?;
-                out.push_str(&resolved);
+                let text: Option<String> = join_string(piece, strings, mistakes);
+                // What:
+                // `zip` gives a pair when both are there and `None` otherwise,
+                // and `map` works on the pair.
+                // Why:
+                // One missing piece spoils the text,
+                // but the pieces behind it are still looked at,
+                // so all their mistakes are reported at once.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // joined = joined === undefined || text === undefined ? undefined : joined + text;
+                // ```
+                joined = joined
+                    .zip(text)
+                    .map(|(before, piece_text)| return before + &piece_text);
             }
-            return Some(out);
+            return joined;
         }
     }
 }

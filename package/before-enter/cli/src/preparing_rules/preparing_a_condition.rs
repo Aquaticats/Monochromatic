@@ -1,12 +1,14 @@
 //! What:
-//! Compiles condition trees and their regex patterns.
+//! Makes a condition ready to test:
+//! names become positions,
+//! and patterns are compiled.
 //! Why:
-//! Named rules resolve to rule indices,
-//! and a bad pattern reports its joined text at its place.
+//! A condition is tested on every command that is typed,
+//! and by then nothing in it may be open or wrong.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function compileCondition(condition: ConditionAst): Condition;
+//! function compileCondition(ast: ConditionAst, names: KnownNames, findings: Findings): Condition | undefined;
 //! ```
 
 /// Import the lookup table.
@@ -45,10 +47,23 @@ use std::collections::HashMap;
 use regex::Regex;
 
 /// What:
+/// Something wrong in a rule file,
+/// and where.
+/// Why:
+/// The mistakes of one rule are collected before they join those of all files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
+use crate::reading_rule_files::json_values_with_their_places::Mistake;
+
+/// What:
 /// A file,
 /// a line and a column.
 /// Why:
-/// A wrong pattern and an unknown rule are both reported where they were written.
+/// Where a condition asks about another rule is kept,
+/// for the search for circles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,16 +72,15 @@ use regex::Regex;
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
-/// Something wrong in a rule file,
-/// and where.
+/// A function that makes a mistake out of a place and a text.
 /// Why:
-/// Says which pattern is wrong or which rule does not exist.
+/// A wrong pattern and an unknown rule are reported where they were written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::json_values_with_their_places::mistake_at;
 
 /// What:
 /// A condition as it was written.
@@ -79,6 +93,20 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// import { ConditionAst } from '../reading_rule_files/rules_as_written.ts';
 /// ```
 use crate::reading_rule_files::rules_as_written::ConditionAst;
+
+/// What:
+/// A string as a rule may write it:
+/// plain,
+/// by name,
+/// or joined from pieces.
+/// Why:
+/// A pattern can be written in every way a string can.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::FormAst;
 
 /// What:
 /// A condition that is ready to test.
@@ -105,158 +133,217 @@ use crate::preparing_rules::rules_ready_to_run::Condition;
 use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// What:
-/// The finished text of every named string.
+/// Every named string,
+/// with a table to find one by its name.
 /// Why:
 /// A pattern may use named strings,
-/// and their finished texts are in here.
+/// which are looked up in here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StringTables } from './joining_named_strings.ts';
+/// import { NamedStrings } from './joining_named_strings.ts';
 /// ```
-use crate::preparing_rules::joining_named_strings::StringTables;
+use crate::preparing_rules::joining_named_strings::NamedStrings;
 
 /// What:
-/// A function that gives the finished text of a string in a rule.
+/// A function that gives the finished text of a string,
+/// however it is written.
 /// Why:
 /// A pattern has to be one whole text before it can be compiled.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { resolveRuleForm } from './joining_named_strings.ts';
+/// import { joinString } from './joining_named_strings.ts';
 /// ```
-use crate::preparing_rules::joining_named_strings::resolve_rule_form;
+use crate::preparing_rules::joining_named_strings::join_string;
 
-/// Compiles a condition tree,
-/// recording pattern texts and named-rule references.
+/// What:
+/// Everything a name in a rule can stand for.
 /// Why:
-/// Unknown rules,
-/// unknown strings and bad patterns are all mistakes in the rule being compiled.
+/// Every step of making a rule ready may come across a name,
+/// so the tables are lent to all of them together.
+/// `'a` tells the compiler that they are only lent.
+pub(crate) struct KnownNames<'a> {
+    /// The named strings of all files.
+    pub(crate) strings: &'a NamedStrings,
+    /// The position of every rule,
+    /// by its name.
+    pub(crate) rules: &'a HashMap<String, usize>,
+}
+
+/// What:
+/// What comes to light while one rule is made ready.
+/// Why:
+/// It is collected at any depth of a condition and needed only once the rule is done.
+#[derive(Default)]
+pub(crate) struct Findings {
+    /// What is wrong in the rule.
+    pub(crate) mistakes: Vec<Mistake>,
+    /// Its patterns with all named strings joined in,
+    /// for `explain`.
+    pub(crate) patterns: Vec<String>,
+    /// The positions of the rules it asks about,
+    /// with the place of each question.
+    pub(crate) asked_rules: Vec<(usize, Place)>,
+}
+
+/// What:
+/// Makes a condition ready to test,
+/// with everything inside it.
+/// Why:
+/// `None` means that something in it is wrong;
+/// what it is stands in `findings`.
 pub(crate) fn compile_condition(
     ast: &ConditionAst,
-    tables: &StringTables<'_>,
-    rule_map: &HashMap<String, usize>,
-    mistakes: &mut Vec<Mistake>,
-    report_patterns: &mut Vec<String>,
-    refs: &mut Vec<(usize, Place)>,
+    names: &KnownNames<'_>,
+    findings: &mut Findings,
 ) -> Option<Condition> {
+    // What:
+    // `match` picks the case for the kind of condition and takes out its fields.
+    // Why:
+    // Each kind is written in its own way and tested in its own way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (ast.type) { case 'pattern': return /* ... */; case 'rule': return /* ... */; }
+    // ```
     match ast {
         ConditionAst::Pattern {
             form,
             ..
         } => {
-            let text: String = resolve_rule_form(form, tables, mistakes)?;
-            let regex: Regex = compile_pattern(&text, form.place(), mistakes)?;
-            report_patterns.push(text.clone());
-            return Some(Condition::Pattern {
-                regex,
-                text,
-            });
+            // What:
+            // The `?` ends this function with `None` when there is no pattern.
+            // Why:
+            // What is wrong with it was written down where it was noticed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const regex = compilePattern(form, names, findings);
+            // if (regex === undefined) return undefined;
+            // ```
+            let regex: Regex = compile_pattern(form, names, findings)?;
+            return Some(Condition::Pattern(regex));
         }
         ConditionAst::Rule {
             name,
             place,
         } => {
-            let Some(&target) = rule_map.get(name) else {
+            let Some(target) = names.rules.get(name) else {
                 push_unique(
-                    mistakes,
-                    Mistake {
-                        place: place.clone(),
-                        message: format!("rule \"{name}\" is not defined"),
-                    },
+                    &mut findings.mistakes,
+                    mistake_at(place, format!("rule \"{name}\" is not defined")),
                 );
                 return None;
             };
-            refs.push((target, place.clone()));
-            return Some(Condition::Rule {
-                target,
-                place: place.clone(),
-            });
+            findings.asked_rules.push((*target, place.clone()));
+            return Some(Condition::Rule(*target));
         }
         ConditionAst::Env {
             name,
             matches,
             ..
         } => {
-            let (pattern, pattern_text): (Option<Regex>, Option<String>) = match matches {
-                Some(form) => {
-                    let text: String = resolve_rule_form(form, tables, mistakes)?;
-                    let regex: Regex = compile_pattern(&text, form.place(), mistakes)?;
-                    report_patterns.push(text.clone());
-                    (Some(regex), Some(text))
-                }
-                None => (None, None),
+            // Without a pattern it is enough that the variable is there.
+            let pattern: Option<Regex> = match matches {
+                Some(form) => Some(compile_pattern(form, names, findings)?),
+                None => None,
             };
             return Some(Condition::Env {
                 name: name.clone(),
                 pattern,
-                pattern_text,
             });
         }
         ConditionAst::All {
             items,
             ..
-        } => {
-            let mut compiled: Vec<Condition> = Vec::with_capacity(items.len());
-            let mut failed: bool = false;
-            for item in items {
-                match compile_condition(item, tables, rule_map, mistakes, report_patterns, refs) {
-                    Some(condition) => compiled.push(condition),
-                    None => failed = true,
-                }
-            }
-            if failed {
-                return None;
-            }
-            return Some(Condition::All(compiled));
-        }
+        } => return compile_each(items, names, findings).map(Condition::All),
         ConditionAst::Any {
             items,
             ..
-        } => {
-            let mut compiled: Vec<Condition> = Vec::with_capacity(items.len());
-            let mut failed: bool = false;
-            for item in items {
-                match compile_condition(item, tables, rule_map, mistakes, report_patterns, refs) {
-                    Some(condition) => compiled.push(condition),
-                    None => failed = true,
-                }
-            }
-            if failed {
-                return None;
-            }
-            return Some(Condition::Any(compiled));
-        }
+        } => return compile_each(items, names, findings).map(Condition::Any),
         ConditionAst::Not {
             inner,
             ..
         } => {
-            let compiled: Condition =
-                compile_condition(inner, tables, rule_map, mistakes, report_patterns, refs)?;
+            // What:
+            // `Box::new` puts the condition elsewhere in memory and keeps its address.
+            // Why:
+            // A condition that held another one directly would have no fixed size.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { not: compileCondition(inner, names, findings) };
+            // ```
+            let compiled: Condition = compile_condition(inner, names, findings)?;
             return Some(Condition::Not(Box::new(compiled)));
         }
     }
 }
 
 /// What:
-/// Compiles one regex pattern,
-/// reporting the joined text when it does not compile.
+/// Makes every condition of a list ready,
+/// or gives `None` when one of them is wrong.
 /// Why:
-/// The design says a joined pattern is reported with its joined text.
+/// `all` and `any` hold the same kind of list.
+fn compile_each(
+    items: &[ConditionAst],
+    names: &KnownNames<'_>,
+    findings: &mut Findings,
+) -> Option<Vec<Condition>> {
+    // What:
+    // This makes a list of results first,
+    // and the second `collect` turns it into a result with a list.
+    // Why:
+    // Going straight to the second would stop at the first wrong condition,
+    // and the person should hear about all of them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const compiled = items.map((item) => compileCondition(item, names, findings));
+    // return compiled.includes(undefined) ? undefined : compiled;
+    // ```
+    let compiled: Vec<Option<Condition>> = items
+        .iter()
+        .map(|item| return compile_condition(item, names, findings))
+        .collect();
+    return compiled.into_iter().collect();
+}
+
+/// What:
+/// Joins the text of a pattern and compiles it.
+/// Why:
+/// A wrong pattern is reported with its joined text,
+/// because the mistake may only show once the pieces are together.
 pub(crate) fn compile_pattern(
-    text: &str,
-    place: &Place,
-    mistakes: &mut Vec<Mistake>,
+    form: &FormAst,
+    names: &KnownNames<'_>,
+    findings: &mut Findings,
 ) -> Option<Regex> {
-    match Regex::new(text) {
-        Ok(regex) => return Some(regex),
+    let text: String = join_string(form, names.strings, &mut findings.mistakes)?;
+    // What:
+    // `Regex::new` gives a success or a failure,
+    // and `match` deals with both.
+    // Why:
+    // The library words the failure with a mark under the wrong character,
+    // so its text is passed on as it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return new RegExp(text, 'u'); } catch (error) { /* ... */ return undefined; }
+    // ```
+    match Regex::new(&text) {
+        Ok(regex) => {
+            findings.patterns.push(text);
+            return Some(regex);
+        }
         Err(error) => {
             push_unique(
-                mistakes,
-                Mistake {
-                    place: place.clone(),
-                    message: format!("pattern \"{text}\" does not compile: {error}"),
-                },
+                &mut findings.mistakes,
+                mistake_at(
+                    form.place(),
+                    format!("pattern \"{text}\" does not compile: {error}"),
+                ),
             );
             return None;
         }

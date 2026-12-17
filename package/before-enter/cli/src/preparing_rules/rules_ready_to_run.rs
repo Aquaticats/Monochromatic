@@ -30,18 +30,6 @@
 use regex::Regex;
 
 /// What:
-/// A file,
-/// a line and a column.
-/// Why:
-/// A condition that names another rule keeps where it does so.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
-/// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
-
-/// What:
 /// Something wrong in a rule file,
 /// and where.
 /// Why:
@@ -141,8 +129,6 @@ pub enum CompiledMember {
 /// env holds final values.
 #[derive(Clone, Debug)]
 pub struct CompiledRule {
-    /// Its position in `CompiledProgram::rules`.
-    pub index: usize,
     /// Its name,
     /// which every warning starts with.
     pub name: String,
@@ -179,19 +165,10 @@ pub struct CompiledRule {
 #[derive(Clone, Debug)]
 pub enum Condition {
     /// True when the text matches the pattern.
-    Pattern {
-        /// The pattern.
-        regex: Regex,
-        /// The same pattern as text.
-        text: String,
-    },
-    /// True when the condition of another rule is.
-    Rule {
-        /// The position of that rule in `CompiledProgram::rules`.
-        target: usize,
-        /// Where the rule was named.
-        place: Place,
-    },
+    Pattern(Regex),
+    /// True when the condition of another rule is,
+    /// which is given by its position in `CompiledProgram::rules`.
+    Rule(usize),
     /// True when the command would see the variable.
     Env {
         /// The variable.
@@ -199,24 +176,13 @@ pub enum Condition {
         /// What its value has to match;
         /// `None` accepts any value.
         pattern: Option<Regex>,
-        /// The same pattern as text.
-        pattern_text: Option<String>,
     },
     /// True when everything in the list is.
-    All(
-        /// Conditions that must all hold.
-        Vec<Condition>,
-    ),
+    All(Vec<Condition>),
     /// True when something in the list is.
-    Any(
-        /// Conditions of which one must hold.
-        Vec<Condition>,
-    ),
+    Any(Vec<Condition>),
     /// True when what it holds is not.
-    Not(
-        /// The condition that must not hold.
-        Box<Condition>,
-    ),
+    Not(Box<Condition>),
 }
 
 /// What:

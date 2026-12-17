@@ -76,29 +76,58 @@ pub enum TemplatePart {
 /// digit or underscore reads the whole name;
 /// `$$` is a literal dollar sign and `${...}` ends at the closing brace.
 pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
+    // What:
+    // `as_bytes` shows the same text as bytes.
+    // Why:
+    // `$` and the brackets are single bytes,
+    // so they can be found by looking at one byte at a time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = new TextEncoder().encode(template);
+    // ```
     let bytes: &[u8] = template.as_bytes();
     let mut parts: Vec<TemplatePart> = Vec::new();
+    // Plain text is collected here until a group or the end comes.
     let mut literal: String = String::new();
     let mut index: usize = 0;
     while index < bytes.len() {
+        // Everything but `$` stands for itself,
+        // and one character can be longer than a byte.
         if bytes[index] != b'$' {
             let character: char = template[index..].chars().next().unwrap_or('\u{fffd}');
             literal.push(character);
             index += character.len_utf8();
             continue;
         }
+        // A `$` at the very end names nothing,
+        // so it is kept as it is.
         if index + 1 >= bytes.len() {
             literal.push('$');
             index += 1;
             continue;
         }
         let next: u8 = bytes[index + 1];
+        // `$$` is how a plain `$` is written in front of something that looks like a group.
         if next == b'$' {
             literal.push('$');
             index += 2;
             continue;
         }
+        // `${name}` says where the name ends,
+        // which is needed when a letter follows.
         if next == b'{' {
+            // What:
+            // `let ... else` takes the position out when there is one,
+            // and runs the block when there is none.
+            // Why:
+            // Guessing where the name was meant to end could put the wrong text into a command.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const closeOffset = template.indexOf('}', index + 2);
+            // if (closeOffset === -1) throw new Error('template has an unclosed ${');
+            // ```
             let Some(close_offset) = template[index + 2..].find('}') else {
                 return Err(String::from("template has an unclosed ${"));
             };
@@ -107,11 +136,14 @@ pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
             if name.is_empty() {
                 return Err(String::from("template has an empty ${}"));
             }
+            // The text in front of the group has to come before it in the list.
             flush_literal(&mut literal, &mut parts);
             parts.push(TemplatePart::Group(name.to_string()));
             index = close + 1;
             continue;
         }
+        // Without brackets the name goes on as long as letters,
+        // digits and `_` follow.
         if next.is_ascii_alphanumeric() || next == b'_' {
             let start: usize = index + 1;
             let mut end: usize = start;
@@ -139,6 +171,16 @@ fn flush_literal(
     parts: &mut Vec<TemplatePart>,
 ) {
     if !literal.is_empty() {
+        // What:
+        // `std::mem::take` takes the text out and leaves an empty one in its place.
+        // Why:
+        // The collecting goes on with the same variable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // parts.push({ literal });
+        // literal = '';
+        // ```
         parts.push(TemplatePart::Literal(std::mem::take(literal)));
     }
 }
@@ -151,13 +193,30 @@ fn resolve_group(
     name: &str,
     regex: &Regex,
 ) -> Option<usize> {
+    // A name of only digits is the number of a group.
     if name.bytes().all(|byte| return byte.is_ascii_digit()) {
+        // What:
+        // `parse` reads the number,
+        // `ok` turns a failure into `None`,
+        // and the `?` ends the function with it.
+        // Why:
+        // A number can be too long to be one,
+        // as in `$99999999999999999999`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const number = Number(name);
+        // ```
         let number: usize = name.parse().ok()?;
+        // Group `0` is the whole match,
+        // so the count is one more than the brackets in the pattern.
         if number < regex.captures_len() {
             return Some(number);
         }
         return None;
     }
+    // Most groups have no name,
+    // and the library lists those as `None`.
     for (index, capture_name) in regex.capture_names().enumerate() {
         if capture_name == Some(name) {
             return Some(index);
@@ -176,6 +235,7 @@ pub fn validate_template(
 ) -> Result<(), String> {
     let parts: Vec<TemplatePart> = parse_template(template)?;
     for part in parts {
+        // Plain text cannot be wrong.
         let TemplatePart::Group(name) = part else {
             continue;
         };
@@ -201,6 +261,7 @@ pub fn expand_template(
     let parts: Vec<TemplatePart> = parse_template(template)?;
     let mut out: String = String::new();
     for part in parts {
+        // The parts are put together in the order they were written.
         match part {
             TemplatePart::Literal(text) => out.push_str(&text),
             TemplatePart::Group(name) => {
@@ -209,6 +270,8 @@ pub fn expand_template(
                         "capture group \"{name}\" does not exist in the replace pattern"
                     ));
                 };
+                // A group that took no part in this match adds nothing,
+                // as in `(a)|(b)`.
                 if let Some(matched) = captures.get(index) {
                     out.push_str(matched.as_str());
                 }

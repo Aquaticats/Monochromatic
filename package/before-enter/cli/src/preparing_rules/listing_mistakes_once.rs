@@ -46,6 +46,8 @@ pub(crate) fn push_unique(
     mistakes: &mut Vec<Mistake>,
     mistake: Mistake,
 ) {
+    // Every entry is compared,
+    // which is fine for a list that a person will read.
     if !mistakes.contains(&mistake) {
         mistakes.push(mistake);
     }
@@ -74,11 +76,24 @@ pub fn format_mistake(
     program: &CompiledProgram,
     mistake: &Mistake,
 ) -> String {
+    // What:
+    // `get` gives an entry or `None`,
+    // `map` works on it when it is there,
+    // and `unwrap_or_else` fills in for `None`.
+    // Why:
+    // A mistake holds only the number of its file,
+    // and the person needs the path to open it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const path = program.metas[mistake.place.file]?.path ?? '<unknown file>';
+    // ```
     let path: String = program
         .metas
         .get(mistake.place.file)
         .map(|meta| return meta.path.display().to_string())
         .unwrap_or_else(|| return String::from("<unknown file>"));
+    // Many terminals and editors turn `path:line:column` into a link.
     return format!(
         "{path}:{}:{}: {}",
         mistake.place.line, mistake.place.column, mistake.message

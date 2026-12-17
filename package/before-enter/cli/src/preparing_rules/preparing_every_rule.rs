@@ -9,36 +9,6 @@
 //! function compile(parsed: ParsedFiles): CompiledProgram;
 //! ```
 
-/// Import the lookup table.
-/// What:
-/// `HashMap` is the standard table of Rust that finds a value by its key.
-/// Unlike a TS `Map` it forgets in which order things were added;
-/// its sibling `BTreeMap` keeps the keys sorted.
-/// Why:
-/// Strings and rules are both found by name,
-/// with one table for each.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import:
-/// const positions = new Map<string, number>();
-/// ```
-use std::collections::HashMap;
-
-/// What:
-/// A file,
-/// a line and a column.
-/// Why:
-/// Which rule names which other,
-/// and where,
-/// is collected while rules are made ready.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
-/// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
-
 /// What:
 /// Something wrong in a rule file,
 /// and where.
@@ -53,16 +23,18 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
-/// One named string as it was written.
+/// A file,
+/// a line and a column.
 /// Why:
-/// The list of strings changes here,
-/// when a circle turns some of them off.
+/// Which rule asks about which other,
+/// and where,
+/// is collected while rules are made ready.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StringDefAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::StringDefAst;
+use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
 /// Everything the rule files say,
@@ -92,17 +64,6 @@ use crate::reading_rule_files::reading_the_rule_folder::ParsedFiles;
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
-/// A group that is ready to run.
-/// Why:
-/// Holds the outer sequence until the result is put together.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CompiledGroup } from './rules_ready_to_run.ts';
-/// ```
-use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
-
-/// What:
 /// One rule that is ready to run.
 /// Why:
 /// Every rule ends up in one list of these,
@@ -127,27 +88,41 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 use crate::preparing_rules::listing_mistakes_once::dedupe_mistakes;
 
 /// What:
-/// The finished text of every named string.
+/// A function that adds a mistake to a list unless it is there already.
 /// Why:
-/// The finished strings are lent to each rule instead of copied for each.
+/// What is wrong in one rule joins the mistakes of all files,
+/// each listed once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StringTables } from './joining_named_strings.ts';
+/// import { pushUnique } from './listing_mistakes_once.ts';
 /// ```
-use crate::preparing_rules::joining_named_strings::StringTables;
+use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// What:
-/// How far the joining of one named string has come.
+/// Every named string,
+/// with a table to find one by its name.
 /// Why:
-/// A string can use one that comes later,
-/// so each keeps track of whether it is done.
+/// The strings are lent to every rule instead of copied for each.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ResolveStatus } from './joining_named_strings.ts';
+/// import { NamedStrings } from './joining_named_strings.ts';
 /// ```
-use crate::preparing_rules::joining_named_strings::ResolveStatus;
+use crate::preparing_rules::joining_named_strings::NamedStrings;
+
+/// What:
+/// A function that gives the finished text of a string,
+/// however it is written.
+/// Why:
+/// A string that no rule uses is joined here once,
+/// so a mistake in it is not missed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { joinString } from './joining_named_strings.ts';
+/// ```
+use crate::preparing_rules::joining_named_strings::join_string;
 
 /// What:
 /// A function that gives each string name to one string.
@@ -162,46 +137,10 @@ use crate::preparing_rules::joining_named_strings::ResolveStatus;
 use crate::preparing_rules::joining_named_strings::register_strings;
 
 /// What:
-/// A function that joins one named string.
-/// Why:
-/// Every string is joined once here,
-/// and rules then only look it up.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { resolveDef } from './joining_named_strings.ts';
-/// ```
-use crate::preparing_rules::joining_named_strings::resolve_def;
-
-/// What:
-/// A function that finds strings whose names lead back to themselves.
-/// Why:
-/// Runs before strings are joined,
-/// because a string in a circle has no text to join.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { markStringCycles } from './finding_names_that_lead_back_to_themselves.ts';
-/// ```
-use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_string_cycles;
-
-/// What:
-/// A function that finds rules whose names lead back to themselves.
-/// Why:
-/// Runs after all rules are ready,
-/// because only then is it known which rule names which.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { markRuleCycles } from './finding_names_that_lead_back_to_themselves.ts';
-/// ```
-use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_rule_cycles;
-
-/// What:
 /// A function that turns off rules that name a rule that is off.
 /// Why:
 /// Runs after the circles are found,
-/// so a rule that names one of those goes off too.
+/// so a rule that asks about one of those goes off too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,21 +149,68 @@ use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_rul
 use crate::preparing_rules::finding_names_that_lead_back_to_themselves::disable_dependents;
 
 /// What:
-/// A function that makes one rule ready to run.
+/// A function that finds rules whose names lead back to themselves.
 /// Why:
-/// Every rule that kept its name is made ready with it.
+/// Runs after all rules are ready,
+/// because only then is it known which rule asks about which.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { compileRule } from './preparing_one_rule.ts';
+/// import { markRuleCycles } from './finding_names_that_lead_back_to_themselves.ts';
 /// ```
-use crate::preparing_rules::preparing_one_rule::compile_rule;
+use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_rule_cycles;
 
 /// What:
-/// A function that gives each rule name to one rule.
+/// A function that finds strings whose names lead back to themselves.
+/// Why:
+/// Runs before any string is joined,
+/// because following a circle would never end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { markStringCycles } from './finding_names_that_lead_back_to_themselves.ts';
+/// ```
+use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_string_cycles;
+
+/// What:
+/// What comes to light while one rule is made ready.
+/// Why:
+/// Each rule gets an empty one,
+/// so its mistakes and questions stay apart from those of others.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Findings } from './preparing_a_condition.ts';
+/// ```
+use crate::preparing_rules::preparing_a_condition::Findings;
+
+/// What:
+/// The strings and rules that a name can stand for.
+/// Why:
+/// The strings and the rule names are settled by then and are lent to every rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KnownNames } from './preparing_a_condition.ts';
+/// ```
+use crate::preparing_rules::preparing_a_condition::KnownNames;
+
+/// What:
+/// A function that says whether a rule is the one its name stands for.
+/// Why:
+/// A rule that lost its name to another is not made ready.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keepsItsName } from './giving_each_name_to_one_rule.ts';
+/// ```
+use crate::preparing_rules::giving_each_name_to_one_rule::keeps_its_name;
+
+/// What:
+/// A function that gives each rule name to the first rule that has it.
 /// Why:
 /// Runs before any rule is made ready,
-/// so a rule can name one that comes later.
+/// so a rule can ask about one that comes later.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,21 +219,32 @@ use crate::preparing_rules::preparing_one_rule::compile_rule;
 use crate::preparing_rules::giving_each_name_to_one_rule::register_rules;
 
 /// What:
-/// A function that makes an empty rule that is off.
+/// A function that makes a rule that does nothing and keeps its place.
 /// Why:
-/// Fills the position of a rule that could not be read or lost its name.
+/// Holds the position of a rule that cannot be used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { disabledRule } from './giving_each_name_to_one_rule.ts';
+/// import { ruleThatIsOff } from './giving_each_name_to_one_rule.ts';
 /// ```
-use crate::preparing_rules::giving_each_name_to_one_rule::disabled_rule;
+use crate::preparing_rules::giving_each_name_to_one_rule::rule_that_is_off;
+
+/// What:
+/// A function that makes one rule ready to run.
+/// Why:
+/// Does the work for every rule that kept its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compileRule } from './preparing_one_rule.ts';
+/// ```
+use crate::preparing_rules::preparing_one_rule::compile_rule;
 
 /// What:
 /// A function that makes a group ready to run.
 /// Why:
 /// Runs last,
-/// because it leaves out every rule the other steps turned off.
+/// because it leaves out every rule that the other steps turned off.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -256,70 +253,54 @@ use crate::preparing_rules::giving_each_name_to_one_rule::disabled_rule;
 use crate::preparing_rules::preparing_groups_of_rules::compile_group;
 
 /// What:
-/// Compiles parsed files into the runtime program.
+/// Takes everything the rule files say through all steps.
 /// Why:
-/// This is the one place where pattern errors,
-/// duplicate names and circles are decided.
+/// This is the one place that knows the order of the steps,
+/// and a mistake in one of them never stops the next.
 pub fn compile(parsed: ParsedFiles) -> CompiledProgram {
-    let mut mistakes: Vec<Mistake> = parsed.mistakes.clone();
-    let (mut defs, def_map): (Vec<StringDefAst>, HashMap<String, usize>) =
-        register_strings(parsed.strings, &mut mistakes);
-    mark_string_cycles(&mut defs, &def_map, &mut mistakes);
-    let mut results: Vec<Option<String>> = vec![None; defs.len()];
-    let mut status: Vec<ResolveStatus> = vec![ResolveStatus::Unknown; defs.len()];
-    for index in 0..defs.len() {
-        if !defs[index].disabled && status[index] == ResolveStatus::Unknown {
-            let _ = resolve_def(
-                index,
-                &defs,
-                &def_map,
-                &mut results,
-                &mut status,
-                &mut mistakes,
-            );
-        }
+    let mut mistakes: Vec<Mistake> = parsed.mistakes;
+    let mut strings: NamedStrings = register_strings(parsed.strings, &mut mistakes);
+    mark_string_cycles(&mut strings.list, &strings.positions, &mut mistakes);
+    for definition in &strings.list {
+        // Only the mistakes matter here;
+        // the text is joined again for each rule that uses it.
+        join_string(&definition.form, &strings, &mut mistakes);
     }
-    let tables: StringTables<'_> = StringTables {
-        def_map: &def_map,
-        results: &results,
+    let positions = register_rules(&parsed.rules, &mut mistakes);
+    let names: KnownNames<'_> = KnownNames {
+        strings: &strings,
+        rules: &positions,
     };
-    let mut rule_map: HashMap<String, usize> = HashMap::new();
-    let mut initially_disabled: Vec<bool> = vec![false; parsed.rules.len()];
-    register_rules(
-        &parsed.rules,
-        &mut rule_map,
-        &mut initially_disabled,
-        &mut mistakes,
-    );
-    let mut compiled_rules: Vec<CompiledRule> = Vec::with_capacity(parsed.rules.len());
-    let mut rule_refs: Vec<Vec<(usize, Place)>> = vec![Vec::new(); parsed.rules.len()];
+    let mut rules: Vec<CompiledRule> = Vec::with_capacity(parsed.rules.len());
+    let mut asked_rules: Vec<Vec<(usize, Place)>> = Vec::with_capacity(parsed.rules.len());
     for (position, ast) in parsed.rules.iter().enumerate() {
-        let name: String = ast
-            .name
-            .as_ref()
-            .map(|(text, _)| return text.clone())
-            .unwrap_or_else(|| return String::from("<unnamed>"));
-        if initially_disabled[position] {
-            compiled_rules.push(disabled_rule(position, name));
-            continue;
+        // What:
+        // `Findings::default()` is one in which every list is empty.
+        // Why:
+        // Nothing was found out about this rule yet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const findings: Findings = { mistakes: [], patterns: [], askedRules: [] };
+        // ```
+        let mut findings: Findings = Findings::default();
+        let usable: bool = !ast.disabled && keeps_its_name(ast, position, &positions);
+        rules.push(if usable {
+            compile_rule(ast, &names, &mut findings)
+        } else {
+            rule_that_is_off(ast)
+        });
+        for mistake in findings.mistakes {
+            push_unique(&mut mistakes, mistake);
         }
-        let compiled = compile_rule(
-            position,
-            ast,
-            &tables,
-            &rule_map,
-            &mut mistakes,
-            &mut rule_refs[position],
-        );
-        compiled_rules.push(compiled);
+        asked_rules.push(findings.asked_rules);
     }
-    mark_rule_cycles(&mut compiled_rules, &rule_refs, &mut mistakes);
-    disable_dependents(&mut compiled_rules, &rule_refs);
-    let root: CompiledGroup = compile_group(&parsed.root, &compiled_rules);
+    mark_rule_cycles(&mut rules, &asked_rules, &mut mistakes);
+    disable_dependents(&mut rules, &asked_rules);
     return CompiledProgram {
         metas: parsed.metas,
         mistakes: dedupe_mistakes(mistakes),
-        rules: compiled_rules,
-        root,
+        root: compile_group(&parsed.root, &rules),
+        rules,
     };
 }
