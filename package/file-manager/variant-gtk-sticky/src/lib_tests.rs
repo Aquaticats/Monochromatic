@@ -31,13 +31,13 @@ fn repeated_activation_builds_once_and_close_allows_a_new_window() {
     let slot: WindowSlot<FakeWindow> = WindowSlot::new();
     let builds = Rc::new(Cell::new(0));
     let presented = Rc::new(Cell::new(0));
-    activate_window(&slot, || counted_window(&builds, &presented), present_fake);
-    activate_window(&slot, || counted_window(&builds, &presented), present_fake);
-    activate_window(&slot, || counted_window(&builds, &presented), present_fake);
+    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
+    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
+    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
     assert_eq!(builds.get(), 1);
     assert_eq!(presented.get(), 2);
     slot.close();
-    activate_window(&slot, || counted_window(&builds, &presented), present_fake);
+    activate_window(&slot, || return counted_window(&builds, &presented), present_fake);
     assert_eq!(builds.get(), 2);
     assert_eq!(presented.get(), 2);
 }
