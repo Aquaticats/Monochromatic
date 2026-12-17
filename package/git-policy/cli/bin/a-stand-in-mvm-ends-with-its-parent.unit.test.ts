@@ -67,6 +67,16 @@ const PUSH_NATURAL_END_WINDOW_MILLISECONDS = 10_000;
 const PUSH_START_WINDOW_MILLISECONDS = 10_000;
 
 /**
+ The word that says the driver has not yet started a stand-in `mvm push` the case could find.
+ */
+const NO_PUSH_STARTED: unique symbol = Symbol('no stand-in mvm push process was found under the DRIVER',);
+
+/**
+ The word that says no failure was caught while the stand-in was given its window to end.
+ */
+const NO_FAILURE: unique symbol = Symbol('no failure was caught while waiting for PUSH_GONE',);
+
+/**
  The program the case starts as the driver: one required step pushes a file into the folder machine's shared folder.
 
  It names the step module by URL and reads its arguments from the case's variables, so it never depends on the folder it
@@ -97,14 +107,14 @@ function childrenOf({ pid, }: { readonly pid: number; },): readonly number[] {
       'utf8',
     )
       .trim()
-      .split(/\s+/u,)
+      .split(' ',)
       .filter(function isANumber(word: string,): boolean {
         return word !== '';
       },)
       .map(Number,);
   }
-  catch {
-    return [];
+  catch (error) {
+    return Error.isError(error) ? [] : [];
   }
 }
 
@@ -124,8 +134,8 @@ function commandLineOf({ pid, }: { readonly pid: number; },): string {
       .split('\0',)
       .join(' ',);
   }
-  catch {
-    return '';
+  catch (error) {
+    return Error.isError(error) ? '' : '';
   }
 }
 
@@ -230,82 +240,86 @@ await describe({
         const { pid: driverPid, } = driver;
         if (driverPid === undefined)
           throw new Error('the driver started without a process number',);
+        /**
+         The driver's own end, owned however the case ends, so a failed assertion leaves no driver of this case running.
+         */
+        using _driverOwned: Disposable = {
+          [Symbol.dispose](): void {
+            if (isAlive({ pid: driverPid, },))
+              process.kill(driverPid, 'SIGKILL',);
+          },
+        };
+        /**
+         The stand-in `mvm push` process the driver started, found below it while it waits in the middle of its push.
+         */
+        let pushPid: number | typeof NO_PUSH_STARTED = NO_PUSH_STARTED;
+        await until({
+          condition() {
+            const found = descendantsOf({ pid: driverPid, },)
+              .find(function isThePush(pid: number,): boolean {
+                const commandLine = commandLineOf({ pid, },);
+                return commandLine.includes(join(
+                  machine.directory,
+                  'path',
+                  'mvm',
+                ),)
+                  && commandLine.includes(' push ',);
+              },);
+            if (found !== undefined)
+              pushPid = found;
+            return pushPid !== NO_PUSH_STARTED;
+          },
+          description: 'the driver to start the stand-in mvm push',
+          windowMilliseconds: PUSH_START_WINDOW_MILLISECONDS,
+        },);
+        if ((typeof pushPid) === 'symbol')
+          throw new Error('the driver started no stand-in mvm push',);
+        /**
+         The stand-in's process number, held as a non-optional value so the closures below read it without a check.
+         */
+        const pushProcessPid: number = pushPid;
+        /**
+         The driver's own end, taken before the signal so its exit is never missed.
+         */
+        const ended = new Promise<void>(function waitForDriverEnd(resolve, reject) {
+          driver.once('exit', function exited() {
+            resolve();
+          },);
+          driver.once('error', function refused(error: unknown) {
+            reject(Error.isError(error) ? error : new Error(String(error,)));
+          },);
+        },);
+        process.kill(driverPid, 'SIGKILL',);
+        await ended;
+        /**
+         What the first window read before any cleanup wait, kept to fail the case with its own sentence.
+         */
+        let failure: Error | typeof NO_FAILURE = NO_FAILURE;
         try {
-          /**
-           The stand-in `mvm push` process the driver started, found below it while it waits in the middle of its push.
-           */
-          let pushPid: number | undefined;
           await until({
             condition() {
-              pushPid = descendantsOf({ pid: driverPid, },)
-                .find(function isThePush(pid: number,): boolean {
-                  const commandLine = commandLineOf({ pid, },);
-                  return commandLine.includes(join(
-                    machine.directory,
-                    'path',
-                    'mvm',
-                  ),)
-                    && commandLine.includes(' push ',);
-                },);
-              return pushPid !== undefined;
+              return !isAlive({ pid: pushProcessPid, },);
             },
-            description: 'the driver to start the stand-in mvm push',
-            windowMilliseconds: PUSH_START_WINDOW_MILLISECONDS,
+            description: 'the stand-in mvm push to end after its parent was killed',
+            windowMilliseconds: PUSH_GONE_WINDOW_MILLISECONDS,
           },);
-          if (pushPid === undefined)
-            throw new Error('the driver started no stand-in mvm push',);
-          /**
-           The stand-in's process number, held as a non-optional value so the closures below read it without a check.
-           */
-          const pushProcessPid: number = pushPid;
-          /**
-           The driver's own end, taken before the signal so its exit is never missed.
-           */
-          const ended = new Promise<void>(function waitForDriverEnd(resolve, reject) {
-            driver.once('exit', function exited() {
-              resolve();
-            },);
-            driver.once('error', function refused(error: unknown) {
-              reject(error instanceof Error ? error : new Error(String(error,)));
-            },);
+        }
+        catch (error) {
+          failure = Error.isError(error) ? error : new Error(String(error,));
+        }
+        if (failure !== NO_FAILURE) {
+          // Let a stand-in that did not end with its parent finish its own delay, so this failing case leaves no
+          // process behind while the failure is reported.
+          await until({
+            condition() {
+              return !isAlive({ pid: pushProcessPid, },);
+            },
+            description: 'the stand-in mvm push to end by itself after its delay',
+            windowMilliseconds: PUSH_NATURAL_END_WINDOW_MILLISECONDS,
           },);
-          process.kill(driverPid, 'SIGKILL',);
-          await ended;
-          /**
-           What the first window read before any cleanup wait, kept to fail the case with its own sentence.
-           */
-          let failure: unknown;
-          try {
-            await until({
-              condition() {
-                return !isAlive({ pid: pushProcessPid, },);
-              },
-              description: 'the stand-in mvm push to end after its parent was killed',
-              windowMilliseconds: PUSH_GONE_WINDOW_MILLISECONDS,
-            },);
-          }
-          catch (error) {
-            failure = error;
-          }
-          if (failure !== undefined) {
-            // Let a stand-in that did not end with its parent finish its own delay, so this failing case leaves no
-            // process behind while the failure is reported.
-            await until({
-              condition() {
-                return !isAlive({ pid: pushProcessPid, },);
-              },
-              description: 'the stand-in mvm push to end by itself after its delay',
-              windowMilliseconds: PUSH_NATURAL_END_WINDOW_MILLISECONDS,
-            },);
-            throw failure;
-          }
-          expect(isAlive({ pid: pushProcessPid, },),).toBe(false,);
+          throw failure;
         }
-        finally {
-          // The driver is the process this case started, and killing it twice is harmless.
-          if (isAlive({ pid: driverPid, },))
-            process.kill(driverPid, 'SIGKILL',);
-        }
+        expect(isAlive({ pid: pushProcessPid, },),).toBe(false,);
       },
       timeout: 30_000,
     },),
