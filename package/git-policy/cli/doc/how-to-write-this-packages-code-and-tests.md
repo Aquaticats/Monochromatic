@@ -2330,6 +2330,11 @@ which it reads out of that file rather than typing them into the script:
 
 Every call asks whether each piece is there and installs only what is missing,
 so the first call installs and a later call costs a few answers.
+Measured on a Beam machine on 2026-12-17,
+the mise download, digest check and extraction took 4.7 s,
+the Git manual-pages download, digest check and extraction 0.12 s,
+and `mandb --quiet` 0.12 s,
+so the new pieces cost about 5 s of a fresh machine's preparation.
 
 Six facts a stock Ubuntu 24.04 image does not have were each found by a whole-library run on the machine,
 read out of the controls' own refusals,
