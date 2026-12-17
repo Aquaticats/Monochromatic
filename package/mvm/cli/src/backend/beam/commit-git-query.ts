@@ -56,6 +56,7 @@ export function gitQueryOf({
   readonly root: string;
   readonly args: readonly string[];
 },): Promise<GitAnswer> {
+  // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
   return new Promise(function answerWhenClosed(resolve,) {
     /**
      Child process running Git.
@@ -87,10 +88,10 @@ export function gitQueryOf({
     const chunks: Buffer[] = [];
     child.stdout
       .on(
-        'data',
-        function collect(chunk: Buffer,): void {
-          chunks.push(chunk,);
-        },
+      'data',
+      function collect(chunk: Buffer,): void {
+        chunks.push(chunk,);
+      },
       );
     /**
      Timer that kills a query that never answers, cleared when the child closes.
@@ -114,7 +115,7 @@ export function gitQueryOf({
       function onClose(code: unknown,): void {
         timer[Symbol.dispose]();
         resolve({
-          status: (typeof code === 'number') ? code : 1,
+          status: ((typeof code) === 'number') ? code : 1,
           stdout: Buffer.concat(chunks,)
             .toString('utf8',),
         },);

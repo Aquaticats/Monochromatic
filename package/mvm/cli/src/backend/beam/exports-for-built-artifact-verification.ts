@@ -113,7 +113,11 @@ export {
   REMOTE_UNANSWERED,
   type AnonymousRemoteUrl,
 } from './commit-remote.ts';
-export { type GitAnswer, gitQueryOf, GIT_QUERY_TIMEOUT_MS, } from './commit-git-query.ts';
+export {
+  type GitAnswer,
+  gitQueryOf,
+  GIT_QUERY_TIMEOUT_MS,
+} from './commit-git-query.ts';
 export {
   commitSourceOf,
   fullBeamNameOf,

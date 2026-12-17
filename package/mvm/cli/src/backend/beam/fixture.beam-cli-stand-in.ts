@@ -637,7 +637,7 @@ function execWordsOf(args: readonly string[],): {
  Runs the stand-in's `vm exec`.
 
  @param args - words after `vm exec`
- *
+ 
  @param asJson - whether the call asked for JSON answers, as the real command's JSON mode does
  */
 async function vmExec({
@@ -831,8 +831,10 @@ async function vmExec({
     stdout: '',
   };
   if (!asJson) {
-    process.stdout.write(reply.stdout,);
-    process.stderr.write(reply.stderr,);
+    process.stdout
+      .write(reply.stdout,);
+    process.stderr
+      .write(reply.stderr,);
     process.exitCode = reply.exit_code;
     return;
   }

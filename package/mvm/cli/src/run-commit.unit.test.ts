@@ -345,10 +345,18 @@ await describe({
         it({
           name: 'accepts only 40 or 64 lowercase hexadecimal characters',
           fn: async () => {
-            expect(isFullCommitHashOf('a'.repeat(40,),),).toBe(true,);
-            expect(isFullCommitHashOf('0'.repeat(64,),),).toBe(true,);
-            expect(isFullCommitHashOf('a'.repeat(39,),),).toBe(false,);
-            expect(isFullCommitHashOf('A'.repeat(40,),),).toBe(false,);
+            expect(
+              isFullCommitHashOf('a'.repeat(40,),),
+            ).toBe(true,);
+            expect(
+              isFullCommitHashOf('0'.repeat(64,),),
+            ).toBe(true,);
+            expect(
+              isFullCommitHashOf('a'.repeat(39,),),
+            ).toBe(false,);
+            expect(
+              isFullCommitHashOf('A'.repeat(40,),),
+            ).toBe(false,);
           },
         },),
       ],

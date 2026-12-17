@@ -32,7 +32,7 @@ export const REMOTE_UNANSWERED: unique symbol = Symbol('the remote did not answe
 /**
  Sentinel saying no local branch holds a commit.
  */
-export const NO_BRANCH: unique symbol = Symbol('no local branch holds the commit',);
+export const NO_BRANCH: unique symbol = Symbol('NO_BRANCH holds no commit',);
 
 //endregion Constants
 
@@ -154,12 +154,12 @@ export type AnonymousRemoteUrl =
      */
     readonly url: string;
   }
-  | {
+    | {
     /**
      The URL is local or unsupported.
      */
-    readonly kind: 'refused';
-  };
+      readonly kind: 'refused';
+    };
 
 /**
  The host and path of an scp-like Git URL, or the statement that the text is not one.
@@ -278,7 +278,7 @@ export function anonymousRemoteUrlOf(url: string,): AnonymousRemoteUrl {
    Whether the scheme is one rewritten to HTTPS.
    */
   const isSshOrGit = (parsed.protocol === 'ssh:') || (parsed.protocol === 'git:');
-  if (!isHttp && !isSshOrGit)
+  if ((!isHttp) && (!isSshOrGit))
     return { kind: 'refused', };
   /**
    The scheme the machine fetches over.
@@ -328,7 +328,8 @@ export async function remoteUrlOf({
     ],
     root,
   },);
-  return (answer.status === 0) ? answer.stdout.trim() : '';
+  return (answer.status === 0) ? answer.stdout
+    .trim() : '';
 }
 
 /**
@@ -373,7 +374,8 @@ export async function remoteNameOf({
       root,
     },)
       .then(function valueOf(answer,) {
-        return (answer.status === 0) ? answer.stdout.trim() : '';
+        return (answer.status === 0) ? answer.stdout
+          .trim() : '';
       },);
   },),);
   /**
@@ -451,7 +453,8 @@ export async function remoteRefsOf({
    Every sha the remote listed.
    */
   const shas = new Set<string>();
-  for (const line of answer.stdout.split('\n',)) {
+  for (const line of answer.stdout
+    .split('\n',)) {
     /**
      First word of the line.
      */

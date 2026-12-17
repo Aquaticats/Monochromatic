@@ -75,7 +75,10 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
   },);
   if (status.status !== 0)
     throw new Error(`the worktree at '${root}' could not be read by git status, so no machine is made`,);
-  if (status.stdout.trim().length > 0)
+  if (status.stdout
+    .trim()
+    .length
+    > 0)
     throw new Error(
       `the worktree at '${root}' has changes that are not committed, and only a pushed commit is checked out on the machine: commit and push the changes, or clean the worktree, then run this again`,
     );
@@ -93,7 +96,8 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
   /**
    Full hash Git printed.
    */
-  const commit = head.stdout.trim();
+  const commit = head.stdout
+    .trim();
   if ((head.status !== 0) || (!isFullCommitHashOf(commit,)))
     throw new Error(`the worktree at '${root}' names no full commit at HEAD, so no machine is made`,);
   /**
@@ -111,7 +115,8 @@ export async function commitSourceOf({ root, }: { readonly root: string; },): Pr
   /**
    Current branch name, or empty text on a detached HEAD.
    */
-  const branch = (branchAnswer.status === 0) ? branchAnswer.stdout.trim() : '';
+  const branch = (branchAnswer.status === 0) ? branchAnswer.stdout
+    .trim() : '';
   /**
    Remote a plain push of this branch uses.
    */

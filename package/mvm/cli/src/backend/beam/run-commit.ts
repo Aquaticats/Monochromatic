@@ -94,6 +94,7 @@ async function streamBeamCommand({
   /**
    Exit status the child reported, resolved when it closes.
    */
+  // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which PP1 allows at a callback-API boundary.
   const exitCode = await new Promise<number>(function runBeamExec(resolve,) {
     /**
      Child process running the beam command.
@@ -148,14 +149,14 @@ async function streamBeamCommand({
       'close',
       function onClose(code: unknown,): void {
         timer[Symbol.dispose]();
-        resolve((typeof code === 'number') ? code : 1,);
+        resolve(((typeof code) === 'number') ? code : 1,);
       },
     );
   },);
   /**
    Refusal the kernel gave when the command could not start, if it did.
    */
-  const startError = state.startError;
+  const {startError} = state;
   if (startError !== undefined) {
     if (isMissingExecutable(startError,))
       throw new ExecutableNotFoundError({
@@ -163,7 +164,7 @@ async function streamBeamCommand({
         executable,
         remedy: BEAM_REMEDY,
       },);
-    if (startError instanceof Error)
+    if (Error.isError(startError,))
       throw startError;
     throw new Error(`the beam command could not be started: ${caughtValueText(startError,)}`,);
   }
@@ -238,7 +239,8 @@ export async function beamRunCommit({
   readonly machineGone: boolean;
 }> {
   // The command's own standard output belongs to the command; mvm's progress goes to standard error.
-  process.env.MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
+  process.env
+    .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
   /**
    Logger scoped to this run.
    */
@@ -302,13 +304,14 @@ export async function beamRunCommit({
    Destroys the ephemeral machine, reporting a failure that leaves it standing.
    */
   async function cleanup(): Promise<void> {
-    if (!ephemeral || !madeHere)
+    if ((!ephemeral) || (!madeHere))
       return;
     try {
       await beamDestroy({ word: machineName, },);
     }
     catch (error: unknown) {
-      process.stderr.write(`${machineMayStillStandSentence({
+      process.stderr
+        .write(`${machineMayStillStandSentence({
         kind: 'beam',
         name: machineName,
       },)}

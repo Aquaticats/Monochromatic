@@ -27,6 +27,7 @@ export const RUN_COMMIT_REPOSITORY_DIR = '/root/mvm-run-commit/repository';
  One word quoted so a POSIX shell reads it back as that word alone.
  
  @param word - one shell word
+ 
  @returns the quoted word
 
  @example
@@ -45,8 +46,11 @@ function posixQuotedWord(word: string,): string {
  The guest script that checks out the commit and runs the command line.
  
  @param source - commit hash and anonymous remote URL
+ 
  @param words - caller's command words
+ 
  @param repositoryDir - folder inside the machine holding the checkout
+ 
  @returns the script, one line per step
 
  @example
