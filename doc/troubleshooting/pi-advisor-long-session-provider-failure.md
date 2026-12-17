@@ -1,5 +1,15 @@
 # Pi Advisor 0.0.1 with Pi 0.82.1: long compacted sessions duplicate failed calls and render unreadable errors
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/advisor/src/advisor-client.ts` is now `package/agent-harness-shared/advisor/src/advisor-client.ts`,
+moved 2026-10-20 in `093f32832a`.
+`package/pi-plugin/advisor/src/config.ts` is now `package/agent-harness-shared/advisor/src/config.ts`,
+moved 2026-10-20 in `093f32832a`.
+`package/pi-plugin/advisor/src/rendering-summary.ts` is now `package/agent-harness-shared/advisor/src/rendering-summary.ts`,
+moved 2026-10-20 in `093f32832a`.
+`package/pi-plugin/advisor/src/tool-context-selection.ts` is now `package/agent-harness-shared/advisor/src/tool-context-selection.ts`,
+moved 2026-10-20 in `093f32832a`.
+
 Note 2026-11-09T16:51:44-05:00:
 `package/pi-shared/model-selection/src/cost-ranking.ts` is now
 `package/agent-harness-shared/model-selection/src/cost-ranking.ts`,

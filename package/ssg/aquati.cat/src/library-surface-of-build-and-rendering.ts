@@ -37,6 +37,8 @@ export {
  */
 export {
   insertHash,
+  isFingerprintedName,
+  isZstdFingerprintedName,
   sha256Buffer,
 } from './build/fingerprint-naming.ts';
 

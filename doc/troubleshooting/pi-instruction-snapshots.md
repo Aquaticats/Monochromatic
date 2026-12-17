@@ -1,5 +1,8 @@
 # Pi 0.87.1 and 1.0.0 instruction snapshots can miss later prompt transformations
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/native/contract/collector/run-prompt-custody-v3/handler-option-inputs.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+
 Note 2026-11-09T16:46:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/native/contract/collector/program-rule-batch-sdk-copy-v2/input/instruction-batches.ts`

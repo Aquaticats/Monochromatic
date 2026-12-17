@@ -139,6 +139,22 @@ function pathOperator({ data, }: { readonly data: string; },): FixtureRule {
   };
 }
 
+/**
+ Escapes text so it stands for itself inside a regular expression.
+
+ @param text - Text to escape.
+
+ @returns Escaped text.
+ */
+function regexpText({ text, }: { readonly text: string; },): string {
+  const special = ['.', '*', '+', '?', '^', '$', '{', '}', '(', ')', '|', '[', ']', '\\',].join('',);
+  return Array.from(text,)
+    .map(function escape(character,): string {
+      return special.includes(character,) ? `\\${character}` : character;
+    },)
+    .join('',);
+}
+
 await describe({
   name: 'wg-quicker opensnitch-rules answer',
   concurrency: 1,
@@ -191,7 +207,7 @@ await describe({
         const sudoPath = join(bin, 'sudo',);
         await writeFile(
           sudoPath,
-          `#!/bin/sh\necho called > ${sudoMarker}\nexit 99\n`,
+          `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(sudoMarker,)}, 'called\\n');\nprocess.exit(99);\n`,
           { mode: 0o700, },
         );
         /**
@@ -209,12 +225,15 @@ await describe({
             ...process.env,
             HOME: home,
             PATH: `${bin}:${process.env.PATH ?? ''}`,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(allowed.stderr,).toBe('',);
         expect(allowed.exitCode,).toBe(0,);
         expect(allowed.stdout,).toBe(
-          "allow\t~/bin/tool\tallow-tool\tsimple process.path '~/bin/tool'\n",
+          'question: tcp4 to 203.0.113.10:443 as uid 4242\n'
+            + "allow\t~/bin/tool\tallow-tool\tsimple process.path '~/bin/tool'\n",
         );
         expect((await readdir(root.path,)).includes('sudo-was-called',),).toBe(false,);
       },
@@ -272,10 +291,15 @@ await describe({
           env: {
             ...process.env,
             HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(unmatched.exitCode,).toBe(1,);
-        expect(unmatched.stdout,).toBe('ask\t~/bin/unknown\t-\tno rule matches\n',);
+        expect(unmatched.stdout,).toBe(
+          'question: tcp4 to 203.0.113.10:443 as uid 4242\n'
+            + 'ask\t~/bin/unknown\t-\tno rule matches\n',
+        );
         /**
          Result for the program the reject rule names.
          */
@@ -290,9 +314,12 @@ await describe({
           env: {
             ...process.env,
             HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(rejected.exitCode,).toBe(1,);
+        expect(rejected.stdout.startsWith('question: tcp4 to 203.0.113.10:443 as uid 4242\n',),).toBe(true,);
         expect(rejected.stdout,).toContain('reject\t~/bin/rejected\treject-rejected\t',);
       },
     },),
@@ -316,10 +343,15 @@ await describe({
         await mkdir(bin, { recursive: true, },);
         await mkdir(rulesDirectory, { recursive: true, },);
         /**
+         Stand-in interpreter executable, so the test needs no shell of the computer.
+         */
+        const interpreterPath = join(root.path, 'interpreter',);
+        await writeFile(interpreterPath, 'stand-in interpreter the test never runs\n', { mode: 0o700, },);
+        /**
          Script the command line runs.
          */
         const script = join(bin, 'script.sh',);
-        await writeFile(script, '#!/bin/sh\necho hello\n', { mode: 0o700, },);
+        await writeFile(script, `#!${interpreterPath}\necho hello\n`, { mode: 0o700, },);
         await writeDaemonRule({
           directory: rulesDirectory,
           rule: {
@@ -333,10 +365,10 @@ await describe({
               type: 'list',
               sensitive: false,
               list: [
-                pathOperator({ data: await realpath('/bin/sh',), },),
+                pathOperator({ data: await realpath(interpreterPath,), },),
                 {
                   operand: 'process.command',
-                  data: `^/bin/sh ${script} arg$`,
+                  data: `^${regexpText({ text: interpreterPath, },)} ${regexpText({ text: script, },)} arg$`,
                   type: 'regexp',
                   list: [],
                   sensitive: true,
@@ -360,12 +392,105 @@ await describe({
           env: {
             ...process.env,
             HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
           },
         },);
         expect(result.exitCode,).toBe(0,);
+        expect(result.stdout.startsWith('question: tcp4 to 203.0.113.10:443 as uid 4242\n',),).toBe(true,);
         expect(result.stdout,).toContain('allow\t');
-        expect(result.stdout,).toContain('[/bin/sh ~/bin/script.sh arg]',);
+        expect(result.stdout,).toContain(`[${interpreterPath} ~/bin/script.sh arg]`,);
         expect(result.stdout,).not.toContain(home,);
+      },
+    },),
+    it({
+      name: 'answers the destination named by --address and says what connection it asked about',
+      timeout: 15_000,
+      fn: async () => {
+        await using root = await createScratch({ prefix: 'wg-quicker-answer-cli-destination-', },);
+        /**
+         Fixture home directory.
+         */
+        const home = join(root.path, 'home',);
+        /**
+         Directory holding the fixture executable.
+         */
+        const bin = join(home, 'bin',);
+        /**
+         Rules directory read by the check.
+         */
+        const rulesDirectory = join(root.path, 'rules',);
+        await mkdir(bin, { recursive: true, },);
+        await mkdir(rulesDirectory, { recursive: true, },);
+        /**
+         Program the localhost network rule allows.
+         */
+        const program = join(bin, 'tool',);
+        await writeFile(program, 'binary\n', { mode: 0o700, },);
+        await writeDaemonRule({
+          directory: rulesDirectory,
+          rule: {
+            name: '000-allow-localhost',
+            action: 'allow',
+            enabled: true,
+            precedence: true,
+            operator: {
+              operand: 'dest.network',
+              data: '127.0.0.0/8',
+              type: 'network',
+              list: [],
+              sensitive: false,
+            },
+          },
+        },);
+        /**
+         Result at the default public address.
+         */
+        const publicResult = await runCli({
+          args: [
+            'opensnitch-rules',
+            'answer',
+            '--rules-directory',
+            rulesDirectory,
+            program,
+          ],
+          env: {
+            ...process.env,
+            HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
+          },
+        },);
+        expect(publicResult.exitCode,).toBe(1,);
+        expect(publicResult.stdout,).toBe(
+          'question: tcp4 to 203.0.113.10:443 as uid 4242\n'
+            + 'ask\t~/bin/tool\t-\tno rule matches\n',
+        );
+        /**
+         Result at the loopback address.
+         */
+        const localResult = await runCli({
+          args: [
+            'opensnitch-rules',
+            'answer',
+            '--rules-directory',
+            rulesDirectory,
+            '--address',
+            '127.0.0.1',
+            '--port',
+            '8080',
+            program,
+          ],
+          env: {
+            ...process.env,
+            HOME: home,
+            SUDO_UID: '4242',
+            SUDO_USER: 'tester',
+          },
+        },);
+        expect(localResult.exitCode,).toBe(0,);
+        expect(localResult.stdout,).toContain('question: tcp4 to 127.0.0.1:8080 as uid 4242\n',);
+        expect(localResult.stdout,).toContain('allow\t~/bin/tool\t000-allow-localhost\t',);
       },
     },),
   ],

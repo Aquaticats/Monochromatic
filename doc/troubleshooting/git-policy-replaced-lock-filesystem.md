@@ -1,5 +1,29 @@
 # Git-policy CLI at e02be6c8 accepts replacement locks in the measured ordinary CI directories
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/git-policy/cli/src/native` are now under `package/git-policy/cli/src`,
+moved 2026-12-08 in `0438c730a8`.
+`package/git-policy/cli/src/native/index_lock_evidence_tests.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_evidence_tests.rs`,
+moved 2026-11-03 in `4b385fe592`,
+then 2026-12-10 in `ee1be08262`.
+`package/git-policy/cli/src/native/landing/service_index_reclaim.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/removing_a_stale_index_lock.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_index_unheld_removal.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/landing/service_index_unheld_removal_tests.rs` is now `package/git-policy/cli/src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/lock/stale_ref_lock_identity.rs` is now `package/git-policy/cli/src/running_the_real_git_program/clearing_leftover_reference_locks/identity_of_a_lock_file_when_judged.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1be08262`.
+`package/git-policy/cli/src/native/lock/stale_ref_lock_retire.rs` is now `package/git-policy/cli/src/running_the_real_git_program/clearing_leftover_reference_locks/setting_aside_and_removing_a_stale_lock.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `ee1be08262`.
+`package/git-policy/cli/src/native/real_index_lock.rs` left the tree on 2026-11-01 in `72e0534cca`.
+`package/git-policy/cli/src/native/real_index_lock_tests.rs` left the tree on 2026-11-01 in `72e0534cca`.
+
 Note 2026-11-09T16:55:17-05:00:
 these citations in this record name paths that no longer exist.
 `package/git-policy/cli/src/native/recovery_files.rs` is now

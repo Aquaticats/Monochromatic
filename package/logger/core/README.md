@@ -242,6 +242,13 @@ and once every sink has answered one `warn` record naming the dropped count is w
    just under 10 MiB on Deno);
    the one web storage sink whose records remain inspectable after tab close
   or a full browser restart
+- **stderr**:
+   writes every unsuppressed record to `process.stderr` in the console sink's
+   `[level] [ISO timestamp] message` shape,
+   with the same verbose and `MONOCHROMATIC_WARN`
+   rules and control-character neutralization;
+   `createStderrSink()` lets a CLI that prints its result on stdout keep its
+   reasoning off stdout without hand-rolling a `Logger`
 - **noop**:
    discards all records;
    a stand-in that disables logging without removing log calls
@@ -251,6 +258,7 @@ The cross-platform ones,
 `createConsoleSink()`,
 `createSessionStorageSink()`,
 `createLocalStorageSink()`,
+`createStderrSink()`,
 and `createNoopSink()`,
 are exported under the `sinks` namespace of the root entry.
 `createFileSink()` is exported from `@monochromatic-dev/logger-core/node`,
@@ -273,8 +281,9 @@ so those records reach the backend before the log call returns.
 Call `logger.flush()` before assertions or process shutdown to wait for startup verification,
 pending sink writes,
 and sink-owned flush hooks.
-A sink is dropped only when its `verify` reports the backend unavailable (resolves `false` or rejects);
-a sink whose `flush` hook rejects is also dropped.
+A sink is dropped only when its `verify` reports the backend unavailable (resolves `false` or rejects).
+A rejecting `flush` hook is reported as one internal error and leaves the sink available,
+and the next `flush()` retries it.
 Individual `write` failures are the sink's own concern and do not disable the backend,
 so one transient I/O hiccup never silently kills a sink for the rest of the run.
 
@@ -336,8 +345,8 @@ and localStorage sinks write records as one JSON object per line (JSONL).
    so this is reachable only through `createLogger` with sinks that all fail verification
 - A sink is dropped when its `verify` reports unavailable,
    rejects,
-   throws,
-   or its flush hook rejects;
+   or throws;
+   a rejecting `flush` hook is reported and leaves the sink available;
    remaining sinks continue
 - A verify that runs past `verifyTimeoutMs` in hosts with timers drops nothing:
    startup stops waiting for that probe,
@@ -465,8 +474,8 @@ See the repository file `DECISIONS.md` for rationale on:
    no auto-stringify
 - Sinks are self-describing factories;
    the logger owns availability
-- Write failures do not disable a sink;
-   verify failure or a rejected flush hook does
+- Write failures and flush-hook rejections do not disable a sink;
+   only verify failure does
 - localStorage and IndexedDB sink designs and measurements
 - Console output neutralizes control characters
 - `flush()` has a deadline
@@ -475,6 +484,22 @@ See the repository file `DECISIONS.md` for rationale on:
 - Platform-specific sinks live behind `./node` and `./browser`
 - Zero-config at import,
    no configure step (the logtape migration observations)
+
+## Browser tests
+
+After `mise run //package/logger/core:build`,
+the storage-sink browser tests run in the Playwright container:
+
+```sh
+mise run //package/logger/core:build
+mise run test:browser -- \
+  package/logger/core/src/sink/indexed-db.browser.test.ts \
+  package/logger/core/src/sink/local-storage.browser.test.ts \
+  package/logger/core/src/sink/opfs.browser.test.ts \
+  package/logger/core/src/sink/session-storage.browser.test.ts
+```
+
+The root `mise run test:browser` runs every active package's browser tests.
 
 ## Source files
 
@@ -527,6 +552,9 @@ See the repository file `DECISIONS.md` for rationale on:
    foreign throw and flush rejection controls
 - `src/sink/index.ts`:
    cross-platform sink factory namespace
+- `src/sink/stderr.ts`:
+   `createStderrSink()`,
+   formatted stderr output for CLIs that keep stdout clean
 - `src/sink/console.ts`:
    `createConsoleSink()`,
    verbose-mode gating and microtask batching

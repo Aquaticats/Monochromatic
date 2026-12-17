@@ -153,6 +153,11 @@ A configuration is an ordered JSONC array of blocks with `files`,
 and `rules`.
 Every block whose patterns select a file contributes its rule settings,
 merged in order.
+An `ignores`-only block excludes matching files from linting entirely.
+A pattern naming a directory subtree (`dir/`,
+`dir/**` or `**`) also keeps the walk from entering that directory,
+so a configuration file placed beneath an ignored directory is not read.
+The configuration nearest each walk root decides which directories that walk prunes.
 
 The merge is handwritten for ordered JSONC rule settings.
 Records merge by decoded key,
@@ -798,7 +803,11 @@ or a compiler without `rustc-dev`.
 `--quiet` and `--silent` hide the finding records with the other warnings,
 while the closing line stays on standard error,
 and neither changes a status.
-The repository's own `lint:monochromatic-lint` task runs `mise run fetch:rust-dependencies` first,
+The repository's own `lint:monochromatic-lint` task fetches the lock files of the Rust packages its inputs select
+through the same module `mise run fetch:rust-dependencies` uses:
+every tracked lock when no path is given,
+the package's own lock for a path inside a package,
+and none for paths without Rust,
 so a skip that remains there means a package that fetching could not fill.
 The owner decided this on 2026-11-07 ("Fetch then warn"):
 a cold-cache skip once hid five packages' findings behind a green run.

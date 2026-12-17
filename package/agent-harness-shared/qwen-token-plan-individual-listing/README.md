@@ -17,10 +17,8 @@ whose "Shared core export surface" pins the names below.
 
 ## Pi dependency trust
 
-PJM:
-Minimize Pi dependencies,
-including in Pi and DSH integrations.
-Pi's dependency hygiene and code quality have not been cleared for high trust.
+This package keeps its Pi dependencies as few as possible
+(rule `PJM` in the README of [`neuralwatt-listing`](../neuralwatt-listing/README.md)).
 
 This package takes the rule at its strongest reading:
 it has zero runtime dependencies,

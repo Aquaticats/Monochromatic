@@ -2405,6 +2405,13 @@ so it outlives a stopped or a killed unit;
 the launcher removes what a run left,
 by the label its containers carry,
 once the unit has ended.
+The service carries `KillMode=process`,
+because the manager's default killed the cleanup child,
+`conmon`,
+`fuse-overlayfs` and the network helper as soon as the podman client
+exited;
+that left a stopped container whose rootfs was gone while its record still named the merged folder,
+and a later `podman cp` from it failed with `could not be found on container`.
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
 Any path property makes the unit run in a user namespace of its own that maps one uid,
@@ -2828,6 +2835,28 @@ so a clean worktree the commit cleaned is still removed as it was before,
 and a later start that continues the run finds its branch with the commit on it.
 `src/fixing-the-line-breaks-of-a-runs-markdown.unit.test.ts` holds the controls,
 whose linter is a stand-in written in the test file.
+
+### The package lock a run's branch owes
+
+The launcher also reads the branch's workspace manifests against `pnpm-lock.yaml` after its unit has ended,
+before the worktree is weighed for removal
+(`src/the-pnpm-lock-a-finished-runs-branch-owes.ts`,
+issue 6743).
+It names a branch that adds a workspace package without an importer entry in the lockfile,
+and a branch that changes a workspace manifest's `dependencies`,
+`devDependencies` or `optionalDependencies` without changing that importer's block in the lockfile.
+Only manifests whose paths match the `packages` patterns of `pnpm-workspace.yaml` are counted,
+so a package under `package/test-fixture/` that is outside the workspace is left alone;
+the root `package.json` is checked too,
+as the lockfile's `.` importer.
+A branch whose manifests and lock agree,
+a run without a worktree of its own,
+and a checkout with no `pnpm-workspace.yaml` all answer with no line.
+Each disagreement is named in one line and written into the run's summary under `packageLock`,
+with `mise exec -- pnpm install --lockfile-only` as the command that mends it.
+A file the step cannot read and a git question that failed are named there instead of reading as a pass.
+`src/the-pnpm-lock-a-finished-runs-branch-owes.unit.test.ts` holds the controls,
+over fixture repositories whose git commands run the standing Git under the harness's fixture environment.
 
 ### Continuing a run whose unit was killed
 
@@ -6028,6 +6057,10 @@ before it makes anything
   written into the summary by replacing it whole and atomically;
   it is absent for a run without a worktree of its own and for a run whose branch changed no Markdown
   (the section "The Markdown line breaks a run left").
+  `packageLock` is the one line the launcher's package-lock step reported after the unit ended,
+  written the same way;
+  it is absent for a branch whose manifests and lock agree or for a run without a worktree of its own
+  (the section "The package lock a run's branch owes").
 - `start-ended-without-a-run.txt`:
   the line a start that ended without a run leaves,
   which is the same line the driver prints and the launcher prints,

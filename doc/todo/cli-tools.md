@@ -187,7 +187,9 @@ See [Development Todo](development.md#development-workflow-improvements) for wor
    unreadable,
    unfamiliar)
 - When scripts are needed,
-   create TypeScript files as `mise.<action>.ts` in `package/module/es/src/`
+   the old practice wrote TypeScript files as `mise.<action>.ts` in `package/module/es/src/`,
+   now `package-paused/module/es/src/` (moved 2026-06-10 in `73997634ea`);
+   rule `SCR` now puts task logic inline or in a package bin
 - Use Node to execute TypeScript scripts directly
 - Avoid creating main() functions
   - Instead of wrapping code in a main() function,

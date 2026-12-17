@@ -6,7 +6,8 @@
 //! Usage:
 //!  `truepeak-core-bench <tracks.jsonl>`,
 //!  optionally followed by side files and one of `--bones <out.jsonl>`,
-//!  `--proportional`, `--zoom` or `--buckets`.
+//!  `--proportional`,
+//! `--zoom` or `--buckets`.
 
 /// The FLAC byte-profile extractor the bucket report joins.
 mod bones_profiles;

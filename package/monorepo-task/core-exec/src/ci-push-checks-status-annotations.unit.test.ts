@@ -359,12 +359,12 @@ await describe({
       },
     },),
     it({
-      name: 'reads one annotation per cancelled job for every job that takes a concurrency group, and nothing for the quick job',
+      name: 'reads one annotation per cancelled job for every job that takes a concurrency group, the quick job included',
       fn: async () => {
         /**
-         Every job of the workflow that takes a concurrency group, which is every one but the quick job.
+         Every job of the workflow that takes a concurrency group: every heavy job and the quick job that holds the plan.
          */
-        const grouped = allJobs();
+        const grouped = [...allJobs(), 'quick',];
         /**
          The listing and the annotations the scripted `gh` answers, one check run per grouped job.
          */
@@ -383,7 +383,6 @@ await describe({
           },
         };
         for (const [at, job,] of grouped.entries()) {
-          expect(job,).not.toBe('quick',);
           answers[annotationsPathOf({ checkRun: CANCELLED_CHECK_RUN + at, },)] = {
             code: 0,
             stdout: annotationsAnswerOf({ messages: [REPLACEMENT_MESSAGE,], },),
@@ -397,18 +396,12 @@ await describe({
         /**
          The input, where every job of the workflow was cancelled, the quick job included.
          */
-        const jobs = [
-          ...grouped.map(function cancelled(job: string,): JobAnswer {
-            return jobOf({
-              job,
-              result: CANCELLED,
-            },);
-          },),
-          jobOf({
-            job: 'quick',
+        const jobs = grouped.map(function cancelled(job: string,): JobAnswer {
+          return jobOf({
+            job,
             result: CANCELLED,
-          },),
-        ];
+          },);
+        },);
         /**
          The input with its annotation reads filled in.
          */
@@ -417,8 +410,7 @@ await describe({
           runner: scripted.runner,
         },);
         expect(Object.keys(read.annotations,).toSorted(),).toStrictEqual(grouped.toSorted(),);
-        // The quick job takes no group, so its cancel is never something an annotation could explain.
-        expect(read.annotations.quick,).toBeUndefined();
+        expect(read.annotations.quick,).toBeDefined();
         expect(scripted.asked.length,).toBe(1 + grouped.length,);
       },
     },),

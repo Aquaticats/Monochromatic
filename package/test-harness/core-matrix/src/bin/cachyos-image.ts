@@ -4,37 +4,21 @@
  See {@link runCachyosImageCli} for the arguments and exit codes.
  */
 
-import type { Logger, } from '@monochromatic-dev/logger-core/ts';
+import {
+  createLogger,
+  sinks,
+} from '@monochromatic-dev/logger-core/ts';
 import { runCachyosImageCli, } from '../cachyos-image-cli.ts';
 
 /**
- Writes one resolution-trail line to stderr, so stdout carries only the image.
-
- @param level - Severity label
-
- @returns a logging function for that level
+ Logger over the logger-core stderr sink, so stdout carries only the image and
+ logger-core owns the line shape, level gating and control-character safety.
  */
-function stderrLine(level: string,): (message: string,) => void {
-  return function write(message: string,): void {
-    process.stderr
-      .write(`[${level}] ${message}\n`,);
-  };
-}
-
-/**
- Logger that keeps stdout clean for the printed image.
- */
-const stderrLogger: Logger = {
-  debug: stderrLine('debug',),
-  error: stderrLine('error',),
-  fatal: stderrLine('fatal',),
-  flush: function flush(): Promise<void> {
-    return Promise.resolve();
-  },
-  info: stderrLine('info',),
-  trace: stderrLine('trace',),
-  warn: stderrLine('warn',),
-};
+const {
+  initPromise,
+  logger: stderrLogger,
+} = createLogger({ sinks: [sinks.createStderrSink(),], },);
+await initPromise;
 
 /**
  Outcome of this invocation.
@@ -44,6 +28,7 @@ const result = await runCachyosImageCli({
     .slice(2,),
   resolveOptions: { l: stderrLogger, },
 },);
+await stderrLogger.flush();
 
 process.stdout
   .write(result.stdout,);

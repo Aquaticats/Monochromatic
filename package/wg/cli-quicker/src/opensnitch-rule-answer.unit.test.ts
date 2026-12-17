@@ -28,6 +28,7 @@ import {
   type FixtureRule,
   NOW,
   ROOTS,
+  withStandInSync,
   writeDaemonRule,
 } from './fixture.toolchain-rules.ts';
 
@@ -40,6 +41,22 @@ const COVERED_NODE = '/var/home/tester/.local/share/monochromatic-dev/toolchain/
  One rule fixture with the name the daemon keys it by.
  */
 type NamedRule = FixtureRule & { readonly name: string; };
+
+/**
+ Escapes text so it stands for itself inside a regular expression.
+
+ @param text - Text to escape.
+
+ @returns Escaped text.
+ */
+function regexpText({ text, }: { readonly text: string; },): string {
+  const special = ['.', '*', '+', '?', '^', '$', '{', '}', '(', ')', '|', '[', ']', '\\',].join('',);
+  return Array.from(text,)
+    .map(function escape(character,): string {
+      return special.includes(character,) ? `\\${character}` : character;
+    },)
+    .join('',);
+}
 
 /**
  Builds a simple operator comparing one operand literally.
@@ -254,6 +271,7 @@ async function answerRules(
   return answerSubject({
     ruleSet: buildRuleSet({ entries, },),
     subject: {
+      ...DEFAULT_CONNECTION,
       processPath,
       ...(commandLine === undefined ? {} : { commandLine, }),
     },
@@ -264,6 +282,17 @@ async function answerRules(
  Path a precedence allow and a later reject both match.
  */
 const PRECEDENCE_PATH = '/opt/prec/rejected';
+
+/**
+ Connection fields used by answer tests that do not ask about the destination.
+ */
+const DEFAULT_CONNECTION = {
+  protocols: ['tcp4',],
+  destPort: 443,
+  destHost: '',
+  userId: '1000',
+  accountName: 'tester',
+} as const;
 
 await describe({
   name: answerSubject.name,
@@ -575,7 +604,10 @@ await describe({
          */
         const answer = answerSubject({
           ruleSet: buildRuleSet({ entries, },),
-          subject: { processPath: '/opt/sorted', },
+          subject: {
+            ...DEFAULT_CONNECTION,
+            processPath: '/opt/sorted',
+          },
         },);
         expect(answer.verdict,).toBe('allow',);
         expect(answer.rule?.displayName,).toBe('000-allow',);
@@ -585,10 +617,12 @@ await describe({
       name: 'answers allow for a path covered by the generated toolchain allowance',
       fn: async () => {
         await using fixture = await createRulesFixture();
-        await applyToolchainRules({
-          rulesDirectory: fixture.directory,
-          roots: ROOTS,
-          now: NOW,
+        await withStandInSync({
+          body: () => applyToolchainRules({
+            rulesDirectory: fixture.directory,
+            roots: ROOTS,
+            now: NOW,
+          },),
         },);
         /**
          Rule files read back from the applied allowance.
@@ -599,7 +633,10 @@ await describe({
          */
         const answer = answerSubject({
           ruleSet: buildRuleSet({ entries, },),
-          subject: { processPath: COVERED_NODE, },
+          subject: {
+            ...DEFAULT_CONNECTION,
+            processPath: COVERED_NODE,
+          },
         },);
         expect(answer.verdict,).toBe('allow',);
         expect(answer.rule?.displayName,).toBe('000-allow-monochromatic-toolchain-install-roots',);
@@ -608,24 +645,27 @@ await describe({
          */
         const uncovered = answerSubject({
           ruleSet: buildRuleSet({ entries, },),
-          subject: { processPath: '/var/home/tester/.local/share/mise/installs/zig/0.15.2/zig', },
+          subject: {
+            ...DEFAULT_CONNECTION,
+            processPath: '/var/home/tester/.local/share/mise/installs/zig/0.15.2/zig',
+          },
         },);
         expect(uncovered.verdict,).toBe('ask',);
       },
     },),
     it({
-      name: 'answers not known for an operand a program path cannot supply, never allow',
+      name: 'answers not known for an operand the question does not supply, never allow',
       fn: async () => {
         /**
-         Answer where a precedence allow compares a destination port.
+         Answer where a precedence allow compares a source port.
          */
         const answer = await answerRules({
           rules: [
             allowRule({
-              name: '000-allow-port-443',
+              name: '000-allow-source-port',
               precedence: true,
               operator: simpleOperator({
-                operand: 'dest.port',
+                operand: 'source.port',
                 data: '443',
                 sensitive: false,
               },),
@@ -634,24 +674,24 @@ await describe({
           processPath: '/usr/bin/curl',
         },);
         expect(answer.verdict,).toBe('not known',);
-        expect(answer.reason,).toContain('dest.port',);
+        expect(answer.reason,).toContain('source.port',);
       },
     },),
     it({
       name: 'answers not known for an operator type this command does not model',
       fn: async () => {
         /**
-         Answer where the only rule uses a network operator.
+         Answer where the only rule uses an unmodelled lists operator.
          */
         const answer = await answerRules({
           rules: [
             allowRule({
-              name: '000-allow-net',
+              name: '000-allow-lists',
               precedence: true,
               operator: {
-                operand: 'dest.network',
-                data: '10.0.0.0/8',
-                type: 'network',
+                operand: 'lists.domains',
+                data: '/opt/made-up/domains.txt',
+                type: 'lists',
                 list: [],
                 sensitive: false,
               },
@@ -660,7 +700,7 @@ await describe({
           processPath: '/usr/bin/curl',
         },);
         expect(answer.verdict,).toBe('not known',);
-        expect(answer.reason,).toContain('network',);
+        expect(answer.reason,).toContain('lists',);
       },
     },),
     it({
@@ -696,7 +736,7 @@ await describe({
          */
         const path = '/usr/bin/python3';
         /**
-         List operator whose path child matches and whose port child is undecidable.
+         List operator whose path child matches and whose source port child is undecidable.
          */
         const uncertainList: FixtureRule = {
           operand: 'list',
@@ -710,7 +750,7 @@ await describe({
               sensitive: true,
             },),
             simpleOperator({
-              operand: 'dest.port',
+              operand: 'source.port',
               data: '443',
               sensitive: false,
             },),
@@ -741,7 +781,7 @@ await describe({
               sensitive: true,
             },),
             simpleOperator({
-              operand: 'dest.port',
+              operand: 'source.port',
               data: '443',
               sensitive: false,
             },),
@@ -914,7 +954,10 @@ await describe({
          */
         const answer = answerSubject({
           ruleSet: buildRuleSet({ entries, },),
-          subject: { processPath: '/usr/bin/curl', },
+          subject: {
+            ...DEFAULT_CONNECTION,
+            processPath: '/usr/bin/curl',
+          },
         },);
         expect(answer.verdict,).toBe('allow',);
         expect(answer.rule?.displayName,).toBe('allow-simple',);
@@ -940,7 +983,10 @@ await describe({
          */
         const answer = answerSubject({
           ruleSet: buildRuleSet({ entries, },),
-          subject: { processPath: '/usr/bin/curl', },
+          subject: {
+            ...DEFAULT_CONNECTION,
+            processPath: '/usr/bin/curl',
+          },
         },);
         expect(answer.verdict,).toBe('not known',);
         expect(answer.reason,).toContain('could not read',);
@@ -995,14 +1041,19 @@ await describe({
           programs: [program,],
           commandLines: [],
           home: root.path,
+          question: {
+            userId: '1000',
+            accountName: 'tester',
+          },
           write: function collect(line,): void {
             lines.push(line,);
           },
         },);
         expect(result.allAllowed,).toBe(true,);
-        expect(lines,).toHaveLength(1,);
-        expect(lines[0],).toContain('allow\t~/tool\tallow-tool\t',);
-        expect(lines[0],).not.toContain(processPath,);
+        expect(lines,).toHaveLength(2,);
+        expect(lines[0],).toBe('question: tcp4 to 203.0.113.10:443 as uid 1000',);
+        expect(lines[1],).toContain('allow\t~/tool\tallow-tool\t',);
+        expect(lines[1],).not.toContain(processPath,);
       },
     },),
     it({
@@ -1015,14 +1066,19 @@ await describe({
         const rulesDirectory = join(root.path, 'rules',);
         await mkdir(rulesDirectory, { recursive: true, },);
         /**
+         Stand-in interpreter executable, so the test needs no shell of the computer.
+         */
+        const interpreterPath = join(root.path, 'interpreter',);
+        await writeFile(interpreterPath, 'stand-in interpreter the test never runs\n', { mode: 0o700, },);
+        /**
          Script file with a direct interpreter shebang.
          */
         const script = join(root.path, 'script.sh',);
-        await writeFile(script, '#!/bin/sh\necho hello\n', { mode: 0o700, },);
+        await writeFile(script, `#!${interpreterPath}\necho hello\n`, { mode: 0o700, },);
         /**
          Interpreter path OpenSnitch reads from `/proc/<pid>/exe`.
          */
-        const interpreter = await realpath('/bin/sh',);
+        const interpreter = await realpath(interpreterPath,);
         await writeDaemonRule({
           directory: rulesDirectory,
           rule: allowRule({
@@ -1040,7 +1096,7 @@ await describe({
                 },),
                 regexpOperator({
                   operand: 'process.command',
-                  data: `^/bin/sh ${script} arg$`,
+                  data: `^${regexpText({ text: interpreterPath, },)} ${regexpText({ text: script, },)} arg$`,
                   sensitive: true,
                 },),
               ],
@@ -1059,13 +1115,18 @@ await describe({
           programs: [],
           commandLines: [`${script} arg`,],
           home: root.path,
+          question: {
+            userId: '1000',
+            accountName: 'tester',
+          },
           write: function collect(line,): void {
             lines.push(line,);
           },
         },);
         expect(allowed.allAllowed,).toBe(true,);
-        expect(lines[0],).toContain('allow\t');
-        expect(lines[0],).toContain('~');
+        expect(lines[0],).toBe('question: tcp4 to 203.0.113.10:443 as uid 1000',);
+        expect(lines[1],).toContain('allow\t',);
+        expect(lines[1],).toContain('~');
         /**
          Lines printed by the check with something no rule matches.
          */
@@ -1078,13 +1139,17 @@ await describe({
           programs: [],
           commandLines: [`${script} other`,],
           home: root.path,
+          question: {
+            userId: '1000',
+            accountName: 'tester',
+          },
           write: function collect(line,): void {
             noMatchLines.push(line,);
           },
         },);
         expect(denied.allAllowed,).toBe(false,);
-        expect(noMatchLines[0],).toContain('ask\t');
-        expect(noMatchLines[0],).toContain('no rule matches',);
+        expect(noMatchLines[1],).toContain('ask\t');
+        expect(noMatchLines[1],).toContain('no rule matches',);
       },
     },),
   ],

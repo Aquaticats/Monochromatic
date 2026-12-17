@@ -1,5 +1,9 @@
 # Synthetic service on 2026-08-29 changed its request baseline and made static planning weights stale
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider/src/synthetic-catalog.ts` is now `package-paused/translation-repair/provider/src/synthetic-catalog.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 The translation-repair package estimated Synthetic five-hour request weight against

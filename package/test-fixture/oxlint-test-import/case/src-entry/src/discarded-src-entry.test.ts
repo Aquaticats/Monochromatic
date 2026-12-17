@@ -6,16 +6,19 @@
  * imports this rule exists to reject. The sanctioned source channel is the
  * `./ts` export, so a runtime entry naming source is a misconfiguration.
  *
- * Expected diagnostics: two, for both source imports.
+ * Every import below carries the verdict the test derives its expectations from.
  *
  * @module
  */
 
 // Default artifact root, always eventual: allowed.
+// expect: allowed
 import { shipped, } from '../dist/final/node/index.mjs';
 // The declared `main`, which points into source: rejected.
+// expect: test-import(require-eventual-artifact)
 import { entry, } from './index.ts';
 // The declared `bin`, which also points into source: rejected.
+// expect: test-import(require-eventual-artifact)
 import { run, } from './cli.ts';
 
 /**

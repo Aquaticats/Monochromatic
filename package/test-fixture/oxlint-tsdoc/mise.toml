@@ -10,5 +10,5 @@ extends = "lint"
 extends = "lint:types"
 
 [tasks."lint-fixture"]
-description = "Lint fixture files with all tsdoc rules enabled (for plugin validation)"
+description = "Lint fixture files with the tsdoc rules this fixture exercises enabled (for plugin validation)"
 run = "oxlint -c .oxlintrc.fixture.json src/"

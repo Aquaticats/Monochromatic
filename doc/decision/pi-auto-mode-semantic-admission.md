@@ -268,4 +268,12 @@ the host owns manual confirmation and original execution eligibility.
 This direction is enforced by `package/pi-plugin/auto-mode/native/contract/integration/action-policy/approval.mjs`
 and `package/pi-plugin/auto-mode/src/guard-outcome.ts`.
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/approval.mjs` was removed on 2026-10-19
+in `ff55ced353`;
+`package/pi-plugin/auto-mode/src/guard-outcome.ts` was removed on 2026-10-19 in `7ac15b19b4`.
+The package's README says the rebuild is stopped and no replacement plugin is available;
+the historical source is kept in Git at `ff55ced353^:package/pi-plugin/auto-mode/native`
+and `7ac15b19b41^:package/pi-plugin/auto-mode/src/guard-outcome.ts`.
+
 Implementation and verification are tracked in [the migration handover](../handover/pi-auto-mode-current-frontier.md).

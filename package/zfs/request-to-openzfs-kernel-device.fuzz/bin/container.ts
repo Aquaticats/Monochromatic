@@ -25,6 +25,10 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import {
+  containerLimitArguments,
+  imageBuildLimitArguments,
+} from '../../../container-limit/core/src/index.ts';
 import { defaultContainerLimits } from '../../../git-policy/cli/bin/container-limits.ts';
 import { ensureTestBase } from '../../../git-policy/cli/bin/native-test-base.ts';
 
@@ -134,9 +138,7 @@ function buildImage() {
   run('podman', [
     'build',
     '--network', 'host',
-    '--cpu-period', '100000',
-    '--cpu-quota', '200000',
-    '--memory', '2g',
+    ...imageBuildLimitArguments({ memory: '2g', cpus: 2, }),
     '--tag', image,
     '--file', join(context, 'Containerfile'),
     context,
@@ -170,10 +172,7 @@ function runContainer(buildOnly) {
     '--name', containerName,
     '--init',
     '--network', 'none',
-    '--cpus', '2',
-    '--memory', '2g',
-    '--pids-limit', '512',
-    '--blkio-weight', '10',
+    ...containerLimitArguments({ memory: '2g', cpus: 2, pidsLimit: 512, }),
     '--volume', `${artifacts}:${inside('artifacts')}:Z`,
     '--volume', `${corpus}:${inside('corpus')}:Z`,
     image,
@@ -189,10 +188,7 @@ function reportVersions() {
     'run',
     '--rm',
     '--network', 'none',
-    '--cpus', '1',
-    '--memory', '1g',
-    '--pids-limit', '256',
-    '--blkio-weight', '10',
+    ...containerLimitArguments({ memory: '1g', cpus: 1, pidsLimit: 256, }),
     image,
     'sh',
     '-c',

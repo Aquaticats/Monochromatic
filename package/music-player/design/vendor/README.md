@@ -54,7 +54,8 @@ when any request leaves the loopback server it serves the tree on.
    keeping the `<package>-<version>` naming,
    and update its `builds.json` entry.
 2. Compute the new digest with `openssl dgst -sha384 -binary <file> | openssl base64 -A` and prefix `sha384-`.
-3. Run both guard tasks above.
+3. Run `mise run //package/music-player/design:test:offline-pages`.
+   Run `mise run //package/music-player/design:test:offline-pages:render`.
 
 The runtime resolves these files relative to its own script URL,
 through the `VENDOR_BASE` line at the top of its

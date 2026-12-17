@@ -62,7 +62,7 @@ write({ root: rust, relative: 'src/main.rs', text: rustMain });
 // region observation helpers
 // Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
 interface ProcessInfo { pid: number; parent: number; start: string | undefined; name: string }
-const processes = (): ProcessInfo[] => readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
+const processes = (): ProcessInfo[] => readdirSync('/proc').filter(name => isProcessNumberName(name)).flatMap(pid => {
   try {
     const stat = readFileSync(join('/proc', pid, 'stat'), 'utf8');
     // The command name is in parentheses and may contain spaces; fields follow the last `)`.

@@ -1,5 +1,14 @@
 # Pi Advisor 0.0.1 with Pi 0.84.1: Kimi K3 reasoning exhausts the 16K response budget
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/advisor/src/advisor-client.ts` is now `package/agent-harness-shared/advisor/src/advisor-client.ts`,
+moved 2026-10-20 in `093f32832a`.
+`package/pi-plugin/advisor/src/constants.ts` is now `package/agent-harness-shared/advisor/src/constants.ts`,
+moved 2026-10-20 in `093f32832a`.
+`package/pi-plugin/advisor/src/output-eligibility.ts` left the tree on 2026-10-20 in `093f32832a`.
+`package/pi-plugin/advisor/src/rendering-summary.ts` is now `package/agent-harness-shared/advisor/src/rendering-summary.ts`,
+moved 2026-10-20 in `093f32832a`.
+
 ## Symptom
 
 A focused `advisor` call selected `hyper/kimi-k3`,

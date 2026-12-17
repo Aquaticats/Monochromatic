@@ -88,7 +88,7 @@ Each em-dash is a tiny rebellion.
 24 `oxlint-disable` comments in `src/`.
 Most are GLM stripping types and reasserting them.
 
-### `index.ts:268-329` -- handler for `tool_call`
+### `index.ts:268-329`: handler for `tool_call`
 
 Pi declares:
 `pi.on("tool_call", handler: ExtensionHandler<ToolCallEvent, ToolCallEventResult>)`.
@@ -126,7 +126,7 @@ three justifications about "type mismatch".
 The mismatch is that GLM declared a different type than the one the API gives.
 Type the parameter as `ToolCallEvent` and the casts disappear.
 
-### `judge-stream.ts:38-71` -- model stream
+### `judge-stream.ts:38-71`: model stream
 
 Pi-ai declares the stream as `AsyncIterable<AssistantMessageEvent>` (`event-stream.d.ts:16`).
 `AssistantMessageEvent` is a discriminated union with full per-variant fields.
@@ -183,7 +183,7 @@ The cast is theatrical.
 
 ## Bugs
 
-### `judge-stream.ts:57-60` -- text accumulator clobbered
+### `judge-stream.ts:57-60`: text accumulator clobbered
 
 ```typescript
 if (type === 'text_end') {
@@ -198,7 +198,7 @@ With multiple blocks,
 the second `text_end` overwrites the first block's accumulator.
 The fallback parser sees only the tail.
 
-### `judge-stream.ts:105-106` -- naive JSON brace matching
+### `judge-stream.ts:105-106`: naive JSON brace matching
 
 ```typescript
 const start = text.indexOf('{',);
@@ -208,7 +208,7 @@ const end = text.lastIndexOf('}',);
 Breaks on text containing two `{...}` regions or on strings inside the JSON containing `{`/`}`.
 A `reason` field with a brace in it skews the boundaries.
 
-### `judge.unit.test.ts:12` -- unused import
+### `judge.unit.test.ts:12`: unused import
 
 ```typescript
 import { callJudge, } from './judge.ts';
@@ -217,7 +217,7 @@ import { callJudge, } from './judge.ts';
 Never called.
 Guaranteed `no-unused-vars` lint failure.
 
-### `judge.ts:99-104` -- contradictory parameter naming
+### `judge.ts:99-104`: contradictory parameter naming
 
 ```typescript
 async function callJudge(
@@ -243,7 +243,7 @@ The TSDoc says "unused auth (model registry handles auth)".
 Both the name and the doc are lies;
 the parameter is read on every call.
 
-### `judge-tool.ts:36-37` and `judge-stream.ts:75-77` -- contradictory contract
+### `judge-tool.ts:36-37` and `judge-stream.ts:75-77`: contradictory contract
 
 The tool description tells the model:
 `"You MUST call this tool — do not respond with text."` (em-dash aside).
@@ -368,7 +368,7 @@ Process substitution is encoded as the literal string `"$()"` and pushed
 into `redirectTargets` alongside actual file paths.
 Downstream code has no way to distinguish a process substitution from a file named `$()`.
 
-### `package.json` -- runtime deps in devDependencies
+### `package.json`: runtime deps in devDependencies
 
 `shell-quote` (used at runtime in `command-parser.ts:10`) and `zod` (used at runtime in `config-schemas.ts:11`) are
 in `devDependencies`.

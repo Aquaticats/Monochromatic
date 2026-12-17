@@ -1,5 +1,13 @@
 # The git wrapper's leftover commit-service unit names a runtime program link that a toolchain update leaves dangling: `status=203/EXEC`, and the first commit after the update is refused
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/service/service_instance.rs` is now `package/git-policy/cli/src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_socket_paths_and_unit_names_of_one_service_instance/service_instance.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/the_earlier_releases_unit_files_and_their_markers.rs` is now `package/git-policy/cli/src/names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/the_earlier_releases_unit_files_and_their_markers.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+
 Affected:
 `monochromatic-git-policy-cli` 0.6.1-alpha.62 on this workstation,
 whose unit `monochromatic-git-policy-cli@.service` was written 2026-11-29T05:20 by an earlier release of the same wrapper.

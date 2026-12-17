@@ -21,6 +21,16 @@ mod constants;
 ///  layout screenshots need stable three-character codes naming each visible region.
 mod debug_tint;
 /// What:
+///  loading directory pane widget and its worker-read completion.
+/// Why:
+///  directory reads run off the GTK main thread and fill a placeholder when they return.
+mod directory_pane;
+/// What:
+///  worker-thread directory reads delivered to the GTK main context.
+/// Why:
+///  pane builds must not block the GTK main thread on a directory read.
+mod directory_read;
+/// What:
 ///  the file drag-and-drop wiring (inbound drop target,
 ///  outbound drag source/shims).
 /// Why:

@@ -435,6 +435,8 @@ and without running any program it is asked about:
 
 ```console
 wg-quicker opensnitch-rules answer /usr/bin/scp /usr/bin/rsync
+wg-quicker opensnitch-rules answer --address 127.0.0.1 /usr/bin/scp
+wg-quicker opensnitch-rules answer --port 8443 --host example.test /usr/bin/scp
 wg-quicker opensnitch-rules answer --command-line '/usr/bin/torbrowser-launcher'
 sudo wg-quicker opensnitch-rules answer /usr/bin/scp
 ```
@@ -454,17 +456,59 @@ because its final process cannot be known without running it.
 split on whitespace as the daemon splits `/proc/<pid>/cmdline`,
 and may be repeated.
 
+A question with no destination words is the everyday connection:
+TCP to the public documentation address `203.0.113.10` on port 443,
+by the account that asks.
+The account is the real user ID and account name of the caller,
+or under `sudo` the caller's `SUDO_UID` and `SUDO_USER`,
+so `sudo wg-quicker opensnitch-rules answer` still asks about the person who ran `sudo`.
+Each destination word changes that connection:
+
+- `--port <port>` sets `dest.port` and the daemon's numeric port,
+  from 0 to 65535;
+  the default is 443.
+- `--host <name>` sets `dest.host` to the name as typed.
+  The command resolves no host name itself and sends no DNS query;
+  it cannot know whether the daemon's resolver had already mapped the address to that name.
+  A question with only `--host` leaves `dest.ip` and `dest.network` undecided,
+  and the `dest.host` value alone decides rules that compare the host.
+- `--address <ip>` sets `dest.ip` to Go's `net.IP.String()` form
+  and gives `dest.network` its address bytes.
+  Without `--host`,
+  `dest.host` is empty,
+  as the daemon leaves `DstHost` empty for a bare IP destination.
+- `--protocol <tcp|udp|udplite|sctp|icmp>` picks the protocol family.
+  The daemon stores `tcp4` or `tcp6`,
+  `udp4` or `udp6`,
+  and so on,
+  except IPv4 ICMP which it stores as `icmp`.
+  The default is `tcp`;
+  an address decides the `4` or `6` suffix,
+  and a question with neither default nor `--address` leaves both suffixes possible.
+  ICMP has no port and refuses `--port`.
+
+A connection name asking about a destination with no address,
+for example `--host example.test`,
+answers `not known` for a rule whose `dest.ip` or `dest.network` condition decides between answers,
+and still gives the answer when every later match gives the same answer.
+Network operators read the daemon's alias file at `/etc/opensnitchd/network_aliases.json`,
+skipping malformed networks and treating a missing or malformed file as an empty alias table as the daemon does.
+
 Each target prints one tab-separated line:
 verdict,
 process path,
 rule name or `-`,
 and the operator that decided or the reason it could not.
+The first output line says what connection was asked about,
+for example `question: tcp4 to 203.0.113.10:443 as uid 1000`.
 A home directory in what it prints is shown as `~`.
 The command exits 0 only when every target is `allow`;
 `deny`,
 `reject`,
 `ask`,
 `not known` and an unresolvable word all exit non-zero.
+
+### Rule walk and conditions
 
 The walk follows OpenSnitch 1.8.0 `daemon/rule/loader.go` and `daemon/rule/operator.go`:
 rule files load in file-name order into a map keyed by each rule's JSON `name`,
@@ -473,19 +517,43 @@ only enabled rules take part,
 and `FindFirstMatch` returns at once on a matching `reject`,
 `deny` or `precedence` rule,
 remembering the last matching rule otherwise.
-`simple`,
-`regexp` and `list` operators on `process.path` and `process.command`,
+The evaluated operands are `process.path`,
+`process.command`,
+`dest.host`,
+`dest.ip`,
+`dest.port`,
+`dest.network`,
+`protocol`,
+`user.id`,
+`user.name`,
 and the `true` operand,
-are evaluated;
-any other operand or operator type answers `not known` when the walk reaches it,
-never `allow`.
+with `simple`,
+`regexp`,
+`list` and `network` operators.
+`process.hash.md5` and `process.hash.sha1` match because the daemon's default `EnableChecksums` is false.
+A condition this command cannot decide,
+such as `source.ip`,
+`source.port`,
+`process.id`,
+`process.parent.path`,
+`process.env.*`,
+`iface.*`,
+or a `lists` operator,
+branches the walk:
+if every branch ends in the same verdict the command prints that verdict,
+and `not known` appears only when the branches disagree.
+When several rules give the same answer,
+the line names one of them.
+
 A rule file that cannot be read (the daemon's rules are mode `0600` and root-owned,
 so a user run reports `not known` and names the file)
-also makes every answer `not known`.
+also makes every answer `not known`;
+the command never starts `sudo` to read them,
+so run it as root with `sudo wg-quicker opensnitch-rules answer ...` when you need the real rules read.
 A rule file the daemon would fail to parse,
 or whose operator it would fail to compile in the forms modelled here,
 is skipped as the daemon skips it;
-a regular expression or operator kind this command cannot model answers `not known`.
+a regular expression or operator kind this command cannot model answers `not known` when it decides the answer.
 The rules are a model written from the daemon's source,
 not the daemon itself;
 read [the auto-reject record](../../../doc/troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md)
@@ -1198,8 +1266,10 @@ for example a host without `wg`:
 ```text
 Command could not be started: wg addconf /tmp/wg-quicker-XXXX/addconf.conf
 spawn wg ENOENT
+wg is WireGuard's userspace tool, which wg-quicker runs to configure and inspect the interface; install wireguard-tools and run the command again.
 ```
 
+So a missing program is named with what it is for as well as the system's reason.
 The step fails like any other,
 so the rollback of the `up` runs and the tunnel is not left half configured.
 A program that never ran is never reported as an exit code,
@@ -1887,9 +1957,19 @@ Run package checks through mise:
 mise run //package/wg/cli-quicker:buildAndTest
 mise run //package/wg/cli-quicker:test:integration:bypass
 mise run //package/wg/cli-quicker:test:integration:route
+mise run //package/wg/cli-quicker:test:integration:shell-quote
+mise run //package/wg/cli-quicker:test:integration:teardown-manual
+mise run //package/wg/cli-quicker:test:integration:link-delete
 mise run //package/wg/cli-quicker:lint:oxlint
 mise run //package/wg/cli-quicker:lint:types
 ```
+
+A unit test says something about the code on any computer,
+so a test that needs a program the package runs uses a stand-in in a scratch folder
+and needs no program of the computer installed.
+A case about the real `bash`,
+`sh` or `ip` is an integration test instead:
+it names the programs it needs and ends with one clear line when one is missing.
 
 State-mutating integration tests use disposable network namespaces.
 Do not use the real `mx-que-mx1` interface for verification.

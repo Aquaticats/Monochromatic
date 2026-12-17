@@ -23,7 +23,7 @@ export const keys = [...Object.keys(order,),]; // cloneArray
 export const sized = [...new Array(3,),]; // cloneArray
 export const fromEntriesCopy = { ...Object.fromEntries(pairs,), }; // cloneObject
 export const toppingCopy = [...order.toppings.slice(0, 2,),]; // cloneArray (typed: array)
-export const looseCopy = [...order.loose.slice(),]; // ambiguousConversion (any)
+export const looseCopy = [...order.loose.split(),]; // ambiguousConversion (any)
 
 export function* delegate(): Generator<number> {
   yield* [...source,]; // iterableInYieldStar

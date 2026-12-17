@@ -60,14 +60,11 @@ fn the_dataset_must_be_mounted_at_the_checkout() {
     );
 }
 
-/// A private, slave or unbindable mount cannot supply a checkout proof.
+/// A private,
+/// slave or unbindable mount cannot supply a checkout proof.
 #[test]
 fn only_a_shared_mount_can_supply_a_checkout_guid() {
-    for propagation in [
-        "",
-        " master:7",
-        " unbindable",
-    ] {
+    for propagation in ["", " master:7", " unbindable"] {
         let mount = checkout_mount("/", propagation);
         assert_eq!(mount.optional_fields.join(" "), propagation.trim());
         let error = source_of_checkout(&mount, Path::new(CHECKOUT))
@@ -83,7 +80,8 @@ fn only_a_shared_mount_can_supply_a_checkout_guid() {
     }
     let both: MountFacts = checkout_mount("/", " shared:9 master:7");
     assert_eq!(
-        source_of_checkout(&both, Path::new(CHECKOUT)).expect("shared and slave still counts shared"),
+        source_of_checkout(&both, Path::new(CHECKOUT))
+            .expect("shared and slave still counts shared"),
         Some(DATASET)
     );
 }

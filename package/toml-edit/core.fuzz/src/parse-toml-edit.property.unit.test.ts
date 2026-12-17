@@ -231,7 +231,7 @@ await describe({
     },),
 
     it({
-      name: 'deep nesting overflow surfaces as TomlEditError wrapping a RangeError',
+      name: 'deep nesting ends in TomlEditError, wrapping a parser RangeError or naming the value-depth cap',
       fn: async () => {
         for (const source of [deepArrayDoc(DEEP_ARRAY_DEPTH,), deepInlineDoc(DEEP_INLINE_DEPTH,),]) {
           /**
@@ -240,7 +240,10 @@ await describe({
           const caught = caughtFrom(source,);
           expect(caught,).toBeInstanceOf(TomlEditError,);
           if (caught instanceof TomlEditError) {
-            expect(caught.cause,).toBeInstanceOf(RangeError,);
+            expect(
+              (caught.cause instanceof RangeError)
+                || caught.message.includes('nesting depth exceeds the maximum',),
+            ).toBe(true,);
           }
         }
       },

@@ -32,7 +32,8 @@ use clap::{
 ///      `pub(super) const CPU_WEIGHT_MIN: u32 = 1;`.
 ///  `u32` is an unsigned 32-bit whole number (the siblings are `u64` and `i32`).
 /// Why:
-///      Clap must refuse 0 before the compositor starts, as systemd refuses it.
+///      Clap must refuse 0 before the compositor starts,
+///      as systemd refuses it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +78,8 @@ pub(super) const CPU_QUOTA_MIN_PERCENT: u32 = 1;
 ///  systemd 262's `int` in `parse_permyriad_unbounded` (`src/basic/percent-util.c`).
 /// Why:
 ///      Clap must refuse a value systemd-run would refuse after the compositor is up;
-///  values above 100% are valid for multi-core quotas, so this limit is not 10000.
+///  values above 100% are valid for multi-core quotas,
+///      so this limit is not 10000.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

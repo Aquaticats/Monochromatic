@@ -42,6 +42,55 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## Shall mise be told why it is slow with many packages (written 2026-12-16T23:01:51-05:00)
+
+Nothing waits for this,
+and it can be answered any time.
+
+`mise` reads every package again for each package when a task starts,
+and reads all tasks again when a task needs one of the root.
+Both faults are in `mise` itself,
+with a small change that mends them and a test for each
+([the page](../troubleshooting/mise-monorepo-task-load-processor-time.md)).
+With its recommended setting one small task took 9.0 s of processor time,
+and 1.1 s with the change.
+Since 2026-12-16 `main` uses a setting that goes round one of the two:
+the same task takes about 1.95 s there.
+That setting is deprecated,
+so `mise` warns about it and may take it away.
+Once Pants runs the tasks,
+none of this touches this repository any more.
+
+The project takes reports and no changes from outside.
+It allows help by an AI when the report says so.
+A report goes out under your account.
+Some projects shut out people whose reports they find careless,
+and others can copy such a list;
+no such list was found in the `mise` repository on 2026-12-17 (UTC).
+Before a report goes out,
+a small public repository under your account has to show the fault,
+because a maintainer has to be able to run it.
+
+1.  Leave it.
+    It costs nothing and risks nothing.
+    Others with many packages keep the fault,
+    and so does this repository until Pants is there.
+2.  Report it,
+    with the small repository beside it.
+    It helps everybody who keeps many packages in one repository,
+    and protects this one should the migration take longer than the old setting lasts.
+    It costs your name on the report,
+    and an answer when the maintainers ask back.
+
+Ranking:
+1 > 2,
+because Pants takes the gain away from here soon,
+and only the risk to your name would stay.
+Should Pants turn out not to work here,
+the ranking turns round.
+
+Answer:
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,

@@ -8,7 +8,7 @@ The user:
 "this isn't a one-person project.
 If it was just for me,
 I wouldn't have needed to support 3 desktop platforms."
-Read every decision below in that light,
+Read every decision in this file in that light,
 the library,
 hardware and habits behind them are a design target,
 not one person's setup.
@@ -46,7 +46,7 @@ Practical consequences that now apply to all future work:
    Screen-reader labels,
    focus order and reduced motion have never been designed and are not covered by "MD3 gives it for free."
 
-Every entry below was decided by the user,
+Every entry in this file was decided by the user,
 in most cases by choosing between built candidates.
 Each has the decision,
 why it was chosen,
@@ -287,7 +287,7 @@ and `Shuffle all folders`.
 The user explicitly replaced the fixed one-row-to-four-row transition with one-to-two-to-four adaptive wrapping,
 required the current subdirectory in the Shuffle label,
 and accepted the final strict-12dp scale review on 2026-09-08.
-The connected-group note below is history.
+The D1 connected-group note is history.
 The archive source is `components/segmented-buttons/` under the user-supplied `m3.material.io` archive;
 this multi-row arrangement is an explicit product decision rather than baseline Material wrapping behavior.
 **Verified.**
@@ -3664,7 +3664,7 @@ played it at once.
 - D129 adds the Auto-play on select setting:
   with it on,
   selecting a track that is not current also starts it.
-  The rule above is the default.
+  The D124 row-click rule is the default.
 ### D125. The folder names list shows no scrollbar (2026-10-14)
 
 The human asked that the scrollbar on the folders panel go,
@@ -3743,7 +3743,7 @@ and ruled on its conflicts.
 - Desktop parity is wanted.
   The Slint port is a separate follow-up task;
   this change touches no desktop file.
-  The specification below is what the port copies.
+  The `#### Specification for the desktop port` section is what the port copies.
 - Not diagnosed items of the proposal,
   read from the code and not changed (D66 covers a new visit,
   not a posture change):
@@ -3918,7 +3918,8 @@ Tab focus,
 
 #### Desktop port (addendum, 2026-10-14)
 
-The Slint Search page (`package/music-player/desktop-app/ui/search.slint`) now copies the specification above,
+The Slint Search page (`package/music-player/desktop-app/ui/search.slint`) now copies
+the `#### Specification for the desktop port` section,
 on the branch `feat/desktop-search-restyle`.
 The addendum records what was ported and the choices the specification left to the desktop,
 so no new decision number is used.
@@ -4328,7 +4329,7 @@ every failed load,
 however it started,
 set the one in-app "Could not play" message and stopped.
 The human's rulings are applied here;
-the readings below are the implementer's,
+D131's readings are the implementer's,
 open to a veto.
 
 - The origin of a load decides.
@@ -4410,7 +4411,7 @@ It adds a row to a page whose rows D87,
 D97,
 D99 and D129 name,
 so it is recorded here as the next row of the page.
-The readings below are the implementer's,
+D132's readings are the implementer's,
 open to a veto.
 
 - The Settings page ends with a third group,
@@ -4641,6 +4642,45 @@ the animation works."
 The check fades while its label slides over 150 ms.
 A new selection during the slide continues from the current position.
 The selected state changes immediately.
+
+#### Align the visible deck edges (2026-12-16T23:04:52-05:00)
+
+The owner marked the heading,
+clocks and mode selector in issue 6942's follow-up and asked for both sides to line up.
+"123 and 456 should align but they still aren't?
+Fix this too and finds out why earlier fixes didn't stick."
+
+Use a common outer inset for the full heading,
+the visible elapsed and total times and the mode selector on its own row.
+Center a short heading as a group.
+Keep the slider still when the number of digits changes.
+The shared transport line keeps its content width.
+
+Codex traced the mismatch to what the checks measured.
+Desktop commit `9015eaf8e5d` reserved room for `888:88` and put both clocks against the slider.
+The heading had its own 16 px inset.
+Commit `d75455c2863` lined the selector up with the 31 px edges of the clock boxes.
+The tests compared those boxes and missed the space outside the digits.
+The subsequent check mark changes moved content inside each mode button only.
+
+Codex reproduced the report in a 640 logical pixel pane at scale 3 with a long title and clocks of `1:40` and `3:35`.
+The visible left and right insets in physical pixels were 52 and 58 for the heading,
+147 and 142 for the clocks,
+and 93 on each side for the selector.
+Right alignment alone still left 120 px after the title because the renderer cut it after aligning the line.
+The desktop now fits a long title before aligning its ellipsis,
+retaining the renderer's handling of bidirectional runs.
+The measured insets were 97 on each side of the heading,
+95 for each clock and 93 for the selector.
+The font's side bearings account for the remaining space inside the common edge.
+
+The desktop regression tests failed on the old clock pixels and heading bounds.
+On Android the clickable heading added 4 dp to both outer edges.
+The Compose test found the folder at 20 dp while the clock and mode button began at 16 dp.
+Padding now stays on the separator side and the focus ring stays outside the target.
+All 1,556 Android unit tests passed,
+including the unmerged text bounds of both heading parts.
+This record cites the requested correction and no acceptance of the new build.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 

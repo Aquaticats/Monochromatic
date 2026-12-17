@@ -6,6 +6,7 @@ import {
 } from 'rolldown';
 
 import { browserslistTargets, } from './browserslist-targets.ts';
+import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
 import { packageExternals, } from './package-externals.ts';
 
 /**
@@ -93,7 +94,10 @@ export function clientConfig(
 ): RolldownOptions {
   return defineConfig({
     input: [...input,],
-    plugins: extraPlugins,
+    plugins: [
+      bundleImportResolutionPlugin(),
+      extraPlugins,
+    ],
     experimental: {
       importAttributes: true,
     },
