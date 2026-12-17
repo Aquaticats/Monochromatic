@@ -29,6 +29,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_complete::complete_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_parked_conflict::settle_a_parked_conflict_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::symbolic_ref_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::the_capture_holds_every_file_in_the_way;
@@ -115,6 +116,9 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
 ) -> Result<MergeRecoveryAction, MergeRefusal> {
     let root: &Path = intent.repository_root.as_path();
     let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    if intent.conflict_paths.is_some() {
+        return settle_a_parked_conflict_awaiting(place, record, intent, out).await;
+    }
     // The branch is resolved first, so a merge that already landed is settled from that alone: its leftover record is removed
     //  without reading a worktree that may have become unreadable since
     //  (a cross-vendor review of the eighth round, its seventh finding).

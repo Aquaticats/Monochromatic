@@ -20,6 +20,14 @@ export const STATE_TIMEOUT_MS = 6_000;
 export const STATE_POLL_MS = 40;
 
 /**
+ Longest a control command may wait for its single answer line from the already-running compositor.
+ 
+ A control answer is one line from a running process, so it shares the state-line budget
+ `STATE_TIMEOUT_MS` sized from measured starts beside that constant.
+ */
+export const CONTROL_REPLY_TIMEOUT_MS: number = STATE_TIMEOUT_MS;
+
+/**
  Time the app needs to settle after a key press that must change nothing.
  */
 export const NO_EFFECT_SETTLE_MS = 500;

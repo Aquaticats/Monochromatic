@@ -34,6 +34,17 @@ Many worktrees are in use at once here and memory is scarce,
 so the pilot measures that first:
 it can end the plan.
 
+The other side of that comparison,
+measured on this computer on 2026-12-16 and recorded 2026-12-16T21:24:33-05:00:
+a `mise` process stays for as long as its task runs and holds about 100 MiB
+(62 processes,
+median 99 MiB,
+largest 218 MiB).
+With 14 agents at work 72 of them held 7.1 GiB together,
+which was the second largest share of the memory after the compiler's 13.0 GiB.
+So the question for the pilot is what both hold with the same work running,
+not what Pants holds alone.
+
 ## Corrections applied 2026-10-29
 
 Two corrections from the user re-derived the decisions in this document.

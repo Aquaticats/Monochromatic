@@ -11,8 +11,12 @@ npm error code E403
 npm error 403 403 Forbidden - PUT https://pnpr.c.aquati.cat/npm/~monochromatic-dev/@monochromatic-dev%2ftype-guard-core
 ```
 
-The log repeats `pnpr refused the publish with E403; retry N in 20000 ms in case the registry is
-still loading a new trust list` for the five-minute retry window and then fails the run.
+The log repeats this line for the five-minute retry window and then fails the run:
+
+```text
+pnpr refused the publish with E403; retry N in 20000 ms in case the registry is still loading a new trust list
+```
+
 Run `49918068278` at `2026-12-16T22:13:04Z` shows the same refusal for 15 retries.
 At merge commit `aafcbdb732e` (`2026-12-16T21:12:29Z`),
 `package/config/pnpr/config.yaml` listed

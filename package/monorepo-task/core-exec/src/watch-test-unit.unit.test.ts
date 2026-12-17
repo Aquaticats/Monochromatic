@@ -228,6 +228,38 @@ async function waitForEvents({
 }
 
 /**
+ Waits until the watcher has printed a line, bounded by the scenario deadline.
+ The trace says that a test file started, and the watcher prints that it failed only after its process ended, so an
+ event in the trace is no proof that the line is there.
+
+ @param options - reader of everything printed so far, and the text to wait for
+
+ @throws Error when the deadline passes first
+
+ @example
+ ```ts
+ await waitForOutput({ output: fixture.output, text: 'fail.unit.test.ts failed', });
+ ```
+ */
+async function waitForOutput({
+  output,
+  text,
+}: {
+  readonly output: () => string;
+  readonly text: string;
+},): Promise<void> {
+  const deadline = Date.now() + SCENARIO_TIMEOUT_MS;
+  /* oxlint-disable eslint/no-await-in-loop -- the watcher prints the line when the child's process has ended, so each look must wait for the one before it */
+  while (Date.now() < deadline) {
+    if (output().includes(text,))
+      return;
+    await delay(POLL_MS,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  throw new Error(`watch fixture never printed ${JSON.stringify(text,)}: ${output()}`,);
+}
+
+/**
  Waits until every process id the trace recorded has exited.
 
  @param pids - process ids the fixture test files reported
@@ -517,7 +549,10 @@ await describe({
         expect(initial.map((event) => event.name,),).not.toContain('expensive',);
         expect(initial.map((event) => event.name,),).not.toContain('paused',);
         expect(initial.every((event) => event.shared === 'first',),).toBe(true,);
-        expect(fixture.output(),).toContain('fail.unit.test.ts failed',);
+        await waitForOutput({
+          output: fixture.output,
+          text: 'fail.unit.test.ts failed',
+        },);
         await writeFile(
           join(
             fixture.root,

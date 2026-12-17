@@ -46,6 +46,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// and the line a merge waits behind an index lock with.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::{
     saved_merge_waits_for_the_index_lock,
+    the_parked_merge_landed,
     the_saved_merge_made_again,
 };
 /// Where recovery runs Git.
@@ -67,6 +68,9 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeRefusal,
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::merge_changes_awaiting;
+/// The merge tree made again,
+/// with built files rebuilt when a parked merge conflicts only on them.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_the_merge_tree_made_again::the_merge_tree_made_again_awaiting;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::judge_changes_awaiting;
 /// What one changed path's standing is,
 /// so a path holding the person's own bytes is recognised.
@@ -79,27 +83,10 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// The request one Git command of this decision is written as.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
-/// Owned operating-system text,
-/// which a Git command's arguments are.
-use std::ffi::OsString;
 /// Writing the lines this decision prints.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
-
-/// What:
-///  The variable that tells `merge-tree` to read `.gitattributes` from a commit rather than from the checkout.
-/// Why:
-///   This merge is worked out apart from the checkout,
-///  and the first side's tip is the commit the branch now names,
-///  so the rules are read from that commit
-///  (`merge_second_pass_tree_attributes.rs` sets the same variable for the same reason).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ATTRIBUTE_SOURCE_VARIABLE = 'GIT_ATTR_SOURCE';
-/// ```
-const ATTRIBUTE_SOURCE_VARIABLE: &str = "GIT_ATTR_SOURCE";
 
 /// What:
 ///  The line Git writes first in a commit object's header for a signature it made.
@@ -161,6 +148,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     intent: &MergeIntent,
     head: &str,
     out: &mut W,
+    parked: bool,
 ) -> Result<Option<MergeRecoveryAction>, MergeRefusal> {
     // What: `let Some(typed) = ... else` binds the value inside an `Option` and leaves the whole function with
     //       `no_ending` when there is none; it is TS's `if (!record.typedRef) return undefined;` with the value bound.
@@ -225,7 +213,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         Ok(found) => found,
         Err(_unread) => return no_ending(Ok(None)),
     };
-    if could_fast_forward {
+    if could_fast_forward && !parked {
         return no_ending(Ok(None));
     }
     // What: the saved merge's own commit, read for its message and its signature.
@@ -256,7 +244,9 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const tree = await theMergeTree(place, root, head, tip); if (tree === undefined) return noEnding(undefined);
     // ```
-    let Some(tree) = the_merge_tree_awaiting(place, root, head, tip.as_str()).await else {
+    let Some(tree) =
+        the_merge_tree_made_again_awaiting(place, root, head, tip.as_str(), parked).await
+    else {
         return no_ending(Ok(None));
     };
     // What: a record-shaped reading of the paths the second merge writes, taken from the tree before the commit exists.
@@ -273,6 +263,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
         ..intent.clone()
     };
     // What: the paths the second merge changes.
@@ -352,6 +343,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
         ..intent.clone()
     };
     // What: the install of the second merge's index entries and files, then the branch move, waited for here.
@@ -418,13 +410,25 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // out.write(theSavedMergeMadeAgain(sideRef, typed, targetRef, savedOid, merged));
     // ```
-    let line: String = the_saved_merge_made_again(
-        intent.side_ref.as_deref().unwrap_or("its side ref"),
-        typed,
-        intent.target_ref.as_deref().unwrap_or("HEAD"),
-        intent.new_oid.as_str(),
-        remerged.as_str(),
-    );
+    let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
+    let target_ref: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    let line: String = if parked {
+        the_parked_merge_landed(
+            side_ref,
+            typed,
+            target_ref,
+            intent.new_oid.as_str(),
+            remerged.as_str(),
+        )
+    } else {
+        the_saved_merge_made_again(
+            side_ref,
+            typed,
+            target_ref,
+            intent.new_oid.as_str(),
+            remerged.as_str(),
+        )
+    };
     let _noted = out.write_all(line.as_bytes());
     // What: `Some(...)` wraps the action in the `Option` the caller reads, and it is the tail expression.
     // Why:  the caller must know a merge landed here, because that changes what its own command may say.
@@ -606,104 +610,6 @@ fn a_signed_commit(header: &[u8]) -> bool {
     // return false;
     // ```
     return false;
-}
-
-/// What:
-///  The tree a merge of `tip` into `head` produces,
-///  or nothing when it would conflict or could not be computed.
-/// Why:
-///  `git merge-tree --write-tree` writes objects only and never touches the index or the worktree,
-///  which is the whole point of working the merge out apart from the checkout:
-///  a conflict here starts nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function theMergeTree(place, root, head, tip): Promise<string | undefined>;
-/// ```
-async fn the_merge_tree_awaiting(
-    place: &RecoveryPlace,
-    root: &Path,
-    head: &str,
-    tip: &str,
-) -> Option<String> {
-    // What: the command that computes a merge from objects and writes its tree, with `-z` for NUL separators
-    //       and `--no-messages` because only its status and its tree are read.
-    // Why:  the two commits are the only inputs the answer needs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const request = gitRequest(root, ['merge-tree', '--write-tree', '-z', '--no-messages']);
-    // ```
-    let mut request: GitRequest =
-        GitRequest::new(root, &["merge-tree", "--write-tree", "-z", "--no-messages"]);
-    // What: the first side's tip, then the second side's.
-    // Why:  Git reads the first commit as "ours", which is the branch as it now stands.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // request.arguments.push(head, tip);
-    // ```
-    request.arguments.push(OsString::from(head));
-    request.arguments.push(OsString::from(tip));
-    // What: the variable that names the commit the rules come from.
-    // Why:  without it Git would read `.gitattributes` from the checkout, and this merge reads none of it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // request.environment.push([ATTRIBUTE_SOURCE_VARIABLE, head]);
-    // ```
-    request.environment.push((
-        OsString::from(ATTRIBUTE_SOURCE_VARIABLE),
-        OsString::from(head),
-    ));
-    // What: the command's own output, or nothing when it did not start.
-    // Why:  a merge that never ran answers no question about the two branches.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = await tryOrUndefined(() => runGit(place, request)); if (found === undefined) return undefined;
-    // ```
-    let found = match run_git_awaiting(&place.git, &request).await {
-        Ok(output) => output,
-        Err(_unstarted) => return None,
-    };
-    // What: whether the command answered with status 0, which is the merge it could settle by itself.
-    // Why:  status 1 is a merge with a conflict, which is the ending this decision leaves alone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!found.succeeded) return undefined;
-    // ```
-    if !found.succeeded() {
-        return None;
-    }
-    // What: the tree the merge produced and the paths it left conflicted, read from the NUL-separated output.
-    // Why:  a clean merge names no conflicted path, and a merge Git left conflicted is not one to land.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [tree, conflicts] = conflictsOfMergeTree(found.stdout);
-    // ```
-    let (tree, conflicts) =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree(&found.stdout);
-    // What: nothing when the command named no tree or named conflicted paths.
-    // Why:  both are the merge this decision does not make.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (tree === '' || conflicts.length > 0) return undefined;
-    // ```
-    if tree.is_empty() || !conflicts.is_empty() {
-        return None;
-    }
-    // What: `Some(tree)` wraps the merged tree in the `Option` the caller reads, and it is the tail expression.
-    // Why:  the caller needs the tree to create the merge commit.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return tree;
-    // ```
-    return Some(tree);
 }
 
 /// What:

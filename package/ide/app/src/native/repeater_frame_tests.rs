@@ -35,6 +35,13 @@
 //!  the hand-over outside the frame (`GpuTile::submit_tile`,
 //!  `GpuTile::submit_minimap`) can then be simplified.
 
+// What: rustc's `deprecated` lint, allowed for this test module only.
+// Why: Slint 1.19 reports "no `#[edition]` is set" as a `#[deprecated]` constant inside the
+// `slint!` macro's expansion, so `-D warnings` fails the build. Rust refuses `#[allow]` on a macro
+// call, so the level goes on the module. Adopting edition 1.19 would also adopt its language
+// behaviour changes, which this fixture's pixel baselines were not measured with.
+#![allow(deprecated)]
+
 /// The frames a window asked for,
 ///  and a frame drawn into pixels.
 use super::gpu_snapshot::{
