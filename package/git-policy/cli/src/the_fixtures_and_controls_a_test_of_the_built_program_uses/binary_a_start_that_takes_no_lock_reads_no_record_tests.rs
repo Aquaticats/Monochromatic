@@ -147,7 +147,8 @@ const NO_FILLER_RECORDS: usize = 0;
 const RERERE_ENTRIES: usize = 256;
 
 /// How many reference files the small shape of the status arms holds.
-///  The large shape holds more, so a status start whose opens grow with references is told from one that does not.
+///  The large shape holds more,
+///  so a status start whose opens grow with references is told from one that does not.
 const SMALL_REFERENCES: usize = 8;
 
 /// How many reference files the large shape of the status arms holds.
@@ -502,7 +503,8 @@ fn fixture_holding_records_and_a_rerere_cache(
 
 /// What:
 ///  Plant `references` reference files under `.git/refs/heads/walked` and `worktrees` administrative folders
-///  under `.git/worktrees`, all of which a full lock walk descends.
+///  under `.git/worktrees`,
+///  all of which a full lock walk descends.
 /// Why:
 ///  A status start must open no more of the Git directory when a repository holds many references and worktree
 ///  registrations than when it holds few;
@@ -823,12 +825,14 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
 ///  trace against a small and a large fixture and requires the same opens of the Git directory,
 ///  no listing of refs or worktrees and no read of a record.
 /// Why:
-///  Ordinary status asks only for Git's optional index lock, so it needs no walk of the Git directory and no record
-///  window when no index lock stands.
-///  The small fixture holds `SMALL_REFERENCES` references, `SMALL_WORKTREES` worktree registrations and
-///  `RECORDS_OF_THE_SMALL_FOLDER` records;
-///  the large one holds `LARGE_REFERENCES`, `LARGE_WORKTREES` and `RECORDS`.
-///  A walk that descends references, worktrees or the record folder moves the opens and listings between the two,
+///  Ordinary status asks only for Git's optional index lock,
+///  so it needs no walk of the Git directory and no record window when no index lock stands.
+///  The small fixture holds `SMALL_REFERENCES` references,
+///  `SMALL_WORKTREES` worktree registrations and `RECORDS_OF_THE_SMALL_FOLDER` records;
+///  the large one holds `LARGE_REFERENCES`,
+///  `LARGE_WORKTREES` and `RECORDS`.
+///  A walk that descends references,
+///  worktrees or the record folder moves the opens and listings between the two,
 ///  and the printed line shows what one start opened at each size.
 ///
 /// In TS you'd write (pseudocode):
@@ -936,13 +940,17 @@ fn a_status_start_does_not_grow_with_references_worktrees_or_records() {
 
 /// What:
 ///  `#[test] fn a_status_clears_its_own_abandoned_index_lock_and_leaves_other_locks_to_a_full_pass` plants a dead
-///  holder's `index.lock` and another abandoned lock, runs ordinary `status`,
+///  holder's `index.lock` and another abandoned lock,
+///  runs ordinary `status`,
 ///  and requires status to clear only the index lock and name it,
 ///  while a later `git add` clears the other lock.
 /// Why:
-///  Ordinary status meets only its own optional index lock, so that lock is still found by the command it would meet.
-///  A lock of another name belongs to a command that must take a lock, and its full pass still finds and clears it.
-///  The control therefore holds both requirements together: the optional pass repairs what status meets,
+///  Ordinary status meets only its own optional index lock,
+///  so that lock is still found by the command it would meet.
+///  A lock of another name belongs to a command that must take a lock,
+///  and its full pass still finds and clears it.
+///  The control therefore holds both requirements together:
+///  the optional pass repairs what status meets,
 ///  and the full pass is not skipped for the command it would stop.
 ///
 /// In TS you'd write (pseudocode):

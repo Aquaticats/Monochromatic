@@ -6,15 +6,44 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Publish Music Player 0.1.16 (2026-12-16T22:28:44-05:00)
+## Current player work (2026-12-17T00:18:32-05:00)
+
+The owner asked "update handover now and update it as you go."
+Codex owns the work and checks here.
+This revision cites no acceptance of the release or the new fixes.
+
+### Reproduce and fix the selection jump
+
+The owner reported "Select a song,
+scroll down,
+select another song,
+there is a chance the scrollbar just scrolls back up and selects the original song or the song just after the original song."
+Codex is tracing the desktop click,
+scroll and reveal paths and checking Android for the same behavior.
+No cause or fix has been verified.
+Keep this distinct from the deck layout issue.
+
+### Publish Music Player 0.1.16
 
 The owner chose "Publish 0.1.16 after the checks pass".
-Run 49970241657 passed all 18 jobs with targeted recovery for the Android dependency failure.
-The owner then asked for the visible heading and clock edges to match the selector.
-Codex is rehearsing that correction on `chore/music-player-release-0-1-16` in run 49975755531.
-Verify the rehearsal,
-publish through the version change on `main` and check the downloads and the Gradle save step.
-Keep issue 6942 open until a user has used the published fix.
+Codex is watching all-platform run 49981931999 on `chore/music-player-release-0-1-16`.
+The deck,
+animation and icon changes passed local checks.
+The next checks are the rehearsal files,
+the production run on `main`,
+the public downloads,
+provenance and the installed Linux launcher.
+Keep issue 6942 open until a user has used the published correction.
+
+### Verify Android recovery and cache writes
+
+Codex reproduced HTTP 429 for the Kotlin Compose plugin in run 49981048907.
+A new Gradle process,
+a dependency refresh and an empty Gradle home all failed there.
+Another runner got HTTP 200.
+The fresh-runner handoff passed in fixture run 49981820746.
+Complete the source-backed troubleshooting note,
+review the real Android job and verify the first Gradle download cache saved by `main`.
 
 ## State
 

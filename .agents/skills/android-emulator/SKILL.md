@@ -14,9 +14,9 @@ EMW:
 Android emulators run headful on the host GPU as their own systemd user unit;
 never `-no-window`,
 `xvfb-run`,
-or a container (headless launches crashed and hung for hours).
+or a container (headless launches crashed and hung).
 Launch fails:
-stop and report the error.
+stop and report.
 
 EMB:
 Briefs for agents that use an emulator repeat the headful rule and name the launch form in

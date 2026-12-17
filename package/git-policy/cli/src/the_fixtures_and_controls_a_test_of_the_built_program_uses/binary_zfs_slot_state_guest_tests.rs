@@ -179,7 +179,8 @@ const NONCE_FOR_THE_REPLACED_AFTER_END: &str = "5e6f708192a3b4c5d6e7f8091a2b3c4d
 /// The nonce the replaced-after-end scene's second mount request carries.
 const NONCE_FOR_THE_REPLACED_AFTER_END_REMOUNT: &str = "6f708192a3b4c5d6e7f8091a2b3c4d5e";
 
-/// The slot whose name is used, removed and used again.
+/// The slot whose name is used,
+/// removed and used again.
 const SLOT_USED_AGAIN: &str = "reused-name";
 
 /// The slot whose recorded folder is replaced while the handler pauses.
@@ -572,12 +573,14 @@ impl ASceneToMake<'_> {
         return self.build(true);
     }
 
-    /// One mounted scene, with its record published and no unmount asked yet.
+    /// One mounted scene,
+    /// with its record published and no unmount asked yet.
     fn make_mounted(&self) -> AScene {
         return self.build(false);
     }
 
-    /// Build one scene, asking the handler for its unmount unless `unmount` is false.
+    /// Build one scene,
+    /// asking the handler for its unmount unless `unmount` is false.
     fn build(
         &self,
         unmount: bool,

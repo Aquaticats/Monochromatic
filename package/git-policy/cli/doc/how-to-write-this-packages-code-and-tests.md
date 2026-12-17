@@ -866,14 +866,16 @@ whose configuration is exactly what a person's Git writes.
 ## A verdict on the repository waits until no Git of it is at work
 
 A verdict on the repository reads `git count-objects -v` for garbage in the pack directory,
-and Git's own maintenance writes temporary pack, index and reverse-index files there while it runs.
+and Git's own maintenance writes temporary pack,
+index and reverse-index files there while it runs.
 A poll that waits for the directory to stop changing for a fixed time can see two looks agree
 between two writes of a maintenance that is still running,
 so `binary_commit_tests.rs`'s `read_the_pack_directory` waits for the process table instead:
 `binary_support_git_processes_of_a_repository.rs` reads `/proc` for real Git processes whose working directory or arguments name the fixture repository,
 and the verdict is taken only once none is at work,
 with a new count whenever a Git appears during the count or a name counted has gone from the listing.
-A Git still at work at the wait's sixty-second bound fails the control with its process ID, command line and working directory,
+A Git still at work at the wait's sixty-second bound fails the control with its process ID,
+command line and working directory,
 rather than judging around it.
 Garbage the wrapper itself leaves stays red because the read still excuses no name in `assert_nothing_left`.
 The control `commit::a_verdict_waits_until_a_running_git_maintenance_of_the_repository_has_ended`

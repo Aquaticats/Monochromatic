@@ -150,15 +150,8 @@ fn a_shared_checkout_passes() {
 /// A private checkout is a finding that prints the command and names the state.
 #[test]
 fn a_private_checkout_is_a_finding_with_the_command() {
-    let table: MountCheckFacts = facts(&[mount_row(
-        40,
-        1,
-        "/",
-        CHECKOUT,
-        "zfs",
-        CHECKOUT_DATASET,
-        "",
-    )]);
+    let table: MountCheckFacts =
+        facts(&[mount_row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET, "")]);
     let super::CheckOutcome::Finding {
         field,
         detail,
