@@ -63,6 +63,7 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
 
 const {
   IMAGES,
+  refreshTemplate,
   update,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
@@ -91,6 +92,24 @@ const BIN_DIR = join(
  a capture of any program.
  */
 const PARTIAL_TEMPLATE = 'half of a replacement template';
+
+/**
+ Bytes the successful template conversion writes, a made-up whole template.
+ */
+const WHOLE_TEMPLATE = 'a whole replacement template\n';
+
+/**
+ The custom Linux spec whose template one case refreshes directly.
+ */
+const REFRESH_SPEC = {
+  defaultUser: 'ubuntu',
+  fileName: 'refresh-base.qcow2',
+  initSystem: 'systemd',
+  osFamily: 'linux',
+  shell: '/bin/bash',
+  templateFileName: 'template-refresh.qcow2',
+  url: 'https://example.invalid/refresh-base.qcow2',
+} as const;
 
 //endregion Disposable home and stand-in host tools
 
@@ -488,6 +507,73 @@ await describe({
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
             ),),).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: refreshTemplate.name,
+      children: [
+        it({
+          name: 'replaces the old template with a whole new one only after the conversion succeeds',
+          fn: async () => {
+            await rm(
+              IMAGES_DIR,
+              {
+                force: true,
+                recursive: true,
+              },
+            );
+            await mkdir(
+              IMAGES_DIR,
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                IMAGES_DIR,
+                REFRESH_SPEC.fileName,
+              ),
+              oldBytesOf(REFRESH_SPEC.fileName,),
+            );
+            await writeFile(
+              join(
+                IMAGES_DIR,
+                REFRESH_SPEC.templateFileName,
+              ),
+              oldBytesOf(REFRESH_SPEC.templateFileName,),
+            );
+            await writeScenario(join(
+              home,
+              'virsh-state-refresh-succeeds',
+            ),);
+            /**
+             Stand-in `qemu-img` whose conversion writes a whole replacement
+             template and exits zero.
+             */
+            const qemuImg = await writeQemuImg({
+              content: WHOLE_TEMPLATE,
+              status: 0,
+            },);
+            process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([qemuImg,],);
+
+            /**
+             Path the refresh answered.
+             */
+            const templatePath = await refreshTemplate(REFRESH_SPEC,);
+
+            expect(templatePath,).toBe(join(
+              IMAGES_DIR,
+              REFRESH_SPEC.templateFileName,
+            ),);
+            expect(await contentOf(templatePath,),).toBe(WHOLE_TEMPLATE,);
+            expect(await contentOf(join(
+              IMAGES_DIR,
+              REFRESH_SPEC.fileName,
+            ),),).toBe(oldBytesOf(REFRESH_SPEC.fileName,),);
+            expect(await namesIn(IMAGES_DIR,),).toEqual([
+              REFRESH_SPEC.fileName,
+              REFRESH_SPEC.templateFileName,
+            ].toSorted(),);
           },
         },),
       ],
