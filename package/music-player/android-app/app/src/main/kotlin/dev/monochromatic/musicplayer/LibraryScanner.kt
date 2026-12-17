@@ -53,6 +53,7 @@ class ScanOutcome(
 
     /** Gives Search the tracks that no publication carried and shuts the ingest's worker thread down. */
     fun complete() {
+        /** The complete library to hand to Search, or return when the scan disagreed. */
         val built = final ?: return
         if (released.get()) {
             return
