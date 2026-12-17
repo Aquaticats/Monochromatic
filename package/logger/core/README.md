@@ -484,7 +484,11 @@ the storage-sink browser tests run in the Playwright container:
 
 ```sh
 mise run //package/logger/core:build
-mise run test:browser -- package/logger/core/src/sink/indexed-db.browser.test.ts package/logger/core/src/sink/local-storage.browser.test.ts package/logger/core/src/sink/opfs.browser.test.ts package/logger/core/src/sink/session-storage.browser.test.ts
+mise run test:browser -- \
+  package/logger/core/src/sink/indexed-db.browser.test.ts \
+  package/logger/core/src/sink/local-storage.browser.test.ts \
+  package/logger/core/src/sink/opfs.browser.test.ts \
+  package/logger/core/src/sink/session-storage.browser.test.ts
 ```
 
 The root `mise run test:browser` runs every active package's browser tests.
