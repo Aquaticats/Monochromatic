@@ -248,7 +248,7 @@ const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> 
 void test('the session sweep removes the bus directory and stops the hosted application and bus daemon', async () => {
   const session = await leftoverSession();
   try {
-    const found = sweepSessionLeftovers({
+    const found = await sweepSessionLeftovers({
       compositorProcess: session.compositorProcess,
       application: realpathSync(process.execPath),
       project: session.project,

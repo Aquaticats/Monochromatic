@@ -6,26 +6,10 @@
 // few failing watch calls (counted by strace) instead of one per folder per sweep, still listed a file created
 // in an unwatched folder through the timers and the safety sweep, retried at once when the tree was scrolled
 // (Home moves the selection from the last row to the first), and logged once when the limit was raised.
-import {
-  spawn,
-  spawnSync
-} from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { spawnProcess } from './async-child-process.ts';
 import { once } from 'node:events';
-import {
-  closeSync,
-  copyFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  openSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  statfsSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { copyFile, cp, mkdir, mkdtemp, open, readFile, realpath, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
 import {
@@ -60,7 +44,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
@@ -68,9 +52,9 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 /**
  The cargo home value.
@@ -78,9 +62,9 @@ if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+  cargoHome = (await realpath(process.env
+    .usage_cargo));
+  if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 /**
@@ -135,18 +119,18 @@ const TMPFS_MAGIC = 0x01_02_19_94;
  */
 const liveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!liveRoot) || ((statSync(liveRoot).mode & 0o077) !== 0)
-  || (statfsSync(liveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log');
+if ((!liveRoot) || (((await stat(liveRoot)).mode & 0o077) !== 0)
+  || ((await statfs(liveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session log');
 for (const tool of [
   'unshare',
   'nsenter',
   'strace'
 ]) {
-  if (spawnSync(
+  if ((await spawnProcess(
     tool,
     ['--version'],
     { stdio: 'ignore' }
-  )
+  ))
     .status
     !== 0) throw new Error(`This control needs ${  tool}`);
 }
@@ -159,10 +143,10 @@ demandCurrentCompositor();
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-watch-limit-'
-));
+)));
 /**
  The source value.
  */
@@ -170,7 +154,7 @@ const source = join(
   artifact,
   'package'
 );
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -183,11 +167,11 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(source, 'target'),
   { recursive: true }
-);
+));
 bringWhatTheBuildEmbeds({
   origin,
   cache,
@@ -197,7 +181,7 @@ console.log(`WATCH_LIMIT_ARTIFACT=${  artifact}`);
 /**
  The built value.
  */
-const built = spawnSync(
+const built = (await spawnProcess(
   'podman',
   [
     'run',
@@ -229,11 +213,11 @@ const built = spawnSync(
     maxBuffer: 64 * 1_024
       * 1_024
   }
-);
-writeFileSync(
+));
+(await writeFile(
   join(artifact, 'build.log'),
   (built.stdout ?? '') + (built.stderr ?? '')
-);
+));
 if (built.error) throw built.error;
 if (built.status !== 0) throw new Error(`Build failed; inspect ${  join(
   artifact,
@@ -246,10 +230,10 @@ const binary = join(
   artifact,
   'monochromatic-ide'
 );
-copyFileSync(
+(await copyFile(
   join(cache, 'debug', 'monochromatic-ide'),
   binary
-);
+));
 
 /**
  Sibling folders of eight files each beside the displayed file, as in the idle-cost measurement.
@@ -268,15 +252,15 @@ for (let index = 0; index < folders; index++) {
        String(index)
         .padStart(3, '0')}`
   );
-  mkdirSync(
+  (await mkdir(
     folder,
     { recursive: true }
-  );
-  for (let entry = 0; entry < 8; entry++) writeFileSync(
+  ));
+  for (let entry = 0; entry < 8; entry++) (await writeFile(
     join(folder, `file-${  entry
        }.txt`),
     'limit fixture\n'
-  );
+  ));
 }
 /**
  The displayed value.
@@ -285,10 +269,10 @@ const displayed = join(
   project,
   'view.txt'
 );
-writeFileSync(
+(await writeFile(
   displayed,
   'I am a big cat.\n'
-);
+));
 /**
  The font config value.
  */
@@ -296,18 +280,18 @@ const fontConfig = join(
   artifact,
   'fonts.conf'
 );
-writeFileSync(
+(await writeFile(
   fontConfig,
   '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
-);
+));
 for (const name of [
   'config',
   'cache',
   'data'
-]) mkdirSync(join(
+]) (await mkdir(join(
   artifact,
   name
-));
+)));
 /**
  The measurement reads the IDE's debug lines; a build that logs warnings by default shows more when RUST_LOG asks.
  */
@@ -388,10 +372,10 @@ async function key({
 /**
  The live value.
  */
-const live = mkdtempSync(join(
+const live = (await mkdtemp(join(
   liveRoot,
   'ide-watch-limit-'
-));
+)));
 /**
  The live path value.
  */
@@ -404,10 +388,10 @@ const livePath = join(
 
  @returns The lines result.
  */
-function lines(): string[] { return withoutColourSequences(readFileSync(
+async function lines(): Promise< string[] > { return withoutColourSequences((await readFile(
   livePath,
   'utf8'
-))
+)))
   .split('\n')
   .filter(Boolean) }
 /**
@@ -415,7 +399,7 @@ function lines(): string[] { return withoutColourSequences(readFileSync(
 
  @returns The own result.
  */
-function own(): string[] { return lines()
+async function own(): Promise<string[]> { return (await lines())
   .filter(function filterLine(line) { return line.includes('ide_app::') || line.includes('monochromatic_ide::'); }) }
 /**
  The stampOf function.
@@ -438,7 +422,7 @@ const socketPath = join(
 /**
  The log value.
  */
-const log = openSync(
+const log = await open(
   livePath,
   'w'
 );
@@ -475,8 +459,8 @@ const host = spawn(
     env: environment,
     stdio: [
       'ignore',
-      log,
-      log
+      log.fd,
+      log.fd
     ]
   }
 );
@@ -524,10 +508,10 @@ const results: WatchLimitResults = {
 
  @returns The save result.
  */
-function save() {  writeFileSync(
+async function save() {  (await writeFile(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
-) }
+)) }
 try {
 /**
    The IDE is the child whose program is the IDE binary after `sh` replaced itself.
@@ -543,23 +527,23 @@ try {
     /**
      The children value.
      */
-    const children = spawnSync(
+    const children = (await spawnProcess(
       'pgrep',
       [
         '--parent',
         String(host.pid)
       ],
       { encoding: 'utf8' }
-    )
+    ))
       .stdout
       .trim()
       .split('\n')
       .filter(Boolean);
-    pid = children.find(function findChild(child) {
-      try { return readFileSync(
+    pid = children.find(async function findChild(child) {
+      try { return (await readFile(
         `/proc/${  child  }/cmdline`,
         'utf8'
-      )
+      ))
         .split('\0')[0]
         === binary; } catch (error) {
           if (!((Error.isError(error,)) && ('code' in error)
@@ -569,7 +553,7 @@ try {
     });
     await wait(200);
   }
-  while (!own()
+  while (!(await own())
     .some(function someLine(line) { return line.includes('started inotify file-change watching'); })) {
     if (performance.now() > deadline) throw new Error('The IDE did not start watching in 120 s');
     await wait(200);
@@ -580,10 +564,10 @@ try {
  
  @returns The listed result.
  */
-  function listed() { return new Set(own()
+  async function listed() { return new Set((await own())
     .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
     .map(function mapLine(line) { return listedDirectoryPath(line); })).size }
-  for (let attempt = 0; (attempt < 6) && (listed() < folders); attempt++) {
+  for (let attempt = 0; (attempt < 6) && ((await listed()) < folders); attempt++) {
     for (const name of [
       'tab',
       'home'
@@ -592,7 +576,7 @@ try {
       name
     });
     for (let step = 0; (step < 2 * (9 * folders
-      + 2)) && (listed() < folders); step++) {
+      + 2)) && ((await listed()) < folders); step++) {
       await key({
         socketPath,
         name: 'right'
@@ -604,7 +588,7 @@ try {
     }
     await wait(500);
   }
-  if (listed() < folders) throw new Error(`Only ${  listed()
+  if ((await listed()) < folders) throw new Error(`Only ${  (await listed())
      } of ${
      folders
      } folders were expanded; inspect ${
@@ -644,7 +628,7 @@ try {
   /**
    The start lines value.
    */
-  const startLines = own()
+  const startLines = (await own())
     .length;
   // A file created in the last folder, which sorts last and so waits on the limit.
   await wait(3_000);
@@ -653,7 +637,7 @@ try {
    so the log is searched by the canonical folder path.
    */
   const unwatched = join(
-    realpathSync(project),
+    (await realpath(project)),
     `folder-${
        String(folders - 1)
         .padStart(3, '0')}`
@@ -662,10 +646,10 @@ try {
    The created at value.
    */
   const createdAt = Date.now();
-  writeFileSync(
+  (await writeFile(
     join(unwatched, 'created-under-limit.txt'),
     'seen through the sweep\n'
-  );
+  ));
   await wait((seconds * 1_000)
     - 3_000);
   tracer.kill('SIGINT');
@@ -673,12 +657,12 @@ try {
   /**
    The window value.
    */
-  const window = own()
+  const window = (await own())
     .slice(startLines);
   /**
    The all value.
    */
-  const all = own();
+  const all = (await own());
   /**
    The listing value.
    */
@@ -688,10 +672,10 @@ try {
   /**
    The trace value.
    */
-  const trace = readFileSync(
+  const trace = (await readFile(
     tracePath,
     'utf8'
-  )
+  ))
     .split('\n')
     .filter(function filterLine(line) { return line.includes('inotify_add_watch('); });
   results.observed_seconds = Math.round((Date.now() - observedFrom) / 1_000);
@@ -712,7 +696,7 @@ try {
   results.failed_watch_calls_in_window = trace.filter(function filterLine(line) { return line.includes('ENOSPC'); })
     .length;
   results.created_file_listed_after_ms = listing ? stampOf(listing) - createdAt : null;
-  save();
+  (await save());
 /**
    Scrolling retries the watches at once: by now the backoff waits at least 16 s, so a call within a second
    of the key comes from the scroll. The expansion left the selection on the last row, so Home scrolls.
@@ -757,14 +741,14 @@ try {
   /**
    The scroll calls value.
    */
-  const scrollCalls = readFileSync(
+  const scrollCalls = (await readFile(
     scrollTrace,
     'utf8'
-  )
+  ))
     .split('\n')
     .filter(function filterLine(line) { return line.includes('inotify_add_watch('); })
     .map(function mapLine(line) { return straceLineMilliseconds(line); });
-  results.scroll_retry_lines = own()
+  results.scroll_retry_lines = (await own())
     .filter(function filterLine(line) { return line.includes('the tree scrolled while shown folders lack a watch') && (stampOf(line) >= scrolledAt); })
     .length;
   results.watch_calls_before_scroll = scrollCalls.filter(function filterAt(at) { return at < scrolledAt; })
@@ -772,11 +756,11 @@ try {
   results.first_watch_call_after_scroll_ms = scrollCalls.filter(function filterAt(at) { return at >= scrolledAt; })
     .map(function mapAt(at) { return at - scrolledAt; })[0]
     ?? null;
-  save();
+  (await save());
 /**
    Raise the namespace's limit from inside the namespace, then wait for a retry to watch everything.
    */
-  const raised = spawnSync(
+  const raised = (await spawnProcess(
     'nsenter',
     [
       '--target',
@@ -788,7 +772,7 @@ try {
       'echo 1000 > /proc/sys/user/max_inotify_watches'
     ],
     { encoding: 'utf8' }
-  );
+  ));
   results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
   /**
@@ -800,18 +784,18 @@ try {
    */
   const limitEndedLine = 'inotify watch added again';
   // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
-  while ((Date.now() - raisedAt) < 70_000 && (!own()
+  while ((Date.now() - raisedAt) < 70_000 && (!(await own())
     .some(function someLine(line) { return line.includes(limitEndedLine); }))) await wait(500);
   /**
    The back value.
    */
-  const back = own()
+  const back = (await own())
     .find(function findLine(line) { return line.includes(limitEndedLine); });
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;
-  results.available_again_lines = own()
+  results.available_again_lines = (await own())
     .filter(function filterLine(line) { return line.includes(limitEndedLine); })
     .length;
-  save();
+  (await save());
 } finally {
   /**
    The leftovers value.
@@ -823,26 +807,26 @@ try {
   };
   if (host.exitCode === null) {
     await endSession({
-      ask: function askValue() { return control({ socketPath, line: 'quit' }); },
+      ask: async function askValue() { return (await control({ socketPath, line: 'quit' })); },
       exited,
       kill: function killSignal(signal) { return host.kill(signal); },
       leftovers
     });
   } else {
-    sweepSessionLeftovers(leftovers);
+    await sweepSessionLeftovers(leftovers);
   }
-  closeSync(log);
-  copyFileSync(
+  await log.close();
+  (await copyFile(
     livePath,
     join(artifact, 'ide.log')
-  );
-  rmSync(
+  ));
+  (await rm(
     live,
     {
       recursive: true,
       force: true
     }
-  );
+  ));
 }
 console.log(JSON.stringify(
   results,

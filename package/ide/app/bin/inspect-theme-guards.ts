@@ -1,15 +1,7 @@
 #!/usr/bin/env node
 // Observe the committed live color-scheme and accent regressions failing after guard removal in a disposable package copy.
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -33,7 +25,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
@@ -41,9 +33,9 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
@@ -51,18 +43,18 @@ if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+  cargoHome = (await realpath(process.env
+    .usage_cargo));
+  if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-theme-guard-'
-));
+)));
 /**
  The source value.
  */
@@ -74,7 +66,7 @@ const source = join(
  The origin value.
  */
 const origin = process.cwd();
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -90,14 +82,14 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`THEME_GUARD_ARTIFACT=${  artifact}`);
 
 /**
@@ -246,13 +238,13 @@ const results: RunResult[] = [];
  *
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
  */
-function run({
+async function run({
   item,
   phase
 }: {
   item: RunItem;
   phase: string;
-}): void {
+}): Promise< void > {
   /**
    The anonymous value.
    */
@@ -260,7 +252,7 @@ function run({
   /**
    The result value.
    */
-  const result = spawnSync(
+  const result = (await spawnProcess(
     'podman',
     [
       'run',
@@ -298,18 +290,18 @@ function run({
       maxBuffer: 16 * 1_024
         * 1_024
     }
-  );
+  ));
   /**
    The output value.
    */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `${item.name  }-${  phase  }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
   /**
    The failed as expected value.
@@ -332,7 +324,7 @@ function run({
     status: result.status,
     accepted
   });
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -342,7 +334,7 @@ function run({
       null,
       2
     )
-  );
+  ));
   if (!accepted) throw new Error(`Unexpected ${  phase
      } result for ${
      item.name
@@ -353,13 +345,13 @@ function run({
   );
 }
 // One unmodified run per test is the baseline for every guard of that test.
-for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) run({
+for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) (await run({
   item: {
     name: `unmodified-${  test}`,
     test
   },
   phase: 'baseline'
-});
+}));
 for (const item of selected) {
   /**
    The path value.
@@ -371,10 +363,10 @@ for (const item of selected) {
   /**
    The original value.
    */
-  const original = readFileSync(
+  const original = (await readFile(
     path,
     'utf8'
-  );
+  ));
   try {
     /**
      The start value.
@@ -387,7 +379,7 @@ for (const item of selected) {
         + item.before
           .length
     )) throw new Error(`Mutation source anchor is ambiguous: ${  item.before}`);
-    writeFileSync(
+    (await writeFile(
       path,
       original.slice(
         0,
@@ -396,22 +388,22 @@ for (const item of selected) {
         + original.slice(start
           + item.before
             .length)
-    );
-    run({
+    ));
+    (await run({
       item,
       phase: 'removed'
-    });
-  } finally { writeFileSync(
+    }));
+  } finally { (await writeFile(
     path,
     original
-  ); }
+  )); }
 }
 // One restored run per test after the last guard shows the copy builds and passes again with every guard back.
-for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) run({
+for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) (await run({
   item: {
     name: `restored-${  test}`,
     test
   },
   phase: 'restored'
-});
+}));
 console.log(`Theme guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);

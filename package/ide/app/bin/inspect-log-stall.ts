@@ -14,29 +14,13 @@
 // on the window's event loop, so a blocked event loop leaves the picture still. The IDE also stamps each key it
 // handles in its own log, and the longest pause between two of those stamps is the second account of the same
 // stall. After the measurement the FIFO is drained, so the log's gap warning, if any, can be read, and the IDE is quit.
-import {
-  spawn,
-  spawnSync
-} from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { spawnProcess } from './async-child-process.ts';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
-import {
-  closeSync,
-  constants,
-  copyFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  openSync,
-  readFileSync,
-  readSync,
-  realpathSync,
-  rmSync,
-  statfsSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { constants } from 'node:fs';
+import { copyFile, cp, mkdir, mkdtemp, open, readFile, realpath, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { createConnection } from 'node:net';
 import { homedir } from 'node:os';
 import {
@@ -68,7 +52,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
@@ -76,18 +60,18 @@ if ((statSync(privateRoot)
 
  @returns The disposable result.
  */
-function disposable({
+async function disposable({
   value,
   what
 }: {
   value: string;
   what: string
-}): string {
+}): Promise< string > {
   /**
    The resolved value.
    */
-  const resolved = realpathSync(value);
-  if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
+  const resolved = (await realpath(value));
+  if ((!resolved.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(resolved))
     .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${
        privateRoot}`);
   return resolved;
@@ -97,20 +81,20 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = disposable({
+const cache = (await disposable({
   value: process.env
     .usage_cache,
   what: 'Target cache'
-});
+}));
 /**
  The cargo home value.
  */
 const cargoHome = process.env
-  .usage_cargo ? disposable({
+  .usage_cargo ? (await disposable({
     value: process.env
       .usage_cargo,
     what: 'Cargo home copy'
-  }) : 'ide-cargo';
+  })) : 'ide-cargo';
 /**
  The seconds value.
  */
@@ -131,8 +115,8 @@ const TMPFS_MAGIC = 0x01_02_19_94;
  */
 const configuredLiveRoot = process.env
   .XDG_RUNTIME_DIR;
-if ((!configuredLiveRoot) || ((statSync(configuredLiveRoot).mode & 0o077) !== 0)
-  || (statfsSync(configuredLiveRoot).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
+if ((!configuredLiveRoot) || (((await stat(configuredLiveRoot)).mode & 0o077) !== 0)
+  || ((await statfs(configuredLiveRoot)).type !== TMPFS_MAGIC)) throw new Error('XDG_RUNTIME_DIR must name a private memory-backed directory for the live session files');
 /**
  The live root value.
  */
@@ -141,18 +125,18 @@ demandCurrentCompositor();
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-log-stall-'
-));
+)));
 // build.rs embeds target/crate-licenses.json, which the notices task writes; the disposable target directory needs its copy.
-if (!existsSync(join(
+if (!(await pathExists(join(
   cache,
   'crate-licenses.json'
-))) copyFileSync(
+)))) (await copyFile(
   join(origin, 'target/crate-licenses.json'),
   join(cache, 'crate-licenses.json')
-);
+));
 /**
  The source value.
  */
@@ -160,7 +144,7 @@ const source = join(
   artifact,
   'package'
 );
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -173,11 +157,11 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(source, 'target'),
   { recursive: true }
-);
+));
 bringWhatTheBuildEmbeds({
   origin,
   cache,
@@ -186,10 +170,10 @@ bringWhatTheBuildEmbeds({
 console.log(`LOG_STALL_ARTIFACT=${
    artifact
    } load=${
-   readFileSync(
+   (await readFile(
     '/proc/loadavg',
     'utf8'
-  )
+  ))
     .trim()}`);
 
 /**
@@ -199,11 +183,11 @@ console.log(`LOG_STALL_ARTIFACT=${
  
  @returns The build result.
  */
-function build(label: string): string {
+async function build(label: string): Promise< string > {
   /**
    The result value.
    */
-  const result = spawnSync(
+  const result = (await spawnProcess(
     'podman',
     [
       'run',
@@ -235,12 +219,12 @@ function build(label: string): string {
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(artifact, `build-${  label
        }.log`),
     (result.stdout ?? '') + (result.stderr ?? '')
-  );
+  ));
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Build ${  label
      } failed; inspect ${
@@ -252,10 +236,10 @@ function build(label: string): string {
     artifact,
     `ide-${  label}`
   );
-  copyFileSync(
+  (await copyFile(
     join(cache, 'debug', 'monochromatic-ide'),
     binary
-  );
+  ));
   return binary;
 }
 /**
@@ -297,10 +281,10 @@ const nativePath = join(
 /**
  The native value.
  */
-const native = readFileSync(
+const native = (await readFile(
   nativePath,
   'utf8'
-);
+));
 /**
  One build of the IDE and what the session measured about it; the session fills the measured fields in.
  */
@@ -339,25 +323,25 @@ type Variant = {
  */
 const variants: Variant[] = [{
   name: 'background-writer',
-  binary: build('background-writer')
+  binary: (await build('background-writer'))
 }];
 try {
-  writeFileSync(
+  (await writeFile(
     nativePath,
     replaceOne({
       text: native,
       before: 'logging::install(logging::filter(""), log_writer, None)?;',
       after: 'drop(log_writer);\n    logging::install(logging::filter(""), std::io::stdout, None)?;'
     })
-  );
+  ));
   variants.push({
     name: 'synchronous-writer',
-    binary: build('synchronous-writer')
+    binary: (await build('synchronous-writer'))
   });
-} finally { writeFileSync(
+} finally { (await writeFile(
   nativePath,
   native
-); }
+)); }
 // endregion
 
 /**
@@ -367,7 +351,7 @@ const project = join(
   artifact,
   'project'
 );
-mkdirSync(project);
+(await mkdir(project));
 /**
  The file value.
  */
@@ -375,7 +359,7 @@ const file = join(
   project,
   'view.txt'
 );
-writeFileSync(
+(await writeFile(
   file,
   `${Array.from({ length: 400 }, function _Callback(
     _,
@@ -383,7 +367,7 @@ writeFileSync(
   ) { return 'line ' + index + ' of a file whose caret moves while the log is not read'; })
     .join('\n')
      }\n`
-);
+));
 /**
  The font config value.
  */
@@ -391,22 +375,22 @@ const fontConfig = join(
   artifact,
   'fonts.conf'
 );
-writeFileSync(
+(await writeFile(
   fontConfig,
   '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
-);
+));
 for (const name of [
   'config',
   'cache',
   'data'
-]) mkdirSync(join(
+]) (await mkdir(join(
   artifact,
   name
-));
+)));
 /**
  The runtime value.
  */
-const runtime = [
+const runtime = (await Promise.all([
   join(
     origin,
     'target/debug/runtime'
@@ -415,12 +399,12 @@ const runtime = [
     cache,
     'debug/runtime'
   )
-].find(existsSync);
+].map(async function existingPath(path) { return (await pathExists(path)) ? path : ''; }))).find(function firstNonEmpty(path) { return path !== ''; });
 /**
  The private font cache is built once before the first session; otherwise the first window waits for it
  (38 s once at a load average of 90) and the two variants would start under different conditions.
  */
-const fontWarmup = spawnSync(
+const fontWarmup = (await spawnProcess(
   'fc-list',
   [],
   {
@@ -432,7 +416,7 @@ const fontWarmup = spawnSync(
     ],
     encoding: 'utf8'
   }
-);
+));
 if (fontWarmup.status !== 0) throw new Error(`fc-list failed while building the private font cache: ${  fontWarmup.stderr}`);
 /**
  One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
@@ -497,7 +481,7 @@ async function pictureHash({
   });
   if (!response.startsWith('ok')) throw new Error(`screenshot was refused: ${  response}`);
   return createHash('sha256')
-    .update(readFileSync(path))
+    .update((await readFile(path)))
     .digest('hex');
 }
 
@@ -529,16 +513,16 @@ async function session(variant: Variant): Promise<Variant> {
     artifact,
     variant.name
   );
-  mkdirSync(directory);
+  (await mkdir(directory));
 /**
    Live files go to memory-backed storage: an append to a busy disk can block for many seconds, which
    would stall the compositor's own logging and blur what is measured. They are copied to the artifact after.
    */
-  const live = mkdtempSync(join(
+  const live = (await mkdtemp(join(
     liveRoot,
     `ide-log-stall-${  variant.name
        }-`
-  ));
+  )));
   /**
    The fifo value.
    */
@@ -546,19 +530,19 @@ async function session(variant: Variant): Promise<Variant> {
     live,
     'stdout.fifo'
   );
-  if (spawnSync(
+  if ((await spawnProcess(
     'mkfifo',
     [
       '--mode=600',
       fifo
     ]
-  )
+  ))
     .status
     !== 0) throw new Error(`mkfifo failed for ${  fifo}`);
 /**
    Opened for reading and writing so the open does not wait for a writer; nothing is read until the drain.
    */
-  const unread = openSync(
+  const unread = await open(
     fifo,
     'r+'
   );
@@ -579,7 +563,7 @@ async function session(variant: Variant): Promise<Variant> {
   /**
    The compositor log value.
    */
-  const compositorLog = openSync(
+  const compositorLog = await open(
     compositorLogPath,
     'w'
   );
@@ -640,8 +624,8 @@ async function session(variant: Variant): Promise<Variant> {
       env: environment,
       stdio: [
         'ignore',
-        compositorLog,
-        compositorLog
+        compositorLog.fd,
+        compositorLog.fd
       ]
     }
   );
@@ -804,27 +788,26 @@ async function session(variant: Variant): Promise<Variant> {
     /**
      The drain fd value.
      */
-    const drainFd = openSync(
+    const drainHandle = await open(
       fifo,
       constants.O_RDONLY | constants.O_NONBLOCK
     );
     /**
      The drain once value.
      */
-    const drainOnce = function valueCallback() {
+    const drainOnce = async function valueCallback(): Promise<void> {
       /**
        The buffer value.
        */
       const buffer = Buffer.alloc(65_536);
       for (;;) {
         let count: number;
-        try { count = readSync(
-          drainFd,
+        try { count = (await drainHandle.read(
           buffer,
           0,
           buffer.length,
           null
-        ); } catch (error) { if ((Error.isError(error,)) && ('code' in error)
+        )).bytesRead; } catch (error) { if ((Error.isError(error,)) && ('code' in error)
           && (error.code === 'EAGAIN')) return; throw error; }
         if (count === 0) return;
         drained.push(
@@ -876,53 +859,53 @@ async function session(variant: Variant): Promise<Variant> {
     }
     variant.exitAfterQuitMs = Math.round(performance.now() - quitAt);
     clearInterval(draining);
-    drainOnce();
-    closeSync(drainFd);
-    closeSync(unread);
-    closeSync(compositorLog);
+    await drainOnce();
+    await drainHandle.close();
+    await unread.close();
+    await compositorLog.close();
     // Processes the compositor started for this session (its private bus) must be gone with it.
-    variant.leftovers = spawnSync(
+    variant.leftovers = (await spawnProcess(
       'pgrep',
       [
         '--full',
         `monochromatic-nested-wayland-session-${  host.pid  }-`
       ],
       { encoding: 'utf8' }
-    )
+    ))
       .stdout
       .trim()
       .split('\n')
       .filter(Boolean);
-    for (const pid of variant.leftovers) spawnSync(
+    for (const pid of variant.leftovers) (await spawnProcess(
       'kill',
       [pid]
-    );
+    ));
     /**
      The text value.
      */
     const text = withoutColourSequences(Buffer.concat(drained)
       .toString());
-    writeFileSync(
+    (await writeFile(
       join(directory, 'ide-log-drained.log'),
       text
-    );
-    copyFileSync(
+    ));
+    (await copyFile(
       compositorLogPath,
       join(directory, 'compositor.log')
-    );
-    rmSync(
+    ));
+    (await rm(
       live,
       {
         recursive: true,
         force: true
       }
-    );
+    ));
     variant.drainedBytes = Buffer.concat(drained)
       .length;
-    variant.forcedByCompositor = readFileSync(
+    variant.forcedByCompositor = (await readFile(
       join(directory, 'compositor.log'),
       'utf8'
-    )
+    ))
       .includes('forcing shutdown');
 /**
      The IDE stamps each key it handles on the window's thread; the longest pause between two of them inside
@@ -985,10 +968,10 @@ async function session(variant: Variant): Promise<Variant> {
 const results: Variant[] = [];
 for (const variant of variants) {
   results.push(await session(variant));
-  writeFileSync(
+  (await writeFile(
     join(artifact, 'results.json'),
     JSON.stringify(results, null, 2)
-  );
+  ));
   console.log(
     JSON.stringify(results.at(-1)),
   );
@@ -1084,14 +1067,14 @@ const resultsPath = join(
   artifact,
   'results.json'
 );
-writeFileSync(
+(await writeFile(
   resultsPath,
   JSON.stringify({
-    load: readFileSync('/proc/loadavg', 'utf8')
+    load: (await readFile('/proc/loadavg', 'utf8'))
       .trim(),
     results,
     checks
   }, null, 2)
-);
+));
 if (!checks.every(function everyValue([, passed]) { return passed; })) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
 console.log(`Log stall check passed: ${  resultsPath}`);

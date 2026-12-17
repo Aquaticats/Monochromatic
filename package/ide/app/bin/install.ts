@@ -4,16 +4,9 @@
 //   ${XDG_DATA_HOME:-$HOME/.local/share}/applications/monochromatic.ide.desktop
 // The `install` task runs this after `bundle`. Verify it with a disposable HOME (and XDG_DATA_HOME),
 // never against the real home: `HOME=/disposable/home node bin/install.ts`.
-import { spawnSync } from 'node:child_process';
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  renameSync,
-  rmSync,
-  statSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { chmod, copyFile, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import {
   isAbsolute,
   join,
@@ -49,7 +42,7 @@ const executable = resolve(process.argv[2] ?? 'dist/monochromatic-ide');
  The entry value.
  */
 const entry = resolve('share/applications/monochromatic.ide.desktop');
-if ((!existsSync(executable)) || (!statSync(executable)
+if ((!(await pathExists(executable))) || (!(await stat(executable))
   .isFile())) throw new Error(`Missing ${  executable  }; run the bundle task first`);
 
 /**
@@ -72,7 +65,7 @@ if ((!existsSync(executable)) || (!statSync(executable)
  *
  @param mode - permission bits of the installed file
  */
-function place({
+async function place({
   from,
   directory,
   name,
@@ -82,11 +75,11 @@ function place({
   directory: string;
   name: string;
   mode: number;
-}): string {
-  mkdirSync(
+}): Promise< string > {
+  (await mkdir(
     directory,
     { recursive: true }
-  );
+  ));
   /**
    The destination value.
    */
@@ -102,23 +95,23 @@ function place({
     `.${  name  }.${  process.pid  }.partial`
   );
   try {
-    copyFileSync(
+    (await copyFile(
       from,
       partial
-    );
-    chmodSync(
+    ));
+    (await chmod(
       partial,
       mode
-    );
-    renameSync(
+    ));
+    (await rename(
       partial,
       destination
-    );
+    ));
   } catch (error) {
-    rmSync(
+    (await rm(
       partial,
       { force: true }
-    );
+    ));
     throw new Error(
       `Cannot install ${  destination  }: ${  Error.isError(error,) ? error.message : String(error)}`,
       { cause: error }
@@ -136,12 +129,12 @@ const binDirectory = join(
   '.local',
   'bin'
 );
-place({
+(await place({
   from: executable,
   directory: binDirectory,
   name: 'monochromatic-ide',
   mode: 0o755
-});
+}));
 /**
  The applications value.
  */
@@ -149,22 +142,22 @@ const applications = join(
   dataHome,
   'applications'
 );
-place({
+(await place({
   from: entry,
   directory: applications,
   name: 'monochromatic.ide.desktop',
   mode: 0o644
-});
+}));
 
 /**
  GLib-based launchers read a folder's mimeinfo.cache when one exists; refresh it so "Open with" for
  folders (MimeType=inode/directory) sees the new entry. KDE rebuilds its own cache when the folder changes.
  */
-const refresh = spawnSync(
+const refresh = (await spawnProcess(
   'update-desktop-database',
   [applications],
   { encoding: 'utf8' }
-);
+));
 if ((refresh.error !== undefined) && ('code' in refresh.error)
   && (refresh.error.code
     === 'ENOENT')) console.log(`update-desktop-database is not installed; the MIME cache of ${  applications  } was not refreshed`);

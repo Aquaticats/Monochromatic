@@ -4,16 +4,8 @@
 // These cases damage the file itself. Checks of run-time behavior (the cache comparison, ignoring a user Helix
 // runtime, the digest check of embedded parts) need an executable built without that behavior; the package
 // README, under "Bundle checks", records those controls, run with inspect:bundle on a deliberately altered build.
-import { spawnSync } from 'node:child_process';
-import {
-  chmodSync,
-  copyFileSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { chmod, copyFile, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -28,30 +20,30 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The executable value.
  */
-const executable = realpathSync(resolve(process.env
+const executable = (await realpath(resolve(process.env
   .usage_file
-  || 'dist/monochromatic-ide'));
+  || 'dist/monochromatic-ide')));
 /**
  The runtime value.
  */
-const runtime = realpathSync(resolve(process.env
+const runtime = (await realpath(resolve(process.env
   .usage_runtime
-  || 'target/release/runtime'));
+  || 'target/release/runtime')));
 /**
  The artifact value.
  */
-const artifact = realpathSync(
-  mkdtempSync(join(
+const artifact = (await realpath(
+  (await mkdtemp(join(
     privateRoot,
     'ide-bundle-guard-'
-  )),
-);
+  ))),
+));
 console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
 
 /**
@@ -61,15 +53,15 @@ console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
  
  @returns The flipInside result.
  */
-function flipInside(sourceFile: string) { return function copyCallback(copy: string): void {
+function flipInside(sourceFile: string) { return async function copyCallback(copy: string): Promise< void > {
   /**
    The bytes value.
    */
-  const bytes = readFileSync(copy);
+  const bytes = (await readFile(copy));
   /**
    The needle value.
    */
-  const needle = readFileSync(sourceFile);
+  const needle = (await readFile(sourceFile));
   /**
    The at value.
    */
@@ -87,10 +79,10 @@ function flipInside(sourceFile: string) { return function copyCallback(copy: str
    */
   const middle = at + Math.floor(needle.length / 2);
   bytes[middle] = (bytes[middle] ?? 0) ^ 0x01;
-  writeFileSync(
+  (await writeFile(
     copy,
     bytes
-  );
+  ));
 } }
 /**
  `checks` are the checks run on the damaged copy; `fails` maps each check expected to fail to a phrase of its message.
@@ -108,10 +100,10 @@ type GuardCase = {
 const cases: GuardCase[] = [
   {
     name: 'executable-bit-cleared',
-    damage: function damageCopy(copy) {  chmodSync(
+    damage: async function damageCopy(copy) {  (await chmod(
       copy,
       0o644
-    ); },
+    )); },
     checks: [
       'inventory',
       'license-texts'
@@ -234,7 +226,7 @@ const results: unknown[] = [];
 
  @returns The inspect result.
  */
-function inspect({
+async function inspect({
   name,
   file,
   checks
@@ -242,14 +234,14 @@ function inspect({
   name: string;
   file: string;
   checks: string[]
-}): {
+}): Promise< {
   status: number | null;
   records: CheckRecord[]
-} {
+} > {
   /**
    The run value.
    */
-  const run = spawnSync(
+  const run = (await spawnProcess(
     process.execPath,
     ['bin/inspect-bundle.ts'],
     {
@@ -258,15 +250,15 @@ function inspect({
         * 1_024,
       env: { ...process.env, usage_file: file, usage_runtime: runtime, usage_only: checks.join(',') }
     }
-  );
+  ));
   /**
    The output value.
    */
   const output = (run.stdout ?? '') + (run.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(artifact, `${name  }.log`),
     output
-  );
+  ));
   if (run.error) throw run.error;
   /**
    The records value.
@@ -291,10 +283,10 @@ function inspect({
 
  @param entry - The entry argument.
  */
-function note(entry: unknown): void { results.push(entry); writeFileSync(
+async function note(entry: unknown): Promise< void > { results.push(entry); (await writeFile(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
-); console.log(JSON.stringify(entry)); }
+)); console.log(JSON.stringify(entry)); }
 
 /**
  The undamaged executable passes every check any case runs; this is the baseline for all of them.
@@ -303,23 +295,23 @@ const used = [...new Set(selected.flatMap(function flatMapItem(item) { return it
 /**
  The baseline value.
  */
-const baseline = inspect({
+const baseline = (await inspect({
   name: 'baseline',
   file: executable,
   checks: used
-});
+}));
 /**
  The baseline passed value.
  */
 const baselinePassed = (baseline.status === 0)
   && baseline.records
     .every(function everyRecord(record) { return record.passed; });
-note({
+(await note({
   name: 'baseline',
   phase: 'intact',
   checks: used,
   accepted: baselinePassed
-});
+}));
 if (!baselinePassed) throw new Error(`The intact executable does not pass its checks; inspect ${  artifact}`);
 
 for (const item of selected) {
@@ -330,14 +322,14 @@ for (const item of selected) {
     artifact,
     `${item.name  }-monochromatic-ide`
   );
-  copyFileSync(
+  (await copyFile(
     executable,
     copy
-  );
-  chmodSync(
+  ));
+  (await chmod(
     copy,
     0o755
-  );
+  ));
   item.damage(copy);
   /**
    The anonymous value.
@@ -345,11 +337,11 @@ for (const item of selected) {
   const {
     status,
     records
-  } = inspect({
+  } = (await inspect({
     name: item.name,
     file: copy,
     checks: item.checks
-  });
+  }));
   /**
    The verdicts value.
    */
@@ -380,13 +372,13 @@ for (const item of selected) {
    The accepted value.
    */
   const accepted = (status !== 0) && verdicts.every(function everyVerdict(verdict) { return verdict.asExpected; });
-  note({
+  (await note({
     name: item.name,
     phase: 'damaged',
     status,
     accepted,
     verdicts
-  });
+  }));
   if (!accepted) throw new Error(`Unexpected result for ${  item.name
      }; inspect ${
      artifact}`);

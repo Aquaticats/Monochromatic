@@ -8,16 +8,8 @@
 // TypeScript lookup, the entry that says why features are missing and its failure cause, the
 // scratch directory's lifecycle (kept in place, one per process, locked, and removed after its
 // process ends), and the naming of a sandbox stop.
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -39,7 +31,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
@@ -47,9 +39,9 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
@@ -57,18 +49,18 @@ if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+  cargoHome = (await realpath(process.env
+    .usage_cargo));
+  if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-language-guard-'
-));
+)));
 /**
  The source value.
  */
@@ -80,7 +72,7 @@ const source = join(
  The origin value.
  */
 const origin = process.cwd();
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -96,14 +88,14 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`LANGUAGE_GUARD_ARTIFACT=${  artifact}`);
 
 /**
@@ -535,13 +527,13 @@ const baselined = new Set();
  *
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
  */
-function run({
+async function run({
   item,
   phase
 }: {
   item: Guard;
   phase: string;
-}): void {
+}): Promise< void > {
   /**
    The command value.
    */
@@ -562,7 +554,7 @@ function run({
   /**
    The result value.
    */
-  const result = spawnSync(
+  const result = (await spawnProcess(
     'podman',
     [
       'run',
@@ -590,12 +582,12 @@ function run({
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
+  ));
   /**
    The output value.
    */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `${item.name  }-${
@@ -603,7 +595,7 @@ function run({
          }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
   /**
    The failed as expected value.
@@ -626,7 +618,7 @@ function run({
     status: result.status,
     accepted
   });
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -636,7 +628,7 @@ function run({
       null,
       2
     )
-  );
+  ));
   if (!accepted) throw new Error(`Unexpected ${  phase  } result for ${  item.name  }; inspect ${  artifact}`);
   console.log(
     JSON.stringify(results.at(-1)),
@@ -648,10 +640,10 @@ for (const item of selected) {
    */
   const key = `${item.integration ?? 'lib'  }:${  item.test}`;
   if (!baselined.has(key)) {
-    run({
+    (await run({
       item,
       phase: 'baseline'
-    });
+    }));
     baselined.add(key);
   }
   /**
@@ -664,30 +656,30 @@ for (const item of selected) {
   /**
    The original value.
    */
-  const original = readFileSync(
+  const original = (await readFile(
     path,
     'utf8'
-  );
+  ));
   try {
-    writeFileSync(
+    (await writeFile(
       path,
       replaceOne({
         text: original,
         before: item.before,
         after: item.after
       })
-    );
-    run({
+    ));
+    (await run({
       item,
       phase: 'removed'
-    });
-  } finally { writeFileSync(
+    }));
+  } finally { (await writeFile(
     path,
     original
-  ); }
-  run({
+  )); }
+  (await run({
     item,
     phase: 'restored'
-  });
+  }));
 }
 console.log(`Language guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);

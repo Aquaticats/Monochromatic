@@ -8,18 +8,10 @@
 // A filtered `test:native` runs one test at a time (it passes --no-capture), which is why this tool exists.
 // The pure helpers are tested in stress-native-report.test.ts; the containers are the only side effects.
 
-import {
-  spawn,
-  spawnSync
-} from 'node:child_process';
-import {
-  createWriteStream,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  statSync
-} from 'node:fs';
+import { spawn } from 'node:child_process';
+import { spawnProcess } from './async-child-process.ts';
+import { createWriteStream } from 'node:fs';
+import { mkdir, mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
 import {
   homedir,
   loadavg
@@ -213,14 +205,14 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-mkdirSync(
+(await mkdir(
   privateRoot,
   {
     recursive: true,
     mode: 0o700
   }
-);
-if ((statSync(privateRoot)
+));
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) {
   throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
@@ -228,10 +220,10 @@ if ((statSync(privateRoot)
 /**
  The logs value.
  */
-const logs = mkdtempSync(join(
+const logs = (await mkdtemp(join(
   privateRoot,
   'stress-'
-));
+)));
 /**
  The name value.
  */
@@ -276,10 +268,10 @@ const rootClippyConfig = resolve(
 
  @returns The podman result.
  */
-function podman(
+async function podman(
   args: readonly string[],
   inherit = false
-) { return spawnSync(
+) { return (await spawnProcess(
   'podman',
   args,
   {
@@ -292,26 +284,26 @@ function podman(
     maxBuffer: 64 * 1_024
       * 1_024
   }
-); }
+)); }
 
 /**
  Remove both containers; safe to call twice.
  */
-function cleanUp(): void {
-  podman([
+async function cleanUp(): Promise<void> {
+  (await podman([
     'rm',
     '--force',
     '--time',
     '0',
     name
-  ]);
-  podman([
+  ]));
+  (await podman([
     'rm',
     '--force',
     '--time',
     '0',
     buildName
-  ]);
+  ]));
 }
 registerStopHandlers(cleanUp);
 
@@ -320,10 +312,10 @@ registerStopHandlers(cleanUp);
  
  @returns The videoMemory result.
  */
-function videoMemory(): {
+async function videoMemory(): Promise< {
   used: number;
   total: number
-} | undefined {
+} | undefined > {
   /**
    The best value.
    */
@@ -331,23 +323,23 @@ function videoMemory(): {
     used: number;
     total: number
   } | undefined;
-  for (const card of readdirSync('/sys/class/drm')
+  for (const card of (await readdir('/sys/class/drm'))
     .filter(function filterEntry(entry) { return /^card[0-9]+$/.test(entry); })) {
     try {
       /**
        The total value.
        */
-      const total = Number(readFileSync(
+      const total = Number((await readFile(
         `/sys/class/drm/${card}/device/mem_info_vram_total`,
         'utf8'
-      ));
+      )));
       /**
        The used value.
        */
-      const used = Number(readFileSync(
+      const used = Number((await readFile(
         `/sys/class/drm/${card}/device/mem_info_vram_used`,
         'utf8'
-      ));
+      )));
       if ((best === undefined) || (total > best.total)) {
         best = {
           used,
@@ -373,11 +365,11 @@ const pressure = {
 /**
  The sample function.
  */
-function sample(): void {
+async function sample(): Promise<void> {
   /**
    The memory value.
    */
-  const memory = videoMemory();
+  const memory = (await videoMemory());
   if (memory !== undefined) {
     pressure.vramPeak = Math.max(
       pressure.vramPeak,
@@ -454,14 +446,14 @@ function execute(
  *
 @param bound - The bound argument.
  */
-function startContainer(
+async function startContainer(
   container: string,
   bound: readonly string[]
-): void {
+): Promise<void> {
   /**
    The started value.
    */
-  const started = podman([
+  const started = (await podman([
     'run',
     '--detach',
     '--rm',
@@ -490,7 +482,7 @@ function startContainer(
     image,
     'sleep',
     String(options.deadlineMinutes * 60),
-  ]);
+  ]));
   if (started.status !== 0) {
     throw new Error(`Could not start the container: ${  started.stderr}`);
   }
@@ -499,10 +491,10 @@ function startContainer(
 try {
   // One build of the test binary and the scripted language server, with the normal build bound (the only run that may
   // use more than 2 CPUs), so the copies below only run it.
-  startContainer(
+  (await startContainer(
     buildName,
     limits.limitArguments
-  );
+  ));
   for (const build of [
     [
       'cargo',
@@ -532,30 +524,30 @@ try {
     );
     if (status !== 0) {
       process.stderr
-        .write(readFileSync(join(
+        .write((await readFile(join(
           logs,
           'build.log'
-        )));
+        ))));
       throw new Error(`The build failed: ${  build.join(' ')}`);
     }
   }
-  podman([
+  (await podman([
     'rm',
     '--force',
     '--time',
     '0',
     buildName
-  ]);
-  startContainer(
+  ]));
+  (await startContainer(
     name,
     runBound
-  );
+  ));
   console.error('Run bound: 2 CPUs, 2g memory, 2048 processes; tests contend with each other, nothing else loads the host');
   /**
    The began value.
    */
   const began = Date.now();
-  sample();
+  (await sample());
   /**
    The sampler value.
    */
@@ -603,23 +595,23 @@ try {
   );
   await Promise.all(runs);
   clearInterval(sampler);
-  sample();
+  (await sample());
   /**
    The tally value.
    */
-  const tally: Tally = summarize(Array.from(
+  const tally: Tally = summarize(await Promise.all(Array.from(
     { length: options.copies },
-    function _Callback(
+    async function _Callback(
       _,
       copy
-    ) { return readFileSync(
+    ) { return (await readFile(
       join(
         logs,
         `copy-${copy}.log`
       ),
       'utf8'
-    ); }
-  ));
+    )); }
+  )));
   console.log(`Stress run: filter ${options.filter}, ${options.copies} copies x ${options.count} iterations, 2 CPUs, retries ${options.retries}, threads ${options.threads} per copy, ${Math.round((Date.now() - began) / 1_000)} s`);
   console.log(`Logs: ${logs}`);
   console.log(`Pressure: video memory peak ${(pressure.vramPeak / (2
@@ -629,5 +621,5 @@ try {
   console.log(tally.report);
   process.exitCode = tally.failures > 0 ? 1 : 0;
 } finally {
-  cleanUp();
+  (await cleanUp());
 }

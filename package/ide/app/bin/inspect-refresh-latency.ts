@@ -2,17 +2,9 @@
 // Time external writes until they reach the tree rows and the displayed source, in a disposable package copy.
 // Optional `package` measures another crate directory instead, with this checkout's latency test injected,
 // so a polling build and a watching build run the identical fixture, trial gaps, and container bounds.
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {
   join,
@@ -36,7 +28,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
@@ -44,9 +36,9 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 /**
  The cargo home value.
@@ -54,9 +46,9 @@ if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+  cargoHome = (await realpath(process.env
+    .usage_cargo));
+  if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 /**
@@ -70,12 +62,12 @@ if ((!Number.isInteger(runs)) || (runs < 1)) throw new Error('runs must be a pos
  Another package directory, for example `git archive` of an older commit, measured with this checkout's test.
  */
 const other = process.env
-  .usage_package ? realpathSync(process.env
-    .usage_package) : undefined;
-if (other && ((!other.startsWith(realpathSync(privateRoot) + sep)) || (!existsSync(join(
+  .usage_package ? (await realpath(process.env
+    .usage_package)) : undefined;
+if (other && ((!other.startsWith((await realpath(privateRoot)) + sep)) || (!(await pathExists(join(
   other,
   'Cargo.toml'
-))))) throw new Error(`Package copy must be a crate directory below ${  privateRoot}`);
+)))))) throw new Error(`Package copy must be a crate directory below ${  privateRoot}`);
 /**
  Name part of the ignored native measurement tests to run; other measurements print their own JSON lines.
  */
@@ -86,10 +78,10 @@ if (!isLowercaseTestNamePart(filter)) throw new Error('filter must be a test nam
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-refresh-latency-'
-));
+)));
 /**
  The source value.
  */
@@ -106,7 +98,7 @@ const origin = process.cwd();
  */
 const testFile = 'src/native/refresh_latency_tests.rs';
 if (other) {
-  cpSync(
+  (await cp(
     other,
     source,
     {
@@ -122,8 +114,8 @@ if (other) {
         .split(sep)[0]
         ?? ''); }
     }
-  );
-  cpSync(
+  ));
+  (await cp(
     join(
       origin,
       testFile
@@ -132,7 +124,7 @@ if (other) {
       source,
       testFile
     )
-  );
+  ));
   /**
    The native path value.
    */
@@ -143,26 +135,26 @@ if (other) {
   /**
    The native value.
    */
-  const native = readFileSync(
+  const native = (await readFile(
     nativePath,
     'utf8'
-  );
+  ));
   if (!native.includes('mod refresh_latency_tests;')) {
     /**
      The anchor value.
      */
     const anchor = '#[cfg(test)]\nmod pointer_tests;\n';
     if (!native.includes(anchor)) throw new Error(`Cannot find the test-module anchor in ${  nativePath}`);
-    writeFileSync(
+    (await writeFile(
       nativePath,
       native.replace(
         anchor,
         `${anchor  }#[cfg(test)]\nmod refresh_latency_tests;\n`
       )
-    );
+    ));
   }
 } else {
-  cpSync(
+  (await cp(
     origin,
     source,
     {
@@ -178,15 +170,15 @@ if (other) {
         .split(sep)[0]
         ?? ''); }
     }
-  );
+  ));
 }
-mkdirSync(
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`REFRESH_LATENCY_ARTIFACT=${  artifact
    }${other ? ` (package ${  other  })` : ' (working tree)'}`);
 
@@ -198,7 +190,7 @@ for (let run = 1; run <= runs; run++) {
   /**
    The result value.
    */
-  const result = spawnSync(
+  const result = (await spawnProcess(
     'podman',
     [
       'run',
@@ -239,18 +231,18 @@ for (let run = 1; run <= runs; run++) {
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
+  ));
   /**
    The output value.
    */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `run-${  run  }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Latency run ${  run  } failed; inspect ${  join(
     artifact,
@@ -262,7 +254,7 @@ for (let run = 1; run <= runs; run++) {
       ...JSON.parse(line)
     });
   }
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -276,7 +268,7 @@ for (let run = 1; run <= runs; run++) {
       null,
       2
     )
-  );
+  ));
   for (const item of results.filter(function filterEntry(entry) { return entry.run === run; })) {
     if (item.median_ms === undefined) console.log(JSON.stringify(item));
     else console.log([

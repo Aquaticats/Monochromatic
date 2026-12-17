@@ -10,23 +10,10 @@
 // Part 2 (abrupt end): SIGKILL of the application process leaves no server and no sandbox process.
 // Servers run with the production launch policy, confined by bubblewrap.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import {
-  execFileSync,
-  spawn,
-  spawnSync
-} from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  readlinkSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawn } from 'node:child_process';
+import { spawnProcess, execFileProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, readdir, readlink, realpath, stat, writeFile } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {
   join,
@@ -52,17 +39,17 @@ const binary = resolve('target/debug/ide-language-inspect');
  The store value.
  */
 const store = join(
-  execFileSync('pnpm', [
+  (await execFileProcess('pnpm', [
     'store',
     'path'
-  ], { encoding: 'utf8' })
+  ], { encoding: 'utf8' }))
     .trim(),
   'links'
 );
 /**
  The typescript value.
  */
-const typescript = typescriptInStore({ store });
+const typescript = await typescriptInStore({ store });
 /**
  The private agent scratch root, on the same file system as real projects.
  */
@@ -71,18 +58,18 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The base value.
  */
-const base = realpathSync(
-  mkdtempSync(join(
+const base = (await realpath(
+  (await mkdtemp(join(
     privateRoot,
     'ide-language-lifecycle-'
-  )),
-);
+  ))),
+));
 /**
  The results value.
  */
@@ -90,13 +77,13 @@ const results = join(
   base,
   'results'
 );
-mkdirSync(results);
+(await mkdir(results));
 console.log(`LANGUAGE_LIFECYCLE_ARTIFACT=${  base}`);
 
 /**
  region fixtures
  */
-function write({
+async function write({
   root,
   relative,
   text
@@ -104,7 +91,7 @@ function write({
   root: string;
   relative: string;
   text: string
-}): void {
+}): Promise< void > {
   /**
    The target value.
    */
@@ -112,14 +99,14 @@ function write({
     root,
     relative
   );
-  mkdirSync(
+  (await mkdir(
     join(target, '..'),
     { recursive: true }
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     target,
     text
-  );
+  ));
 }
 /**
  Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
@@ -152,7 +139,7 @@ const ts = join(
   base,
   'ts-project'
 );
-write({
+(await write({
   root: ts,
   relative: 'package.json',
   text: `${JSON.stringify(
@@ -160,8 +147,8 @@ write({
     null,
     2
   )  }\n`
-});
-write({
+}));
+(await write({
   root: ts,
   relative: 'tsconfig.json',
   text: `${JSON.stringify(
@@ -169,8 +156,8 @@ write({
     null,
     2
   )  }\n`
-});
-write({
+}));
+(await write({
   root: ts,
   relative: 'src/greet.ts',
   text: [
@@ -180,7 +167,7 @@ write({
     '}',
     ''
   ].join('\n')
-});
+}));
 /**
  The ts main value.
  */
@@ -191,21 +178,21 @@ const tsMain = [
   'console.log(message);',
   ''
 ].join('\n');
-write({
+(await write({
   root: ts,
   relative: 'src/main.ts',
   text: tsMain
-});
-cpSync(
+}));
+(await cp(
   typescript.compiler,
   join(ts, 'node_modules', 'typescript'),
   { recursive: true }
-);
-cpSync(
+));
+(await cp(
   typescript.platformBinary,
   join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
   { recursive: true }
-);
+));
 /**
  The rust value.
  */
@@ -213,7 +200,7 @@ const rust = join(
   base,
   'rust-project'
 );
-write({
+(await write({
   root: rust,
   relative: 'Cargo.toml',
   text: [
@@ -225,9 +212,9 @@ write({
     '[workspace]',
     ''
   ].join('\n')
-});
+}));
 // A committed lockfile, as real projects have: confined, cargo cannot write one into the read-only project.
-write({
+(await write({
   root: rust,
   relative: 'Cargo.lock',
   text: [
@@ -240,8 +227,8 @@ write({
     'version = "0.1.0"',
     ''
   ].join('\n')
-});
-write({
+}));
+(await write({
   root: rust,
   relative: 'src/shape.rs',
   text: [
@@ -251,7 +238,7 @@ write({
     '}',
     ''
   ].join('\n')
-});
+}));
 /**
  The rust main value.
  */
@@ -264,11 +251,11 @@ const rustMain = [
   '}',
   ''
 ].join('\n');
-write({
+(await write({
   root: rust,
   relative: 'src/main.rs',
   text: rustMain
-});
+}));
 // endregion
 
 /**
@@ -286,17 +273,18 @@ type ProcessInfo = {
 
  @returns The processes result.
  */
-function processes(): ProcessInfo[] { return readdirSync('/proc')
+async function processes(): Promise< ProcessInfo[] > {
+  const entries = await Promise.all((await readdir('/proc'))
   .filter(function filterName(name) { return isProcessNumberName(name); })
-  .flatMap(function flatMapPid(pid) {
+  .map(async function mapPid(pid) {
     try {
       /**
        The stat value.
        */
-      const stat = readFileSync(
+      const stat = (await readFile(
         join('/proc', pid, 'stat'),
         'utf8'
-      );
+      ));
     // The command name is in parentheses and may contain spaces; fields follow the last `)`.
       /**
        The fields value.
@@ -312,7 +300,9 @@ function processes(): ProcessInfo[] { return readdirSync('/proc')
         )
       }];
     } catch { return []; }
-  }) }
+  }));
+  return entries.flat();
+}
 /**
  Every descendant of `root`, found before the application process is ended.
  
@@ -320,11 +310,11 @@ function processes(): ProcessInfo[] { return readdirSync('/proc')
  
  @returns The descendants result.
  */
-function descendants(root: number | undefined): ProcessInfo[] {
+async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
   /**
    The all value.
    */
-  const all = processes();
+  const all = (await processes());
   /**
    The found value.
    */
@@ -350,11 +340,11 @@ function descendants(root: number | undefined): ProcessInfo[] {
  
  @returns The surviving result.
  */
-function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
+async function surviving(recorded: ProcessInfo[]): Promise<ProcessInfo[]> {
   /**
    The now value.
    */
-  const now = processes();
+  const now = (await processes());
   return recorded.filter(function filterItem(item) { return now.some(function someCurrent(current) { return (current.pid === item.pid) && (current.start === item.start); }); });
 }
 /**
@@ -364,27 +354,30 @@ function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
  
  @returns The marked result.
  */
-function marked(marker: string): string[] { return readdirSync('/proc')
+async function marked(marker: string): Promise< string[] > {
+  const entries = await Promise.all((await readdir('/proc'))
   .filter(function filterName(name) { return isProcessNumberName(name); })
-  .flatMap(function flatMapPid(pid) {
+  .map(async function mapPid(pid) {
     /**
      The found value.
      */
     let found = false;
-    try { found = readFileSync(
+    try { found = (await readFile(
       join('/proc', pid, 'environ'),
       'latin1'
-    ).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { /* another user's process, or it ended */ }
-    try { found ||= readlinkSync(join(
+    )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { /* another user's process, or it ended */ }
+    try { found ||= (await readlink(join(
       '/proc',
       pid,
       'cwd'
-    )).startsWith(base); } catch { /* as above */ }
-    try { return found ? [`${pid  } ${  readFileSync(
+    ))).startsWith(base); } catch { /* as above */ }
+    try { return found ? [`${pid  } ${  (await readFile(
       join('/proc', pid, 'comm'),
       'utf8'
-    ).trim()}`] : []; } catch { return []; }
-  }) }
+    )).trim()}`] : []; } catch { return []; }
+  }));
+  return entries.flat();
+}
 /**
  One record of the application log per line; ANSI color sequences removed.
  
@@ -509,7 +502,7 @@ let failed = false;
 /**
  The record function.
  */
-function record({
+async function record({
   name,
   checks,
   extra = {}
@@ -520,7 +513,7 @@ function record({
     boolean
   ][];
   extra?: Record<string, unknown>
-}): void {
+}): Promise< void > {
   summary.cases
     .push({
       name,
@@ -533,10 +526,10 @@ function record({
        }: ${
        check}`);
   }
-  writeFileSync(
+  (await writeFile(
     join(results, 'results.json'),
     JSON.stringify(summary, null, 2)
-  );
+  ));
 }
 
 /**
@@ -575,14 +568,14 @@ for (const item of cases) {
     results,
     `${item.name  }.quiet.plan.json`
   );
-  writeFileSync(
+  (await writeFile(
     planPath,
     JSON.stringify(plan, null, 2)
-  );
+  ));
   /**
    The run value.
    */
-  const run = spawnSync(
+  const run = (await spawnProcess(
     binary,
     [planPath],
     {
@@ -591,15 +584,15 @@ for (const item of cases) {
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(results, `${item.name  }.quiet.events.jsonl`),
     run.stdout ?? ''
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(results, `${item.name  }.quiet.log.txt`),
     run.stderr ?? ''
-  );
+  ));
   if (run.error) throw run.error;
   /**
    The events value.
@@ -664,20 +657,20 @@ for (const item of cases) {
   /**
    The confined value.
    */
-  const confined = existsSync(state)
-    && readdirSync(
+  const confined = (await pathExists(state))
+    && (await readdir(
       state,
       {
         recursive: true,
         encoding: 'utf8'
       }
-    )
+    ))
       .some(function somePath(path) { return path.endsWith(item.server); });
   /**
    The left value.
    */
-  const left = marked(marker);
-  record({
+  const left = (await marked(marker));
+  (await record({
     name: `${item.name  } quiet shutdown`,
     checks: [
       [
@@ -725,7 +718,7 @@ for (const item of cases) {
       0,
       300
       ); }) }
-  });
+  }));
   for (const line of new Set([
     ...errors,
     ...bare,
@@ -767,10 +760,10 @@ for (const item of cases) {
     results,
     `${item.name  }.killed.plan.json`
   );
-  writeFileSync(
+  (await writeFile(
     planPath,
     JSON.stringify(plan, null, 2)
-  );
+  ));
   /**
    The child value.
    */
@@ -855,11 +848,11 @@ for (const item of cases) {
   /**
    The before value.
    */
-  const before = descendants(child.pid);
+  const before = (await descendants(child.pid));
   /**
    The marked before value.
    */
-  const markedBefore = marked(marker);
+  const markedBefore = (await marked(marker));
   child.kill('SIGKILL');
   /**
    The outcome value.
@@ -890,19 +883,19 @@ for (const item of cases) {
     ));
     ticks.push({
       second,
-      descendants: surviving(before)
+      descendants: (await surviving(before))
         .map(function mapEntry(entry) { return `${entry.pid  } ${  entry.name}`; }),
-      marked: marked(marker)
+      marked: (await marked(marker))
     });
   }
-  writeFileSync(
+  (await writeFile(
     join(results, `${item.name  }.killed.events.jsonl`),
     output
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(results, `${item.name  }.killed.log.txt`),
     log
-  );
+  ));
   /**
    The last value.
    */
@@ -913,7 +906,7 @@ for (const item of cases) {
    */
   const firstEmpty = ticks.find(function findTick(tick) { return (tick.descendants.length === 0) && (tick.marked.length === 0); })
     ?.second;
-  record({
+  (await record({
     name: `${item.name  } SIGKILL of the application`,
     checks: [
       [
@@ -946,7 +939,7 @@ for (const item of cases) {
        entry.name
        } parent ${
        entry.parent}`; }), markedBefore, ticks, firstEmptySecond: firstEmpty }
-  });
+  }));
   console.log(`     processes before: ${
      before.map(function mapEntry(entry) { return entry.name; })
       .join(', ')
@@ -963,9 +956,9 @@ const resultsPath = join(
   results,
   'results.json'
 );
-writeFileSync(
+(await writeFile(
   resultsPath,
   JSON.stringify(summary, null, 2)
-);
+));
 if (failed) throw new Error(`Language lifecycle FAILED: ${  resultsPath}`);
 console.log(`Language lifecycle passed: ${  resultsPath}`);

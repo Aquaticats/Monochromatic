@@ -8,21 +8,9 @@
 // The two variants alternate for ROUNDS rounds, so a change in machine load during the task reaches both.
 // Compare rounds with each other before comparing variants: on a machine whose disk stalls, one round
 // differed from the next by more than the variants did.
-import {
-  spawnSync,
-  type SpawnSyncReturns
-} from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess, type ProcessResult } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {
   join,
@@ -48,7 +36,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
@@ -56,18 +44,18 @@ if ((statSync(privateRoot)
 
  @returns The disposable result.
  */
-function disposable({
+async function disposable({
   value,
   what
 }: {
   value: string;
   what: string
-}): string {
+}): Promise< string > {
   /**
    The resolved value.
    */
-  const resolved = realpathSync(value);
-  if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
+  const resolved = (await realpath(value));
+  if ((!resolved.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(resolved))
     .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${
        privateRoot}`);
   return resolved;
@@ -77,20 +65,20 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = disposable({
+const cache = (await disposable({
   value: process.env
     .usage_cache,
   what: 'Target cache'
-});
+}));
 /**
  The cargo home value.
  */
 const cargoHome = process.env
-  .usage_cargo ? disposable({
+  .usage_cargo ? (await disposable({
     value: process.env
       .usage_cargo,
     what: 'Cargo home copy'
-  }) : 'ide-cargo';
+  })) : 'ide-cargo';
 /**
  The runs value.
  */
@@ -117,10 +105,10 @@ if (![
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-language-reap-rate-'
-));
+)));
 /**
  The source value.
  */
@@ -132,7 +120,7 @@ const source = join(
  The origin value.
  */
 const origin = process.cwd();
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -145,11 +133,11 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(source, 'target'),
   { recursive: true }
-);
+));
 console.log(`LANGUAGE_REAP_RATE_ARTIFACT=${  artifact}`);
 
 /**
@@ -157,13 +145,13 @@ console.log(`LANGUAGE_REAP_RATE_ARTIFACT=${  artifact}`);
 
  @returns The bounded result.
  */
-function bounded({
+async function bounded({
   volumes,
   command
 }: {
   volumes: string[];
   command: string[]
-}): SpawnSyncReturns<string> { return spawnSync(
+}): Promise<ProcessResult<string>> { return (await spawnProcess(
   'podman',
   [
     'run',
@@ -190,7 +178,7 @@ function bounded({
     maxBuffer: 64 * 1_024
       * 1_024
   }
-) }
+)) }
 /**
  The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
  */
@@ -220,11 +208,11 @@ const results: ReapResult[] = [];
 
  @param label - The label argument.
  */
-function measure(label: string): void {
+async function measure(label: string): Promise< void > {
   /**
    The build value.
    */
-  const build = bounded({
+  const build = (await bounded({
     volumes: [
       '--volume',
       `${cargoHome  }:/cargo`
@@ -238,11 +226,11 @@ function measure(label: string): void {
       'language',
       '--no-run'
     ]
-  });
-  writeFileSync(
+  }));
+  (await writeFile(
     join(artifact, `${label  }-build.log`),
     (build.stdout ?? '') + (build.stderr ?? '')
-  );
+  ));
   if (build.status !== 0) throw new Error(`The test binary did not build for ${  label
      }; inspect ${
      artifact}`);
@@ -260,10 +248,10 @@ function measure(label: string): void {
       `${label  }-${
          test.split('::')[1]}`
     );
-    mkdirSync(
+    (await mkdir(
       join(out, 'runs'),
       { recursive: true }
-    );
+    ));
 /**
      xargs replaces {} with the run number; a failed run leaves a marker beside its log.
      */
@@ -274,7 +262,7 @@ function measure(label: string): void {
     /**
      The loop value.
      */
-    const loop = bounded({
+    const loop = (await bounded({
       volumes: [
         '--volume',
         `${out  }:/out`
@@ -289,15 +277,15 @@ function measure(label: string): void {
            one
            }'`
       ]
-    });
+    }));
     if (loop.error) throw loop.error;
     /**
      The failed value.
      */
-    const failed = readdirSync(join(
+    const failed = (await readdir(join(
       out,
       'runs'
-    ))
+    )))
       .filter(function filterName(name) { return name.endsWith('.failed'); })
       .map(function mapName(name) { return name.slice(
         0,
@@ -318,19 +306,19 @@ function measure(label: string): void {
       /**
        The left value.
        */
-      const left = reportedLeftoverChildren(readFileSync(
+      const left = reportedLeftoverChildren((await readFile(
         join(out, 'runs', `${run  }.log`),
         'utf8'
-      ));
+      )));
       kinds[left === undefined ? 'other' : (left.includes("'Z'") ? 'zombie' : 'running')] += 1;
     }
 /**
      Machine-wide I/O pressure when the loop ended: stalls there keep a killed process from ending.
      */
-    const pressure = existsSync('/proc/pressure/io') ? readFileSync(
+    const pressure = (await pathExists('/proc/pressure/io')) ? (await readFile(
       '/proc/pressure/io',
       'utf8'
-    )
+    ))
       .split('\n')[0]
       ?? '' : 'unavailable';
     results.push({
@@ -341,10 +329,10 @@ function measure(label: string): void {
       ...kinds,
       ioPressure: pressure
     });
-    writeFileSync(
+    (await writeFile(
       join(artifact, 'results.json'),
       JSON.stringify(results, null, 2)
-    );
+    ));
     console.log(
       JSON.stringify(results.at(-1)),
     );
@@ -389,10 +377,10 @@ const worker = join(
 /**
  The current value.
  */
-const current = readFileSync(
+const current = (await readFile(
   worker,
   'utf8'
-);
+));
 /**
  The former value.
  */
@@ -407,21 +395,21 @@ const former = replaceOne({
 });
 try {
   for (let round = 1; round <= rounds; round += 1) {
-    writeFileSync(
+    (await writeFile(
       worker,
       current
-    );
-    measure(`reaping-${  round}`);
-    writeFileSync(
+    ));
+    (await measure(`reaping-${  round}`));
+    (await writeFile(
       worker,
       former
-    );
-    measure(`fixed-pause-${  round}`);
+    ));
+    (await measure(`fixed-pause-${  round}`));
   }
-} finally { writeFileSync(
+} finally { (await writeFile(
   worker,
   current
-); }
+)); }
 /**
  The total function.
 

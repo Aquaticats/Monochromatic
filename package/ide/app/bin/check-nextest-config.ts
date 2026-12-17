@@ -7,17 +7,8 @@
 // Third, a disposable crate with a copy of the file and a test that sleeps for a minute is killed by the probe
 // profile within seconds, which is what the default profile's timeout does to a hung test.
 // Why: a nextest.toml in a directory the runner does not read changes nothing and fails silently.
-import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
@@ -35,16 +26,16 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The config value.
  */
-const config = readFileSync(
+const config = (await readFile(
   '.config/nextest.toml',
   'utf8'
-);
+));
 if (!/^\[profile\.default\]\nslow-timeout = \{ period = "[0-9]+s", terminate-after = [0-9]+ \}$/m.test(config)) {
   throw new Error('.config/nextest.toml has no default profile with a slow-timeout that terminates');
 }
@@ -55,10 +46,10 @@ if (!/^\[profile\.config-probe\]\nslow-timeout = \{ period = "2s", terminate-aft
 /**
  The scratch value.
  */
-const scratch = mkdtempSync(join(
+const scratch = (await mkdtemp(join(
   privateRoot,
   'ide-nextest-config-'
-));
+)));
 
 /**
  Runs one command in the bounded build container and times it.
@@ -69,17 +60,13 @@ const scratch = mkdtempSync(join(
 
  @returns the exit status, the combined output, and the seconds the run took
  */
-function run({
+async function run({
   volumes,
   command
 }: {
   volumes: string[];
   command: string[];
-}): {
-  status: number | null;
-  output: string;
-  seconds: number
-} {
+}): Promise<{ status: number | null; output: string; seconds: number }> {
   /**
    The started value.
    */
@@ -87,7 +74,7 @@ function run({
   /**
    The result value.
    */
-  const result = spawnSync(
+  const result = (await spawnProcess(
     'podman',
     [
       'run',
@@ -117,7 +104,7 @@ function run({
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
+  ));
   if (result.error) throw result.error;
   return {
     status: result.status,
@@ -129,7 +116,7 @@ try {
   /**
    The package directory value.
    */
-  const packageDirectory = realpathSync(process.cwd());
+  const packageDirectory = (await realpath(process.cwd()));
 /**
    No test is named like this, so a run that finds the profile selects nothing and passes.
    */
@@ -148,10 +135,10 @@ try {
   /**
    The with file value.
    */
-  const withFile = run({
+  const withFile = (await run({
     volumes: [`${packageDirectory  }:/work`],
     command: selectNothing
-  });
+  }));
   console.log(JSON.stringify({
     case: 'package with the file',
     status: withFile.status
@@ -164,17 +151,17 @@ try {
     scratch,
     'empty-config'
   );
-  mkdirSync(hidden);
+  (await mkdir(hidden));
   /**
    The without file value.
    */
-  const withoutFile = run({
+  const withoutFile = (await run({
     volumes: [
       `${packageDirectory  }:/work`,
       `${hidden  }:/work/.config:ro`
     ],
     command: selectNothing
-  });
+  }));
   console.log(JSON.stringify({
     case: 'package with .config hidden',
     status: withoutFile.status
@@ -190,44 +177,44 @@ try {
     scratch,
     'crate'
   );
-  mkdirSync(
+  (await mkdir(
     join(
       crate,
       'src'
     ),
     { recursive: true }
-  );
-  mkdirSync(join(
+  ));
+  (await mkdir(join(
     crate,
     '.config'
-  ));
-  writeFileSync(
+  )));
+  (await writeFile(
     join(
       crate,
       'Cargo.toml'
     ),
     '[package]\nname = "hang"\nversion = "0.0.0"\nedition = "2024"\n\n[workspace]\n'
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(
       crate,
       'src',
       'lib.rs'
     ),
     '#[test]\nfn hangs() {\n    std::thread::sleep(std::time::Duration::from_secs(60));\n}\n'
-  );
-  copyFileSync(
+  ));
+  (await copyFile(
     '.config/nextest.toml',
     join(
       crate,
       '.config',
       'nextest.toml'
     )
-  );
+  ));
   /**
    The killed value.
    */
-  const killed = run({
+  const killed = (await run({
     volumes: [`${crate  }:/work`],
     command: [
       'cargo',
@@ -239,7 +226,7 @@ try {
       '--color',
       'never'
     ]
-  });
+  }));
   console.log(JSON.stringify({
     case: 'hung test under the probe profile',
     status: killed.status,
@@ -252,11 +239,11 @@ try {
   }
   console.log('nextest reads .config/nextest.toml of the package and terminates a hung test');
 } finally {
-  rmSync(
+  (await rm(
     scratch,
     {
       recursive: true,
       force: true
     }
-  );
+  ));
 }

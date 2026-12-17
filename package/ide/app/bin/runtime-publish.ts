@@ -11,18 +11,8 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import {
-  copyFileSync,
-  cpSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { copyFile, cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { join } from 'node:path';
 
 /**
@@ -51,18 +41,18 @@ export function stagingPathFor({ output }: { output: string }): string { return 
 
  @returns The isSameFile result.
  */
-function isSameFile({
+async function isSameFile({
   left,
   right
 }: {
   left: Buffer;
   right: string
-}): boolean {
-  if ((!existsSync(right)) || (!lstatSync(right)
+}): Promise< boolean > {
+  if ((!(await pathExists(right))) || (!(await lstat(right))
     .isFile())) {
     return false;
   }
-  return left.equals(readFileSync(right));
+  return left.equals((await readFile(right)));
 }
 
 /**
@@ -80,7 +70,7 @@ function isSameFile({
  
  @internal
  */
-export function publishBytes({
+export async function publishBytes({
   output,
   bytes,
   mode = 0o644
@@ -88,11 +78,11 @@ export function publishBytes({
   output: string;
   bytes: Buffer;
   mode?: number
-}): void {
-  if (isSameFile({
+}): Promise<void> {
+  if ((await isSameFile({
     left: bytes,
     right: output
-  })) {
+  }))) {
     return;
   }
   /**
@@ -100,20 +90,20 @@ export function publishBytes({
    */
   const staging = stagingPathFor({ output });
   try {
-    writeFileSync(
+    (await writeFile(
       staging,
       bytes,
       { mode }
-    );
-    renameSync(
+    ));
+    (await rename(
       staging,
       output
-    );
+    ));
   } catch (error) {
-    rmSync(
+    (await rm(
       staging,
       { force: true }
-    );
+    ));
     throw error;
   }
 }
@@ -127,21 +117,21 @@ export function publishBytes({
  
  @internal
  */
-export function publishFile({
+export async function publishFile({
   source,
   output
 }: {
   source: string;
   output: string
-}): void {
+}): Promise<void> {
   /**
    The bytes value.
    */
-  const bytes = readFileSync(source);
-  if (isSameFile({
+  const bytes = (await readFile(source));
+  if ((await isSameFile({
     left: bytes,
     right: output
-  })) {
+  }))) {
     return;
   }
   /**
@@ -149,19 +139,19 @@ export function publishFile({
    */
   const staging = stagingPathFor({ output });
   try {
-    copyFileSync(
+    (await copyFile(
       source,
       staging
-    );
-    renameSync(
+    ));
+    (await rename(
       staging,
       output
-    );
+    ));
   } catch (error) {
-    rmSync(
+    (await rm(
       staging,
       { force: true }
-    );
+    ));
     throw error;
   }
 }
@@ -178,46 +168,46 @@ export function publishFile({
  
  @internal
  */
-export function publishTree({
+export async function publishTree({
   source,
   destination
 }: {
   source: string;
   destination: string
-}): void {
+}): Promise<void> {
   /**
    The kind value.
    */
-  const kind = lstatSync(source);
+  const kind = (await lstat(source));
   if (kind.isFile()) {
-    publishFile({
+    (await publishFile({
       source,
       output: destination
-    });
+    }));
     return;
   }
   if (kind.isSymbolicLink()) {
     // A link keeps being a link, as the plain recursive copy it replaces made it. The runtime holds none today, and the
     // lock keeps other preparations out while the old link is replaced.
-    rmSync(
+    (await rm(
       destination,
       { force: true }
-    );
-    cpSync(
+    ));
+    (await cp(
       source,
       destination
-    );
+    ));
     return;
   }
   if (!kind.isDirectory()) {
     throw new Error(`Cannot publish ${source}: it is neither a regular file, a link, nor a directory`);
   }
-  mkdirSync(
+  (await mkdir(
     destination,
     { recursive: true }
-  );
-  for (const name of readdirSync(source)) {
-    publishTree({
+  ));
+  for (const name of (await readdir(source))) {
+    (await publishTree({
       source: join(
         source,
         name
@@ -226,7 +216,7 @@ export function publishTree({
         destination,
         name
       )
-    });
+    }));
   }
 }
 
@@ -240,14 +230,14 @@ export function publishTree({
  
  @internal
  */
-export function removeStaging({ root }: { root: string }): void {
-  if (!existsSync(root)) {
+export async function removeStaging({ root }: { root: string }): Promise<void> {
+  if (!(await pathExists(root))) {
     return;
   }
-  for (const entry of readdirSync(
+  for (const entry of (await readdir(
     root,
     { withFileTypes: true }
-  )) {
+  ))) {
     /**
      The path value.
      */
@@ -256,12 +246,12 @@ export function removeStaging({ root }: { root: string }): void {
       entry.name
     );
     if (entry.isDirectory()) {
-      removeStaging({ root: path });
+      (await removeStaging({ root: path }));
     } else if (stagingSuffix.test(entry.name)) {
-      rmSync(
+      (await rm(
         path,
         { force: true }
-      );
+      ));
     }
   }
 }

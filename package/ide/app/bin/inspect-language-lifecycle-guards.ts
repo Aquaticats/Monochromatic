@@ -7,16 +7,8 @@
 // - the worker's shutdown request, its wait for servers to end, and its reaping of a killed server;
 // - a server's last standard-error lines: kept and reported when it crashes, waited for when they arrive just
 //   after the end, and never reported on a clean shutdown.
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -38,7 +30,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 
@@ -55,18 +47,18 @@ if ((statSync(privateRoot)
  *
  @param what - name of the argument, for the message
  */
-function disposable({
+async function disposable({
   value,
   what
 }: {
   value: string;
   what: string;
-}): string {
+}): Promise< string > {
   /**
    The resolved value.
    */
-  const resolved = realpathSync(value);
-  if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
+  const resolved = (await realpath(value));
+  if ((!resolved.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(resolved))
     .isDirectory())) throw new Error(`${what  } must be a disposable directory below ${  privateRoot}`);
   return resolved;
 }
@@ -75,20 +67,20 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = disposable({
+const cache = (await disposable({
   value: process.env
     .usage_cache,
   what: 'Target cache'
-});
+}));
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
 const cargoHome = process.env
-  .usage_cargo ? disposable({
+  .usage_cargo ? (await disposable({
     value: process.env
       .usage_cargo,
     what: 'Cargo home copy'
-  }) : 'ide-cargo';
+  })) : 'ide-cargo';
 /**
  An optional comma-separated list reruns only the named cases (their baselines always run).
  */
@@ -99,10 +91,10 @@ const only = process.env
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-language-lifecycle-guard-'
-));
+)));
 /**
  The source value.
  */
@@ -114,7 +106,7 @@ const source = join(
  The origin value.
  */
 const origin = process.cwd();
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -130,14 +122,14 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`LANGUAGE_LIFECYCLE_GUARD_ARTIFACT=${  artifact}`);
 
 /**
@@ -248,7 +240,7 @@ const results: RunResult[] = [];
  *
  @param expect - 'pass', or the texts a failure must contain
  */
-function run({
+async function run({
   name,
   test,
   expect
@@ -256,7 +248,7 @@ function run({
   name: string;
   test: string;
   expect: 'pass' | string[];
-}): void {
+}): Promise< void > {
   /**
    The target value.
    */
@@ -282,7 +274,7 @@ function run({
   /**
    The result value.
    */
-  const result = spawnSync(
+  const result = (await spawnProcess(
     'podman',
     [
       'run',
@@ -310,18 +302,18 @@ function run({
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
+  ));
   /**
    The output value.
    */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `${name  }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
   /**
    The accepted value.
@@ -338,7 +330,7 @@ function run({
     status: result.status,
     accepted
   });
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -348,7 +340,7 @@ function run({
       null,
       2
     )
-  );
+  ));
   if (!accepted) throw new Error(`Unexpected result for ${  name
      }; inspect ${
      artifact}`);
@@ -374,7 +366,7 @@ function run({
  *
  @param body - work to run while the edit is in place
  */
-function mutated({
+async function mutated({
   path,
   before,
   after,
@@ -384,28 +376,28 @@ function mutated({
   before: string;
   after: string;
   body: () => void;
-}): void {
+}): Promise< void > {
   /**
    The original value.
    */
-  const original = readFileSync(
+  const original = (await readFile(
     path,
     'utf8'
-  );
+  ));
   try {
-    writeFileSync(
+    (await writeFile(
       path,
       replaceOne({
         text: original,
         before,
         after
       })
-    );
+    ));
     body();
-  } finally { writeFileSync(
+  } finally { (await writeFile(
     path,
     original
-  ); }
+  )); }
 }
 
 /**
@@ -544,30 +536,30 @@ for (const name of only ?? []) if (!cases.some(function someItem(item) { return 
  */
 const selected = cases.filter(function filterItem(item) { return (!only) || only.has(item.name); });
 // Unmodified sources: every test a selected case relies on passes.
-for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) run({
+for (const test of new Set(selected.map(function mapItem(item) { return item.test; }))) (await run({
   name: `baseline-${  test.split('::')
     .at(-1)}`,
   test,
   expect: 'pass'
-});
+}));
 for (const item of selected) {
-  mutated({
+  (await mutated({
     path: join(
       source,
       item.file
     ),
     before: item.before,
     after: item.after,
-    body: function bodyValue() {  run({
+    body: async function bodyValue() {  (await run({
       name: `${item.name  }-removed`,
       test: item.test,
       expect: item.failure
-    }); }
-  });
-  run({
+    })); }
+  }));
+  (await run({
     name: `${item.name  }-restored`,
     test: item.test,
     expect: 'pass'
-  });
+  }));
 }
 console.log(`Language lifecycle and logging guard controls passed: ${  artifact  } (${  results.length  } runs)`);

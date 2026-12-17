@@ -10,9 +10,9 @@ import { test } from 'node:test';
 import { typescriptInStore } from './typescript-in-store.ts';
 
 // The message the reading fails with, so the check reads the words instead of matching a pattern.
-const saidBy = (read: () => void): string => {
+const saidBy = async (read: () => Promise<unknown>): Promise<string> => {
   try {
-    read();
+    await read();
   } catch (error) {
     return Error.isError(error,) ? error.message : String(error);
   }
@@ -37,7 +37,7 @@ const storeHolding = (entries: { name: string; version: string }[]): string => {
 
 void test(
   'the compiler and its platform binary are read from the folders the store holds',
-  () => {
+  async () => {
     // The pair the workspace installs, as its store names them; the version and hash are the store's, not this check's.
     const store = storeHolding([
       { name: 'typescript', version: '7.1.0-beta' },
@@ -45,7 +45,7 @@ void test(
       { name: 'typescript-eslint', version: '8.0.0' },
     ]);
     try {
-      assert.deepEqual(typescriptInStore({ store }), {
+      assert.deepEqual(await typescriptInStore({ store }), {
         compiler: join(store, '@', 'typescript', '7.1.0-beta', hash, 'node_modules', 'typescript'),
         platformBinary: join(store, '@typescript', 'typescript-linux-x64', '7.1.0-beta', hash, 'node_modules', '@typescript', 'typescript-linux-x64'),
       });
@@ -57,14 +57,14 @@ void test(
 
 void test(
   'a store holding two compiler versions names both instead of choosing one',
-  () => {
+  async () => {
     const store = storeHolding([
       { name: 'typescript', version: '7.0.2' },
       { name: 'typescript', version: '7.1.0-beta' },
       { name: '@typescript/typescript-linux-x64', version: '7.1.0-beta' },
     ]);
     try {
-      assert.ok(saidBy(() => typescriptInStore({ store })).includes('7.0.2, 7.1.0-beta'), 'both versions are named');
+      assert.ok((await saidBy(function readCompiler() { return typescriptInStore({ store }); })).includes('7.0.2, 7.1.0-beta'), 'both versions are named');
     } finally {
       rmSync(store, { recursive: true, force: true });
     }
@@ -73,10 +73,10 @@ void test(
 
 void test(
   'a store without the compiler is an error that names the store',
-  () => {
+  async () => {
     const store = storeHolding([{ name: 'typescript-eslint', version: '8.0.0' }]);
     try {
-      assert.ok(saidBy(() => typescriptInStore({ store })).includes('holds no versions of typescript'), 'the error names what the store lacks');
+      assert.ok((await saidBy(function readCompiler() { return typescriptInStore({ store }); })).includes('holds no versions of typescript'), 'the error names what the store lacks');
     } finally {
       rmSync(store, { recursive: true, force: true });
     }

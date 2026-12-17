@@ -7,15 +7,9 @@
 // desktop. The synced tool is one copy that `mise run chromapm:install` keeps current. Ending a session is the other
 // half of starting one: a compositor that ignores its quit request must not hang a check, and a compositor that is
 // already going away closes its socket instead of replying, so every wait on it states a bound.
-import { spawnSync } from 'node:child_process';
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  realpathSync,
-  rmSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { readFile, readdir, readlink, realpath, rm } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import {
   join,
   resolve,
@@ -152,15 +146,15 @@ export function readVersion(text: string): [
  
  @internal
  */
-export function demandCurrentCompositor(): void {
+export async function demandCurrentCompositor(): Promise<void> {
   /**
    The result value.
    */
-  const result = spawnSync(
+  const result = (await spawnProcess(
     compositor,
     ['--version'],
     { encoding: 'utf8' }
-  );
+  ));
   if (result.error) {
     throw new Error(`The nested compositor is not on PATH (${
        result.error
@@ -328,13 +322,13 @@ export type SessionLeftovers = {
  
  @internal
  */
-export function sweepSessionLeftovers({
+export async function sweepSessionLeftovers({
   compositorProcess,
   application,
   project,
   runtimeDirectory = process.env
     .XDG_RUNTIME_DIR,
-}: SessionLeftovers): string[] {
+}: SessionLeftovers): Promise<string[]> {
   if ((runtimeDirectory === undefined) || (runtimeDirectory === '')) throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
   /**
    The prefix value.
@@ -344,9 +338,9 @@ export function sweepSessionLeftovers({
   /**
    The directories value.
    */
-  const directories = (prefix === undefined) || (!existsSync(runtimeDirectory))
+  const directories = (prefix === undefined) || (!(await pathExists(runtimeDirectory)))
     ? []
-    : readdirSync(runtimeDirectory)
+    : (await readdir(runtimeDirectory))
       .filter(function filterName(name) { return name.startsWith(prefix); })
       .map(function mapName(name) { return join(
         runtimeDirectory,
@@ -355,16 +349,16 @@ export function sweepSessionLeftovers({
   /**
    The canonical application value.
    */
-  const canonicalApplication = existsSync(application) ? realpathSync(application) : application;
+  const canonicalApplication = (await pathExists(application)) ? (await realpath(application)) : application;
   /**
    The canonical project value.
    */
-  const canonicalProject = project === undefined ? undefined : (existsSync(project) ? realpathSync(project) : resolve(project));
+  const canonicalProject = project === undefined ? undefined : ((await pathExists(project)) ? (await realpath(project)) : resolve(project));
   /**
    The found value.
    */
   const found: string[] = [];
-  for (const entry of readdirSync('/proc')) {
+  for (const entry of (await readdir('/proc'))) {
     if (!isProcessNumberName(entry)) continue;
 /**
      A process may end between the listing and these reads; that is not a leftover.
@@ -375,12 +369,12 @@ export function sweepSessionLeftovers({
      */
     let command: string[];
     try {
-      exe = readlinkSync(`/proc/${  entry
-         }/exe`);
-      command = readFileSync(
+      exe = (await readlink(`/proc/${  entry
+         }/exe`));
+      command = (await readFile(
         `/proc/${  entry  }/cmdline`,
         'utf8'
-      )
+      ))
         .split('\0');
     } catch { continue; }
     /**
@@ -408,15 +402,15 @@ export function sweepSessionLeftovers({
     ); } catch { continue; }
   }
   for (const directory of directories) {
-    if (existsSync(directory)) {
+    if ((await pathExists(directory))) {
       found.push(directory);
-      rmSync(
+      (await rm(
         directory,
         {
           recursive: true,
           force: true
         }
-      );
+      ));
     }
   }
   return found;
@@ -464,5 +458,5 @@ export async function endSession({
     exited,
     patienceMs
   ))) kill('SIGKILL');
-  if (leftovers !== undefined) sweepSessionLeftovers(leftovers);
+  if (leftovers !== undefined) (await sweepSessionLeftovers(leftovers));
 }

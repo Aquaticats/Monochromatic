@@ -5,24 +5,10 @@
 // project trees compared before and after every run. Everything runs on disposable worktrees below the private agent
 // scratch root. The tools are the ones this worktree's install task provisioned (read with the same lookup the IDE uses:
 // `chromapm bin --json`); nothing is installed, trusted, or written into a project, and no server touches this repository.
-import { spawnSync } from 'node:child_process';
+import { spawnProcess } from './async-child-process.ts';
 import { createHash } from 'node:crypto';
-import {
-  chmodSync,
-  cpSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  readlinkSync,
-  realpathSync,
-  rmSync,
-  statSync,
-  symlinkSync,
-  writeFileSync
-} from 'node:fs';
+import { chmod, cp, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import {
   homedir,
   tmpdir
@@ -46,27 +32,27 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The base value.
  */
-const base = realpathSync(
-  mkdtempSync(join(
+const base = (await realpath(
+  (await mkdtemp(join(
     privateRoot,
     'ide-language-toolchain-'
-  )),
-);
+  ))),
+));
 /**
  The outside value.
  */
-const outside = realpathSync(
-  mkdtempSync(join(
+const outside = (await realpath(
+  (await mkdtemp(join(
     tmpdir(),
     'ide-language-toolchain-'
-  )),
-);
+  ))),
+));
 /**
  The results value.
  */
@@ -74,13 +60,13 @@ const results = join(
   base,
   'results'
 );
-mkdirSync(results);
+(await mkdir(results));
 console.log(`LANGUAGE_TOOLCHAIN_ARTIFACT=${  base}`);
 
 /**
  The write function.
  */
-function write({
+async function write({
   root,
   relative,
   text
@@ -88,7 +74,7 @@ function write({
   root: string;
   relative: string;
   text: string
-}): void {
+}): Promise< void > {
   /**
    The target value.
    */
@@ -96,14 +82,14 @@ function write({
     root,
     relative
   );
-  mkdirSync(
+  (await mkdir(
     join(target, '..'),
     { recursive: true }
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     target,
     text
-  );
+  ));
 }
 /**
  The offsetOf function.
@@ -158,7 +144,7 @@ const programGiven = join(
   '.cache/toolchain-bin',
   names.program
 );
-if (!existsSync(programGiven)) throw new Error(`This check needs the installed ${  names.program
+if (!(await pathExists(programGiven))) throw new Error(`This check needs the installed ${  names.program
    } link at ${
    programGiven
    }; run \`mise run ${
@@ -167,10 +153,10 @@ if (!existsSync(programGiven)) throw new Error(`This check needs the installed $
 /**
  The plan text value.
  */
-const planText = readFileSync(
+const planText = (await readFile(
   join(repoRoot, names.plan),
   'utf8'
-);
+));
 /**
  The answerOf function.
 
@@ -178,15 +164,11 @@ const planText = readFileSync(
 
  @returns The answerOf result.
  */
-function answerOf(program: string): {
-  exposureDir: string;
-  pathDirs: string[];
-  bins: Record<string, string>
-} {
+async function answerOf(program: string): Promise<{ exposureDir: string; pathDirs: string[]; bins: Record<string, string> }> {
   /**
    The run value.
    */
-  const run = spawnSync(
+  const run = (await spawnProcess(
     program,
     [
       'bin',
@@ -196,14 +178,14 @@ function answerOf(program: string): {
       encoding: 'utf8',
       cwd: repoRoot
     }
-  );
+  ));
   if (run.status !== 0) throw new Error(`the bin lookup failed: ${  run.stderr || run.stdout}`);
   return JSON.parse(run.stdout);
 }
 /**
  The provisioned value.
  */
-const provisioned = answerOf(programGiven)
+const provisioned = (await answerOf(programGiven))
   .bins;
 /**
  The wanted value.
@@ -224,18 +206,18 @@ for (const name of wanted) {
 /**
  What the desktop launcher has: the PATH line of the systemd user session, read for that line only.
  */
-const sessionPath = (function valueCallback() {
+const sessionPath = await (async function valueCallback() {
   /**
    The shown value.
    */
-  const shown = spawnSync(
+  const shown = (await spawnProcess(
     'systemctl',
     [
       '--user',
       'show-environment'
     ],
     { encoding: 'utf8' }
-  );
+  ));
   /**
    The line value.
    */
@@ -289,7 +271,7 @@ const dataToml = [
  A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
  tool links of one exposure directory, plus the sample files the servers need.
  */
-function worktree({
+async function worktree({
   root,
   tools = wanted,
   program
@@ -297,26 +279,26 @@ function worktree({
   root: string;
   tools?: string[];
   program?: { text: string } | null
-}): void {
-  write({
+}): Promise< void > {
+  (await write({
     root,
     relative: names.plan,
     text: planText
-  });
-  mkdirSync(
+  }));
+  (await mkdir(
     join(root, '.cache/toolchain-bin'),
     { recursive: true }
-  );
+  ));
   for (const name of tools) {
     /**
      The target value.
      */
     const target = provisioned[name];
     if (target === undefined) throw new Error(`the provisioned toolchain has no ${  name}`);
-    symlinkSync(
+    (await symlink(
       target,
       join(root, '.cache/toolchain-bin', name)
-    );
+    ));
   }
   /**
    The link value.
@@ -326,47 +308,47 @@ function worktree({
     '.cache/toolchain-bin',
     names.program
   );
-  if (program === undefined) symlinkSync(
+  if (program === undefined) (await symlink(
     programGiven,
     link
-  );
+  ));
   else if (program !== null) {
     // A fixture program replaces the real one: it fails or hangs the way a damaged toolchain would.
-    writeFileSync(
+    (await writeFile(
       link,
       program.text
-    );
-    chmodSync(
+    ));
+    (await chmod(
       link,
       0o755
-    );
+    ));
   }
-  write({
+  (await write({
     root,
     relative: 'run.sh',
     text: script
-  });
-  write({
+  }));
+  (await write({
     root,
     relative: 'data.toml',
     text: dataToml
-  });
-  write({
+  }));
+  (await write({
     root,
     relative: 'notes.md',
     text: notes
-  });
+  }));
   // marksman roots its workspace at a folder with this marker (or a .git folder).
-  write({
+  (await write({
     root,
     relative: '.marksman.toml',
     text: '[core]\n'
-  });
-  write({
+  }));
+  (await write({
     root,
     relative: 'other.md',
     text: '# Other note\n\nSome text.\n'
-  });
+  }));
 }
 /**
  The with toolchain value.
@@ -375,7 +357,7 @@ const withToolchain = join(
   base,
   'toolchain-project'
 );
-worktree({ root: withToolchain });
+(await worktree({ root: withToolchain }));
 /**
  A worktree whose lookup program is damaged: it fails and the notice quotes the lookup.
  */
@@ -383,13 +365,13 @@ const broken = join(
   base,
   'broken-project'
 );
-worktree({
+(await worktree({
   root: broken,
   program: { text: `#!/bin/sh\necho "${  names.program
      }: ${
      names.lock
      } is unreadable" >&2\nexit 1\n` }
-});
+}));
 /**
  The hung value.
  */
@@ -397,10 +379,10 @@ const hung = join(
   base,
   'hung-project'
 );
-worktree({
+(await worktree({
   root: hung,
   program: { text: '#!/bin/sh\nexec sleep 600\n' }
-});
+}));
 /**
  A worktree that has the plan and no program link: nothing is installed yet.
  */
@@ -408,15 +390,15 @@ const uninstalled = join(
   base,
   'uninstalled-project'
 );
-worktree({
+(await worktree({
   root: uninstalled,
   program: null
-});
-write({
+}));
+(await write({
   root: outside,
   relative: 'a.lua',
   text: 'local value = 1\nprint(value)\n'
-});
+}));
 
 /**
  The PlanStep type.
@@ -604,8 +586,8 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   /**
    The walk value.
    */
-  const walk = function directoryCallback(directory: string): void {
-    for (const name of readdirSync(directory)
+  const walk = async function directoryCallback(directory: string): Promise< void > {
+    for (const name of (await readdir(directory))
       .sort()) {
       /**
        The path value.
@@ -617,10 +599,10 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
       /**
        The stat value.
        */
-      const stat = lstatSync(
+      const stat = (await lstat(
         path,
         { bigint: true }
-      );
+      ));
       /**
        The entry value.
        */
@@ -632,9 +614,9 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
         nlink: Number(stat.nlink),
         ino: String(stat.ino)
       };
-      if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
+      if (stat.isSymbolicLink()) entry.target = (await readlink(path));
       else if (stat.isFile()) entry.sha256 = createHash('sha256')
-        .update(readFileSync(path))
+        .update((await readFile(path)))
         .digest('hex');
       entries[path.slice(root.length + 1)] = entry;
       if (stat.isDirectory()) walk(path);
@@ -685,25 +667,25 @@ function unchanged(tree: TreeDifference): boolean { return (tree.added.length ==
  
  @returns The leftovers result.
  */
-function leftovers() { return readdirSync('/proc')
+async function leftovers() { return (await readdir('/proc'))
   .filter(function filterName(name) { return /^\d+$/.test(name); })
-  .flatMap(function flatMapPid(pid) {
+  .flatMap(async function flatMapPid(pid) {
     try {
       /**
        The cwd value.
        */
-      const cwd = readlinkSync(join(
+      const cwd = (await readlink(join(
         '/proc',
         pid,
         'cwd'
-      ));
+      )));
       /**
        The command value.
        */
-      const command = readFileSync(
+      const command = (await readFile(
         join('/proc', pid, 'cmdline'),
         'utf8'
-      ).split('\0').join(' ').trim();
+      )).split('\0').join(' ').trim();
       /**
        The inside value.
        */
@@ -794,10 +776,10 @@ for (const item of cases) {
     results,
     `${item.name  }.plan.json`
   );
-  writeFileSync(
+  (await writeFile(
     planPath,
     JSON.stringify(item.plan, null, 2)
-  );
+  ));
   /**
    The before value.
    */
@@ -809,7 +791,7 @@ for (const item of cases) {
   /**
    The run value.
    */
-  const run = spawnSync(
+  const run = (await spawnProcess(
     binary,
     [planPath],
     {
@@ -818,7 +800,7 @@ for (const item of cases) {
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
+  ));
   /**
    The seconds value.
    */
@@ -830,14 +812,14 @@ for (const item of cases) {
     before,
     after: snapshot(item.root)
   });
-  writeFileSync(
+  (await writeFile(
     join(results, `${item.name  }.events.jsonl`),
     run.stdout ?? ''
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(results, `${item.name  }.stderr.txt`),
     run.stderr ?? ''
-  );
+  ));
   if (run.error) throw run.error;
   /**
    The events value.
@@ -991,7 +973,7 @@ for (const item of cases) {
   /**
    The left value.
    */
-  const left = leftovers();
+  const left = (await leftovers());
   checks.push([
     'no process is left in the fixtures',
     left.length === 0
@@ -1024,20 +1006,20 @@ const control = join(
   base,
   'control-project'
 );
-cpSync(
+(await cp(
   withToolchain,
   control,
   { recursive: true }
-);
+));
 /**
  The control before value.
  */
 const controlBefore = snapshot(control);
-write({
+(await write({
   root: control,
   relative: 'scratch-note.txt',
   text: '# written by the control\n'
-});
+}));
 /**
  The control tree value.
  */
@@ -1050,13 +1032,13 @@ report({
   passed: controlTree.added
     .includes('scratch-note.txt')
 });
-rmSync(
+(await rm(
   control,
   {
     recursive: true,
     force: true
   }
-);
+));
 report({
   name: 'no scratch note exists in any project',
   passed: [
@@ -1065,10 +1047,10 @@ report({
     hung,
     uninstalled,
     outside
-  ].every(function everyRoot(root) { return !existsSync(join(
+  ].every(async function everyRoot(root) { return !(await pathExists(join(
     root,
     'scratch-note.txt'
-  )); })
+  ))); })
 });
 
 /**
@@ -1078,9 +1060,9 @@ const resultsPath = join(
   results,
   'results.json'
 );
-writeFileSync(
+(await writeFile(
   resultsPath,
   JSON.stringify(summary, null, 2)
-);
+));
 if (failed) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
 console.log(`Language toolchain inspection passed: ${  resultsPath}`);

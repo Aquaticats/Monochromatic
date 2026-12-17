@@ -1,10 +1,8 @@
 // An editor build embeds the language runtime and the list of crate licences.
 // The tasks `runtime` and `notices` write both into the package's own `target` folder,
 // so a check that builds into a cache of its own starts with neither and its build stops.
-import {
-  cpSync,
-  existsSync
-} from 'node:fs';
+import { cp } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { join } from 'node:path';
 
 /**
@@ -24,7 +22,7 @@ import { join } from 'node:path';
  
  @internal
  */
-export function bringWhatTheBuildEmbeds({
+export async function bringWhatTheBuildEmbeds({
   origin,
   cache,
   profile
@@ -32,7 +30,7 @@ export function bringWhatTheBuildEmbeds({
   readonly origin: string;
   readonly cache: string;
   readonly profile: string;
-}): void {
+}): Promise<void> {
   for (const part of [
     join(
       profile,
@@ -48,14 +46,14 @@ export function bringWhatTheBuildEmbeds({
       'target',
       part
     );
-    if (!existsSync(prepared)) {
+    if (!(await pathExists(prepared))) {
       throw new Error(`The editor build embeds ${  prepared
          }, which is not there. Run \`mise run //package/ide/app:runtime\` and \`mise run //package/ide/app:notices\` first.`);
     }
-    cpSync(
+    (await cp(
       prepared,
       join(cache, part),
       { recursive: true }
-    );
+    ));
   }
 }

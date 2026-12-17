@@ -6,10 +6,7 @@
 // The application must be a debug build (`mise run //package/ide/app:build:debug`): release builds have no
 // inspection path. `runtime directory` is `target/debug/runtime` of that build.
 // Needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session.
-import {
-  mkdirSync,
-  writeFileSync
-} from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
 import {
   join,
   resolve
@@ -31,10 +28,10 @@ if ((application === undefined) || (output === undefined)
   || (runtime === undefined)) {
   throw new Error('Usage: node design/wrap-annotation-shots.ts <debug application> <output directory> <runtime directory> [compositor]');
 }
-mkdirSync(
+(await mkdir(
   output,
   { recursive: true }
-);
+));
 /**
  The lines value.
  */
@@ -161,7 +158,7 @@ for (const scheme of [
     /**
      The project value.
      */
-    const project = disposableProject({
+    const project = await disposableProject({
       directory,
       sample
     });
@@ -172,10 +169,10 @@ for (const scheme of [
       directory,
       'annotations.json'
     );
-    writeFileSync(
+    (await writeFile(
       inspection,
       JSON.stringify(injected, null, 2)
-    );
+    ));
     /**
      The env value.
      */

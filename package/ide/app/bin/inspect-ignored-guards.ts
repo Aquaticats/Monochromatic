@@ -5,16 +5,8 @@
 // info/exclude and the global excludes file, the entry bound, the stale-answer drop, the stamps that raise a reread
 // of the shown directories, the recompile of an edited rule file, and the path outside any work tree.
 // A case with `lib` runs a library unit test, `integration` an integration test, `native` a window test.
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -37,7 +29,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
@@ -45,9 +37,9 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
@@ -55,18 +47,18 @@ if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+  cargoHome = (await realpath(process.env
+    .usage_cargo));
+  if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-ignored-guard-'
-));
+)));
 /**
  The source value.
  */
@@ -78,7 +70,7 @@ const source = join(
  The origin value.
  */
 const origin = process.cwd();
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -94,14 +86,14 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`IGNORED_GUARD_ARTIFACT=${  artifact}`);
 
 /**
@@ -500,13 +492,13 @@ if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name
      .usage_only}`);
 // Every anchor is checked before the first build, so one that no longer matches the source fails at once.
 for (const item of cases) replaceOne({
-  text: readFileSync(
+  text: (await readFile(
     join(
       source,
       item.file
     ),
     'utf8'
-  ),
+  )),
   before: item.before,
   after: item.after
 });
@@ -530,13 +522,13 @@ const baselined = new Set();
  *
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
  */
-function run({
+async function run({
   item,
   phase
 }: {
   item: Guard;
   phase: string;
-}): void {
+}): Promise< void > {
 /**
    What each kind of case runs: a native window test, a library unit test, or an integration test.
    */
@@ -578,7 +570,7 @@ function run({
   
    @returns The start result.
    */
-  function start() { return spawnSync(
+  async function start() { return (await spawnProcess(
     'podman',
     [
       'run',
@@ -609,11 +601,11 @@ function run({
       maxBuffer: 16 * 1_024
         * 1_024
     }
-  ); }
+  )); }
   /**
    The result value.
    */
-  let result = start();
+  let result = (await start());
   // Concurrent podman sessions can briefly lock podman's own storage database before the container exists;
   // that is not a test outcome, so the identical command is started again.
   for (let attempt = 1; (attempt <= 3) && (result.status === 125)
@@ -624,19 +616,19 @@ function run({
        } again (${
        attempt
        })`);
-    result = start();
+    result = (await start());
   }
   /**
    The output value.
    */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `${item.name  }-${  phase  }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
   /**
    The failed as expected value.
@@ -675,7 +667,7 @@ function run({
       300
       ) } : {})
   });
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -685,7 +677,7 @@ function run({
       null,
       2
     )
-  );
+  ));
   if (!accepted) throw new Error(`Unexpected ${  phase
      } result for ${
      item.name
@@ -698,10 +690,10 @@ function run({
 for (const item of selected) {
   // A restored run of an earlier case is already this test's unmodified baseline.
   if (!baselined.has(item.test)) {
-    run({
+    (await run({
       item,
       phase: 'baseline'
-    });
+    }));
     baselined.add(item.test);
   }
   /**
@@ -714,10 +706,10 @@ for (const item of selected) {
   /**
    The original value.
    */
-  const original = readFileSync(
+  const original = (await readFile(
     path,
     'utf8'
-  );
+  ));
   try {
     /**
      The changed value.
@@ -728,21 +720,21 @@ for (const item of selected) {
       after: item.after
     });
     if (changed === original) throw new Error(`Mutation did not change ${  item.file}`);
-    writeFileSync(
+    (await writeFile(
       path,
       changed
-    );
-    run({
+    ));
+    (await run({
       item,
       phase: 'removed'
-    });
-  } finally { writeFileSync(
+    }));
+  } finally { (await writeFile(
     path,
     original
-  ); }
-  run({
+  )); }
+  (await run({
     item,
     phase: 'restored'
-  });
+  }));
 }
 console.log(`Ignored-entry guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);

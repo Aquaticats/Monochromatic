@@ -8,16 +8,13 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createConnection } from 'node:net';
-import {
-  mkdirSync,
-  readFileSync,
-  writeFileSync
-} from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import {
   join,
   resolve
 } from 'node:path';
-import { inflateSync } from 'node:zlib';
+import { inflate as inflateCallback } from 'node:zlib';
+import { promisify } from 'node:util';
 import {
   endSession,
   sweepSessionLeftovers
@@ -88,7 +85,7 @@ export function wait(ms: number): Promise<void> { return new Promise<void>(funct
  
  @internal
  */
-export function flat(png: Buffer): boolean {
+export async function flat(png: Buffer): Promise<boolean> {
   /**
    The chunks value.
    */
@@ -116,7 +113,7 @@ export function flat(png: Buffer): boolean {
   /**
    The rows value.
    */
-  const rows = inflateSync(Buffer.concat(chunks));
+  const rows = await promisify(inflateCallback)(Buffer.concat(chunks));
   /**
    The stride value.
    */
@@ -254,9 +251,9 @@ export async function settleScreenshot({
     /**
      The bytes value.
      */
-    const bytes = readFileSync(path);
+    const bytes = (await readFile(path));
     if ((previous?.equals(bytes) === true) && (attempt > SETTLE_DRAWN_ATTEMPTS)
-      && (!flat(bytes))) return;
+      && (!(await flat(bytes)))) return;
     previous = bytes;
     await wait(intervalMs);
   }
@@ -277,13 +274,13 @@ export async function settleScreenshot({
  
  @internal
  */
-export function disposableProject({
+export async function disposableProject({
   directory,
   sample
 }: {
   directory: string;
   sample: string
-}): string {
+}): Promise<string> {
   /**
    The project value.
    */
@@ -291,18 +288,18 @@ export function disposableProject({
     directory,
     'project'
   );
-  mkdirSync(
+  (await mkdir(
     project,
     { recursive: true }
-  );
-  mkdirSync(
+  ));
+  (await mkdir(
     join(directory, 'data'),
     { recursive: true }
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(project, 'sample.rs'),
     sample
-  );
+  ));
   return project;
 }
 
@@ -477,12 +474,12 @@ export async function captureSession(
         leftovers
       });
     } else {
-      sweepSessionLeftovers(leftovers);
+      await sweepSessionLeftovers(leftovers);
     }
-    writeFileSync(
+    (await writeFile(
       logPath,
       Buffer.concat(chunks)
         .toString()
-    );
+    ));
   }
 }

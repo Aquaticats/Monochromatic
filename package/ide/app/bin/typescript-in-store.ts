@@ -3,7 +3,7 @@
 // Why: the workspace keeps one global virtual store whose folders carry the version and a content hash, so a path and a
 //      version written into a check go stale silently: the copy fails or copies nothing, and the check reports the
 //      harness with the same weight as the behaviour it measures.
-import { readdirSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
@@ -20,19 +20,16 @@ import { join } from 'node:path';
  
  @internal
  */
-export function typescriptInStore({ store }: { store: string }): {
-  compiler: string;
-  platformBinary: string
-} {
+export async function typescriptInStore({ store }: { store: string }): Promise<{ compiler: string; platformBinary: string }> {
   return {
-    compiler: packageInStore({
+    compiler: (await packageInStore({
       store,
       name: 'typescript'
-    }),
-    platformBinary: packageInStore({
+    })),
+    platformBinary: (await packageInStore({
       store,
       name: '@typescript/typescript-linux-x64'
-    }),
+    })),
   };
 }
 
@@ -56,13 +53,13 @@ export function typescriptInStore({ store }: { store: string }): {
  *
  @param name - The name field of the options.
  */
-function packageInStore({
+async function packageInStore({
   store,
   name
 }: {
   store: string;
   name: string
-}): string {
+}): Promise<string> {
 /**
    An unscoped package sits below the store's own `@` folder; a scoped one below its scope.
    */
@@ -77,16 +74,16 @@ function packageInStore({
   /**
    The versions value.
    */
-  const versions = entriesOf({
+  const versions = (await entriesOf({
     directory: holder,
     store,
     name,
     step: 'version'
-  });
+  }));
   /**
    The contents value.
    */
-  const contents = entriesOf({
+  const contents = (await entriesOf({
     directory: join(
       holder,
       versions[0] ?? ''
@@ -94,7 +91,7 @@ function packageInStore({
     store,
     name,
     step: 'content'
-  });
+  }));
   return join(
     holder,
     versions[0] ?? '',
@@ -122,7 +119,7 @@ function packageInStore({
  *
  @param step - The step field of the options.
  */
-function entriesOf({
+async function entriesOf({
   directory,
   store,
   name,
@@ -132,13 +129,13 @@ function entriesOf({
   store: string;
   name: string;
   step: string
-}): string[] {
+}): Promise< string[] > {
   /**
    The held value.
    */
   let held: string[] = [];
   try {
-    held = readdirSync(directory)
+    held = (await readdir(directory))
       .toSorted();
   } catch (error) {
     // A missing step is the store not holding the package; anything else is a real failure.

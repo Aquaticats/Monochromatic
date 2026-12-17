@@ -4,23 +4,9 @@
 // Servers run with the production launch policy, confined by bubblewrap, so the project trees
 // are compared before and after: only the file the plan itself rewrites may change.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import {
-  execFileSync,
-  spawnSync
-} from 'node:child_process';
+import { spawnProcess, execFileProcess } from './async-child-process.ts';
 import { createHash } from 'node:crypto';
-import {
-  cpSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  readlinkSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -37,17 +23,17 @@ const binary = resolve('target/debug/ide-language-inspect');
  The store value.
  */
 const store = join(
-  execFileSync('pnpm', [
+  (await execFileProcess('pnpm', [
     'store',
     'path'
-  ], { encoding: 'utf8' })
+  ], { encoding: 'utf8' }))
     .trim(),
   'links'
 );
 /**
  The typescript value.
  */
-const typescript = typescriptInStore({ store });
+const typescript = await typescriptInStore({ store });
 /**
  The private agent scratch root, not /tmp: the sandbox replaces /tmp, so a project there is refused.
  */
@@ -56,18 +42,18 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  Language servers report resolved paths, so the fixture root is resolved up front.
  */
-const base = realpathSync(
-  mkdtempSync(join(
+const base = (await realpath(
+  (await mkdtemp(join(
     privateRoot,
     'ide-language-inspect-'
-  )),
-);
+  ))),
+));
 /**
  The results value.
  */
@@ -75,13 +61,13 @@ const results = join(
   base,
   'results'
 );
-mkdirSync(results);
+(await mkdir(results));
 console.log(`LANGUAGE_INSPECT_ARTIFACT=${  base}`);
 
 /**
  The write function.
  */
-function write({
+async function write({
   root,
   relative,
   text
@@ -89,7 +75,7 @@ function write({
   root: string;
   relative: string;
   text: string
-}): void {
+}): Promise< void > {
   /**
    The target value.
    */
@@ -97,14 +83,14 @@ function write({
     root,
     relative
   );
-  mkdirSync(
+  (await mkdir(
     join(target, '..'),
     { recursive: true }
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     target,
     text
-  );
+  ));
 }
 /**
  Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
@@ -139,7 +125,7 @@ const ts = join(
   base,
   'ts-project'
 );
-write({
+(await write({
   root: ts,
   relative: 'package.json',
   text: `${JSON.stringify(
@@ -147,8 +133,8 @@ write({
     null,
     2
   )  }\n`
-});
-write({
+}));
+(await write({
   root: ts,
   relative: 'tsconfig.json',
   text: `${JSON.stringify(
@@ -159,8 +145,8 @@ write({
     null,
     2
   )  }\n`
-});
-write({
+}));
+(await write({
   root: ts,
   relative: 'src/greet.ts',
   text: [
@@ -170,7 +156,7 @@ write({
     '}',
     ''
   ].join('\n')
-});
+}));
 /**
  The ts main value.
  */
@@ -183,21 +169,21 @@ const tsMain = [
   'console.log(label, message, count, biggest);',
   '',
 ].join('\n');
-write({
+(await write({
   root: ts,
   relative: 'src/main.ts',
   text: tsMain
-});
-cpSync(
+}));
+(await cp(
   typescript.compiler,
   join(ts, 'node_modules', 'typescript'),
   { recursive: true }
-);
-cpSync(
+));
+(await cp(
   typescript.platformBinary,
   join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
   { recursive: true }
-);
+));
 
 /**
  Dependency-free Rust project of the same shape: a cross-file definition, a type error, a standard-library type.
@@ -206,7 +192,7 @@ const rust = join(
   base,
   'rust-project'
 );
-write({
+(await write({
   root: rust,
   relative: 'Cargo.toml',
   text: [
@@ -218,10 +204,10 @@ write({
     '[workspace]',
     ''
   ].join('\n')
-});
+}));
 // A committed lockfile, as real projects have: confined, cargo cannot write one into the read-only project,
 // and without it rust-analyzer skips `cargo check`, so no rustc diagnostics would arrive.
-write({
+(await write({
   root: rust,
   relative: 'Cargo.lock',
   text: [
@@ -234,8 +220,8 @@ write({
     'version = "0.1.0"',
     ''
   ].join('\n')
-});
-write({
+}));
+(await write({
   root: rust,
   relative: 'src/shape.rs',
   text: [
@@ -245,7 +231,7 @@ write({
     '}',
     ''
   ].join('\n')
-});
+}));
 /**
  The rust main value.
  */
@@ -262,11 +248,11 @@ const rustMain = [
   '}',
   '',
 ].join('\n');
-write({
+(await write({
   root: rust,
   relative: 'src/main.rs',
   text: rustMain
-});
+}));
 
 /**
  One plan per language. `fixed` removes the type error and shifts every later position by one line.
@@ -503,22 +489,22 @@ const cases: LanguageCase[] = [
  
  @returns The leftovers result.
  */
-function leftovers() { return readdirSync('/proc')
+async function leftovers() { return (await readdir('/proc'))
   .filter(function filterName(name) { return isProcessNumberName(name); })
-  .flatMap(function flatMapPid(pid) {
+  .flatMap(async function flatMapPid(pid) {
     try {
       /**
        The cwd value.
        */
-      const cwd = readlinkSync(join(
+      const cwd = (await readlink(join(
         '/proc',
         pid,
         'cwd'
-      ));
-      return cwd.startsWith(base) ? [`${pid  } ${  cwd  } ${  readFileSync(
+      )));
+      return cwd.startsWith(base) ? [`${pid  } ${  cwd  } ${  (await readFile(
         join('/proc', pid, 'comm'),
         'utf8'
-      ).trim()}`] : [];
+      )).trim()}`] : [];
     } catch { return []; }
   }) }
 
@@ -527,17 +513,17 @@ function leftovers() { return readdirSync('/proc')
 
  @returns The version result.
  */
-function version({
+async function version({
   command,
   args
 }: {
   command: string;
   args: string[]
-}): string { return (spawnSync(
+}): Promise<string> { return ((await spawnProcess(
   command,
   args,
   { encoding: 'utf8' }
-)
+))
   .stdout
   ?? '').trim() }
 /**
@@ -550,18 +536,18 @@ const summary: {
 } = {
   base,
   versions: {
-    rustAnalyzer: version({
+    rustAnalyzer: (await version({
       command: 'rust-analyzer',
       args: ['--version']
-    }),
-    node: version({
+    })),
+    node: (await version({
       command: 'node',
       args: ['--version']
-    }),
-    typescript: JSON.parse(readFileSync(
+    })),
+    typescript: JSON.parse((await readFile(
       join(ts, 'node_modules', 'typescript', 'package.json'),
       'utf8'
-    ))
+    )))
       .version,
   },
   cases: [],
@@ -607,8 +593,8 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
   /**
    The walk value.
    */
-  const walk = function directoryCallback(directory: string): void {
-    for (const name of readdirSync(directory)
+  const walk = async function directoryCallback(directory: string): Promise< void > {
+    for (const name of (await readdir(directory))
       .sort()) {
       /**
        The path value.
@@ -620,10 +606,10 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
       /**
        The stat value.
        */
-      const stat = lstatSync(
+      const stat = (await lstat(
         path,
         { bigint: true }
-      );
+      ));
       /**
        The entry value.
        */
@@ -635,9 +621,9 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
         nlink: Number(stat.nlink),
         ino: String(stat.ino)
       };
-      if (stat.isSymbolicLink()) entry.target = readlinkSync(path);
+      if (stat.isSymbolicLink()) entry.target = (await readlink(path));
       else if (stat.isFile()) entry.sha256 = createHash('sha256')
-        .update(readFileSync(path))
+        .update((await readFile(path)))
         .digest('hex');
       entries[path.slice(root.length + 1)] = entry;
       if (stat.isDirectory()) walk(path);
@@ -706,10 +692,10 @@ for (const item of cases) {
     results,
     `${item.name  }.plan.json`
   );
-  writeFileSync(
+  (await writeFile(
     planPath,
     JSON.stringify(item.plan, null, 2)
-  );
+  ));
 /**
    node_modules is a read-only copy for the TypeScript server; its tree is compared too.
    */
@@ -718,7 +704,7 @@ for (const item of cases) {
   /**
    The run value.
    */
-  const run = spawnSync(
+  const run = (await spawnProcess(
     binary,
     [planPath],
     {
@@ -727,7 +713,7 @@ for (const item of cases) {
       maxBuffer: 64 * 1_024
         * 1_024
     }
-  );
+  ));
   /**
    The after value.
    */
@@ -744,14 +730,14 @@ for (const item of cases) {
     changed: Object.keys(after)
       .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
   };
-  writeFileSync(
+  (await writeFile(
     join(results, `${item.name  }.events.jsonl`),
     run.stdout ?? ''
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(results, `${item.name  }.stderr.txt`),
     run.stderr ?? ''
-  );
+  ));
   if (run.error) throw run.error;
   /**
    The events value.
@@ -980,7 +966,7 @@ for (const item of cases) {
   /**
    The left value.
    */
-  const left = leftovers();
+  const left = (await leftovers());
   checks.push([
     'no process is left in the fixture',
     left.length === 0
@@ -1024,7 +1010,7 @@ for (const item of cases) {
     fence: events.find(function findEvent(event) { return event.done; })
       ?.fence,
     leftovers: left,
-    projectEntries: readdirSync(item.plan.project)
+    projectEntries: (await readdir(item.plan.project))
       .sort(),
     checks: checks.map(function mapName([name, passed]) { return ({
       name,
@@ -1047,9 +1033,9 @@ const resultsPath = join(
   results,
   'results.json'
 );
-writeFileSync(
+(await writeFile(
   resultsPath,
   JSON.stringify(summary, null, 2)
-);
+));
 if (failed) throw new Error(`Language inspection FAILED: ${  resultsPath}`);
 console.log(`Language inspection passed: ${  resultsPath}`);

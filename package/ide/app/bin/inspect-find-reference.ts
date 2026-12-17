@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 // Probe editord's browser-provided find reference using only synthetic text and a disposable browser profile.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  writeFileSync
-} from 'node:fs';
+import { execFileProcess } from './async-child-process.ts';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import {
   basename,
   join
@@ -23,17 +19,17 @@ const scratchBase = join(
   '.monochromatic',
   'ide'
 );
-mkdirSync(
+(await mkdir(
   scratchBase,
   { recursive: true }
-);
+));
 /**
  The directory value.
  */
-const directory = mkdtempSync(join(
+const directory = (await mkdtemp(join(
   scratchBase,
   'ide-find-reference-'
-));
+)));
 /**
  The config value.
  */
@@ -55,15 +51,15 @@ const fixture = join(
   directory,
   'fixture.html'
 );
-mkdirSync(profile);
-writeFileSync(
+(await mkdir(profile));
+(await writeFile(
   config,
   '{}'
-);
-writeFileSync(
+));
+(await writeFile(
   fixture,
   '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Disposable find reference</title><pre id="sample"></pre>'
-);
+));
 /**
  The environment value.
  */
@@ -114,11 +110,11 @@ type FindOutput = {
 
  @returns The call result.
  */
-function call(args: readonly string[]): { result?: FindOutput } {
+async function call(args: readonly string[]): Promise<{ result?: FindOutput }> {
   /**
    The output value.
    */
-  const output = execFileSync(
+  const output = (await execFileProcess(
     'agent-browser',
     [
       ...options,
@@ -130,7 +126,7 @@ function call(args: readonly string[]): { result?: FindOutput } {
       maxBuffer: 4 * 1_024
         * 1_024
     }
-  );
+  ));
   /**
    The result value.
    */
@@ -289,11 +285,11 @@ const cases = [
   },
 ];
 try {
-  call([
+  (await call([
     'open',
     pathToFileURL(fixture)
       .href
-  ]);
+  ]));
   /**
    The script value.
    */
@@ -317,14 +313,14 @@ try {
   /**
    The output value.
    */
-  const output = call([
+  const output = (await call([
     'eval',
     script
-  ]);
-  writeFileSync(
+  ]));
+  (await writeFile(
     join(directory, 'results.json'),
     JSON.stringify(output, null, 2)
-  );
+  ));
   /**
    The result value.
    */
@@ -364,5 +360,5 @@ try {
     2
   ));
 } finally {
-  call(['close']);
+  (await call(['close']));
 }

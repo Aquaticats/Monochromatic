@@ -3,7 +3,7 @@
 // Why: The soft-wrap frames in `screenshots/2026-10-12-soft-wrap-applied/` come from this script.
 // Usage: node design/soft-wrap-shots.ts <application> <output directory> [compositor]
 // Needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session.
-import { mkdirSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   captureSession,
@@ -19,10 +19,10 @@ import {
 const [application, output, compositorArg] = process.argv
   .slice(2);
 if ((application === undefined) || (output === undefined)) throw new Error('Usage: node design/soft-wrap-shots.ts <application> <output directory> [compositor]');
-mkdirSync(
+(await mkdir(
   output,
   { recursive: true }
-);
+));
 /**
  The sample value.
  */
@@ -52,7 +52,7 @@ for (const scheme of [
   /**
    The project value.
    */
-  const project = disposableProject({
+  const project = await disposableProject({
     directory,
     sample
   });

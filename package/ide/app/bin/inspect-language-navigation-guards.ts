@@ -6,16 +6,8 @@
 // closing surfaces whose text changed, dropping a waiting target on a later open, keeping
 // outside-project files out of the history, the location list's accessible selection and names,
 // explaining a refused launch, and the resting pointer explaining missing support once per file.
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -39,7 +31,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
 if (!process.env
@@ -47,9 +39,9 @@ if (!process.env
 /**
  The cache value.
  */
-const cache = realpathSync(process.env
-  .usage_cache);
-if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
+const cache = (await realpath(process.env
+  .usage_cache));
+if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
   .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
@@ -57,18 +49,18 @@ if ((!cache.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cache)
 let cargoHome = 'ide-cargo';
 if (process.env
   .usage_cargo) {
-  cargoHome = realpathSync(process.env
-    .usage_cargo);
-  if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
+  cargoHome = (await realpath(process.env
+    .usage_cargo));
+  if ((!cargoHome.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cargoHome))
     .isDirectory())) throw new Error(`Cargo home copy must be a disposable directory below ${  privateRoot}`);
 }
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-language-navigation-guard-'
-));
+)));
 /**
  The source value.
  */
@@ -80,7 +72,7 @@ const source = join(
  The origin value.
  */
 const origin = process.cwd();
-cpSync(
+(await cp(
   origin,
   source,
   {
@@ -96,14 +88,14 @@ cpSync(
       .split(sep)[0]
       ?? ''); }
   }
-);
-mkdirSync(
+));
+(await mkdir(
   join(
     source,
     'target'
   ),
   { recursive: true }
-);
+));
 console.log(`LANGUAGE_NAVIGATION_GUARD_ARTIFACT=${  artifact}`);
 
 /**
@@ -358,7 +350,7 @@ const baselined = new Set();
 
  @returns the finished child process with its captured output
  */
-function podman(command: string[]) { return spawnSync(
+async function podman(command: string[]) { return (await spawnProcess(
   'podman',
   [
     'run',
@@ -389,24 +381,24 @@ function podman(command: string[]) { return spawnSync(
     maxBuffer: 16 * 1_024
       * 1_024
   }
-); }
+)); }
 /**
  The window tests start the scripted server from beside the test binary; no mutation touches it.
  */
-const server = podman([
+const server = (await podman([
   'cargo',
   'build',
   '--offline',
   '--bin',
   'ide-scripted-lsp'
-]);
-writeFileSync(
+]));
+(await writeFile(
   join(
     artifact,
     'scripted-server-build.log'
   ),
   (server.stdout ?? '') + (server.stderr ?? '')
-);
+));
 if (server.error) throw server.error;
 if (server.status !== 0) throw new Error(`Cannot build the scripted server; inspect ${  artifact}`);
 
@@ -421,17 +413,17 @@ if (server.status !== 0) throw new Error(`Cannot build the scripted server; insp
  *
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
  */
-function run({
+async function run({
   item,
   phase
 }: {
   item: Guard;
   phase: string;
-}): void {
+}): Promise< void > {
   /**
    The result value.
    */
-  const result = podman([
+  const result = (await podman([
     'cargo',
     'nextest',
     'run',
@@ -440,12 +432,12 @@ function run({
     'monochromatic-ide',
     '--filter-expr',
     `test(=${  item.test  })`
-  ]);
+  ]));
   /**
    The output value.
    */
   const output = (result.stdout ?? '') + (result.stderr ?? '');
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       `${item.name  }-${
@@ -453,7 +445,7 @@ function run({
          }.log`
     ),
     output
-  );
+  ));
   if (result.error) throw result.error;
   /**
    The failed as expected value.
@@ -476,7 +468,7 @@ function run({
     status: result.status,
     accepted
   });
-  writeFileSync(
+  (await writeFile(
     join(
       artifact,
       'results.json'
@@ -486,7 +478,7 @@ function run({
       null,
       2
     )
-  );
+  ));
   if (!accepted) throw new Error(`Unexpected ${  phase  } result for ${  item.name  }; inspect ${  artifact}`);
   console.log(
     JSON.stringify(results.at(-1)),
@@ -495,10 +487,10 @@ function run({
 for (const item of selected) {
   // A restored run of an earlier case is already this test's unmodified baseline.
   if (!baselined.has(item.test)) {
-    run({
+    (await run({
       item,
       phase: 'baseline'
-    });
+    }));
     baselined.add(item.test);
   }
   /**
@@ -511,10 +503,10 @@ for (const item of selected) {
   /**
    The original value.
    */
-  const original = readFileSync(
+  const original = (await readFile(
     path,
     'utf8'
-  );
+  ));
   try {
     /**
      The changed value.
@@ -526,21 +518,21 @@ for (const item of selected) {
       occurrence: item.occurrence
     });
     if (changed === original) throw new Error(`Mutation did not change ${  item.file}`);
-    writeFileSync(
+    (await writeFile(
       path,
       changed
-    );
-    run({
+    ));
+    (await run({
       item,
       phase: 'removed'
-    });
-  } finally { writeFileSync(
+    }));
+  } finally { (await writeFile(
     path,
     original
-  ); }
-  run({
+  )); }
+  (await run({
     item,
     phase: 'restored'
-  });
+  }));
 }
 console.log(`Language navigation guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);

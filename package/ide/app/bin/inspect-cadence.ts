@@ -12,19 +12,8 @@
 // positive control of this check. Read a difference only when it exceeds the spread of repeated runs of one build.
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { mkdir, mkdtemp, open, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { pathExists } from './async-file-system.ts';
 import { homedir } from 'node:os';
 import {
   join,
@@ -176,24 +165,24 @@ const disposableRoot = join(
   'temp',
   'agent'
 );
-mkdirSync(
+(await mkdir(
   disposableRoot,
   { recursive: true }
-);
+));
 /**
  The project value.
  */
-const project = realpathSync(process.env
-  .usage_project);
-if (!project.startsWith(realpathSync(disposableRoot) + sep)) throw new Error(`The project must be a disposable directory below ${  disposableRoot}`);
+const project = (await realpath(process.env
+  .usage_project));
+if (!project.startsWith((await realpath(disposableRoot)) + sep)) throw new Error(`The project must be a disposable directory below ${  disposableRoot}`);
 /**
  The source file value.
  */
-const sourceFile = realpathSync(resolve(
+const sourceFile = (await realpath(resolve(
   project,
   process.env
     .usage_file
-));
+)));
 if (!sourceFile.startsWith(project + sep)) throw new Error('The file must be inside the project');
 /**
  The binary value.
@@ -203,7 +192,7 @@ const binary = resolve(
   profile,
   'monochromatic-ide'
 );
-if (!existsSync(binary)) throw new Error(`Missing ${  binary
+if (!(await pathExists(binary))) throw new Error(`Missing ${  binary
    }; the inspect:cadence task builds it`);
 demandCurrentCompositor();
 /**
@@ -214,31 +203,31 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-mkdirSync(
+(await mkdir(
   privateRoot,
   {
     recursive: true,
     mode: 0o700
   }
-);
-if ((statSync(privateRoot)
+));
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-cadence-'
-));
+)));
 for (const name of [
   'config',
   'cache',
   'data'
-]) mkdirSync(join(
+]) (await mkdir(join(
   artifact,
   name
-));
+)));
 /**
  The font config value.
  */
@@ -246,10 +235,10 @@ const fontConfig = join(
   artifact,
   'fonts.conf'
 );
-writeFileSync(
+(await writeFile(
   fontConfig,
   '<fontconfig><dir>/usr/share/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>'
-);
+));
 /**
  The socket value.
  */
@@ -308,7 +297,7 @@ function control(line: string): Promise<string> { return new Promise(function re
 /**
  The log value.
  */
-const log = openSync(
+const log = await open(
   join(artifact, 'run.log'),
   'w'
 );
@@ -364,8 +353,8 @@ const host = spawn(
     env: environment,
     stdio: [
       'ignore',
-      log,
-      log
+      log.fd,
+      log.fd
     ]
   }
 );
@@ -401,7 +390,7 @@ try {
    */
   let failure = 'the control socket has not answered yet';
   while (true) {
-    if (existsSync(socket)) {
+    if ((await pathExists(socket))) {
       try {
         if ((await control('ping')).startsWith('ok')) break;
         failure = 'the compositor answered its ping without ok';
@@ -502,7 +491,7 @@ try {
       project
     },
   });
-  closeSync(log);
+  await log.close();
 }
 // endregion
 
@@ -512,18 +501,18 @@ if (run === undefined) throw new Error('The compositor session ended without a r
 /**
  The names value.
  */
-const names = readdirSync(framesDirectory)
+const names = (await readdir(framesDirectory))
   .filter(function filterName(name) { return name.endsWith('.bmp'); })
   .sort();
 /**
  The hashes value.
  */
-const hashes = names.map(function mapName(name) { return frameHash(
-  readFileSync(join(
+const hashes = await Promise.all(names.map(async function mapName(name) { return frameHash(
+  (await readFile(join(
     framesDirectory,
     name
-  )),
-); });
+  ))),
+); }));
 /**
  The window value.
  */
@@ -539,17 +528,17 @@ const cadence = analyzeCadence({
   window
 });
 if (!process.env
-  .IDE_CADENCE_KEEP_FRAMES) rmSync(
+  .IDE_CADENCE_KEEP_FRAMES) (await rm(
     framesDirectory,
     {
       recursive: true,
       force: true
     }
-  );
-writeFileSync(
+  ));
+(await writeFile(
   join(artifact, 'hashes.json'),
   JSON.stringify(hashes)
-);
+));
 /**
  The report value.
  */

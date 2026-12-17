@@ -4,16 +4,8 @@
 // to watch only the folders whose rows meet the tree's viewport, with the safety sweep covering the rest.
 // Reports the kernel watch count with 60 expanded folders and how stale a folder that changed while out of
 // view is when it is scrolled back in. The patch exists only in the disposable copy.
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  writeFileSync
-} from 'node:fs';
+import { spawnProcess } from './async-child-process.ts';
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import {
   join,
@@ -37,7 +29,7 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
@@ -45,19 +37,19 @@ if ((statSync(privateRoot)
 
  @returns The disposable result.
  */
-function disposable({
+async function disposable({
   name,
   value
 }: {
   name: string;
   value: string | undefined
-}): string {
+}): Promise< string > {
   if (!value) throw new Error(`Provide ${  name}`);
   /**
    The path value.
    */
-  const path = realpathSync(value);
-  if ((!path.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(path)
+  const path = (await realpath(value));
+  if ((!path.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(path))
     .isDirectory())) throw new Error(`${name  } must be a disposable directory below ${
        privateRoot}`);
   return path;
@@ -66,21 +58,21 @@ function disposable({
  The caches value.
  */
 const caches = {
-  shipped: disposable({ name: 'the shipped-scope target cache', value: process.env
-    .usage_cache }),
-  viewport: disposable({ name: 'the viewport-scope target cache', value: process.env
-    .usage_viewport_cache })
+  shipped: (await disposable({ name: 'the shipped-scope target cache', value: process.env
+    .usage_cache })),
+  viewport: (await disposable({ name: 'the viewport-scope target cache', value: process.env
+    .usage_viewport_cache }))
 };
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
 /**
  The cargo home value.
  */
 const cargoHome = process.env
-  .usage_cargo ? disposable({
+  .usage_cargo ? (await disposable({
     name: 'the Cargo home copy',
     value: process.env
       .usage_cargo
-  }) : 'ide-cargo';
+  })) : 'ide-cargo';
 /**
  The runs value.
  */
@@ -96,10 +88,10 @@ const origin = process.cwd();
 /**
  The artifact value.
  */
-const artifact = mkdtempSync(join(
+const artifact = (await mkdtemp(join(
   privateRoot,
   'ide-watch-scope-'
-));
+)));
 console.log(`WATCH_SCOPE_ARTIFACT=${  artifact}`);
 /**
  The copy function.
@@ -108,7 +100,7 @@ console.log(`WATCH_SCOPE_ARTIFACT=${  artifact}`);
 
  @returns The copy result.
  */
-function copy(name: string): string {
+async function copy(name: string): Promise< string > {
   /**
    The target value.
    */
@@ -116,7 +108,7 @@ function copy(name: string): string {
     artifact,
     name
   );
-  cpSync(
+  (await cp(
     origin,
     target,
     {
@@ -129,24 +121,24 @@ function copy(name: string): string {
         .split(sep)[0]
         ?? ''); }
     }
-  );
-  mkdirSync(
+  ));
+  (await mkdir(
     join(target, 'target'),
     { recursive: true }
-  );
+  ));
   return target;
 }
 /**
  The sources value.
  */
 const sources = {
-  shipped: copy('shipped'),
-  viewport: copy('viewport')
+  shipped: (await copy('shipped')),
+  viewport: (await copy('viewport'))
 };
 /**
  The replaceOne function.
  */
-function replaceOne({
+async function replaceOne({
   path,
   before,
   after
@@ -154,14 +146,14 @@ function replaceOne({
   path: string;
   before: string;
   after: string
-}): void {
+}): Promise< void > {
   /**
    The text value.
    */
-  const text = readFileSync(
+  const text = (await readFile(
     path,
     'utf8'
-  );
+  ));
   /**
    The start value.
    */
@@ -172,11 +164,11 @@ function replaceOne({
   ))) throw new Error(`Patch anchor missing or ambiguous in ${  path
      }: ${
      before}`);
-  writeFileSync(
+  (await writeFile(
     path,
     text.slice(0, start) + after
       + text.slice(start + before.length)
-  );
+  ));
 }
 /**
  The viewport scope: the tree sends no watch set when rows change; every tick sends the root and the
@@ -187,14 +179,14 @@ const watchFile = join(
   sources.viewport,
   'src/native/navigation/watch.rs'
 );
-replaceOne({
+(await replaceOne({
   path: watchFile,
   before: '    navigation.watcher.watch_only(&wanted, file.as_deref());\n    navigation.shown = shown;',
   after: '    let _ = (&wanted, &file);\n    navigation.shown = shown;'
-});
-writeFileSync(
+}));
+(await writeFile(
   watchFile,
-  `${readFileSync(watchFile, 'utf8')  }
+  `${(await readFile(watchFile, 'utf8'))  }
 /// Viewport scope, measurement copy only.
 pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navigation: &mut Navigation) {
     let first = ((-window.get_tree_scroll_y()) / 48.0).floor().max(0.0) as usize;
@@ -224,15 +216,15 @@ pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navi
     }
 }
 `
-);
-replaceOne({
+));
+(await replaceOne({
   path: join(
     sources.viewport,
     'src/native/navigation/tick.rs'
   ),
   before: '    watch::update(source, &mut navigation);\n',
   after: '    watch::update(source, &mut navigation);\n    watch::scope(window, source, &mut navigation);\n'
-});
+}));
 
 /**
  What the ignored native measurement prints on one line.
@@ -255,10 +247,10 @@ for (let run = 1; run <= runs; run++) {
     /**
      The load value.
      */
-    const load = readFileSync(
+    const load = (await readFile(
       '/proc/loadavg',
       'utf8'
-    )
+    ))
       .split(' ')
       .slice(
       0,
@@ -268,7 +260,7 @@ for (let run = 1; run <= runs; run++) {
     /**
      The result value.
      */
-    const result = spawnSync(
+    const result = (await spawnProcess(
       'podman',
       [
         'run',
@@ -309,17 +301,17 @@ for (let run = 1; run <= runs; run++) {
         maxBuffer: 64 * 1_024
           * 1_024
       }
-    );
+    ));
     /**
      The output value.
      */
     const output = (result.stdout ?? '') + (result.stderr ?? '');
-    writeFileSync(
+    (await writeFile(
       join(artifact, `${scope  }-run-${
          run
          }.log`),
       output
-    );
+    ));
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`Run ${  run
        } of the ${
@@ -365,10 +357,10 @@ for (let run = 1; run <= runs; run++) {
       load,
       ...measured
     });
-    writeFileSync(
+    (await writeFile(
       join(artifact, 'results.json'),
       JSON.stringify(results, null, 2)
-    );
+    ));
     console.log([
       run,
       scope,

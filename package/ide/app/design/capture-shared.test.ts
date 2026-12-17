@@ -88,9 +88,9 @@ void test(
 
 void test(
   'an undrawn window is one flat color',
-  () => {
+  async () => {
     assert.equal(
-      flat(png(12, () => [0, 0, 0, 255])),
+      await flat(png(12, () => [0, 0, 0, 255])),
       true,
       'a single color is what an undrawn window looks like'
     );
@@ -99,10 +99,10 @@ void test(
 
 void test(
   'a drawn window holds more sampled colors than a flat one',
-  () => {
+  async () => {
     // The probe samples one pixel per row here, so each row carries its own color.
     assert.equal(
-      flat(png(12, (row) => [row * 20, 0, 0, 255])),
+      await flat(png(12, (row) => [row * 20, 0, 0, 255])),
       false,
       'twelve sampled colors are not a flat frame'
     );

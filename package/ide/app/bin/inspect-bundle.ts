@@ -3,27 +3,13 @@
 // The checked file is only read. It is compared with the runtime directory it was built from, and its startup
 // checks run copies of it, each alone in a folder below the private agent scratch root, hosted in the repository's
 // nested compositor, on a one-file project whose language configures no server.
-import {
-  spawn,
-  spawnSync
-} from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { spawnProcess } from './async-child-process.ts';
 import { once } from 'node:events';
-import {
-  chmodSync,
-  copyFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  statSync,
-  utimesSync,
-  writeFileSync
-} from 'node:fs';
+import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, stat, utimes, writeFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
-import { inflateSync } from 'node:zlib';
+import { inflate as inflateCallback } from 'node:zlib';
+import { promisify } from 'node:util';
 import { homedir } from 'node:os';
 import {
   join,
@@ -87,19 +73,19 @@ for (const name of only ?? []) if (!names.includes(name)) throw new Error(`Unkno
 /**
  The executable value.
  */
-const executable = realpathSync(resolve(process.env
+const executable = (await realpath(resolve(process.env
   .usage_file
-  || 'dist/monochromatic-ide'));
+  || 'dist/monochromatic-ide')));
 /**
  The runtime value.
  */
-const runtime = realpathSync(resolve(process.env
+const runtime = (await realpath(resolve(process.env
   .usage_runtime
-  || 'target/release/runtime'));
+  || 'target/release/runtime')));
 /**
  The source value.
  */
-const source = realpathSync(process.cwd());
+const source = (await realpath(process.cwd()));
 /**
  The notices task writes the crate license list and the linked-crates task the linked crate list beside the
  profile folders, so both sit two levels above the runtime directory.
@@ -131,18 +117,18 @@ const privateRoot = join(
   'temp',
   'agent'
 );
-if ((statSync(privateRoot)
+if (((await stat(privateRoot))
   .mode
   & 0o077) !== 0) throw new Error(`Scratch root must exclude group and other permissions: ${  privateRoot}`);
 /**
  The artifact value.
  */
-const artifact = realpathSync(
-  mkdtempSync(join(
+const artifact = (await realpath(
+  (await mkdtemp(join(
     privateRoot,
     'ide-bundle-check-'
-  )),
-);
+  ))),
+));
 console.log(`BUNDLE_CHECK_ARTIFACT=${  artifact}`);
 console.log(`BUNDLE_CHECK_FILE=${  executable}`);
 console.log(`BUNDLE_CHECK_RUNTIME=${  runtime}`);
@@ -168,7 +154,7 @@ function demand({
 
  @returns The isFile result.
  */
-function isFile(path: string): boolean { try { return lstatSync(path)
+async function isFile(path: string): Promise< boolean > { try { return (await lstat(path))
   .isFile(); } catch { return false; } }
 /**
  The isDirectory function.
@@ -177,7 +163,7 @@ function isFile(path: string): boolean { try { return lstatSync(path)
 
  @returns The isDirectory result.
  */
-function isDirectory(path: string): boolean { try { return lstatSync(path)
+async function isDirectory(path: string): Promise< boolean > { try { return (await lstat(path))
   .isDirectory(); } catch { return false; } }
 /**
  Every regular file below a directory, as paths relative to it, sorted.
@@ -186,13 +172,13 @@ function isDirectory(path: string): boolean { try { return lstatSync(path)
  
  @returns The filesBelow result.
  */
-function filesBelow(directory: string): string[] { return readdirSync(
+async function filesBelow(directory: string): Promise< string[] > { return (await readdir(
   directory,
   {
     withFileTypes: true,
     recursive: true
   }
-)
+))
   .filter(function filterEntry(entry) { return entry.isFile(); })
   .map(function mapEntry(entry) { return join(
     entry.parentPath,
@@ -204,17 +190,17 @@ function filesBelow(directory: string): string[] { return readdirSync(
  
  @returns The listedGrammars result.
  */
-function listedGrammars(): {
+async function listedGrammars(): Promise< {
   revision: unknown;
   libraries: string[]
-} {
+} > {
   /**
    The manifest value.
    */
-  const manifest = JSON.parse(readFileSync(
+  const manifest = JSON.parse((await readFile(
     join(runtime, 'manifest.json'),
     'utf8'
-  ));
+  )));
   demand({
     condition: Array.isArray(manifest.grammars) && (manifest.grammars.length > 0),
     message: 'runtime/manifest.json lists no grammar'
@@ -233,14 +219,11 @@ function listedGrammars(): {
  
  @returns The expectedFiles result.
  */
-function expectedFiles(): [
-  string,
-  string
-][] {
+async function expectedFiles(): Promise<[ string, string ][]> {
   /**
    The anonymous value.
    */
-  const { libraries } = listedGrammars();
+  const { libraries } = (await listedGrammars());
   /**
    The files value.
    */
@@ -257,10 +240,10 @@ function expectedFiles(): [
       'Helix-LICENSE'
     )]
   ];
-  for (const relative of filesBelow(join(
+  for (const relative of (await filesBelow(join(
     runtime,
     'queries'
-  ))) files.push([
+  )))) files.push([
     `runtime/queries/${  relative}`,
     join(
       runtime,
@@ -284,11 +267,11 @@ function expectedFiles(): [
         library
       )
     ]);
-    for (const relative of filesBelow(join(
+    for (const relative of (await filesBelow(join(
       runtime,
       'licenses',
       name
-    ))) files.push([
+    )))) files.push([
       `runtime/licenses/${  name
          }/${
          relative}`,
@@ -300,10 +283,10 @@ function expectedFiles(): [
       )
     ]);
   }
-  for (const relative of filesBelow(join(
+  for (const relative of (await filesBelow(join(
     source,
     'LICENSES'
-  ))) files.push([
+  )))) files.push([
     `LICENSES/${  relative}`,
     join(
       source,
@@ -338,7 +321,7 @@ let binaryBytes: Buffer | undefined;
 
  @returns The binary result.
  */
-function binary(): Buffer { return binaryBytes ??= readFileSync(executable) }
+async function binary(): Promise< Buffer > { return binaryBytes ??= (await readFile(executable)) }
 /**
  The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.
  
@@ -346,12 +329,12 @@ function binary(): Buffer { return binaryBytes ??= readFileSync(executable) }
  
  @returns The notEmbedded result.
  */
-function notEmbedded(paths: string[]): string[] {
+async function notEmbedded(paths: string[]): Promise<string[]> {
   /**
    The expected value.
    */
-  const expected = new Map(expectedFiles());
-  return paths.filter(function filterPath(path) {
+  const expected = new Map((await expectedFiles()));
+  return paths.filter(async function filterPath(path) {
     /**
      The file value.
      */
@@ -360,8 +343,8 @@ function notEmbedded(paths: string[]): string[] {
     /**
      The bytes value.
      */
-    const bytes = readFileSync(file);
-    return (bytes.length > 0) && (binary().indexOf(bytes) < 0);
+    const bytes = (await readFile(file));
+    return (bytes.length > 0) && ((await binary()).indexOf(bytes) < 0);
   });
 }
 
@@ -376,17 +359,17 @@ const checks: Record<string, Check> = {
   // A regular ELF executable that carries every runtime file and license text byte for byte.
   inventory: async function inventoryValue() {
     demand({
-      condition: isFile(executable),
+      condition: (await isFile(executable)),
       message: `${executable  } is missing or not a regular file`
     });
     demand({
-      condition: (lstatSync(executable)
+      condition: ((await lstat(executable))
         .mode
         & 0o100) !== 0,
       message: `${executable  } is not executable`
     });
     demand({
-      condition: binary()
+      condition: (await binary())
         .subarray(
         0,
         4
@@ -405,7 +388,7 @@ const checks: Record<string, Check> = {
     const {
       revision,
       libraries
-    } = listedGrammars();
+    } = (await listedGrammars());
     demand({
       condition: (typeof revision) === 'string' && isHexadecimalText({ text: revision, length: helixRevisionLength }),
       message: 'runtime/manifest.json does not name the Helix revision'
@@ -413,11 +396,11 @@ const checks: Record<string, Check> = {
     /**
      The files value.
      */
-    const files = expectedFiles();
+    const files = (await expectedFiles());
     /**
      The missing value.
      */
-    const missing = notEmbedded(files.map(function mapPath([path]) { return path; }));
+    const missing = (await notEmbedded(files.map(function mapPath([path]) { return path; })));
     demand({
       condition: missing.length === 0,
       message: `the executable does not embed ${
@@ -434,22 +417,15 @@ const checks: Record<string, Check> = {
     /**
      The embedded bytes value.
      */
-    const embeddedBytes = files.reduce(
-      function reduceSum(
-        sum,
-        [, path]
-      ) { return sum
-        + statSync(path)
-          .size; },
-      0
-    );
+    const sizes = await Promise.all(files.map(async function sizeOf([, path]) { return (await stat(path)).size; }));
+    const embeddedBytes = sizes.reduce(function sumSizes(sum, size) { return sum + size; }, 0);
     /**
      The highlight rules value.
      */
     const highlightRules = files.filter(function filterPath([path]) { return path.endsWith('/highlights.scm'); })
       .length;
     return {
-      size: statSync(executable)
+      size: (await stat(executable))
         .size,
       embeddedFiles: files.length,
       embeddedBytes,
@@ -491,7 +467,7 @@ const checks: Record<string, Check> = {
     /**
      The files value.
      */
-    const files = new Map(expectedFiles());
+    const files = new Map((await expectedFiles()));
 /**
      The build input file behind an embedded path; a path the build does not list is as good as a missing file.
  
@@ -509,14 +485,14 @@ const checks: Record<string, Check> = {
     }
     for (const [relative, phrase] of expected) {
       demand({
-        condition: files.has(relative) && isFile(inputFile(relative)),
+        condition: files.has(relative) && (await isFile(inputFile(relative))),
         message: `${relative  } is missing from the build inputs`
       });
       demand({
-        condition: readFileSync(
+        condition: (await readFile(
           inputFile(relative),
           'utf8'
-        )
+        ))
           .includes(phrase),
         message: `${relative  } does not contain "${
            phrase
@@ -528,17 +504,17 @@ const checks: Record<string, Check> = {
       'LICENSES/font/JetBrainsMono-OFL.txt'
     ]) {
       demand({
-        condition: hasProjectAuthorsCopyrightLine(readFileSync(
+        condition: hasProjectAuthorsCopyrightLine((await readFile(
           inputFile(relative),
           'utf8'
-        )),
+        ))),
         message: `${relative  } lacks its copyright line`
       });
     }
     /**
      The anonymous value.
      */
-    const { libraries } = listedGrammars();
+    const { libraries } = (await listedGrammars());
     /**
      The notices value.
      */
@@ -560,36 +536,36 @@ const checks: Record<string, Check> = {
         name
       );
       demand({
-        condition: isDirectory(directory),
+        condition: (await isDirectory(directory)),
         message: `runtime/licenses/${  name
            } is missing`
       });
       /**
        The texts value.
        */
-      const texts = filesBelow(directory)
-        .filter(function filterFile(file) { return statSync(join(
+      const texts = (await filesBelow(directory))
+        .filter(async function filterFile(file) { return (await stat(join(
           directory,
           file
-        )).size > 0; });
+        ))).size > 0; });
       demand({
         condition: texts.length > 0,
         message: `runtime/licenses/${  name
            } holds no notice`
       });
       demand({
-        condition: texts.some(function someFile(file) { return mentionsCopyright(readFileSync(
+        condition: texts.some(async function someFile(file) { return mentionsCopyright((await readFile(
           join(directory, file),
           'utf8'
-        )); }),
+        ))); }),
         message: `runtime/licenses/${  name
            } holds no copyright notice`
       });
       // A REUSE-layout source keeps its copyright line only in source headers, which the runtime task extracts.
-      if (isDirectory(join(
+      if ((await isDirectory(join(
         directory,
         'LICENSES'
-      ))) {
+      )))) {
         /**
          The headers value.
          */
@@ -598,11 +574,11 @@ const checks: Record<string, Check> = {
           'REUSE-headers.txt'
         );
         demand({
-          condition: isFile(headers)
-            && readFileSync(
+          condition: (await isFile(headers))
+            && (await readFile(
               headers,
               'utf8'
-            )
+            ))
               .includes('Copyright'),
           message: `runtime/licenses/${  name
              } ships license texts without REUSE-headers.txt copyright lines`
@@ -634,13 +610,13 @@ const checks: Record<string, Check> = {
 /**
      The crate license list is printed entry by entry; the crate-licenses check reads those entries.
      */
-    const listed = expectedFiles()
+    const listed = (await expectedFiles())
       .filter(function filterRelative([relative]) { return relative !== 'LICENSES/crates.json'; })
       .filter(function filterRelative([relative]) { return relative.startsWith('LICENSES/') || relative.startsWith('runtime/licenses/') || licenseNamed(relative); });
     /**
      The listing value.
      */
-    const listing = spawnSync(
+    const listing = (await spawnProcess(
       executable,
       ['--licenses'],
       {
@@ -650,7 +626,7 @@ const checks: Record<string, Check> = {
           * 1_024,
         timeout: 60_000
       }
-    );
+    ));
     demand({
       condition: !listing.error,
       message: `could not run ${
@@ -709,14 +685,14 @@ const checks: Record<string, Check> = {
     /**
      The unprinted value.
      */
-    const unprinted = listed.filter(function filterRelative([relative, file]) { return !printed.includes(`\nEmbedded as ${  relative
+    const unprinted = listed.filter(async function filterRelative([relative, file]) { return !printed.includes(`\nEmbedded as ${  relative
        }\n${
        rule
        }\n\n${
-       readFileSync(
+       (await readFile(
         file,
         'utf8'
-      )}`); });
+      ))}`); });
     demand({
       condition: unprinted.length === 0,
       message: `--licenses does not print in full: ${
@@ -726,10 +702,10 @@ const checks: Record<string, Check> = {
     /**
      The missing value.
      */
-    const missing = notEmbedded([
+    const missing = (await notEmbedded([
       ...expected.map(function mapRelative([relative]) { return relative; }),
       ...notices
-    ]);
+    ]));
     demand({
       condition: missing.length === 0,
       message: `license texts not embedded byte for byte: ${  missing.join(', ')}`
@@ -755,7 +731,7 @@ const checks: Record<string, Check> = {
  
  @returns The sampledColors result.
  */
-function sampledColors(png: Buffer): number {
+async function sampledColors(png: Buffer): Promise<number> {
   /**
    The chunks value.
    */
@@ -783,7 +759,7 @@ function sampledColors(png: Buffer): number {
   /**
    The rows value.
    */
-  const rows = inflateSync(Buffer.concat(chunks));
+  const rows = await promisify(inflateCallback)(Buffer.concat(chunks));
   /**
    The stride value.
    */
@@ -807,7 +783,7 @@ function sampledColors(png: Buffer): number {
 
  @returns The sweep result.
  */
-function sweep({
+async function sweep({
   compositorProcess,
   application,
   project
@@ -815,7 +791,7 @@ function sweep({
   compositorProcess: number | undefined;
   application: string;
   project: string
-}): string[] { return sweepSessionLeftovers({
+}): Promise<string[]> { return await sweepSessionLeftovers({
   compositorProcess,
   application,
   project
@@ -882,27 +858,27 @@ async function session({
   for (const part of [
     'data',
     'project'
-  ]) mkdirSync(
+  ]) (await mkdir(
     join(directory, part),
     { recursive: true }
-  );
-  mkdirSync(
+  ));
+  (await mkdir(
     cache,
     { recursive: true }
-  );
-  mkdirSync(
+  ));
+  (await mkdir(
     config,
     { recursive: true }
-  );
+  ));
   // SQL has a bundled grammar and no configured language server, so nothing but the application starts.
-  writeFileSync(
+  (await writeFile(
     join(project, 'fixture.sql'),
     [
       '-- A comment, a keyword, a string, and a number.',
       "select 'cat' as name, 42 as answer from pets where name = 'cat';",
       ''
     ].join('\n')
-  );
+  ));
 /**
    Nothing may point at the source tree: no runtime variable, no Cargo variable, private XDG homes.
    */
@@ -1109,8 +1085,8 @@ async function session({
       /**
        The bytes value.
        */
-      const bytes = readFileSync(frame);
-      colors = sampledColors(bytes);
+      const bytes = (await readFile(frame));
+      colors = await sampledColors(bytes);
       if ((colors > 8) && previous?.equals(bytes)) break;
       previous = bytes;
       await wait(250);
@@ -1146,7 +1122,7 @@ async function session({
     /**
      The left value.
      */
-    const left = sweep({
+    const left = await sweep({
       compositorProcess: child.pid,
       application,
       project
@@ -1180,14 +1156,14 @@ async function session({
       await exited;
       clearTimeout(force);
     }
-    writeFileSync(
+    (await writeFile(
       log,
       output()
-    );
+    ));
     /**
      The left value.
      */
-    const left = sweep({
+    const left = await sweep({
       compositorProcess: child.pid,
       application,
       project
@@ -1202,7 +1178,7 @@ async function session({
  
  @returns The loneCopy result.
  */
-function loneCopy(name: string): string {
+async function loneCopy(name: string): Promise< string > {
   /**
    The directory value.
    */
@@ -1210,7 +1186,7 @@ function loneCopy(name: string): string {
     artifact,
     name
   );
-  mkdirSync(directory);
+  (await mkdir(directory));
   /**
    The copy value.
    */
@@ -1218,20 +1194,20 @@ function loneCopy(name: string): string {
     directory,
     'monochromatic-ide'
   );
-  copyFileSync(
+  (await copyFile(
     executable,
     copy
-  );
-  chmodSync(
+  ));
+  (await chmod(
     copy,
     0o755
-  );
+  ));
   demand({
     condition: !copy.startsWith(source + sep),
     message: 'the application copy must lie outside the source tree'
   });
   demand({
-    condition: readdirSync(directory)
+    condition: (await readdir(directory))
       .length
       === 1,
     message: 'the copy is not alone in its folder'
@@ -1275,7 +1251,7 @@ function spansOf({
  
  @returns The keyFolder result.
  */
-function keyFolder(cache: string): string {
+async function keyFolder(cache: string): Promise< string > {
   /**
    The root value.
    */
@@ -1285,13 +1261,13 @@ function keyFolder(cache: string): string {
     'runtime'
   );
   demand({
-    condition: isDirectory(root),
+    condition: (await isDirectory(root)),
     message: `no unpacked runtime below ${  root}`
   });
   /**
    The keys value.
    */
-  const keys = readdirSync(root);
+  const keys = (await readdir(root));
   /**
    The key value.
    */
@@ -1312,8 +1288,8 @@ function keyFolder(cache: string): string {
 
  @returns The cachedSql result.
  */
-function cachedSql(cache: string): string { return join(
-  keyFolder(cache),
+async function cachedSql(cache: string): Promise<string> { return join(
+  (await keyFolder(cache)),
   'grammars',
   'sql.so'
 ) }
@@ -1322,11 +1298,11 @@ function cachedSql(cache: string): string { return join(
 
  @returns The sqlLibrary result.
  */
-function sqlLibrary(): Buffer { return readFileSync(join(
+async function sqlLibrary(): Promise< Buffer > { return (await readFile(join(
   runtime,
   'grammars',
   'sql.so'
-)) }
+))) }
 /**
  The partials function.
 
@@ -1334,10 +1310,10 @@ function sqlLibrary(): Buffer { return readFileSync(join(
 
  @returns The partials result.
  */
-function partials(cache: string): string[] { return readdirSync(join(
-  keyFolder(cache),
+async function partials(cache: string): Promise< string[] > { return (await readdir(join(
+  (await keyFolder(cache)),
   'grammars'
-))
+)))
   .filter(function filterName(name) { return !name.endsWith('.so'); }) }
 /**
  The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
@@ -1381,11 +1357,11 @@ checks['lone-copy-highlights'] = async function valueCallback() {
   /**
    The application value.
    */
-  const application = loneCopy('lone');
+  const application = (await loneCopy('lone'));
   /**
    The version value.
    */
-  const version = spawnSync(
+  const version = (await spawnProcess(
     application,
     ['--version'],
     {
@@ -1393,7 +1369,7 @@ checks['lone-copy-highlights'] = async function valueCallback() {
       env: {},
       encoding: 'utf8'
     }
-  );
+  ));
   demand({
     condition: (version.status === 0) && namesApplicationVersion(version.stdout),
     message: `the copy did not report its version: ${  JSON.stringify([
@@ -1436,17 +1412,17 @@ checks['lone-copy-highlights'] = async function valueCallback() {
     what: 'the lone copy'
   });
   demand({
-    condition: isFile(cachedSql(cache))
-      && readFileSync(cachedSql(cache))
-        .equals(sqlLibrary()),
+    condition: (await isFile((await cachedSql(cache))))
+      && (await readFile((await cachedSql(cache))))
+        .equals((await sqlLibrary())),
     message: 'the unpacked sql.so differs from the runtime it was built from'
   });
   demand({
-    condition: partials(cache)
+    condition: (await partials(cache))
       .length
       === 0,
     message: `partial files remain in the cache: ${
-       partials(cache)
+       (await partials(cache))
         .join(', ')}`
   });
   demand({
@@ -1461,7 +1437,7 @@ checks['lone-copy-highlights'] = async function valueCallback() {
     version: version.stdout
       .trim(),
     spans,
-    key: keyFolder(cache)
+    key: (await keyFolder(cache))
       .split(sep)
       .at(-1),
     unpackedUs: elapsed({ output, phrase: unpackedPhrase }),
@@ -1474,7 +1450,7 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
   /**
    The application value.
    */
-  const application = loneCopy('later');
+  const application = (await loneCopy('later'));
   /**
    The home value.
    */
@@ -1508,7 +1484,7 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
   /**
    The before value.
    */
-  const before = statSync(cachedSql(cache));
+  const before = (await stat((await cachedSql(cache))));
   /**
    The second value.
    */
@@ -1541,7 +1517,7 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
   /**
    The after value.
    */
-  const after = statSync(cachedSql(cache));
+  const after = (await stat((await cachedSql(cache))));
   demand({
     condition: (after.mtimeMs === before.mtimeMs) && (after.ino === before.ino),
     message: 'the later start rewrote the cached parser'
@@ -1568,7 +1544,7 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
   /**
    The application value.
    */
-  const application = loneCopy('damaged-cache');
+  const application = (await loneCopy('damaged-cache'));
   /**
    The home value.
    */
@@ -1602,16 +1578,16 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
   /**
    The damaged value.
    */
-  const damaged = readFileSync(cachedSql(cache));
+  const damaged = (await readFile((await cachedSql(cache))));
   /**
    The middle value.
    */
   const middle = Math.floor(damaged.length / 2);
   damaged[middle] = (damaged[middle] ?? 0) ^ 0x01;
-  writeFileSync(
-    cachedSql(cache),
+  (await writeFile(
+    (await cachedSql(cache)),
     damaged
-  );
+  ));
   /**
    The second value.
    */
@@ -1637,16 +1613,16 @@ checks['damaged-cache-rebuilt'] = async function valueCallback() {
     message: 'the damaged cached parser was not reported and written again'
   });
   demand({
-    condition: readFileSync(cachedSql(cache))
-      .equals(sqlLibrary()),
+    condition: (await readFile((await cachedSql(cache))))
+      .equals((await sqlLibrary())),
     message: 'the cached parser was not restored'
   });
   demand({
-    condition: partials(cache)
+    condition: (await partials(cache))
       .length
       === 0,
     message: `partial files remain in the cache: ${
-       partials(cache)
+       (await partials(cache))
         .join(', ')}`
   });
   demand({
@@ -1670,7 +1646,7 @@ checks['shadowing-query-ignored'] = async function valueCallback() {
   /**
    The application value.
    */
-  const application = loneCopy('shadowing');
+  const application = (await loneCopy('shadowing'));
   /**
    The home value.
    */
@@ -1711,14 +1687,14 @@ checks['shadowing-query-ignored'] = async function valueCallback() {
     'queries',
     'sql'
   );
-  mkdirSync(
+  (await mkdir(
     queries,
     { recursive: true }
-  );
-  writeFileSync(
+  ));
+  (await writeFile(
     join(queries, 'highlights.scm'),
     ''
-  );
+  ));
   /**
    The shadowed value.
    */
@@ -1786,15 +1762,15 @@ checks['concurrent-first-starts'] = async function valueCallback() {
   
    @returns The start result.
    */
-  function start(name: string): Promise<SessionResult> { return session({
+  async function start(name: string): Promise<SessionResult> { return (await session({
     name,
-    application: loneCopy(`${name  }-copy`),
+    application: (await loneCopy(`${name  }-copy`)),
     cache,
     config: join(
       home,
       'config'
     )
-  }) }
+  })) }
   /**
    The anonymous value.
    */
@@ -1816,16 +1792,16 @@ checks['concurrent-first-starts'] = async function valueCallback() {
     })
   ];
   demand({
-    condition: readFileSync(cachedSql(cache))
-      .equals(sqlLibrary()),
+    condition: (await readFile((await cachedSql(cache))))
+      .equals((await sqlLibrary())),
     message: 'the shared cached parser is not intact'
   });
   demand({
-    condition: partials(cache)
+    condition: (await partials(cache))
       .length
       === 0,
     message: `partial files remain in the cache: ${
-       partials(cache)
+       (await partials(cache))
         .join(', ')}`
   });
   demand({
@@ -1856,15 +1832,15 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
   /**
    The application value.
    */
-  const application = loneCopy('damaged-embedded');
+  const application = (await loneCopy('damaged-embedded'));
   /**
    The bytes value.
    */
-  const bytes = readFileSync(application);
+  const bytes = (await readFile(application));
   /**
    The library value.
    */
-  const library = sqlLibrary();
+  const library = (await sqlLibrary());
   /**
    The at value.
    */
@@ -1885,10 +1861,10 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
    */
   const middle = at + Math.floor(library.length / 2);
   bytes[middle] = (bytes[middle] ?? 0) ^ 0x01;
-  writeFileSync(
+  (await writeFile(
     application,
     bytes
-  );
+  ));
   /**
    The home value.
    */
@@ -1942,7 +1918,7 @@ checks['damaged-embedded-part-reported'] = async function valueCallback() {
 /**
    Every start renews its key folder's `last-used` marker; anything else below the runtime cache was unpacked.
    */
-  const unpacked = isDirectory(unpackedRoot) ? filesBelow(unpackedRoot)
+  const unpacked = (await isDirectory(unpackedRoot)) ? (await filesBelow(unpackedRoot))
     .filter(function filterFile(file) { return !isRuntimeCacheLastUsedMarker(file); }) : [];
   demand({
     condition: unpacked.length === 0,
@@ -1969,10 +1945,10 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
   /**
    The base value.
    */
-  const base = mkdtempSync(join(
+  const base = (await mkdtemp(join(
     artifact,
     'old-cache-'
-  ));
+  )));
   /**
    The project value.
    */
@@ -1980,11 +1956,11 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     base,
     'project'
   );
-  mkdirSync(project);
-  writeFileSync(
+  (await mkdir(project));
+  (await writeFile(
     join(project, 'fixture.sql'),
     'select 1;\n'
-  );
+  ));
   /**
    The runtime cache value.
    */
@@ -2001,55 +1977,55 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
   /**
    The seed function.
    */
-  function seed({
+  async function seed({
     name,
     daysAgo
   }: {
     name: string;
     daysAgo: number
-  }): void {
-    mkdirSync(
+  }): Promise< void > {
+    (await mkdir(
       join(runtimeCache, name, 'grammars'),
       {
         recursive: true,
         mode: 0o700
       }
-    );
-    writeFileSync(
+    ));
+    (await writeFile(
       join(runtimeCache, name, 'grammars', 'sql.so'),
       'an older build'
-    );
-    writeFileSync(
+    ));
+    (await writeFile(
       join(runtimeCache, name, 'last-used'),
       ''
-    );
+    ));
     /**
      The time value.
      */
     const time = new Date(now - (daysAgo
       * 86_400_000));
-    utimesSync(
+    (await utimes(
       join(runtimeCache, name, 'last-used'),
       time,
       time
-    );
+    ));
   }
-  seed({
+  (await seed({
     name: '0000000000000031',
     daysAgo: 31
-  });
-  seed({
+  }));
+  (await seed({
     name: '0000000000000001',
     daysAgo: 1
-  });
-  mkdirSync(
+  }));
+  (await mkdir(
     join(runtimeCache, '.00000000000000aa.removing-1-0', 'grammars'),
     { recursive: true }
-  );
+  ));
   /**
    The started value.
    */
-  const started = spawnSync(
+  const started = (await spawnProcess(
     executable,
     [project],
     {
@@ -2060,15 +2036,15 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
       timeout: 60_000,
       env: { PATH: '/usr/bin', HOME: join(base, 'home'), XDG_CACHE_HOME: join(base, 'cache'), XDG_CONFIG_HOME: join(base, 'config'), XDG_DATA_HOME: join(base, 'data'), XDG_RUNTIME_DIR: base, WAYLAND_DISPLAY: join(base, 'absent-wayland.socket'), SLINT_BACKEND: 'winit', RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' },
     }
-  );
+  ));
   /**
    The output value.
    */
   const output = withoutColourSequences((started.stdout ?? '') + (started.stderr ?? ''));
-  writeFileSync(
+  (await writeFile(
     join(base, 'start.log'),
     output
-  );
+  ));
   demand({
     condition: !started.error,
     message: `could not start ${
@@ -2080,7 +2056,7 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
   /**
    The left value.
    */
-  const left = readdirSync(runtimeCache)
+  const left = (await readdir(runtimeCache))
     .sort();
   demand({
     condition: !left.includes('0000000000000031'),
@@ -2091,12 +2067,12 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     message: `the rest of a cut-short removal remains: ${  JSON.stringify(left)}`
   });
   demand({
-    condition: isFile(join(
+    condition: (await isFile(join(
       runtimeCache,
       '0000000000000001',
       'grammars',
       'sql.so'
-    )),
+    ))),
     message: `the folder used a day ago was removed: ${  JSON.stringify(left)}`
   });
   /**
@@ -2112,11 +2088,11 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
   /**
    The renewed value.
    */
-  const renewed = lstatSync(join(
+  const renewed = (await lstat(join(
     runtimeCache,
     ownFolder,
     'last-used'
-  ))
+  )))
     .mtimeMs;
   demand({
     condition: renewed >= (now
@@ -2136,11 +2112,11 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
 // executable itself names is among the crates printed.
 checks['crate-licenses'] = async function valueCallback() {
   demand({
-    condition: isFile(crateLicensesFile),
+    condition: (await isFile(crateLicensesFile)),
     message: `${crateLicensesFile  } is missing; run the notices task`
   });
   demand({
-    condition: isFile(linkedCratesFile),
+    condition: (await isFile(linkedCratesFile)),
     message: `${linkedCratesFile  } is missing; run the linked-crates task`
   });
   /**
@@ -2151,10 +2127,10 @@ checks['crate-licenses'] = async function valueCallback() {
     id: string;
     text: string;
     crates: { name: string; version: string }[]
-  }[] } = JSON.parse(readFileSync(
+  }[] } = JSON.parse((await readFile(
     crateLicensesFile,
     'utf8'
-  ));
+  )));
   demand({
     condition: Array.isArray(list.licenses) && (list.licenses.length > 0),
     message: `${crateLicensesFile  } lists no license text`
@@ -2162,7 +2138,7 @@ checks['crate-licenses'] = async function valueCallback() {
   /**
    The listing value.
    */
-  const listing = spawnSync(
+  const listing = (await spawnProcess(
     executable,
     ['--licenses'],
     {
@@ -2172,7 +2148,7 @@ checks['crate-licenses'] = async function valueCallback() {
         * 1_024,
       timeout: 60_000
     }
-  );
+  ));
   demand({
     condition: !listing.error,
     message: `could not run ${
@@ -2294,10 +2270,10 @@ checks['crate-licenses'] = async function valueCallback() {
   /**
    The linked value.
    */
-  const linked = readFileSync(
+  const linked = (await readFile(
     linkedCratesFile,
     'utf8'
-  )
+  ))
     .split('\n')
     .filter(Boolean)
     .filter(function filterLine(line) { return !line.startsWith('ide '); });
@@ -2320,7 +2296,7 @@ checks['crate-licenses'] = async function valueCallback() {
   /**
    The named value.
    */
-  const named = new Set<string>(registryCratesNamedIn(binary().toString('latin1'))
+  const named = new Set<string>(registryCratesNamedIn((await binary()).toString('latin1'))
     .map(function mapCrate(crate) { return `${crate.name  } ${  crate.version}`; }));
   /**
    The unnamed value.
@@ -2367,10 +2343,10 @@ for (const name of names) {
       detail: Error.isError(error,) ? error.message : String(error)
     });
   }
-  writeFileSync(
+  (await writeFile(
     join(artifact, 'results.json'),
     JSON.stringify(results, null, 2)
-  );
+  ));
   console.log(
     JSON.stringify(results.at(-1)),
   );
