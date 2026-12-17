@@ -36,13 +36,13 @@ bodyless declarations,
 native boundaries,
 unsupported runtime resolution,
 and exhausted analysis budgets fail closed.
-The safety ceiling counts completed analysis steps
-(project fingerprint,
+The safety ceiling counts completed analysis steps:
+project fingerprint,
 reached source,
 fixed-point finalization,
-and foreign signature usage)
-rather than elapsed clock time,
-so host load cannot exhaust it.
+and foreign signature usage.
+It counts no elapsed clock time.
+Host load therefore cannot exhaust it.
 Static plain-data types do not prove runtime isolation because matching values can retain shared identity,
 accessors,
 proxies,
