@@ -333,6 +333,9 @@ function planTask(
   if (argv === null) {
     return { kind: 'unsupported', reason: 'shell syntax in run body' };
   }
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(argv[0] ?? '')) {
+    return { kind: 'unsupported', reason: 'command is not a plain executable name' };
+  }
   return { kind: 'argv', argv };
 }
 
@@ -369,6 +372,10 @@ function targetName(name: string): string {
 
  @returns root BUILD text
  */
+function binaryTargetName(binary: string): string {
+  return binary.replaceAll(/[^A-Za-z0-9_.-]/gu, '_');
+}
+
 function renderRootBuild(binaries: readonly string[]): string {
   const sorted = [...new Set(binaries)].sort();
   const lines = [
@@ -378,7 +385,7 @@ function renderRootBuild(binaries: readonly string[]): string {
     '',
   ];
   for (const binary of sorted) {
-    lines.push(`system_binary(name=${JSON.stringify(binary)}, binary_name=${JSON.stringify(binary)})`);
+    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary))}, binary_name=${JSON.stringify(binary)})`);
   }
   lines.push('');
   return `${lines.join('\n')}`;
@@ -482,7 +489,7 @@ function renderPackageBuild(
       else {
         const argv = leafPlan.argv ?? [];
         const binary = argv[0];
-        lines.push(`    runnable="//:${binary}",`);
+        lines.push(`    runnable="//:${binaryTargetName(binary ?? '')}",`);
         lines.push(`    args=${stringList(argv.slice(1))},`);
       }
       const allDeps = [':sources', ...dependencies];
