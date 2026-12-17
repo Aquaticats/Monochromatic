@@ -18,8 +18,6 @@ component ModeSegment inherits Rectangle {
     in property <string> label-tail: "";
     // True when the label carries D1's middle ellipsis, which draws an explicit ellipsis between the label and tail.
     in property <bool> label-cut: false;
-    // True to center the text inside its label width, which keeps a short name in the middle of the fixed-width Shuffle segment.
-    in property <bool> center-label: false;
     // Width the label is laid out in, already capped for the shuffle folder name.
     in property <length> label-width;
     // Font size of the label, already multiplied by the text scale.
@@ -57,8 +55,7 @@ component ModeSegment inherits Rectangle {
     // Bottom-left radius in float pixels, floored and capped.
     property <float> r-bl: min(max(root.radius-bl / 1px, 0.01), root.r-max);
 
-    // Width of the check mark slot and the gap after it, passed from the deck. Every segment reserves it, so the label
-    // keeps one place and one width whichever mode is selected (D135, D136).
+    // Measurement always reserves the check and gap, so selecting a mode never changes the cut (D135, D136).
     in property <length> check-slot;
     // Horizontal padding on each side of the content, passed from the deck.
     in property <length> content-pad;
@@ -71,13 +68,10 @@ component ModeSegment inherits Rectangle {
     property <float> layer-alpha: segment-touch.pressed ? 0.12 : (segment-touch.has-hover ? 0.08 : 0);
     // Edge length of the check mark glyph.
     property <length> check-size: 18px;
-    // Check slot this segment reserves: the room is kept whether or not the segment is selected, so its label neither
-    // moves nor is cut differently when the selection changes (D135, D136). Only the check mark fades in and out.
-    property <length> slot-w: root.check-slot;
-    // Label width after clamping to the room left by the padding and the reserved check slot.
-    property <length> shown-width: min(root.label-width, root.width - 2 * root.content-pad - root.slot-w);
-    // Full content width: the reserved check slot plus the label.
-    property <length> content-width: root.slot-w + root.shown-width;
+    // Center only what is drawn, keeping the check next to even a short folder name in a wide cell.
+    property <length> shown-width: min(root.label-width, root.width - 2 * root.content-pad - root.check-slot);
+    property <length> visible-check: root.selected ? root.check-slot : 0px;
+    property <length> content-width: root.visible-check + root.label-drawn + root.ellipsis-width + root.tail-width;
     // Left edge of the content, centered in the segment on a whole pixel.
     property <length> content-x: max(0px, round((root.width - root.content-width) / 2 / 1px) * 1px);
 
@@ -161,8 +155,8 @@ component ModeSegment inherits Rectangle {
     property <length> label-room: max(0px, root.shown-width - root.tail-width - root.ellipsis-width);
     // Width the label text takes: its own width, or the room when it is cut.
     property <length> label-drawn: min(ceil(label-text.preferred-width / 1px) * 1px, root.label-room);
-    // Left edge of the text: after the check slot, and moved to the middle of the label width when asked to center.
-    property <length> text-x: root.content-x + root.slot-w + (root.center-label ? max(0px, round((root.shown-width - root.label-drawn - root.ellipsis-width - root.tail-width) / 2 / 1px) * 1px) : 0px);
+    // Only the selected label follows a check.
+    property <length> text-x: root.content-x + root.visible-check;
 
     // Visible label, placed after the check slot this segment shows. Long text elides at the end.
     label-text := Text {
@@ -1045,8 +1039,7 @@ export component TransportDeck inherits Rectangle {
     // Natural width of the shuffle-all segment.
     property <length> nat-w-3: 2 * root.content-pad + root.text-w-3;
 
-    // One-row segment widths: every segment reserves the check slot, selected or not, so no label is cut differently or
-    // moves when the selection changes (D135, D136).
+    // One-row segment widths stay fixed when the selection changes (D135, D136).
     property <length> seg-w-0: root.nat-w-0 + root.check-slot;
     // One-row width of the in-order segment.
     property <length> seg-w-1: root.nat-w-1 + root.check-slot;
@@ -1197,7 +1190,6 @@ export component TransportDeck inherits Rectangle {
             label: root.shuffle-prefix + root.shuffle-shown-head;
             label-tail: root.shuffle-shown-tail;
             label-cut: root.shuffle-split.cut;
-            center-label: true;
             label-width: root.rows == 1 ? root.shuffle-label-w : root.cell-label-w;
             label-size: root.font-label;
             check-slot: root.check-slot;
