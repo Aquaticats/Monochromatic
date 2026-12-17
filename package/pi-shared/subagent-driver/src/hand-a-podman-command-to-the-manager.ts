@@ -14,6 +14,11 @@
  What it deliberately does not do: build a shell line out of the arguments. Every argument is handed to the manager as one argument,
  so a path with a space, a quote or a `$` reaches `podman` as the run wrote it.
 
+ What it refuses: a command that would reach a container another run owns, or that podman cannot say what it would reach. It asks
+ podman for the account's containers through the same manager route, before the run's own command is handed on, and ends a refusal
+ with its own status (`PODMAN_GUARD_REFUSAL_EXIT_STATUS`) and a sentence naming the protected container and its run. Commands that
+ reach only the run's own containers, and every command outside the guarded shapes, still go through unchanged.
+
  What ends the container: not this service. A container's `conmon` is a child of the manager's pause process and the container's own
  process runs outside the unit's cgroup, so binding the service to the run's unit kills `conmon` and leaves a container nothing can
  stop. Every container this program starts carries a label naming the run's unit, and the launcher removes what a run left once that
@@ -49,6 +54,9 @@ import {
   unitOfThisProcess,
 } from './a-container-name-of-a-run.ts';
 import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
+import { refusalOfAPodmanCommandThatReachesOthers, } from './the-containers-a-podman-command-reaches.ts';
+import { PODMAN_GUARD_REFUSAL_EXIT_STATUS, } from './refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts';
+import { runCommandWithChildProcess, } from './run-command.ts';
 
 /**
  The code the operating system gives a path that is not there.
@@ -198,6 +206,34 @@ function setenvWordsOf({ environment }: { readonly environment: Readonly<NodeJS.
     }
   }
   return words;
+}
+
+/**
+ Turns the environment this program was given into the string map a child process is started with, leaving out unset variables.
+
+ @param environment - the environment this program was given
+
+ @returns every variable that holds text, by name
+
+ @example
+ ```ts
+ const environment = stringsOfEnvironment({ environment: process.env });
+ ```
+ */
+function stringsOfEnvironment({ environment, }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): Record<string, string> {
+  /**
+   Each variable that is set.
+   */
+  const strings: Record<string, string> = {};
+  for (const [
+    name,
+    value,
+  ] of Object.entries(environment,)) {
+    if (value !== undefined) {
+      strings[name] = value;
+    }
+  }
+  return strings;
 }
 
 /**
@@ -384,7 +420,7 @@ export async function accountPodmanOf(request: {
 
  @param request - the arguments the run gave, this program's own environment, its working folder and its cgroup file
 
- @returns the status the command ended with, and what a detached container is called
+ @returns the status the command ended with, what a detached container is called, and the refusal when the guard refused it
 
  @throws Error when the run's unit cannot be read, when the account's podman is not on the path, and when the manager cannot be asked
 
@@ -415,7 +451,8 @@ export async function handTheCommandToTheManager(request: {
   readonly cgroup: string;
 },): Promise<{
   readonly status: number;
-  readonly containerName: string
+  readonly containerName: string;
+  readonly refusal?: string;
 }> {
   /**
    The unit this program runs in, which the container's label names.
@@ -443,6 +480,50 @@ export async function handTheCommandToTheManager(request: {
     ownFolder: dirname(process.argv[1] ?? '',),
   },);
   /**
+   What the guard decided: the refusal, or that this command may go on to podman.
+   */
+  const guardDecision = await refusalOfAPodmanCommandThatReachesOthers({
+    words: request.words,
+    ownUnit,
+    ask: function askPodman(query,) {
+      /**
+       The service that asks podman this one listing question, unique to it.
+       */
+      const queryUnitName = `container-check-of-${runName}-${randomUUID()
+        .slice(
+          0,
+          NAME_IDENTIFIER_CHARACTERS,
+        )}`;
+      /**
+       The listing command handed to the manager, which runs it outside this unit as every other podman command is run.
+       */
+      const queryHandOver = handOverOf({
+        ownUnit,
+        words: query.words,
+        // The listing needs no worktree, and a Podman whose pause process cannot see a worktree mounted later still answers ps.
+        workingFolder: '/',
+        environment: {
+          ...request.environment,
+          PATH: account.path,
+        },
+        unitName: queryUnitName,
+        podman: account.podman,
+      },);
+      return runCommandWithChildProcess({
+        command: queryHandOver.command,
+        words: queryHandOver.words,
+        environment: stringsOfEnvironment({ environment: request.environment, },),
+      },);
+    },
+  },);
+  if ('refusal' in guardDecision) {
+    return {
+      status: PODMAN_GUARD_REFUSAL_EXIT_STATUS,
+      containerName: '',
+      refusal: guardDecision.refusal,
+    };
+  }
+  /**
    What this command becomes.
    */
   const handOver = handOverOf({
@@ -462,7 +543,10 @@ export async function handTheCommandToTheManager(request: {
   const answered = spawn(
     handOver.command,
     [...handOver.words,],
-    { stdio: 'inherit', },
+    {
+      stdio: 'inherit',
+      env: stringsOfEnvironment({ environment: request.environment, },),
+    },
   );
   // The manager is asked once; a question that never answers is not retried here, because the run's unit bounds this program.
   await once(
@@ -503,5 +587,9 @@ if ((process.argv[1] ?? '').endsWith('/podman',)) {
       'utf8',
     ),
   },);
+  if (answered.refusal !== undefined) {
+    process.stderr
+      .write(`${answered.refusal}\n`,);
+  }
   process.exitCode = answered.status;
 }
