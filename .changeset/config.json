@@ -26,6 +26,7 @@
     "@monochromatic-dev/function-arity-core",
     "@monochromatic-dev/i18n-compose-core",
     "@monochromatic-dev/llm-llm-type",
+    "@monochromatic-dev/null-record-core",
     "@monochromatic-dev/numeric-format-core",
     "@monochromatic-dev/or-throw-core",
     "@monochromatic-dev/test-harness-core",

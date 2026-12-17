@@ -47,7 +47,12 @@ $ claude --yolo
 - Esc and Ctrl+C drop the line.
 
 The question disappears afterwards.
-Keys that you pressed before you can have read it do not count.
+Keys that you pressed before you can have read it do not count,
+and a message tells you when some were thrown away.
+Enter counts a little later than the other keys (0.7 seconds),
+so pressing it twice or holding it down answers nothing.
+Long commands are wrapped,
+and on a small screen you see the rows in which they differ.
 
 ## Install
 
@@ -213,13 +218,15 @@ Exporting it turns the program off for that shell.
 - Other keys that submit a line,
   such as Ctrl+O in bash,
   are not covered.
+- In bash with vi keys,
+  Enter in the mode for replacing (`R`) runs the line unchecked.
+  readline sets that key itself and asks no binding.
 - Taking a variable away does not work for aliases,
   functions and commands that are part of the shell.
 - What you type at a `read` prompt is never checked.
 
 It stores which mistakes in your rule files it already told you about,
 and never what you typed.
-
 ## What it costs
 
 At every Enter the shell starts this program once,
@@ -258,8 +265,9 @@ With `--ask` the program asks on `/dev/tty` when a rule holds the line,
 and answers when the person has decided.
 It draws below the cursor and cleans up afterwards,
 so the shell can go on as if nothing had happened.
-When part of the typed text is below the cursor,
-`--rows-below=<count>` says how many rows.
+When the cursor is not at the end of the text,
+`--cursor=<count>` says how many characters are in front of it,
+so that the question covers none of the text.
 Without `--ask` a held line runs as it was typed.
 
 The answer on standard output is:
@@ -281,13 +289,17 @@ claude --dangerously-skip-permissions
   After `drop` it is empty,
   or only the earlier lines of an unfinished command.
 
-With any exit code but 0 the hook runs the line as it was typed.
-The exception is a program that was ended from outside
-(129,
-130,
-137 and 143):
-it may have been asking,
-so the line stays at the prompt.
+Before it asks,
+the program prints a line with only `ask`.
+A hook that has read it and gets no whole answer afterwards keeps the line at the prompt,
+because the program was ended while it asked and nobody has agreed to anything.
+The hook then clears the rows below the cursor,
+shows the cursor again and gives Ctrl+C its meaning back.
+In every other case without a whole answer or with another exit code than 0,
+the line runs as it was typed.
+Only 130 is different:
+that is Ctrl+C,
+and the line stays.
 `--session` is a name for the running shell that begins with its process number;
 each mistake in a rule file is told once to each session.
 A hook that `init` printed also passes `--hook` with a mark of its own text.

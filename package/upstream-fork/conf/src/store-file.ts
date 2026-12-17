@@ -14,6 +14,7 @@ import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 import { dirname, } from 'node:path';
 
 import {
@@ -26,7 +27,6 @@ import {
   type EncryptionAlgorithm,
   type EncryptionKey,
 } from './encryption.ts';
-import { createPlainObject, } from './store-access.ts';
 import { bytesToString, } from './bytes.ts';
 import {
   ensureDirectory,
@@ -175,7 +175,7 @@ export function createStoreFile<T extends Record<string, unknown>>({
         logger: log,
       },);
     return Object.assign(
-      createPlainObject(),
+      nullRecord(),
       deserialize(decrypted,),
     );
   }
@@ -200,11 +200,11 @@ export function createStoreFile<T extends Record<string, unknown>>({
         ensureDirectory({
           path: dirname(filePath,),
         },);
-        return createPlainObject();
+        return nullRecord();
       }
       if (clearInvalidConfig && isRecoverableReadFailure(error,)) {
         log.warn(`clearing invalid config after: ${caughtValueText(error,)}`,);
-        return createPlainObject();
+        return nullRecord();
       }
       throw error;
     }

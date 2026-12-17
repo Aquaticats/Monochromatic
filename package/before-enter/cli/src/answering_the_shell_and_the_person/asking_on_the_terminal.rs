@@ -71,6 +71,35 @@ use std::io::Read;
 /// ```
 use std::io::Write;
 
+/// Import the length of time.
+/// What:
+/// `Duration` is a length of time with its unit built in,
+/// so seconds cannot be taken for milliseconds.
+/// Why:
+/// Enter counts only after such a length of time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a plain number of milliseconds.
+/// const limit = 3_000;
+/// ```
+use std::time::Duration;
+
+/// Import the stopwatch.
+/// What:
+/// `Instant` is a moment on a clock that only runs forward,
+/// also when the time of the computer is set back.
+/// Its sibling `SystemTime` is the time of day.
+/// Why:
+/// Says whether Enter counts already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const started = performance.now();
+/// ```
+use std::time::Instant;
+
 /// Import what `poll` waits for.
 /// What:
 /// `PollFd` names one open file and what should happen to it.
@@ -199,6 +228,18 @@ use rustix::termios::tcgetwinsize;
 use rustix::termios::tcsetattr;
 
 /// What:
+/// The typed text and how many of its characters are in front of the cursor.
+/// Why:
+/// fish leaves the cursor where it is,
+/// and the question has to find the end of the text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CursorInText } from './fitting_text_into_rows.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
+
+/// What:
 /// Everything the question shows:
 /// the messages and the lines to choose from.
 /// Why:
@@ -209,6 +250,17 @@ use rustix::termios::tcsetattr;
 /// import { Question } from './laying_out_the_question.ts';
 /// ```
 use crate::answering_the_shell_and_the_person::laying_out_the_question::Question;
+
+/// What:
+/// How many rows and columns a terminal has.
+/// Why:
+/// The question is laid out for the size the terminal has at that moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ScreenSize } from './laying_out_the_question.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::laying_out_the_question::ScreenSize;
 
 /// What:
 /// The question as rows of text.
@@ -223,6 +275,18 @@ use crate::answering_the_shell_and_the_person::laying_out_the_question::Question
 use crate::answering_the_shell_and_the_person::laying_out_the_question::question_rows;
 
 /// What:
+/// How many rows of the typed text are below the cursor.
+/// Why:
+/// These rows belong to the shell,
+/// so the question starts behind them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rowsBehindCursor } from './fitting_text_into_rows.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::rows_behind_cursor;
+
+/// What:
 /// How long no key may come before the question listens,
 /// in billionths of a second.
 /// Why:
@@ -234,13 +298,34 @@ use crate::answering_the_shell_and_the_person::laying_out_the_question::question
 const QUIET: i64 = 200_000_000;
 
 /// What:
+/// How long Enter alone has to wait before it counts.
+/// Why:
+/// Enter has just been pressed to get here.
+/// A person who presses it twice does so within half a second,
+/// and a key that is held down starts to repeat after two thirds of a second at the latest,
+/// which is what the X server waits by default (660 milliseconds).
+/// Any other key shows that the person has seen the question,
+/// and then Enter counts at once.
+const ENTER_WAITS: Duration = Duration::from_millis(700);
+
+/// What:
 /// How long the rest of a key may take,
 /// in billionths of a second.
 /// Why:
 /// An arrow key sends Escape and two more characters,
 /// and Escape alone drops the line.
 /// Over a slow connection the rest can come a little later.
-const REST_OF_A_KEY: i64 = 50_000_000;
+const REST_OF_A_KEY: i64 = 150_000_000;
+
+/// What:
+/// The size of a terminal that does not tell its own.
+/// Why:
+/// It is what programs have assumed since the terminals that were built that way,
+/// and the question is at least drawn then.
+const USUAL_SIZE: ScreenSize = ScreenSize {
+    rows: 24,
+    columns: 80,
+};
 
 /// What:
 /// What the person wants.
@@ -307,33 +392,64 @@ impl Drop for Terminal {
 }
 
 /// What:
+/// What came in before the question could be read.
+/// Why:
+/// Most of it is thrown away,
+/// and the person should know when that was more than a bounced Enter.
+enum Early {
+    /// Nothing that matters.
+    Nothing,
+    /// Keys that were meant for something else.
+    Keys,
+    /// Ctrl+C,
+    /// which means the same before and after the question.
+    Interrupt,
+}
+
+/// What:
 /// Asks and waits for the answer.
+/// `typed` is the text at the prompt with the place of its cursor,
+/// or `None` when the cursor is at its end.
 /// Why:
 /// It fails only when there is no terminal to ask on,
 /// and then the caller has to do without an answer.
-/// `rows_below` is how many rows of the typed text are below the cursor,
-/// which only the shell can know.
 pub fn ask(
     question: &Question,
-    rows_below: usize,
+    typed: Option<&CursorInText>,
 ) -> Result<Decision, String> {
-    let mut terminal: Terminal = open_terminal(rows_below)?;
-    let size = tcgetwinsize(&terminal.file)
-        .map_err(|error| return format!("cannot read the size of the terminal: {error}"))?;
-    let height: usize = usize::from(size.ws_row);
-    let mut marked: usize = 0;
-    make_room(&mut terminal, question_rows(question, marked, height).len())?;
-    draw(&mut terminal, &question_rows(question, marked, height))?;
-    // Ctrl+C is the one key that is welcome at any time.
-    if wait_until_quiet(&mut terminal)? {
-        return Ok(Decision::Drop);
+    let mut terminal: Terminal = open_terminal()?;
+    if let Some(text) = typed {
+        let column: Option<usize> = column_of_cursor(&mut terminal)?;
+        terminal.rows_below = rows_behind_cursor(text, column, screen_size(&terminal)?.columns);
     }
+    // A message can be added while asking.
+    let mut shown: Question = question.clone();
+    let mut marked: usize = 0;
+    draw(&mut terminal, &shown, marked)?;
+    match throw_away_early_keys(&mut terminal)? {
+        Early::Nothing => {}
+        Early::Keys => {
+            tell_about_early_keys(&mut shown);
+            draw(&mut terminal, &shown, marked)?;
+        }
+        Early::Interrupt => return Ok(Decision::Drop),
+    }
+    let mut enter_counts_from: Instant = Instant::now() + ENTER_WAITS;
     loop {
         let keys: Vec<u8> = read_key(&mut terminal)?;
         match keys.as_slice() {
             // The connection to the terminal is gone.
             [] => return Ok(Decision::Drop),
-            b"\r" | b"\n" => return Ok(Decision::Run(marked)),
+            // The last one is Enter on the number pad.
+            b"\r" | b"\n" | b"\x1bOM" => {
+                if Instant::now() >= enter_counts_from {
+                    return Ok(Decision::Run(marked));
+                }
+                // A key that is held down comes again and again,
+                // and only letting go of it ends the waiting.
+                enter_counts_from = Instant::now() + ENTER_WAITS;
+                continue;
+            }
             b"\t" => return Ok(Decision::Edit(marked)),
             // Ctrl+C,
             // Ctrl+D and Escape.
@@ -361,13 +477,26 @@ pub fn ask(
             }
             // Several keys at once are a paste and no answer,
             // and the rest of it is thrown away as well.
-            _ => {
-                if wait_until_quiet(&mut terminal)? {
-                    return Ok(Decision::Drop);
-                }
-            }
+            _ => match throw_away_early_keys(&mut terminal)? {
+                Early::Interrupt => return Ok(Decision::Drop),
+                Early::Nothing | Early::Keys => tell_about_early_keys(&mut shown),
+            },
         }
-        draw(&mut terminal, &question_rows(question, marked, height))?;
+        enter_counts_from = Instant::now();
+        draw(&mut terminal, &shown, marked)?;
+    }
+}
+
+/// What:
+/// Adds a message about keys that were thrown away.
+/// Why:
+/// Lines that were typed ahead are lost,
+/// and without a word the person would wait for what they do.
+fn tell_about_early_keys(question: &mut Question) {
+    let message: String =
+        String::from("before-enter: what you typed before this question was thrown away");
+    if !question.messages.contains(&message) {
+        question.messages.push(message);
     }
 }
 
@@ -377,7 +506,7 @@ pub fn ask(
 /// Standard input is the typed line and standard output the answer for the hook,
 /// so the question needs a way of its own.
 /// `/dev/tty` is always the terminal a program was started from.
-fn open_terminal(rows_below: usize) -> Result<Terminal, String> {
+fn open_terminal() -> Result<Terminal, String> {
     let file: File = OpenOptions::new()
         .read(true)
         .write(true)
@@ -390,7 +519,7 @@ fn open_terminal(rows_below: usize) -> Result<Terminal, String> {
     let terminal: Terminal = Terminal {
         file,
         before,
-        rows_below,
+        rows_below: 0,
     };
     tcsetattr(&terminal.file, OptionalActions::Now, &raw)
         .map_err(|error| return format!("cannot change the settings of the terminal: {error}"))?;
@@ -410,40 +539,99 @@ fn down(rows: usize) -> String {
 }
 
 /// What:
-/// Makes sure that there are enough rows below the cursor.
+/// Draws the question below the typed text and goes back to where the cursor was.
 /// Why:
-/// At the bottom of the screen the rows above have to move up first.
-/// `ESC D` goes down one row and keeps the column,
-/// and it moves everything up when there is no row left.
-fn make_room(
+/// The shell believes that the cursor has not moved.
+/// The size is read each time,
+/// because a window can change while the person thinks.
+fn draw(
     terminal: &mut Terminal,
-    rows: usize,
+    question: &Question,
+    marked: usize,
 ) -> Result<(), String> {
-    let needed: usize = rows + terminal.rows_below;
+    let rows: Vec<String> = question_rows(question, marked, screen_size(terminal)?);
+    // At the bottom of the screen the rows above have to move up first.
+    // `ESC D` goes down one row and keeps the column,
+    // and it moves everything up when there is no row left.
+    let needed: usize = rows.len() + terminal.rows_below;
     let room: String = "\x1bD".repeat(needed);
+    let end_of_text: String = down(terminal.rows_below);
     // `?25l` hides the cursor,
     // which would seem to wait in the typed line.
-    // `?7l` cuts long rows at the edge,
+    // `?7l` cuts a row at the edge that is wider than expected,
     // so that each row stays a single one.
-    return write_to(terminal, &format!("{room}\x1b[{needed}A\x1b[?25l\x1b[?7l"));
+    // `7` remembers the place of the cursor,
+    // `J` clears everything from here on,
+    // and `8` goes back to the place.
+    return write_to(
+        terminal,
+        &format!(
+            "{room}\x1b[{needed}A\x1b[?25l\x1b[?7l\x1b7{end_of_text}\r\n\x1b[J{}\x1b8",
+            rows.join("\r\n")
+        ),
+    );
 }
 
 /// What:
-/// Draws the rows below the cursor and goes back to where it was.
+/// Reads how much the terminal can show.
 /// Why:
-/// The shell believes that the cursor has not moved.
-fn draw(
-    terminal: &mut Terminal,
-    rows: &[String],
-) -> Result<(), String> {
-    let mut text: String = format!("\x1b7{}", down(terminal.rows_below));
-    for row in rows {
-        // `2K` clears the row before something new is written into it.
-        text.push_str("\r\n\x1b[2K");
-        text.push_str(row);
+/// Some programs that stand in for a terminal give 0 for both.
+fn screen_size(terminal: &Terminal) -> Result<ScreenSize, String> {
+    let size = tcgetwinsize(&terminal.file)
+        .map_err(|error| return format!("cannot read the size of the terminal: {error}"))?;
+    if size.ws_row == 0 || size.ws_col == 0 {
+        return Ok(USUAL_SIZE);
     }
-    text.push_str("\x1b8");
-    return write_to(terminal, &text);
+    return Ok(ScreenSize {
+        rows: usize::from(size.ws_row),
+        columns: usize::from(size.ws_col),
+    });
+}
+
+/// What:
+/// Asks the terminal in which column the cursor stands,
+/// counted from 0.
+/// It gives `None` when no answer comes.
+/// Why:
+/// How much of a text is below the cursor depends on how wide the prompt is,
+/// and nobody else can tell.
+fn column_of_cursor(terminal: &mut Terminal) -> Result<Option<usize>, String> {
+    write_to(terminal, "\x1b[6n")?;
+    let mut answer: Vec<u8> = Vec::new();
+    while has_input(terminal, QUIET)? {
+        let more: Vec<u8> = read_waiting(terminal)?;
+        if more.is_empty() {
+            return Ok(None);
+        }
+        answer.extend(more);
+        if let Some(column) = column_in(&answer) {
+            return Ok(Some(column));
+        }
+    }
+    return Ok(None);
+}
+
+/// What:
+/// Finds the column in the answer of a terminal,
+/// which looks like `ESC [ 12 ; 34 R`.
+/// Why:
+/// Keys that were typed ahead can stand in front of it.
+fn column_in(answer: &[u8]) -> Option<usize> {
+    // What:
+    // `from_utf8_lossy` makes a text of bytes and replaces what is none.
+    // `rsplit_once` cuts at the last place where a text occurs.
+    // Why:
+    // The question mark ends the function when a piece is missing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const column = /\x1b\[\d+;(\d+)R/.exec(answer)?.[1];
+    // ```
+    let text: String = String::from_utf8_lossy(answer).to_string();
+    let (front, _) = text.rsplit_once('R')?;
+    let (_, place) = front.rsplit_once("\x1b[")?;
+    let (_, column) = place.split_once(';')?;
+    return column.parse::<usize>().ok()?.checked_sub(1);
 }
 
 /// What:
@@ -463,18 +651,22 @@ fn write_to(
 
 /// What:
 /// Throws away every key until none has come for a while.
-/// It says whether Ctrl+C was among them.
 /// Why:
 /// These keys were pressed before the person can have read the question.
-/// Ctrl+C means the same before and after it.
-fn wait_until_quiet(terminal: &mut Terminal) -> Result<bool, String> {
+fn throw_away_early_keys(terminal: &mut Terminal) -> Result<Early, String> {
+    let mut early: Early = Early::Nothing;
     while has_input(terminal, QUIET)? {
         let keys: Vec<u8> = read_waiting(terminal)?;
+        // Without any byte the connection to the terminal is gone,
+        // and 3 is Ctrl+C.
         if keys.is_empty() || keys.contains(&3) {
-            return Ok(true);
+            return Ok(Early::Interrupt);
+        }
+        if keys.iter().any(|key| return !b"\r\n".contains(key)) {
+            early = Early::Keys;
         }
     }
-    return Ok(false);
+    return Ok(early);
 }
 
 /// What:

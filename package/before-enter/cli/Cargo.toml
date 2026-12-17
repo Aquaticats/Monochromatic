@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 categories = ["command-line-utilities"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"
@@ -59,6 +59,7 @@ tree-sitter = { workspace = true }
 tree-sitter-bash = { workspace = true }
 tree-sitter-fish = { workspace = true }
 tree-sitter-zsh = { workspace = true }
+unicode-width = { workspace = true }
 
 [dev-dependencies]
 # Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
@@ -92,6 +93,7 @@ tree-sitter = ">=0.27.3"
 tree-sitter-bash = ">=0.25.1"
 tree-sitter-fish = ">=3.6.0"
 tree-sitter-zsh = ">=0.64.3"
+unicode-width = ">=0.2.3"
 
 # cargo-binstall's default release paths probe <version>/ and v<version>/, not this repository's per-crate
 # <name>-v<version>/ tag, so without this table cargo-binstall finds no archive and compiles from source

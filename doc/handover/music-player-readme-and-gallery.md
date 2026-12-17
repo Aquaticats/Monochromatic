@@ -26,17 +26,20 @@ Codex verified the Settings changes in the desktop app and Android emulator.
 See D132 in [the player decisions](../../package/music-player/design/decisions.md).
 The Tab S4 was available for the stock Settings reference, then disconnected from USB before app testing.
 No test build was installed on either physical device.
-These changes are on `main` after 0.1.16 and have no new release authorization.
+The owner authorized publication of the completed changes with "Publish."
 Keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) on hold for the owner's decision.
 
-### Check the next scheduled release
+### Verify Music Player 0.1.17 (2026-12-17T03:38:26-05:00)
 
-The owner chose "Combine detection and notices" and "Share by OS and CPU."
-Codex verified all 511 nonempty platform subsets and both outcomes of the release hash check locally.
-The [grouped workflow](../decision/music-player-releases.md) is on `main` after 0.1.16.
-Check the first hosted use of the grouped actions and the Gradle restore in the next authorized run.
-The [first cache write](../decision/ci-caching.md#gradle-downloads-for-the-player) passed.
-There is no reason to start a separate build for these observations.
+Codex merged the version bump in `872a70681ff` after the owner said "Publish."
+[Production run 50012094810](https://github.com/Aquaticats/Monochromatic/actions/runs/50012094810)
+started on that push. Follow this run and retry only failed jobs.
+The focused checks are recorded in D132. Both Cargo workspaces resolved offline with their locks enforced,
+and Claude Sonnet reported no blocker in the version diff.
+Check the [grouped jobs](../decision/music-player-releases.md),
+[Gradle restore](../decision/ci-caching.md#gradle-downloads-for-the-player),
+then the production tag, downloads, checksums, attestations and APK certificates.
+The Pixel large-text heading is outside this release.
 
 ### Remove the remaining local worktrees
 

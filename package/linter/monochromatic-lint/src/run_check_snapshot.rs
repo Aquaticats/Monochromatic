@@ -23,6 +23,7 @@ use crate::directive_apply::{
 };
 /// Import the processor seam.
 use crate::processors::{
+    ProcessorLanguage,
     VirtualSource,
     extract,
 };
@@ -115,6 +116,37 @@ impl HostChecker<'_> {
         for input in &inputs {
             self.check_virtual(input, source, &mut findings);
         }
+        if plan.language.processor() == ProcessorLanguage::Yaml {
+            return dedupe_workflow_findings(findings);
+        }
         return findings;
     }
+}
+
+/// What:
+///  Drop repeated findings that an anchored block produced through an alias.
+/// Why:
+///  An alias stands for what its anchor holds,
+///  and a finding inside that anchored block is reported once where the text stands,
+///  never again at each alias.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dedupeWorkflowFindings(findings: Diagnostic[]): Diagnostic[];
+/// ```
+fn dedupe_workflow_findings(findings: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    let mut kept: Vec<Diagnostic> = Vec::new();
+    for finding in findings {
+        let duplicate: bool = kept.iter().any(|existing| {
+            return existing.code == finding.code
+                && existing.severity == finding.severity
+                && existing.message == finding.message
+                && existing.labels == finding.labels;
+        });
+        if duplicate {
+            continue;
+        }
+        kept.push(finding);
+    }
+    return kept;
 }

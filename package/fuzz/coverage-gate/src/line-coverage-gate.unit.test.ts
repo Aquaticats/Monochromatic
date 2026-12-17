@@ -479,6 +479,53 @@ await describe({
     },),
 
     it({
+      name: 'names the uncovered lines of each regressed file',
+      fn: async () => {
+        await using fixtureDir = await mkdtempDisposable(join(scratchRoot(), 'line-gate-uncovered-',),);
+        const packageRoot = join(fixtureDir.path, 'pkg',);
+        const coverageDir = join(fixtureDir.path, 'coverage',);
+        await mkdir(coverageDir, { recursive: true, },);
+        await writePackageFile(packageRoot, 'src/widget.ts', 'a\nb\nc\n',);
+        await writeCoverageFile({
+          coverageDir,
+          name: 'coverage-1.json',
+          scripts: [scriptWithRanges(
+            pathToFileURL(join(packageRoot, 'src/widget.ts',),).href,
+            [{
+              startOffset: 0,
+              endOffset: 1,
+              count: 1,
+            },],
+          ),],
+        },);
+        const baselinePath = join(fixtureDir.path, 'baseline.json',);
+        await writeFile(
+          baselinePath,
+          JSON.stringify({ 'src/widget.ts': 2, },),
+        );
+        let caught: unknown;
+        try {
+          await runLineCoverageGate({
+            subjectEntryUrl: pathToFileURL(join(packageRoot, 'src/index.ts',),).href,
+            summaryTitle: SUMMARY_TITLE,
+            nonTargetFragments: ['.test.'],
+            argv: [
+              'check',
+              coverageDir,
+              baselinePath,
+            ],
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('src/widget.ts: 2 -> 1 covered lines',);
+        expect((caught as Error).message,).toContain('uncovered lines now: 2, 3',);
+      },
+    },),
+
+    it({
       name: 'fails when the committed baseline is missing',
       fn: async () => {
         await using fixtureDir = await mkdtempDisposable(join(scratchRoot(), 'line-gate-missing-',),);

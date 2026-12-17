@@ -65,7 +65,10 @@ and the music player tests that prove `macos-x64` is refused.
   because they prove such a file is not picked by mistake.
 - `cargo-shadow` and `chromapm` keep rustup's own list of target names,
   which they need to read any toolchain name.
-- Published Rust crates do not refuse to compile on an Intel Mac.
-  Nothing here builds or tests them there.
+- Published Rust crates do not refuse to compile on an Intel Mac,
+  though nothing here builds or tests them there.
+  The repository owner chose this on 2026-12-17 over a refusal in the command-line programs or in every crate:
+  a refusal would stop `cargo install` on Intel Macs,
+  and in a library it would also break other people's projects.
 
 [pnpm-overrides]: https://pnpm.io/settings/dependency-resolution#dependency-type-selectors

@@ -14,6 +14,7 @@ import { getProperty, } from 'dot-prop';
 import semver from 'semver';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 
 import {
   MigrationFailedError,
@@ -21,7 +22,6 @@ import {
 } from './errors.ts';
 import { MIGRATION_KEY, } from './internal-key.ts';
 import {
-  createPlainObject,
   isStoreContentEqual,
 } from './store-access.ts';
 import type { MigrationHost, } from './migration-host.ts';
@@ -292,7 +292,7 @@ export function applyMigrations<T extends Record<string, unknown>>({
    File contents with defaults filled in for missing keys.
    */
   const storeWithDefaults = Object.assign(
-    createPlainObject(),
+    nullRecord(),
     defaults ?? {},
     fileStore,
   );

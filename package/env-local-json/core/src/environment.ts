@@ -4,6 +4,8 @@
  @module
  */
 
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
+
 import type { EnvLocalJsonEnvironment, } from './types.ts';
 
 //region Values
@@ -80,7 +82,7 @@ export function selectFillInValues({
   /**
    Fill-in values being collected.
    */
-  const values: Record<string, string> = {};
+  const values = nullRecord<string, string>();
   for (const key of keys) {
     if (isNonBlank(env[key],))
       continue;

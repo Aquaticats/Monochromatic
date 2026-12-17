@@ -104,7 +104,6 @@ export {
  not part of the supported store API.
  */
 export {
-  createPlainObject,
   isStoreContentEqual,
   getStoreValue,
   hasStoreValue,

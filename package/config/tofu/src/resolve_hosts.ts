@@ -10,6 +10,7 @@ import { join, } from 'node:path';
 import { json, } from 'node:stream/consumers';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { nullRecord, } from '@monochromatic-dev/null-record-core/ts';
 import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
@@ -251,23 +252,23 @@ async function loadCidrMap(path: string,): Promise<CidrsByHost> {
    */
   const contents = await readTextIfExists(path,);
   if (contents === ABSENT)
-    return {};
+    return nullRecord<string, readonly string[]>();
 
   /**
    Parsed file contents before runtime shape validation.
    */
   const parsed: unknown = JSON.parse(contents,);
   if (!isRecord(parsed,))
-    return {};
+    return nullRecord<string, readonly string[]>();
 
   /**
    Validated hostname map rebuilt from JSON-owned entries so no caller-owned
    property access capability crosses this function boundary.
    */
-  const cidrsByHost: CidrsByHost = {};
+  const cidrsByHost = nullRecord<string, readonly string[]>();
   for (const [hostname, value,] of Object.entries(parsed,)) {
     if (!isStringArray(value,))
-      return {};
+      return nullRecord<string, readonly string[]>();
     cidrsByHost[hostname] = value;
   }
   return cidrsByHost;
@@ -470,7 +471,9 @@ const accumulatedEntries = await Promise.all(hostnames.map(
 /**
  Per-host union of seed, prior cache, and freshly resolved CIDRs.
  */
-const resolvedByHost: CidrsByHost = Object.fromEntries(accumulatedEntries,);
+const resolvedByHost = nullRecord<string, readonly string[]>();
+for (const [hostname, cidrs,] of accumulatedEntries)
+  resolvedByHost[hostname] = cidrs;
 
 /**
  Total CIDRs across every configured hostname, used to detect a cold total-resolution failure.
@@ -534,7 +537,9 @@ const resultEntries = Object.entries(resolvedByHost,)
 /**
  Comma-joined CIDR map ready to stream out to OpenTofu's `map(string)` result.
  */
-const result: ResultByHost = Object.fromEntries(resultEntries,);
+const result: ResultByHost = nullRecord<string, string>();
+for (const [hostname, joined,] of resultEntries)
+  result[hostname] = joined;
 
 process.stdout
   .write(JSON.stringify(result,),);
