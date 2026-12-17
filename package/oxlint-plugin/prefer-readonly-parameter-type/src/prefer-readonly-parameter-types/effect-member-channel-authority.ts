@@ -4,6 +4,8 @@
  @module
  */
 
+import { indexOwnerMembers, } from './owner-member-lookup.ts';
+
 //region Channel vocabulary
 // The verified user-code channels one default-library member can open, from none
 // at all through own-index reads to species construction, the sentinel for an
@@ -296,18 +298,7 @@ const CHANNELS_BY_OWNER: Readonly<
 export const MEMBER_CHANNELS_BY_INTERFACE: ReadonlyMap<
   string,
   ReadonlyMap<string, MemberUserCodeChannel>
-  > = new Map(Object.entries(CHANNELS_BY_OWNER,)
-    .map(function ownerChannels(
-      [ownerName, members,],
-    ): readonly [
-      string,
-      ReadonlyMap<string, MemberUserCodeChannel>,
-    ] {
-      return [
-        ownerName,
-        new Map(Object.entries(members,),),
-      ];
-    },),);
+  > = indexOwnerMembers({ membersByOwner: CHANNELS_BY_OWNER, },);
 
 /**
  Total verified entries, pinned so silent table growth fails the guard.

@@ -12,6 +12,8 @@ import {
 } from 'typescript/ast/is';
 import type { Project, } from 'typescript/sync';
 
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
+
 /**
  TypeScript default-library interface owning `Array.isArray`.
  */
@@ -57,9 +59,10 @@ export function isDefaultLibraryArrayBrandDeclaration({
     .name
     .text;
   if ((declarationName !== ARRAY_BRAND_METHOD_NAME)
-    || (!project
-      .program
-      .isSourceFileDefaultLibrary(declaration.getSourceFile(),)))
+    || (!isDefaultLibraryDeclaration({
+      project,
+      declaration,
+    },)))
     return false;
   /**
    Default-library interface selected as method owner.

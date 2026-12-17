@@ -4,6 +4,8 @@
  @module
  */
 
+import { parameterBindingNames, } from './parameter-diagnostic-subject.ts';
+
 //region Usage wording
 // The subject and verb a diagnostic builds from authored input binding names.
 
@@ -69,13 +71,9 @@ function parameterNames({
   /**
    Authored binding names belonging to current input.
    */
-  const names: string[] = [];
-  targetIndexes.forEach(function collectName(
-    index,
-    name,
-  ): void {
-    if (index === parameterIndex)
-      names.push(name,);
+  const names = parameterBindingNames({
+    targetIndexes,
+    parameterIndex,
   },);
   if (affectedNames === undefined)
     return names;

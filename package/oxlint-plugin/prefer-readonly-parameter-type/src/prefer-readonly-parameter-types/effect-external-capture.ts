@@ -50,14 +50,13 @@ import type {
 } from 'typescript/ast';
 import type { Project, } from 'typescript/sync';
 
-import { addOpaqueEffect, } from './effect-call-resolution.ts';
 import { formalActualPositions, } from './effect-formal-actual-mapping.ts';
 import {
   isEffectCallableDeclaration,
   type MutableEffectSummary,
   type SlotOrigins,
 } from './effect-summary-model.ts';
-import { exposedCaptureOrigins, } from './effect-unresolved-capture.ts';
+import { recordCaptureOpacity, } from './effect-unresolved-capture.ts';
 import type { ExternalCallableEffect, } from './external-callable-effect.ts';
 
 //region Capture opacity
@@ -122,18 +121,13 @@ export function recordExternalCaptureOpacity({
     .forEach(function chargeFormal(parameter,): void {
       (actualsByFormal[parameter] ?? unplacedActuals)
         .forEach(function chargeActual(actual,): void {
-          exposedCaptureOrigins({
+          recordCaptureOpacity({
             project,
             bindingOriginBySymbolId,
+            summary,
             actual,
-          },)
-            .forEach(function markCaptured(origin,): void {
-              addOpaqueEffect({
-                summary,
-                affectedSlot: origin,
-                provenance: `${externalEffect.provenance} handed callable capture`,
-              },);
-            },);
+            provenance: `${externalEffect.provenance} handed callable capture`,
+          },);
         },);
     },);
 }

@@ -4,12 +4,13 @@
  @module
  */
 
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+
 import { isRetentionProvenance, } from './effect-retention-provenance.ts';
 import {
   isBoundedIndexes,
   isCacheString,
   isIndex,
-  isRecord,
   MAX_CALLABLE_ARITY,
 } from './effect-summary-cache-primitive.ts';
 import type {

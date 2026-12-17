@@ -33,6 +33,8 @@ import type {
   Expression,
   Node,
 } from 'typescript/ast';
+
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import {
   isGetAccessorDeclaration,
   isIdentifier,
@@ -173,9 +175,10 @@ export function verifiedReaderCall({
 },): VerifiedReaderCall | typeof NOT_A_VERIFIED_READER {
   if ((!isMethodSignatureDeclaration(declaration,))
     || (!isIdentifier(declaration.name,))
-    || (!project
-      .program
-      .isSourceFileDefaultLibrary(declaration.getSourceFile(),)))
+    || (!isDefaultLibraryDeclaration({
+      project,
+      declaration,
+    },)))
     return NOT_A_VERIFIED_READER;
   /**
    Default-library interface declaring this member.

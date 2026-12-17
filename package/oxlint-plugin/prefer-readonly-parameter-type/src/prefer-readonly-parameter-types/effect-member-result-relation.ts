@@ -21,6 +21,7 @@ import {
   TypeFlags,
 } from 'typescript/sync';
 
+import { isDefaultLibraryDeclaration, } from './default-library-declaration.ts';
 import {
   memberCallReceiver,
   NO_MEMBER_RECEIVER,
@@ -197,9 +198,10 @@ function defaultLibraryMember({
   if ((declaration === undefined)
     || (!isMethodSignatureDeclaration(declaration,))
     || (!isIdentifier(declaration.name,))
-    || (!project
-      .program
-      .isSourceFileDefaultLibrary(declaration.getSourceFile(),)))
+    || (!isDefaultLibraryDeclaration({
+      project,
+      declaration,
+    },)))
     return NOT_DEFAULT_LIBRARY_MEMBER;
   /**
    Interface declaring the selected method.
