@@ -1,0 +1,627 @@
+/**
+ Checks that every job of `.github/workflows/` which runs on Windows enables Git's long paths before it checks the
+ repository out.
+
+ Git for Windows takes a path of about 260 characters unless `core.longpaths` is true, and tracked fixture paths pass
+ that limit once the runner's workspace prefix is added
+ (`doc/troubleshooting/depot-windows-long-path-checkout.md`). A job that checks out on Windows without the step fails
+ before any of its consumers run. Each failing job is named with the workflow, the job, and the step it needs.
+
+ The workflow files are read as text, because a workflow is checked exactly as the runner reads it. A job's runner is
+ read from `runs-on` and its matrix, and a matrix that the music-player release plan publishes is resolved through the
+ built platform table the workflow reads, so a new Windows leg is covered without restating its runner here.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  glob,
+  readFile,
+} from 'node:fs/promises';
+import { fileURLToPath, } from 'node:url';
+
+import {
+  alpineTestLegs,
+  desktopLegs,
+  muslLegs,
+  PLATFORMS,
+  windowsTestLegs,
+} from '../dist/final/node/testing-music-player-release.mjs';
+
+//region The step every Windows checkout needs
+
+/**
+ The name the step a Windows job lacks is to carry.
+ */
+const LONG_PATHS_STEP_NAME = 'Let Git write long paths';
+
+/**
+ The command that enables long paths for the rest of the runner's Git work.
+ */
+const LONG_PATHS_COMMAND = 'git config --global core.longpaths true';
+
+/**
+ A command line that runs {@link LONG_PATHS_COMMAND}, with any run of spaces or quoted text around it.
+ */
+const LONG_PATHS_RUN_PATTERN = /git\s+config\s+--global\s+core\.longpaths\s+true/u;
+
+/**
+ The step a Windows job that lacks the setting has to add before its checkout, as the YAML lines it needs.
+ */
+const STEP_TO_ADD = `- name: ${LONG_PATHS_STEP_NAME}\n  run: ${LONG_PATHS_COMMAND}`;
+
+/**
+ A GitHub runner label that names a Windows hosted runner.
+ */
+const WINDOWS_RUNNER_PATTERN = /^windows(?:-|$)/iu;
+
+/**
+ The repository root, which a test file does not run from: a test file runs from its package folder.
+ */
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+//endregion
+
+//region Reading a workflow's jobs, runners and steps
+
+/**
+ How many spaces start a line.
+
+ @param line - one line of a workflow
+
+ @returns the number of leading spaces
+
+ @example
+ ```ts
+ indentOf('  jobs:',); // 2
+ ```
+ */
+function indentOf(line: string,): number {
+  return line.length - line.trimStart()
+    .length;
+}
+
+/**
+ Whether a line is blank or a comment, which YAML strips before the runner reads the file.
+
+ @param line - one line of a workflow
+
+ @returns true for a blank line or a comment
+
+ @example
+ ```ts
+ isIgnoredLine('  # a comment',); // true
+ ```
+ */
+function isIgnoredLine(line: string,): boolean {
+  const trimmed = line.trim();
+  return (trimmed === '') || trimmed.startsWith('#',);
+}
+
+/**
+ The lines below a key, ending at the first line that is not blank, not a comment, and not deeper than the key.
+
+ @param options - the block's lines and the index of the key's line
+
+ @returns the key's own block, without the key line
+
+ @example
+ ```ts
+ childrenOf({ lines: ['matrix:', '  include: []',], keyAt: 0 });
+ ```
+ */
+function childrenOf({
+  lines,
+  keyAt,
+}: {
+  readonly lines: readonly string[];
+  readonly keyAt: number;
+},): readonly string[] {
+  const below = lines.slice(keyAt + 1,);
+  const end = below.findIndex(function isOutside(line,) {
+    return (!isIgnoredLine(line,)) && (indentOf(line,) <= indentOf(lines[keyAt] ?? '',));
+  },);
+  return end === (-1) ? below : below.slice(0, end,);
+}
+
+/**
+ One job of a workflow: its identifier and its own lines, without the line that opens it.
+ */
+type Job = {
+  readonly id: string;
+  readonly lines: string[];
+};
+
+/**
+ The jobs of a workflow, in file order.
+
+ @param lines - lines of the workflow
+
+ @returns one entry per key at two spaces of indentation below the `jobs:` key
+
+ @example
+ ```ts
+ jobsOf(['jobs:', '  build:', '    runs-on: ubuntu-latest',]);
+ ```
+ */
+function jobsOf(lines: readonly string[],): readonly Job[] {
+  const jobsAt = lines.indexOf('jobs:',);
+  if (jobsAt === (-1)) return [];
+  const jobs: Job[] = [];
+  for (const line of lines.slice(jobsAt + 1,)) {
+    if ((!isIgnoredLine(line,)) && (indentOf(line,) === 0)) break;
+    const trimmed = line.trim();
+    const opensJob = (indentOf(line,) === 2) && trimmed.endsWith(':',) && (!trimmed.startsWith('#',))
+      && (trimmed.slice(0, -1,).includes(' ',) === false);
+    if (opensJob) {
+      jobs.push({ id: trimmed.slice(0, -1,), lines: [], },);
+      continue;
+    }
+    const open = jobs.at(-1,);
+    if (open !== undefined) open.lines.push(line,);
+  }
+  return jobs;
+}
+
+/**
+ The lines of a job's `strategy.matrix` block.
+
+ @param jobLines - the job's lines
+
+ @returns the matrix block's lines, empty when the job declares no matrix
+
+ @example
+ ```ts
+ matrixLinesOf(['    strategy:', '      matrix:', '        include: []',]);
+ ```
+ */
+function matrixLinesOf(jobLines: readonly string[],): readonly string[] {
+  const strategyAt = jobLines.findIndex(function isStrategy(line,) {
+    return (!isIgnoredLine(line,)) && (indentOf(line,) === 4) && (line.trim() === 'strategy:');
+  },);
+  if (strategyAt === (-1)) return [];
+  const strategyLines = childrenOf({ lines: jobLines, keyAt: strategyAt, },);
+  const matrixAt = strategyLines.findIndex(function isMatrix(line,) {
+    return (!isIgnoredLine(line,)) && (line.trim() === 'matrix:');
+  },);
+  if (matrixAt === (-1)) return [];
+  return childrenOf({ lines: strategyLines, keyAt: matrixAt, },);
+}
+
+/**
+ One token of a YAML scalar or flow list, with surrounding quotes removed.
+
+ @param token - one comma-separated token
+
+ @returns the token's text
+
+ @example
+ ```ts
+ unquotedToken('"windows-latest"',); // 'windows-latest'
+ ```
+ */
+function unquotedToken(token: string,): string {
+  const trimmed = token.trim();
+  const quoted = ((trimmed.startsWith('\'',)) && trimmed.endsWith('\'',))
+    || ((trimmed.startsWith('"',)) && trimmed.endsWith('"',));
+  return quoted ? trimmed.slice(1, -1,) : trimmed;
+}
+
+/**
+ The values a scalar or flow list holds, with a trailing comment removed.
+
+ @param raw - the text after a key's colon
+
+ @returns the values, empty for a blank value
+
+ @example
+ ```ts
+ scalarTokensOf('[windows-latest, ubuntu-latest] # comment',);
+ ```
+ */
+function scalarTokensOf(raw: string,): readonly string[] {
+  const withoutComment = raw.replace(/\s+#.*$/u, '',)
+    .trim();
+  if (withoutComment === '') return [];
+  const body = (withoutComment.startsWith('[',)) && withoutComment.endsWith(']',)
+    ? withoutComment.slice(1, -1,)
+    : withoutComment;
+  return body.split(',',)
+    .map(function tokenOf(token,) { return unquotedToken(token,); },)
+    .filter(function notEmpty(token,) { return token !== ''; },);
+}
+
+/**
+ The values a matrix block holds for one key, from static entries and flow lists.
+
+ @param options - the matrix block's lines and the matrix key
+
+ @returns the values the key has in the block
+
+ @example
+ ```ts
+ matrixValuesOf({ matrixLines: ['  runner: windows-latest',], key: 'runner' });
+ ```
+ */
+function matrixValuesOf({
+  matrixLines,
+  key,
+}: {
+  readonly matrixLines: readonly string[];
+  readonly key: string;
+},): readonly string[] {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&',);
+  const keyPattern = new RegExp(`^(?:-\\s*)?${escaped}:\\s*(.*)$`, 'u',);
+  const values: string[] = [];
+  for (const line of matrixLines) {
+    if (isIgnoredLine(line,)) continue;
+    const match = keyPattern.exec(line.trim(),);
+    if (match === null) continue;
+    values.push(...scalarTokensOf(match[1] ?? '',),);
+  }
+  return values;
+}
+
+/**
+ The values a job's `runs-on` key holds.
+
+ @param jobLines - the job's lines
+
+ @returns the runner values, empty when the job declares no `runs-on`
+
+ @example
+ ```ts
+ runsOnValuesOf(['    runs-on: windows-latest',]);
+ ```
+ */
+function runsOnValuesOf(jobLines: readonly string[],): readonly string[] {
+  const at = jobLines.findIndex(function isRunsOn(line,) {
+    return (!isIgnoredLine(line,)) && (line.trim()
+      .startsWith('runs-on:',));
+  },);
+  if (at === (-1)) return [];
+  const rest = (jobLines[at] ?? '').trim()
+    .slice('runs-on:'.length,)
+    .trim();
+  if (rest !== '') return scalarTokensOf(rest,);
+  return childrenOf({ lines: jobLines, keyAt: at, },)
+    .filter(function isListItem(line,) { return (!isIgnoredLine(line,)) && line.trim()
+      .startsWith('-',); },)
+    .flatMap(function valueOf(line,) {
+      return scalarTokensOf(line.trim()
+        .slice(1,),);
+    },);
+}
+
+/**
+ The matrix rows the release plan publishes, keyed by the expression a workflow's `fromJSON` names.
+
+ `desktopLegs` and `windowsTestLegs` each carry Windows runners today; resolving them from the built table means a
+ platform added there is covered here too.
+ */
+/**
+ One matrix row, as the workflow's `fromJSON` expression reads it.
+ */
+type MatrixRow = Readonly<Record<string, unknown>>;
+
+/**
+ A release plan's legs as matrix rows.
+
+ @param legs - one of the release plan's leg lists
+
+ @returns one row per leg
+
+ @example
+ ```ts
+toMatrixRows(desktopLegs(PLATFORMS,));
+ ```
+ */
+function toMatrixRows<T extends object>(legs: readonly T[],): readonly MatrixRow[] {
+  return legs.map(function rowOf(leg,): MatrixRow {
+    return { ...leg, } as MatrixRow;
+  },);
+}
+
+/**
+ The matrix rows the release plan publishes, keyed by the expression a workflow's `fromJSON` names.
+
+ `desktopLegs` and `windowsTestLegs` each carry Windows runners today; resolving them from the built table means a
+ platform added there is covered here too.
+ */
+const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<string, readonly MatrixRow[]>([
+  [
+    'needs.detect.outputs.desktop_matrix',
+    toMatrixRows(desktopLegs(PLATFORMS,),),
+  ],
+  [
+    'needs.detect.outputs.musl_matrix',
+    toMatrixRows(muslLegs(PLATFORMS,),),
+  ],
+  [
+    'needs.detect.outputs.alpine_matrix',
+    toMatrixRows(alpineTestLegs(PLATFORMS,),),
+  ],
+  [
+    'needs.detect.outputs.windows_matrix',
+    toMatrixRows(windowsTestLegs(PLATFORMS,),),
+  ],
+]);
+
+/**
+ The matrix rows a job's matrix block builds from a `fromJSON` expression.
+
+ @param options - the workflow path, the job, and the job's matrix lines
+
+ @returns the rows of every dynamic matrix the job names
+
+ @throws {@link Error} When the job builds a matrix from an expression this check cannot resolve, so a new dynamic
+ matrix fails here rather than being skipped silently
+
+ @example
+ ```ts
+ dynamicRowsOf({ workflowPath: 'x.yml', job: build, matrixLines });
+ ```
+ */
+function dynamicRowsOf({
+  workflowPath,
+  job,
+  matrixLines,
+}: {
+  readonly workflowPath: string;
+  readonly job: Job;
+  readonly matrixLines: readonly string[];
+},): readonly MatrixRow[] {
+  const visible = matrixLines.filter(function notIgnored(line,) { return !isIgnoredLine(line,); },)
+    .join('\n',);
+  const rows: MatrixRow[] = [];
+  for (const match of visible.matchAll(/fromJSON\(\s*([^)]+?)\s*\)/gu,)) {
+    const expression = (match[1] ?? '').trim();
+    const resolved = DYNAMIC_MATRIX_ROWS.get(expression,);
+    if (resolved === undefined) {
+      throw new Error(
+        `${workflowPath}: job ${job.id} builds its matrix from ${expression}, whose Windows legs this check cannot `
+        + 'resolve; add it beside the release plan\'s matrices in windows-checkout-long-paths-workflows.unit.test.ts.',
+      );
+    }
+    rows.push(...resolved,);
+  }
+  return rows;
+}
+
+/**
+ How a Windows job gets its runner: directly from `runs-on`, or through a matrix leg.
+
+ @returns `runs-on` for a plain Windows runner, `matrix` for a Windows matrix leg, or `undefined` for no Windows run
+
+ @example
+ ```ts
+ windowsRunKindOf({ workflowPath: 'x.yml', job });
+ ```
+ */
+function windowsRunKindOf({
+  workflowPath,
+  job,
+}: {
+  readonly workflowPath: string;
+  readonly job: Job;
+},): 'matrix' | 'runs-on' | undefined {
+  const runsOn = runsOnValuesOf(job.lines,);
+  if (runsOn.some(function isWindows(value,) { return WINDOWS_RUNNER_PATTERN.test(value,); },)) return 'runs-on';
+  const matrixLines = matrixLinesOf(job.lines,);
+  const matrixRows = dynamicRowsOf({ workflowPath, job, matrixLines, },);
+  for (const value of runsOn) {
+    const reference = /^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$/u.exec(value,);
+    if (reference === null) {
+      if (value.includes('${{',)) {
+        throw new Error(
+          `${workflowPath}: job ${job.id} has runs-on ${value}, whose Windows status this check cannot resolve.`,
+        );
+      }
+      continue;
+    }
+    const key = reference[1] ?? '';
+    const staticValues = matrixValuesOf({ matrixLines, key, },);
+    if (staticValues.some(function isWindows(candidate,) { return WINDOWS_RUNNER_PATTERN.test(candidate,); },)) {
+      return 'matrix';
+    }
+    const dynamicValues = matrixRows.map(function valueOf(row,) { return row[key]; },)
+      .filter(function isText(candidate,): candidate is string { return typeof candidate === 'string'; },);
+    if (dynamicValues.some(function isWindows(candidate,) { return WINDOWS_RUNNER_PATTERN.test(candidate,); },)) {
+      return 'matrix';
+    }
+    if ((staticValues.length === 0) && (matrixLines.length > 0) && (matrixRows.length === 0)) {
+      throw new Error(
+        `${workflowPath}: job ${job.id} has matrix.${key}, whose values this check cannot resolve.`,
+      );
+    }
+  }
+  return undefined;
+}
+
+/**
+ One step of a job: the lines the step holds.
+ */
+type Step = {
+  readonly lines: string[];
+};
+
+/**
+ The steps of a job, in file order.
+
+ @param jobLines - the job's lines
+
+ @returns one entry per step under the job's `steps:` key
+
+ @example
+ ```ts
+ stepsOf(['    steps:', '    - name: Checkout', '      uses: actions/checkout@v4',]);
+ ```
+ */
+function stepsOf(jobLines: readonly string[],): readonly Step[] {
+  const stepsAt = jobLines.findIndex(function isSteps(line,) {
+    return (!isIgnoredLine(line,)) && (indentOf(line,) === 4) && (line.trim() === 'steps:');
+  },);
+  if (stepsAt === (-1)) return [];
+  const after = jobLines.slice(stepsAt + 1,);
+  const first = after.find(function notIgnored(line,) { return !isIgnoredLine(line,); },);
+  if (first === undefined) return [];
+  const markerIndent = indentOf(first,);
+  const steps: Step[] = [];
+  for (const line of after) {
+    if (isIgnoredLine(line,)) continue;
+    const indent = indentOf(line,);
+    const trimmed = line.trim();
+    if (indent < markerIndent) break;
+    if ((indent === markerIndent) && trimmed.startsWith('-',)) {
+      steps.push({ lines: [line,], },);
+      continue;
+    }
+    if ((indent === markerIndent) && (!trimmed.startsWith('-',))) break;
+    const step = steps.at(-1,);
+    if (step !== undefined) step.lines.push(line,);
+  }
+  return steps;
+}
+
+/**
+ Whether a step checks the repository out.
+
+ @param step - one step
+
+ @returns true for a step whose `uses` names `actions/checkout`
+
+ @example
+ ```ts
+ isCheckoutStep({ lines: ['      - uses: actions/checkout@v4',] }); // true
+ ```
+ */
+function isCheckoutStep(step: Step,): boolean {
+  return step.lines.some(function namesCheckout(line,) {
+    return (!isIgnoredLine(line,))
+      && /^\s*(?:-\s+)?uses:\s*['"]?actions\/checkout(?:@|['"]?\s*$)/u.test(line,);
+  },);
+}
+
+/**
+ Whether a step runs the command that enables Git's long paths.
+
+ @param step - one step
+
+ @returns true for a step whose command line runs {@link LONG_PATHS_COMMAND}
+
+ @example
+ ```ts
+ enablesLongPaths({ lines: ['      - run: git config --global core.longpaths true',] }); // true
+ ```
+ */
+function enablesLongPaths(step: Step,): boolean {
+  return step.lines.some(function runsCommand(line,) {
+    return (!isIgnoredLine(line,)) && LONG_PATHS_RUN_PATTERN.test(line,);
+  },);
+}
+
+//endregion
+
+//region The repository's Windows jobs
+
+/**
+ One job that runs on Windows, with how its runner is chosen.
+ */
+type WindowsJob = {
+  readonly workflowPath: string;
+  readonly job: Job;
+  readonly kind: 'matrix' | 'runs-on';
+  readonly dynamicMatrix: boolean;
+};
+
+/**
+ Repository-relative paths of every workflow file, in sorted order.
+ */
+const workflowPaths = (await Array.fromAsync(glob('.github/workflows/*.yml', { cwd: REPOSITORY_ROOT, },),)).toSorted();
+
+/**
+ Every workflow file of the repository.
+ */
+const workflows = await Promise.all(workflowPaths.map(async function read(path,) {
+  return {
+    path,
+    lines: (await readFile(new URL(`../../../../${path}`, import.meta.url,), 'utf8',)).split('\n',),
+  };
+},),);
+
+/**
+ Every job of every workflow that runs on Windows, by `runs-on` or by a matrix leg.
+ */
+const windowsJobs: readonly WindowsJob[] = workflows.flatMap(function jobsOfWorkflow(workflow,) {
+  return jobsOf(workflow.lines,)
+    .flatMap(function windowsOfJob(job,) {
+      const kind = windowsRunKindOf({ workflowPath: workflow.path, job, },);
+      if (kind === undefined) return [];
+      const dynamicMatrix = matrixLinesOf(job.lines,)
+        .some(function namesFromJson(line,) {
+          return (!isIgnoredLine(line,)) && line.includes('fromJSON(',);
+        },);
+      return [{ workflowPath: workflow.path, job, kind, dynamicMatrix, },];
+    },);
+},);
+
+/**
+ The message naming a Windows job that checks out without the long-path step, and the step it needs.
+
+ @param windowsJob - the offending job
+
+ @returns one line naming the workflow, the job, and the step to add
+
+ @example
+ ```ts
+ missingStepMessage(windowsJob);
+ ```
+ */
+function missingStepMessage(windowsJob: WindowsJob,): string {
+  return `${windowsJob.workflowPath}: job ${windowsJob.job.id} runs on Windows and checks the repository out without `
+    + `the long-path step before its checkout; add this step before the checkout:\n${STEP_TO_ADD}`;
+}
+
+//endregion
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'Windows jobs in this repository',
+      children: [
+        it({
+          name: 'are found from a plain runs-on and from a matrix, so a change to the reader cannot pass on an empty set',
+          fn: async () => {
+            expect(windowsJobs.length,).toBeGreaterThan(0,);
+            expect(windowsJobs.some(function plain(job,) { return job.kind === 'runs-on'; },),).toBe(true,);
+            expect(windowsJobs.some(function matrix(job,) { return job.kind === 'matrix'; },),).toBe(true,);
+            expect(windowsJobs.some(function dynamic(job,) { return job.dynamicMatrix; },),).toBe(true,);
+            expect(windowsJobs.some(function fixed(job,) {
+              return (job.kind === 'matrix') && (!job.dynamicMatrix);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'enable Git long paths in a step before every checkout',
+          fn: async () => {
+            const missing = windowsJobs.flatMap(function checkJob(windowsJob,) {
+              const steps = stepsOf(windowsJob.job.lines,);
+              const checkoutAt = steps.findIndex(isCheckoutStep,);
+              if (checkoutAt === (-1)) return [];
+              const hasLongPaths = steps.slice(0, checkoutAt,)
+                .some(enablesLongPaths,);
+              return hasLongPaths ? [] : [missingStepMessage(windowsJob,),];
+            },);
+            expect(missing,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
