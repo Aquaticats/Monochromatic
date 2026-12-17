@@ -1392,7 +1392,8 @@ not a DRY violation but worth normalizing during a drive-by edit.
 - plus more
 
 This violates rule `PP6` and rule `TLG`.
-Rule `PP6` says: "Put error text in the thrown error,
+Rule `PP6` says:
+"Put error text in the thrown error,
 not a preceding `console.log`/`console.error`;
 set `process.exitCode` only for non-standard exit codes."
 The error text belongs in the thrown custom error,

@@ -24,8 +24,8 @@ organized by package category.
 
 ## Module Library (package/module/es)
 
-The package is now `package-paused/module/es` (moved 2026-06-10 in `73997634ea`)
-and is paused outside the workspace;
+The package is now `package-paused/module/es` (moved 2026-06-10 in `73997634ea`).
+It is paused outside the workspace;
 the items below are historical until it returns.
 
 ### High Priority

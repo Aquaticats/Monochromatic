@@ -232,7 +232,8 @@ and the SATA-to-VirtIO architecture in the other.
 **Trust Claude with tedious verification.
 ** Sending keystrokes to a VM console via `virsh send-key` to debug WinPE,
 polling file sizes during downloads,
-reading through XML error codes: this is the kind of work Claude does thoroughly without fatigue.
+reading through XML error codes:
+this is the kind of work Claude does thoroughly without fatigue.
 
 **Give Claude the full problem,
 not just the next step.

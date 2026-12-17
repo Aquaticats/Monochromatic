@@ -49,10 +49,12 @@ warning: file-manager-qt@0.1.0: Neither mold, lld, nor gold linkers were found. 
 ```
 
 it comes from the `qt-build-utils` build dependency when the default `ld` is GNU bfd
-and none of `lld`, `ld.gold` or `mold` answers on `PATH`.
+and none of `lld`,
+`ld.gold` or `mold` answers on `PATH`.
 On this package the clang-driven C++ shim links and the test binary runs under GNU bfd too,
 so the warning is benign on that configuration;
-installing `lld` (or `mold`, or `ld.gold`) on `PATH` silences it and usually links faster.
+installing `lld` (or `mold`,
+or `ld.gold`) on `PATH` silences it and usually links faster.
 
 ## Tasks
 

@@ -17,8 +17,8 @@ mise run dev:site         # development (auto-restart on src/ change via mise wa
 ## Browser tests
 
 `src/user-flows.browser.test.ts` starts the source server against a disposable
-SQLite database under the ignored `.cache` folder and drives the visible task and
-timer flows.
+SQLite database under the ignored `.cache` folder,
+and drives the visible task and timer flows.
 Build the app first,
 then run the file in the Playwright container:
 
@@ -27,14 +27,23 @@ mise run //package/done/app:build
 mise run test:browser -- package/done/app/src/user-flows.browser.test.ts
 ```
 
-The cases cover the implemented task create, edit, search, timer start and stop,
-completion, reload persistence, the create-error toast, and keyboard opening.
+The cases cover the implemented task create,
+edit,
+search,
+timer start and stop,
+completion,
+reload persistence,
+the create-error toast,
+and keyboard opening.
 
 ### Known product gaps
 
 - A failed create shows its error toast,
    and the dialog's fire-and-forget save callback leaves the rejected request unhandled in the page.
-- Unimplemented specification surfaces (AI suggestions, attachments, reminders, sync connectors,
+- Unimplemented specification surfaces (AI suggestions,
+   attachments,
+   reminders,
+   sync connectors,
    and the PWA service worker) are not asserted here.
 
 ## Architecture overview
