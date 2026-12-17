@@ -556,13 +556,15 @@ pub(super) fn no_cut_off_add_changed_before_the_destroy(
         admin,
         common_dir,
     ) {
-        Ok(true) => None,
-        Ok(false) => Some(RemoveOutcome::Refused(String::from(
-            "the worktree changed while it was being removed, so nothing is removed; run the command again",
-        ))),
+        Ok(true) => return None,
+        Ok(false) => {
+            return Some(RemoveOutcome::Refused(String::from(
+                "the worktree changed while it was being removed, so nothing is removed; run the command again",
+            )));
+        }
         Err(reason) => {
             debug(TAG, reason.as_str());
-            Some(RemoveOutcome::Refused(reason))
+            return Some(RemoveOutcome::Refused(reason));
         }
     }
 }
