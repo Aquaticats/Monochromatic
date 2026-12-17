@@ -80,8 +80,7 @@ fn owner_rules() -> CompiledProgram {
         .join("tests")
         .join("fixtures")
         .join("owner-rules");
-    // The last value of a function without a semicolon is what it returns.
-    common::compile_rules(&directory)
+    return common::compile_rules(&directory);
 }
 
 /// Runs every line through the owner's rules in every shell
@@ -232,7 +231,10 @@ fn sudo_rm_of_names_the_shell_fills_in_says_where_the_trash_is() {
                 .filter_map(|warning| return warning.text.clone())
                 .collect();
             for place in ["/root/.local/share/Trash", "/home/.Trash-0"] {
-                assert!(said.contains(place), "shell {shell:?} input {input} said {said}");
+                assert!(
+                    said.contains(place),
+                    "shell {shell:?} input {input} said {said}"
+                );
             }
         }
         let own_trash: EvalResult = evaluate(&program, "rm *.log", shell, None);
