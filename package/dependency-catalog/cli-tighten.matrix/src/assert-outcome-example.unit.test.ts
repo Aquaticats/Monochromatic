@@ -76,9 +76,9 @@ await describe({
       fn: async () => {
         expect(typeof documentedExample,).toBe('function',);
         /**
-         Entrypoint source whose TSDoc example is guarded.
+         Assertion module source whose TSDoc example is guarded.
          */
-        const source = await readFile(join(import.meta.dirname, 'in-container.ts',), 'utf8',);
+        const source = await readFile(join(import.meta.dirname, 'assert-outcome.ts',), 'utf8',);
         expect(source,).toContain('const [scenario] = SCENARIOS;',);
         expect(source,).toContain('if (scenario === undefined)',);
         expect(source,).toContain("assertOutcome({ scenario, result: { ok: true, output: '...' } });",);

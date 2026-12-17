@@ -15,6 +15,7 @@
  */
 
 import spawn from 'nano-spawn';
+import pLimit from 'p-limit';
 
 import {
   MS_PER_DAY,
@@ -61,6 +62,18 @@ const HTTP_TIMEOUT_SECONDS = 30;
  */
 const HTTP_TIMEOUT_MS = HTTP_TIMEOUT_SECONDS * MS_PER_SECOND;
 
+/**
+ Cap on concurrent network requests across every probe, including the
+ transitive walk's registry manifest fetches.
+ */
+export const PROBE_FETCH_CONCURRENCY = 8;
+
+/**
+ Shared semaphore every network request of the probe pipeline passes through,
+ including the registry manifest fetches of the transitive walk's per-node fan-out.
+ */
+const probeFetchLimit = pLimit(PROBE_FETCH_CONCURRENCY,);
+
 //endregion Constants
 
 //region HTTP helpers
@@ -75,20 +88,22 @@ const HTTP_TIMEOUT_MS = HTTP_TIMEOUT_SECONDS * MS_PER_SECOND;
  @throws When request times out, network errors, or HTTP status is not 2xx.
  */
 async function fetchJson<T,>(url: string,): Promise<T> {
-  /**
-   HTTP response from `fetch`; aborted if it doesn't complete within {@link HTTP_TIMEOUT_MS}.
-   */
-  const response = await fetch(
-    url,
-    {
-      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS,),
-    },
-  );
-  if (!response.ok)
-    throw new Error(`HTTP ${response.status
-      .toString()} on ${url}`,);
-  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- response.json() is `unknown`; caller asserts T.
-  return await response.json() as T;
+  return await probeFetchLimit(async function fetchWithinCap(): Promise<T> {
+    /**
+     HTTP response from `fetch`; aborted if it doesn't complete within {@link HTTP_TIMEOUT_MS}.
+     */
+    const response = await fetch(
+      url,
+      {
+        signal: AbortSignal.timeout(HTTP_TIMEOUT_MS,),
+      },
+    );
+    if (!response.ok)
+      throw new Error(`HTTP ${response.status
+        .toString()} on ${url}`,);
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- response.json() is `unknown`; caller asserts T.
+    return await response.json() as T;
+  },);
 }
 
 /**
@@ -101,21 +116,23 @@ async function fetchJson<T,>(url: string,): Promise<T> {
  @throws When `gh` exits non-zero due to rate limit, auth failure, or not found.
  */
 async function ghApi<T,>(path: string,): Promise<T> {
-  /**
-   `gh api` subprocess result; `stdout` holds the JSON payload, throws on non-zero exit.
-   */
-  const result = await spawn(
-    'gh',
-    [
-      'api',
-      path,
-    ],
-    {
-      timeout: HTTP_TIMEOUT_MS,
-    },
-  );
-  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns `any`; caller asserts T.
-  return JSON.parse(result.stdout,) as T;
+  return await probeFetchLimit(async function ghWithinCap(): Promise<T> {
+    /**
+     `gh api` subprocess result; `stdout` holds the JSON payload, throws on non-zero exit.
+     */
+    const result = await spawn(
+      'gh',
+      [
+        'api',
+        path,
+      ],
+      {
+        timeout: HTTP_TIMEOUT_MS,
+      },
+    );
+    // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns `any`; caller asserts T.
+    return JSON.parse(result.stdout,) as T;
+  },);
 }
 
 //endregion HTTP helpers
