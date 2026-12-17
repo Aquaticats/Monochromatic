@@ -1,5 +1,11 @@
 # cli-git 0.0.1: main-worktree status wrongly entered worktree-copy settlement and could exit 2
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/effective-target.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/git-worktree-identity.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/lifecycle.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/snapshot.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,

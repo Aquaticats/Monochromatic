@@ -379,7 +379,8 @@ const repository = process.env
  The lock directories this run's linter inputs need fetched before its offline closure check reads the Cargo cache.
  */
 const selection = await rustLockDirectoriesForLint({
-  args: process.argv.slice(2,),
+  args: process.argv
+    .slice(2,),
   cwd: process.cwd(),
 },);
 await runFetchTask(selection.fetchAll ? {} : { directories: selection.directories, },);

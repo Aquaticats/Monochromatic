@@ -1,5 +1,8 @@
 # GitHub Actions rejects runner context in job environment declarations
 
+Note 2026-12-16T23:25:58-05:00:
+`.github/workflows/readonly-semantic-bridge.yml` left the tree on 2026-12-06 in `23344eba5e`.
+
 ## Symptom
 
 On 2026-10-16,

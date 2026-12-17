@@ -1,5 +1,11 @@
 # Charm Hyper live catalog and model documentation disagree on attachment capability
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider/src/hyper-client.ts` is now `package-paused/translation-repair/provider/src/hyper-client.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/shared-contract/src/hyper-catalog.ts` is now `package-paused/translation-repair/shared-contract/src/hyper-catalog.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 Model selection can produce opposite answers depending on source:

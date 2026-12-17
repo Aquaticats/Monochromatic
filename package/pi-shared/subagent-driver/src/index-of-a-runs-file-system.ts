@@ -39,6 +39,14 @@ export {
   pathWithThePodmanOfARun,
 } from './podman-for-a-run.ts';
 export {
+  CONTAINER_LABEL_OF_A_RUN,
+  CONTAINER_SERVICE_SECONDS,
+  type ContainerHandOver,
+  type ContainerServiceRequest,
+  KILL_MODE_OF_A_CONTAINER_SERVICE,
+  handOverOf,
+} from './hand-a-podman-command-to-the-manager.ts';
+export {
   REFUSED_START_RECORD_NAME,
   recordARefusedStart,
 } from './what-a-refused-start-kept.ts';

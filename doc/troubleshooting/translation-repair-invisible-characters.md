@@ -1,5 +1,9 @@
 # Invisible characters that change how a document parses
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/doc/audit-ledger.md` is now `package-paused/translation-repair/doc/audit-ledger.md`,
+moved 2026-12-15 in `7626767621`.
+
 Measured 2026-08-12 against `one-among-us/data` at pin `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
 92 entries,
 184 files.

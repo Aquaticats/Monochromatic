@@ -1,5 +1,19 @@
 # The wrapper waits for a unit the manager reports `inactive`, and systemd reports a stopped unit as one it does not hold, so nothing starts the commit service and a made commit loses its backup push
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/service/service_client_reach_service.rs` is now `package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_reach_service.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/service_client_settings_and_watches.rs` is now `package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_settings_and_watches.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/service_own_socket_of_a_retire_that_served_nothing.rs` is now `package/git-policy/cli/src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_own_socket_of_a_retire_that_served_nothing.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+`package/git-policy/cli/src/native/service/systemd_dbus.rs` is now `package/git-policy/cli/src/the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+
 Affected:
 `monochromatic-git-policy-cli` `0.6.1-alpha.36` and earlier,
 on Linux with a systemd user manager,

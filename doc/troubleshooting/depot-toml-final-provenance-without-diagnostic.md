@@ -1,5 +1,9 @@
 # Depot CLI 2.102.23 retains no diagnostic for a failed final TOML provenance guard
 
+Note 2026-12-16T23:25:58-05:00:
+`package/dev-script/task-util/mise.toml` is now `package/monorepo-task/core-exec/mise.toml`,
+moved 2026-10-29 in `592d78b143`.
+
 ## Symptom
 
 Coherent cohort `complete-20261017T111555806Z` ran the unchanged TOML source `525d2e09f8168a3bdd7e513e26d4c80b363123e5`

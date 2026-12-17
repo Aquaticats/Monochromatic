@@ -1,5 +1,40 @@
 # The git-policy-cli gate's containers on a ZFS host: five mount behaviours fail 185 native tests, and Clippy's step fails with E0514
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_commit_timing_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_commit_timing_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_service_stop_ends_its_gits_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_stop_ends_its_gits_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_process_cpu_counters.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/binary/binary_support_process_cpu_counters_tests.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_process_cpu_counters_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/commit/commit_command.rs` is now `package/git-policy/cli/src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/commit_command.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
+`package/git-policy/cli/src/native/commit/commit_preparation.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_preparation.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
+`package/git-policy/cli/src/native/commit/commit_prepare_part_durations.rs` is now `package/git-policy/cli/src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/commit_prepare_part_durations.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
+`package/git-policy/cli/src/native/commit/commit_timing.rs` is now `package/git-policy/cli/src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/commit_timing.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c84ebee5c0`.
+`package/git-policy/cli/src/native/landing/service_commit.rs` is now `package/git-policy/cli/src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/service_commit.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `cc9762a824`.
+`package/git-policy/cli/src/native/push/push_wait_tests.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/push_wait_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `7aed534464`.
+`package/git-policy/cli/src/native/transaction/transaction_step_durations.rs` is now `package/git-policy/cli/src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/transaction_step_durations.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `072df924b7`.
+
 Note 2026-12-15T18:55:05-05:00:
 `toolchain.lock.json` is now `chromapm.lock.json`,
 and the `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,

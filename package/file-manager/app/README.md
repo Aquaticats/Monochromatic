@@ -37,6 +37,8 @@ a native Wayland window listing a real directory;
 the fixed-canvas column strip that spawns a deduplicated child pane on single-click or Enter (Ctrl forces a duplicate),
 with a per-pane close button and Left/Right column keyboard navigation;
 off-thread image thumbnail decoding into a byte-bounded evicting cache for preview panes;
+off-thread directory reading for listing panes,
+where only the latest read for a still-open pane is shown;
 and file drag-and-drop (a native inbound drop target,
 native outbound drag on Wayland,
 with Windows OLE and macOS AppKit shims for outbound elsewhere).

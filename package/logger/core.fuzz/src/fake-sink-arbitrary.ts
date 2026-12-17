@@ -211,17 +211,8 @@ export function sinkScript(
 }
 
 /**
- Flush outcomes that never retire a sink.
- */
-const NON_RETIRING_FLUSH_OUTCOMES: readonly WriteOutcome[] = [
-  'resolve',
-  'never',
-];
-
-/**
- Sink scripts that stay available for the whole run: verify answers true
- and no flush hook rejects or throws. Writes may still fail, since write
- failures never retire a sink.
+ Sink scripts that stay available for the whole run: verify answers true.
+ Writes and flush hooks may still fail, since neither retires a sink.
 
  @returns Arbitrary over always-available sink scripts.
 
@@ -233,7 +224,7 @@ const NON_RETIRING_FLUSH_OUTCOMES: readonly WriteOutcome[] = [
 export function availableSinkScript(): Arbitrary<SinkScript> {
   return record({
     flushPresent: boolean(),
-    flushScript: hookScript({ outcomes: NON_RETIRING_FLUSH_OUTCOMES, },),
+    flushScript: flushScript(),
     verify: constant<HookScript<VerifyOutcome>>({
       head: [],
       tail: 'resolve-true',

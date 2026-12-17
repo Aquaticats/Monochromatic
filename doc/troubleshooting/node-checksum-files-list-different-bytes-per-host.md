@@ -1,4 +1,13 @@
 # nodejs.org and unofficial-builds.nodejs.org publish a `SHASUMS256.txt` each,
+
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/toolchain/update_resolve_tests.rs` is now `package/chromapm/cli/src/toolchain/update_resolve_tests.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/update_rust_node.rs` is now `package/chromapm/cli/src/toolchain/update_rust_node.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/verify_archive.rs` is now `package/chromapm/cli/src/toolchain/verify_archive.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 and the two files list different bytes under one Node.js archive name
 
 ## Symptom
