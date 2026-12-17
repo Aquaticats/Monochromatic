@@ -253,6 +253,42 @@ fn the_task_file_carries_every_package_environment_entry() {
 }
 
 /// What:
+/// The mcp task builds its container fallback with `cargo-zigbuild` for glibc 2.39 and runs the binary at that path,
+/// in both `mise.toml` and its task-run mirror `task.ts`.
+/// Why:
+/// Building in the CachyOS container with plain `cargo build` gives a binary that dies with `GLIBC_2.44` on an older host,
+/// though the task runs the built binary on the host (issue 2963).
+#[test]
+fn the_mcp_task_builds_its_container_fallback_for_glibc_2_39_in_both_task_files() {
+    let mise_source: String = package_file("mise.toml");
+    let mise_block: String = mise_task_block(&mise_source, "mcp");
+    let task_source: String = package_file("task.ts");
+    let blocks: Vec<(String, Vec<String>)> = task_blocks(&task_source);
+    let task_text: String = task_block(&blocks, "mcp").join("\n");
+    for (label, text) in [
+        ("mise.toml", mise_block.as_str()),
+        ("task.ts", task_text.as_str()),
+    ] {
+        assert!(
+            text.contains("zigbuild"),
+            "{label} mcp task should build with cargo-zigbuild in the container"
+        );
+        assert!(
+            text.contains("x86_64-unknown-linux-gnu.2.39"),
+            "{label} mcp task should target glibc 2.39"
+        );
+        assert!(
+            text.contains("slint/mcp"),
+            "{label} mcp task should keep the slint/mcp feature"
+        );
+        assert!(
+            text.contains("target/x86_64-unknown-linux-gnu/debug/music-player"),
+            "{label} mcp task should run the binary zigbuild writes"
+        );
+    }
+}
+
+/// What:
 /// The screenshot task hands a custom size to `slint-viewer --size` instead of rewriting window markup.
 /// Why:
 /// the old body replaced `preferred-width` and `preferred-height` in `ui/app.slint`,

@@ -322,6 +322,7 @@ function decidePushCheck({
       return {
         ...answer,
         fail: true,
+        record: 'never',
         reason: `its last passed commit could not be read, so it must not run blind: ${evidence.record
           .message}`,
       };
@@ -410,6 +411,7 @@ function decideOtherSystemOnPush({
     return {
       ...answer,
       fail: true,
+      record: 'never',
       reason: `its last passed commit could not be read, so the daily run must not start it blind: ${evidence.record
         .message}`,
     };

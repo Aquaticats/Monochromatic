@@ -400,7 +400,7 @@ playback walks down the flat list and the highlight follows.
 Deck subtitle counts across the whole folder ("6 of 10").
 
 ### D7. Track context menu = candidate ctx-b
-Eight items in three groups,
+Seven items in three groups,
 headed by the track name:
 ```text
 Play
@@ -4634,6 +4634,13 @@ The segment edges,
 number of rows,
 neighboring controls and the cut in a long folder name stay fixed.
 This replaces the requirement that every label keep its position.
+
+The owner approved animating the local shift and confirmed the result in the installed desktop player.
+"Nice,
+the animation works."
+The check fades while its label slides over 150 ms.
+A new selection during the slide continues from the current position.
+The selected state changes immediately.
 
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 

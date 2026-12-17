@@ -9,13 +9,13 @@ export default {
     "extends": "build"
   },
   "build:js": {
+    "extends": "build:js"
+  },
+  "build:js:node": {
     "description": "Write the listing core's generated Pi facts, then bundle this package",
     "depends": [
       "//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate"
     ],
-    "extends": "build:js"
-  },
-  "build:js:node": {
     "extends": "build:js:node"
   },
   "lint:types": {

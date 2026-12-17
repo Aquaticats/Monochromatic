@@ -16,6 +16,11 @@
  */
 
 import {
+  isDesktopLike,
+  isFamily,
+  testsOnWindows,
+} from './music-player-release-job-matchers.ts';
+import {
   alpineTestLegs,
   desktopLegs,
   type DesktopLeg,
@@ -29,6 +34,15 @@ import {
   type WindowsTestLeg,
   windowsTestLegs,
 } from './music-player-release-platforms.ts';
+import {
+  RELEASE_JOBS,
+  type ReleaseJob,
+} from './music-player-release-jobs.ts';
+
+export {
+  RELEASE_JOBS,
+  type ReleaseJob,
+} from './music-player-release-jobs.ts';
 
 //region What a change touches
 
@@ -156,102 +170,6 @@ export const PLATFORM_INPUTS: Readonly<Record<string, readonly string[]>> = {
 //endregion What a change touches
 
 //region The jobs a selection starts
-
-/**
- One job of the release workflow, and the platforms that make it run.
- */
-export type ReleaseJob = {
-  /**
-   Job identifier in the workflow file.
-   */
-  readonly id: string;
-  /**
-   Which platforms the job builds, packages, notices or tests.
-   */
-  readonly covers: (platform: Platform,) => boolean;
-};
-
-/**
- Whether a platform is one of the two desktop families, whose builds embed the desktop notices.
-
- @param platform - A platform record
-
- @returns true for a glibc or Alpine desktop platform
-
- @example
- ```ts
- const writesNotices = isDesktopLike(platform,);
- ```
- */
-function isDesktopLike(platform: Platform,): boolean {
-  return (platform.family === 'desktop') || (platform.family === 'musl');
-}
-
-/**
- Whether a platform's family is the one asked for.
-
- @param family - Family to test
-
- @returns a test for the platform records of that family
-
- @example
- ```ts
- const isMusl = isFamily('musl',);
- ```
- */
-function isFamily(family: PlatformFamily,): (platform: Platform,) => boolean {
-  return function sameFamily(platform: Platform,): boolean {
-    return platform.family === family;
-  };
-}
-
-/**
- Whether the platform's own Windows test job runs for it.
-
- @param platform - A platform record
-
- @returns true for the three Windows platforms
-
- @example
- ```ts
- const tests = testsOnWindows(platform,);
- ```
- */
-function testsOnWindows(platform: Platform,): boolean {
-  return (platform.family === 'desktop') && (platform.windowsTest !== undefined);
-}
-
-/**
- Every job whose runners a platform selection decides.
-
- The Android job has no matrix of its own, so it is here too: its runner is skipped by the same rule.
- */
-export const RELEASE_JOBS: readonly ReleaseJob[] = [
-  {
-    id: 'notices',
-    covers: isDesktopLike,
-  },
-  {
-    id: 'build-desktop',
-    covers: isFamily('desktop',),
-  },
-  {
-    id: 'build-desktop-musl',
-    covers: isFamily('musl',),
-  },
-  {
-    id: 'build-android',
-    covers: isFamily('android',),
-  },
-  {
-    id: 'test-alpine',
-    covers: isFamily('musl',),
-  },
-  {
-    id: 'test-windows',
-    covers: testsOnWindows,
-  },
-];
 
 //endregion The jobs a selection starts
 

@@ -55,6 +55,25 @@ test.describe('prompt', () => {
     expect(result,).toBe('',);
   });
 
+  test('dialog and input expose the message as their accessible name', async ({ page, },) => {
+    await loadHarness({ page, },);
+
+    await page.evaluate(function openPrompt() {
+      globalThis.pendingPrompt = globalThis.domCore.prompt({ message: 'Name?', },);
+    },);
+
+    const dialog = page.locator('dialog.prompt-polyfill-dialog',);
+    await dialog.waitFor();
+    const input = dialog.locator('input',);
+    await expect(dialog,).toHaveAccessibleName('Name?',);
+    await expect(input,).toHaveAccessibleName('Name?',);
+
+    await page.locator('button.prompt-polyfill-cancel',).click();
+    await page.evaluate(async function awaitPrompt() {
+      await globalThis.pendingPrompt;
+    },);
+  });
+
   test('Cancel button resolves to null', async ({ page, },) => {
     await loadHarness({ page, },);
 
@@ -103,9 +122,10 @@ test.describe('prompt', () => {
     await expect(page.locator('button.prompt-polyfill-ok',),).toBeVisible();
 
     await page.locator('button.prompt-polyfill-cancel',).click();
-    await page.evaluate(async function awaitPrompt() {
+    const result = await page.evaluate(async function awaitPrompt() {
       return globalThis.pendingPrompt;
     },);
+    expect(result,).toBeNull();
   });
 
   test('classes option overrides default class names per call', async ({ page, },) => {
@@ -125,8 +145,9 @@ test.describe('prompt', () => {
     await expect(page.locator('button.prompt-polyfill-cancel',),).toBeVisible();
 
     await page.locator('button.prompt-polyfill-cancel',).click();
-    await page.evaluate(async function awaitPrompt() {
+    const result = await page.evaluate(async function awaitPrompt() {
       return globalThis.pendingPrompt;
     },);
+    expect(result,).toBeNull();
   });
 });

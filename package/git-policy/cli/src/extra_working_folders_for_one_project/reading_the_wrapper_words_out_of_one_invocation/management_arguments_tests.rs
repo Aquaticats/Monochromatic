@@ -576,3 +576,49 @@ fn the_namespace_names_the_two_words_it_admits() {
         "the help names the settling word"
     );
 }
+
+/// What:
+///  `parked-merges` takes no argument for a listing, and `--take-back` takes exactly one selector.
+/// Why:
+///  The one command that lists parked merges and takes one back has one grammar,
+///  and a malformed form is refused as usage.
+#[test]
+fn parked_merges_parses_a_listing_and_a_take_back() {
+    assert_eq!(
+        parse(&["parked-merges"]),
+        Ok(ManagementAction::ParkedMerges {
+            take_back: None,
+        })
+    );
+    assert_eq!(
+        parse(&["parked-merges", "--take-back", "feature"]),
+        Ok(ManagementAction::ParkedMerges {
+            take_back: Some(String::from("feature")),
+        })
+    );
+    for arguments in [
+        vec!["parked-merges", "--take-back"],
+        vec!["parked-merges", "--take-back", ""],
+        vec!["parked-merges", "feature"],
+        vec!["parked-merges", "--take-back", "a", "b"],
+        vec!["parked-merges", "--prune"],
+    ] {
+        assert_eq!(
+            parse(arguments.as_slice()),
+            Err(ManagementRefusal::Usage),
+            "{arguments:?}"
+        );
+    }
+    assert!(
+        MANAGEMENT_USAGE.contains("parked-merges [--take-back"),
+        "{MANAGEMENT_USAGE}"
+    );
+    assert!(
+        MANAGEMENT_HELP.contains("parked-merges"),
+        "{MANAGEMENT_HELP}"
+    );
+    assert!(
+        MANAGEMENT_HELP.contains("--take-back <side reference or typed branch>"),
+        "{MANAGEMENT_HELP}"
+    );
+}

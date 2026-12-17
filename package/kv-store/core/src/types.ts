@@ -299,9 +299,9 @@ export type SyncStoreConfig = BaseStoreConfig & {
  When reading, computes a canonical value via majority vote:
  - Majority across all tiers wins
  - On tie, majority in highest priority tier wins
- - If still tied, throws an error
+ - If still tied, throws an error naming the key and the ways to reconcile, leaving every backend untouched
  
- After determining the canonical value, heals all backends to match.
+ After a majority determines the canonical value, heals all backends to match.
  
  @example
  ```ts
@@ -359,9 +359,9 @@ export type Store = BaseStoreFields<StorageBackend> & {
  When reading, computes a canonical value via majority vote:
  - Majority across all tiers wins
  - On tie, majority in highest priority tier wins
- - If still tied, throws an error
+ - If still tied, throws an error naming the key and the ways to reconcile, leaving every backend untouched
  
- After determining the canonical value, heals all backends to match.
+ After a majority determines the canonical value, heals all backends to match.
  
  @example
  ```ts

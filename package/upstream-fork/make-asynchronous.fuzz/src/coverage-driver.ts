@@ -13,6 +13,7 @@ import {
   errorReporterSource,
   getMessageData,
   getResult,
+  isMessageEvent,
   isNodeRuntime,
   makeAsynchronous,
   makeAsynchronousIterable,
@@ -251,6 +252,20 @@ async function exercise(): Promise<void> {
   },);
   if (message.id !== MESSAGE_REPLY_ID)
     throw new Error('coverage driver message diverged; driver inputs are stale',);
+  if (!isMessageEvent({
+    data: {
+      id: MESSAGE_REPLY_ID,
+      output: 1,
+    },
+  },))
+    throw new Error('coverage driver message event diverged; driver inputs are stale',);
+  if (isMessageEvent({
+    value: {
+      id: MESSAGE_REPLY_ID,
+      output: 1,
+    },
+  },))
+    throw new Error('coverage driver message event accepted a non-event; driver inputs are stale',);
 
   //endregion Settlement
 
@@ -389,6 +404,37 @@ async function exercise(): Promise<void> {
   if (reply.id !== 1)
     throw new Error('coverage driver worker diverged; driver inputs are stale',);
   worker.cleanup();
+
+  /**
+   Post-start abort controller and the worker whose signal listener should
+   run when it aborts.
+   */
+  const liveAbortController = new AbortController();
+  /**
+   Live worker attached to {@link liveAbortController}'s signal.
+   */
+  const abortableWorker = await createWorker({
+    content: 'globalThis.onmessage = async ({data: {id}}) => { globalThis.postMessage({id, output: 1}); };',
+    nodePreamble: nodeWorkerPreambleSource,
+    signal: liveAbortController.signal,
+  },);
+  liveAbortController.abort(new Error('Aborted after start',),);
+  await swallowAsync(async function abortedAfterStart(): Promise<void> {
+    await abortableWorker.request([],);
+  },);
+  abortableWorker.cleanup();
+
+  /**
+   Worker throwing before it answers, reaching the error-event listener.
+   */
+  const failingWorker = await createWorker({
+    content: 'throw new Error("worker boom");',
+    nodePreamble: nodeWorkerPreambleSource,
+  },);
+  await swallowAsync(async function failedWorkerRequest(): Promise<void> {
+    await failingWorker.request([],);
+  },);
+  failingWorker.cleanup();
 
   //endregion Direct worker
 }

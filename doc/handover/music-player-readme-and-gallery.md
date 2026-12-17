@@ -6,6 +6,15 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
+## Publish Music Player 0.1.16 (2026-12-16T22:28:44-05:00)
+
+The owner chose "Publish 0.1.16 after the checks pass".
+Codex is rehearsing `chore/music-player-release-0-1-16` in run 49970241657.
+That run includes the download cache and targeted recovery requested after the Android dependency failure.
+Verify the rehearsal,
+publish through the version change on `main` and check the downloads and the Gradle save step.
+Keep issue 6942 open until a user has used the published fix.
+
 ## State
 
 Music player 0.1.15 is published (`music-player-v0.1.15`,

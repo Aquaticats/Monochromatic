@@ -246,6 +246,41 @@ fn freed_watches_end_the_limit_state() {
     assert!(!restored.everything, "leaving the limit reread everything");
 }
 
+/// Collapsing every folder that waited on the limit does not end its state;
+///  a later pass that adds a watch does.
+#[test]
+fn collapsing_the_limited_folders_keeps_the_limit_state() {
+    let start = Instant::now();
+    let mut watches = Watches::default();
+    let mut kernel = Fake {
+        free: 1,
+        adds: Vec::new(),
+    };
+    reconcile(&mut watches, expanded(&["a", "b"]), start, &mut kernel);
+    assert!(watches.limit.is_some(), "the limit state was not entered");
+    assert_eq!(watches.limited.len(), 2, "two folders waited on the limit");
+    let collapsed = reconcile(&mut watches, expanded(&[]), start, &mut kernel);
+    assert!(
+        collapsed.established.is_empty(),
+        "a collapsed folder added a watch"
+    );
+    assert!(
+        watches.limit.is_some(),
+        "collapsing the limited folders ended the limit state without adding a watch"
+    );
+    kernel.free = 10;
+    let expanded_again = reconcile(&mut watches, expanded(&["a"]), start, &mut kernel);
+    assert_eq!(
+        expanded_again.established.len(),
+        1,
+        "the expanded folder did not get a watch"
+    );
+    assert!(
+        watches.limit.is_none(),
+        "adding a watch after the limit did not end the limit state"
+    );
+}
+
 /// The displayed file's folder is tried first,
 ///  so with one watch left the source stays watched.
 #[test]

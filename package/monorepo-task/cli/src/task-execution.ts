@@ -1,4 +1,3 @@
-import { availableParallelism, } from 'node:os';
 import {
   delimiter,
   dirname,
@@ -9,6 +8,7 @@ import {
 import { loadPackageTasks, } from './load.ts';
 import { usageEnvironment, } from './task-arguments.ts';
 import { parseUsageSpec, } from './usage-declarations.ts';
+import { availableProcessors, } from './processor-allowance.ts';
 import type {
   ResolvedTaskRequest,
   RunTask,
@@ -167,12 +167,28 @@ async function runStep({
     .length
     > 0) ? `${body} "$@"` : body;
   /**
+   A Node-inline body's words follow an explicit `--` so `process.argv` matches what `mise run` gives the same command.
+   */
+  const hasArguments = context.argv
+    .length
+    > 0;
+  /**
+   The arguments given to a Node-inline command after its script.
+   */
+  const inlineArguments = hasArguments
+    ? [
+      '--',
+      ...context.argv,
+    ]
+    : [];
+  /**
    The child receives body text and literal arguments through distinct argv entries.
    */
   const commandArgs = isNodeInline
     ? [
       ...shellArgs,
       script,
+      ...inlineArguments,
     ]
     : [
       ...shellArgs,
@@ -260,7 +276,7 @@ async function runChildren(
   const limit = Math.max(
     1,
     Math.min(
-      availableParallelism(),
+      await availableProcessors(),
       children.length,
     ),
   );
@@ -417,6 +433,7 @@ export async function executeTask(
     },),
     ...definition.env,
     TASK_REPO_ROOT: root,
+    TASK_AVAILABLE_PROCESSORS: String(await availableProcessors(),),
     TASK_PACKAGE_PATH: packagePath,
     ...usage,
   };

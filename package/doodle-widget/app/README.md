@@ -12,7 +12,8 @@ Generates a single self-contained HTML file with a canvas-based doodling widget.
 - Ships with default SVG backgrounds (`src/asset/output_1.svg` and `src/asset/output_2.svg`)
 - Strokes survive window resizes (stored in normalized coordinates)
 - The live canvas sizes its backing store to device pixels for crisp strokes on HiDPI displays while drawing stays in CSS pixels
-- Toolbar controls carry programmatic labels, and the tool and page radio sets are named groups
+- Toolbar controls carry programmatic labels,
+  and the tool and page radio sets are named groups
 
 ## How it works
 
@@ -76,6 +77,18 @@ Incremental drawing uses the color and width captured when the stroke began,
 matching the stored stroke and every later redraw or export.
 A zoom long-press or pan gesture cancelled by a tool switch clears its timer and pan state,
 so no zoom fires later and no stale hover pans the view.
+
+## iOS Safari touch behaviour
+
+The drawing canvas sets `touch-action: none`,
+which iOS Safari does not reliably honor:
+WebKit can fire `pointercancel` mid-gesture and cancel a draw or erase stroke.
+The handlers therefore also prevent default on `touchstart` and `touchmove` with `{ passive: false }`
+and on `pointerdown`,
+and the canvas sets `-webkit-touch-callout: none`.
+The workaround follows the browser behaviour documented in
+[`doc/troubleshooting/ios-safari-touch.md`](../../../doc/troubleshooting/ios-safari-touch.md);
+no iOS device was available to try it in the change that added it.
 
 ## Download trigger
 

@@ -993,6 +993,26 @@ not in `AGENTS.md`.
 The interview that settled this wording is recorded in `doc/planning/agents-md-ownership-and-brief-rules.md`;
 the rejected drafts `CWN` and `LKF` are reserved codes.
 
+#### Before briefing an agent: why a task past one hour is split again (A1T)
+
+The owner,
+2026-12-16T22:46:05-05:00:
+"No subagent should run that (this) long.
+If something is projected to run >1h,
+we're not breaking down the task enough."
+
+The whole `before-enter` program had gone to one agent as one brief:
+rule files,
+conditions,
+groups,
+command splitting and the command line together.
+It ran for 77 minutes,
+held thousands of lines uncommitted for most of them,
+and told of an accidental push only in its final report.
+Its successor got the hooks of three shells and their tests as one task and was on the same course.
+A shorter task commits sooner,
+reports sooner and can be looked at before the next one builds on it.
+
 #### Before briefing an agent: why BRQ quotes sources and demotes derivations
 
 On 2026-10-31 (issue #1819) three instructions reached workers in the coordinating session's own wording:

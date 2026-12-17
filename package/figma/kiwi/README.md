@@ -23,7 +23,11 @@ All three formats share the same ZIP-based container:
    `fig-deck`,
    or `fig-jam.`,
    then a little-endian uint32 format version,
-   then the schema chunk length) + deflate-compressed Kiwi schema + zstd-compressed document data
+   then the little-endian uint32 byte length of the schema chunk) + deflate-compressed Kiwi schema +
+   little-endian uint32 zstd frame size prefix + zstd-compressed document data.
+   The header's schema chunk length bounds the compressed schema;
+   the size prefix and zstd frame begin at the next byte.
+   A pre-zstd export has no size prefix or zstd frame after the schema.
 - `meta.json`:
    File metadata (background color,
    render bounds,
@@ -59,6 +63,7 @@ only the 8-byte prelude selects the file type.
 The document is decoded only from a zstd frame,
 so a pre-zstd export yields `FIGMA_DOCUMENT_ABSENT` without a diagnostic.
 An unrecognized prelude throws an error that quotes it and lists the accepted ones.
+An archive entry whose decompressed bytes do not match the CRC32 in its central directory header is refused.
 
 ## Decoded document structure
 

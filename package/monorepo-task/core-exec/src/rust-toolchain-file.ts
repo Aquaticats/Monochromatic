@@ -13,6 +13,11 @@
  */
 
 import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
+import {
   type ToolchainLockRow,
   toolchainLockRow,
 } from './toolchain-lock-tool-row.ts';
@@ -28,7 +33,10 @@ export const RUST_TOOLCHAIN_FILE_PATH = 'package/linter/monochromatic-lint-closu
  `cargo dylint` writes exactly this pair into the throwaway crate it builds the driver from (`rust_toolchain` in
  `dylint-6.4.0/src/driver_builder/mod.rs`), and `rustc-dev` is what lets the library link rustc's own crates.
  */
-export const DYLINT_COMPONENTS: readonly string[] = ['llvm-tools-preview', 'rustc-dev'];
+export const DYLINT_COMPONENTS: readonly string[] = [
+  'llvm-tools-preview',
+  'rustc-dev'
+];
 
 /**
  The lock's own spelling of a component the file needs, so the control can tell whether the plan still installs it.
@@ -79,8 +87,8 @@ export function rustToolchainChannelFromLock(lockText: string,): string {
   /**
    The row's resolved version, the field `chromapm` expands `{version}` from.
    */
-  const version = rustRow(lockText,).version;
-  if ((typeof version !== 'string') || (version === '')) {
+  const {version} = rustRow(lockText,);
+  if (((typeof version) !== 'string') || (version === '')) {
     throw new Error('chromapm.lock.json\'s tools.rust row holds no dated version, so nothing names the compiler',);
   }
   return version;
@@ -102,9 +110,12 @@ export function rustComponentsFromLock(lockText: string,): readonly string[] {
   /**
    What the row's options say the installer adds.
    */
-  const listed = rustRow(lockText,).options?.rustComponents ?? [];
+  const listed = rustRow(lockText,)
+    .options
+    ?.rustComponents
+    ?? [];
   return listed.filter(function isName(entry,): entry is string {
-    return (typeof entry === 'string') && (entry !== '');
+    return ((typeof entry) === 'string') && (entry !== '');
   },);
 }
 
@@ -135,7 +146,8 @@ export function rustToolchainFileText({
     `channel = ${JSON.stringify(channel,)}`,
     `components = [${DYLINT_COMPONENTS.map(function quoted(name,) {
       return JSON.stringify(name,);
-    },).join(', ',)}]`,
+    },)
+      .join(', ',)}]`,
     '',
   ].join('\n',);
 }
@@ -145,14 +157,14 @@ export function rustToolchainFileText({
 
  @param lockText - the whole text of `chromapm.lock.json`
 
- @returns the plan's own name for the missing component, or `null` when the plan installs every one
+ @returns the plan's own name for the missing component, or {@link NOTHING_FOUND} when the plan installs every one
 
  @example
  ```ts
  const missing = componentThePlanDoesNotInstall(lockText);
  ```
  */
-export function componentThePlanDoesNotInstall(lockText: string,): string | null {
+export function componentThePlanDoesNotInstall(lockText: string,): Absence<string> {
   /**
    The plan's component names, as the lock records them.
    */
@@ -163,7 +175,12 @@ export function componentThePlanDoesNotInstall(lockText: string,): string | null
   const missing = DYLINT_COMPONENTS.filter(function isAbsent(name,) {
     return !installed.has(COMPONENT_PLAN_NAME[name] ?? name);
   },);
-  return missing.length === 0 ? null : (COMPONENT_PLAN_NAME[missing[0] as string] ?? missing[0] as string);
+  /**
+   The first missing component, when there is one.
+   */
+  const [first,] = missing;
+  if (first === undefined) return NOTHING_FOUND;
+  return present(COMPONENT_PLAN_NAME[first] ?? first,);
 }
 
 /**
@@ -171,9 +188,9 @@ export function componentThePlanDoesNotInstall(lockText: string,): string | null
 
  @param lockText - the whole text of `chromapm.lock.json`
 
- @param fileText - the whole text of the committed file, or `null` when it is not there
+ @param fileText - the whole text of the committed file, absent when it is not there
 
- @returns the sentence a failure prints, or `null` when the two agree
+ @returns the sentence a failure prints, or {@link NOTHING_FOUND} when the two agree
 
  @example
  ```ts
@@ -185,31 +202,31 @@ export function rustToolchainFileDrift({
   fileText,
 }: {
   readonly lockText: string;
-  readonly fileText: string | null;
-},): string | null {
+  readonly fileText?: string;
+},): Absence<string> {
   /**
    The channel the lock names now.
    */
   const channel = rustToolchainChannelFromLock(lockText,);
-  if (fileText === null) {
-    return `${RUST_TOOLCHAIN_FILE_PATH} is missing, so the Dylint library names no compiler; `
-      + `run \`mise run chromapm:rust-toolchain-file\` to write it for ${channel}`;
+  if (fileText === undefined) {
+    return present(`${RUST_TOOLCHAIN_FILE_PATH} is missing, so the Dylint library names no compiler; `
+      + `run \`mise run chromapm:rust-toolchain-file\` to write it for ${channel}`,);
   }
   /**
    What the file should hold.
    */
   const expected = rustToolchainFileText({ channel, },);
   if (fileText !== expected) {
-    return `${RUST_TOOLCHAIN_FILE_PATH} does not agree with chromapm.lock.json's tools.rust.version (${channel}); `
-      + 'run `mise run chromapm:rust-toolchain-file` and commit the result';
+    return present(`${RUST_TOOLCHAIN_FILE_PATH} does not agree with chromapm.lock.json's tools.rust.version (${channel}); `
+      + 'run `mise run chromapm:rust-toolchain-file` and commit the result',);
   }
   /**
    The component the plan stopped installing while the file still names it.
    */
   const missing = componentThePlanDoesNotInstall(lockText,);
-  if (missing !== null) {
-    return `chromapm.lock.json's tools.rust row no longer installs ${missing}, which `
-      + `${RUST_TOOLCHAIN_FILE_PATH} and Dylint need; put it back in the rust row's rustComponents`;
+  if (missing.present) {
+    return present(`chromapm.lock.json's tools.rust row no longer installs ${missing.value}, which `
+      + `${RUST_TOOLCHAIN_FILE_PATH} and Dylint need; put it back in the rust row's rustComponents`,);
   }
-  return null;
+  return NOTHING_FOUND;
 }

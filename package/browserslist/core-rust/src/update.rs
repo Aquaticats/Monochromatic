@@ -60,17 +60,19 @@ use crate::firefox_esr::parse_esr_major;
 /// ```
 use crate::integrity::parse_sha512;
 /// What:
-///  Import `DataLock, PinnedPackage` from `crate::lock`.
+///  Import `DataLock, PinnedPackage, valid_version` from `crate::lock`.
 /// Why:
-///  The lock says which data revisions to use.
+///  The lock says which data revisions to use,
+///  and `valid_version` is its rule for a version string a lock may hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DataLock, PinnedPackage } from './lock';
+/// import { DataLock, PinnedPackage, validVersion } from './lock';
 /// ```
 use crate::lock::{
     DataLock,
     PinnedPackage,
+    valid_version,
 };
 /// What:
 ///  Import `DataSource, load_data` from `crate::source`.
@@ -146,6 +148,24 @@ pub fn latest_package(
     let Some(Value::String(version)) = document.get("version") else {
         return Err(answer_error(&url, "no string \"version\" field"));
     };
+    // What:     `valid_version(version)` is the lock reader's rule for a version string,
+    //           checked before this writer accepts it.
+    // Why:      The update must not write a lock that `DataLock::from_json` then refuses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!validVersion(version)) {
+    //   return Err(answerError(url, `version ... outside letters...`));
+    // }
+    // ```
+    if !valid_version(version) {
+        return Err(answer_error(
+            &url,
+            &format!(
+                "version {version:?} holds characters outside letters, digits, dot, dash and underscore"
+            ),
+        ));
+    }
     let found_integrity = match document.get("dist") {
         Some(dist) => dist.get("integrity").and_then(Value::as_str),
         None => None,

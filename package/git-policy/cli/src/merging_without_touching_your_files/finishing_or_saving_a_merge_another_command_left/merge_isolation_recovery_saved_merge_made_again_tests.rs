@@ -306,6 +306,7 @@ fn a_record_that_names_no_typed_ref_stays_on_its_side_ref() {
         side_ref: Some(String::from(THE_SIDE_REF)),
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
     };
     let record: PathBuf =
         write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
@@ -412,6 +413,7 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
         side_ref: Some(String::from(THE_SIDE_REF)),
         carried: Some(capture),
         typed_ref: Some(String::from(THE_TYPED_REF)),
+        conflict_paths: None,
     };
     let record: PathBuf =
         write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");

@@ -120,6 +120,10 @@ body {
 
 .pane[data-active] {
   border-color: var(--color-accent);
+
+  outline: 0.125rem solid var(--color-accent);
+
+  outline-offset: -0.125rem;
 }
 
 .pane-header {
@@ -216,6 +220,8 @@ body {
   background-color: var(--color-selection-background);
 
   color: var(--color-text-strong);
+
+  font-weight: 600;
 }
 
 .pane-preview-body {

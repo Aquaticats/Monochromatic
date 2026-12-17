@@ -104,6 +104,160 @@ export function packumentUrl({
 //region Fetch
 
 /**
+ Milliseconds one packument request may take.
+ Matches the repository's other registry fetch bound of 60 seconds
+ (`package/browserslist/core-rust/src/fetch.rs`, `REQUEST_TIMEOUT`).
+ */
+const PACKUMENT_REQUEST_TIMEOUT_MS = 60_000;
+
+/**
+ Names why a packument request failed.
+
+ @param error - caught request or body-read failure
+
+ @param signal - timeout signal the request carried
+
+ @param timeoutMs - bound the signal was given
+
+ @param url - packument URL that was waited for
+
+ @returns failure detail naming the URL and why the wait ended
+
+ @example
+ ```ts
+ requestFailureDetail({ error, signal, timeoutMs: 60_000, url });
+ ```
+ */
+function requestFailureDetail({
+  error,
+  signal,
+  timeoutMs,
+  url,
+}: {
+  readonly error: unknown;
+  readonly signal: AbortSignal;
+  readonly timeoutMs: number;
+  readonly url: string;
+},): string {
+  if (signal.aborted)
+    return `no answer from ${url} within ${String(timeoutMs,)}ms`;
+
+  /**
+   Reason the failed request carried.
+   */
+  const reason = String(error,);
+  return `request to ${url} failed: ${reason}`;
+}
+
+/**
+ Sends one packument request under its timeout signal.
+
+ @param fetchImpl - `fetch` implementation; tests pass a stub
+
+ @param signal - timeout signal bounding connect, headers and body
+
+ @param spec - package version whose time is being requested
+
+ @param timeoutMs - bound the signal carries, named in a timeout failure
+
+ @param url - packument URL being requested
+
+ @returns the registry response, or throws {@link PublishTimeError}
+
+ @throws PublishTimeError when the request aborts or fails
+
+ @example
+ ```ts
+ await requestPackument({ fetchImpl: fetch, signal, spec, timeoutMs: 60_000, url });
+ ```
+ */
+async function requestPackument({
+  fetchImpl,
+  signal,
+  spec,
+  timeoutMs,
+  url,
+}: {
+  readonly fetchImpl: FetchLike;
+  readonly signal: AbortSignal;
+  readonly spec: PackageSpec;
+  readonly timeoutMs: number;
+  readonly url: string;
+},): Promise<Response> {
+  try {
+    return await fetchImpl(
+      url,
+      {
+        headers: { accept: 'application/json', },
+        signal,
+      },
+    );
+  }
+  catch (error: unknown) {
+    throw new PublishTimeError({
+      spec,
+      detail: requestFailureDetail({
+        error,
+        signal,
+        timeoutMs,
+        url,
+      },),
+    },);
+  }
+}
+
+/**
+ Reads a packument response body under the request's timeout signal.
+
+ @param response - registry response whose body is read
+
+ @param signal - timeout signal bounding the body read
+
+ @param spec - package version whose time is being requested
+
+ @param timeoutMs - bound the signal carries, named in a timeout failure
+
+ @param url - packument URL being read
+
+ @returns parsed JSON body, untyped until checked
+
+ @throws PublishTimeError when the body aborts or is not valid JSON
+
+ @example
+ ```ts
+ await readPackumentBody({ response, signal, spec, timeoutMs: 60_000, url });
+ ```
+ */
+async function readPackumentBody({
+  response,
+  signal,
+  spec,
+  timeoutMs,
+  url,
+}: {
+  readonly response: Response;
+  readonly signal: AbortSignal;
+  readonly spec: PackageSpec;
+  readonly timeoutMs: number;
+  readonly url: string;
+},): Promise<unknown> {
+  try {
+    return await response.json();
+  }
+  catch (error: unknown) {
+    throw new PublishTimeError({
+      spec,
+      detail: requestFailureDetail({
+        error,
+        signal,
+        timeoutMs,
+        url,
+      },),
+    },);
+  }
+}
+
+/**
  Fetches a version's publish time from its registry packument.
 
  @param registry - registry base URL serving this package
@@ -112,9 +266,11 @@ export function packumentUrl({
 
  @param fetchImpl - `fetch` implementation; tests pass a stub
 
+ @param timeoutMs - milliseconds one request may take before it is aborted
+
  @returns publish instant
 
- @throws PublishTimeError when the response is not OK or lacks a parseable `time` entry
+ @throws PublishTimeError when the request stalls or fails, the response is not OK, or it lacks a parseable `time` entry
 
  @example
  ```ts
@@ -125,10 +281,12 @@ export async function fetchPublishTime({
   registry,
   spec,
   fetchImpl,
+  timeoutMs = PACKUMENT_REQUEST_TIMEOUT_MS,
 }: {
   readonly registry: string;
   readonly spec: PackageSpec;
   readonly fetchImpl: FetchLike;
+  readonly timeoutMs?: number;
 },): Promise<Date> {
   /**
    Logger tagged with this function.
@@ -146,12 +304,19 @@ export async function fetchPublishTime({
   },);
   fl.debug(`GET ${url}`,);
   /**
+   Bound on one packument request, from connect through body read.
+   */
+  const signal = AbortSignal.timeout(timeoutMs,);
+  /**
    Registry response; full packument because abbreviated metadata omits `time`.
    */
-  const response = await fetchImpl(
+  const response = await requestPackument({
+    fetchImpl,
+    signal,
+    spec,
+    timeoutMs,
     url,
-    { headers: { accept: 'application/json', }, },
-  );
+  },);
   if (!response.ok) {
     throw new PublishTimeError({
       spec,
@@ -161,7 +326,13 @@ export async function fetchPublishTime({
   /**
    Packument body, untyped until checked.
    */
-  const body: unknown = await response.json();
+  const body: unknown = await readPackumentBody({
+    response,
+    signal,
+    spec,
+    timeoutMs,
+    url,
+  },);
   /**
    `time` map when the body carries one.
    */

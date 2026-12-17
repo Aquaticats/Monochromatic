@@ -35,6 +35,21 @@ const result = await compare({
 },);
 ```
 
+## Tests
+
+Unit tests cover the client and CLI without network calls:
+
+```sh
+mise run //package/llm/image-diff:test:unit
+```
+
+The live provider tests call the paid Voyage and Gemini embedding APIs and need
+`IMAGE_DIFF_VOYAGE_API_KEY` and `IMAGE_DIFF_GEMINI_API_KEY`:
+
+```sh
+mise run //package/llm/image-diff:test:live
+```
+
 ## Usage
 
 ### Compare using all providers (default)

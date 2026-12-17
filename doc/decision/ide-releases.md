@@ -534,6 +534,21 @@ The decision is for the workflow and the documents;
 it changes no version,
 so no release starts from it.
 
+### The first ARM64 file ships without a start on ARM64
+
+Decided by the owner on 2026-12-16 (recorded 2026-12-16T22:43:47-05:00).
+Asked whether `0.2.0` may go out although nobody has opened its window on an ARM64 computer,
+the owner chose "Release both (Recommended)",
+over trying it first in a virtual machine on the Mac and over releasing the x64 file alone.
+The question said what that gives up:
+if the ARM64 window does not open,
+the file stays in `0.2.0` for good and `0.2.1` has to mend it.
+It also said that the release is a pre-release and that its notes name the gap.
+
+GitHub's ARM64 runner cannot close the gap:
+it has no graphics card,
+and the program refuses a software renderer on purpose (`package/ide/app/README.md`).
+
 ### Release history this builds on
 
 - `ide-v0.1.0` is published as a pre-release with three files:

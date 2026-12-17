@@ -642,9 +642,9 @@ await describe({
             await using root = await workingTree();
             const options = launch({
               root: root.path,
-              argv: ['--setenv', 'CONTAINERS_STORAGE_CONF=/alternate/storage.conf', '--setenv', 'HOME=/alternate-home', 'w5', 'a.rs'],
+              argv: ['--setenv', 'CONTAINERS_STORAGE_CONF=/alternate/storage.conf', 'w5', 'a.rs'],
             });
-            // The launcher's HOME wins over a --setenv of HOME, as it does for the unit.
+            // A --setenv of HOME, PATH or TMPDIR is refused when the options are read, so the three here are the launcher's.
             expect(inspectionEnvironment({ options, tag: 'w50', runtimeDirectory: '/run/user/1000' })).toEqual({
               XDG_RUNTIME_DIR: '/run/user/1000',
               GIT_POLICY_NATIVE_IMAGE_TAG: 'w50',

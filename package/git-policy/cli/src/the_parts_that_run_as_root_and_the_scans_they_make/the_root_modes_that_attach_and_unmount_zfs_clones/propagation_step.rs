@@ -152,20 +152,31 @@ pub fn run_the_step(
         }
     };
     let beneath: SharedMountsBeneath = shared_mounts_beneath(table.as_slice(), row.mount_id);
-    if !before.propagation.carries_shared() {
-        let outcome: PropagationOutcome = match before.propagation.is_private() {
-            true => PropagationOutcome::AlreadyPrivate,
-            false => PropagationOutcome::Left,
-        };
-        let record: PropagationRecord =
-            an_answer(places, checkout.as_path(), &before, beneath, outcome);
+    if before.propagation.carries_shared() {
+        let record: PropagationRecord = an_answer(
+            places,
+            checkout.as_path(),
+            &before,
+            beneath,
+            PropagationOutcome::AlreadyShared,
+        );
+        return finished(places, &record);
+    }
+    if !before.propagation.is_private() {
+        let record: PropagationRecord = an_answer(
+            places,
+            checkout.as_path(),
+            &before,
+            beneath,
+            PropagationOutcome::Left,
+        );
         return finished(places, &record);
     }
     return set_then_prove(places, checkout.as_path(), &before, beneath, &opened, calls);
 }
 
 /// What:
-///  Set the mount private through the descriptor the read verified,
+///  Set the mount shared through the descriptor the read verified,
 ///  prove the set on the same instance,
 ///  and file the answer.
 /// Why:
@@ -185,7 +196,7 @@ fn set_then_prove(
     opened: &std::fs::File,
     calls: &dyn PropagationCalls,
 ) -> Result<PropagationDone, PropagationRefusal> {
-    calls.make_private(opened).map_err(|failure| {
+    calls.make_shared(opened).map_err(|failure| {
         return refused_with_facts(
             places,
             checkout,
@@ -206,9 +217,8 @@ fn set_then_prove(
         );
     })?;
     let proved: bool = after.mount_id == before.mount_id
-        && after.propagation.is_private()
-        && after.peer_group.is_none()
-        && after.master.is_none();
+        && after.propagation.carries_shared()
+        && after.peer_group.is_some();
     if !proved {
         let record: PropagationRecord = PropagationRecord {
             after: Some(after.propagation),

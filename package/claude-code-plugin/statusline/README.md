@@ -78,10 +78,16 @@ the displayed word reflects what Claude was most recently talking about.
     and user entries are ignored
 6. A single-pass scanner reports every word that ends in `-ing` between word boundaries,
     including hyphenated compounds such as `type-checking`
-7. A noise filter removes non-activity words (pronouns,
-    prepositions,
-    adjectives,
-    phase-implying verbs)
+7. A noise filter removes the non-activity words of `src/non-activity-words.ts`,
+    which come in two kinds:
+    - Words that name a thing or a quality,
+      such as "evening" and "existing".
+      They also remove a hyphenated compound they end,
+      such as `commit-ceiling` and `pre-existing`
+    - Verbs too vague to show by themselves,
+      such as "running".
+      A compound they end still shows,
+      such as `re-running`
 8. The last surviving match of the newest entry that has one is capitalized and displayed
 9. When no gerund is found,
     the word from an earlier render of the same session is shown instead;
@@ -104,6 +110,9 @@ no memory is read or written at all:
 the render returns the word taken from the transcript and creates no state directory in the working directory.
 
 ### Noise filter categories
+
+Both kinds are typed by hand,
+and the things also take in the nouns of `src/wordnet-nouns.json`.
 
 - **Phase-implying**:
    "beginning",
@@ -144,6 +153,63 @@ the render returns the word taken from the transcript and creates no state direc
    "needing",
    "using",
    "thinking"
+
+### Where the WordNet words come from
+
+`src/wordnet-nouns.json` lists words that end in "-ing" and are mostly nouns.
+[WordNet](https://wordnet.princeton.edu/) records how often each meaning of a word was used in texts tagged by hand,
+and `src/generate-wordnet-nouns.ts` lists a word when its uses as a noun outnumber those of the verb behind it:
+
+- "evening":
+   38 uses as a noun,
+   none of the verb "even",
+   so it is listed
+- "building":
+   52 uses as a noun,
+   139 of the verb "build",
+   so it stays an activity
+- "refactoring":
+   not in WordNet,
+   so it stays an activity
+
+Uses as an adjective count only when WordNet knows no verb behind the word ("upcoming").
+
+WordNet is neither a dependency nor imported by the status line,
+and the words take under 2 KB in the built file.
+The list needs regenerating only when the rule changes.
+The npm package `wordnet-db` carries WordNet 3.1,
+with the one file the generator reads:
+
+```bash
+# in an empty folder
+npm pack wordnet-db@3.1.14
+tar --extract --file wordnet-db-3.1.14.tgz
+realpath package/dict/index.sense
+
+# in this repository, with the path the last command printed
+mise run //package/claude-code-plugin/statusline:generate:wordnet-nouns <path>
+```
+
+### Exceptions to WordNet
+
+The rule looks at words without their sentence,
+so some are corrected by hand.
+The generated list itself is never edited:
+
+- A word WordNet counts as a noun although it is an activity,
+  such as "hunting",
+  goes in `ACTIVITIES_COUNTED_AS_NOUNS` in `src/generate-wordnet-nouns.ts`;
+  then regenerate the list
+- A thing or quality that still shows,
+  such as "wording" or "Syncthing",
+  goes in `NEVER_ACTIVITY_WORDS` in `src/non-activity-words.ts`
+
+The first exceptions come from every session transcript on one machine.
+Each word was judged by the words around it:
+"hunting for the cause" is an activity,
+"the wording" is a thing.
+"Troubleshooting" stays although it is mostly "the troubleshooting doc" there,
+because it is also what a session is often doing.
 
 ### Required settings
 
@@ -382,3 +448,40 @@ supports only the `agent` and `subagentStatusLine` keys;
 and is not a substitute for the main status line.
 That is why this directory has no `.claude-plugin/plugin.json`
 and is not listed in the repo's `marketplace.json`.
+
+## WordNet licence
+
+`src/wordnet-nouns.json` is derived from WordNet,
+whose licence asks for this notice on every copy:
+
+```text
+This software and database is being provided to you, the LICENSEE, by
+Princeton University under the following license.  By obtaining, using
+and/or copying this software and database, you agree that you have
+read, understood, and will comply with these terms and conditions.:
+
+Permission to use, copy, modify and distribute this software and
+database and its documentation for any purpose and without fee or
+royalty is hereby granted, provided that you agree to comply with
+the following copyright notice and statements, including the disclaimer,
+and that the same appear on ALL copies of the software, database and
+documentation, including modifications that you make for internal
+use or for distribution.
+
+WordNet 3.1 Copyright 2011 by Princeton University.  All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+OTHER RIGHTS.
+
+The name of Princeton University or Princeton may not be used in
+advertising or publicity pertaining to distribution of the software
+and/or database.  Title to copyright in this software, database and
+any associated documentation shall at all times remain with
+Princeton University and LICENSEE agrees to preserve same.
+```

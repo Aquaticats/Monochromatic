@@ -29,7 +29,9 @@ and sinon integration.
    whose tests may import sibling source
 - Browser and e2e tests use Playwright,
    executed inside a podman container
-- All tests run through `mise run`;
+- All tests run through a task:
+  a package's own by `task-run //package/<path>:<task>`,
+  the root's by `mise run`;
    never invoke `bun test` or `playwright` directly
 - Each test file is self-contained with top-level `await describe(...)`;
    no external test runner needed

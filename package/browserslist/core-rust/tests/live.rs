@@ -44,11 +44,21 @@ fn live_registry_and_mozilla() {
     let case = &expected["cases"][0];
     let actual = resolve_browserslistrc(case["config"].as_str().expect("config"), &lock, &source)
         .expect("resolves");
-    let wanted: Vec<String> = case["npm"]["result"]
+    let npm_esr = expected["npmFirefoxEsr"].as_str().expect("npm ESR entry");
+    let locked_major = lock.firefox_esr.split('.').next().expect("a major");
+    let esr_entry = format!("firefox {locked_major}");
+    let wanted: Vec<String> = case["npmPrereleaseFiltered"]["result"]
         .as_array()
         .expect("result")
         .iter()
-        .map(|entry| return entry.as_str().expect("string").to_string())
+        .map(|entry| {
+            let text = entry.as_str().expect("string");
+            return if text == npm_esr {
+                esr_entry.clone()
+            } else {
+                text.to_string()
+            };
+        })
         .collect();
     assert_eq!(actual, wanted);
 

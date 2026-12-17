@@ -79,6 +79,11 @@ TTL handling,
 or resolver configuration.
 A lookup returning `ENOTFOUND` writes one warning to stderr for that domain and contributes no addresses.
 Other lookup failures fail the command before it writes a result.
+An entry that looks like a mistyped address
+(only digits and dots with a dot,
+a colon with no CIDR slash,
+or internal whitespace)
+fails validation before any DNS lookup.
 
 ## Autonomous system numbers
 
@@ -93,6 +98,7 @@ records the measured 2026-10-06 gaps and the workarounds that replaced them.
 
 ASN resolution comes from `@monochromatic-dev/wg-core-allowedips` through a static source import.
 Fresh `cache_AS<number>.txt` snapshots avoid network access.
+All ASNs of one generation share one streamed IPinfo Lite download.
 Snapshot entries are validated before use,
 and refreshes replace snapshots atomically.
 A snapshot holding an invalid entry is ignored with a warning naming its path and refreshed,
@@ -128,6 +134,8 @@ Individual IPv4 and IPv6 addresses become `/32` and `/128` routes.
 Complete subtraction succeeds and writes nothing to stdout.
 An empty disallowed file returns the minimized allowed set.
 An allowed file that contributes no addresses is an error.
+A reader that closes standard output early (for example `head`) ends the write with `EPIPE`,
+which the command treats as a closed consumer and exits quietly.
 
 ## Validation
 
@@ -139,6 +147,7 @@ Missing options,
 unreadable files,
 invalid CIDRs,
 invalid family bounds,
+address-like entries that cannot be domain names,
 and resolver failures other than `ENOTFOUND` propagate as command failures.
 The command does not add an exit-code taxonomy.
 

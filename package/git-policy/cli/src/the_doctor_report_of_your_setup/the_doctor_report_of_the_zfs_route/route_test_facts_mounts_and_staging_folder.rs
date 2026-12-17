@@ -63,7 +63,7 @@ pub(crate) fn mount_row(
 pub(crate) fn healthy_mount_text() -> String {
     return [
         mount_row(1, 0, "/", "/", "zfs", "zpcachyos/ROOT/cos/root", ""),
-        mount_row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET, ""),
+        mount_row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET, "shared:40"),
         mount_row(41, 1, "/", "/run", "tmpfs", "tmpfs", ""),
         mount_row(
             42,

@@ -91,7 +91,7 @@ fn nix_uid() -> u32 {
 fn one_whole_record_is_published_over_the_earlier_one() {
     let file: PropagationFile = place();
     let first: PropagationRecord = record(9001, PropagationOutcome::Applied);
-    let second: PropagationRecord = record(9002, PropagationOutcome::AlreadyPrivate);
+    let second: PropagationRecord = record(9002, PropagationOutcome::AlreadyShared);
     file.publish(&first).expect("the first answer");
     file.publish(&second).expect("the answer that replaces it");
     assert_eq!(

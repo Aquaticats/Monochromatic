@@ -81,9 +81,12 @@ Sources read for this finding:
 No source states what changed between versions.
 Treat the version as an opaque revision number.
 
-The zstd boundary is found by searching for the zstd frame magic bytes in the raw canvas.
-fig data.
-The 4 bytes immediately before the magic are the LE size prefix.
+The zstd boundary is determined by the header's schema chunk length:
+the deflate-compressed schema spans from byte 16 for that declared byte length,
+followed by the 4-byte LE size prefix and then the zstd frame.
+The zstd magic is checked at that computed offset,
+never searched for in the compressed schema,
+where the same four bytes can occur by chance.
 
 ## Schema binary format (STOCK KIWI, VERIFIED)
 

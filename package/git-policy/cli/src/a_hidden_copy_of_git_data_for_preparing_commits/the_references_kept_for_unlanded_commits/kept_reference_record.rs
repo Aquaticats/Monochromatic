@@ -50,6 +50,13 @@ pub const FIRST_SEEN: &str = "first seen by the pass that prunes kept references
 pub const KEPT_FOR_A_REMOVAL: &str = "kept before a worktree that held the commit was removed";
 
 /// What:
+///  The reason recorded for a kept reference that keeps a merge parked because it conflicts.
+/// Why:
+///   The kept reference is what a person sees and what the pruning keeps,
+///  and the reason says why the wrapper kept it.
+pub(crate) const KEPT_IT_CONFLICTS: &str = "it conflicts";
+
+/// What:
 ///  One kept reference,
 /// as the wrapper wrote it down.
 /// Why:
@@ -256,6 +263,29 @@ pub fn record_a_removals_kept_reference(
     worktree: &std::path::Path,
     now_ms: u128,
 ) {
+    record_a_kept_reference(
+        common_dir,
+        reference,
+        commit,
+        Some(worktree),
+        KEPT_FOR_A_REMOVAL,
+        now_ms,
+    );
+}
+
+/// What:
+///  Write the record of a kept reference with the reason the caller names.
+/// Why:
+///   A parked merge's kept reference says why it was kept,
+///  and every kept reference goes through the one writer of the record.
+pub(crate) fn record_a_kept_reference(
+    common_dir: &Path,
+    reference: &str,
+    commit: &str,
+    worktree: Option<&std::path::Path>,
+    why: &str,
+    now_ms: u128,
+) {
     let Some((batch, rescued)) =
         crate::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_name::batch_and_rescued_of(reference)
     else {
@@ -266,9 +296,9 @@ pub fn record_a_removals_kept_reference(
         commit: String::from(commit),
         batch,
         rescued,
-        worktree: Some(path_text(worktree)),
+        worktree: worktree.map(path_text),
         kept_at_ms: now_ms,
-        why: String::from(KEPT_FOR_A_REMOVAL),
+        why: String::from(why),
     };
     let _recorded: Option<KeptReferenceRecord> = write_if_absent(common_dir, &record);
 }

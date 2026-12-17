@@ -153,6 +153,12 @@ reads `FIREFOX_ESR` from `https://product-details.mozilla.org/1.0/firefox_versio
 downloads and verifies the tarballs,
 proves they decode,
 and rewrites the lock.
+A registry version whose characters fall outside letters,
+digits,
+dot,
+dash and underscore is refused with the URL named,
+the same rule the lock reader enforces,
+so an update never writes a lock that `DataLock::from_json` rejects.
 The task then runs `conformance:regenerate`,
 so review the lock,
 fixture and expectation diff afterwards.
@@ -195,7 +201,9 @@ in file order.
   not npm's constant,
   and the reference for the Node.js entries is npm run on pre-release-free Node.js data.
   The cases where that differs from plain npm are checked to differ only in the pre-release node entries.
-- `mise run //package/browserslist/core-rust:test:live` runs the opt-in live test against the real registry and Mozilla.
+- `mise run //package/browserslist/core-rust:test:live` runs the opt-in live test against the real registry and Mozilla,
+  comparing the answer with the same pre-release-filtered,
+  locked-ESR reference the conformance suite uses.
 - `mise run //package/browserslist/core-rust:conformance:regenerate` rebuilds `fixtures/data` and
   `conformance/expected.json` from the locked data with a bounded `podman` container (`--memory=2g --cpus=2`).
   The container mounts `bin` and the `caught-value/core` package at `/repo/...` paths,

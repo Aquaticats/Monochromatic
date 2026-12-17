@@ -45,7 +45,8 @@ mod answer_output;
 /// Imports the byte-size expression reader used after `-B` and `--block-size`.
 mod block_size;
 
-/// Imports the `du` option reader, its options record and its parser.
+/// Imports the `du` option reader,
+/// its options record and its parser.
 mod du_arguments;
 
 /// Imports the file-system used-byte reader (`statvfs`).
@@ -58,7 +59,8 @@ mod filesystem_walk;
 mod mount_list;
 
 /// Imports the system questions:
-/// mount points, file-system roots and `statvfs` used bytes.
+/// mount points,
+/// file-system roots and `statvfs` used bytes.
 mod mount_points;
 
 /// Imports the size formatter and its output mode.
@@ -66,6 +68,7 @@ mod size_text;
 
 /// Imports the parsed option type.
 use du_arguments::DuOptions;
+/// Imports the `du` option parser from `du_arguments`.
 use du_arguments::parse_du_arguments;
 
 /// Imports the walk entry points and shared state.
@@ -77,7 +80,8 @@ use filesystem_walk::{
     walk_operand,
 };
 
-/// Imports the place resolver, root test and nested-root finder.
+/// Imports the place resolver,
+/// root test and nested-root finder.
 use mount_points::{
     Place,
     has_partial_mount_below,
@@ -124,7 +128,8 @@ struct OperandPlan {
 /// `pub fn answer_du_total(name: &str, arguments: &[OsString]) -> Option<i32>` is the one entry the shim calls
 /// for a shadowed `du`.
 /// It answers `Some(exit_code)` only when the whole command is a summarized total that can come from the file
-/// system, and `None` when the real `du` must run its own walk.
+/// system,
+/// and `None` when the real `du` must run its own walk.
 /// Why:
 /// The `None` answer is how every other `du` keeps its exact old output and behavior.
 ///

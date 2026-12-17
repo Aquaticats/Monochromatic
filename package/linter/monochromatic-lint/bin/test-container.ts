@@ -50,9 +50,13 @@ const copiedNames: readonly string[] = [
   'fixtures',
   // Read at compile time by the control that the permitted-word list in `README.md` is the crate's.
   'README.md',
-  // Read at compile time by the control that the task file passes bare nextest filters.
-  'task.ts',
 ];
+
+/**
+ The file only this package has and the snapshot needs: the control that the task file passes bare nextest filters reads it at
+ compile time. The JSONC editing crate has no `task.ts`.
+ */
+const TASK_FILE = 'task.ts';
 
 /**
  Build the snapshot image from the package sources and run the suite, or one nextest test-name filter, in it.
@@ -87,35 +91,48 @@ async function buildAndRun({
   readonly base: TestBaseImage;
   readonly filter?: string;
 }): Promise<void> {
-  await Promise.all(copiedNames.flatMap(function copyOf(name) {
-    return [
-      cp(
-        join(
-          source,
-          name,
-        ),
-        join(
-          context,
-          'monochromatic-lint',
-          name,
-        ),
-        { recursive: true },
+  await Promise.all([
+    cp(
+      join(
+        source,
+        TASK_FILE,
       ),
-      cp(
-        resolve(
-          source,
-          '../../jsonc-edit/core-rust',
-          name,
-        ),
-        join(
-          context,
-          'jsonc-edit',
-          name,
-        ),
-        { recursive: true },
+      join(
+        context,
+        'monochromatic-lint',
+        TASK_FILE,
       ),
-    ];
-  }));
+    ),
+    ...copiedNames.flatMap(function copyOf(name) {
+      return [
+        cp(
+          join(
+            source,
+            name,
+          ),
+          join(
+            context,
+            'monochromatic-lint',
+            name,
+          ),
+          { recursive: true },
+        ),
+        cp(
+          resolve(
+            source,
+            '../../jsonc-edit/core-rust',
+            name,
+          ),
+          join(
+            context,
+            'jsonc-edit',
+            name,
+          ),
+          { recursive: true },
+        ),
+      ];
+    }),
+  ]);
   /**
    Where `cargo vendor` places the dependency sources inside the context.
    */

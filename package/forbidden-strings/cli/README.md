@@ -963,12 +963,16 @@ instead of scanning a name that names no file.
   The walker and the tracked-file index keep native path bytes,
   so a file or directory whose name is not valid UTF-8 enters the scan set and receives findings like any other;
   unmatched invalid bytes appear as `\xNN` escapes in the displayed path.
-- **Binary-file 8 KiB tail cap.**
+- **Binary-file 8 KiB tail cap and bounded text streaming.**
   Files whose first 8 KiB contains a NUL byte are scanned only in the first 8 KiB.
    The leading window always runs,
    so secrets there fire;
    the tail past 8 KiB is skipped.
-   Constant `BIN_PROBE_SIZE` and `read_with_binary_check` in `src/lib.rs`.
+   Constant `BIN_PROBE_SIZE` in `src/lib.rs`.
+  A NUL-free file larger than the probe is streamed through `src/streaming_file_scan.rs`
+  in chunks of complete lines,
+  so a multi-gigabyte text file does not stay whole in one worker's memory;
+  line numbers remain file-wide.
 - **Self-skip set.**
   Canonical paths are auto-skipped so rule bodies do not self-match.
   During `--all`,
@@ -1097,7 +1101,8 @@ The package's TypeScript is the crate's `bin` tooling,
 the pattern conversions in `src`,
 and the node-native tasks in `task.ts`.
 The package `lint` task runs `cargo check`,
-then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list, which includes `task.ts`),
+then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list,
+which includes `task.ts`),
 then `lint:scripts:oxlint` over `src` and `bin`.
 `mise run //package/forbidden-strings/cli:lint:types` runs the same type check directly;
 `lint:scripts:types` remains the script-lint alias.

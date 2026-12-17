@@ -56,6 +56,13 @@ pub trait StagingCalls {
         &self,
         held: &std::fs::File,
     ) -> Result<(), StagingCallRefusal>;
+    /// Unmount the clone at its slot,
+    /// naming the slot through the descriptor on the folder it hangs in.
+    fn unmount_at_slot(
+        &self,
+        parent: &std::fs::File,
+        slot: &str,
+    ) -> Result<(), StagingCallRefusal>;
     /// The folder's handle and its type.
     fn name_handle(
         &self,

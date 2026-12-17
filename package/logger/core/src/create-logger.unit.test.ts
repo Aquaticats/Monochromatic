@@ -1027,7 +1027,7 @@ await describe({
                   console,
                   'warn',
                 );
-                const quick = recordingSink({ writeDelayMs: 1, },);
+                const quick = parkedFirstWriteSink();
                 const {
                   logger,
                   initPromise,
@@ -1037,7 +1037,14 @@ await describe({
                 },);
                 await initPromise;
                 logger.info('fast',);
-                await logger.flush();
+                /**
+                 Flush waiting on the parked write, which the test releases by observation rather than a clock.
+                 */
+                const flushing = logger.flush();
+                expect(messages({ recording: quick, },),)
+                  .toEqual([],);
+                quick.settleParked.resolve();
+                await flushing;
 
                 expect(messages({ recording: quick, },),)
                   .toEqual(['fast',],);
@@ -1227,6 +1234,34 @@ await describe({
                   .toContain('kept',);
                 expect(reported[0],)
                   .toContain('verifyTimeoutMs',);
+              },
+            },),
+
+            it({
+              name: 'a verify deadline report is a note about a slow probe, not an internal error',
+              timeout: DEADLINE_TEST_TIMEOUT_MS,
+              fn: async ({ sinon, },) => {
+                const warn = sinon.stub(
+                  console,
+                  'warn',
+                );
+                const wedged = recordingSink({
+                  name: 'slow backend',
+                  verify: function verifyForever(): Promise<boolean> {
+                    return neverSettles();
+                  },
+                },);
+                const { initPromise, } = createLogger({
+                  sinks: [wedged.sink,],
+                  verifyTimeoutMs: SHORT_DEADLINE_MS,
+                },);
+                await initPromise;
+
+                const reported = verifyDeadlineBreadcrumbs({ warn, },);
+                expect(reported,)
+                  .toHaveLength(1,);
+                expect(reported[0],)
+                  .not.toContain('logger internal error',);
               },
             },),
 

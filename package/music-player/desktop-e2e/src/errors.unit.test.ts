@@ -11,6 +11,7 @@ import {
 
 import {
   CheckFailureError,
+  ControlReplyTimeoutError,
   expect as expectThat,
   SafetyStopError,
 } from './errors.ts';
@@ -49,6 +50,16 @@ await describe({
         expect(new CheckFailureError('a',).name,).toBe('CheckFailureError',);
         expect(new SafetyStopError('b',).name,).toBe('SafetyStopError',);
         expect(new SafetyStopError('b',),).toBeInstanceOf(Error,);
+        const timeout = new ControlReplyTimeoutError({
+          socket: '/run/user/1000/nws.sock',
+          line: 'ping',
+          timeoutMs: 6_000,
+        },);
+        expect(timeout.name,).toBe('ControlReplyTimeoutError',);
+        expect(timeout,).toBeInstanceOf(Error,);
+        expect(timeout.message,).toContain('"ping"');
+        expect(timeout.message,).toContain('/run/user/1000/nws.sock');
+        expect(timeout.message,).toContain('6000 ms');
       },
     },),
   ],

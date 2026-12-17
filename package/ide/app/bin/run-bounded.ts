@@ -81,13 +81,13 @@ export function boundedArguments({
 }
 
 /**
- Runs one podman argv and returns nothing; the injected form lets a test read the argv instead of running a container.
+ Runs one podman argv and returns what the command printed; the injected form lets a test read the argv instead of running a container.
  */
 export type BoundedExecutor = (
   command: string,
   args: readonly string[],
   options: ExecFileSyncOptions,
-) => void;
+) => unknown;
 
 /**
  Build the run helpers one task body uses.
@@ -101,8 +101,8 @@ export function createRunBounded({
   containerLimits,
   rootClippyConfig,
   workDirectory = process.cwd(),
-  execute = function executeSync(command, args, options,): void {
-    execFileSync(command, args, options,);
+  execute = function executeSync(command, args, options,): unknown {
+    return execFileSync(command, args, options,);
   },
 }: {
   readonly image: string;
@@ -114,11 +114,11 @@ export function createRunBounded({
   readonly runBounded: (
     args: readonly string[],
     switches?: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions,
-  ) => void;
+  ) => unknown;
   readonly runCargo: (
     args: readonly string[],
     switches?: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions,
-  ) => void;
+  ) => unknown;
 } {
   /**
    Run one command inside a bounded container.
@@ -134,8 +134,8 @@ export function createRunBounded({
       gpu = false,
       ...options
     }: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions = {},
-  ): void {
-    execute(
+  ): unknown {
+    return execute(
       'podman',
       boundedArguments({
         image,
@@ -163,8 +163,8 @@ export function createRunBounded({
   function runCargo(
     args: readonly string[],
     switches: { readonly network?: boolean; readonly gpu?: boolean; } & ExecFileSyncOptions = {},
-  ): void {
-    runBounded(
+  ): unknown {
+    return runBounded(
       ['cargo', ...args,],
       switches,
     );
