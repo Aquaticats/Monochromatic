@@ -1,0 +1,97 @@
+name: Write the shared desktop notices
+description: Write the shared desktop notices for the selected Music Player release.
+inputs:
+  version:
+    description: Product version read from the manifests.
+    required: true
+  save_cache:
+    description: Allow cache writes on main.
+    required: true
+  dry_run:
+    description: Skip attestations on a dry run.
+    required: true
+runs:
+  using: composite
+  steps:
+    # Crate downloads only (no target directory: nothing is compiled). The key is the lock file; the restore key lets
+    # a changed lock file start from the previous downloads.
+    - name: Restore the cargo registry cache
+      id: cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+        key: music-player-notices-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        restore-keys: |
+          music-player-notices-v1-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Set up node, Rust and the task CLI
+      uses: ./.github/actions/task-cli-setup
+      with:
+        install-dependencies: 'false'
+    - name: Install the Rust toolchain and cargo-about pinned in chromapm.lock.json
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
+        case "$toolchain" in
+          nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
+        esac
+        binstall_url=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".url' chromapm.lock.json)
+        binstall_sha256=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".sha256' chromapm.lock.json)
+        about=$(jq --raw-output '.tools."cargo:cargo-about".version' chromapm.lock.json)
+        case "$binstall_url" in
+          https://github.com/cargo-bins/cargo-binstall/releases/download/v*) ;;
+          *) echo "::error::Unexpected cargo-binstall archive in chromapm.lock.json: '$binstall_url'"; exit 1 ;;
+        esac
+        rustup toolchain install "$toolchain" --profile minimal --no-self-update
+        echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+        # cargo-binstall comes from the prebuilt archive the lock pins, verified by the lock's sha256; compiling it
+        # with `cargo install` costs minutes and bypasses the lock (AGENTS.md CM7).
+        mkdir --parents "$RUNNER_TEMP/binstall"
+        curl --silent --show-error --fail --location --output "$RUNNER_TEMP/binstall.tgz" "$binstall_url"
+        echo "$binstall_sha256  $RUNNER_TEMP/binstall.tgz" | sha256sum --check --strict
+        tar --extract --gzip --file "$RUNNER_TEMP/binstall.tgz" --directory "$RUNNER_TEMP/binstall"
+        echo "$RUNNER_TEMP/binstall" >> "$GITHUB_PATH"
+        export PATH="$RUNNER_TEMP/binstall:$PATH"
+        cargo binstall --no-confirm --version "$about" cargo-about
+        cargo about --version
+
+    - name: Write the desktop license notices
+      shell: bash
+      run: |
+        set -euo pipefail
+        task-run //package/music-player/desktop-app:notices
+        mkdir -p dist
+        cp package/music-player/desktop-app/target/THIRD-PARTY-LICENSES.txt \
+          "dist/music-player-${VERSION}-desktop-third-party-licenses.txt"
+        ls -la dist
+
+    - name: Save the cargo registry cache
+      if: ${{ inputs.save_cache == 'true' && steps.cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+
+    - name: Attest provenance
+      if: ${{ inputs.dry_run == 'false' }}
+      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+      with:
+        subject-path: dist/music-player-${{ inputs.version }}-desktop-third-party-licenses.txt
+
+    # The desktop jobs download this artifact; the checksums and release jobs collect it with every other asset.
+    - name: Upload the notices as workflow artifact
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        overwrite: true
+        name: asset-desktop-notices
+        path: dist/music-player-${{ inputs.version }}-desktop-third-party-licenses.txt
+        if-no-files-found: error
+        retention-days: ${{ inputs.dry_run == 'true' && 1 || 7 }}

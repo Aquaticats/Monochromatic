@@ -110,6 +110,10 @@ pub struct ProbedPush {
     /// The confirmed updates,
     /// in the order Git printed the destinations.
     pub updates: Vec<PushUpdate>,
+    /// Every destination ref Git named,
+    /// including up-to-date and rejected ones,
+    /// in report order.
+    pub(crate) targets: Vec<String>,
     /// The branches the destination reported,
     /// so the upload plan asks the destination nothing.
     pub destination: Option<DestinationHeads>,
@@ -204,6 +208,7 @@ pub fn probe_manual_push_and_destination_on(
         if output.code == Some(0) {
             return Ok(ProbedPush {
                 updates: Vec::new(),
+                targets: Vec::new(),
                 destination: None,
             });
         }
@@ -317,8 +322,13 @@ pub fn probe_manual_push_and_destination_on(
     for one in confirmed {
         updates.extend(one.updates);
     }
+    let mut targets: Vec<String> = Vec::new();
+    for block in &blocks {
+        targets.extend(block.targets.iter().cloned());
+    }
     return Ok(ProbedPush {
         updates,
+        targets,
         destination,
     });
 }

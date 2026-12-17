@@ -44,6 +44,7 @@ fn registry_order_and_names_are_stable() {
             "mono/dependent-version-bump",
             "mono/catalog-specifiers",
             "security/forbidden-strings",
+            "forced-push",
         ]
     );
 }
@@ -60,7 +61,7 @@ fn registry_order_and_names_are_stable() {
 #[test]
 fn every_identity_resolves_to_its_declared_row() {
     // (identity, name, TypeScript defaultSeverity, warnSafe, accepts options, off unless listed)
-    let expected: [(PolicyId, &str, Severity, bool, bool, bool); 12] = [
+    let expected: [(PolicyId, &str, Severity, bool, bool, bool); 13] = [
         (
             PolicyId::RequireRoot,
             "require-root",
@@ -155,6 +156,14 @@ fn every_identity_resolves_to_its_declared_row() {
             Severity::Error,
             false,
             true,
+            true,
+        ),
+        (
+            PolicyId::ForcedPush,
+            "forced-push",
+            Severity::Error,
+            false,
+            false,
             true,
         ),
     ];
