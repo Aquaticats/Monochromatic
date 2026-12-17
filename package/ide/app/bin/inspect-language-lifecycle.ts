@@ -420,6 +420,9 @@ async function descendants(root: number | undefined): Promise<ProcessInfo[]> {
       if (frontier.includes(item.parent)) next.push(item);
     }
     found.push(...next);
+    /**
+     The frontier of the next round.
+     */
     const nextFrontier: (number | undefined)[] = [];
     for (const item of next) nextFrontier.push(item.pid);
     frontier = nextFrontier;
@@ -1020,12 +1023,12 @@ for (const item of cases) {
   const ended = new Promise<{
     readonly code: number | null;
     readonly signal: NodeJS.Signals | null
-  }>(function doneCallback(resolve) { child.on(
+  }>(function doneCallback(_resolve) { child.on(
     'exit',
     function codeCallback(
       code,
       signal
-    ) {  resolve({
+    ) {  _resolve({
       code,
       signal
     }); }

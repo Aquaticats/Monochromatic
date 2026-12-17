@@ -92,9 +92,9 @@ export const QUIT_PATIENCE_MS = 2_000;
  @internal
  */
 export function wait(ms: number): Promise<void> {
-  return new Promise<void>(function doneCallback(resolve) {
+  return new Promise<void>(function doneCallback(_resolve) {
     setTimeout(
-      resolve,
+      _resolve,
       ms
     );
   });
@@ -173,7 +173,7 @@ export async function flat(png: Buffer): Promise<boolean> {
 export function controlTo(socket: string): (line: string) => Promise<string> {
   return function lineCallback(line: string): Promise<string> {
     return new Promise(function resolveReplyCallback(
-      resolve,
+      _resolve,
       reject
     ) {
     /**
@@ -198,7 +198,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
           reply += chunk.toString();
           if (reply.includes('\n')) {
             connection.end();
-            resolve(reply.trim());
+            _resolve(reply.trim());
           }
         }
       );
@@ -388,7 +388,12 @@ export function sessionEnvironment({
     'CARGO_MANIFEST_DIR',
     'SLINT_BACKEND',
     'SLINT_SCALE_FACTOR'
-  ]) Reflect.deleteProperty(env, key);
+  ]) {
+    Reflect.deleteProperty(
+      env,
+      key
+    );
+  }
   if (helixRuntime === undefined) delete env.HELIX_RUNTIME;
   else env.HELIX_RUNTIME = helixRuntime;
   return env;

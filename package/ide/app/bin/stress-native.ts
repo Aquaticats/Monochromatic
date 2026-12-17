@@ -444,7 +444,7 @@ function execute(
   container: string,
   command: readonly string[],
   logFile: string
-): Promise<number> { return new Promise(function doneCallback(resolve) {
+): Promise<number> { return new Promise(function doneCallback(_resolve) {
   /**
    The child value.
    */
@@ -480,7 +480,7 @@ function execute(
     'close',
     function statusCallback(status) {
       log.end(function endValue() {
-        resolve(status ?? 1); 
+        _resolve(status ?? 1); 
       });
     }
   );

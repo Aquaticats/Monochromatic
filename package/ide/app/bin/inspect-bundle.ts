@@ -1113,7 +1113,12 @@ async function session({
     'SLINT_BACKEND',
     'SLINT_SCALE_FACTOR',
     'RUST_LOG'
-  ]) Reflect.deleteProperty(env, key);
+  ]) {
+    Reflect.deleteProperty(
+      env,
+      key
+    );
+  }
   /**
    The socket value.
    */
@@ -1178,6 +1183,8 @@ async function session({
     );
   /**
    The output value.
+   
+   @returns The output result.
    */
   function output() {
     return withoutColourSequences(Buffer.concat(chunks)
@@ -1192,10 +1199,13 @@ async function session({
   );
   /**
    The control value.
+   
+   @param line - The line argument.
+   @returns The control result.
    */
   function control(line: string): Promise<string> {
     return new Promise(function resolveReplyCallback(
-      resolve,
+      _resolve,
       reject
     ) {
     /**
@@ -1221,7 +1231,7 @@ async function session({
           reply += chunk.toString();
           if (reply.includes('\n')) {
             connection.end();
-            resolve(reply.trim());
+            _resolve(reply.trim());
           }
         }
       );

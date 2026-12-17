@@ -65,15 +65,15 @@ void test('a process receiving SIGTERM runs cleanup and exits through the thrown
     const readyDeadline = Date.now() + 10_000;
     while (!stdout.includes('READY')) {
       if (Date.now() > readyDeadline) throw new Error(`child did not become ready: ${  stderr}`);
-      await new Promise(function waitTick(resolve) {
-        setTimeout(resolve, 50); 
+      await new Promise(function waitTick(_resolve) {
+        setTimeout(_resolve, 50); 
       });
     }
     child.kill('SIGTERM');
     let timer: ReturnType<typeof setTimeout> | undefined;
     const [code, signal] = await Promise.race([
       exited,
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('child did not exit')), 10_000); }),
+      new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('child did not exit')), 10_000); }),
     ]);
     clearTimeout(timer);
     assert.equal(signal, null, 'the child exited through Node, not by the signal');

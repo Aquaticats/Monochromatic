@@ -713,6 +713,8 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   const entries: Record<string, SnapshotEntry> = {};
   /**
    The walk value.
+   
+   @param directory - The directory argument.
    */
   async function walk(directory: string): Promise< void > {
     for (const name of (await readdir(directory))

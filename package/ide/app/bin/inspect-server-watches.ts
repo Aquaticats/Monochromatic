@@ -501,6 +501,8 @@ async function countDirectories(root: string): Promise<number> {
   let count = 0;
   /**
    The walk value.
+   
+   @param directory - The directory argument.
    */
   async function walk(directory: string): Promise< void > {
     for (const entry of (await readdir(

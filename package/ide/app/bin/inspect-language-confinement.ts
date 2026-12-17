@@ -487,6 +487,8 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   const entries: Record<string, SnapshotEntry> = {};
   /**
    The walk value.
+   
+   @param directory - The directory argument.
    */
   async function walk(directory: string): Promise< void > {
     for (const name of (await readdir(directory))
@@ -835,11 +837,11 @@ const homeBefore = await snapshot(home);
 const listener = createServer(function socketCallback(socket) {
   socket.destroy(); 
 });
-await new Promise<void>(function doneCallback(resolve) {
+await new Promise<void>(function doneCallback(_resolve) {
   listener.listen(
     0,
     '127.0.0.1',
-    resolve
+    _resolve
   );
 });
 /**
@@ -985,6 +987,9 @@ async function run({
   });
   /**
    The index of value.
+   
+   @param label - The label argument.
+   @returns The indexOf result.
    */
   function indexOf(label: string): number {
     return plan.steps
@@ -992,12 +997,18 @@ async function run({
   }
 /**
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
+ 
+ @param event - The event argument.
+ @returns The positionOf result.
    */
   function positionOf(event: ConfinementEvent | undefined): number {
     return (event === undefined ? -1 : events.indexOf(event)); 
   }
   /**
    The replies value.
+   
+   @param label - The label argument.
+   @returns The replies result.
    */
   function replies(label: string): NonNullable<ConfinementEvent['reply']>[] {
     /**
@@ -1398,6 +1409,8 @@ async function checkRust({
       .map(function mapLine(line) { return line.split('\t'); }) : [];
   /**
    The verdict value.
+   
+   @returns The verdict result.
    */
   function verdict({
     who,

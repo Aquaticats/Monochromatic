@@ -305,7 +305,7 @@ const framesDirectory = join(
  */
 function control(line: string): Promise<string> {
   return new Promise(function resolveReplyCallback(
-    resolve,
+    _resolve,
     reject
   ) {
   /**
@@ -330,7 +330,7 @@ function control(line: string): Promise<string> {
         reply += chunk.toString();
         if (reply.includes('\n')) {
           connection.end();
-          resolve(reply.trim());
+          _resolve(reply.trim());
         }
       }
     );
@@ -407,10 +407,10 @@ const host = spawn(
 /**
  The exited value.
  */
-const exited = new Promise(function doneCallback(resolve) {
+const exited = new Promise(function doneCallback(_resolve) {
   host.on(
     'exit',
-    resolve
+    _resolve
   );
 });
 /**

@@ -247,7 +247,7 @@ const exitsWithin = async (children: ReturnType<typeof spawn>[]): Promise<void> 
 
     await Promise.race([
       Promise.all(children.map(child => (child.exitCode === null) && (child.signalCode === null) ? once(child, 'exit') : Promise.resolve())),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5_000); }),
+      new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error('a leftover process survived the sweep')), 5_000); }),
     ]);
   
   }

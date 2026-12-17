@@ -670,6 +670,9 @@ async function pressure(): Promise<Record<string, number>> {
       'utf8'
     ))
   }); }));
+  /**
+   The shares merged into one record.
+   */
   const merged: Record<string, number> = {};
   for (const share of shares) {
     for (const [key, value] of Object.entries(share)) merged[key] = value;
@@ -764,6 +767,8 @@ async function expandAll({
 }): Promise<void> {
   /**
    The key value.
+   
+   @param name - The name argument.
    */
   async function key(name: string): Promise<void> {
     /**
@@ -780,6 +785,8 @@ async function expandAll({
   }
   /**
    The watching value.
+   
+   @returns The watching result.
    */
   async function watching() {
     return withoutColourSequences((await readFile(
