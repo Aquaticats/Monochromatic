@@ -43,8 +43,8 @@ export function pressureShares({
   resource,
   text
 }: {
-  resource: string;
-  text: string
+  readonly resource: string;
+  readonly text: string
 }): Record<string, number> {
   /**
    The shares value.

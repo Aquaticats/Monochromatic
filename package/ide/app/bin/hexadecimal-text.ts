@@ -28,8 +28,8 @@ export function isHexadecimalText({
   text,
   length
 }: {
-  text: string;
-  length: number
+  readonly text: string;
+  readonly length: number
 }): boolean {
   if (text.length !== length) return false;
   for (let index = 0; index < length; index++) {

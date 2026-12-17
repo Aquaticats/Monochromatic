@@ -104,28 +104,28 @@ console.log(`ANNOTATION_GUARD_ARTIFACT=${  artifact}`);
  The fields every guard has: the edit that removes it and the test that must then fail.
  */
 type GuardBase = {
-  name: string;
-  file: string;
-  before: string;
-  after: string;
-  test: string;
-  failure: string;
+  readonly name: string;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly test: string;
+  readonly failure: string;
 };
 
 /**
  A guard whose test is a unit test of the window binary, run by nextest.
  */
 type NativeGuard = {
-  native: true;
-  integration?: undefined;
+  readonly native: true;
+  readonly integration?: undefined;
 } & GuardBase;
 
 /**
  A guard whose test is in one integration test file.
  */
 type IntegrationGuard = {
-  native?: undefined;
-  integration: string;
+  readonly native?: undefined;
+  readonly integration: string;
 } & GuardBase;
 
 /**
@@ -137,11 +137,11 @@ type Guard = NativeGuard | IntegrationGuard;
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  phase: string;
-  test: string;
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly phase: string;
+  readonly test: string;
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
@@ -165,9 +165,9 @@ function replaceOne({
   before,
   after
 }: {
-  text: string;
-  before: string;
-  after: string;
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
 }): string {
   /**
    The start value.
@@ -828,8 +828,8 @@ async function run({
   item,
   phase
 }: {
-  item: Guard;
-  phase: string;
+  readonly item: Guard;
+  readonly phase: string;
 }): Promise< void > {
   /**
    The command value.

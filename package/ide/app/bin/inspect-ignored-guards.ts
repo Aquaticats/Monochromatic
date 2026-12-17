@@ -108,39 +108,39 @@ console.log(`IGNORED_GUARD_ARTIFACT=${  artifact}`);
  The fields every guard has: the edit that removes it and the test that must then fail.
  */
 type GuardBase = {
-  name: string;
-  file: string;
-  before: string;
-  after: string;
-  test: string;
-  failure: string;
+  readonly name: string;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly test: string;
+  readonly failure: string;
 };
 
 /**
  A guard whose test is a unit test of the window binary, run by nextest.
  */
 type NativeGuard = {
-  native: true;
-  lib?: undefined;
-  integration?: undefined;
+  readonly native: true;
+  readonly lib?: undefined;
+  readonly integration?: undefined;
 } & GuardBase;
 
 /**
  A guard whose test is a unit test of the library.
  */
 type LibraryGuard = {
-  native?: undefined;
-  lib: true;
-  integration?: undefined;
+  readonly native?: undefined;
+  readonly lib: true;
+  readonly integration?: undefined;
 } & GuardBase;
 
 /**
  A guard whose test is in one integration test file.
  */
 type IntegrationGuard = {
-  native?: undefined;
-  lib?: undefined;
-  integration: string;
+  readonly native?: undefined;
+  readonly lib?: undefined;
+  readonly integration: string;
 } & GuardBase;
 
 /**
@@ -152,11 +152,11 @@ type Guard = NativeGuard | LibraryGuard | IntegrationGuard;
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  phase: string;
-  test: string;
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly phase: string;
+  readonly test: string;
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
@@ -180,9 +180,9 @@ function replaceOne({
   before,
   after
 }: {
-  text: string;
-  before: string;
-  after: string;
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
 }): string {
   /**
    The start value.
@@ -534,8 +534,8 @@ async function run({
   item,
   phase
 }: {
-  item: Guard;
-  phase: string;
+  readonly item: Guard;
+  readonly phase: string;
 }): Promise< void > {
 /**
    What each kind of case runs: a native window test, a library unit test, or an integration test.

@@ -92,20 +92,20 @@ const options = [
  What the browser reports for one case: whether Window.find found the query, and what it selected.
  */
 type FindRow = {
-  name: string;
-  text: string;
-  query: string;
-  found: boolean;
-  selected: string;
-  startUtf16: number;
-  endUtf16: number
+  readonly name: string;
+  readonly text: string;
+  readonly query: string;
+  readonly found: boolean;
+  readonly selected: string;
+  readonly startUtf16: number;
+  readonly endUtf16: number
 };
 /**
  The FindOutput type.
  */
 type FindOutput = {
-  userAgent: string;
-  results: FindRow[]
+  readonly userAgent: string;
+  readonly results: readonly FindRow[]
 };
 /**
  The call function.

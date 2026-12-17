@@ -60,8 +60,8 @@ async function disposable({
   value,
   what
 }: {
-  value: string;
-  what: string
+  readonly value: string;
+  readonly what: string
 }): Promise< string > {
   /**
    The resolved value.
@@ -167,8 +167,8 @@ async function bounded({
   volumes,
   command
 }: {
-  volumes: string[];
-  command: string[]
+  readonly volumes: readonly string[];
+  readonly command: readonly string[]
 }): Promise<ProcessResult<string>> { return (await spawnProcess(
   'podman',
   [
@@ -208,14 +208,14 @@ const tests = [
  The ReapResult type.
  */
 type ReapResult = {
-  label: string;
-  test: string;
-  runs: number;
-  parallel: number;
-  zombie: number;
-  running: number;
-  other: number;
-  ioPressure: string
+  readonly label: string;
+  readonly test: string;
+  readonly runs: number;
+  readonly parallel: number;
+  readonly zombie: number;
+  readonly running: number;
+  readonly other: number;
+  readonly ioPressure: string
 };
 /**
  The results value.
@@ -383,9 +383,9 @@ function replaceOne({
   before,
   after
 }: {
-  text: string;
-  before: string;
-  after: string
+  readonly text: string;
+  readonly before: string;
+  readonly after: string
 }): string {
   /**
    The start value.
@@ -455,9 +455,9 @@ function total({
   test,
   kind
 }: {
-  prefix: string;
-  test: string;
-  kind: 'zombie' | 'running' | 'other'
+  readonly prefix: string;
+  readonly test: string;
+  readonly kind: 'zombie' | 'running' | 'other'
 }): number { return results.filter(function filterItem(item) { return item.label
   .startsWith(prefix)
   && (item.test === test); })

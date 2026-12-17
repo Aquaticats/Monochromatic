@@ -319,15 +319,15 @@ registerStopHandlers(cleanUp);
  @returns The videoMemory result.
  */
 async function videoMemory(): Promise< {
-  used: number;
-  total: number
+  readonly used: number;
+  readonly total: number
 } | undefined > {
   /**
    The best value.
    */
   let best: {
-    used: number;
-    total: number
+    readonly used: number;
+    readonly total: number
   } | undefined;
   for (const card of (await readdir('/sys/class/drm'))
     .filter(function filterEntry(entry) { return /^card[0-9]+$/.test(entry); })) {

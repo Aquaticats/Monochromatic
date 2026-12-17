@@ -90,9 +90,9 @@ async function write({
   relative,
   text
 }: {
-  root: string;
-  relative: string;
-  text: string
+  readonly root: string;
+  readonly relative: string;
+  readonly text: string
 }): Promise< void > {
   /**
    The target value.
@@ -123,9 +123,9 @@ function offsetOf({
   needle,
   within = 0
 }: {
-  text: string;
-  needle: string;
-  within?: number
+  readonly text: string;
+  readonly needle: string;
+  readonly within?: number
 }): number {
   /**
    The index value.
@@ -298,17 +298,17 @@ const rustMain = [
  One plan per language. `fixed` removes the type error and shifts every later position by one line.
  */
 type PlanStep = {
-  label: string;
-  do: string;
-  file?: string;
+  readonly label: string;
+  readonly do: string;
+  readonly file?: string;
   [field: string]: unknown;
 };
 /**
  The LanguagePlan type.
  */
 type LanguagePlan = {
-  project: string;
-  steps: PlanStep[];
+  readonly project: string;
+  readonly steps: readonly PlanStep[];
 };
 /**
  The plan function.
@@ -326,15 +326,15 @@ function plan({
   warm,
   settle
 }: {
-  project: string;
-  file: string;
-  text: string;
-  call: string;
-  external: string;
-  wrong: string;
-  right: string;
-  warm: number;
-  settle: number;
+  readonly project: string;
+  readonly file: string;
+  readonly text: string;
+  readonly call: string;
+  readonly external: string;
+  readonly wrong: string;
+  readonly right: string;
+  readonly warm: number;
+  readonly settle: number;
 }): LanguagePlan {
   /**
    The fixed value.
@@ -526,14 +526,14 @@ function plan({
  The LanguageCase type.
  */
 type LanguageCase = {
-  name: string;
-  plan: LanguagePlan;
-  definition: string;
-  external: string;
-  externalOutside: boolean;
-  hover: string;
-  diagnostic: string;
-  compilerSource?: string;
+  readonly name: string;
+  readonly plan: LanguagePlan;
+  readonly definition: string;
+  readonly external: string;
+  readonly externalOutside: boolean;
+  readonly hover: string;
+  readonly diagnostic: string;
+  readonly compilerSource?: string;
 };
 /**
  The cases value.
@@ -617,8 +617,8 @@ async function version({
   command,
   args
 }: {
-  command: string;
-  args: string[]
+  readonly command: string;
+  readonly args: readonly string[]
 }): Promise<string> { return ((await spawnProcess(
   command,
   args,
@@ -630,9 +630,9 @@ async function version({
  The summary value.
  */
 const summary: {
-  base: string;
-  versions: Record<string, string>;
-  cases: unknown[]
+  readonly base: string;
+  readonly versions: Record<string, string>;
+  readonly cases: unknown[]
 } = {
   base,
   versions: {
@@ -674,12 +674,12 @@ delete env.CARGO_BUILD_BUILD_DIR;
  Every path with type, size, mode, times, link count, inode, content hash, and link target.
  */
 type SnapshotEntry = {
-  mode: number;
-  size: number;
-  mtime: string;
-  ctime: string;
-  nlink: number;
-  ino: string;
+  readonly mode: number;
+  readonly size: number;
+  readonly mtime: string;
+  readonly ctime: string;
+  readonly nlink: number;
+  readonly ino: string;
   target?: string;
   sha256?: string;
 };
@@ -741,49 +741,49 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
 type LanguageTarget = {
-  path?: string;
-  outsideProject?: boolean;
-  range?: unknown;
-  sameDocument?: boolean
+  readonly path?: string;
+  readonly outsideProject?: boolean;
+  readonly range?: unknown;
+  readonly sameDocument?: boolean
 };
 /**
  The LanguageReply type.
  */
 type LanguageReply = { outcome: {
-  targets?: LanguageTarget[];
-  text?: string
+  readonly targets?: readonly LanguageTarget[];
+  readonly text?: string
 } };
 /**
  The DiagnosticItem type.
  */
 type DiagnosticItem = {
-  source?: string;
-  code?: unknown
+  readonly source?: string;
+  readonly code?: unknown
 };
 /**
  The StepResult type.
  */
 type StepResult = {
-  ready?: boolean;
-  matched?: boolean;
-  enough?: boolean;
-  within?: boolean;
-  delivered?: boolean
+  readonly ready?: boolean;
+  readonly matched?: boolean;
+  readonly enough?: boolean;
+  readonly within?: boolean;
+  readonly delivered?: boolean
 };
 /**
  The LanguageEvent type.
  */
 type LanguageEvent = {
-  step?: unknown;
-  result?: StepResult;
-  reply?: LanguageReply;
-  hints?: {
-    items: unknown[];
-    revision: number
+  readonly step?: unknown;
+  readonly result?: StepResult;
+  readonly reply?: LanguageReply;
+  readonly hints?: {
+    readonly items: readonly unknown[];
+    readonly revision: number
   };
-  diagnostics?: { items?: DiagnosticItem[] };
-  done?: unknown;
-  fence?: unknown;
+  readonly diagnostics?: { items?:readonly DiagnosticItem[] };
+  readonly done?: unknown;
+  readonly fence?: unknown;
 };
 /**
  The failed value.
@@ -927,8 +927,8 @@ for (const item of cases) {
     label,
     key
   }: {
-    label: string;
-    key: Key
+    readonly label: string;
+    readonly key: Key
   }): LanguageEvent[Key] | undefined {
     /**
      The end value.

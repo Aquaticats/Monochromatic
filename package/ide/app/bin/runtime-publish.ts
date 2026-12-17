@@ -55,8 +55,8 @@ async function isSameFile({
   left,
   right
 }: {
-  left: Buffer;
-  right: string
+  readonly left: Buffer;
+  readonly right: string
 }): Promise< boolean > {
   if ((!(await pathExists(right))) || (!(await lstat(right))
     .isFile())) {
@@ -85,9 +85,9 @@ export async function publishBytes({
   bytes,
   mode = 0o644
 }: {
-  output: string;
-  bytes: Buffer;
-  mode?: number
+  readonly output: string;
+  readonly bytes: Buffer;
+  readonly mode?: number
 }): Promise<void> {
   if ((await isSameFile({
     left: bytes,
@@ -131,8 +131,8 @@ export async function publishFile({
   source,
   output
 }: {
-  source: string;
-  output: string
+  readonly source: string;
+  readonly output: string
 }): Promise<void> {
   /**
    The bytes value.
@@ -182,8 +182,8 @@ export async function publishTree({
   source,
   destination
 }: {
-  source: string;
-  destination: string
+  readonly source: string;
+  readonly destination: string
 }): Promise<void> {
   /**
    The kind value.
@@ -289,8 +289,8 @@ export async function withExclusiveLock<Result>(
     lockFile,
     work
   }: {
-    lockFile: string;
-    work: () => Result | Promise<Result>
+    readonly lockFile: string;
+    readonly work: () => Result | Promise<Result>
   },
 ): Promise<Result> {
   /**

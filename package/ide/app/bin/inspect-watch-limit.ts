@@ -88,8 +88,8 @@ function positive({
   name,
   fallback
 }: {
-  name: string;
-  fallback: string
+  readonly name: string;
+  readonly fallback: string
 }): number {
   /**
    The value value.
@@ -354,8 +354,8 @@ async function control({
   socketPath,
   line
 }: {
-  socketPath: string;
-  line: string
+  readonly socketPath: string;
+  readonly line: string
 }): Promise<string> {
   /**
    The socket value.
@@ -385,8 +385,8 @@ async function key({
   socketPath,
   name
 }: {
-  socketPath: string;
-  name: string
+  readonly socketPath: string;
+  readonly name: string
 }): Promise<void> {
   /**
    The response value.
@@ -506,13 +506,13 @@ const exited = once(
  The numbers the control collects; each is set once its measurement has run, and the verdict reads them at the end.
  */
 type WatchLimitResults = {
-  folders: number;
-  limit: number;
-  seconds: number;
+  readonly folders: number;
+  readonly limit: number;
+  readonly seconds: number;
   observed_seconds?: number;
   limit_warnings?: number;
   directory_failure_warnings?: number;
-  warn_lines?: string[];
+  warn_lines?: readonly string[];
   watching_lines?: number;
   sweeps_in_window?: number;
   watch_calls_in_window?: number;

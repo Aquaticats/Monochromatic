@@ -243,10 +243,10 @@ export async function settleScreenshot({
   attempts = SETTLE_ATTEMPTS,
   intervalMs = SETTLE_INTERVAL_MS
 }: {
-  control: (line: string) => Promise<string>;
-  path: string;
-  attempts?: number;
-  intervalMs?: number;
+  readonly control: (line: string) => Promise<string>;
+  readonly path: string;
+  readonly attempts?: number;
+  readonly intervalMs?: number;
 }): Promise<void> {
   /**
    The previous value.
@@ -284,8 +284,8 @@ export async function disposableProject({
   directory,
   sample
 }: {
-  directory: string;
-  sample: string
+  readonly directory: string;
+  readonly sample: string
 }): Promise<string> {
   /**
    The project value.
@@ -334,8 +334,8 @@ export function sessionEnvironment({
   directory,
   helixRuntime
 }: {
-  directory: string;
-  helixRuntime?: string
+  readonly directory: string;
+  readonly helixRuntime?: string
 }): NodeJS.ProcessEnv {
   /**
    The env value.
@@ -391,15 +391,15 @@ export async function captureSession(
     logPath,
     compositor = defaultCompositor
   }: {
-    application: string;
-    project: string;
-    file: string;
-    scheme: string;
-    size: string;
-    directory: string;
-    env: NodeJS.ProcessEnv;
-    logPath: string;
-    compositor?: string;
+    readonly application: string;
+    readonly project: string;
+    readonly file: string;
+    readonly scheme: string;
+    readonly size: string;
+    readonly directory: string;
+    readonly env: NodeJS.ProcessEnv;
+    readonly logPath: string;
+    readonly compositor?: string;
   },
   body: (control: (line: string) => Promise<string>) => Promise<void>
 ): Promise<void> {

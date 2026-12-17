@@ -73,12 +73,12 @@ async function run({
   volumes,
   command
 }: {
-  volumes: string[];
-  command: string[];
+  readonly volumes: readonly string[];
+  readonly command: readonly string[];
 }): Promise<{
-  status: number | null;
-  output: string;
-  seconds: number
+  readonly status: number | null;
+  readonly output: string;
+  readonly seconds: number
 }> {
   /**
    The started value.

@@ -87,9 +87,9 @@ function whole({
   text,
   minimum = 1
 }: {
-  name: string;
-  text: string;
-  minimum?: number
+  readonly name: string;
+  readonly text: string;
+  readonly minimum?: number
 }): number {
   /**
    The value value.
@@ -382,12 +382,12 @@ const exited = new Promise(function doneCallback(done) { host.on(
  What the compositor reported and when, collected while the input runs and read by the report.
  */
 type CadenceRun = {
-  record: string;
-  command: string;
-  commandReply: string;
-  inputMs: number;
-  offsetMs: number;
-  recordStop: string;
+  readonly record: string;
+  readonly command: string;
+  readonly commandReply: string;
+  readonly inputMs: number;
+  readonly offsetMs: number;
+  readonly recordStop: string;
 };
 /**
  The run value.

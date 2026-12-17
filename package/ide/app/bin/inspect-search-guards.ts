@@ -104,41 +104,41 @@ console.log(`SEARCH_GUARD_ARTIFACT=${  artifact}`);
  The fields every search guard has.
  */
 type GuardBase = {
-  name: string;
-  native?: boolean;
-  integration?: string;
-  test: string;
+  readonly name: string;
+  readonly native?: boolean;
+  readonly integration?: string;
+  readonly test: string;
 };
 
 /**
  A guard that removes one anchored piece of source.
  */
 type ReplaceGuard = {
-  file: string;
-  before: string;
-  after: string;
-  occurrence?: number | undefined;
-  alter?: undefined;
-  control?: undefined;
-  failure: string;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly occurrence?: number | undefined;
+  readonly alter?: undefined;
+  readonly control?: undefined;
+  readonly failure: string;
 } & GuardBase;
 
 /**
  A guard whose removal is a function of the file text, for source that no single anchor describes.
  */
 type AlterGuard = {
-  file: string;
-  alter: (text: string) => string;
-  control?: undefined;
-  failure: string;
+  readonly file: string;
+  readonly alter: (text: string) => string;
+  readonly control?: undefined;
+  readonly failure: string;
 } & GuardBase;
 
 /**
  A lifecycle control: the unmodified test runs and nothing is removed.
  */
 type ControlGuard = {
-  control: true;
-  failure?: undefined;
+  readonly control: true;
+  readonly failure?: undefined;
 } & GuardBase;
 
 /**
@@ -150,10 +150,10 @@ type Guard = ReplaceGuard | AlterGuard | ControlGuard;
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  phase: string;
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly phase: string;
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
@@ -181,10 +181,10 @@ function replaceOne({
   after,
   occurrence = 0
 }: {
-  text: string;
-  before: string;
-  after: string;
-  occurrence?: number | undefined;
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
+  readonly occurrence?: number | undefined;
 }): string {
   /**
    The offset value.
@@ -417,8 +417,8 @@ async function run({
   item,
   phase
 }: {
-  item: Guard;
-  phase: string;
+  readonly item: Guard;
+  readonly phase: string;
 }): Promise< void > {
   /**
    The command value.

@@ -76,8 +76,8 @@ async function disposable({
   value,
   what
 }: {
-  value: string;
-  what: string
+  readonly value: string;
+  readonly what: string
 }): Promise< string > {
   /**
    The resolved value.
@@ -283,9 +283,9 @@ function replaceOne({
   before,
   after
 }: {
-  text: string;
-  before: string;
-  after: string
+  readonly text: string;
+  readonly before: string;
+  readonly after: string
 }): string {
   /**
    The start value.
@@ -320,34 +320,34 @@ const native = (await readFile(
  One build of the IDE and what the session measured about it; the session fills the measured fields in.
  */
 type Variant = {
-  name: string;
-  binary: string;
+  readonly name: string;
+  readonly binary: string;
   windowShown?: boolean;
   lastStartupError?: string;
   windowAfterMs?: number | null;
   exit?: {
-    code: number | null;
-    signal: NodeJS.Signals | null
+    readonly code: number | null;
+    readonly signal: NodeJS.Signals | null
   } | { killed: boolean };
   exitAfterQuitMs?: number;
-  leftovers?: string[];
+  leftovers?: readonly string[];
   drainedBytes?: number;
   forcedByCompositor?: boolean;
   keysHandled?: number;
   measured?: {
-    from: string;
-    to: string
+    readonly from: string;
+    readonly to: string
   } | null;
   longestInputPauseMs?: number | null;
   probes?: [
     number,
     string
   ][];
-  gapWarnings?: string[];
-  keys?: number;
-  photographs?: number;
-  pictureChanges?: number;
-  longestStillMs?: number | null;
+  gapWarnings?: readonly string[];
+  readonly keys?: number;
+  readonly photographs?: number;
+  readonly pictureChanges?: number;
+  readonly longestStillMs?: number | null;
 };
 /**
  The variants value.
@@ -470,8 +470,8 @@ async function control({
   socketPath,
   line
 }: {
-  socketPath: string;
-  line: string
+  readonly socketPath: string;
+  readonly line: string
 }): Promise<string> {
   /**
    The socket value.
@@ -511,8 +511,8 @@ async function pictureHash({
   socketPath,
   path
 }: {
-  socketPath: string;
-  path: string
+  readonly socketPath: string;
+  readonly path: string
 }): Promise<string> {
   /**
    The response value.
@@ -675,8 +675,8 @@ async function session(variant: Variant): Promise<Variant> {
    The exited value.
    */
   const exited = new Promise<{
-    code: number | null;
-    signal: NodeJS.Signals | null
+    readonly code: number | null;
+    readonly signal: NodeJS.Signals | null
   }>(function doneCallback(done) { host.on(
     'exit',
     function codeCallback(

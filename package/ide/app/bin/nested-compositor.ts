@@ -447,11 +447,11 @@ export async function endSession({
   patienceMs = SESSION_END_PATIENCE_MS,
   leftovers
 }: {
-  ask: () => Promise<string>;
-  exited: Promise<unknown>;
-  kill: (signal: NodeJS.Signals) => void;
-  patienceMs?: number;
-  leftovers?: SessionLeftovers;
+  readonly ask: () => Promise<string>;
+  readonly exited: Promise<unknown>;
+  readonly kill: (signal: NodeJS.Signals) => void;
+  readonly patienceMs?: number;
+  readonly leftovers?: SessionLeftovers;
 }): Promise<void> {
   try {
     await ask();

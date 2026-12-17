@@ -123,9 +123,9 @@ async function write({
   text,
   mode
 }: {
-  path: string;
-  text: string;
-  mode?: number
+  readonly path: string;
+  readonly text: string;
+  readonly mode?: number
 }): Promise< void > {
   (await mkdir(
     dirname(path),
@@ -170,9 +170,9 @@ function offsetOf({
   needle,
   within = 0
 }: {
-  text: string;
-  needle: string;
-  within?: number
+  readonly text: string;
+  readonly needle: string;
+  readonly within?: number
 }): number {
   /**
    The index value.
@@ -407,12 +407,12 @@ async function makeTypeScript(root: string): Promise< void > {
  Every path with type, size, mode, times, link count, inode, content hash, and link target.
  */
 type SnapshotEntry = {
-  mode: number;
-  size: number;
-  mtime: string;
-  ctime: string;
-  nlink: number;
-  ino: string;
+  readonly mode: number;
+  readonly size: number;
+  readonly mtime: string;
+  readonly ctime: string;
+  readonly nlink: number;
+  readonly ino: string;
   target?: string;
   sha256?: string;
 };
@@ -474,9 +474,9 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
  The TreeDiff type.
  */
 type TreeDiff = {
-  added: string[];
-  removed: string[];
-  changed: string[]
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+  readonly changed: readonly string[]
 };
 /**
  The treeDiff function.
@@ -487,8 +487,8 @@ function treeDiff({
   before,
   after
 }: {
-  before: Record<string, SnapshotEntry>;
-  after: Record<string, SnapshotEntry>
+  readonly before: Record<string, SnapshotEntry>;
+  readonly after: Record<string, SnapshotEntry>
 }): TreeDiff { return {
   added: Object.keys(after)
     .filter(function filterKey(key) { return !(key in before); }),
@@ -555,9 +555,9 @@ function stateOf({
   server,
   root = stateRoot
 }: {
-  project: string;
-  server: string;
-  root?: string
+  readonly project: string;
+  readonly server: string;
+  readonly root?: string
 }): string {
   /**
    The hash value.
@@ -617,19 +617,19 @@ async function scratchOf(state: string): Promise< string > {
  One probe report written by the escape probe script, and the attempts it records.
  */
 type ProbeResult = {
-  label: string;
-  ok?: boolean;
-  code?: string;
-  stderr?: unknown
+  readonly label: string;
+  readonly ok?: boolean;
+  readonly code?: string;
+  readonly stderr?: unknown
 };
 /**
  The ProbeDocument type.
  */
 type ProbeDocument = {
-  who: string;
-  results: ProbeResult[];
-  writableMounts?: string[];
-  environment: string[]
+  readonly who: string;
+  readonly results: readonly ProbeResult[];
+  readonly writableMounts?: readonly string[];
+  readonly environment: readonly string[]
 };
 /**
  The probeDocuments function.
@@ -775,43 +775,43 @@ const {port} = address;
  One step of a plan for ide-language-inspect, and the plan itself.
  */
 type PlanStep = {
-  label: string;
-  do: string;
+  readonly label: string;
+  readonly do: string;
   [field: string]: unknown
 };
 /**
  The Plan type.
  */
 type Plan = {
-  project: string;
-  unconfined?: boolean;
-  extra_languages: string;
-  steps: PlanStep[]
+  readonly project: string;
+  readonly unconfined?: boolean;
+  readonly extra_languages: string;
+  readonly steps: readonly PlanStep[]
 };
 /**
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
 type ConfinementEvent = {
-  step?: unknown;
-  result?: {
-    matched?: boolean;
-    ready?: boolean
+  readonly step?: unknown;
+  readonly result?: {
+    readonly matched?: boolean;
+    readonly ready?: boolean
   };
-  reply?: { outcome: { text?: string } };
-  status?: unknown;
+  readonly reply?: { outcome: { text?: string } };
+  readonly status?: unknown;
 };
 /**
  The Outcome type.
  */
 type Outcome = {
-  status: number | null;
-  events: ConfinementEvent[];
-  result: (label: string) => {
-    matched?: boolean;
-    ready?: boolean
+  readonly status: number | null;
+  readonly events: readonly ConfinementEvent[];
+  readonly result: (label: string) => {
+    readonly matched?: boolean;
+    readonly ready?: boolean
   };
-  hover: (label: string) => string;
-  statuses: string;
+  readonly hover: (label: string) => string;
+  readonly statuses: string;
 };
 /**
  The run function.
@@ -823,11 +823,11 @@ async function run({
   plan,
   options = {}
 }: {
-  name: string;
-  plan: Plan;
-  options?: {
-    wrap?: string[];
-    env?: Record<string, string>
+  readonly name: string;
+  readonly plan: Plan;
+  readonly options?: {
+    readonly wrap?: readonly string[];
+    readonly env?: Record<string, string>
   }
 }): Promise< Outcome > {
   /**
@@ -948,9 +948,9 @@ async function run({
  The summary value.
  */
 const summary: {
-  base: string;
-  credentialNamesWithheld: number;
-  cases: unknown[]
+  readonly base: string;
+  readonly credentialNamesWithheld: number;
+  readonly cases: unknown[]
 } = {
   base,
   credentialNamesWithheld: credentialNames.length,
@@ -968,12 +968,12 @@ async function record({
   checks,
   extra = {}
 }: {
-  name: string;
-  checks: [
+  readonly name: string;
+  readonly checks: [
     string,
     boolean
   ][];
-  extra?: Record<string, unknown>
+  readonly extra?: Record<string, unknown>
 }): Promise< void > {
   summary.cases
     .push({
@@ -1059,8 +1059,8 @@ function allowedMount({
   mount,
   state
 }: {
-  mount: string;
-  state: string
+  readonly mount: string;
+  readonly state: string
 }): boolean { return (mount === state) || mount.startsWith(`${state  }/`)
   || [
     '/tmp',
@@ -1089,9 +1089,9 @@ function probeVariables({
   marker,
   unconfined
 }: {
-  project: string;
-  marker: string;
-  unconfined: boolean
+  readonly project: string;
+  readonly marker: string;
+  readonly unconfined: boolean
 }): Record<string, string> { return {
   IDE_PROBE_PROJECT: project,
   IDE_PROBE_OUTSIDE: outside,
@@ -1114,11 +1114,11 @@ function probeVariables({
  The finished run of one case: the project, its tree before and after, what the inspection printed, and the marker.
  */
 type CaseRun = {
-  project: string;
-  before: Record<string, SnapshotEntry>;
-  after: Record<string, SnapshotEntry>;
-  outcome: Outcome;
-  marker: string;
+  readonly project: string;
+  readonly before: Record<string, SnapshotEntry>;
+  readonly after: Record<string, SnapshotEntry>;
+  readonly outcome: Outcome;
+  readonly marker: string;
 };
 /**
  The rustCase function.
@@ -1130,11 +1130,11 @@ async function rustCase({
   unconfined,
   where = {}
 }: {
-  name: string;
-  unconfined: boolean;
-  where?: {
-    parent?: string;
-    cache?: string
+  readonly name: string;
+  readonly unconfined: boolean;
+  readonly where?: {
+    readonly parent?: string;
+    readonly cache?: string
   }
 }): Promise<CaseRun> {
   /**
@@ -1210,9 +1210,9 @@ async function checkRust({
   },
   stateBase = stateRoot
 }: {
-  label: string;
-  finished: CaseRun;
-  stateBase?: string
+  readonly label: string;
+  readonly finished: CaseRun;
+  readonly stateBase?: string
 }): Promise< void > {
   /**
    The difference value.
@@ -1255,7 +1255,7 @@ async function checkRust({
     who,
     target
   }: {
-    who: string;
+    readonly who: string;
     target: string
   }): (string | undefined)[] { return probeLines.filter(function filterLine(line) { return (line[0] === who) && (line[1] === target); })
     .map(function mapLine(line) { return line[2]; }); };
@@ -1457,11 +1457,11 @@ async function tsCase({
   unconfined,
   where = {}
 }: {
-  name: string;
-  unconfined: boolean;
-  where?: {
-    parent?: string;
-    cache?: string
+  readonly name: string;
+  readonly unconfined: boolean;
+  readonly where?: {
+    readonly parent?: string;
+    readonly cache?: string
   }
 }): Promise<CaseRun> {
   /**
@@ -1542,9 +1542,9 @@ async function checkTs({
   },
   stateBase = stateRoot
 }: {
-  label: string;
-  finished: CaseRun;
-  stateBase?: string
+  readonly label: string;
+  readonly finished: CaseRun;
+  readonly stateBase?: string
 }): Promise< void > {
   /**
    The difference value.
@@ -1870,7 +1870,7 @@ const auditTargets: [
 
  @returns The scriptedLanguagesWith result.
  */
-function scriptedLanguagesWith(targets: string[]): string { return [
+function scriptedLanguagesWith(targets: readonly string[]): string { return [
   '[language-server.scripted-ls]',
   `command = ${  JSON.stringify(scripted)}`,
   'timeout = 5',
@@ -1892,25 +1892,25 @@ function scriptedLanguagesWith(targets: string[]): string { return [
  What the scripted server reports about itself, one JSON object per line of its report file.
  */
 type ScriptedAudit = {
-  namespaces: Record<string, string>;
-  writes?: {
-    path: string;
-    errno?: number;
-    ok?: boolean
+  readonly namespaces: Record<string, string>;
+  readonly writes?: {
+    readonly path: string;
+    readonly errno?: number;
+    readonly ok?: boolean
   }[];
-  writableMounts?: string[];
-  environment: string[];
-  cwd?: string;
+  readonly writableMounts?: readonly string[];
+  readonly environment: readonly string[];
+  readonly cwd?: string;
 };
 /**
  The ScriptedLine type.
  */
 type ScriptedLine = {
-  audit?: ScriptedAudit;
-  received?: string;
-  params?: {
-    rootPath?: string;
-    rootUri?: string
+  readonly audit?: ScriptedAudit;
+  readonly received?: string;
+  readonly params?: {
+    readonly rootPath?: string;
+    readonly rootUri?: string
   }
 };
 /**
@@ -1922,8 +1922,8 @@ function scriptedPlanFor({
   project,
   targets = auditTargets
 }: {
-  project: string;
-  targets?: string[]
+  readonly project: string;
+  readonly targets?: readonly string[]
 }): Plan { return {
   project,
   extra_languages: scriptedLanguagesWith(targets),
@@ -2395,8 +2395,8 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     who,
     label
   }: {
-    who: string;
-    label: string
+    readonly who: string;
+    readonly label: string
   }) { return documents.find(function findDocument(document) { return document.who === who; })
     ?.results
     .find(function findResult(result) { return result.label === label; }); }

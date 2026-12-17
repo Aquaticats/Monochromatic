@@ -97,10 +97,10 @@ function flipInside(sourceFile: string) { return async function copyCallback(cop
  Checks named in `checks` but not in `fails` must still pass, which shows a failure is specific to its damage.
  */
 type GuardCase = {
-  name: string;
-  damage: (copy: string) => void | Promise<void>;
-  checks: string[];
-  fails: Record<string, string>;
+  readonly name: string;
+  readonly damage: (copy: string) => void | Promise<void>;
+  readonly checks: readonly string[];
+  readonly fails: Record<string, string>;
 };
 /**
  The cases value.
@@ -246,9 +246,9 @@ if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name
  The CheckRecord type.
  */
 type CheckRecord = {
-  name: string;
-  passed: boolean;
-  detail?: unknown
+  readonly name: string;
+  readonly passed: boolean;
+  readonly detail?: unknown
 };
 /**
  The results value.
@@ -264,12 +264,12 @@ async function inspect({
   file,
   checks
 }: {
-  name: string;
-  file: string;
-  checks: string[]
+  readonly name: string;
+  readonly file: string;
+  readonly checks: readonly string[]
 }): Promise< {
-  status: number | null;
-  records: CheckRecord[]
+  readonly status: number | null;
+  readonly records: readonly CheckRecord[]
 } > {
   /**
    The run value.

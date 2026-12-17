@@ -224,8 +224,8 @@ function readUsedBy(
   text: string,
   from: number
 ): {
-  block: string;
-  next: number
+  readonly block: string;
+  readonly next: number
 } | undefined {
   /**
    The cursor value.

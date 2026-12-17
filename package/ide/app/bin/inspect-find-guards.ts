@@ -104,26 +104,26 @@ console.log(`FIND_GUARD_ARTIFACT=${  artifact}`);
  A guard: the edit that removes it and the test that must then fail.
  */
 type Guard = {
-  name: string;
-  file: string;
-  before: string;
-  after: string;
-  occurrence?: number | undefined;
-  integration?: string;
-  native?: boolean;
-  test: string;
-  failure: string;
+  readonly name: string;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly occurrence?: number | undefined;
+  readonly integration?: string;
+  readonly native?: boolean;
+  readonly test: string;
+  readonly failure: string;
 };
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  phase: string;
-  test: string;
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly phase: string;
+  readonly test: string;
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
@@ -151,10 +151,10 @@ function replaceOne({
   after,
   occurrence = 0
 }: {
-  text: string;
-  before: string;
-  after: string;
-  occurrence?: number | undefined;
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
+  readonly occurrence?: number | undefined;
 }): string {
   /**
    The offset value.
@@ -591,8 +591,8 @@ async function run({
   item,
   phase
 }: {
-  item: Guard;
-  phase: string;
+  readonly item: Guard;
+  readonly phase: string;
 }): Promise< void > {
   /**
    The command value.

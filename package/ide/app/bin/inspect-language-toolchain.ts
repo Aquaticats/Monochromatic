@@ -85,9 +85,9 @@ async function write({
   relative,
   text
 }: {
-  root: string;
-  relative: string;
-  text: string
+  readonly root: string;
+  readonly relative: string;
+  readonly text: string
 }): Promise< void > {
   /**
    The target value.
@@ -118,9 +118,9 @@ function offsetOf({
   needle,
   within = 0
 }: {
-  text: string;
-  needle: string;
-  within?: number
+  readonly text: string;
+  readonly needle: string;
+  readonly within?: number
 }): number {
   /**
    The index value.
@@ -185,9 +185,9 @@ const planText = (await readFile(
  @returns The answerOf result.
  */
 async function answerOf(program: string): Promise<{
-  exposureDir: string;
-  pathDirs: string[];
-  bins: Record<string, string>
+  readonly exposureDir: string;
+  readonly pathDirs: readonly string[];
+  readonly bins: Record<string, string>
 }> {
   /**
    The run value.
@@ -300,9 +300,9 @@ async function worktree({
   tools = wanted,
   program
 }: {
-  root: string;
-  tools?: string[];
-  program?: { text: string } | null
+  readonly root: string;
+  readonly tools?: readonly string[];
+  readonly program?: { text: string } | null
 }): Promise< void > {
   (await write({
     root,
@@ -435,8 +435,8 @@ const uninstalled = join(
  The PlanStep type.
  */
 type PlanStep = {
-  label: string;
-  do: string;
+  readonly label: string;
+  readonly do: string;
   [field: string]: unknown;
 };
 /**
@@ -448,11 +448,11 @@ function plan({
   root,
   steps
 }: {
-  root: string;
-  steps: PlanStep[]
+  readonly root: string;
+  readonly steps: readonly PlanStep[]
 }): {
-  project: string;
-  steps: PlanStep[]
+  readonly project: string;
+  readonly steps: readonly PlanStep[]
 } { return {
   project: root,
   steps
@@ -476,12 +476,12 @@ function bashHover(at: number): PlanStep { return {
  The LookupCase type.
  */
 type LookupCase = {
-  name: string;
-  root: string;
-  path: string;
-  plan: {
-    project: string;
-    steps: PlanStep[]
+  readonly name: string;
+  readonly root: string;
+  readonly path: string;
+  readonly plan: {
+    readonly project: string;
+    readonly steps: readonly PlanStep[]
   };
 };
 /**
@@ -717,12 +717,12 @@ const cases: LookupCase[] = [
  Every path with type, size, mode, times, link count, inode, content hash, and link target.
  */
 type SnapshotEntry = {
-  mode: number;
-  size: number;
-  mtime: string;
-  ctime: string;
-  nlink: number;
-  ino: string;
+  readonly mode: number;
+  readonly size: number;
+  readonly mtime: string;
+  readonly ctime: string;
+  readonly nlink: number;
+  readonly ino: string;
   target?: string;
   sha256?: string;
 };
@@ -784,9 +784,9 @@ async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
  The TreeDifference type.
  */
 type TreeDifference = {
-  added: string[];
-  removed: string[];
-  changed: string[]
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+  readonly changed: readonly string[]
 };
 /**
  The difference function.
@@ -797,8 +797,8 @@ function difference({
   before,
   after
 }: {
-  before: Record<string, SnapshotEntry>;
-  after: Record<string, SnapshotEntry>
+  readonly before: Record<string, SnapshotEntry>;
+  readonly after: Record<string, SnapshotEntry>
 }): TreeDifference { return {
   added: Object.keys(after)
     .filter(function filterKey(key) { return !(key in before); }),
@@ -865,10 +865,10 @@ async function leftovers() { return (await readdir('/proc'))
  The summary value.
  */
 const summary: {
-  base: string;
-  outside: string;
-  tools: string[];
-  cases: unknown[]
+  readonly base: string;
+  readonly outside: string;
+  readonly tools: readonly string[];
+  readonly cases: unknown[]
 } = {
   base,
   outside,
@@ -886,8 +886,8 @@ function report({
   name,
   passed
 }: {
-  name: string;
-  passed: boolean
+  readonly name: string;
+  readonly passed: boolean
 }): void {
   if (!passed) failed = true;
   console.log((passed ? 'PASS ' : 'FAIL ') + name);
@@ -911,15 +911,15 @@ function environment(path: string): NodeJS.ProcessEnv { return {
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
 type LookupEvent = {
-  step?: unknown;
-  result?: {
-    ready?: boolean;
-    matched?: boolean
+  readonly step?: unknown;
+  readonly result?: {
+    readonly ready?: boolean;
+    readonly matched?: boolean
   };
-  reply?: { outcome: { text?: string } };
-  diagnostics?: { items?: {
-    source?: string;
-    message?: string
+  readonly reply?: { outcome: { text?: string } };
+  readonly diagnostics?: { items?: {
+    readonly source?: string;
+    readonly message?: string
   }[] };
 };
 /**
@@ -1016,8 +1016,8 @@ for (const item of cases) {
    @returns The result result.
    */
   function result(label: string): {
-    ready?: boolean;
-    matched?: boolean
+    readonly ready?: boolean;
+    readonly matched?: boolean
   } { return steps[item.plan
     .steps
     .findIndex(function findIndexStep(step) { return step.label === label; })]

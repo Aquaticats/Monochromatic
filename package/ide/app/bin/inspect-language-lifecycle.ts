@@ -105,9 +105,9 @@ async function write({
   relative,
   text
 }: {
-  root: string;
-  relative: string;
-  text: string
+  readonly root: string;
+  readonly relative: string;
+  readonly text: string
 }): Promise< void > {
   /**
    The target value.
@@ -138,9 +138,9 @@ function offsetOf({
   needle,
   within = 0
 }: {
-  text: string;
-  needle: string;
-  within?: number
+  readonly text: string;
+  readonly needle: string;
+  readonly within?: number
 }): number {
   /**
    The index value.
@@ -299,10 +299,10 @@ const rustMain = [
  Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
  */
 type ProcessInfo = {
-  pid: number;
-  parent: number;
-  start: string | undefined;
-  name: string
+  readonly pid: number;
+  readonly parent: number;
+  readonly start: string | undefined;
+  readonly name: string
 };
 /**
  The processes function.
@@ -497,14 +497,14 @@ delete environment.CARGO_BUILD_BUILD_DIR;
  The LifecycleCase type.
  */
 type LifecycleCase = {
-  name: string;
-  server: string;
-  project: string;
-  file: string;
-  at: number;
-  warm: number;
-  hover: string;
-  definition: (marker: string) => string;
+  readonly name: string;
+  readonly server: string;
+  readonly project: string;
+  readonly file: string;
+  readonly at: number;
+  readonly warm: number;
+  readonly hover: string;
+  readonly definition: (marker: string) => string;
 };
 /**
  The cases value.
@@ -545,8 +545,8 @@ const cases: LifecycleCase[] = [
  The summary value.
  */
 const summary: {
-  base: string;
-  cases: unknown[]
+  readonly base: string;
+  readonly cases: unknown[]
 } = {
   base,
   cases: []
@@ -563,12 +563,12 @@ async function record({
   checks,
   extra = {}
 }: {
-  name: string;
-  checks: [
+  readonly name: string;
+  readonly checks: [
     string,
     boolean
   ][];
-  extra?: Record<string, unknown>
+  readonly extra?: Record<string, unknown>
 }): Promise< void > {
   summary.cases
     .push({
@@ -603,9 +603,9 @@ async function record({
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
 type LifecycleEvent = {
-  step?: unknown;
-  result?: { matched?: boolean };
-  reply?: { outcome: { text?: string } };
+  readonly step?: unknown;
+  readonly result?: { matched?: boolean };
+  readonly reply?: { outcome: { text?: string } };
 };
 for (const item of cases) {
   /**
@@ -932,8 +932,8 @@ for (const item of cases) {
    The ended value.
    */
   const ended = new Promise<{
-    code: number | null;
-    signal: NodeJS.Signals | null
+    readonly code: number | null;
+    readonly signal: NodeJS.Signals | null
   }>(function doneCallback(done) { child.on(
     'exit',
     function codeCallback(
@@ -996,9 +996,9 @@ for (const item of cases) {
    The ticks value.
    */
   const ticks: {
-    second: number;
-    descendants: string[];
-    marked: string[]
+    readonly second: number;
+    readonly descendants: readonly string[];
+    readonly marked: readonly string[]
   }[] = [];
   /**
    The started value.

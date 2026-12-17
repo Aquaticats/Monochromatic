@@ -78,10 +78,10 @@ async function place({
   name,
   mode
 }: {
-  from: string;
-  directory: string;
-  name: string;
-  mode: number;
+  readonly from: string;
+  readonly directory: string;
+  readonly name: string;
+  readonly mode: number;
 }): Promise< string > {
   (await mkdir(
     directory,

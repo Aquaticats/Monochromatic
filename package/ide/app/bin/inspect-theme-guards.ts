@@ -121,32 +121,32 @@ const stale = 'the live source image differs from a cold render';
  A guard: the edit that removes it and the test that must then fail.
  */
 type Guard = {
-  name: string;
-  file: string;
-  before: string;
-  after: string;
-  test: string;
-  failure: string;
+  readonly name: string;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly test: string;
+  readonly failure: string;
 };
 
 /**
  What a run needs of a guard; the baseline and restored runs of a test have no edit and no expected failure.
  */
 type RunItem = {
-  name: string;
-  test: string;
-  failure?: string;
+  readonly name: string;
+  readonly test: string;
+  readonly failure?: string;
 };
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  phase: string;
-  test: string;
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly phase: string;
+  readonly test: string;
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
@@ -250,8 +250,8 @@ async function run({
   item,
   phase
 }: {
-  item: RunItem;
-  phase: string;
+  readonly item: RunItem;
+  readonly phase: string;
 }): Promise< void > {
   /**
    The anonymous value.

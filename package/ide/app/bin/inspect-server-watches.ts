@@ -121,9 +121,9 @@ async function write({
   relative,
   text
 }: {
-  root: string;
-  relative: string;
-  text: string
+  readonly root: string;
+  readonly relative: string;
+  readonly text: string
 }): Promise< void > {
   /**
    The target value.
@@ -155,8 +155,8 @@ async function folder({
   root,
   relative
 }: {
-  root: string;
-  relative: string
+  readonly root: string;
+  readonly relative: string
 }): Promise< void > {
   (await mkdir(
     join(
@@ -480,10 +480,10 @@ async function countDirectories(root: string): Promise<number> {
  Every process below `root` (by parent links in /proc/<pid>/stat), with its inotify watch count.
  */
 type WatchRow = {
-  pid: number;
-  comm: string;
-  instances: number;
-  watches: number
+  readonly pid: number;
+  readonly comm: string;
+  readonly instances: number;
+  readonly watches: number
 };
 /**
  The descendants function.
@@ -636,17 +636,17 @@ const tsChange = {
  The WatchCase type.
  */
 type WatchCase = {
-  name: string;
-  project: string;
-  file: string;
-  change?: {
-    file: string;
-    original: string;
-    changed: string
+  readonly name: string;
+  readonly project: string;
+  readonly file: string;
+  readonly change?: {
+    readonly file: string;
+    readonly original: string;
+    readonly changed: string
   };
-  forward?: boolean;
-  extra_languages?: string;
-  binary?: string;
+  readonly forward?: boolean;
+  readonly extra_languages?: string;
+  readonly binary?: string;
 };
 /**
  The all cases value.
@@ -743,8 +743,8 @@ async function classify(root: string): Promise< Map<number, string> > {
     directory,
     kind
   }: {
-    directory: string;
-    kind: string
+    readonly directory: string;
+    readonly kind: string
   }): Promise< void > {
     for (const entry of (await readdir(
       directory,
@@ -842,10 +842,10 @@ async function watchedInodes(pid: number): Promise< number[] > {
  The summary value.
  */
 const summary: {
-  base: string;
-  directories: Record<string, number>;
-  sample_seconds: number;
-  cases: unknown[]
+  readonly base: string;
+  readonly directories: Record<string, number>;
+  readonly sample_seconds: number;
+  readonly cases: unknown[]
 } = {
   base,
   directories: {
@@ -859,7 +859,7 @@ const summary: {
  The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
  */
 type PlanStepWithAction = {
-  do: string;
+  readonly do: string;
   [field: string]: unknown
 } & PlanStep;
 for (const item of cases) {
@@ -1016,9 +1016,9 @@ for (const item of cases) {
    The peaks value.
    */
   const peaks = new Map<string, {
-    comm: string;
-    instances: number;
-    watches: number
+    readonly comm: string;
+    readonly instances: number;
+    readonly watches: number
   }>();
   /**
    The sample start value.

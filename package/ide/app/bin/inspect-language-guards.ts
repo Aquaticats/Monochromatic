@@ -110,24 +110,24 @@ console.log(`LANGUAGE_GUARD_ARTIFACT=${  artifact}`);
  A guard: the edit that removes it and the test that must then fail.
  */
 type Guard = {
-  name: string;
-  file: string;
-  before: string;
-  after: string;
-  integration?: string;
-  test: string;
-  failure: string;
+  readonly name: string;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly integration?: string;
+  readonly test: string;
+  readonly failure: string;
 };
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  phase: string;
-  test: string;
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly phase: string;
+  readonly test: string;
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
@@ -151,9 +151,9 @@ function replaceOne({
   before,
   after
 }: {
-  text: string;
-  before: string;
-  after: string;
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
 }): string {
   /**
    The start value.
@@ -539,8 +539,8 @@ async function run({
   item,
   phase
 }: {
-  item: Guard;
-  phase: string;
+  readonly item: Guard;
+  readonly phase: string;
 }): Promise< void > {
   /**
    The command value.

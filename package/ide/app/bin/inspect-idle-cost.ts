@@ -103,8 +103,8 @@ function positive({
   name,
   fallback
 }: {
-  name: string;
-  fallback: string
+  readonly name: string;
+  readonly fallback: string
 }): number {
   /**
    The value value.
@@ -323,8 +323,8 @@ async function build(label: string): Promise< string > {
  One build of the IDE with the sweep interval it was compiled with.
  */
 type Variant = {
-  sweep: number;
-  binary: string
+  readonly sweep: number;
+  readonly binary: string
 };
 /**
  The shipped text value.
@@ -369,8 +369,8 @@ if (compare !== shippedVariant.sweep) {
  @returns The fixture result.
  */
 async function fixture(count: number): Promise< {
-  project: string;
-  file: string
+  readonly project: string;
+  readonly file: string
 } > {
   /**
    The project value.
@@ -530,8 +530,8 @@ async function inotifyWatches(pid: string): Promise< number > {
  The counters of /proc/<pid>/io, of which this script reads the two named here.
  */
 type ProcessIo = {
-  syscr: number;
-  rchar: number
+  readonly syscr: number;
+  readonly rchar: number
 };
 /**
  The io function.
@@ -597,8 +597,8 @@ async function control({
   socketPath,
   line
 }: {
-  socketPath: string;
-  line: string
+  readonly socketPath: string;
+  readonly line: string
 }): Promise<string> {
   /**
    The socket value.
@@ -629,8 +629,8 @@ function round({
   value,
   digits
 }: {
-  value: number;
-  digits: number
+  readonly value: number;
+  readonly digits: number
 }): number { return Number(value.toFixed(digits)); }
 /**
  The distance from each value to the one before it.
@@ -666,9 +666,9 @@ async function expandAll({
   logPath,
   count
 }: {
-  socketPath: string;
-  logPath: string;
-  count: number
+  readonly socketPath: string;
+  readonly logPath: string;
+  readonly count: number
 }): Promise<void> {
   /**
    The key value.
@@ -737,16 +737,16 @@ async function session<Value>({
   tag,
   measure
 }: {
-  variant: Variant;
-  count: number;
-  tag: string;
-  measure: (
+  readonly variant: Variant;
+  readonly count: number;
+  readonly tag: string;
+  readonly measure: (
     pid: string,
     logPath: string
   ) => Promise<Value>;
 }): Promise<{
-  value: Value;
-  forced_close: boolean
+  readonly value: Value;
+  readonly forced_close: boolean
 }> {
   /**
    The anonymous value.
@@ -933,20 +933,20 @@ async function session<Value>({
  the whole host stood still for part of the interval, and its counts would understate the cost.
  */
 type IdleSample = {
-  inotify_watches: number;
-  cpu_ms_per_s: number;
-  read_calls_per_s: number;
-  read_bytes_per_s: number;
-  listings_per_s: number;
-  directories_listed: number;
-  sweeps_started: number;
-  sweep_gap_median_s: number | null;
-  longest_silence_s: number;
-  log_lines_per_s: number;
-  log_bytes_per_s: number;
-  host_load: number;
-  pressure_before: Record<string, number>;
-  pressure_after: Record<string, number>;
+  readonly inotify_watches: number;
+  readonly cpu_ms_per_s: number;
+  readonly read_calls_per_s: number;
+  readonly read_bytes_per_s: number;
+  readonly listings_per_s: number;
+  readonly directories_listed: number;
+  readonly sweeps_started: number;
+  readonly sweep_gap_median_s: number | null;
+  readonly longest_silence_s: number;
+  readonly log_lines_per_s: number;
+  readonly log_bytes_per_s: number;
+  readonly host_load: number;
+  readonly pressure_before: Record<string, number>;
+  readonly pressure_after: Record<string, number>;
   rejected?: string;
 };
 /**
@@ -1097,12 +1097,12 @@ const ATTEMPTS = 4;
  One measured row of the results file: a sample, or the system call counts of the strace run.
  */
 type IdleRow = {
-  sweep_s: number;
-  folders: number;
-  run: number | string;
-  attempt?: number;
-  forced_close?: boolean;
-  calls_per_s?: Record<string, number>;
+  readonly sweep_s: number;
+  readonly folders: number;
+  readonly run: number | string;
+  readonly attempt?: number;
+  readonly forced_close?: boolean;
+  readonly calls_per_s?: Record<string, number>;
 } & Partial<IdleSample>;
 /**
  The results value.

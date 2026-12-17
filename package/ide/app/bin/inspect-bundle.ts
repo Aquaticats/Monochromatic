@@ -156,8 +156,8 @@ function demand({
   condition,
   message
 }: {
-  condition: unknown;
-  message: string | undefined
+  readonly condition: unknown;
+  readonly message: string | undefined
 }): void { if (!condition) throw new Error(message); }
 /**
  The isFile function.
@@ -204,8 +204,8 @@ async function filesBelow(directory: string): Promise< string[] > { return (awai
  @returns The listedGrammars result.
  */
 async function listedGrammars(): Promise< {
-  revision: unknown;
-  libraries: string[]
+  readonly revision: unknown;
+  readonly libraries: readonly string[]
 } > {
   /**
    The manifest value.
@@ -847,9 +847,9 @@ async function sweep({
   application,
   project
 }: {
-  compositorProcess: number | undefined;
-  application: string;
-  project: string
+  readonly compositorProcess: number | undefined;
+  readonly application: string;
+  readonly project: string
 }): Promise<string[]> { return await sweepSessionLeftovers({
   compositorProcess,
   application,
@@ -871,10 +871,10 @@ function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCoun
  `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
  */
 type SessionResult = {
-  output: string;
-  frame: string;
-  settledAfter: number;
-  ending: string | undefined
+  readonly output: string;
+  readonly frame: string;
+  readonly settledAfter: number;
+  readonly ending: string | undefined
 };
 /**
  The session function.
@@ -888,11 +888,11 @@ async function session({
   config,
   settled = settledOnSyntax
 }: {
-  name: string;
-  application: string;
-  cache: string;
-  config: string;
-  settled?: (text: string) => boolean;
+  readonly name: string;
+  readonly application: string;
+  readonly cache: string;
+  readonly config: string;
+  readonly settled?: (text: string) => boolean;
 }): Promise<SessionResult> {
   demand({
     condition: process.env
@@ -1290,8 +1290,8 @@ function spansOf({
   output,
   what
 }: {
-  output: string;
-  what: string
+  readonly output: string;
+  readonly what: string
 }): number {
   demand({
     condition: !output.includes(unavailable),
@@ -1391,8 +1391,8 @@ function elapsed({
   output,
   phrase
 }: {
-  output: string;
-  phrase: string
+  readonly output: string;
+  readonly phrase: string
 }): number {
   /**
    The line value.
@@ -2064,8 +2064,8 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     name,
     daysAgo
   }: {
-    name: string;
-    daysAgo: number
+    readonly name: string;
+    readonly daysAgo: number
   }): Promise< void > {
     (await mkdir(
       join(
@@ -2258,12 +2258,12 @@ checks['crate-licenses'] = async function valueCallback() {
    The list value.
    */
   const list: { licenses: {
-    name: string;
-    id: string;
-    text: string;
-    crates: {
-      name: string;
-      version: string
+    readonly name: string;
+    readonly id: string;
+    readonly text: string;
+    readonly crates: {
+      readonly name: string;
+      readonly version: string
     }[]
   }[] } = JSON.parse((await readFile(
     crateLicensesFile,
@@ -2459,9 +2459,9 @@ checks['crate-licenses'] = async function valueCallback() {
  The results value.
  */
 const results: {
-  name: string;
-  passed: boolean;
-  detail: unknown
+  readonly name: string;
+  readonly passed: boolean;
+  readonly detail: unknown
 }[] = [];
 for (const name of names) {
   if (only && (!only.has(name))) continue;

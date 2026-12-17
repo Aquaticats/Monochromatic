@@ -49,8 +49,8 @@ async function disposable({
   name,
   value
 }: {
-  name: string;
-  value: string | undefined
+  readonly name: string;
+  readonly value: string | undefined
 }): Promise< string > {
   if (!value) throw new Error(`Provide ${  name}`);
   /**
@@ -163,9 +163,9 @@ async function replaceOne({
   before,
   after
 }: {
-  path: string;
-  before: string;
-  after: string
+  readonly path: string;
+  readonly before: string;
+  readonly after: string
 }): Promise< void > {
   /**
    The text value.
@@ -256,10 +256,10 @@ pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navi
  What the ignored native measurement prints on one line.
  */
 type WatchScopeMeasurement = {
-  stale_ms: number[];
-  kernel_watches: number;
-  fresh_at_reveal: number;
-  trials: number
+  readonly stale_ms: readonly number[];
+  readonly kernel_watches: number;
+  readonly fresh_at_reveal: number;
+  readonly trials: number
 };
 /**
  The results value.

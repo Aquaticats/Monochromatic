@@ -104,35 +104,35 @@ console.log(`SOURCE_GUARD_ARTIFACT=${  artifact}`);
  One text replacement that a guard makes in a file of the disposable copy.
  */
 type Edit = {
-  file: string;
-  before: string;
-  after: string;
-  occurrence?: number | undefined;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly occurrence?: number | undefined;
 };
 
 /**
  A guard: the edits that remove it and the native, library, or integration test that must then fail.
  */
 type Guard = {
-  name: string;
-  also?: Edit[];
-  native?: boolean;
-  lib?: boolean;
-  integration?: string;
-  test: string;
+  readonly name: string;
+  readonly also?: readonly Edit[];
+  readonly native?: boolean;
+  readonly lib?: boolean;
+  readonly integration?: string;
+  readonly test: string;
   // Every message the test may fail with once the guard is removed; one list entry per assertion that can fire first.
-  failure: string | readonly string[];
+  readonly failure: string | readonly string[];
 } & Edit;
 
 /**
  A container run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  phase: string;
-  test: string;
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly phase: string;
+  readonly test: string;
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
@@ -160,10 +160,10 @@ function replaceOne({
   after,
   occurrence = 0
 }: {
-  text: string;
-  before: string;
-  after: string;
-  occurrence?: number | undefined;
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
+  readonly occurrence?: number | undefined;
 }): string {
   /**
    The offset value.
@@ -2751,8 +2751,8 @@ async function run({
   item,
   phase
 }: {
-  item: Guard;
-  phase: string;
+  readonly item: Guard;
+  readonly phase: string;
 }): Promise< void > {
   if ((!item.native) && (!item.lib)
     && (item.integration === undefined)) throw new Error(`Guard ${item.name} names no native, library, or integration test`);

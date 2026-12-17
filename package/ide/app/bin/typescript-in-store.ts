@@ -21,8 +21,8 @@ import { join } from 'node:path';
  @internal
  */
 export async function typescriptInStore({ store }: { store: string }): Promise<{
-  compiler: string;
-  platformBinary: string
+  readonly compiler: string;
+  readonly platformBinary: string
 }> {
   return {
     compiler: (await packageInStore({
@@ -60,8 +60,8 @@ async function packageInStore({
   store,
   name
 }: {
-  store: string;
-  name: string
+  readonly store: string;
+  readonly name: string
 }): Promise<string> {
 /**
    An unscoped package sits below the store's own `@` folder; a scoped one below its scope.
@@ -128,10 +128,10 @@ async function entriesOf({
   name,
   step
 }: {
-  directory: string;
-  store: string;
-  name: string;
-  step: string
+  readonly directory: string;
+  readonly store: string;
+  readonly name: string;
+  readonly step: string
 }): Promise< string[] > {
   /**
    The held value.

@@ -73,9 +73,9 @@ function runEnd({
   from,
   accepts
 }: {
-  text: string;
-  from: number;
-  accepts: (character: string) => boolean
+  readonly text: string;
+  readonly from: number;
+  readonly accepts: (character: string) => boolean
 }): number {
   /**
    The end value.
@@ -103,8 +103,8 @@ function releaseEnd({
   text,
   from
 }: {
-  text: string;
-  from: number
+  readonly text: string;
+  readonly from: number
 }): number {
   /**
    The end value.
@@ -164,12 +164,12 @@ function crateAt({
   text,
   hashStart
 }: {
-  text: string;
-  hashStart: number
+  readonly text: string;
+  readonly hashStart: number
 }): {
-  name: string;
-  version: string;
-  end: number
+  readonly name: string;
+  readonly version: string;
+  readonly end: number
 } | undefined {
   /**
    The hash end value.
@@ -232,15 +232,15 @@ function crateAt({
  @internal
  */
 export function registryCratesNamedIn(text: string): {
-  name: string;
-  version: string
+  readonly name: string;
+  readonly version: string
 }[] {
   /**
    The crates value.
    */
   const crates: {
-    name: string;
-    version: string
+    readonly name: string;
+    readonly version: string
   }[] = [];
   /**
    The search value.

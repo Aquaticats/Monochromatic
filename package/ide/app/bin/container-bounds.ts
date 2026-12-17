@@ -207,10 +207,10 @@ function readVariable({
   form,
   accepted
 }: {
-  environment: Readonly<Record<string, string | undefined>>;
-  name: string;
-  form: RegExp;
-  accepted: string;
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly name: string;
+  readonly form: RegExp;
+  readonly accepted: string;
 }): string | undefined {
   /**
    The value value.
@@ -244,8 +244,8 @@ function readVariable({
  */
 export function containerBounds(
   options: {
-    environment?: Readonly<Record<string, string | undefined>>;
-    host?: Host
+    readonly environment?: Readonly<Record<string, string | undefined>>;
+    readonly host?: Host
   } = {},
 ): ContainerBounds {
   /**
@@ -296,8 +296,8 @@ export function containerBounds(
     name,
     fallback
   }: {
-    name: string;
-    fallback: number
+    readonly name: string;
+    readonly fallback: number
   }): string { return readVariable({
     environment,
     name,

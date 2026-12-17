@@ -59,8 +59,8 @@ async function disposable({
   value,
   what
 }: {
-  value: string;
-  what: string;
+  readonly value: string;
+  readonly what: string;
 }): Promise< string > {
   /**
    The resolved value.
@@ -161,9 +161,9 @@ function replaceOne({
   before,
   after
 }: {
-  text: string;
-  before: string;
-  after: string;
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
 }): string {
   /**
    The start value.
@@ -209,23 +209,23 @@ const settled = 'language::attach::report::tests::an_end_waits_for_lines_that_ar
  One test run recorded in `results.json` and echoed as one JSON line.
  */
 type RunResult = {
-  name: string;
-  test: string;
-  expect: 'pass' | string[];
-  status: number | null;
-  accepted: boolean;
+  readonly name: string;
+  readonly test: string;
+  readonly expect: 'pass' | readonly string[];
+  readonly status: number | null;
+  readonly accepted: boolean;
 };
 
 /**
  A guard: the edit that removes it and the test that must then fail with every one of the listed texts.
  */
 type Guard = {
-  name: string;
-  test: string;
-  file: string;
-  before: string;
-  after: string;
-  failure: string[];
+  readonly name: string;
+  readonly test: string;
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+  readonly failure: readonly string[];
 };
 
 /**
@@ -253,9 +253,9 @@ async function run({
   test,
   expect
 }: {
-  name: string;
-  test: string;
-  expect: 'pass' | string[];
+  readonly name: string;
+  readonly test: string;
+  readonly expect: 'pass' | readonly string[];
 }): Promise< void > {
   /**
    The target value.
@@ -380,10 +380,10 @@ async function mutated({
   after,
   body
 }: {
-  path: string;
-  before: string;
-  after: string;
-  body: () => void | Promise<void>;
+  readonly path: string;
+  readonly before: string;
+  readonly after: string;
+  readonly body: () => void | Promise<void>;
 }): Promise< void > {
   /**
    The original value.
