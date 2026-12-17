@@ -1,175 +1,169 @@
+/**
+ Reads Cargo's git cache: the database of a git source, a finished checkout of its revision, and whether git can still
+ find that revision in the database.
 
-import spawn from 'nano-spawn';
+ Cargo names a git database after the repository plus a hash of the URL, so this reader tells two URLs sharing a
+ repository name apart by the URL the database records in its own `FETCH_HEAD`. A database that records no URL, a
+ checkout without its `.cargo-ok`, or a revision git cannot find in the database is a fetch: the offline reader needs
+ the database, a ready checkout and the locked revision all present.
+ */
+
 import { join, } from 'node:path';
 
 import {
-  type CargoHome,
   type GitDatabase,
-  type HoldsRevision,
+  entriesOf,
   isGitRevision,
   isHexText,
-  entriesOf,
-  NO_REASON,
   NO_SOURCE,
   NO_STAT,
   statOf,
   textOf,
-} from './fetch-rust-dependencies-markers.ts';
-
-//region Constants
+} from './fetch-rust-dependencies-lock-file.ts';
 
 /**
- What `GIT_SUFFIX_LENGTH` holds at this step.
+ Length of the `.git` suffix stripped when comparing repository URLs.
  */
 const GIT_SUFFIX_LENGTH = 4;
 /**
- What `OF_SEPARATOR_LENGTH` holds at this step.
+ Length of the `' of '` separator git writes before a fetched URL in `FETCH_HEAD`.
  */
 const OF_SEPARATOR_LENGTH = ' of '.length;
-/**
- What `NOT_A_GIT_SOURCE` holds at this step.
- */
-export const NOT_A_GIT_SOURCE: unique symbol = Symbol('NOT_A_GIT_SOURCE: the git source was not understood',);
-
-//endregion Constants
-
-//region Types
 
 /**
- What `value` holds at this step.
+ The git source was not understood; never a parsed source.
  */
-export type GitSource = {
+const NOT_A_GIT_SOURCE: unique symbol = Symbol('NOT_A_GIT_SOURCE: the git source was not understood',);
+
+/**
+ Repository name, normalized URL and locked revision of one git source.
+ */
+type GitSource = {
   readonly repository: string;
   readonly revision: string;
   readonly url: string;
 };
 
-//endregion Types
-
-//region Git markers
-
 /**
- What `value` holds at this step.
+ Normalizes a git URL as lock files and git's `FETCH_HEAD` write it: without `git+`, query, fragment, trailing
+ slashes or `.git`.
 
- @param url - The url input.
+ @param url - URL text to normalize
 
- @returns The result of this step.
+ @returns the comparable URL text
+
  */
 function normalizedGitUrl(url: string,): string {
   /**
-   What `withoutPrefix` holds at this step.
+   URL after the `git+` prefix's fixed width is removed.
    */
   const withoutPrefix = url.slice('git+'.length,);
   /**
-   What `queryAt` holds at this step.
+   Position of a query string, which may carry the requested revision.
    */
   const queryAt = withoutPrefix.indexOf('?',);
   /**
-   What `beforeQuery` holds at this step.
+   URL before any query string.
    */
   const beforeQuery = queryAt === (-1) ? withoutPrefix : withoutPrefix.slice(
     0,
     queryAt,
   );
   /**
-   What `revisionAt` holds at this step.
+   Position where the resolved revision follows `#`.
    */
   const revisionAt = beforeQuery.indexOf('#',);
   /**
-   What `beforeRevision` holds at this step.
+   URL before its revision fragment.
    */
   const beforeRevision = revisionAt === (-1) ? beforeQuery : beforeQuery.slice(
     0,
     revisionAt,
   );
   /**
-   What `cleaned` holds at this step.
+   URL without trailing slashes, the form both records compare equal under.
    */
   const cleaned = (function withoutTrailingSlashes(): string {
     /**
-     What `end` holds at this step.
+     Exclusive end of the remaining URL, moved left over trailing slashes.
      */
     let end = beforeRevision.length;
-    while ((end > 0) && (beforeRevision[end - 1] === '/'))
-      end -= 1;
+    while ((end > 0) && (beforeRevision[end - 1] === '/')) end -= 1;
     return beforeRevision.slice(
       0,
       end,
     );
   })();
-  return cleaned.endsWith('.git') ? cleaned.slice(
+  return cleaned.endsWith('.git',) ? cleaned.slice(
     0,
     -GIT_SUFFIX_LENGTH,
   ) : cleaned;
 }
 
 /**
- What `value` holds at this step.
+ Reads the upstream URLs a git database records having fetched from.
 
- @param databaseFolder - The databaseFolder input.
+ @param databaseFolder - absolute Cargo git database folder
 
- @returns The result of this step.
+ @returns normalized URLs, or the no-source marker when `FETCH_HEAD` cannot be read
+
  */
 async function fetchedUrlsOf(databaseFolder: string,): Promise<ReadonlySet<string> | typeof NO_SOURCE> {
   /**
-   What `fetchHead` holds at this step.
+   `FETCH_HEAD` text, whose lines end in the fetched URL.
    */
   const fetchHead = await textOf(join(
     databaseFolder,
     'FETCH_HEAD',
   ),);
-  if ((typeof fetchHead) !== 'string')
-    return NO_SOURCE;
+  if ((typeof fetchHead) !== 'string') return NO_SOURCE;
   /**
-   What `urls` holds at this step.
+   Normalized URLs seen in the file.
    */
   const urls = new Set<string>();
   for (const line of fetchHead.split('\n',)) {
     /**
-     What `anonymous` holds at this step.
+     Revision hash and the rest of the line, which names a URL or a ref of one.
      */
     const [sha, ...rest] = line.split('\t',);
-    if ((rest.length === 0) || (!isGitRevision((sha ?? '').trim(),)))
-      continue;
+    if ((rest.length === 0) || (!isGitRevision((sha ?? '').trim(),))) continue;
     /**
-     What `fetched` holds at this step.
+     Fetched target text, trimmed.
      */
     const fetched = rest.join('\t',)
       .trim();
     /**
-     What `lastRefOf` holds at this step.
+     Last `' of '` separator, present when the line names a ref before its URL.
      */
     const lastRefOf = fetched.lastIndexOf(' of ',);
     /**
-     What `normalized` holds at this step.
+     URL form compared with the lock file's source.
      */
     const normalized = normalizedGitUrl(lastRefOf === (-1) ? fetched : fetched.slice(lastRefOf + OF_SEPARATOR_LENGTH,),);
-    if (normalized !== '')
-      urls.add(normalized,);
+    if (normalized !== '') urls.add(normalized,);
   }
   return urls;
 }
 
 /**
- What `value` holds at this step.
+ Splits a Cargo git database folder name into repository name and URL hash.
 
- @param folder - The folder input.
+ @param folder - database folder name
 
- @returns The result of this step.
+ @returns the lowercased repository and hex hash, or the no-source marker
+
  */
 function databaseNameOf(folder: string,): {
   readonly repository: string;
-  readonly hash: string
+  readonly hash: string;
 } | typeof NO_SOURCE {
   /**
-   What `dash` holds at this step.
+   Last dash separating repository from the hash Cargo appends.
    */
   const dash = folder.lastIndexOf('-',);
-  if ((dash <= 0) || (dash === (folder.length
-    - 1)))
-    return NO_SOURCE;
+  if ((dash <= 0) || (dash === (folder.length - 1))) return NO_SOURCE;
   /**
-   What `repository` holds at this step.
+   Repository name before the dash, lowercased for lookup.
    */
   const repository = folder.slice(
     0,
@@ -177,11 +171,10 @@ function databaseNameOf(folder: string,): {
   )
     .toLowerCase();
   /**
-   What `hash` holds at this step.
+   Hex hash after the dash.
    */
   const hash = folder.slice(dash + 1,);
-  if (!isHexText(hash,))
-    return NO_SOURCE;
+  if (!isHexText(hash,)) return NO_SOURCE;
   return {
     repository,
     hash,
@@ -189,24 +182,21 @@ function databaseNameOf(folder: string,): {
 }
 
 /**
- What `value` holds at this step.
+ Reads every Cargo git database under the home, grouped by repository name with its recorded upstream URLs.
 
- @example
- ```ts
- const example = readGitDatabases;
- ```
+ @param cargoHome - absolute Cargo home
 
- @param cargoHome - The cargoHome input.
+ @returns databases by lowercased repository name
 
- @returns The result of this step.
+ @internal
  */
 export async function readGitDatabases(cargoHome: string,): Promise<Map<string, GitDatabase[]>> {
   /**
-   What `gitDatabases` holds at this step.
+   Databases grouped by repository name.
    */
   const gitDatabases = new Map<string, GitDatabase[]>();
   /**
-   What `databaseEntries` holds at this step.
+   Database directories under `git/db`.
    */
   const databaseEntries = await entriesOf(join(
     cargoHome,
@@ -214,17 +204,16 @@ export async function readGitDatabases(cargoHome: string,): Promise<Map<string, 
     'db',
   ),);
   /**
-   What `readEntries` holds at this step.
+   Parsed entries, with unreadable or unnamed directories omitted.
    */
   const readEntries = await Promise.all(databaseEntries.map(async function readDatabase(databaseEntry,) {
     /**
-     What `named` holds at this step.
+     Repository and hash named by this folder.
      */
     const named = databaseNameOf(databaseEntry.name,);
-    if (named === NO_SOURCE)
-      return NO_SOURCE;
+    if (named === NO_SOURCE) return NO_SOURCE;
     /**
-     What `databaseFolder` holds at this step.
+     Absolute folder of this database.
      */
     const databaseFolder = join(
       cargoHome,
@@ -233,13 +222,12 @@ export async function readGitDatabases(cargoHome: string,): Promise<Map<string, 
       databaseEntry.name,
     );
     /**
-     What `folderStat` holds at this step.
+     Database folder metadata, used to skip a non-directory.
      */
     const folderStat = await statOf(databaseFolder,);
-    if ((folderStat === NO_STAT) || (!folderStat.isDirectory()))
-      return NO_SOURCE;
+    if ((folderStat === NO_STAT) || (!folderStat.isDirectory())) return NO_SOURCE;
     /**
-     What `upstreamUrls` holds at this step.
+     URLs recorded in the database's `FETCH_HEAD`, absent when unreadable.
      */
     const upstreamUrls = await fetchedUrlsOf(databaseFolder,);
     return {
@@ -249,10 +237,9 @@ export async function readGitDatabases(cargoHome: string,): Promise<Map<string, 
     };
   },),);
   for (const entry of readEntries) {
-    if ((typeof entry) === 'symbol')
-      continue;
+    if ((typeof entry) === 'symbol') continue;
     /**
-     What `databases` holds at this step.
+     List being built for this repository name.
      */
     const databases = gitDatabases.get(entry.repository,) ?? [];
     databases.push({
@@ -268,64 +255,56 @@ export async function readGitDatabases(cargoHome: string,): Promise<Map<string, 
 }
 
 /**
- What `value` holds at this step.
+ Parses a lock file's git source into repository name, normalized URL and locked revision.
 
- @example
- ```ts
- const example = gitSourceOf;
- ```
+ @param source - lock-file source text
 
- @param source - The source input.
+ @returns the parsed source, or the not-a-git-source marker
 
- @returns The result of this step.
+ @internal
  */
 export function gitSourceOf(source: string,): GitSource | typeof NOT_A_GIT_SOURCE {
   /**
-   What `withoutPrefix` holds at this step.
+   Source with its fixed `git+` prefix width removed.
    */
   const withoutPrefix = source.slice('git+'.length,);
   /**
-   What `revisionAt` holds at this step.
+   Position where the locked revision follows `#`.
    */
   const revisionAt = withoutPrefix.indexOf('#',);
-  if (revisionAt === (-1))
-    return NOT_A_GIT_SOURCE;
+  if (revisionAt === (-1)) return NOT_A_GIT_SOURCE;
   /**
-   What `address` holds at this step.
+   URL text before `#`.
    */
   const address = withoutPrefix.slice(
     0,
     revisionAt,
   );
   /**
-   What `revision` holds at this step.
+   Locked revision after `#`.
    */
   const revision = withoutPrefix.slice(revisionAt + 1,);
-  if (revision.includes('#',) || (!isGitRevision(revision,)))
-    return NOT_A_GIT_SOURCE;
+  if (revision.includes('#',) || (!isGitRevision(revision,))) return NOT_A_GIT_SOURCE;
   /**
-   What `url` holds at this step.
+   Normalized URL, the form database `FETCH_HEAD` entries are compared under.
    */
   const url = normalizedGitUrl(address,);
   /**
-   What `slash` holds at this step.
+   Last path or host separator, after which the repository name sits.
    */
   const slash = Math.max(
     url.lastIndexOf('/',),
     url.lastIndexOf(':',),
   );
   /**
-   What `repository` holds at this step.
+   Repository name used to look up databases.
    */
   const repository = url.slice(slash + 1,)
     .toLowerCase();
-  if (repository === '')
-    return NOT_A_GIT_SOURCE;
+  if (repository === '') return NOT_A_GIT_SOURCE;
   return {
     repository,
     revision,
     url,
   };
 }
-
-//endregion Git markers

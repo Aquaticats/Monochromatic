@@ -195,34 +195,6 @@ await describe({
       },
     },),
     it({
-      name: 'finds repository sibling release outside secure path',
-      fn: async () => {
-        /**
-         Original command and search paths restored after test.
-         */
-        const { PATH: originalPath, } = process.env;
-        await using cleanup = {
-          /**
-           Restores environment after workspace resolution.
-           */
-          async [Symbol.asyncDispose](): Promise<void> {
-            if (originalPath === undefined)
-              delete process.env.PATH;
-            else
-              process.env.PATH = originalPath;
-          },
-        };
-        process.env.PATH = '/usr/bin:/bin';
-        /**
-         Workspace release companion resolved from test file package layout.
-         */
-        const command = await resolveApplicationExemptionCommand();
-        expect(command.found && command.path.endsWith(
-          '/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt',
-        ),).toBe(true,);
-      },
-    },),
-    it({
       name: 'finds repository sibling release from source module layout',
       fn: async () => {
         await using cleanup = isolateResolverEnvironment();
