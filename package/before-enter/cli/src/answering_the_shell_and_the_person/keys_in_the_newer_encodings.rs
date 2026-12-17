@@ -160,22 +160,22 @@ fn newer_key(key: &[u8]) -> Option<NewerKey> {
     };
     // Behind a colon stands what happened to the key,
     // and 3 means that it was let go.
-    let (held, event): (&str, &str) = held.split_once(':').unwrap_or((held, ""));
+    let (sum, event): (&str, &str) = held.split_once(':').unwrap_or((held, ""));
     if event == "3" {
         return None;
     }
     // The terminal adds 1,
     // and leaves the number out when no key is held down.
-    let held: u32 = if held.is_empty() {
+    let held_keys: u32 = if sum.is_empty() {
         0
     } else {
-        held.parse::<u32>().ok()?.checked_sub(1)?
+        sum.parse::<u32>().ok()?.checked_sub(1)?
     };
     return Some(NewerKey {
         code,
         // `!` turns every bit of a number around,
         // so this takes the two locks out.
-        held: held & !LOCKS,
+        held: held_keys & !LOCKS,
     });
 }
 

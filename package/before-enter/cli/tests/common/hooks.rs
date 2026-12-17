@@ -1042,8 +1042,11 @@ impl Session {
         &mut self,
         key: &str,
     ) {
-        let asked: bool =
-            self.wait_for_output_after(self.answered_until, "Esc/Ctrl+C drop", Duration::from_secs(5));
+        let asked: bool = self.wait_for_output_after(
+            self.answered_until,
+            "Esc/Ctrl+C drop",
+            Duration::from_secs(5),
+        );
         assert!(
             asked,
             "shell {:?} did not ask: {}",
