@@ -196,15 +196,17 @@ async function datesWithMtimeFallback(
 }
 
 /**
- Resolves dates from skip-filtered local history and already-read blob texts.
+ Resolves dates from local history and already-read blob texts.
  
- Published comes from the oldest remaining commit whatever it changed. Updated
- comes from the newest commit whose words changed; when every commit changed
- only white space, the newest remaining commit still gives a date.
+ Published comes from the oldest commit whatever it changed. Updated comes
+ from the newest eligible commit whose words changed; when none did, the first
+ commit's date still gives the post a date.
  
  @param filePath - post file being dated
 
- @param changes - skip-filtered content-changing commits, newest first
+ @param changes - all content-changing commits, newest first
+
+ @param skipHashes - hashes of mechanical commits to drop from `updated`
 
  @param blobTexts - texts of the blobs in those histories
 
@@ -218,33 +220,45 @@ async function datesFromLocalHistory(
   {
     filePath,
     changes,
+    skipHashes,
     blobTexts,
     l,
   }: {
     readonly filePath: string;
     readonly changes: readonly GitFileChange[];
+    readonly skipHashes: ReadonlySet<string>;
     readonly blobTexts: ReadonlyMap<string, string>;
     readonly l: Logger;
   },
 ): Promise<PostDates> {
   /**
-   Oldest content-changing commit, which gives the published date.
+   Oldest content-changing commit, which gives the published date whatever it
+   changed.
    */
   const publishedChange = changes.at(-1,);
   /**
-   Newest commit that changed words or code blocks.
+   Commits eligible to give the updated date after the skip list drops its
+   mechanical entries.
    */
-  const wordfulChange = changes.find(function changedWords(change,) {
+  const eligible = dropSkippedCommits({
+    commits: changes,
+    skipHashes,
+  },);
+  /**
+   Newest eligible commit that changed words or code blocks.
+   */
+  const wordfulChange = eligible.find(function changedWords(change,) {
     return changeChangedWords({
       change,
       blobTexts,
     },);
   },);
   /**
-   Newest commit left when no commit changed words, so the post still has a date.
+   Newest commit left when no commit changed words, so the post still has its
+   first commit's date rather than none.
    */
   const updatedChange = wordfulChange
-    ?? changes[0];
+    ?? publishedChange;
   /**
    Published ISO timestamp, or {@link ABSENT} when history is empty.
    */
@@ -421,24 +435,33 @@ async function resolveShallowPostDates(
     repoDir,
   );
   /**
-   Full path history from GitHub, newest first.
+   Full path history from GitHub, newest first, before the skip list drops any
+   entry, so `published` still sees the file's first commit.
+   */
+  const ghAllHistory = await ghApiCommitHistory({
+    slug: githubSlug,
+    repoRelPath,
+  },);
+  /**
+   GitHub history entries eligible to give the updated date.
    */
   const ghHistory = dropSkippedCommits({
-    commits: await ghApiCommitHistory({
-      slug: githubSlug,
-      repoRelPath,
-    },),
+    commits: ghAllHistory,
     skipHashes,
   },);
   /**
-   Local content-changing commits, used for updated when GitHub history is empty
-   and for blob texts already in this clone.
+   All local content-changing commits, kept for the local fallback and blob
+   lookups.
    */
-  const localChanges = dropSkippedCommits({
-    commits: await gitLogChanges({
-      filePath,
-      ...(repoDir === undefined ? {} : { repoDir, }),
-    },),
+  const localChanges = await gitLogChanges({
+    filePath,
+    ...(repoDir === undefined ? {} : { repoDir, }),
+  },);
+  /**
+   Local commits whose blob text can be read inside the shallow clone.
+   */
+  const localEligible = dropSkippedCommits({
+    commits: localChanges,
     skipHashes,
   },);
   /**
@@ -453,13 +476,14 @@ async function resolveShallowPostDates(
    Local blob texts for commits the clone already holds.
    */
   const blobTexts = await readGitBlobs({
-    shas: collectBlobShas([localChanges,],),
+    shas: collectBlobShas([localEligible,],),
     ...(repoDir === undefined ? {} : { repoDir, }),
   },);
   /**
-   Oldest GitHub history entry, which gives the published date.
+   Oldest GitHub history entry, which gives the published date whatever it
+   changed.
    */
-  const publishedIso = ghHistory.at(-1,)
+  const publishedIso = ghAllHistory.at(-1,)
     ?.authorDate
     ?? ABSENT;
   if (publishedIso !== ABSENT) {
@@ -487,10 +511,8 @@ async function resolveShallowPostDates(
       break;
     }
   }
-  if ((updatedIso === ABSENT) && (ghHistory[0] !== undefined)) {
-    updatedIso = ghHistory[0]
-      .authorDate;
-  }
+  if ((updatedIso === ABSENT) && (publishedIso !== ABSENT))
+    updatedIso = publishedIso;
   if (updatedIso === ABSENT) {
     /**
      Updated date from local history when GitHub returned no commits at all.
@@ -498,6 +520,7 @@ async function resolveShallowPostDates(
     const localDates = await datesFromLocalHistory({
       filePath,
       changes: localChanges,
+      skipHashes,
       blobTexts,
       l,
     },);
@@ -601,25 +624,30 @@ export async function getPostDates(
     },);
   }
   /**
-   Skip-filtered local history for this one post.
+   Local history for this one post, before the skip list drops any entry.
    */
-  const changes = dropSkippedCommits({
-    commits: await gitLogChanges({
-      filePath,
-      ...(repoDir === undefined ? {} : { repoDir, }),
-    },),
+  const changes = await gitLogChanges({
+    filePath,
+    ...(repoDir === undefined ? {} : { repoDir, }),
+  },);
+  /**
+   Commits eligible to give the updated date.
+   */
+  const eligible = dropSkippedCommits({
+    commits: changes,
     skipHashes: effectiveSkip,
   },);
   /**
    Blob texts needed to compare the post's revisions.
    */
   const blobTexts = await readGitBlobs({
-    shas: collectBlobShas([changes,],),
+    shas: collectBlobShas([eligible,],),
     ...(repoDir === undefined ? {} : { repoDir, }),
   },);
   return await datesFromLocalHistory({
     filePath,
     changes,
+    skipHashes: effectiveSkip,
     blobTexts,
     l,
   },);
@@ -688,27 +716,30 @@ export async function getPostDatesForFiles(
     return results;
   }
   /**
-   Histories fetched concurrently, one git log per post.
+   Histories fetched concurrently, one git log per post, before skip
+   filtering so each post keeps its first commit date.
    */
   const histories = await Promise.all(filePaths.map(async function fetchHistory(filePath,) {
-    return dropSkippedCommits({
-      commits: await gitLogChanges({
-        filePath,
-        ...(repoDir === undefined ? {} : { repoDir, }),
-      },),
-      skipHashes: effectiveSkip,
+    return await gitLogChanges({
+      filePath,
+      ...(repoDir === undefined ? {} : { repoDir, }),
     },);
   },),);
   /**
-   One batch read of every blob any post's history compares.
+   One batch read of every blob any post's eligible history compares.
    */
   const blobTexts = await readGitBlobs({
-    shas: collectBlobShas(histories,),
+    shas: collectBlobShas(histories.map(function eligibleHistory(changes,) {
+      return dropSkippedCommits({
+        commits: changes,
+        skipHashes: effectiveSkip,
+      },);
+    },),),
     ...(repoDir === undefined ? {} : { repoDir, }),
   },);
   await Promise.all(filePaths.map(async function resolveOne(filePath, index,) {
     /**
-     Skip-filtered history for this post.
+     Full history for this post, including listed commits for its first date.
      */
     const changes = histories[index] ?? [];
     results.set(
@@ -716,6 +747,7 @@ export async function getPostDatesForFiles(
       await datesFromLocalHistory({
         filePath,
         changes,
+        skipHashes: effectiveSkip,
         blobTexts,
         l,
       },),

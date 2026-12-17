@@ -149,13 +149,21 @@ export function wordsOutsideCodeBlocks(text: string,): string {
       continue;
     }
 
-    output.push(rawLine, '\n',);
     if (isClosingFence({
       line,
       fenceChar: fence.char,
       fenceLength: fence.length,
-    },))
+    },)) {
+      output.push(
+        line.replace(WHITESPACE_RUN, ' ',)
+          .trim(),
+        '\n',
+      );
       fence = undefined;
+    }
+    else {
+      output.push(rawLine, '\n',);
+    }
   }
 
   flushProse();
