@@ -1,0 +1,76 @@
+# What `before-enter init fish` prints.
+# Enter calls a function that asks before-enter about the line, then does what the key did before.
+set -g __before_enter_held
+set -g __before_enter_missing
+set -g __before_enter_checking
+set -g __before_enter_session $fish_pid-(random)
+function __before_enter_prompt --on-event fish_prompt
+  set -g __before_enter_held
+end
+# Prints below the typed line; fish then draws the prompt and the line again.
+function __before_enter_show
+  printf '\n' >&2
+  printf '%s\n' $argv >&2
+  commandline -f repaint
+end
+# Does what the key did before this hook.
+function __before_enter_accept
+  set -l old __before_enter_old_$argv[1]
+  for action in $$old
+    if contains -- $action (bind --function-names)
+      commandline -f $action
+    else
+      eval $action
+    end
+  end
+end
+# fish stops a running function on Ctrl+C, so the line is dropped here, as Ctrl+C at the prompt does.
+function __before_enter_interrupted --on-signal INT
+  set -q __before_enter_checking[1]; or return
+  set -g __before_enter_checking
+  commandline --replace ''
+  commandline -f repaint
+end
+function __before_enter_check
+  set -l line (commandline | string collect)
+  commandline --is-valid
+  if test $status -eq 2; or test (status current-command) != fish; or test "$line" = "$__before_enter_held"
+    set -g __before_enter_held
+    __before_enter_accept $argv[1]
+    return
+  end
+  set -g __before_enter_held
+  if not command -q before-enter
+    set -q __before_enter_missing[1]; or __before_enter_show 'before-enter: command not found; commands run without checks'
+    set -g __before_enter_missing 1
+    __before_enter_accept $argv[1]
+    return
+  end
+  set -g __before_enter_checking 1
+  set -l out (printf '%s\n' $line | command before-enter check --shell=fish --session=$__before_enter_session)
+  set -l code $pipestatus[2]
+  set -g __before_enter_checking
+  set -l first (string match --regex '^(run|hold) (\d+)$' -- $out[1])
+  if test "$code" = 0; and set -q first[3]; and set -q out[(math $first[3] + 2)]
+    test $first[3] -gt 0; and __before_enter_show $out[2..(math $first[3] + 1)]
+    set -l new (string join \n -- $out[(math $first[3] + 2)..-1] | string collect)
+    test "$new" = "$line"; or commandline --replace -- $new
+    if test $first[2] = hold
+      set -g __before_enter_held $new
+      return
+    end
+  else if test "$code" = 130; or test -z "$code"
+    return
+  end
+  __before_enter_accept $argv[1]
+end
+set -l index 0
+for mode in default insert
+  for key in enter ctrl-j
+    set index (math $index + 1)
+    set -g __before_enter_old_$index execute
+    set -l old (bind --mode $mode --user $key 2> /dev/null | string replace --regex "^bind (?:(?:-M|-m|--mode|--sets-mode) \S+ )*$key " '')
+    test -n "$old[1]"; and eval "set -g __before_enter_old_$index $old[1]"
+    bind --mode $mode $key "__before_enter_check $index"
+  end
+end

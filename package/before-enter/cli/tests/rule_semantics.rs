@@ -8,9 +8,9 @@
 
 mod common;
 
-use before_enter::engine::EvalResult;
-use before_enter::rule_compile::CompiledProgram;
-use before_enter::shell::Shell;
+use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
+use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
+use before_enter::reading_shell_text::shell_names::Shell;
 
 fn bash(
     line: &str,

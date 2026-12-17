@@ -1,68 +1,43 @@
 //! What:
-//! The crate root of the `before-enter` library.
+//! The library behind the `before-enter` program:
+//! five folders,
+//! from a typed line to an answer.
 //! Why:
-//! Keeping the logic in a library lets tests call it without starting a process.
+//! Kept apart from `main.rs`,
+//! so tests can call each step without starting a process.
+//! Each folder uses only folders declared before it,
+//! and the links in its `uses` folder say which.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export * from './cli.ts';
-//! export * from './engine.ts';
+//! // index.ts
+//! export * from './reading_shell_text';
+//! export * from './reading_rule_files';
+//! export * from './preparing_rules';
+//! export * from './applying_rules_to_a_line';
+//! export * from './answering_the_shell_and_the_person';
 //! ```
 
-/// The text `check` prints for a hook.
-pub mod answer;
-/// The cli module.
-pub mod cli;
-/// The engine module.
-pub mod engine;
-/// The engine_condition module.
-pub mod engine_condition;
-/// The engine_parallel module.
-pub mod engine_parallel;
-/// The engine_rules module.
-pub mod engine_rules;
-/// The environment module.
-pub mod environment;
-/// The hook module.
-pub mod hook;
-/// The notify module.
-pub mod notify;
-/// The rule_ast module.
-pub mod rule_ast;
-/// The rule_ast_condition module.
-pub mod rule_ast_condition;
-/// The rule_ast_parse module.
-pub mod rule_ast_parse;
-/// The rule_ast_rule module.
-pub mod rule_ast_rule;
-/// The rule_compile module.
-pub mod rule_compile;
-/// The rule_compile_condition module.
-pub mod rule_compile_condition;
-/// The rule_compile_cycles module.
-pub mod rule_compile_cycles;
-/// The rule_compile_register module.
-pub mod rule_compile_register;
-/// The rule_compile_report module.
-pub mod rule_compile_report;
-/// The rule_compile_rules module.
-pub mod rule_compile_rules;
-/// The rule_compile_strings module.
-pub mod rule_compile_strings;
-/// The rule_parse module.
-pub mod rule_parse;
-/// The rule_source module.
-pub mod rule_source;
-/// The shell module.
-pub mod shell;
-/// The shell_grammar module.
-pub mod shell_grammar;
-/// The shell_quoting module.
-pub mod shell_quoting;
-/// The state module.
-pub mod state;
-/// The template module.
-pub mod template;
+/// Understands a typed line the way its shell does:
+/// its commands,
+/// words,
+/// quotes and variables.
+pub mod reading_shell_text;
 
-/// Imports a dependency this module uses.
-pub use cli::run_cli;
+/// Reads the rule files a person wrote,
+/// and keeps the line of everything in them.
+pub mod reading_rule_files;
+
+/// Makes the rules ready to run:
+/// looks up names,
+/// joins strings and compiles patterns.
+pub mod preparing_rules;
+
+/// Applies the rules to one typed line.
+pub mod applying_rules_to_a_line;
+
+/// Talks to the shell and to the person:
+/// the command line,
+/// the hooks,
+/// the answer and the notifications.
+pub mod answering_the_shell_and_the_person;

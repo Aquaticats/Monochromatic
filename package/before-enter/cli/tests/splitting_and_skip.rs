@@ -9,7 +9,7 @@
 
 mod common;
 
-use before_enter::shell::Shell;
+use before_enter::reading_shell_text::shell_names::Shell;
 
 fn rewrite_npm_rules() -> &'static str {
     return r#"{"rules":[{"name":"npm-to-pnpm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;

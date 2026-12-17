@@ -1,0 +1,82 @@
+//! What:
+//! Makes groups ready to run by leaving out rules that are off.
+//! Why:
+//! Applying rules then never meets an empty group.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function compileGroup(group: GroupAst, rules: CompiledRule[]): CompiledGroup;
+//! ```
+
+/// What:
+/// One entry of a group as it was written:
+/// a rule or another group.
+/// Why:
+/// An entry is a rule or a group,
+/// and only a rule can be off by itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GroupMemberAst } from '../reading_rule_files/rules_as_written';
+/// ```
+use crate::reading_rule_files::rules_as_written::GroupMemberAst;
+
+/// What:
+/// A `sequence` or `parallel` as it was written.
+/// Why:
+/// The group as written still lists rules that turned out to be off.
+use crate::reading_rule_files::rules_as_written::GroupAst;
+
+/// What:
+/// A group that is ready to run.
+/// Why:
+/// This is the result,
+/// without rules that are off and without groups that have none left.
+use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
+
+/// What:
+/// One entry of such a group:
+/// a rule or another group.
+/// Why:
+/// An entry that stays becomes one of these,
+/// in the same order.
+use crate::preparing_rules::rules_ready_to_run::CompiledMember;
+
+/// What:
+/// One rule that is ready to run.
+/// Why:
+/// The rule itself knows whether it is on,
+/// which decides if its entry stays.
+use crate::preparing_rules::rules_ready_to_run::CompiledRule;
+
+/// What:
+/// Builds the runtime group tree,
+/// leaving out disabled rules.
+/// Why:
+/// Evaluation walks only what can act,
+/// while named rules remain available by index.
+pub(crate) fn compile_group(
+    group: &GroupAst,
+    rules: &[CompiledRule],
+) -> CompiledGroup {
+    let mut members: Vec<CompiledMember> = Vec::new();
+    for member in &group.members {
+        match member {
+            GroupMemberAst::Rule(index) => {
+                if *index < rules.len() && rules[*index].enabled {
+                    members.push(CompiledMember::Rule(*index));
+                }
+            }
+            GroupMemberAst::Group(nested) => {
+                let compiled: CompiledGroup = compile_group(nested, rules);
+                if !compiled.members.is_empty() {
+                    members.push(CompiledMember::Group(compiled));
+                }
+            }
+        }
+    }
+    return CompiledGroup {
+        parallel: group.parallel,
+        members,
+    };
+}

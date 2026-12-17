@@ -13,9 +13,9 @@ mod common;
 use std::fs;
 use std::path::PathBuf;
 
-use before_enter::engine::EvalResult;
-use before_enter::rule_compile::CompiledProgram;
-use before_enter::shell::Shell;
+use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
+use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
+use before_enter::reading_shell_text::shell_names::Shell;
 
 fn messages(files: &[(&str, &str)]) -> (tempfile::TempDir, CompiledProgram) {
     let (home, folder): (tempfile::TempDir, PathBuf) = common::home_with_rules(files);
@@ -205,11 +205,26 @@ fn hidden_files_and_folders_are_passed_over_and_names_are_read_in_byte_order() {
         text.contains("rule name \"dup\" is already taken"),
         "{text}"
     );
-    let result = before_enter::engine::evaluate(&program, "a", Shell::Bash, None);
+    let result = before_enter::applying_rules_to_a_line::applying_every_rule::evaluate(
+        &program,
+        "a",
+        Shell::Bash,
+        None,
+    );
     assert_eq!(result.line, "a-first");
-    let hidden = before_enter::engine::evaluate(&program, "h", Shell::Bash, None);
+    let hidden = before_enter::applying_rules_to_a_line::applying_every_rule::evaluate(
+        &program,
+        "h",
+        Shell::Bash,
+        None,
+    );
     assert!(hidden.warnings.is_empty());
-    let nested = before_enter::engine::evaluate(&program, "n", Shell::Bash, None);
+    let nested = before_enter::applying_rules_to_a_line::applying_every_rule::evaluate(
+        &program,
+        "n",
+        Shell::Bash,
+        None,
+    );
     assert!(nested.warnings.is_empty());
     drop(home);
 }

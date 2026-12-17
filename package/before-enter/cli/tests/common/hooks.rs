@@ -1,5 +1,6 @@
 //! What:
-//! A disposable-home driver for real bash, zsh and fish sessions through a pseudo-terminal.
+//! A disposable-home driver for real bash,
+//! zsh and fish sessions through a pseudo-terminal.
 //! Why:
 //! The hook tests must prove behavior in real shells,
 //! answer fish's terminal questions at startup,
@@ -19,7 +20,7 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
-use before_enter::shell::Shell;
+use before_enter::reading_shell_text::shell_names::Shell;
 use portable_pty::Child;
 use portable_pty::CommandBuilder;
 use portable_pty::MasterPty;
@@ -490,7 +491,9 @@ impl Session {
     }
 
     /// What:
-    /// Types one line, presses Enter, and waits for a file to appear.
+    /// Types one line,
+    /// presses Enter,
+    /// and waits for a file to appear.
     pub fn type_line_until_file(
         &mut self,
         line: &str,

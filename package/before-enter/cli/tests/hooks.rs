@@ -1,5 +1,6 @@
 //! What:
-//! The shell hooks proven in real bash, zsh and fish through a pseudo-terminal.
+//! The shell hooks proven in real bash,
+//! zsh and fish through a pseudo-terminal.
 //! Why:
 //! The design lists every behavior a hook author and a person depend on;
 //! each case drives a real shell with a disposable home and counts files a command created.
@@ -11,7 +12,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use before_enter::shell::Shell;
+use before_enter::reading_shell_text::shell_names::Shell;
 
 use crate::common::hooks::Session;
 use crate::common::hooks::before_enter_binary;
@@ -45,14 +46,16 @@ fn append_function(
     return function_line(shell, name, &format!("printf 'ran\\n' >> \"$HOME/{file}\""));
 }
 
-/// Counts the lines of a file, treating a missing file as empty.
+/// Counts the lines of a file,
+/// treating a missing file as empty.
 fn line_count(path: &Path) -> usize {
     return fs::read_to_string(path)
         .map(|text| return text.lines().count())
         .unwrap_or(0);
 }
 
-/// Reads a file as text, treating a missing file as empty.
+/// Reads a file as text,
+/// treating a missing file as empty.
 fn file_text(path: &Path) -> String {
     return fs::read_to_string(path).unwrap_or_default();
 }

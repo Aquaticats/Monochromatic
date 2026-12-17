@@ -6,6 +6,13 @@ edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"
 include = [
   "src/**/*.rs",
+  # The hooks, which the program copies into itself when it is built.
+  "src/**/*.bash",
+  "src/**/*.fish",
+  "src/**/*.zsh",
+  # A `uses/` link only shows which folder uses which; cargo follows links,
+  # so without this line the package would hold a copy of the folder behind each one.
+  "!src/**/uses/**",
   "Cargo.toml",
   "Cargo.lock",
   "README.md",
@@ -44,7 +51,7 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # Matches rule patterns and expands their capture groups in rewrite templates.
 regex = { workspace = true }
 
-# Parses a typed line into commands using the shell the line runs in (src/shell_grammar.rs).
+# Parses a typed line into commands using the shell the line runs in (src/reading_shell_text/commands_in_a_line.rs).
 tree-sitter = { workspace = true }
 tree-sitter-bash = { workspace = true }
 tree-sitter-fish = { workspace = true }

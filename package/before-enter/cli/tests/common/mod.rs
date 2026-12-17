@@ -18,12 +18,12 @@ use std::process::Command;
 use std::process::Output;
 use std::process::Stdio;
 
-use before_enter::engine::EvalResult;
-use before_enter::engine::evaluate;
-use before_enter::rule_compile::CompiledProgram;
-use before_enter::rule_compile::compile;
-use before_enter::rule_parse::load_directory;
-use before_enter::shell::Shell;
+use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
+use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
+use before_enter::preparing_rules::preparing_every_rule::compile;
+use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
+use before_enter::reading_rule_files::reading_the_rule_folder::load_directory;
+use before_enter::reading_shell_text::shell_names::Shell;
 
 /// The scratch root beside the build output,
 /// never the system temporary directory.
