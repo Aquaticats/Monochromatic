@@ -1,10 +1,7 @@
 /**
  Public library entry for `@monochromatic-dev/watch-restart-cli`.
- Re-exports the implementations that consumers compose into a watcher.
- 
- Further exports (startWatchRestart, filter helpers) land as each
- underlying module is implemented; the package is staged so each
- commit ships a working build + tests for that module.
+ Re-exports the implementations that consumers compose into a watcher and the
+ built-in filters the README documents.
  */
 export {
   Child,
@@ -23,7 +20,10 @@ export {
 } from './filter/compose.ts';
 export { contentHashFilter, } from './filter/content-hash.ts';
 export { extFilter, } from './filter/ext.ts';
+export { gitignoreFilter, } from './filter/gitignore.ts';
 export { globFilter, } from './filter/glob.ts';
+export { hiddenFilter, } from './filter/hidden.ts';
+export { regexFilter, } from './filter/regex.ts';
 export { typeFilter, } from './filter/type.ts';
 export {
   DEFAULT_MAX_HASH_SIZE_BYTES,
