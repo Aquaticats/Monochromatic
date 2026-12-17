@@ -169,13 +169,15 @@ fn shelly_and_pnpm_lines_say_what_was_meant() {
     );
 }
 
-/// Spectacle is no longer on the owner's machine.
+/// Neither Spectacle nor Konsole is on the owner's machine any more.
 #[test]
-fn spectacle_offers_its_replacement() {
+fn removed_programs_offer_their_replacement() {
     check_lines(
         &[
             ("spectacle", "lumine-capture"),
             ("spectacle -r", "lumine-capture"),
+            ("konsole", "odytty"),
+            ("konsole -e top", "odytty -e top"),
         ],
         true,
     );

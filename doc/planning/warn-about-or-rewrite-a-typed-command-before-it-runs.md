@@ -371,7 +371,12 @@ These ask:
 
 - `helix` on a file in `/etc`,
   `/usr` or `/boot` offers `sudo helix`.
-- `spectacle` offers `lumine-capture`.
+- `spectacle` offers `lumine-capture`,
+  and `konsole` offers `odytty`.
+  Both programs were removed,
+  and so were the programs that stood in for them.
+  A rule sees only what a person types,
+  so a program that asks for one of them by name finds nothing.
 
 The owner did not pick a question before a restart and one for `rg -r`.
 
