@@ -56,7 +56,7 @@ When a device returns,
 Plasma closes the "removed" notice and shows the "detected" one
 ([`devicenotifications.cpp:532`](https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/devicenotifications/devicenotifications.cpp#L532-L582)).
 
-### Why the link drops: likely a failed wake from power saving, not proven
+### Why the link drops: the hub fails to wake from power saving
 
 The hub has `power/control` set to `auto` and a zero autosuspend delay,
 so it sleeps whenever nothing uses it.
@@ -72,7 +72,32 @@ if (status < 0) {
 
 That gives exactly the logged pair of lines,
 and the reason is a debug message that is off by default.
-A momentary link fault in the chip or its firmware would look the same in this log.
+With that message turned on,
+the drop of 2026-12-17T10:02:54-05:00 showed it:
+
+```text
+10:02:52.257163 kernel: usb 7-2: usb auto-resume
+10:02:54.464157 kernel: usb 7-2: can't resume, status -19
+10:02:54.933169 kernel: usb 7-2: USB disconnect, device number 4
+10:02:55.160169 kernel: usb 7-2: new SuperSpeed USB device number 7 using xhci-pci-prom21
+```
+
+So that drop was a failed wake.
+The nine drops listed under "Verification" that came before it look the same,
+but the message was off then,
+so their cause is inferred.
+
+Status -19 is `-ENODEV`.
+The kernel gives a waking port up to two seconds to report a connection
+([`wait_for_connected()`](https://github.com/gregkh/linux/blob/v7.3.8/drivers/usb/core/hub.c#L3756-L3775)),
+and this wake failed 2.2 seconds after it began.
+That fits a port that reported no connection for the whole wait.
+The message that would state it,
+`Waited %dms for CONNECT`,
+was not turned on.
+
+The kernel logged 24,890 wakes of `7-2` from 2026-12-17T00:36:33-05:00 up to this failure,
+and no other failed one.
 
 #### An Android debug server wakes the hub about every 1.3 seconds
 
@@ -90,7 +115,8 @@ Both drops of the boot that began 2026-12-15T07:01:25-05:00 came after that star
 Whether an adb server ran at the earlier drops is not recorded.
 So the hub goes through a sleep and a wake tens of thousands of times a day while that server runs,
 and a wake that fails very rarely is enough to explain the drops.
-That makes a failed wake more plausible and still does not prove it.
+adb supplies the wakes;
+the failure is between the hub and the chipset.
 
 #### Why adb polls
 
@@ -123,7 +149,7 @@ each traced for eight seconds with no phone attached on 2026-12-17:
   `NATIVE`,
   no opens.
 
-#### The test that settles it
+#### The test that settled it
 
 Turn on the failed-resume message and wait for the next drop.
 This kernel is built with `CONFIG_DYNAMIC_DEBUG=y`,
@@ -138,6 +164,9 @@ A `can't resume, status` line for `7-2` just before the disconnect proves the fa
 A drop without one rules it out.
 Run this test without the udev rule in place,
 because the rule keeps the hub from sleeping.
+The same command with `-p` turns the message off again.
+It adds a journal line at every wake,
+so turn it off once the test is done.
 
 ## Verification
 
@@ -153,7 +182,7 @@ grep "" /sys/bus/usb/devices/7-2/{removable,power/control,power/runtime_status}
 so it undercounts;
 use `_TRANSPORT=kernel`.
 
-Drops of `7-2` in the journal kept from 2026-12-03T23:50:27-05:00 to 2026-12-17T00:32:27-05:00:
+Drops of `7-2` in the journal kept from 2026-12-03T23:50:27-05:00 to 2026-12-17T10:03:14-05:00:
 
 - 2026-12-05T14:04:10-05:00
 - 2026-12-05T14:08:22-05:00
@@ -164,6 +193,8 @@ Drops of `7-2` in the journal kept from 2026-12-03T23:50:27-05:00 to 2026-12-17T
 - 2026-12-13T05:05:30-05:00
 - 2026-12-16T14:36:08-05:00
 - 2026-12-17T00:31:01-05:00
+- 2026-12-17T10:02:54-05:00,
+  the one caught with the failed-resume message on
 
 Every one was followed by a new SuperSpeed device on the same port within about a second.
 No drop of `6-2` is in the same journal.
@@ -183,8 +214,8 @@ It brings back the missed-device cases the new library was made to avoid.
 Its effect on the polling was measured;
 its effect on the drops was not.
 
-The other candidate is to keep the USB 3 half awake,
-which also tests the likely cause:
+The candidate that removes the failing step is to keep the USB 3 half awake,
+whatever program would have woken it:
 
 ```text
 # /etc/udev/rules.d/61-keep-motherboard-usb3-hub-awake.rules
@@ -195,8 +226,9 @@ Tradeoffs:
 the hub and its controller draw slightly more idle power,
 and the rule matches every hub with that id,
 an external one included.
+The rule has not been installed or tried.
 If drops continue with the rule active,
-autosuspend is not the cause.
+they have a second cause besides the failed wake.
 
 Turning off Plasma's device notices hides the message for every USB device
 and leaves the drops in place.
@@ -210,9 +242,21 @@ and no cable lies between it and the chipset.
 ## Upstream filing decision
 
 Nothing to file:
-the cause is not proven,
-so whether the kernel,
-the hub's firmware or the board is at fault is unknown,
+a failed wake is proven for one drop,
+but whether the hub's firmware,
+the board,
+the chipset's USB controller or the kernel is at fault is unknown,
 and no fix was prototyped.
-No tracker search was run.
+
+Three web searches on 2026-12-17,
+for the hub's id and chip name with the error text,
+autosuspend and the board family,
+found no report of this failure.
+The kernel mailing list was not searched directly.
+The nearest hit is a
+[patch series for the `dwc3` controller](https://lists.openwall.net/linux-kernel/2026/12/16/1102)
+tested with the same hub chip.
+It covers a controller that loses power in system sleep,
+which is not what happens here.
+
 Revisit after the udev rule has been tried.
