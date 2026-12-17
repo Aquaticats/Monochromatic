@@ -1,5 +1,10 @@
 # A worktree-copy control measured the time between a write and its look instead of the file's own change time
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_tests.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `9cc7df8f05`.
+
 `a_stamp_comes_only_from_a_clone_of_a_settled_file`
 in `package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_tests.rs`
 failed once inside a whole host run of `mise run //package/git-policy/cli:native:test:host`

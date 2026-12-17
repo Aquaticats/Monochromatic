@@ -1,5 +1,16 @@
 # mpm-shadow: a start refused with "Text file busy" is tried again, then explained
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/start_failure.rs` is now `package/chromapm/cli/src/start_failure.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/start_retry.rs` is now `package/chromapm/cli/src/start_retry.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/archive_staging.rs` is now `package/chromapm/cli/src/toolchain/archive_staging.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs` is now `package/chromapm/cli/src/toolchain/launcher/starting_it.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/tests/shim/a_start_that_fails_and_the_nesting_bound.rs` left the tree on 2026-12-14 in `c5ffd8dbac`.
+
 `mpm-shadow` 0.2.7-alpha.12,
 running the real `mpm` from `PATH` (its shadow mode) or replacing itself with a recorded tool (its launcher mode),
 exits 126 with `the operating system could not start the program (Text file busy (os error 26))`

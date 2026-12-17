@@ -1,5 +1,8 @@
 # `@optique/core` 1.0.0 to `main`: the input trace copies its whole map for each token it records, so a successful parse takes time close to the square of the positional token count
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/research/optique-typo-suggestion-overhead-upstream-record.evidence.zip` left the tree on 2026-11-13 in `83075d8a1f`.
+
 Unapproved and not final.
 An AI session wrote this document on 2026-11-13,
 and the owner has not approved it.

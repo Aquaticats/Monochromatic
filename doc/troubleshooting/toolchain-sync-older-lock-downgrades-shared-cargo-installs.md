@@ -1,5 +1,15 @@
 # A toolchain sync in a worktree with an older lock downgrades the shared `cargo-binstall` installs and breaks git in every checkout
 
+Note 2026-12-16T23:25:58-05:00:
+the files under `package/mpm-shadow/cli` are now under `package/chromapm/cli`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/constants.rs` is now `package/chromapm/cli/src/constants.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/install_cargo.rs` is now `package/chromapm/cli/src/toolchain/install_cargo.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/sync.rs` is now `package/chromapm/cli/src/toolchain/sync.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,

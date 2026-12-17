@@ -1,5 +1,8 @@
 # Cli-git journal schema 2 recovery rejects a superseded index
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/policy-engine/commit-transaction-recovery-completion.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,

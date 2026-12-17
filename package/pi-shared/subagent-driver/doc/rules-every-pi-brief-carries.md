@@ -359,13 +359,13 @@ Each rule is the project's own requirement.
   in the commit service after the add returns
   or in the add itself where no service answers,
   and the launcher that started the run installs nothing for the same reason.
-  The relink can take minutes after the run has started.
-  Until then some package links lead nowhere,
-  and a command ends with `Cannot find module` and a path that holds `.local/share/pnpm/store`.
-  That is no fault of the code and nothing to repair by hand:
-  read what the task needs first,
-  and run the command again later.
-  Two runs rewrote the links themselves on 2026-12-16 while the relink was still to come.
+  Where a package link still leads nowhere when you need it,
+  a command ends with `Cannot find module` and a path that holds `.local/share/pnpm/store`.
+  That is no fault of the code.
+  Run `mise exec -- pnpm install --offline --frozen-lockfile` once from the worktree's root:
+  it is the command the relink runs,
+  and the one exception to this rule.
+  Rewrite no link by hand.
   An install started in that window left two worktrees on 2026-11-21 whose copy could never finish,
   with a warning on every `git` command of every session until they were removed
   (issue 6339).

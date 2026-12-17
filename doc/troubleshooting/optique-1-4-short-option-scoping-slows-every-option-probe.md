@@ -1,5 +1,8 @@
 # `@optique/core` 1.4 pre-releases: short-option scoping adds work to every option probe, so a thousand paths after `--` parse about 1.8 times slower than on 1.3.6
 
+Note 2026-12-16T23:25:58-05:00:
+`doc/research/optique-typo-suggestion-overhead-upstream-record.evidence.zip` left the tree on 2026-11-13 in `83075d8a1f`.
+
 Unapproved and not final.
 An AI session wrote this document on 2026-11-12 and extended it on 2026-11-13,
 and the owner has not approved it.

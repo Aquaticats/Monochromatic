@@ -1,5 +1,10 @@
 # A landing's index reset reads every path the commit changed
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/index/index_reset_worktree_stat.rs` is now `package/git-policy/cli/src/the_background_commit_helper/landing_commits/index_reset_worktree_stat.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `d6114e5c56`.
+
 A landing installs the index entry of every path its commit changed,
 and it records the worktree's stat data for a path only when the file provably holds the bytes the commit stores
 (`package/git-policy/cli/src/native/index/index_reset_worktree_stat.rs`).

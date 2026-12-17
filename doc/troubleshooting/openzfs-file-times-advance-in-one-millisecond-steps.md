@@ -1,5 +1,10 @@
 # OpenZFS 2.4.4 on this host stamps a write once per 1 ms tick, so a control that writes inside the stamp's own tick cannot tell the write from it
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_compare_tests.rs` is now `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_compare_tests.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `9cc7df8f05`.
+
 The control `worktree_copy_compare::tests::a_source_written_after_the_stamp_fails_the_final_check`
 (`package/git-policy/cli/src/native/worktree_copying/worktree_copy_compare_tests.rs`)
 writes the source file again after its stamp was recorded and expects the final check to fail.

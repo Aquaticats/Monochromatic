@@ -1,5 +1,11 @@
 # Repeated installs with `mpm-shadow 0.2.7-alpha.45` stop the cleanup watcher
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/src/toolchain/the_marker_an_install_leaves.rs` is now `package/chromapm/cli/src/toolchain/the_marker_an_install_leaves.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/the_units_that_start_the_pass.rs` is now `package/chromapm/cli/src/toolchain/the_units_that_start_the_pass.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 The checkout keeps installing tools.
