@@ -50,7 +50,7 @@ pub struct FinishPass<'a> {
     /// The Git settle the list's step 11 runs through.
     pub settle: &'a dyn RegistrationSettle,
     /// The fresh all-namespace holder scan an owed plan is left for.
-    pub holders: &'a dyn FreshHolderScan,
+    pub(crate) holders: &'a dyn FreshHolderScan,
     /// The act that destroys an owed clone and attempts its origin cleanup.
-    pub owed: &'a dyn OwedCloneDestroyer,
+    pub(crate) owed: &'a dyn OwedCloneDestroyer,
 }

@@ -27,7 +27,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// ```ts
 /// type OwedDestruction = 'still-busy' | { kind: 'destroyed'; origin } | { kind: 'refused'; said };
 /// ```
-pub enum OwedDestruction {
+pub(crate) enum OwedDestruction {
     /// The pool still says the dataset is busy,
     /// so the record stays as it is.
     StillBusy,
@@ -53,7 +53,7 @@ pub enum OwedDestruction {
 /// ```ts
 /// interface OwedCloneDestroyer { destroyTheOwedClone(request): OwedDestruction }
 /// ```
-pub trait OwedCloneDestroyer {
+pub(crate) trait OwedCloneDestroyer {
     /// Destroy the clone one owed plan names and attempt its origin cleanup.
     fn destroy_the_owed_clone(
         &self,
@@ -76,9 +76,9 @@ pub trait OwedCloneDestroyer {
 }
 
 /// The release answer over this machine's ZFS device.
-pub struct TheLiveOwedCloneDestroyer {
+pub(crate) struct TheLiveOwedCloneDestroyer {
     /// Whether the service asks for a waiter on the holder processes.
-    pub watch_holders: bool,
+    pub(crate) watch_holders: bool,
     /// The finish pass a waiter runs once its holder processes end.
     pub(super) finish_pass: fn(&std::path::Path) -> Vec<String>,
 }

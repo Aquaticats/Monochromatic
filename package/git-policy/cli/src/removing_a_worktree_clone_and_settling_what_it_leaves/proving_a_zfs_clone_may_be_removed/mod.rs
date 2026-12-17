@@ -581,7 +581,6 @@ pub use bookmark_rule::{
 pub use fresh_holder_scan::{
     FreshHolderScan,
     TheLiveHolderScan,
-    the_holder_lines,
 };
 
 pub use lineage_proof::{

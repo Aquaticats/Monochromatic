@@ -98,7 +98,7 @@ pub struct CloneFactsRequest {
     /// The GUID of the destruction plan whose destruction is owed,
     /// when no binding names this clone,
     /// so doctor still lists what is owed after the removal removed the binding.
-    pub owed_plan_guid: Option<DatasetGuid>,
+    pub(crate) owed_plan_guid: Option<DatasetGuid>,
 }
 
 /// What:

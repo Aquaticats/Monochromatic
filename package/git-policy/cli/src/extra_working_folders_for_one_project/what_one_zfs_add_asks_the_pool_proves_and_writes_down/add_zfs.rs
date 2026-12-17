@@ -243,7 +243,7 @@ impl OpenedDevice {
     ///
     /// # Errors
     /// The kernel refused the write or the device cannot be used.
-    pub fn set_clone_slot(
+    pub(crate) fn set_clone_slot(
         &self,
         clone: &str,
         slot: &str,

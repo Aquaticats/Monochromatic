@@ -35,7 +35,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 /// ```ts
 /// const slot = theClonesSlot(properties, clone);
 /// ```
-pub fn the_clones_slot(
+pub(crate) fn the_clones_slot(
     properties: Option<&NvList>,
     clone: &str,
 ) -> Option<String> {
@@ -57,7 +57,7 @@ pub fn the_clones_slot(
 /// ```ts
 /// const owed = isDestructionOwed(properties, clone);
 /// ```
-pub fn is_destruction_owed(
+pub(crate) fn is_destruction_owed(
     properties: Option<&NvList>,
     clone: &str,
 ) -> bool {
@@ -70,7 +70,7 @@ pub fn is_destruction_owed(
 }
 
 /// The value prefix the owed property is written with.
-pub const OWED_VALUE_PREFIX: &str = "v1:";
+pub(crate) const OWED_VALUE_PREFIX: &str = "v1:";
 
 /// What:
 ///  The one property list that marks a clone's destruction as owed.
@@ -82,7 +82,7 @@ pub const OWED_VALUE_PREFIX: &str = "v1:";
 /// ```ts
 /// const props = owed_destruction_property(nonce);
 /// ```
-pub fn owed_destruction_property(nonce: &str) -> NvList {
+pub(crate) fn owed_destruction_property(nonce: &str) -> NvList {
     let mut properties: NvList = NvList::new();
     properties.add_str(
         OWED_DESTRUCTION_PROPERTY,
@@ -100,7 +100,7 @@ pub fn owed_destruction_property(nonce: &str) -> NvList {
 /// ```ts
 /// const props = clone_slot_property(slot);
 /// ```
-pub fn clone_slot_property(slot: &str) -> NvList {
+pub(crate) fn clone_slot_property(slot: &str) -> NvList {
     let mut properties: NvList = NvList::new();
     properties.add_str(SLOT_PROPERTY, slot);
     return properties;

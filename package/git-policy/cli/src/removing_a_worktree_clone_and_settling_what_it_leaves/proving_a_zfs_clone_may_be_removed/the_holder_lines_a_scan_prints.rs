@@ -63,7 +63,7 @@ pub(crate) fn holders_for_the_record(scan: &HolderScan) -> Vec<AHolderOfAHeldWor
 /// ```ts
 /// const names = theHolderLines(scan);
 /// ```
-pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
+pub(crate) fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
     return the_holder_lines_in(scan, Path::new(PROC_ROOT));
 }
 

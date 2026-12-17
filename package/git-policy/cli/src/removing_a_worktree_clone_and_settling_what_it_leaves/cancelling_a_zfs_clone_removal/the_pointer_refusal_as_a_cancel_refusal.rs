@@ -25,7 +25,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::c
 /// ```ts
 /// const refusal = ofPointer(slot, pointerRefusal);
 /// ```
-pub fn of_pointer(
+pub(crate) fn of_pointer(
     slot: &str,
     refusal: &GitPointerRefusal,
 ) -> CancelRefusal {

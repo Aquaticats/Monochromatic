@@ -295,7 +295,7 @@ fn refuse_a_binding_of_another_clone(
 /// ```ts
 /// const gone = removeTheBindingAndInventoriesKeepingThePlan(commonDir, slot, plan);
 /// ```
-pub fn remove_the_binding_and_inventories_keeping_the_plan(
+pub(crate) fn remove_the_binding_and_inventories_keeping_the_plan(
     common_dir: &Path,
     slot: &str,
     plan: &DestructionPlan,
