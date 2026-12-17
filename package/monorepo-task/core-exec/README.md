@@ -185,6 +185,16 @@ and every plain command step mise declares appears in the task file.
 It reads mise's resolved task listing and loads each package task file,
 so a test file added to one list and not the other fails the guard.
 
+`src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` reads every active package's
+`mise.toml` and the root task templates without starting `mise`.
+It scans each package's source imports and path strings for reads of its own built output,
+and fails each task that reads that output without building it first,
+naming the package, task and declaration to write.
+A package with no build task, or no source file or task that reads its own built output,
+is left out for a reason read from its files.
+The test replaced the 23 per-package copies of
+`src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` on 2026-12-17.
+
 `src/package-declared-imports.unit.test.ts` checks that every tracked source import
 names a module its owning package manifest declares.
 `src/workspace-import-built-output-sites.unit.test.ts` checks that every cross-package
