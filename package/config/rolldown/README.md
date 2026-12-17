@@ -56,12 +56,16 @@ and this package as a devDependency.
 - A Node build into `dist/final/node` writes a command chunk whose manifest `bin` names
   TypeScript source as a launcher that imports that source
   (`the-command-runs-the-source-beside-it.ts`).
-  A launcher carries a marker comment, starts the source after setting the process's script
-  argument, and re-exports the source's names when the chunk exported any, so a shim an older
+  A launcher carries a marker comment,
+  starts the source after setting the process's script
+  argument,
+  and re-exports the source's names when the chunk exported any,
+  so a shim an older
   install wrote still reaches the source beside the build.
 - A Node build into `dist/final/node` whose manifest `bin` names the built file adds a start-time
   guard to the command chunk (`the-command-names-a-stale-built-copy.ts`).
-  The guard hashes the package source modules the build bundled, compares their digest at start,
+  The guard hashes the package source modules the build bundled,
+  compares their digest at start,
   and writes a warning on standard error naming the built file and its rebuild task when the source
   changed since the build.
   It is silent when the package was installed without its source.
