@@ -53,6 +53,41 @@ pub(crate) fn display_name_of(root: &Path) -> String {
 /// Methods of `Controller` for the per-track measures:
 /// forwarding sweep reports and refreshing measures when files change.
 impl Controller {
+    /// A skip detaches the gain, but the background worker is already measuring and caching the file.
+    pub(crate) fn retire_pending_peak(&mut self) {
+        if let Some(pending) = self.pending_peak.take() {
+            self.previous_peaks.push(pending);
+        }
+    }
+
+    /// Drain each finished worker once. A late success can clear the old row and notice,
+    /// but never change the active gain or clear a failure on a replacement file.
+    pub(crate) fn collect_previous_peaks(&mut self) {
+        use crate::peak_swap::PendingPeakStatus;
+
+        if self.previous_peaks.is_empty() {
+            return;
+        }
+        let mut previous = std::mem::take(&mut self.previous_peaks);
+        previous.retain(|pending| {
+            let result = match pending.try_result() {
+                PendingPeakStatus::Pending => return true,
+                PendingPeakStatus::Closed => return false,
+                PendingPeakStatus::Ready(result) => result,
+            };
+            if result.fingerprint.is_some()
+                && self.queue.position_of_path(&result.path).is_some()
+                && result.fingerprint == crate::peakcache::fingerprint(&result.path)
+            {
+                self.publish_decision_measure(&result.path, &result.decision);
+            } else {
+                tracing::debug!("discarded a late measurement for a changed or removed file");
+            }
+            return false;
+        });
+        self.previous_peaks = previous;
+    }
+
     /// What:
     ///      `pub(crate) fn emit_source_root(&self)`.
     ///  Sends the opened folder's display name,
@@ -85,6 +120,16 @@ impl Controller {
         report: SweepReport,
     ) {
         match report {
+            SweepReport::Peeked {
+                generation,
+                measures,
+            } => {
+                if generation == self.analysis_generation {
+                    self.emit(Update::CachedMeasures(measures));
+                } else {
+                    tracing::debug!(generation, "dropped metadata from a replaced queue");
+                }
+            }
             SweepReport::Measures {
                 generation,
                 measures,
@@ -155,43 +200,30 @@ impl Controller {
         path: &Path,
         decision: &Decision,
     ) {
-        self.emit(Update::Measures(vec![(
-            path.to_path_buf(),
-            measure_from_decision(decision),
-        )]));
+        let measures = vec![(path.to_path_buf(), measure_from_decision(decision))];
+        self.forget_reports_of_decoded(&measures);
+        self.emit(Update::Measures(measures));
     }
 
-    /// What:
-    ///      `pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>)`.
-    ///  Tells the window about the files it has not yet been told about.
-    /// Why:
-    ///       D113 and D83:
-    /// a failure is reported once per file in plain words.
-    /// The same broken file fails again at every later sweep,
-    /// and a person who already saw the message does not need it again.
-    /// A file that is still being written fails with each partial state it passes through,
-    /// so the report is per file and not per state of the file;
-    /// it is forgotten when a peak is measured for the file (it decodes now),
-    /// so a file that breaks again is told again.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reportUnplayableOnce(files: string[]): void { const fresh = files.filter(f => reported.add(f)); if (fresh.length) emit({ kind: "unplayable", paths: fresh }); }
-    /// ```
-    pub(crate) fn report_unplayable_once(
-        &self,
-        files: Vec<PathBuf>,
-    ) {
-        let mut reported =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
-        let mut fresh: Vec<PathBuf> = Vec::new();
-        for file in files {
-            if reported.insert(file.clone()) {
-                fresh.push(file);
+    /// Keep row marks independent from the desktop notification history. A changed file may fail
+    /// again before any successful measurement. Read metadata outside the lock and emit after releasing it.
+    pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>) {
+        let versions: Vec<_> = files.into_iter().map(|file| {
+            let version = crate::peakcache::fingerprint(&file);
+            return (file, version);
+        }).collect();
+        let mut fresh = Vec::new();
+        {
+            let mut reported =
+                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
+            for (file, version) in versions {
+                if reported.insert(file.clone(), version) != Some(version) {
+                    fresh.push(file);
+                }
             }
         }
         if fresh.is_empty() {
-            tracing::debug!("every unplayable file was already reported");
+            tracing::debug!("every unplayable version was already reported");
             return;
         }
         self.emit_unplayable(fresh);

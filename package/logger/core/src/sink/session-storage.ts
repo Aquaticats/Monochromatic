@@ -1,12 +1,9 @@
 import { reportLoggerInternalError, } from '../error-format.ts';
-import { createRecordBuffer, } from './record-buffer.ts';
+import { createSynchronousBufferedSink, } from './buffered-sink.ts';
 import { createSessionStorageStore, } from './session-storage-store.ts';
 import { createWebStorageProbeKey, } from './web-storage-probe-key.ts';
 
-import type {
-  Level,
-  Sink,
-} from '../types.ts';
+import type { Sink, } from '../types.ts';
 
 /**
  Verifies sessionStorage actually persists data. Stateless: the logger calls
@@ -69,12 +66,12 @@ function verifySessionStorage(): Promise<boolean> {
 
 /**
  Builds a sessionStorage sink that buffers serialized records through the
- shared {@link createRecordBuffer} policy and persists each newline-joined
- JSONL batch under a counter-incremented key through
+ shared {@link createSynchronousBufferedSink} helper and persists each
+ newline-joined JSONL batch under a counter-incremented key through
  {@link createSessionStorageStore}. One uniform write path runs on every
  runtime; no per-runtime mode exists. Flush triggers (32 KiB in-write cap,
  `warn`-or-worse severity, 250 ms quiet-period deadline, page lifecycle,
- and the `flush` hook) are the buffer's; see {@link createRecordBuffer}.
+ and the `flush` hook) are the buffer's; see {@link createSynchronousBufferedSink}.
  
  @returns Sink backed by web `sessionStorage`.
  
@@ -87,54 +84,14 @@ function verifySessionStorage(): Promise<boolean> {
  */
 export function createSessionStorageSink(): Sink {
   /**
-   Synchronous admission shares completion without changing buffer persistence or flush triggers.
-   */
-  const completedWrite = Promise.resolve();
-  /**
    Persistence engine owning key allocation, footprint accounting, and quota
    eviction; the buffer decides when a batch is handed to it.
    */
   const store = createSessionStorageStore();
 
-  /**
-   Shared buffering stage; every flush trigger lands one joined batch in the
-   persistence engine synchronously.
-   */
-  const buffer = createRecordBuffer({ onFlush: store.persist, },);
-
-  /**
-   Buffers a log record through the shared policy; see
-   {@link createRecordBuffer} for the flush triggers.
-   
-   @param record - Log record to buffer and eventually persist.
-   
-   @mutates record - `JSON.stringify` may invoke `toJSON`, getters, or proxy traps.
-   */
-  function write(record: {
-    level: Level;
-    message: string;
-    timestamp: number;
-  },): Promise<void> {
-    buffer.add({
-      level: record.level,
-      serialized: JSON.stringify(record,),
-    },);
-    return completedWrite;
-  }
-
-  /**
-   Drains the buffer into the persistence engine; the drain is synchronous,
-   so the batch has landed by the time the resolved promise is observed.
-   */
-  function flush(): Promise<void> {
-    buffer.drain();
-    return completedWrite;
-  }
-
-  return {
-    flush,
+  return createSynchronousBufferedSink({
     name: 'sessionStorage',
     verify: verifySessionStorage,
-    write,
-  };
+    writeBatch: store.persist,
+  },);
 }

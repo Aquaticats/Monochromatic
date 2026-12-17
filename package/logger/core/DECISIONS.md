@@ -877,3 +877,43 @@ For sessionStorage,
 oldest of all,
 so leftovers from earlier releases are reclaimed too instead of staying unadopted;
 keys of any other shape remain foreign and untouched.
+
+## Buffered sinks share their batching members (2026-12-17T10:25:39-05:00)
+
+Recorded unapproved and non-final by the issue 653 logger round:
+what was done,
+what was checked,
+and what remains open are in the run report.
+
+The four buffered sinks carried the same record admission,
+buffer,
+and flush members four times.
+`src/sink/buffered-sink.ts` now owns record serialization and admission into
+`record-buffer.ts`,
+the pending-write set lifecycle for asynchronous batch writers,
+and the flush hook.
+Each sink keeps its own batch writer and verification step.
+
+The two web storage engines carried the same oldest-first eviction walk twice.
+`src/sink/web-storage-eviction.ts` now owns that walk,
+parameterised by the live storage object and the engine's own-key builder,
+including advancing the oldest own index past each evicted slot.
+Each engine keeps its adoption parsing,
+quota cap,
+footprint tally,
+and failure reporting.
+
+Two differences between the four sinks are deliberate and stay:
+Synchronous storage sinks drain inside the caller's stack,
+so they need no pending-write set and reuse one fulfilled write completion;
+asynchronous batch sinks track issued batches in a pending-write set that
+`flush` awaits,
+and return a resolved write completion per record.
+
+The helpers stay in separate modules with side-effect-free imports,
+so a consumer import of one sink carries no new dependency and no larger
+built bundle.
+Measured consumer bundles before and after the change are recorded in the
+run report.
+The sidecar coverage baseline absorbed the moved lines and the two new
+source files in the same round.

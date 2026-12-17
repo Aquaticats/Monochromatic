@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function compileCondition(ast: ConditionAst, names: KnownNames, findings: Findings): Condition | undefined;
+//! function compileCondition(ast: WrittenCondition, names: KnownNames, findings: Findings): Condition | undefined;
 //! ```
 
 /// Import the lookup table.
@@ -54,22 +54,20 @@ use regex::Regex;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
-/// A file,
-/// a line and a column.
+/// A rule or string and the file it is in.
 /// Why:
-/// Where a condition asks about another rule is kept,
-/// for the search for circles.
+/// Everything wrong in a condition is reported for the rule it belongs to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Part } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Part;
 
 /// What:
 /// A function that makes a mistake out of a place and a text.
@@ -78,9 +76,9 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { mistakeIn } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::mistake_at;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::mistake_in;
 
 /// What:
 /// A condition as it was written.
@@ -90,9 +88,9 @@ use crate::reading_rule_files::json_values_with_their_places::mistake_at;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ConditionAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { WrittenCondition } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::ConditionAst;
+use crate::reading_rule_files::rules_as_written::WrittenCondition;
 
 /// What:
 /// A string as a rule may write it:
@@ -104,9 +102,9 @@ use crate::reading_rule_files::rules_as_written::ConditionAst;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FormAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { WrittenText } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::FormAst;
+use crate::reading_rule_files::rules_as_written::WrittenText;
 
 /// What:
 /// A condition that is ready to test.
@@ -164,6 +162,8 @@ use crate::preparing_rules::joining_named_strings::join_string;
 /// so the tables are lent to all of them together.
 /// `'a` tells the compiler that they are only lent.
 pub(crate) struct KnownNames<'a> {
+    /// The rule that is being made ready.
+    pub(crate) part: &'a Part,
     /// The named strings of all files.
     pub(crate) strings: &'a NamedStrings,
     /// The position of every rule,
@@ -182,9 +182,8 @@ pub(crate) struct Findings {
     /// Its patterns with all named strings joined in,
     /// for `explain`.
     pub(crate) patterns: Vec<String>,
-    /// The positions of the rules it asks about,
-    /// with the place of each question.
-    pub(crate) asked_rules: Vec<(usize, Place)>,
+    /// The positions of the rules it asks about.
+    pub(crate) asked_rules: Vec<usize>,
 }
 
 /// What:
@@ -194,7 +193,7 @@ pub(crate) struct Findings {
 /// `None` means that something in it is wrong;
 /// what it is stands in `findings`.
 pub(crate) fn compile_condition(
-    ast: &ConditionAst,
+    written: &WrittenCondition,
     names: &KnownNames<'_>,
     findings: &mut Findings,
 ) -> Option<Condition> {
@@ -205,13 +204,10 @@ pub(crate) fn compile_condition(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // switch (ast.type) { case 'pattern': return /* ... */; case 'rule': return /* ... */; }
+    // if (typeof written === 'string') { /* ... */ } else if ('rule' in written) { /* ... */ }
     // ```
-    match ast {
-        ConditionAst::Pattern {
-            form,
-            ..
-        } => {
+    match written {
+        WrittenCondition::Pattern(text) => {
             // What:
             // The `?` ends this function with `None` when there is no pattern.
             // Why:
@@ -219,34 +215,30 @@ pub(crate) fn compile_condition(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const regex = compilePattern(form, names, findings);
+            // const regex = compilePattern(text, names, findings);
             // if (regex === undefined) return undefined;
             // ```
-            let regex: Regex = compile_pattern(form, names, findings)?;
+            let regex: Regex = compile_pattern(text, names, findings)?;
             return Some(Condition::Pattern(regex));
         }
-        ConditionAst::Rule {
-            name,
-            place,
-        } => {
+        WrittenCondition::Rule(name) => {
             let Some(target) = names.rules.get(name) else {
                 push_unique(
                     &mut findings.mistakes,
-                    mistake_at(place, format!("rule \"{name}\" is not defined")),
+                    mistake_in(names.part, format!("rule \"{name}\" is not defined")),
                 );
                 return None;
             };
-            findings.asked_rules.push((*target, place.clone()));
+            findings.asked_rules.push(*target);
             return Some(Condition::Rule(*target));
         }
-        ConditionAst::Env {
+        WrittenCondition::Env {
             name,
             matches,
-            ..
         } => {
             // Without a pattern it is enough that the variable is there.
             let pattern: Option<Regex> = match matches {
-                Some(form) => Some(compile_pattern(form, names, findings)?),
+                Some(text) => Some(compile_pattern(text, names, findings)?),
                 None => None,
             };
             return Some(Condition::Env {
@@ -254,18 +246,13 @@ pub(crate) fn compile_condition(
                 pattern,
             });
         }
-        ConditionAst::All {
-            items,
-            ..
-        } => return compile_each(items, names, findings).map(Condition::All),
-        ConditionAst::Any {
-            items,
-            ..
-        } => return compile_each(items, names, findings).map(Condition::Any),
-        ConditionAst::Not {
-            inner,
-            ..
-        } => {
+        WrittenCondition::All(items) => {
+            return compile_each(items, names, findings).map(Condition::All);
+        }
+        WrittenCondition::Any(items) => {
+            return compile_each(items, names, findings).map(Condition::Any);
+        }
+        WrittenCondition::Not(inner) => {
             // What:
             // `Box::new` puts the condition elsewhere in memory and keeps its address.
             // Why:
@@ -287,7 +274,7 @@ pub(crate) fn compile_condition(
 /// Why:
 /// `all` and `any` hold the same kind of list.
 fn compile_each(
-    items: &[ConditionAst],
+    items: &[WrittenCondition],
     names: &KnownNames<'_>,
     findings: &mut Findings,
 ) -> Option<Vec<Condition>> {
@@ -316,11 +303,11 @@ fn compile_each(
 /// A wrong pattern is reported with its joined text,
 /// because the mistake may only show once the pieces are together.
 pub(crate) fn compile_pattern(
-    form: &FormAst,
+    written: &WrittenText,
     names: &KnownNames<'_>,
     findings: &mut Findings,
 ) -> Option<Regex> {
-    let text: String = join_string(form, names.strings, &mut findings.mistakes)?;
+    let text: String = join_string(written, names.part, names.strings, &mut findings.mistakes)?;
     // What:
     // `Regex::new` gives a success or a failure,
     // and `match` deals with both.
@@ -340,8 +327,8 @@ pub(crate) fn compile_pattern(
         Err(error) => {
             push_unique(
                 &mut findings.mistakes,
-                mistake_at(
-                    form.place(),
+                mistake_in(
+                    names.part,
                     format!("pattern \"{text}\" does not compile: {error}"),
                 ),
             );

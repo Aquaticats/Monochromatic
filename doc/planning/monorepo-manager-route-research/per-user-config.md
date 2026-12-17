@@ -6,6 +6,16 @@ they are unreachable from a checkout,
 so the code and raw outputs behind them are not in this tree.
 The findings and measurements recorded here remain the record of that work.
 
+Note 2026-12-17T11:12:00-05:00:
+`package/file-enforcer/core` was deleted on 2026-10-31 in `e7b5130459` with the TypeScript file-enforcer;
+the Rust successor is `package/file-enforcer/core-rust` and `package/file-enforcer/cli`.
+The JetBrains options-directory lookup is `jetbrains_config_directory` in
+`package/file-enforcer/cli/src/jetbrains_discovery.rs`;
+the atomic writer is `replace_file` in `package/file-enforcer/core-rust/src/publish.rs`.
+Root `file-enforcer.config.ts` was deleted the same day and is now `file-enforcer.config.jsonc`.
+Every path and line range below that names the deleted package keeps the text of its time
+and no longer resolves.
+
 Merged into "Per-user configuration" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17.
 Spot-checked then:
 the unset `XDG_CONFIG_HOME`,

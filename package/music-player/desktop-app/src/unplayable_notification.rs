@@ -97,6 +97,8 @@ enum Input {
         /// The files that could not be played.
         Vec<PathBuf>,
     ),
+    /// Successful measurements clear saved as well as in-memory failures.
+    Recovered(Vec<PathBuf>),
     /// Close the thread.
     Stop,
 }
@@ -210,6 +212,17 @@ impl UnplayableNotifier {
         }
     }
 
+    /// A real peak proves that a track decoded. A duration alone is available even for a broken file.
+    pub fn measured(&self, measures: &[(PathBuf, crate::track_measure::TrackMeasure)]) {
+        let recovered: Vec<_> = measures.iter()
+            .filter(|(_, measure)| return measure.peak_dbtp.is_some())
+            .map(|(path, _)| return path.clone())
+            .collect();
+        if !recovered.is_empty() && self.shared.sender.send(Input::Recovered(recovered)).is_err() {
+            tracing::debug!("unplayable notifier stopped before the recovery report");
+        }
+    }
+
     /// What:
     /// `shutdown` stops the thread after it has handled the reports already posted,
     /// and waits for it.
@@ -251,9 +264,11 @@ impl Worker {
         receiver: &Receiver<Input>,
     ) {
         tracing::debug!("unplayable notifier thread running");
+        self.ledger = Ledger::restore();
         loop {
             match receiver.recv() {
                 Ok(Input::Report(paths)) => self.handle(&paths),
+                Ok(Input::Recovered(paths)) => self.ledger.recovered(&paths),
                 Ok(Input::Stop) | Err(_) => break,
             }
         }
@@ -270,11 +285,12 @@ impl Worker {
         &mut self,
         paths: &[PathBuf],
     ) {
-        let Some(notice) = self.ledger.admit(paths) else {
+        let Some(batch) = self.ledger.prepare(paths) else {
             return;
         };
-        if let Err(error) = self.deliver(&notice) {
-            self.warn_once(&error);
+        match self.deliver(&batch.notice) {
+            Ok(()) => self.ledger.delivered(batch),
+            Err(error) => self.warn_once(&error),
         }
     }
 

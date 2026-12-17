@@ -57,10 +57,21 @@ pub fn attach(
             } else {
                 JsoncCommentKind::Mixed
             };
+            // What: `push_str` adds to the end of the text that is there already.
+            // Why: A long explanation is hundreds of comments below each other,
+            //      and a new text for each of them would copy all earlier lines every time.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // lines.push(next.text); // joined once at the end
+            // ```
+            let mut text = previous.text;
+            text.push('\n');
+            text.push_str(&next.text);
             // `Some` wraps a newly merged value so following iterations can attach again.
             Some(JsoncComment {
                 kind,
-                text: format!("{}\n{}", previous.text, next.text),
+                text,
             })
         } else {
             Some(next)

@@ -147,6 +147,9 @@ pub enum HeadWord {
     Refused,
     /// The head request failed without a per-name answer.
     Unknown,
+    /// The clone is unmounted and its folder and Git entry are gone;
+    /// its dataset and snapshots stay until no process holds a copy of its mount.
+    Owed,
 }
 
 impl HeadWord {
@@ -158,6 +161,7 @@ impl HeadWord {
             HeadWord::Gone => "gone",
             HeadWord::Refused => "refused",
             HeadWord::Unknown => "unknown",
+            HeadWord::Owed => "owed",
         };
     }
 
@@ -169,6 +173,7 @@ impl HeadWord {
             "gone" => Some(HeadWord::Gone),
             "refused" => Some(HeadWord::Refused),
             "unknown" => Some(HeadWord::Unknown),
+            "owed" => Some(HeadWord::Owed),
             _ => None,
         };
     }

@@ -9,3 +9,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/lib/systemd/systemd-sysupdate update
+# systemd gives a oneshot service no time limit of its own. On 2026-12-15 a download from GitHub stopped in the
+# middle, the update waited for it for two days, and neither the timer nor the release webhook could start another
+# (issue 7026). The timer starts an update every five minutes, so a hanging one ends before the next is due; the
+# whole way from a release to the new build on the server took under three minutes on 2026-12-08.
+TimeoutStartSec=4min

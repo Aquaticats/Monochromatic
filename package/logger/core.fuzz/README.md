@@ -132,6 +132,19 @@ and the coordinating session has not reviewed it.
    `src/sink/indexed-db.ts`,
    `src/sink/record-buffer.ts`,
    and `src/sink/session-storage-store.ts`.
+- Fourth freeze,
+   2026-12-17T10:20:31-05:00,
+   unapproved and non-final:
+   issue 653 moved the shared buffered-sink members into
+   `src/sink/buffered-sink.ts` (150 covered lines) and the web storage
+   engines' eviction walk into `src/sink/web-storage-eviction.ts` (144 covered
+   lines),
+   lowering the six moved-from files by the moved lines while adding those two
+   files,
+   the previously unrecorded `src/sink/stderr.ts` (38 covered lines),
+   and one line in `src/sink/index.ts`.
+   The baseline holds 45 files and 5719 covered lines,
+   up from 42 files and 5691 covered lines.
 - Gate repair,
    2026-12-17T03:18:48-05:00,
    unapproved and non-final:

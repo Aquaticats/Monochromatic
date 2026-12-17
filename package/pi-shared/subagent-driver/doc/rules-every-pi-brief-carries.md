@@ -346,10 +346,23 @@ owner quotes and incidents behind these rules:
   no `grep -R`,
   `rg --follow`,
   `fd --follow`,
-  `find -L`;
-  use `rg`.
-  Run `oxlint --rules` in an empty folder,
-  where it prints its list at once.
+  `find -L`,
+  and no `**` of Python's `glob.glob` over a package,
+  which follows the links of `node_modules` in circles
+  (an agent lost twenty minutes to it on 2026-12-17;
+  `pathlib` does not follow them);
+  use `rg`,
+  or take the files from `rg --files`.
+  `oxlint` follows links too,
+  and only the file `.eslintignore` at the top of the repository keeps it out of the `uses/` folders:
+  in a worktree that does not have that file yet,
+  merge `main` before you start `oxlint` without a path.
+- Never ask every worktree or every branch the same question.
+  There are hundreds of worktrees and thousands of branches here,
+  and `git status` or `git diff` in each keeps the disk busy for half an hour
+  (an agent did both on 2026-12-17).
+  Who else is at work in a package is one question to `main`:
+  `git log --since=2.days --format='%h %an %s' main -- <package>`.
 - Never search with `git grep` and a pattern holding `.*`;
   some tracked pages hold one twenty-million-character line.
   Use `rg`,

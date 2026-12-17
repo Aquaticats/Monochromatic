@@ -2,6 +2,20 @@
 // The native wrapper runs the optional policies only when they are listed.
 // Evidence and the differential check: doc/handover/cli-git-native-config.md
 {
+  // Files that a task builds and Git carries. When a merge conflicts in such files alone, the wrapper builds them again from
+  // the merged sources and the merge goes on (issue 7001).
+  // Decision: doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md.
+  "builtFiles": [
+    { "pattern": "package/claude-code-plugin/bash-output-filter/bundle/**", "task": "//package/claude-code-plugin/bash-output-filter:build" },
+    { "pattern": "package/claude-code-plugin/claude-spawn/bundle/**", "task": "//package/claude-code-plugin/claude-spawn:build" },
+    { "pattern": "package/claude-code-plugin/correction-reminder/bundle/**", "task": "//package/claude-code-plugin/correction-reminder:build" },
+    { "pattern": "package/claude-code-plugin/cost-dismissal/bundle/**", "task": "//package/claude-code-plugin/cost-dismissal:build" },
+    { "pattern": "package/claude-code-plugin/guardrail/bundle/**", "task": "//package/claude-code-plugin/guardrail:build" },
+    { "pattern": "package/claude-code-plugin/prompt-time/bundle/**", "task": "//package/claude-code-plugin/prompt-time:build" },
+    { "pattern": "package/claude-code-plugin/session-start-housekeeping/bundle/**", "task": "//package/claude-code-plugin/session-start-housekeeping:build" },
+    { "pattern": "package/claude-code-plugin/stop-reminder/bundle/**", "task": "//package/claude-code-plugin/stop-reminder:build" },
+    { "pattern": "package/claude-code-plugin/terminal-title/bundle/**", "task": "//package/claude-code-plugin/terminal-title:build" }
+  ],
   "policies": {
     // Rewrites Markdown image links that point at LFS-tracked files to the LFS server's immutable object URLs
     // inside the commit transaction, so GitHub renders the image instead of the pointer (issue #476).
@@ -17,6 +31,10 @@
     // Every worktree of this repository lives under this folder, relative to the main checkout's top level; an add or
     // move outside it is refused (issue 6313, rule WTU). `--no-enforce-worktree-place` skips it for one command.
     "worktree-place": ["error", { "place": ".claude/worktrees" }],
+    // Refuses a push that asks Git to force `main` on a remote (issue 7009); a forced push to another branch, a deletion,
+    // tags and a dry run pass. `--no-enforce-forced-push` lets one command through.
+    // Decision: doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md.
+    "forced-push": "error",
     "mono/dependent-version-bump": "error",
     "mono/forbidden-root-context": "error",
     // Refuses a literal version in any `package.json` dependency section: only `catalog:`, `catalog:<name>` or exactly

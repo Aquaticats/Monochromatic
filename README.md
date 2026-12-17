@@ -167,7 +167,11 @@ Mise runs the tasks.
 [chromapm](package/chromapm/cli/README.md) provisions the tools in `chromapm.lock.json`,
 including Node,
 pnpm,
-Java and Bun.
+Java,
+Bun and Pants.
+Pants is installed whole from its locked release asset,
+with its settings,
+store bounds and removal steps in [the Pants runbook](doc/runbook/pants.md).
 A GitHub login lets the installer use the authenticated API quota while resolving release assets.
 
 ### Clone and bootstrap
@@ -248,6 +252,9 @@ The global plan and lock have the same filenames under
 - `mise run chromapm:install:global` installs tools for this account.
 - `chromapm add --global cargo:fastmod` adds a global tool.
 - `chromapm bin --json` prints the executable paths used by the IDE.
+- [The Pants runbook](doc/runbook/pants.md) covers Pants's installed location,
+  settings and removal;
+  [its troubleshooting page](doc/troubleshooting/pants-does-not-start.md) covers a start that fails.
 
 `install`,
 `list`,

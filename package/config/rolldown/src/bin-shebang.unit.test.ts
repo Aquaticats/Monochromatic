@@ -19,7 +19,7 @@ import {
   binTargetPaths,
   injectNodeShebang,
   readBinTargetPaths,
-} from './bin-shebang.ts';
+} from '../dist/final/node/index.node.mjs';
 
 /**
  Disposable manifest and entry-source fixture directory.

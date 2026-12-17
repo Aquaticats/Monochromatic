@@ -13,10 +13,12 @@ import {
 
 import nanoSpawn from 'nano-spawn';
 
+import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
+  type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -39,6 +41,11 @@ import {
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
+
+/**
+ Bound for the logger's asynchronous console write after a selection warning.
+ */
+const CONSOLE_WRITE_TIMEOUT_MS = 3_000;
 
 /**
  Repository root, four levels above this source file (the bundled artifact sits at a different depth).
@@ -66,6 +73,7 @@ type FixturePackage = {
   readonly name: string;
   readonly directory: string;
   readonly manifest: Readonly<Record<string, unknown>>;
+  readonly files?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -111,6 +119,55 @@ const PUBLISHED_A: FixturePackage = {
 };
 
 /**
+ Publishable fixture whose published exports come from `publishConfig.exports`.
+ */
+const PUBLISHED_BY_PUBLISH_CONFIG: FixturePackage = {
+  name: '@monochromatic-dev/publish-config-pkg',
+  directory: 'package/fixture/publish-config',
+  manifest: {
+    name: '@monochromatic-dev/publish-config-pkg',
+    version: '1.0.0',
+    exports: { './entry': { default: './src/index.ts', }, },
+    publishConfig: { exports: { './entry': { default: './dist/index.mjs', }, }, },
+  },
+};
+
+/**
+ Fixture whose only published export names TypeScript source carrying runtime code.
+ */
+const TS_RUNTIME_PACKAGE: FixturePackage = {
+  name: '@monochromatic-dev/ts-runtime-pkg',
+  directory: 'package/fixture/ts-runtime',
+  manifest: {
+    name: '@monochromatic-dev/ts-runtime-pkg',
+    version: '1.0.0',
+    exports: { './entry': { default: './src/index.ts', }, },
+  },
+  files: { 'src/index.ts': 'export const value = 1;\n', },
+};
+
+/**
+ Fixture whose only published export names type-only TypeScript source.
+ */
+const TS_TYPE_ONLY_PACKAGE: FixturePackage = {
+  name: '@monochromatic-dev/ts-type-only-pkg',
+  directory: 'package/fixture/ts-type-only',
+  manifest: {
+    name: '@monochromatic-dev/ts-type-only-pkg',
+    version: '1.0.0',
+    exports: { './entry': { types: './src/index.ts', }, },
+  },
+  files: {
+    'src/index.ts': [
+      '/* block comment */',
+      'export type Marker = { readonly value: number };',
+      '// line comment',
+      '',
+    ].join('\n',),
+  },
+};
+
+/**
  Writes fixture manifests under a root.
 
  @param rootDir - Disposable workspace root.
@@ -132,8 +189,15 @@ async function writeWorkspace(
   },
 ): Promise<void> {
   await Promise.all(packages.map(async function writeOne(fixture,) {
-    await mkdir(join(rootDir, fixture.directory,), { recursive: true, },);
-    await writeFile(join(rootDir, fixture.directory, 'package.json',), JSON.stringify(fixture.manifest,), 'utf8',);
+    const packageRoot = join(rootDir, fixture.directory,);
+    await mkdir(packageRoot, { recursive: true, },);
+    await writeFile(join(packageRoot, 'package.json',), JSON.stringify(fixture.manifest,), 'utf8',);
+    for (const [file, content,] of Object.entries(fixture.files ?? {},)) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each fixture file needs its parent directory before it can be written.
+      await mkdir(dirname(join(packageRoot, file,),), { recursive: true, },);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each fixture file is written in listed order.
+      await writeFile(join(packageRoot, file,), content, 'utf8',);
+    }
   },),);
 }
 
@@ -420,6 +484,19 @@ await describe({
           expected: false,
         },
         {
+          label: 'an exports entry naming TypeScript source',
+          manifest: { exports: { '.': './src/index.ts', }, },
+          expected: false,
+        },
+        {
+          label: 'an exports entry whose publishConfig override names built output',
+          manifest: {
+            exports: { '.': './src/index.ts', },
+            publishConfig: { exports: { '.': './dist/index.mjs', }, },
+          },
+          expected: true,
+        },
+        {
           label: 'no entry fields',
           manifest: { name: 'x', },
           expected: false,
@@ -432,10 +509,38 @@ await describe({
         return it({
           name: `${expected ? 'accepts' : 'rejects'} ${label}`,
           fn: async () => {
-            expect(pnprManifestHasEntryPoint({ manifest, },),).toBe(expected,);
+            expect(await pnprManifestHasEntryPoint({ manifest, },),).toBe(expected,);
           },
         },);
       },),
+    },),
+    describe({
+      name: 'TypeScript source export targets',
+      children: [
+        it({
+          name: 'accepts a type-only TypeScript export and rejects one with runtime code',
+          fn: async () => {
+            await using workspace = await makeWorkspace({ packages: [TS_TYPE_ONLY_PACKAGE,], },);
+            expect(await pnprManifestHasEntryPoint({
+              manifest: TS_TYPE_ONLY_PACKAGE.manifest,
+              packageDirectory: join(workspace.rootDir, TS_TYPE_ONLY_PACKAGE.directory,),
+            },),).toBe(true,);
+            await writeFile(
+              join(workspace.rootDir, TS_TYPE_ONLY_PACKAGE.directory, 'src/index.ts',),
+              'export const value = 1;\n',
+              'utf8',
+            );
+            expect(await pnprManifestHasEntryPoint({
+              manifest: TS_TYPE_ONLY_PACKAGE.manifest,
+              packageDirectory: join(workspace.rootDir, TS_TYPE_ONLY_PACKAGE.directory,),
+            },),).toBe(false,);
+            expect(await pnprManifestHasEntryPoint({
+              manifest: TS_RUNTIME_PACKAGE.manifest,
+              packageDirectory: join(workspace.rootDir, TS_TYPE_ONLY_PACKAGE.directory,),
+            },),).toBe(false,);
+          },
+        },),
+      ],
     },),
     describe({
       name: assertPnprPackageName.name,
@@ -494,7 +599,7 @@ await describe({
         it({
           name: 'sorts names and drops fixtures, versionless, entry-less, and excluded packages',
           fn: async () => {
-            const names = selectPnprPublishedNames({
+            const names = await selectPnprPublishedNames({
               workspacePackages: [
                 {
                   name: PUBLISHED_Z.name,
@@ -536,21 +641,73 @@ await describe({
           },
         },),
         it({
+          name: 'keeps publishConfig built entries and type-only exports, and drops runtime TypeScript exports with a named message',
+          timeout: CONSOLE_WRITE_TIMEOUT_MS * 2,
+          fn: async ({ sinon, }: TestContext,) => {
+            await using workspace = await makeWorkspace({
+              packages: [
+                PUBLISHED_BY_PUBLISH_CONFIG,
+                TS_RUNTIME_PACKAGE,
+                TS_TYPE_ONLY_PACKAGE,
+              ],
+            },);
+            const warning = Promise.withResolvers<void>();
+            const warn = sinon.stub(console, 'warn',)
+              .callsFake(function captureWarning(text: unknown,): void {
+                if (String(text,).includes(TS_RUNTIME_PACKAGE.name,))
+                  warning.resolve();
+              },);
+            const names = await selectPnprPublishedNames({
+              workspacePackages: [
+                PUBLISHED_BY_PUBLISH_CONFIG,
+                TS_RUNTIME_PACKAGE,
+                TS_TYPE_ONLY_PACKAGE,
+              ].map(function toEntry(fixture,) {
+                return {
+                  name: fixture.name,
+                  directory: fixture.directory,
+                  manifest: fixture.manifest,
+                };
+              },),
+              excludedPackages: {},
+              rootDir: workspace.rootDir,
+            },);
+            expect(names,).toEqual([
+              '@monochromatic-dev/publish-config-pkg',
+              '@monochromatic-dev/ts-type-only-pkg',
+            ],);
+            expect(
+              await settleWithin({
+                promise: warning.promise,
+                ms: CONSOLE_WRITE_TIMEOUT_MS,
+              },),
+            ).toBe('settled',);
+            expect(warn.args.some(function namesPackageAndEntry(args,) {
+              const text = args.map(String,).join(' ',);
+              return text.includes(TS_RUNTIME_PACKAGE.name,)
+                && text.includes('./entry',)
+                && text.includes('./src/index.ts',);
+            },),).toBe(true,);
+          },
+        },),
+        it({
           name: 'throws when an exclusion names no workspace package',
           fn: async () => {
-            expect(() => {
-              selectPnprPublishedNames({
+            const caught = await caughtBy(async function run() {
+              return await selectPnprPublishedNames({
                 workspacePackages: [],
                 excludedPackages: { '@monochromatic-dev/gone': 'reviewed', },
               },);
-            },).toThrow('exclusions name no workspace package: @monochromatic-dev/gone',);
+            },);
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('exclusions name no workspace package: @monochromatic-dev/gone',);
           },
         },),
         it({
           name: 'throws when a published name is outside the scope',
           fn: async () => {
-            expect(() => {
-              selectPnprPublishedNames({
+            const caught = await caughtBy(async function run() {
+              return await selectPnprPublishedNames({
                 workspacePackages: [
                   {
                     name: 'left-pad',
@@ -560,15 +717,19 @@ await describe({
                 ],
                 excludedPackages: {},
               },);
-            },).toThrow('is not a @monochromatic-dev/ name',);
+            },);
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('is not a @monochromatic-dev/ name',);
           },
         },),
         it({
           name: 'defaults to the checked-in exclusions',
           fn: async () => {
-            expect(() => {
-              selectPnprPublishedNames({ workspacePackages: [], },);
-            },).toThrow('exclusions name no workspace package',);
+            const caught = await caughtBy(async function run() {
+              return await selectPnprPublishedNames({ workspacePackages: [], },);
+            },);
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('exclusions name no workspace package',);
           },
         },),
       ],

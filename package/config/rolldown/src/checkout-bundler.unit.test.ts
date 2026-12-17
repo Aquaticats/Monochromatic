@@ -20,8 +20,8 @@ import {
 import {
   CHECKOUT_BUNDLER_PLUGIN_NAME,
   checkoutBundlerPlugin,
-} from './checkout-bundler.ts';
-import { familyLibraryNodeConfig, } from './index.node.ts';
+  familyLibraryNodeConfig,
+} from '../dist/final/node/index.node.mjs';
 
 /**
  Disposable entry-source fixture directory.

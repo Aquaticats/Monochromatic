@@ -34,9 +34,31 @@ pub(crate) enum AnchorTarget {
         offset: usize,
     },
     /// A `run:` script.
-    Run(RunBody),
+    Run(
+        /// What:
+        ///  the script text and the byte ranges it came from.
+        /// Why:
+        ///  an aliased `run:` uses this script in place of writing it again.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// RunBody
+        /// ```
+        RunBody,
+    ),
     /// A `shell:` value.
-    Shell(Shell),
+    Shell(
+        /// What:
+        ///  the shell value and where it was written.
+        /// Why:
+        ///  an aliased `shell:` uses this value in place of writing it again.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// Shell
+        /// ```
+        Shell,
+    ),
     /// A job mapping.
     Job {
         /// Index of the job in the workflow's job list.
@@ -65,7 +87,8 @@ impl Anchors {
         };
     }
 
-    /// Remember one anchor; YAML requires it before any alias to it.
+    /// Remember one anchor;
+    /// YAML requires it before any alias to it.
     pub(crate) fn record(
         &mut self,
         name: &str,

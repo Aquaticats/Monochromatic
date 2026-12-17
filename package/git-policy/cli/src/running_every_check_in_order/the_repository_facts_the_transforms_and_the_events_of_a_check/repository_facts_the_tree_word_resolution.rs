@@ -1,14 +1,15 @@
 //! What:
-//!  The tree paths a forced form writes when its revision word is resolved the way its own Git
-//!  command resolves it:
+//!  The tree paths a forced form writes when its revision word is resolved the way its own Git command resolves it:
 //!  `refs/heads/<name>` first where the form prefers the local branch,
 //!  `rev-parse --verify` without a peel,
 //!  the merge base for a symmetric range those forms accept,
 //!  and a branch Git's remote guess would create.
 //! Why:
-//!  A branch and a tag of one name, a symmetric range and a name only a remote-tracking ref holds
+//!  A branch and a tag of one name,
+//!  a symmetric range and a name only a remote-tracking ref holds
 //!  each reach a tree that the literal word handed to `git ls-tree` does not name;
-//!  a word Git resolves to no tree it writes, or to a non-commit in front of a whole-tree form,
+//!  a word Git resolves to no tree it writes,
+//!  or to a non-commit in front of a whole-tree form,
 //!  writes nothing and is left to Git's own refusal.
 //!
 //! In TS you'd write (pseudocode):
@@ -53,24 +54,30 @@ use std::ffi::{
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ObjectKind {
-    /// A tree object, which a path-naming form writes.
+    /// A tree object,
+    /// which a path-naming form writes.
     Tree,
-    /// A commit, which a whole-tree form writes.
+    /// A commit,
+    /// which a whole-tree form writes.
     Commit,
-    /// A blob, which is no tree.
+    /// A blob,
+    /// which is no tree.
     Blob,
-    /// An annotated tag, which whole-tree forms peel to their commit.
+    /// An annotated tag,
+    /// which whole-tree forms peel to their commit.
     Tag,
 }
 
 /// What:
 ///  The paths of the tree a forced form writes,
 ///  or nothing when Git's own command writes no path for the word.
-///  `Option<Vec<Vec<u8>>>` is the paths or nothing; an error is a question Git did not answer.
+///  `Option<Vec<Vec<u8>>>` is the paths or nothing;
+///  an error is a question Git did not answer.
 /// Why:
 ///  A symmetric range and a branch/tag name reach a tree that `git ls-tree <word>` does not name,
-///  while a tree object in front of a whole-tree form, an unknown word and a blob are forms Git refuses
-///  itself before writing anything, so no entry in the way can be lost there.
+///  while a tree object in front of a whole-tree form,
+///  an unknown word and a blob are forms Git refuses itself before writing anything,
+///  so no entry in the way can be lost there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,7 +117,8 @@ pub(super) fn paths_the_word_writes(
 }
 
 /// What:
-///  The object id one form's revision word resolves to, or nothing when Git resolves no single object.
+///  The object id one form's revision word resolves to,
+///  or nothing when Git resolves no single object.
 ///  `Option<OsString>` is the object id or nothing.
 /// Why:
 ///  A form that prefers its local branch asks `refs/heads/<name>` first because `rev-parse <name>`
@@ -145,14 +153,15 @@ fn object_of_the_word(
 }
 
 /// What:
-///  The object id Git resolves one word to, without peeling it,
+///  The object id Git resolves one word to,
+///  without peeling it,
 ///  or nothing when Git says the word names no single object.
 ///  `&[u8]` borrows the word's exact bytes.
 /// Why:
 ///  `rev-parse --verify --quiet` answers an unknown name with exit 1 and no output,
 ///  while exit 1 with only object ids is Git's answer for a range;
-///  every other failure is a question Git did not answer, and reading that as "nothing to write"
-///  would let a command run unlooked.
+///  every other failure is a question Git did not answer,
+///  and reading that as "nothing to write" would let a command run unlooked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +212,11 @@ fn single_object(
 }
 
 /// What:
-///  Whether Git's answer looks like a list of object ids, each optionally prefixed with `^`, or nothing.
-///  `&[u8]` borrows the answer; `bool` says whether every non-empty line is such an id.
+///  Whether Git's answer looks like a list of object ids,
+///  each optionally prefixed with `^`,
+///  or nothing.
+///  `&[u8]` borrows the answer;
+///  `bool` says whether every non-empty line is such an id.
 /// Why:
 ///  `rev-parse --verify` refuses a range with exit 1 and prints its ends,
 ///  which is an answer about the word and not a failure of the question.
@@ -232,9 +244,12 @@ fn mentions_only_object_ids(answer: &[u8]) -> bool {
 ///  or nothing for every other word Git resolves to no single object.
 ///  `Option<OsString>` is the merge base's object id or nothing.
 /// Why:
-///  `git checkout -f A...B`, `git switch -f --detach A...B` and `git restore --source=A...B`
-///  write the merge base while `rev-parse --verify`, `ls-tree` and `cat-file -t` refuse that spelling;
-///  every other multi-object shape (`A..B`, `A^!`, `A^@`) is one Git's own command rejects.
+///  `git checkout -f A...B`,
+///  `git switch -f --detach A...B` and `git restore --source=A...B` write the merge base while `rev-parse --verify`,
+///  `ls-tree` and `cat-file -t` refuse that spelling;
+///  every other multi-object shape (`A..B`,
+///  `A^!`,
+///  `A^@`) is one Git's own command rejects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -327,11 +342,13 @@ fn merge_base_of_a_symmetric_range(
 }
 
 /// What:
-///  What kind of object one id is by Git's own answer, or nothing when Git did not say.
+///  What kind of object one id is by Git's own answer,
+///  or nothing when Git did not say.
 ///  `Option<ObjectKind>` is the kind or nothing.
 /// Why:
 ///  A resolved object that cannot be listed is either a blob no form writes as a tree
-///  or a read that failed; Git's own type is what tells them apart.
+///  or a read that failed;
+///  Git's own type is what tells them apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -364,11 +381,14 @@ fn object_kind(
 }
 
 /// What:
-///  Every path of the tree one object id names, as Git printed them.
-///  `&OsStr` borrows the object id; `Result<Vec<Vec<u8>>, String>` is the paths or a failure.
+///  Every path of the tree one object id names,
+///  as Git printed them.
+///  `&OsStr` borrows the object id;
+///  `Result<Vec<Vec<u8>>, String>` is the paths or a failure.
 /// Why:
 ///  `ls-tree -r -z --name-only --full-tree` names every path from the top of the worktree
-///  with each path's exact bytes, and a listing that failed is never read as an empty tree.
+///  with each path's exact bytes,
+///  and a listing that failed is never read as an empty tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -431,9 +451,11 @@ fn guessed_remote_branch_paths(
 
 /// What:
 ///  The argument list of one query over the caller's global options and the given tokens.
-///  `Vec<OsString>` owns each argument; `&GitFacts` borrows the provider.
+///  `Vec<OsString>` owns each argument;
+///  `&GitFacts` borrows the provider.
 /// Why:
-///  Every query starts from the same prefix, and one builder keeps each call on one line.
+///  Every query starts from the same prefix,
+///  and one builder keeps each call on one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -464,7 +486,8 @@ fn unknown_object_kind(named: &OsStr) -> String {
 
 /// What:
 ///  The same bytes without leading or trailing whitespace.
-///  `&[u8]` borrows them; `&[u8]` is the same slice without the whitespace.
+///  `&[u8]` borrows them;
+///  `&[u8]` is the same slice without the whitespace.
 /// Why:
 ///  `rev-parse` and `cat-file` end their answers with a line feed,
 ///  and a trailing one would make every comparison unequal.

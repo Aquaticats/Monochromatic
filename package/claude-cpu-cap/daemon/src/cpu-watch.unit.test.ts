@@ -8,7 +8,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { DEFAULT_IO_WEIGHT, PERIOD_USEC, } from './constants.ts';
+import {
+  DEFAULT_IO_WEIGHT,
+  PERIOD_USEC,
+} from '../dist/final/node/index.mjs';
 import {
   makeHost,
   TOOL_CGROUP_LEAF,
@@ -17,7 +20,7 @@ import {
 /**
  Path of the watcher entry point.
  */
-const WATCHER = join(import.meta.dirname, 'cpu-watch.ts',);
+const WATCHER = join(import.meta.dirname, '..', 'dist', 'final', 'node', 'cpu-watch.mjs',);
 
 /**
  How long the smoke test lets the watcher run before stopping it, in milliseconds; two passes plus slack.

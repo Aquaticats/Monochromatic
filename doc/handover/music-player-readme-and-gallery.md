@@ -6,40 +6,42 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T10:28:20-05:00)
+## Current player work (2026-12-17T12:24:48-05:00)
 
-The owner said "Do it, release." for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
-Codex reproduced the [heading defect](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
-with the public 0.1.17 APK and synthetic media on a private Android emulator.
-The physical phone and tablet are disconnected.
-The owner added "The CJK characters sit higher or lower than “Shuffle”."
-The 130% test found baselines at 649 and 652 px.
-Codex is verifying both fixes in `fix/music-player-center-android-deck-heading`.
-Compare actual ink in both check states and at 130%, 150% and 200%.
-Keep the separate reveal actions and stable controls.
-Use the [single production run](../runbook/release-the-music-player.md) for 0.1.18 and verify the public APK.
-Keep issue 7020 open until a user has used the distributed fix.
+### Confirm Android use after publication
+
+Codex published and [verified 0.1.18](../runbook/release-the-music-player.md#published-music-player-0118-2026-12-17t121341-0500).
+Keep [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020)
+open until a user has used the distributed fix.
+The emulator upgrade and public APK checks passed. Both physical devices are disconnected.
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision.
 
-### Protect desktop sessions
+### Publish the desktop follow-up
 
-Codex reproduced the idle engine test writing its test folder into an existing session
-using a disposable `XDG_CONFIG_HOME`.
-Keep every desktop test inside an isolated profile until the test configuration path is fixed.
-The owner approved "Restart the paused player now".
-Normal shutdown saved the live library, track, repeat mode and 1.408 seconds.
-The same 0.1.16 install reopened paused on the right track and mode.
-Its UI log reports zero seconds.
-Check that discrepancy without disturbing playback.
+The owner chose "Publish 0.1.19 after checks (Recommended). Run the production workflow once for all platforms."
+The owner specified "HE-AAC uses an installed FFmpeg on desktop, without bundling it."
+The 0.1.19 merge `bd41947cadc` reached `origin/main` after 0.1.18 was public.
+Codex is watching the [production run](https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287).
+Verify the public files per the [release runbook](../runbook/release-the-music-player.md)
+and check Gradle cache reuse.
+The isolated emulator is paused at 150% text with the public 0.1.18 APK installed.
 
-### Handle files the desktop decoder rejects
+Codex reproduced the [suppressed display update](../troubleshooting/music-player-paused-restore-position.md)
+and checked `5f91db72036` on the running desktop app with disposable profiles.
+The 38 progress tests passed. Leave the live installed session undisturbed.
 
-The owner chose "Notify once per unchanged file" and installed FFmpeg beyond Linux.
-Codex verified [local access and decoding](../troubleshooting/symphonia-he-aac-sbr.md).
-After the heading release, add persistence with invalidation after a change or recovery
-and an installed FFmpeg fallback for HE-AAC.
-Check the failed decoder path, successful playback, seeking, peak measurement and child cleanup.
-Do not modify the original media.
+The owner chose "Notify once per unchanged file".
+Codex verified the [five-launch test](../troubleshooting/music-player-repeated-unplayable-notification.md)
+and [playback, seeking and peak measurement](../troubleshooting/symphonia-he-aac-sbr.md)
+on an isolated desktop with a byte-identical copy of the original input.
+The app reads the MP4's audio track through installed FFmpeg and measures in a single streaming pass.
+The release candidate includes `b913ad31ef7`, which keeps a cached peak from clearing a current failure.
+Codex reproduced a skip losing a recovery while measurement was running and a saved position landing on another track.
+Both paths passed on the running desktop after `e37a5c05ef5`.
+The release checks cover all 1759 enabled desktop tests across runs, including 175 affected tests on that revision.
+Clippy passed. Claude Sonnet found no publication blocker after the skip correction.
+The owner has not yet chosen whether to update the Linux installation.
+Keep the installed profile and original media intact.
 
 ### Remove the remaining local worktrees
 

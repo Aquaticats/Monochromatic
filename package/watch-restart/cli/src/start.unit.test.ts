@@ -17,6 +17,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { join, } from 'node:path';
 import {
   DEFAULT_DEBOUNCE_MS,
+  type ErrorListener,
   type ExitListener,
   type ExitResult,
   type SpawnedChildHandle,
@@ -71,6 +72,8 @@ class FakeChild implements SpawnedChildHandle {
 
   /** Listeners waiting on the `exit` event. */
   readonly #exitListeners: ExitListener[] = [];
+  /** Listeners waiting on the `error` event. */
+  readonly #errorListeners: ErrorListener[] = [];
   /** Guard against double-firing the synthetic exit. */
   #exited: boolean = false;
 
@@ -81,10 +84,11 @@ class FakeChild implements SpawnedChildHandle {
    
    @param listener - exit callback (code, signal)
    */
-  once(event: 'exit', listener: ExitListener,): void {
-    if (event !== 'exit')
-      return;
-    this.#exitListeners.push(listener,);
+  once(event: 'exit' | 'error', listener: ExitListener | ErrorListener,): void {
+    if (event === 'exit')
+      this.#exitListeners.push(listener as ExitListener,);
+    else
+      this.#errorListeners.push(listener as ErrorListener,);
   }
 
   /**
@@ -94,12 +98,17 @@ class FakeChild implements SpawnedChildHandle {
    
    @param listener - the same reference passed to {@link once}
    */
-  off(event: 'exit', listener: ExitListener,): void {
-    if (event !== 'exit')
-      return;
-    const idx = this.#exitListeners.indexOf(listener,);
-    if (idx !== (-1))
-      this.#exitListeners.splice(idx, 1,);
+  off(event: 'exit' | 'error', listener: ExitListener | ErrorListener,): void {
+    if (event === 'exit') {
+      const idx = this.#exitListeners.indexOf(listener as ExitListener,);
+      if (idx !== (-1))
+        this.#exitListeners.splice(idx, 1,);
+    }
+    else {
+      const idx = this.#errorListeners.indexOf(listener as ErrorListener,);
+      if (idx !== (-1))
+        this.#errorListeners.splice(idx, 1,);
+    }
   }
 
   /**

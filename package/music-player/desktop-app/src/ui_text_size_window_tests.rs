@@ -846,7 +846,9 @@ fn text_size_starts_collapsed_and_hidden_controls_leave_the_focus_order() {
     let app = window_at(900.0);
     open_settings(&app);
     settle();
-    let controls = || ElementHandle::find_by_accessible_label(&app, "Larger Pane titles").count();
+    let controls = || {
+        return ElementHandle::find_by_accessible_label(&app, "Larger Pane titles").count();
+    };
     assert_eq!(controls(), 0);
     press(&app, Key::End);
     press(&app, Key::UpArrow);

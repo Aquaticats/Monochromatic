@@ -194,6 +194,7 @@ export async function runPass({
       reached = await recordSessions({
         state: reached,
         inputs,
+        now,
       },);
       reached = await recordThermal({
         state: reached,

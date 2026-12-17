@@ -7,7 +7,6 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
-import { inflateSync } from 'node:zlib';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -23,6 +22,7 @@ import { loggedElapsedMicroseconds } from './logged-elapsed-time.ts';
 import { preparedSyntaxSpanCount } from './prepared-syntax-record.ts';
 import { registryCratesNamedIn } from './registry-crate-paths.ts';
 import { isRuntimeCacheKeyFolderName, isRuntimeCacheLastUsedMarker } from './runtime-cache-key.ts';
+import { MINIMUM_DRAWN_SAMPLED_COLORS, sampledColors } from './png-sampled-colors.ts';
 
 const names = ['inventory', 'license-texts', 'lone-copy-highlights', 'later-start-reuses-cache', 'damaged-cache-rebuilt', 'shadowing-query-ignored', 'concurrent-first-starts', 'damaged-embedded-part-reported', 'old-cache-folders-removed', 'crate-licenses'];
 const only = process.env.usage_only ? new Set(process.env.usage_only.split(',')) : undefined;
@@ -169,23 +169,6 @@ const checks: Record<string, Check> = {
 // Returns the combined compositor and application output once `settled` accepts it, a screenshot, the time from
 // start to the settled output, and what was wrong with the way the session ended, if anything: the caller judges
 // the output first, so a damaged file is reported by its damage and not by a slow exit.
-// Distinct colors among every 61st pixel of the compositor's RGBA PNG: a window not yet drawn is one flat color.
-const sampledColors = (png: Buffer): number => {
-  const chunks: Buffer[] = [];
-  for (let offset = 8; offset < png.length;) {
-    const length = png.readUInt32BE(offset);
-    if (png.toString('latin1', offset + 4, offset + 8) === 'IDAT') chunks.push(png.subarray(offset + 8, offset + 8 + length));
-    offset += 12 + length;
-  }
-  const width = png.readUInt32BE(16);
-  const rows = inflateSync(Buffer.concat(chunks));
-  const stride = 1 + width * 4;
-  const colors = new Set<number>();
-  for (let row = 0; row * stride < rows.length; row++) {
-    for (let column = row % 61; column < width; column += 61) colors.add(rows.readUInt32BE(row * stride + 1 + column * 4));
-  }
-  return colors.size;
-};
 const sweep = ({ compositorProcess, application, project }: { compositorProcess: number | undefined; application: string; project: string }): string[] => sweepSessionLeftovers({ compositorProcess, application, project });
 const unavailable = 'highlighting unavailable; retaining readable source';
 const settledOnSyntax = (text: string): boolean => preparedSyntaxSpanCount(text) !== undefined || text.includes(unavailable);
@@ -255,8 +238,8 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
       await wait(50);
     }
     const settledAfter = Math.round(performance.now() - started);
-    // A frame counts once the window is drawn (more than eight sampled colors) and two screenshots 250 ms apart
-    // are identical. The rows are filtered per line, but these screenshots use no filter, so pixels read directly.
+    // A frame counts once the window is drawn (at least nine sampled decoded colors) and two screenshots 250 ms apart
+    // are identical.
     const frame = join(directory, 'frame.png');
     let previous: Buffer | undefined;
     let colors = 0;
@@ -264,11 +247,11 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
       demand({ condition: await control('screenshot ' + frame) === 'ok', message: 'the compositor refused a screenshot' });
       const bytes = readFileSync(frame);
       colors = sampledColors(bytes);
-      if (colors > 8 && previous?.equals(bytes)) break;
+      if (colors >= MINIMUM_DRAWN_SAMPLED_COLORS && previous?.equals(bytes)) break;
       previous = bytes;
       await wait(250);
     }
-    demand({ condition: colors > 8, message: 'the window was not drawn within 60 s of the settled output; see ' + frame });
+    demand({ condition: colors >= MINIMUM_DRAWN_SAMPLED_COLORS, message: 'the window was not drawn within 60 s of the settled output; see ' + frame });
     demand({ condition: await control('quit') === 'ok', message: 'the compositor refused quit' });
     const [code, signal] = await exited;
     let ending: string | undefined;

@@ -339,9 +339,9 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
             ),
         ),
         (
-            "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink.rs",
+            "../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_hand_over_on_the_runtime.rs",
             include_str!(
-                "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink.rs"
+                "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_hand_over_on_the_runtime.rs"
             ),
         ),
         (

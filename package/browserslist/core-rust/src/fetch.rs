@@ -105,6 +105,17 @@ use hyper_util::client::legacy::Client;
 /// ```
 use hyper_util::rt::TokioExecutor;
 /// What:
+///  Import `Arc` from `std::sync::Arc`.
+/// Why:
+///  The TLS connector takes a crypto provider shared through `Arc`, an atomically reference-counted pointer (not the single-owner `Box` or the thread-local `Rc`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Arc is a shared immutable reference with no garbage collector.
+/// type Arc<T> = T;
+/// ```
+use std::sync::Arc;
+/// What:
 ///  Import `Duration` from `std::time::Duration`.
 /// Why:
 ///  Waits and timeouts are bounded durations.
@@ -188,7 +199,22 @@ async fn get_once(
     uri: Uri,
     max_bytes: usize,
 ) -> Result<Vec<u8>, String> {
-    let rooted = match HttpsConnectorBuilder::new().with_native_roots() {
+    // What:     `Arc::new(...)` wraps the owned crypto provider in a shared pointer, and `rustls::crypto::aws_lc_rs::default_provider()` builds rustls's default AWS-LC provider.
+    // Why:      `with_provider_and_native_roots` takes that provider explicitly instead of installing one globally from crate features; the provider is the same default the deprecated `with_native_roots` used.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const provider = new Shared(rustlsDefaultProvider());
+    // ```
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    // What:     `with_provider_and_native_roots(provider)` builds the HTTPS connector over the system's native root certificates using our provider.
+    // Why:      It replaces the deprecated `with_native_roots`, keeping the same system roots and the same error when none can be read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rooted = HttpsConnectorBuilder::new().withProviderAndNativeRoots(provider);
+    // ```
+    let rooted = match HttpsConnectorBuilder::new().with_provider_and_native_roots(provider) {
         Ok(rooted) => rooted,
         Err(error) => return Err(format!("cannot load the system root certificates: {error}")),
     };

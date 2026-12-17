@@ -16,7 +16,7 @@ import {
   anchoredExternal,
   matchesBundlePattern,
   packageExternals,
-} from './package-externals.ts';
+} from '../dist/final/node/index.node.mjs';
 
 /**
  Disposable manifest fixture directory.
