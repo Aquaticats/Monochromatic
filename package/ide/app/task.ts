@@ -3,6 +3,4 @@
  `@monochromatic-dev/monorepo-task-cli`.
  */
 
-import { tasks } from './task.data.ts';
-
-export default tasks;
+export { tasks as default } from './task.data.ts';

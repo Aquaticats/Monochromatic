@@ -12,10 +12,7 @@ import {
   totalmem
 } from 'node:os';
 
-import {
-  diskWeightArguments,
-  LOWEST_DISK_WEIGHT
-} from '../../../container-limit/core/src/index.ts';
+import { LOWEST_DISK_WEIGHT } from '../../../container-limit/core/src/index.ts';
 
 /**
  The VALUE_30 value used by this script.
@@ -24,7 +21,7 @@ const VALUE_30 = 30;
 
 // The disk weight and its two options come from the shared package; this file re-exports the arguments for the tasks
 // and scripts that import them from here.
-export { diskWeightArguments };
+export { diskWeightArguments } from '../../../container-limit/core/src/index.ts';
 
 /**
  Share of the host's maximum that a container may use unless the caller says otherwise.
