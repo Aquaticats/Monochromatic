@@ -88,7 +88,10 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
   }: {
     readonly who: string;
     readonly label: string
-  }): boolean { const result = documents.find(function findDocument(document) {
+  }): boolean { /**
+     The matching entry or undefined.
+     */
+    const result = documents.find(function findDocument(document) {
     return document.who === who; 
   })
     ?.results
