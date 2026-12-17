@@ -37,7 +37,7 @@ use std::path::{
 };
 
 /// Directory under the common Git directory that holds the notices of removed worktrees.
-pub const REMOVED_NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/removed-worktree-notices";
+const REMOVED_NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/removed-worktree-notices";
 
 /// Directory under the common Git directory that holds the lines a handed-over
 /// worktree removal must put beside its outcome,
@@ -69,7 +69,7 @@ const PREFIX: &str = "monochromatic-git-policy-cli: ";
 /// Why:
 ///   A reader visits a Git directory this process may not have settled,
 ///  so the folder is spelled through the reader of kept names.
-pub fn removed_notice_directory(common_dir: &Path) -> PathBuf {
+fn removed_notice_directory(common_dir: &Path) -> PathBuf {
     return path_for_reading(common_dir, REMOVED_NOTICE_DIRECTORY);
 }
 
@@ -120,7 +120,7 @@ fn words_of(
 /// # Errors
 ///
 /// The words for an extras directory or file that cannot be written.
-pub fn record_removal_extra(
+pub(crate) fn record_removal_extra(
     common_dir: &Path,
     removal_id: &str,
     lines: &[String],
@@ -153,7 +153,7 @@ pub fn record_removal_extra(
 ///  removing the file so no later outcome names them again.
 /// Why:
 ///   The removal handler shows them in the notice it records for the worktree it removes or keeps.
-pub fn take_removal_extra(
+pub(crate) fn take_removal_extra(
     common_dir: &Path,
     removal_id: &str,
 ) -> Vec<String> {
@@ -182,7 +182,7 @@ pub fn take_removal_extra(
 /// # Errors
 ///
 /// The words for a notice directory or record that could not be written.
-pub fn record_removed_worktree(
+pub(crate) fn record_removed_worktree(
     common_dir: &Path,
     worktree: &Path,
     branch: &str,
@@ -247,7 +247,7 @@ fn parse_record(text: &str) -> Option<(String, String)> {
 /// Why:
 ///  A notice is shown once and goes only after its words are out,
 ///  and a claim left by a killed command is taken over when its holder is gone.
-pub fn removed_worktree_notices(common_dir: &Path) -> Vec<Notice> {
+pub(crate) fn removed_worktree_notices(common_dir: &Path) -> Vec<Notice> {
     let Ok(listing) = std::fs::read_dir(removed_notice_directory(common_dir)) else {
         return Vec::new();
     };
