@@ -140,7 +140,9 @@ async function writeProgram({
    The program's file.
    */
   const file = join(folder, name,);
-  await writeFile(file, `#!/usr/bin/env bash\nprintf '%s %s\\n' '${name}' "$*" >> "$FAKE_LOG"\n${body}\n`,);
+  // One line at a time, under a lock: programs of one start append to this log together, and `printf` of bash writes a line past
+  // its buffer in pieces, so another program's line could stand in the middle of a long start command.
+  await writeFile(file, `#!/usr/bin/env bash\nexec 9>>"$FAKE_LOG"\nflock 9\nprintf '%s %s\\n' '${name}' "$*" >&9\nexec 9>&-\n${body}\n`,);
   await chmod(file, 0o700,);
 }
 

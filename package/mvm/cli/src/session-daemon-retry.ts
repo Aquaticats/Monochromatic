@@ -66,13 +66,30 @@ export type StartOutcome = StartAlreadyLoaded | StartClaimed | StartFallback;
 export type StartAttemptBudget = { readonly remainingMs: number; };
 
 /**
+ What the attempts before a start answered, so a start the deadline cuts off can
+ keep the help about a unit name that was still loaded.
+ */
+export type EarlierStarts = {
+  /**
+   Whether the attempt just before this one was refused because a unit of that
+   name is loaded; an attempt that started the unit ends that.
+   */
+  readonly lastStartRefused: boolean;
+};
+
+/**
  Runs one start attempt, and reports what it did.
 
  `remainingMs` is never below the retry interval for a later attempt, so an
  attempt is never handed a budget too small to start anything and report its own
  timeout instead of the deadline mvm advertises.
+
+ `earlierStarts` says what the attempts before this one answered.
  */
-export type StartAttempt = (budget: StartAttemptBudget,) => Promise<StartOutcome>;
+export type StartAttempt = (
+  budget: StartAttemptBudget,
+  earlierStarts: EarlierStarts,
+) => Promise<StartOutcome>;
 
 /**
  Asks libvirt whether a session daemon answers, within what is left of the
@@ -194,7 +211,10 @@ export async function retryStartsUntil({
        What this attempt did.
        */
       // oxlint-disable-next-line no-await-in-loop -- each attempt reports on the one before it
-      const outcome = await players.start({ remainingMs, },);
+      const outcome = await players.start(
+        { remainingMs, },
+        { lastStartRefused: progress.lastStartRefused, },
+      );
       if (outcome.state === 'fallback') {
         return {
           reason: outcome.reason,

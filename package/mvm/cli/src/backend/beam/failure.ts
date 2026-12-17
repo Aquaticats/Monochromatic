@@ -113,6 +113,83 @@ export function isCapacityRefusal(answer: BeamAnswer,): boolean {
 }
 
 /**
+ Whether a failed `beam vm new` refused because the account's concurrent vCPU
+ limit is reached, which no other tier can help with.
+
+ The gateway's code `concurrency_limit_reached` was captured from a real
+ shared-tier create on 2026-12-17 while the account held thirty running spot
+ vCPUs, recorded in
+ `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+
+ @param answer - what the failed create answered
+
+ @returns whether the account's processor quota refused the create
+
+ @example
+ ```ts
+ isAccountQuotaRefusal({ status: 1, stderr: 'Error: concurrency_limit_reached: cpu quota exceeded', stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isAccountQuotaRefusal(answer: BeamAnswer,): boolean {
+  /**
+   Both streams lower-cased, read only here and never quoted.
+   */
+  const text = `${answer.stderr}${answer.stdout}`.toLowerCase();
+  return text.includes('concurrency_limit_reached',)
+    || text.includes('cpu quota exceeded',);
+}
+
+/**
+ The sentence a create throws when Beam's account processor limit is reached,
+ naming how many running machines stand under the caller's prefix and under
+ mvm's own prefix, and that one ending lets the call work again.
+
+ @param count - running mvm machines under the caller's name prefix
+
+ @param name - requested machine name without mvm's prefix
+
+ @param prefix - caller's name prefix
+
+ @param reason - Beam's own masked refusal words
+
+ @param total - running mvm machines in the account
+
+ @returns the message
+
+ @example
+ ```ts
+ accountQuotaRefusalMessage({ count: 2, name: 'qd-03', prefix: 'qd-', reason: 'Error: concurrency_limit_reached: cpu quota exceeded', total: 4 });
+ ```
+ */
+export function accountQuotaRefusalMessage({
+  count,
+  name,
+  prefix,
+  reason,
+  total,
+}: {
+  readonly count: number;
+  readonly name: string;
+  readonly prefix: string;
+  readonly reason: string;
+  readonly total: number;
+},): string {
+  /**
+   How the count of caller-prefix machines reads.
+   */
+  const callerCount = (count === 1)
+    ? '1 machine stands'
+    : `${String(count,)} machines stand`;
+  /**
+   How the count of all mvm machines reads.
+   */
+  const totalCount = (total === 1)
+    ? '1 machine stands'
+    : `${String(total,)} machines stand`;
+  return `creating ${name} failed: the account's processors are all in use on Beam (${reason}). ${callerCount} under the caller's prefix "${prefix}", and ${totalCount} under the mvm- prefix in all; the call works again when one of them ends.`;
+}
+
+/**
  Whether a failed `beam vm new` refused the machine's size on the shared tier
  rather than for capacity, a missing credential, a network failure or a wrong
  image.

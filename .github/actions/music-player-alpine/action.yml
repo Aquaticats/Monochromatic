@@ -1,0 +1,325 @@
+name: Test and package an Alpine target
+description: Test and package an Alpine target for the selected Music Player release.
+inputs:
+  platform:
+    description: Selected target and test parameters as JSON.
+    required: true
+  dry_run:
+    description: Skip attestations on a dry run.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build the Alpine images
+      shell: bash
+      run: |
+        set -euo pipefail
+        podman --version
+        context="$(mktemp -d)"
+        for target in build runtime smoke; do
+          podman build \
+            --memory="$BUILD_MEMORY" --cpu-period=100000 --cpu-quota="$BUILD_CPU_QUOTA" \
+            --target "$target" \
+            --tag "music-player-alpine-$target" \
+            --file package/music-player/desktop-app/Containerfile.alpine \
+            "$context"
+        done
+
+    - name: Check the toolchain builds for musl natively
+      shell: bash
+      run: |
+        set -euo pipefail
+        info=$(podman run --rm --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS music-player-alpine-build rustc --version --verbose)
+        echo "$info"
+        host=$(awk '/^host: / { print $2 }' <<< "$info")
+        if [ "$host" != "$ALPINE_HOST" ]; then
+          echo "::error::The Alpine toolchain host is '$host', expected '$ALPINE_HOST'."
+          exit 1
+        fi
+    - name: Read the toolchain
+      id: toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The key names the rustc version and a short hash of the -dev package versions the build links, because the
+        # image pins Alpine by digest but `apk add` installs whatever the stable repository holds on that day.
+        rustc_version="$(podman run --rm --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS music-player-alpine-build rustc --version | tr ' ' '_' | tr -d '()')"
+        packages="$(podman run --rm --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS music-player-alpine-build apk info --installed --verbose rust cargo pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev | sort | sha256sum | cut -c1-12)"
+        echo "key=${rustc_version}-${packages}" >> "$GITHUB_OUTPUT"
+        echo "toolchain: ${rustc_version} packages ${packages}"
+
+    - name: Prepare the cache directories
+      shell: bash
+      run: mkdir --parents "$CI_CACHE/cargo" "$CI_CACHE/target-app" "$CI_CACHE/target-nws" "$CI_CACHE/scratch"
+
+    - name: Restore the cargo and target caches
+      id: cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          .ci-cache/cargo
+          .ci-cache/target-app
+          .ci-cache/target-nws
+        key: music-player-alpine-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/nested-wayland-session/cli/Cargo.lock') }}
+        restore-keys: |
+          music-player-alpine-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-
+
+    - name: Show what the cache restored
+      env:
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
+      shell: bash
+      run: |
+        echo "cache-hit=$CACHE_HIT matched-key=$CACHE_MATCHED_KEY"
+        du --summarize --human-readable "$CI_CACHE/cargo" "$CI_CACHE/target-app" "$CI_CACHE/target-nws"
+
+    - name: Unit tests (cargo nextest)
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The source is mounted read-only; nextest writes its store under the crate's target directory, so that one
+        # path gets a scratch directory. The Slint variables are the ones the task bodies set for local runs.
+        # A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR: the notification tests start a private
+        # D-Bus daemon whose Unix socket path exceeds the 107-byte limit anywhere else, and the Alpine image has no
+        # runtime directory (no systemd-logind). The local container task gives its container the same one
+        # (package/music-player/desktop-app/mise.toml, commit 438bc434e4); without it 14 tests panic on the unset
+        # variable instead of testing notifications.
+        podman run --rm \
+          --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
+          --tmpfs /run/user/0:mode=0700 --env XDG_RUNTIME_DIR=/run/user/0 \
+          --volume "$GITHUB_WORKSPACE/package/music-player:/src:ro" \
+          --volume "$CI_CACHE/scratch:/src/desktop-app/target" \
+          --volume "$CI_CACHE/cargo:/cargo" \
+          --volume "$CI_CACHE/target-app:/target" \
+          --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
+          --env CARGO_INCREMENTAL=0 --env CARGO_PROFILE_DEV_DEBUG=0 \
+          --env SLINT_EMIT_DEBUG_INFO=1 --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+          --workdir /src/desktop-app \
+          music-player-alpine-build \
+          cargo nextest run --locked --features alsa-fallback --no-fail-fast
+
+    - name: Build the app
+      shell: bash
+      run: |
+        set -euo pipefail
+        podman run --rm \
+          --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
+          --volume "$GITHUB_WORKSPACE/package/music-player:/src:ro" \
+          --volume "$CI_CACHE/cargo:/cargo" \
+          --volume "$CI_CACHE/target-app:/target" \
+          --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
+          --env CARGO_INCREMENTAL=0 --env CARGO_PROFILE_DEV_DEBUG=0 \
+          --env SLINT_EMIT_DEBUG_INFO=1 --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+          --workdir /src/desktop-app \
+          music-player-alpine-build \
+          cargo build --locked --features alsa-fallback
+
+    - name: Build the nested compositor from this repository
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The package's own release profile is fat LTO with one codegen unit, which is slow on 4 vCPUs; the smoke
+        # test needs a working compositor, not its fastest code, so LTO is off and codegen units are many.
+        podman run --rm \
+          --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
+          --volume "$GITHUB_WORKSPACE/package/nested-wayland-session/cli:/src:ro" \
+          --volume "$CI_CACHE/cargo:/cargo" \
+          --volume "$CI_CACHE/target-nws:/target" \
+          --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
+          --env CARGO_INCREMENTAL=0 \
+          --env CARGO_PROFILE_RELEASE_LTO=false --env CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+          --workdir /src \
+          music-player-alpine-build \
+          cargo build --release --locked
+
+    - name: Stage the binaries for the smoke test
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The smoke test runs from copies outside the cache directories, because the next step trims the
+        # cache directories of everything this repository's own crates produced.
+        mkdir --parents "$RUNNER_TEMP/bin"
+        cp "$CI_CACHE/target-app/debug/music-player" "$RUNNER_TEMP/bin/music-player"
+        cp "$CI_CACHE/target-nws/release/monochromatic-nested-wayland-session" "$RUNNER_TEMP/bin/nws"
+        ls -l "$RUNNER_TEMP/bin"
+
+    - name: Trim the caches to the dependencies
+      # Same condition as the save step; a run that does not save has nothing to trim.
+      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Keep only what a later run reuses. The three crates of this repository (the player, truepeak-core and the
+        # compositor) are rebuilt on every run because their source changes, so their test executables, rlibs and
+        # binaries are dead weight. The unpacked registry sources are re-extracted from registry/cache in seconds.
+        # Measured on x86_64: the entry shrank from 1.13 GB to 0.89 GB.
+        rm --recursive --force "$CI_CACHE/cargo/registry/src"
+        find "$CI_CACHE/target-app/debug" "$CI_CACHE/target-nws/release" -maxdepth 2 -type f \
+          \( -name 'music_player-*' -o -name 'libmusic_player-*' -o -name 'truepeak_core-*' -o -name 'libtruepeak_core-*' \
+             -o -name 'nested_wayland_session-*' -o -name 'libnested_wayland_session-*' \
+             -o -name 'monochromatic_nested_wayland_session-*' \) -delete
+        rm --force "$CI_CACHE/target-app/debug/music-player" "$CI_CACHE/target-nws/release/monochromatic-nested-wayland-session"
+        du --summarize --human-readable "$CI_CACHE/cargo" "$CI_CACHE/target-app" "$CI_CACHE/target-nws"
+
+    - name: Save the cargo and target caches
+      # Pull requests never save: a branch can only be read by itself, and
+      # the repository's cache quota is small. The first condition line
+      # that matches is enough; a hit on the exact key has nothing new.
+      if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          .ci-cache/cargo
+          .ci-cache/target-app
+          .ci-cache/target-nws
+        key: music-player-alpine-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/nested-wayland-session/cli/Cargo.lock') }}
+
+    - name: Smoke test (app inside the nested compositor)
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir --parents "$RUNNER_TEMP/smoke-out"
+        podman run --rm \
+          --memory=4g --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
+          --volume "$RUNNER_TEMP/bin/music-player:/opt/music-player/music-player:ro" \
+          --volume "$RUNNER_TEMP/bin/nws:/opt/music-player/nws:ro" \
+          --volume "$GITHUB_WORKSPACE/package/music-player/desktop-app/fixture:/opt/music-player/fixture:ro" \
+          --volume "$RUNNER_TEMP/smoke-out:/tmp/smoke-out" \
+          music-player-alpine-smoke \
+          music-player-smoke
+
+    - name: Upload the smoke screenshots and logs
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        overwrite: true
+        name: music-player-alpine-smoke-${{ fromJSON(inputs.platform).smoke_arch }}
+        path: ${{ runner.temp }}/smoke-out
+        retention-days: 7
+        if-no-files-found: ignore
+
+    - name: Build the release binary in the Alpine image
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir --parents "$RUNNER_TEMP/cargo" "$RUNNER_TEMP/target"
+        # The source is mounted read-only. The registry and the target directory are fresh for every run, so the
+        # bytes that ship are built from the locked sources by this run alone.
+        podman run --rm \
+          --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
+          --volume "$GITHUB_WORKSPACE/package/music-player:/src:ro" \
+          --volume "$RUNNER_TEMP/cargo:/cargo" \
+          --volume "$RUNNER_TEMP/target:/target" \
+          --volume "$GITHUB_WORKSPACE/$NOTICES:/notices/THIRD-PARTY-LICENSES.txt:ro" \
+          --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
+          --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+          --env MUSIC_PLAYER_THIRD_PARTY_LICENSES=/notices/THIRD-PARTY-LICENSES.txt \
+          --env MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true \
+          --workdir /src/desktop-app \
+          music-player-alpine-build \
+          cargo build --release --locked --features alsa-fallback
+        ls -l "$RUNNER_TEMP/target/release/music-player"
+        # Recorded so a later decision about caching has the size of what a cache would hold.
+        du --summarize --human-readable "$RUNNER_TEMP/cargo" "$RUNNER_TEMP/target"
+
+    # The runtime image holds only the packages INSTALL.txt lists, so this fails if that list is short.
+    - name: Smoke test the binary in the runtime image (--version)
+      shell: bash
+      run: |
+        set -euo pipefail
+        out=$(podman run --rm --memory=4g --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
+          --volume "$RUNNER_TEMP/target/release/music-player:/usr/local/bin/music-player:ro" \
+          music-player-alpine-runtime music-player --version)
+        echo "$out"
+        if [ "$out" != "music-player ${VERSION}" ]; then
+          echo "::error::Expected 'music-player ${VERSION}' from --version, got '$out'."
+          exit 1
+        fi
+        # The embedded license notices: byte for byte the notices job's file.
+        podman run --rm --memory=4g --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --security-opt label=disable \
+          --volume "$RUNNER_TEMP/target/release/music-player:/usr/local/bin/music-player:ro" \
+          music-player-alpine-runtime music-player --licenses > "$RUNNER_TEMP/licenses.txt"
+        if ! cmp "$NOTICES" "$RUNNER_TEMP/licenses.txt"; then
+          echo "::error::music-player --licenses does not print the notices the notices job wrote."
+          exit 1
+        fi
+        for crate in slint symphonia twox-hash turso_core cpal alsa; do
+          if ! grep --quiet --extended-regexp "^${crate} [0-9]" "$RUNNER_TEMP/licenses.txt"; then
+            echo "::error::The license notices printed by --licenses do not name the crate ${crate}."
+            exit 1
+          fi
+        done
+
+    - name: Package (Alpine tarball)
+      id: pkg
+      shell: bash
+      run: |
+        set -euo pipefail
+        app='package/music-player/desktop-app'
+        stage_name="music-player-${VERSION}-linux-musl-${ARCH}"
+        stage="dist/${stage_name}"
+        mkdir -p "${stage}/bin" "${stage}/share/applications" "${stage}/share/icons/hicolor/scalable/apps"
+        cp "${RUNNER_TEMP}/target/release/music-player" "${stage}/bin/"
+        cp "${app}/share/applications/monochromatic.music-player.desktop" "${stage}/share/applications/"
+        cp "${app}/asset/icon.svg" "${stage}/share/icons/hicolor/scalable/apps/music-player.svg"
+        cp LICENSE "${stage}/LICENSE"
+        cp "$NOTICES" "${stage}/THIRD-PARTY-LICENSES.txt"
+        cat > "${stage}/INSTALL.txt" <<'INSTALL'
+        Music Player for Alpine Linux (pre-release, built by CI)
+
+        Install the runtime packages, as root:
+          apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon \
+            mesa-egl mesa-gles mesa-dri-gallium alsa-lib
+
+        Run it in place (a plain Alpine install creates no runtime directory, which Wayland needs):
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"
+          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          ./bin/music-player /path/to/music-folder
+
+        Install for your user (menu entry and icon):
+          mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/scalable/apps
+          cp bin/music-player ~/.local/bin/
+          cp share/applications/monochromatic.music-player.desktop ~/.local/share/applications/
+          cp share/icons/hicolor/scalable/apps/music-player.svg ~/.local/share/icons/hicolor/scalable/apps/
+
+        Needs Alpine @ALPINE_BRANCH@ or newer (musl libc) on x86_64 or aarch64, and a Wayland compositor.
+        The X11 path is untested.
+        Sound uses PipeWire when a daemon runs (apk add pipewire wireplumber) and the default ALSA device otherwise.
+        The folder chooser needs a desktop portal or zenity; without either, pass the folder on the command line.
+
+        Licenses: LICENSE is the program's license. THIRD-PARTY-LICENSES.txt lists the licenses of everything built
+        into the program (bin/music-player --licenses prints the same text).
+        INSTALL
+        # INSTALL.txt promises the Alpine release this archive was built on, as the owner chose on 2026-12-05
+        # (doc/decision/music-player-alpine.md): the runtime image is that release, and the step "Smoke test the binary in the
+        # runtime image (--version)" started the binary in it. A release that is not a plain stable number stops the job
+        # (an edge image reads like 3.25.0_alpha20261128).
+        alpine_release=$(podman run --rm --memory=1g --cpus=1 $CONTAINER_EXTRA_OPTIONS music-player-alpine-runtime cat /etc/alpine-release)
+        if [[ ! "$alpine_release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::The runtime image's /etc/alpine-release reads '${alpine_release}', not a stable release number such as 3.25.0."
+          exit 1
+        fi
+        sed --in-place "s|@ALPINE_BRANCH@|${alpine_release%.*}|g" "${stage}/INSTALL.txt"
+        grep --fixed-strings "Needs Alpine ${alpine_release%.*} or newer" "${stage}/INSTALL.txt"
+        asset="${stage_name}.tar.gz"
+        # Fixed order, owner and timestamps so the same inputs give the same tar stream.
+        epoch=$(git log -1 --format=%ct)
+        tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${epoch}" \
+          --create --file - --directory dist "${stage_name}" | gzip --no-name --best > "dist/${asset}"
+        echo "asset=dist/${asset}" >> "$GITHUB_OUTPUT"
+        tar --list --verbose --file "dist/${asset}"
+
+    - name: Attest provenance
+      if: ${{ inputs.dry_run == 'false' }}
+      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+      with:
+        subject-path: ${{ steps.pkg.outputs.asset }}
+
+    - name: Upload asset as workflow artifact
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        overwrite: true
+        name: asset-linux-musl-${{ fromJSON(inputs.platform).arch }}
+        path: ${{ steps.pkg.outputs.asset }}
+        if-no-files-found: error
+        retention-days: ${{ inputs.dry_run == 'true' && 1 || 7 }}

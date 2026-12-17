@@ -112,11 +112,12 @@
     // the preset matching its keys, so a change to a key that preset lists is reverted by the next run. A key no preset
     // lists stays free: ownership is per listed key, never the whole profile table.
     // Release profiles by crate directory. Scanner: full optimization plus fail-closed panic and overflow behavior.
+    // before-enter is here because a panic that aborts leaves the typed line in the core dumps of the system.
     {
       "kind": "toml-keys",
       "id": "cargo-profile-scanner",
       "manifests": ["package/*/*/Cargo.toml"],
-      "onlyDirs": ["package/forbidden-strings/cli", "package/forbidden-strings/core"],
+      "onlyDirs": ["package/before-enter/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core"],
       "edits": [
         { "guard": ["profile", "release"], "path": ["profile", "release", "lto"], "value": true },
         { "guard": ["profile", "release"], "path": ["profile", "release", "codegen-units"], "value": 1 },
@@ -292,6 +293,7 @@
       "id": "cargo-binstall",
       "manifests": ["package/*/*/Cargo.toml"],
       "onlyDirs": [
+        "package/before-enter/cli",
         "package/forbidden-strings/cli",
         "package/cargo-shadow/cli",
         "package/chromapm/cli",

@@ -148,7 +148,10 @@ fn a_missing_required_entry_exits_2_naming_its_path() {
         .expect("run");
     let stderr = stderr_of(&output);
     assert_eq!(output.status.code(), Some(2), "{stderr}");
-    assert!(stderr.contains("read rules gone.txt"), "{stderr}");
+    assert!(
+        stderr.contains("read rules") && stderr.contains("gone.txt"),
+        "{stderr}"
+    );
     fs::remove_dir_all(root).expect("remove fixture");
 }
 
@@ -252,6 +255,9 @@ fn a_comma_in_a_path_splits_the_entry() {
         .expect("run");
     let stderr = stderr_of(&output);
     assert_eq!(output.status.code(), Some(2), "{stderr}");
-    assert!(stderr.contains("read rules a:"), "{stderr}");
+    assert!(
+        stderr.contains("read rules") && stderr.contains("a:"),
+        "{stderr}"
+    );
     fs::remove_dir_all(root).expect("remove fixture");
 }

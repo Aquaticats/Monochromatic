@@ -17,7 +17,7 @@
 /// Import the command grammar and its collaborators.
 use crate::{
     cli_options::CliOptions,
-    closure_step::{
+    closure::{
         ClosureOutcome,
         run_closure_step,
     },

@@ -39,6 +39,7 @@ pub const SELF_HINTED: &[(&str, &str)] = &[
     ("branch-worktree-only", "branch-creation-requires-worktree"),
     ("worktree-place", "outside-the-place"),
     ("worktree-place", "destination-unreadable"),
+    ("forced-push", "forces-main"),
 ];
 
 /// What:

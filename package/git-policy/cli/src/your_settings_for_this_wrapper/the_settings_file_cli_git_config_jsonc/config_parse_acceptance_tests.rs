@@ -224,7 +224,7 @@ fn literal_translation_silently_stops_the_unlisted_policy() {
 ///  and naming one turns on only that one.
 #[test]
 fn optional_policies_run_only_when_listed() {
-    let optional: [(PolicyId, &str, Severity); 5] = [
+    let optional: [(PolicyId, &str, Severity); 6] = [
         (
             PolicyId::MarkdownAutofix,
             "markdown/autofix",
@@ -246,6 +246,7 @@ fn optional_policies_run_only_when_listed() {
             Severity::Error,
         ),
         (PolicyId::WorktreePlace, "worktree-place", Severity::Error),
+        (PolicyId::ForcedPush, "forced-push", Severity::Error),
     ];
     let unlisted: CliGitConfig = parse_config(r#"{ "policies": {} }"#).expect("no policy named");
     for (id, _, _) in optional {

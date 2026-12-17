@@ -28,6 +28,7 @@ export default {
   },
   "lint:types": {
     description: "Check the typed task definitions used by the release runner",
+    env: {"SLINT_ENABLE_EXPERIMENTAL_FEATURES":"internal-types"},
     run: "tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts",
   },
   "lint:clippy": {

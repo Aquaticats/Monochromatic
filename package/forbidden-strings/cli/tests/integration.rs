@@ -100,6 +100,8 @@ fn unique_tmp(label: &str) -> PathBuf {
     ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create tmp dir");
+    // Give the fixture its own repository root so an enclosing checkout is never the rules root.
+    fs::create_dir_all(dir.join(".git")).expect("create repository marker");
     return dir;
 }
 

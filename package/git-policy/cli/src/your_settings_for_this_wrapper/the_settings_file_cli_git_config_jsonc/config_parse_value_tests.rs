@@ -119,7 +119,7 @@ fn unknown_policy_ids_are_rejected_with_the_shipped_list() {
     let listed: &str = "Shipped policies: require-root, linked-worktree-only, branch-worktree-only, \
                         name-description, worktree-place, add-explicit, final-newline, markdown/autofix, \
                         mono/forbidden-root-context, mono/dependent-version-bump, mono/catalog-specifiers, \
-                        security/forbidden-strings.";
+                        security/forbidden-strings, forced-push.";
     for id in [
         "forbidden-strings",
         "security/forbidden-string",

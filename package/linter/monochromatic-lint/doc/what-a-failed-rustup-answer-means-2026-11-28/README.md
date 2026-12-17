@@ -1,3 +1,7 @@
+Path note (2026-12-17):
+the closure modules this record cites as `src/closure_*.rs` or `closure_*.rs`
+now stand in `src/closure/` under the same file names.
+
 # What a failed `rustup show active-toolchain` answer means
 
 Status:

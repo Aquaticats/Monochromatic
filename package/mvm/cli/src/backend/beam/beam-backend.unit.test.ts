@@ -68,6 +68,13 @@ const BEAM_WORDS: readonly string[] = [
 const REAL_SHARED_SIZE_REFUSAL = 'Error: the shared tier supports at most 8 vCPU and 16 GiB RAM\n';
 
 /**
+ The account processor quota refusal a real shared-tier create answered on
+ 2026-12-17 while the account held thirty running spot vCPUs; recorded in
+ `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+ */
+const REAL_ACCOUNT_QUOTA_REFUSAL = 'Error: concurrency_limit_reached: cpu quota exceeded\n';
+
+/**
  A shared-tier size refusal with a lower ceiling the case makes up, built from
  the shape of the real refusal above; it rests on no provider answer.
  */
@@ -791,6 +798,152 @@ await describe({
           'shared',
           'performance',
         ],);
+      },
+    },),
+    it({
+      name: 'stops at an account processor quota refusal and counts the running machines under the caller\'s prefix',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding machines of this caller's prefix, another
+         round's prefix, a paused machine and a non-mvm machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-yd-01': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-yd-01',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+            'mvm-yd-02': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-yd-02',
+              tier: 'shared',
+              vcpus: 4,
+            },),
+            'mvm-yd-paused': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-yd-paused',
+              status: 'paused',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+            'mvm-yz-01': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-yz-01',
+              tier: 'spot',
+              vcpus: 2,
+            },),
+            'foreign-machine': standInMachine({
+              memoryGiB: 8,
+              name: 'foreign-machine',
+              tier: 'spot',
+              vcpus: 2,
+            },),
+          },
+          scenario: {
+            tierFailures: {
+              spot: REAL_ACCOUNT_QUOTA_REFUSAL,
+            },
+          },
+          sandbox,
+        },);
+        /**
+         What this refused create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '4',
+            '--memory',
+            '8',
+            'yd-new',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('the account\'s processors are all in use',);
+        expect(result.stderr,).toContain('2 machines stand under the caller\'s prefix "yd-"',);
+        expect(result.stderr,).toContain('3 machines stand under the mvm- prefix',);
+        expect(result.stderr,).toContain('works again when one of them ends',);
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual(['spot',],);
+        /**
+         World after the refused create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-yd-new'],).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'stops at an account processor quota refusal on shared after spot is unavailable',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose spot tier is unavailable and shared answers the
+         account quota refusal.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-yd-01': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-yd-01',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          scenario: {
+            tierFailures: {
+              shared: REAL_ACCOUNT_QUOTA_REFUSAL,
+            },
+            unavailableTiers: ['spot',],
+          },
+          sandbox,
+        },);
+        /**
+         What this refused create printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'create',
+            '--vcpus',
+            '4',
+            '--memory',
+            '8',
+            'yd-new',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('the account\'s processors are all in use',);
+        expect(result.stderr,).toContain('1 machine stands under the caller\'s prefix "yd-"',);
+        expect(result.stderr,).toContain('works again when one of them ends',);
+        /**
+         Tiers this create tried, in order.
+         */
+        const tiers = newCalls({ calls: await beamCalls({ state, },), },)
+          .map(function tierOf(call,) {
+            return tierOfNewCall({ call, },);
+          },);
+        expect(tiers,).toEqual([
+          'spot',
+          'shared',
+        ],);
+        /**
+         World after the refused create.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-yd-new'],).toBeUndefined();
       },
     },),
     it({

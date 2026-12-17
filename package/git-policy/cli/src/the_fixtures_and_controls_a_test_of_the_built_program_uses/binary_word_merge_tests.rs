@@ -173,6 +173,29 @@ pub(super) fn prepared(
     return repo;
 }
 
+/// A checked-out linked worktree of `repo` at its `main`,
+/// where the decision leaves a conflict open as Git leaves it.
+fn linked_checkout(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+) -> PathBuf {
+    let work: PathBuf = fixture.root.join(name);
+    git(
+        fixture,
+        repo,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            work.to_str().expect("a text path"),
+            "main",
+        ],
+    );
+    return work;
+}
+
 /// The arguments of the operation.
 pub(super) fn arguments_of(stop: Stop) -> Vec<&'static str> {
     return match stop {
@@ -393,26 +416,28 @@ fn the_journal_receives_each_merged_part() {
 fn a_file_that_does_not_resolve_stays_conflicted_beside_one_that_does() {
     let fixture: Fixture = fixture("word-merge-beside");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT, BOTH_APPEND]);
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge and its word pass.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let observed: Observed = run_wrapped(
         &fixture,
-        repo.as_path(),
+        work.as_path(),
         arguments_of(Stop::Merge).as_slice(),
     );
     let said: String = stderr_of(&observed);
     assert_eq!(
-        unmerged(&fixture, repo.as_path()),
+        unmerged(&fixture, work.as_path()),
         vec![tracked(BOTH_APPEND)],
         "{said}"
     );
     let marked: String =
-        String::from_utf8(std::fs::read(repo.join(tracked(BOTH_APPEND))).expect("the file"))
+        String::from_utf8(std::fs::read(work.join(tracked(BOTH_APPEND))).expect("the file"))
             .expect("UTF-8");
     assert!(
         marked.contains("<<<<<<<") && marked.contains(">>>>>>>"),
         "Git's markers stay: {marked}"
     );
     assert!(
-        std::fs::read(repo.join(tracked(ADJACENT))).expect("the file")
+        std::fs::read(work.join(tracked(ADJACENT))).expect("the file")
             == corpus(ADJACENT, "word.out"),
         "{said}"
     );
@@ -459,19 +484,21 @@ fn a_file_with_one_unresolvable_part_stays_fully_conflicted() {
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=ours"],
     );
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge and its word pass.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let observed: Observed = run_wrapped(
         &fixture,
-        repo.as_path(),
+        work.as_path(),
         arguments_of(Stop::Merge).as_slice(),
     );
     let said: String = stderr_of(&observed);
     // Git merges the two edits of the first line itself only when they do not touch; here the second pair conflicts alone.
     let marked: String =
-        String::from_utf8(std::fs::read(repo.join("partial.md")).expect("the file"))
+        String::from_utf8(std::fs::read(work.join("partial.md")).expect("the file"))
             .expect("UTF-8");
     assert!(marked.contains("<<<<<<<"), "{marked}");
     assert_eq!(
-        unmerged(&fixture, repo.as_path()),
+        unmerged(&fixture, work.as_path()),
         vec![String::from("partial.md")],
         "{said}"
     );
@@ -658,7 +685,7 @@ fn an_isolated_merge_with_an_adjacent_edit_is_completed_and_listed() {
 /// The `merge=binary` line arrives in the side being merged,
 /// so only the merge's own tree holds it:
 /// the word pass must leave `data.lock` conflicted,
-/// and the isolated merge is refused naming it,
+/// and the merge is parked naming it,
 /// never committing a text merge of a file its rule excludes.
 #[test]
 fn a_merge_rule_the_merge_itself_introduces_keeps_the_isolated_merge_from_merging_the_file() {
@@ -706,8 +733,11 @@ fn a_merge_rule_the_merge_itself_introduces_keeps_the_isolated_merge_from_mergin
     let observed: Observed =
         run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     let said: String = stderr_of(&observed);
-    assert_eq!(observed.code, Some(2), "{said}");
-    assert!(said.contains("data.lock"), "{said}");
+    assert_eq!(observed.code, Some(1), "{said}");
+    assert!(
+        said.contains("data.lock") && said.contains("parked on refs/cli-git/kept/"),
+        "the merge is parked for data.lock: {said}"
+    );
     assert!(
         merge_lines(&observed).is_empty(),
         "nothing was merged by word: {said}"
@@ -779,10 +809,10 @@ fn a_part_line_names_each_input_as_a_blob_that_survives_the_resolution() {
     remove(&fixture);
 }
 
-/// A conflict the word pass cannot resolve still ends the isolated merge with the conflict finding,
+/// A conflict the word pass cannot resolve parks the merge in the main checkout,
 /// and changes nothing.
 #[test]
-fn an_isolated_merge_with_a_both_append_conflict_is_still_refused() {
+fn an_isolated_merge_with_a_both_append_conflict_is_parked() {
     let fixture: Fixture = fixture("word-merge-isolated-refused");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[BOTH_APPEND]);
     std::fs::write(repo.join("staged.txt"), b"another session's work\n").expect("staged file");
@@ -794,8 +824,16 @@ fn an_isolated_merge_with_a_both_append_conflict_is_still_refused() {
         arguments_of(Stop::Merge).as_slice(),
     );
     let said: String = stderr_of(&observed);
-    assert_eq!(observed.code, Some(2), "{said}");
-    assert!(said.contains(tracked(BOTH_APPEND).as_str()), "{said}");
+    assert_eq!(observed.code, Some(1), "{said}");
+    assert!(
+        said.contains(tracked(BOTH_APPEND).as_str())
+            && said.contains("parked on refs/cli-git/kept/"),
+        "the merge is parked for the conflicted path: {said}"
+    );
+    assert!(
+        merge_lines(&observed).is_empty(),
+        "nothing was merged by word: {said}"
+    );
     assert_eq!(
         git(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).stdout,
         head
@@ -804,10 +842,11 @@ fn an_isolated_merge_with_a_both_append_conflict_is_still_refused() {
 }
 
 /// One file that resolves does not carry a second that does not:
-/// the isolated merge is refused whole,
-/// and nothing changes.
+/// the merge is parked with the settled file named,
+/// the unresolved path named as the conflict,
+/// and the main checkout unchanged.
 #[test]
-fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_refused_whole() {
+fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_parked_with_the_settled_file_named() {
     let fixture: Fixture = fixture("word-merge-isolated-partial");
     let repo: PathBuf = prepared(&fixture, Stop::Merge, &[ADJACENT, BOTH_APPEND]);
     std::fs::write(repo.join("staged.txt"), b"another session's work\n").expect("staged file");
@@ -819,16 +858,34 @@ fn an_isolated_merge_with_one_unresolvable_file_among_resolvable_ones_is_refused
         arguments_of(Stop::Merge).as_slice(),
     );
     let said: String = stderr_of(&observed);
-    assert_eq!(observed.code, Some(2), "{said}");
+    assert_eq!(observed.code, Some(1), "{said}");
     assert!(
-        said.contains(tracked(BOTH_APPEND).as_str()) && said.contains(tracked(ADJACENT).as_str()),
-        "both conflicted paths are named: {said}"
+        merge_lines(&observed)
+            .iter()
+            .any(|line| return line.contains(tracked(ADJACENT).as_str())),
+        "the settled file is named with its parts: {said}"
+    );
+    assert!(
+        !merge_lines(&observed)
+            .iter()
+            .any(|line| return line.contains(tracked(BOTH_APPEND).as_str())),
+        "the unresolved file is not named as merged: {said}"
+    );
+    assert!(
+        said.contains(tracked(BOTH_APPEND).as_str())
+            && said.contains("parked on refs/cli-git/kept/")
+            && !said.contains(format!("conflicts in {}", tracked(ADJACENT)).as_str()),
+        "the parked conflict names only the unresolved path: {said}"
     );
     assert_eq!(
         git(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).stdout,
         head
     );
-    assert!(merge_lines(&observed).is_empty(), "{said}");
+    assert_eq!(
+        std::fs::read(repo.join(tracked(ADJACENT))).expect("the checkout file"),
+        corpus(ADJACENT, "ours"),
+        "the main checkout is untouched: {said}"
+    );
     remove(&fixture);
 }
 
@@ -894,13 +951,15 @@ fn a_gitattributes_the_merge_left_conflicted_names_no_rule_for_the_worktree_pass
         &["commit", "--quiet", "--message=ours"],
     );
     let head: Vec<u8> = git(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).stdout;
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge and its word pass.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     // What Git leaves in the file when it does not merge it by text: our side's bytes, with the stages kept.
-    let by_git: Vec<u8> = std::fs::read(repo.join("data.txt")).expect("the file");
+    let by_git: Vec<u8> = std::fs::read(work.join("data.txt")).expect("the file");
     let observed: Observed =
-        run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+        run_wrapped(&fixture, work.as_path(), &["merge", "--no-edit", "topic"]);
     let said: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(1), "the merge stays stopped: {said}");
-    let mut conflicted: Vec<String> = unmerged(&fixture, repo.as_path());
+    let mut conflicted: Vec<String> = unmerged(&fixture, work.as_path());
     conflicted.sort();
     assert_eq!(
         conflicted,
@@ -908,7 +967,7 @@ fn a_gitattributes_the_merge_left_conflicted_names_no_rule_for_the_worktree_pass
         "both conflicts stay as Git left them: {said}"
     );
     assert_eq!(
-        std::fs::read(repo.join("data.txt")).expect("the file"),
+        std::fs::read(work.join("data.txt")).expect("the file"),
         by_git,
         "the file Git would not merge by text keeps Git's bytes: {said}"
     );
@@ -917,7 +976,7 @@ fn a_gitattributes_the_merge_left_conflicted_names_no_rule_for_the_worktree_pass
         "nothing is merged from a rule file that conflicts: {said}"
     );
     assert_eq!(
-        git(&fixture, repo.as_path(), &["rev-parse", "HEAD"]).stdout,
+        git(&fixture, work.as_path(), &["rev-parse", "HEAD"]).stdout,
         head,
         "no commit is made"
     );
@@ -1000,12 +1059,12 @@ fn a_command_line_tree_governs_the_isolated_merge(
     let said: String = stderr_of(&observed);
     assert_eq!(
         observed.code,
-        Some(2),
-        "the tree the person named forbids the merge ({naming:?}): {said}"
+        Some(1),
+        "the tree the person named forbids the merge and parks it ({naming:?}): {said}"
     );
     assert!(
-        said.contains("data.lock"),
-        "the refused path is named: {said}"
+        said.contains("data.lock") && said.contains("parked on refs/cli-git/kept/"),
+        "the parked conflict names the path the tree forbids merging: {said}"
     );
     assert!(
         merge_lines(&observed).is_empty(),
@@ -1146,13 +1205,15 @@ fn many_conflicts(
 fn an_edit_made_while_the_pass_merges_is_not_replaced() {
     let fixture: Fixture = fixture("word-merge-edit-during-the-pass");
     let repo: PathBuf = many_conflicts(&fixture, CONFLICTS_OF_A_HELD_PASS);
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge and its word pass.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let edited: String = format!("conflict{:02}.md", CONFLICTS_OF_A_HELD_PASS / 2);
     let resolution: &[u8] = b"a resolution another command wrote\n";
-    let target: PathBuf = repo.join(edited.as_str());
+    let target: PathBuf = work.join(edited.as_str());
     let gate: PassGate = PassGate::prepare(&fixture);
     let (observed, control) = gate.held_run(
         &fixture,
-        repo.as_path(),
+        work.as_path(),
         arguments_of(Stop::Merge).as_slice(),
         move || {
             std::fs::write(target.as_path(), resolution).expect("the other command's write");
@@ -1164,7 +1225,7 @@ fn an_edit_made_while_the_pass_merges_is_not_replaced() {
         "the control reached the merge pass: {said}"
     );
     assert_eq!(
-        std::fs::read(repo.join(edited.as_str())).expect("the file"),
+        std::fs::read(work.join(edited.as_str())).expect("the file"),
         resolution.to_vec(),
         "the other command's bytes survive: {said}"
     );
@@ -1196,12 +1257,14 @@ fn a_same_length_resolution_with_a_restored_time_is_not_replaced() {
     use std::time::SystemTime;
     let fixture: Fixture = fixture("word-merge-same-length");
     let repo: PathBuf = many_conflicts(&fixture, CONFLICTS_OF_A_HELD_PASS);
+    // The decision parks a conflict in the main checkout; a linked worktree keeps Git's open merge and its word pass.
+    let work: PathBuf = linked_checkout(&fixture, repo.as_path(), "work");
     let edited: String = format!("conflict{:02}.md", CONFLICTS_OF_A_HELD_PASS / 2);
-    let target: PathBuf = repo.join(edited.as_str());
+    let target: PathBuf = work.join(edited.as_str());
     let gate: PassGate = PassGate::prepare(&fixture);
     let (observed, control) = gate.held_run(
         &fixture,
-        repo.as_path(),
+        work.as_path(),
         arguments_of(Stop::Merge).as_slice(),
         move || {
             let before: std::fs::Metadata =
@@ -1223,7 +1286,7 @@ fn a_same_length_resolution_with_a_restored_time_is_not_replaced() {
         control.join().expect("the control thread"),
         "the control reached the merge pass: {said}"
     );
-    let held: Vec<u8> = std::fs::read(repo.join(edited.as_str())).expect("the file");
+    let held: Vec<u8> = std::fs::read(work.join(edited.as_str())).expect("the file");
     assert!(
         held.iter().all(|byte| {
             return *byte == b'R';

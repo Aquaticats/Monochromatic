@@ -19,6 +19,16 @@ The workflow uses the existing `main` save rule for `music-player-gradle-v2`.
 The pruning workflow recognizes both versions.
 The new key cannot restore the old full Gradle cache.
 
+In production run 49994781807 the signed Android build and `Save Gradle dependencies and wrapper` succeeded.
+Codex checked the GitHub cache listing at 2026-12-17T02:10:18-05:00.
+It contained one `music-player-gradle-v2` entry for `refs/heads/main` of 473,944,339 bytes.
+The replacement runner skipped.
+This verifies a production write.
+Check the restore log on the next build that needs Android.
+The owner requested "Avoid wasting compute,
+even if free for us for now."
+A dedicated build for a cache hit would repeat the Android work.
+
 Codex tested the Gradle boundary with two disposable source trees and separate Gradle homes.
 An empty Gradle home built both release APKs with the Gradle build cache disabled.
 The dependency files and metadata under `modules-2` and the wrapper distribution compressed to 474,832,618 bytes.

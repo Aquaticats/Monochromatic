@@ -93,6 +93,12 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
 /// The name-description check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_name_description::check_name_description;
+/// The forced-push check,
+/// one policy of its own file.
+use crate::running_every_check_in_order::the_built_in_policies::policy_forced_push::{
+    PushProbe,
+    check_forced_push,
+};
 /// The worktree-place check and the place its settings name.
 use crate::running_every_check_in_order::the_built_in_policies::policy_worktree_place::check_worktree_place;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::WorktreePlaceOptions;
@@ -216,6 +222,13 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     ///  so a typed push opens no connection of its own for it.
     pub push_destination:
         Option<crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destination_confirms_tracking_refs::DestinationHeads>,
+    /// What:
+    ///  The dry-run probe the forced-push policy asks for the destination refs;
+    ///  the wrapped-command lifecycle installs it
+    ///  because the policy folder never uses the push folder.
+    /// Why:
+    ///  A lifecycle that installs no probe still lets a force push run with one notice.
+    pub(crate) push_probe: Option<PushProbe>,
 }
 
 /// What:
@@ -263,6 +276,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         // `.clone()` copies the directory, so a checks value outlives the read that named it.
         start_directory: start.clone(),
         push_destination: None,
+        push_probe: None,
     };
 }
 
@@ -504,6 +518,18 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     &mut self.facts,
                     &self.scanner_settings,
                     &mut self.scanner,
+                );
+            }
+            PolicyId::ForcedPush => {
+                let forwarded: GuardedForwarded = guarded_forwarded(self);
+                return check_forced_push(
+                    &mut self.facts,
+                    forwarded.effective_word.as_slice(),
+                    forwarded.decided_region.as_slice(),
+                    self.environment.as_slice(),
+                    self.start_directory.path(),
+                    &mut self.notices,
+                    self.push_probe,
                 );
             }
         }
