@@ -141,6 +141,29 @@ export {
   lookAtPiRuns,
 } from './look-at-pi-runs.ts';
 export {
+  BUSY_COMMAND_CHARACTERS,
+  NO_BUSY_PROGRAM,
+  averageProcessorsTextOf,
+  busyProgramLineOf,
+} from './busy-program-line.ts';
+export {
+  BUSY_PROCESSOR_AVERAGE,
+  BUSY_PROCESSOR_AVERAGE_VARIABLE,
+  BUSY_PROCESSOR_SECONDS,
+  BUSY_PROCESSOR_SECONDS_VARIABLE,
+  type BusyProcessBars,
+  busyProcessBarsOf,
+} from './busy-process-constants.ts';
+export {
+  type ProgramUnderARun,
+  programsUnderARun,
+} from './programs-under-a-pi-run.ts';
+export {
+  averageProcessorsOf,
+  cpuSecondsInStat,
+  programOfCommand,
+} from './process-records-of-a-run.ts';
+export {
   LOOK_INTERVAL_MILLISECONDS,
   MILLISECONDS_PER_MINUTE,
   OPEN_CALL_PERCENTILE,
