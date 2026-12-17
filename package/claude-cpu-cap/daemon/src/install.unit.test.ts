@@ -197,6 +197,43 @@ await describe({
       },
     },),
     it({
+      name: 'installs the watcher built beside the install command when no bundle is named',
+      fn: async function installsItsOwnBuild() {
+        await using home = await disposableHome();
+        /**
+         Toolchain node path the CLI uses when `--node` is absent.
+         */
+        const nodePath = defaultNodePath(home.path,);
+        await mkdir(dirname(nodePath,), { recursive: true, },);
+        await symlink(process.execPath, nodePath,);
+        /**
+         Completed CLI invocation, as the package's install task makes it.
+         */
+        const result = runInstall({
+          home: home.path,
+          args: [],
+        },);
+        /**
+         Watcher the build wrote beside the install command.
+         */
+        const builtWatcher = join(
+          dirname(INSTALL_ENTRY,),
+          'cpu-watch.mjs',
+        );
+        /**
+         Release name derived from that watcher's bytes.
+         */
+        const expectedName = releaseNameOf(await readFile(builtWatcher,),);
+        expect(result.stderr,).toBe('',);
+        expect(result.status,).toBe(0,);
+        /**
+         Link the installed unit follows.
+         */
+        const currentLink = currentReleaseLinkOf(installedDaemonDirectory(home.path,),);
+        expect(await readlink(currentLink,),).toBe(`releases/${expectedName}`,);
+      },
+    },),
+    it({
       name: 'reports an upgrade with what current was, lists the removed older release and reports a repeated install as already pointed',
       fn: async function upgradeAndRepeatCli() {
         await using home = await disposableHome();

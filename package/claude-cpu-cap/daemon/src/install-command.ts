@@ -13,19 +13,10 @@ import {
   installBuiltDaemonCopy,
 } from './installed-daemon-copy.ts';
 import {
+  DAEMON_BUNDLE_FILE_NAME,
   defaultNodePath,
   InstalledCopyError,
 } from './installed-daemon-paths.ts';
-
-/**
- Built watcher bundle this package's build task writes, relative to the package folder.
- */
-export const DEFAULT_BUNDLE_PARTS: readonly string[] = [
-  'dist',
-  'final',
-  'node',
-  'cpu-watch.mjs',
-];
 
 /**
  Usage line for an option the command line cannot use.
@@ -161,7 +152,7 @@ export function parseInstallOptions({
 
  @param defaultHome - home folder used when no `--home` is given
 
- @param packageFolder - package folder holding the built bundle
+ @param builtFolder - folder the build wrote watcher and install command into, side by side
 
  @returns what was installed, for the caller to print
 
@@ -169,21 +160,18 @@ export function parseInstallOptions({
 
  @example
  ```ts
- await runInstallCommand({ argv: [], defaultHome: '/home/example', packageFolder: '/repo/package/claude-cpu-cap/daemon', },);
+ await runInstallCommand({ argv: [], defaultHome: '/home/example', builtFolder: '/repo/package/claude-cpu-cap/daemon/dist/final/node', },);
  ```
  */
 export async function runInstallCommand(
   {
     argv,
     defaultHome = homedir(),
-    packageFolder = join(
-      import.meta.dirname,
-      '..',
-    ),
+    builtFolder = import.meta.dirname,
   }: Readonly<{
     argv: readonly string[];
     defaultHome?: string;
-    packageFolder?: string;
+    builtFolder?: string;
   }>,
 ): Promise<InstalledCopyResult> {
   /**
@@ -201,8 +189,8 @@ export async function runInstallCommand(
    Built watcher bundle to install.
    */
   const bundlePath = options.bundlePath ?? join(
-    packageFolder,
-    ...DEFAULT_BUNDLE_PARTS,
+    builtFolder,
+    DAEMON_BUNDLE_FILE_NAME,
   );
   return await installBuiltDaemonCopy({
     home: options.home,
