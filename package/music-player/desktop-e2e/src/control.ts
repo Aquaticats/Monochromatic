@@ -19,8 +19,14 @@ import { join, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import { expect, } from './errors.ts';
-import { SHOT_SETTLE_MS, } from './timing.ts';
+import {
+  ControlReplyTimeoutError,
+  expect,
+} from './errors.ts';
+import {
+  CONTROL_REPLY_TIMEOUT_MS,
+  SHOT_SETTLE_MS,
+} from './timing.ts';
 
 /**
  What a key does in one command: a press and release together, a press alone, or a release alone.
@@ -159,9 +165,13 @@ export function chordCommands(
  
  @param line - command, without the final newline
  
+ @param timeoutMs - milliseconds to wait for the answer line; defaults to `CONTROL_REPLY_TIMEOUT_MS`
+ 
  @returns the answer, trimmed
  
  @throws Error when the socket cannot be reached
+ 
+ @throws ControlReplyTimeoutError when no answer line arrives within `timeoutMs`
  
  @example
  ```ts
@@ -172,9 +182,11 @@ export async function sendCommand(
   {
     socket,
     line,
+    timeoutMs = CONTROL_REPLY_TIMEOUT_MS,
   }: {
     readonly line: string;
     readonly socket: string;
+    readonly timeoutMs?: number;
   },
 ): Promise<string> {
   /**
@@ -188,6 +200,21 @@ export async function sendCommand(
    Answer text read so far, kept in a one-slot holder.
    */
   const reply = { text: '', };
+  /**
+   Timer that destroys the connection when no answer line arrives in time; `using` clears it on every exit.
+   */
+  using _deadline = setTimeout(
+    function abortWhenNoAnswer(): void {
+      client.destroy(
+        new ControlReplyTimeoutError({
+          socket,
+          line,
+          timeoutMs,
+        },),
+      );
+    },
+    timeoutMs,
+  );
   for await (const chunk of client) {
     reply.text += String(chunk,);
     if (reply.text

@@ -131,6 +131,10 @@ the socket is open but the app was not started,
 the app was started but wrote no line,
 or the app logs but wrote no state line.
 
+Every control command waits at most `CONTROL_REPLY_TIMEOUT_MS` for its one answer line in `src/control.ts`.
+A compositor that accepts the connection and goes silent fails the calling check with `ControlReplyTimeoutError`
+naming the command, socket and deadline instead of wedging the run.
+
 ## Failure evidence
 
 Each failing check writes `<E2E_OUT>/failures/<group>--<name>.failure.txt` with the check's id and title,
