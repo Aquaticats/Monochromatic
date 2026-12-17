@@ -6,12 +6,11 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T00:39:28-05:00)
+## Current player work (2026-12-17T00:52:17-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
-The owner chose "Include it in 0.1.16 after its checks pass" for the wheel fix and
-"1,
+The owner chose "Include it in 0.1.16 after its checks pass" for the wheel fix and "1,
 and /troubleshooting-doc slint."
 for duration-sized desktop clocks using Inter's tabular digits.
 
@@ -33,9 +32,9 @@ The same click then selected row 2.
 The control with focus already in the list kept its offset.
 The new window test failed with a scroll offset of 0 instead of 720.
 Codex changed pointer focus and the hidden keyboard target.
-Check repeated clicks and keyboard reveal on the built player.
-Worktree `music-player-preserve-scrolled-selection` holds the separate fix.
-Keep this distinct from the deck layout issue.
+The fixed player selected song 12 at offset 720 and the repeated click paused it at that offset.
+The keyboard controls and the regression passed in the 173 selected window tests.
+Repeat the interaction on the published binary.
 
 ### Check the clock width and visual review process
 
@@ -46,17 +45,21 @@ Codex measured Inter's proportional digits and tabular advances in the bundled f
 The font maps U+E071 through U+E07A to the tabular digits with 1328 units per advance.
 Keep normal accessible clock text.
 Slint 1.19.1 rejected both property names.
-Verify digit transitions and slider width across tracks and document the Slint limitation with upstream draft 11960.
+The desktop test caught the fixed-width defect at `10:00` and passed on the updated clocks.
+The title insets were 97 and 97 physical pixels.
+Clocks measured 97 and 96 and the selector measured 93 on each side.
+See [Slint tabular clocks](../troubleshooting/slint-tabular-clock-digits.md).
 The owner approved the tighter screenshot rule,
 which landed in `80d62de22fb` and passed the generated-file and rendered checks.
 
 ### Publish Music Player 0.1.16
 
 The owner chose "Publish 0.1.16 after the checks pass".
-Codex is watching all-platform run 49981931999 on `chore/music-player-release-0-1-16`.
+Run 49981931999 passed before the wheel and clock changes.
 The deck,
 animation and icon changes passed local checks.
-Run a new rehearsal with both approved changes together before publication.
+Run 49986226529 predates the lint fix moving the clock code to its own module.
+Verify the release branch rehearsal of the split module before publishing.
 The next checks are the combined rehearsal files,
 the production run on `main`,
 the public downloads,
@@ -71,7 +74,8 @@ a dependency refresh and an empty Gradle home all failed there.
 Another runner got HTTP 200.
 The fresh-runner handoff passed in fixture run 49981820746.
 The signed Android job passed without invoking the fallback in run 49981931999.
-Complete the troubleshooting note and verify the first Gradle download cache saved by `main`.
+See [Gradle resolution](../troubleshooting/gradle-compose-plugin-rate-limit.md).
+Verify the first Gradle download cache saved by `main`.
 
 ## State
 
