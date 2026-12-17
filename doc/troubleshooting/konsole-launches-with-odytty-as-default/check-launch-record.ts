@@ -1,6 +1,7 @@
 /**
- Run with Node as a regular user. Exercise the stub in a disposable home
- without notifying the current desktop or touching its log.
+ Run with Node as a regular user. Exercise the Konsole warning in a disposable home
+ without notifying the current desktop, opening a window or touching its log.
+ Konsole only prints its version here, so the command behind `-e` never runs.
 
  @module
  */
@@ -38,6 +39,7 @@ function fixture() {
     DBUS_SESSION_BUS_ADDRESS: 'unix:path=' + join(home, 'no-session-bus',),
     HOME: home,
     PATH: '/usr/bin',
+    QT_QPA_PLATFORM: 'offscreen',
     XDG_STATE_HOME: 'relative-state-is-ignored',
   };
   return { home, stub, state, log, marker, env, };
@@ -47,17 +49,17 @@ function fixture() {
 
 //region Test serialized output, including a rejected destination
 
-await test('blocks the requested command and never serializes high-entropy or password values', t => {
+await test('starts Konsole and never serializes high-entropy or password values', t => {
   const { home, stub, state, log, marker, env, } = fixture();
   t.after(() => rmSync(home, { recursive: true, force: true, },),);
   const random = 'abcdefghijkl';
   const password = '3333x';
-  const args = ['-e', '/usr/bin/touch', marker, 'arch-update', 'a'.repeat(random.length ** 2,) + random,
+  const args = ['--version', '-e', '/usr/bin/touch', marker, 'arch-update', 'a'.repeat(random.length ** 2,) + random,
     '--password', password, '',];
   const result = spawnSync(process.execPath, [stub, ...args,], { cwd: home, env, encoding: 'utf8', },);
-  equal(result.status, 1,);
-  equal(result.stdout, '',);
-  ok(result.stderr.includes('Konsole launch blocked',),);
+  equal(result.status, 0,);
+  ok(result.stdout.startsWith('konsole ',),);
+  ok(result.stderr.includes('Konsole was started',),);
   equal(existsSync(marker,), false,);
   const raw = readFileSync(log, 'utf8',);
   for (const output of [raw, result.stderr,]) {
@@ -67,21 +69,22 @@ await test('blocks the requested command and never serializes high-entropy or pa
   equal(statSync(state,).mode & 0o777, 0o700,);
   equal(statSync(log,).mode & 0o777, 0o600,);
   const record = JSON.parse(raw,);
-  equal(record.event, 'konsole-blocked',);
+  equal(record.event, 'konsole-start',);
   equal(record.program, 'konsole',);
   deepStrictEqual(record.args.slice(args.indexOf('arch-update',),),
     ['arch-update', '[redacted]', '--password', '[redacted]', '',],);
 },);
 
-await test('refuses a symlink destination and still blocks execution and warns on stderr', t => {
+await test('refuses a symlink destination and still warns on stderr and starts Konsole', t => {
   const { home, stub, state, log, marker, env, } = fixture();
   t.after(() => rmSync(home, { recursive: true, force: true, },),);
   mkdirSync(state, { recursive: true, mode: 0o700, },);
   const target = join(home, 'other-file',);
   symlinkSync(target, log,);
-  const result = spawnSync(process.execPath, [stub, '-e', '/usr/bin/touch', marker,],
+  const result = spawnSync(process.execPath, [stub, '--version', '-e', '/usr/bin/touch', marker,],
     { cwd: home, env, encoding: 'utf8', },);
-  equal(result.status, 1,);
+  equal(result.status, 0,);
+  ok(result.stdout.startsWith('konsole ',),);
   ok(result.stderr.includes('Could not record this launch',),);
   equal(existsSync(target,), false,);
   equal(existsSync(marker,), false,);

@@ -9,9 +9,11 @@ Owner review of the behavior and any new launch records remains open.
 `application-start` means the named program has a code path that can select Konsole.
 The warning appears on each startup through the shadow,
 including a start that never uses that feature.
-`konsole-blocked` means a process actually requested Konsole.
-Both `~/.local/bin/konsole` and `/usr/bin/konsole` report the request and exit with status `1`.
-Neither executes the command supplied to Konsole.
+`konsole-start` means something started Konsole by name.
+`~/.local/bin/konsole` warns,
+records the start and then runs the real Konsole with the original arguments.
+A program that calls `/usr/bin/konsole` by its full path starts it without a warning or a record.
+Until 2026-12-17 both paths blocked the request and recorded it as `konsole-blocked`.
 Look for `desktopFile` first,
 then the sanitized `args`,
 `callers`,
@@ -245,7 +247,8 @@ if (konsoleAvailable && execution == ScriptExecution::Konsole) {
 
 VeraCrypt `1.26.31-1.1` includes Konsole in its [filesystem check][vera].
 Its [executable search][veraPath] can bypass a user shadow.
-The owner chose coverage of `/usr/bin/konsole` for this case and explicit absolute calls.
+The owner first chose a stub at `/usr/bin/konsole` for this case and explicit absolute calls,
+and had it removed on 2026-12-17.
 The account copy of `veracrypt.desktop` also changes `Exec=/usr/bin/veracrypt %f` to `Exec=veracrypt %f`
 so a menu launch reaches the startup warning.
 
@@ -343,7 +346,7 @@ No privileged command ran.
 `/var/log/pacman.log:1024,3364` records the installation and subsequent removal of Alacritty.
 Of the helper's listed names,
 the tray's search path resolved only `konsole` at this check.
-The Konsole stub covers that request.
+The Konsole warning covers that request.
 The executable in `/usr/share/applications/cachyos-hello.desktop:7` is the absolute `/usr/bin/cachyos-hello`.
 The account copy changes only that line to `Exec=cachyos-hello`,
 so menu and shell starts both reach the warning.
@@ -377,33 +380,26 @@ No graphical maintenance operation was run.
   The account sets that value to `odytty`.
   The Kate build plugin loads the embedded terminal in `addons/katebuild-plugin/AppOutput.cpp:77-78`.
 
-### Keep the system stub across upgrades
+### The removed system stub
 
-The installed [system entry point](konsole-launches-with-odytty-as-default/system-konsole.ts)
-is a root-owned regular file at `/usr/bin/konsole`.
-It requires `/usr/bin/node` (tested with `nodejs 26.15.0-1`) and loads the root-owned copies in
-`/usr/local/lib/konsole-launches/`.
-The original executable,
-Pacman configuration snapshot,
-checksums and recovery notes are in `/var/lib/konsole-launches/`.
-The rule applies to all users on this machine.
+From 2026-12-13 to 2026-12-17 `/usr/bin/konsole` was a root-owned stub that blocked every request.
+A `NoUpgrade` rule in `/etc/pacman.conf` kept it across upgrades.
+The private log held no record when the owner asked,
+so nothing had requested Konsole in that time.
+The owner's words:
+"And remove the fake konsole package and replace that with a logging warning."
 
-```ini
-# /etc/pacman.conf:9-11
-[options]
-# Keep the diagnostic stub. See /var/lib/konsole-launches/restore.txt before replacing it.
-NoUpgrade = usr/bin/konsole
-```
-
-Pacman can still upgrade the package,
-shared libraries and embedded terminal.
-On upgrade,
-leave `/usr/bin/konsole.pacnew` in place while tracing.
-Keep the rule when merging a replacement `pacman.conf`.
-The [temporary AppArmor preview permission](cachyos-apparmor-enforcement-workload-tuning.md)
-was removed after comparing the parsed settings.
+Claude removed it at `2026-12-17T10:45:33-05:00`.
+The saved original matched the digest in the installed package,
+and `pacman --query --check --check konsole` reported `392 total files, 0 altered files` afterwards.
+`/etc/pacman.conf` is the same as before the stub.
+The stub's folders `/usr/local/lib/konsole-launches` and `/var/lib/konsole-launches` are gone.
 
 ## Verification
+
+The checks up to 2026-12-13 ran while Konsole was blocked.
+Since then `check-launch-record.ts` expects a record,
+a warning and the real program.
 
 Codex checked the installed files at `2026-12-13T09:10:35-05:00` and exercised them in disposable homes.
 The original executable matched both the cached package and the installed package's `mtree` digest.
@@ -518,14 +514,8 @@ No update ran.
   Audit event `325178` reported `info="no new privs"`.
   Ordinary launches of copies with help or version options exercised the installed wrappers successfully.
   No GIO profile change was needed.
-- `pacman --query --check --check konsole` now reports `392 total files, 1 altered file`.
-  For `/usr/bin/konsole`,
-  the expected diagnostics are `Modification time mismatch`,
-  `Size mismatch` and `SHA256 checksum mismatch`.
-  Check any other differences separately.
 - A shell or service that calls an application by absolute path can bypass that application's startup warning.
-  An absolute request for `/usr/bin/konsole` still reaches the system stub.
-  Programs that find Konsole and expect it to work may stop that particular operation.
+  The same goes for an absolute request for `/usr/bin/konsole`.
   Embedded terminal components,
   including Dolphin's terminal panel,
   are outside executable interception.
@@ -545,7 +535,6 @@ The system stub and privileged-home handling landed in `1375369b7b` and `3af9de4
 Use `git log -- doc/troubleshooting/konsole-launches-with-odytty-as-default` for subsequent revisions.
 
 Retire an application warning when its affected action can use the configured terminal and a probe verifies it.
-Remove the blocking stub when the owner has reviewed the remaining launches.
 There is no automatic expiry.
 The account overrides can mask future vendor changes,
 so compare them with package entries on upgrades.
@@ -565,20 +554,11 @@ The evidence does not warrant a vendor prototype.
 
 ## Recovery
 
-For system recovery follow the
-[installed instructions](konsole-launches-with-odytty-as-default/restore-system-konsole.txt)
-at `/var/lib/konsole-launches/restore.txt`.
-Use the binary matching the installed package's `mtree` digest.
-The saved original can become incompatible after a library upgrade.
-Remove just the diagnostic comment and rule,
-preserving unrelated Pacman changes.
-
 For the account,
 work from the home directory.
 Inspect `~/.local/state/konsole-launches/installed.sha256` and check for edits before removing or restoring files.
 The private `before/` tree under the same directory mirrors the paths of the original settings.
 Merge any newer edits instead of replacing them with older copies.
-This account and system recovery can be done independently.
 
 ```sh
 # ~/.local/state/konsole-launches/installed.sha256
@@ -590,7 +570,6 @@ sha256sum --check .local/state/konsole-launches/installed.sha256
   remove only the corresponding links to `.terminal-launches/terminal-warning.ts` in `~/.local/bin`.
   For VeraCrypt or CachyOS Hello also remove the corresponding account override in `~/.local/share/applications`.
   Its filename is `veracrypt.desktop` or `cachyos-hello.desktop`.
-  The separate `konsole` link still blocks requests even if the system executable has been restored.
 - To undo the application routing,
   restore the settings in `before/`.
   Remove the added Lutris setting and the user desktop copies in `applications`,

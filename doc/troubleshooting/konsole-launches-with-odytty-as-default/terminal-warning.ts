@@ -22,9 +22,10 @@ import { homedir, userInfo, } from 'node:os';
 import { basename, isAbsolute, join, } from 'node:path';
 import { sanitizeArguments, } from './sanitize-arguments.ts';
 
-//region Exactly the launchers whose installed code selects Konsole
+//region Konsole itself and the launchers whose installed code selects it
 
 const reasons = new Map([
+  ['konsole', 'Something started Konsole by name. The default terminal is the one that xdg-terminal-exec starts.',],
   ['cachyos-hello', 'CachyOS Hello checks a fixed terminal list including Konsole for system maintenance.',],
   ['winetricks', 'Its graphical Shell and Wine Command Prompt actions check a fixed terminal list including Konsole.',],
   ['servicemenuinstaller', 'Dolphin’s service menu installer can run an installation script in Konsole.',],
@@ -34,14 +35,12 @@ const reasons = new Map([
 ],);
 
 const name = basename(process.argv[1] ?? '',);
-const blocked = name === 'konsole';
-const reason = blocked
-  ? 'A program requested Konsole directly. The request was blocked. Use xdg-terminal-exec for the default terminal.'
-  : reasons.get(name,);
+const isKonsole = name === 'konsole';
+const reason = reasons.get(name,);
 if (!reason)
   throw new Error('Run this diagnostic through an installed command name.',);
 
-//endregion Exactly the launchers whose installed code selects Konsole
+//endregion Konsole itself and the launchers whose installed code selects it
 
 //region Private evidence, without parent command lines or environment dumps
 
@@ -93,7 +92,7 @@ function recordLaunch(): void {
   const logFile = join(directory, 'launches.jsonl',);
   const line = Buffer.from(JSON.stringify({
     time: new Date().toISOString(),
-    event: blocked ? 'konsole-blocked' : 'application-start',
+    event: isKonsole ? 'konsole-start' : 'application-start',
     program: name,
     args: sanitizeArguments(process.argv.slice(2,),),
     pid: process.pid,
@@ -140,7 +139,7 @@ function warn(text: string,): string {
   }
 }
 
-const title = blocked ? 'Konsole launch blocked' : name + ' can launch Konsole';
+const title = isKonsole ? 'Konsole was started' : name + ' can launch Konsole';
 let outcome = 'Sanitized arguments logged in konsole-launches/launches.jsonl under your state directory.';
 try {
   recordLaunch();
@@ -159,13 +158,9 @@ const notification = spawnSync('/usr/bin/notify-send', [
 if (notification.status !== 0)
   warn('notify-send could not deliver the warning. Check the desktop notification service.',);
 
-if (blocked)
-  process.exitCode = 1;
-else {
-  const executable = '/usr/bin/' + name;
-  if (!process.execve)
-    throw new Error('The warning launcher requires Node with process.execve.',);
-  process.execve(executable, [executable, ...process.argv.slice(2,),], process.env,);
-}
+const executable = '/usr/bin/' + name;
+if (!process.execve)
+  throw new Error('The warning launcher requires Node with process.execve.',);
+process.execve(executable, [executable, ...process.argv.slice(2,),], process.env,);
 
 //endregion Warnings must work independently of the log and of each other
