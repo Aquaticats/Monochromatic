@@ -765,6 +765,10 @@ fn the_cancel_word_reverses_a_removal_a_kill_left() {
     println!("GRAMMAR done");
 }
 
+/// The path the stand-in's own private copy of the clone stands at,
+/// outside the worktree folder the removal removes at once.
+const STEAM_HOLDER_COPY: &str = "/root/grammar-steam-holder-copy";
+
 /// What:
 ///  A process shaped like Steam's container:
 ///  a user namespace and a mount namespace of its own,
@@ -783,6 +787,7 @@ struct ASteamStandIn {
 impl ASteamStandIn {
     /// Start the stand-in while the clone stands at its slot.
     fn started_while_mounted(slot: &Path) -> ASteamStandIn {
+        std::fs::create_dir_all(STEAM_HOLDER_COPY).expect("the stand-in's copy folder is made");
         let child: std::process::Child = Command::new("unshare")
             .args([
                 "--user",
@@ -792,7 +797,10 @@ impl ASteamStandIn {
                 "private",
                 "sh",
                 "-c",
-                "exec sleep 600",
+                "mount --bind \"$1\" \"$2\" && exec sleep 600",
+                "sh",
+                shown(slot),
+                STEAM_HOLDER_COPY,
             ])
             .spawn()
             .expect("the stand-in starts");
@@ -801,12 +809,12 @@ impl ASteamStandIn {
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
         loop {
             let text: String = std::fs::read_to_string(mountinfo.as_path()).unwrap_or_default();
-            if text.contains(shown(slot)) {
+            if text.contains(STEAM_HOLDER_COPY) {
                 break;
             }
             assert!(
                 std::time::Instant::now() < deadline,
-                "the stand-in's mount namespace never received the clone's mount"
+                "the stand-in's mount namespace never held its own copy of the clone"
             );
             std::thread::sleep(Duration::from_millis(50));
         }
