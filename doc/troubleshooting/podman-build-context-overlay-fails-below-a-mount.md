@@ -91,7 +91,8 @@ Stage a small build context that contains no child mount and points the build at
 
 - `package/mutation-test/cli/src/host/image-context.ts` copies the checkout with the existing
   `runtime/containerignore` patterns as excludes and `cp --reflink=auto` into a disposable folder under
-  `node_modules/.monochromatic/mutation-test`, then passes that folder to `podman build`.
+  `node_modules/.monochromatic/mutation-test`,
+  then passes that folder to `podman build`.
 - `package/monorepo-task/core-exec/src/playwright-build-context.ts` copies `playwright.Dockerfile` into a
   disposable folder under `node_modules/.monochromatic/playwright-image`;
   `playwright.Dockerfile` copies no
