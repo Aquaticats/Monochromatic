@@ -183,36 +183,37 @@ pub fn sweep_gone_worktrees(common_dir: &Path) -> Vec<PathBuf> {
             && key != "."
             && key != ".."
             && std::fs::symlink_metadata(worktrees.join(key).as_path()).is_ok();
-        if !named_here {
-            if !listed_failed && listed.is_none() {
-                listed = match std::fs::read_dir(worktrees.as_path()) {
-                    Ok(found) => {
-                        let mut names: Vec<String> = Vec::new();
-                        for listed_entry in found.flatten() {
-                            names.push(pool_key(
-                                common_dir,
-                                &worktrees.join(listed_entry.file_name()),
-                            ));
-                        }
-                        Some(names)
+        if named_here {
+            continue;
+        }
+        if !listed_failed && listed.is_none() {
+            listed = match std::fs::read_dir(worktrees.as_path()) {
+                Ok(found) => {
+                    let mut names: Vec<String> = Vec::new();
+                    for listed_entry in found.flatten() {
+                        names.push(pool_key(
+                            common_dir,
+                            &worktrees.join(listed_entry.file_name()),
+                        ));
                     }
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(Vec::new()),
-                    Err(_) => {
-                        listed_failed = true;
-                        None
-                    }
-                };
-            }
-            if listed_failed {
-                // A folder that cannot be listed leaves its possible pool alone for the next command.
-                continue;
-            }
-            let Some(names) = listed.as_ref() else {
-                continue;
+                    Some(names)
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(Vec::new()),
+                Err(_) => {
+                    listed_failed = true;
+                    None
+                }
             };
-            if names.contains(&name) {
-                continue;
-            }
+        }
+        if listed_failed {
+            // A folder that cannot be listed leaves its possible pool alone for the next command.
+            continue;
+        }
+        let Some(names) = listed.as_ref() else {
+            continue;
+        };
+        if names.contains(&name) {
+            continue;
         }
         let folder: PathBuf = entry.path();
         match remove_tree(folder.as_path()) {
