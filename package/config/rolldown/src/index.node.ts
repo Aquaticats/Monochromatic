@@ -31,12 +31,16 @@ import {
   familyEntrySpecifier,
 } from './package-family.ts';
 import { shebangExecutablePlugin, } from './shebang-executable.ts';
+import { theCommandNamesAStaleBuiltCopyPlugin, } from './the-command-names-a-stale-built-copy.ts';
+import { theCommandRunsTheSourceBesideItPlugin, } from './the-command-runs-the-source-beside-it.ts';
 
 export {
   type CopiedAsset,
   CopiedAssetReadError,
   copiedAssetsPlugin,
 } from './copied-assets.ts';
+export { theCommandNamesAStaleBuiltCopyPlugin, } from './the-command-names-a-stale-built-copy.ts';
+export { theCommandRunsTheSourceBesideItPlugin, } from './the-command-runs-the-source-beside-it.ts';
 
 //region Resolved targets and bundle-inclusion lists
 
@@ -254,6 +258,10 @@ export function nodeConfig(
     plugins: [
       ...basePlugins,
       binShebangPlugin({ outputDir, },),
+      theCommandRunsTheSourceBesideItPlugin({ outputDir, },),
+      ...(outputDir === 'dist/final/node'
+        ? [theCommandNamesAStaleBuiltCopyPlugin({ outputDir, }),]
+        : []),
       // Its rename into the output directory is the build's final act of writing, ordered
       // after every other plugin's `writeBundle` hook.
       atomicOutputDirectoryPlugin({
@@ -481,6 +489,10 @@ export function perEntryNodeConfig(
       plugins: [
         ...basePlugins,
         binShebangPlugin({ outputDir, },),
+        theCommandRunsTheSourceBesideItPlugin({ outputDir, },),
+        ...(outputDir === 'dist/final/node'
+          ? [theCommandNamesAStaleBuiltCopyPlugin({ outputDir, }),]
+          : []),
         atomicOutputDirectoryPlugin({
           finalDirectory,
           stagingFolder,
