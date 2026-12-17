@@ -22,21 +22,21 @@ export const RUNTIME_IMAGE_CONTAINER_IGNOREFILE = 'package/mutation-test/cli/run
 //region Exclude patterns
 
 /**
- Reads the context ignorefile and returns its patterns as basename globs.
+ Reads the context ignorefile and returns its patterns as pre-split basename globs.
 
  Every pattern in the file names a basename at any depth, so a leading `**\/`
  adds no condition to the match.
 
  @param ignorefilePath - Absolute path of `containerignore`
 
- @returns Patterns that keep the same paths out of the staged context
+ @returns Glob pieces that keep the same paths out of the staged context
 
  @example
  ```ts
  const excludes = await contextExcludePatterns(join(repoRoot, RUNTIME_IMAGE_CONTAINER_IGNOREFILE));
  ```
  */
-export async function contextExcludePatterns(ignorefilePath: string,): Promise<readonly string[]> {
+export async function contextExcludePatterns(ignorefilePath: string,): Promise<readonly (readonly string[])[]> {
   /**
    Text of the ignorefile.
    */
@@ -53,6 +53,9 @@ export async function contextExcludePatterns(ignorefilePath: string,): Promise<r
     },)
     .map(function toBasenamePattern(pattern: string,): string {
       return pattern.startsWith('**/',) ? pattern.slice('**/'.length,) : pattern;
+    },)
+    .map(function toGlobPieces(pattern: string,): readonly string[] {
+      return pattern.split('*',);
     },);
 }
 
@@ -121,60 +124,56 @@ function matchRemainingPieces({
 }
 
 /**
- Reports whether a name matches one basename glob where `*` matches any run of characters.
+ Reports whether a name matches one pre-split basename glob where `*` matches any run of characters.
 
- The matcher scans the name once per pattern piece, with no regular expression.
+ The matcher scans the name once per piece, with no regular expression.
 
  @param name - Basename to test
 
- @param pattern - Glob pattern with `*` wildcards
+ @param pieces - Glob pattern split at `*` wildcards
 
  @returns True when the whole name matches
 
  @example
  ```ts
- expect(matchesGlobPattern({ name: 'a.local.md', pattern: '*.local.*' })).toBe(true);
+ expect(matchesGlobPattern({ name: 'a.local.md', pieces: ['', '.local.', ''] })).toBe(true);
  ```
  */
 export function matchesGlobPattern({
   name,
-  pattern,
+  pieces,
 }: {
   readonly name: string;
-  readonly pattern: string;
+  readonly pieces: readonly string[];
 },): boolean {
   /**
-   Literal pieces between wildcards.
+   The only literal piece when the pattern has no wildcard.
    */
-  const pieces = pattern.split('*',);
+  const only = pieces[0] ?? '';
   if (pieces.length === 1)
-    return name === pattern;
-  /**
-   First literal piece, which must start the name.
-   */
-  const first = pieces[0] ?? '';
-  if (!name.startsWith(first,))
+    return name === only;
+  if (!name.startsWith(only,))
     return false;
   return matchRemainingPieces({
     pieces,
     name,
     pieceIndex: 1,
-    offset: first.length,
+    offset: only.length,
   },);
 }
 
 /**
- Reports whether a name matches any exclude pattern.
+ Reports whether a name matches any pre-split exclude pattern.
 
  @param name - Basename or path segment
 
- @param patterns - Exclude patterns
+ @param patterns - Exclude patterns split at `*` wildcards
 
  @returns True when the name is excluded
 
  @example
  ```ts
- expect(matchesAnyPattern({ name: 'node_modules', patterns: ['node_modules'] })).toBe(true);
+ expect(matchesAnyPattern({ name: 'node_modules', patterns: [['node_modules']] })).toBe(true);
  ```
  */
 export function matchesAnyPattern({
@@ -182,12 +181,12 @@ export function matchesAnyPattern({
   patterns,
 }: {
   readonly name: string;
-  readonly patterns: readonly string[];
+  readonly patterns: readonly (readonly string[])[];
 },): boolean {
-  for (const pattern of patterns) {
+  for (const pieces of patterns) {
     if (matchesGlobPattern({
       name,
-      pattern,
+      pieces,
     },))
       return true;
   }
@@ -199,13 +198,13 @@ export function matchesAnyPattern({
 
  @param relativePath - Path relative to the repository root
 
- @param patterns - Exclude patterns
+ @param patterns - Exclude patterns split at `*` wildcards
 
  @returns True when the path sits under an excluded name
 
  @example
  ```ts
- expect(isExcludedPath({ relativePath: 'package/a/dist/x.js', patterns: ['dist'] })).toBe(true);
+ expect(isExcludedPath({ relativePath: 'package/a/dist/x.js', patterns: [['dist']] })).toBe(true);
  ```
  */
 export function isExcludedPath({
@@ -213,7 +212,7 @@ export function isExcludedPath({
   patterns,
 }: {
   readonly relativePath: string;
-  readonly patterns: readonly string[];
+  readonly patterns: readonly (readonly string[])[];
 },): boolean {
   for (const segment of relativePath.split('/',)) {
     if (matchesAnyPattern({

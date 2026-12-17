@@ -264,7 +264,7 @@ async function collectEntry(options: {
   readonly entries: readonly Dirent[];
   readonly index: number;
   readonly relativeDirectory: string;
-  readonly excludePatterns: readonly string[];
+  readonly excludePatterns: readonly (readonly string[])[];
   readonly sourceFiles: ReadonlySet<string>;
   readonly tree: ContextTree;
 },): Promise<void> {
@@ -334,7 +334,7 @@ async function collectEntry(options: {
 export async function collectContextTree(options: {
   readonly repoRoot: string;
   readonly relativeDirectory: string;
-  readonly excludePatterns: readonly string[];
+  readonly excludePatterns: readonly (readonly string[])[];
   readonly sourceFiles: ReadonlySet<string>;
   readonly tree: ContextTree;
 },): Promise<void> {
