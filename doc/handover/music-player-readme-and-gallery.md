@@ -6,23 +6,40 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T09:56:20-05:00)
+## Current player work (2026-12-17T10:28:20-05:00)
 
-The owner said "Do it,
-release."
-for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
-Codex is checking the Pixel 6 [large-text report](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
-against the published 0.1.17 Android app and preparing 0.1.18.
-Both physical devices are disconnected.
-Use an isolated emulator and invented media.
-Check the visible folder,
-slash and title before and after at matching scales,
-including 150% and 200%.
-Keep both actions and system font scaling.
-Verify control positions across track changes.
-Use the [single production run](../runbook/release-the-music-player.md) and verify its public APK.
-Keep the issue open pending actual use of the published fix.
-[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) remains on hold for the owner's decision.
+The owner said "Do it, release." for [issue 7020](https://github.com/Aquaticats/Monochromatic/issues/7020).
+Codex reproduced the [heading defect](../troubleshooting/music-player-android-deck-heading-at-large-text.md)
+with the public 0.1.17 APK and synthetic media on a private Android emulator.
+The physical phone and tablet are disconnected.
+The owner added "The CJK characters sit higher or lower than “Shuffle”."
+The 130% test found baselines at 649 and 652 px.
+Codex is verifying both fixes in `fix/music-player-center-android-deck-heading`.
+Compare actual ink in both check states and at 130%, 150% and 200%.
+Keep the separate reveal actions and stable controls.
+Use the [single production run](../runbook/release-the-music-player.md) for 0.1.18 and verify the public APK.
+Keep issue 7020 open until a user has used the distributed fix.
+[Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision.
+
+### Protect desktop sessions
+
+Codex reproduced the idle engine test writing its test folder into an existing session
+using a disposable `XDG_CONFIG_HOME`.
+Keep every desktop test inside an isolated profile until the test configuration path is fixed.
+The owner approved "Restart the paused player now".
+Normal shutdown saved the live library, track, repeat mode and 1.408 seconds.
+The same 0.1.16 install reopened paused on the right track and mode.
+Its UI log reports zero seconds.
+Check that discrepancy without disturbing playback.
+
+### Handle files the desktop decoder rejects
+
+The owner chose "Notify once per unchanged file" and installed FFmpeg beyond Linux.
+Codex verified [local access and decoding](../troubleshooting/symphonia-he-aac-sbr.md).
+After the heading release, add persistence with invalidation after a change or recovery
+and an installed FFmpeg fallback for HE-AAC.
+Check the failed decoder path, successful playback, seeking, peak measurement and child cleanup.
+Do not modify the original media.
 
 ### Remove the remaining local worktrees
 
