@@ -4211,6 +4211,7 @@ fn a_linked_worktree_with_an_executable_bit_the_index_mark_hides(
     mark: &str,
 ) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    git(fixture, repo.as_path(), &["config", "core.filemode", "true"]);
     std::fs::write(repo.join("f.txt"), b"base\n").expect("tracked file");
     std::fs::set_permissions(
         repo.join("f.txt"),

@@ -220,6 +220,7 @@ fn an_edit_behind_a_mark_is_named_and_the_same_edit_unmarked_is_not() {
 #[test]
 fn an_executable_bit_change_behind_either_mark_is_named() {
     let (root, repo): (PathBuf, PathBuf) = a_repository_with_one_file("behind-a-mark-mode");
+    git(repo.as_path(), &["config", "core.filemode", "true"]);
     let path: PathBuf = repo.join("f.txt");
     git(
         repo.as_path(),
@@ -284,6 +285,13 @@ fn an_executable_bit_change_behind_either_mark_is_named() {
     assert_eq!(
         index_work_no_status_names(&mut skipped, BOTH).expect("the marks read"),
         one_skip_worktree("f.txt")
+    );
+    // A repository whose core.filemode is false records no executable bit, so no mode change is named.
+    git(repo.as_path(), &["config", "core.filemode", "false"]);
+    let mut unrecorded: GitFacts = facts_for(repo.as_path());
+    assert_eq!(
+        index_work_no_status_names(&mut unrecorded, BOTH).expect("the marks read"),
+        nothing()
     );
     remove(root.as_path());
 }
