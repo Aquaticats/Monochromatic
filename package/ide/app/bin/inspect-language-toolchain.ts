@@ -665,8 +665,7 @@ for (const item of cases) {
     checks.push([
       'the toolchain provides tool directories for the project',
       stderr.includes('the toolchain provides tool directories for the project')
-    ]);
-    checks.push([
+    ], [
       'the Node server became ready through the toolchain',
       result('ready')
         .ready
@@ -675,8 +674,7 @@ for (const item of cases) {
     checks.push([
       'hover names the function',
       (result('hover').matched === true) && hover.includes('greet')
-    ]);
-    checks.push([
+    ], [
       'the notice does not mention the toolchain',
       !/toolchain/i.test(notice)
     ]);
@@ -687,8 +685,7 @@ for (const item of cases) {
       result('ready')
         .ready
         === true
-    ]);
-    checks.push([
+    ], [
       'hover on a wiki link shows the linked note',
       (result('hover').matched === true) && hover.includes('Other note')
     ]);
@@ -699,8 +696,7 @@ for (const item of cases) {
       result('ready')
         .ready
         === true
-    ]);
-    checks.push([
+    ], [
       'taplo is not reported missing and the lookup has nothing to say',
       (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
         && (!notice.includes('toolchain lookup reported'))
@@ -710,8 +706,7 @@ for (const item of cases) {
     checks.push([
       'the notice quotes the lookup',
       notice.includes('the toolchain lookup said:')
-    ]);
-    checks.push([
+    ], [
       'the notice names the lookup the user runs',
       notice.includes(names.command)
     ]);
@@ -724,8 +719,7 @@ for (const item of cases) {
     checks.push([
       'the notice says the toolchain is not installed and names the install task',
       notice.includes(`mise run ${  names.install}`)
-    ]);
-    checks.push([
+    ], [
       'the server falls back to PATH',
       notice.includes('bash-language-server is not available')
     ]);
@@ -734,8 +728,7 @@ for (const item of cases) {
     checks.push([
       'the notice keeps the PATH message',
       notice.includes('lua-language-server is not available: the program \'lua-language-server\' for lua-language-server was not found on PATH.')
-    ]);
-    checks.push([
+    ], [
       'the toolchain is not mentioned',
       !/toolchain/i.test(notice)
     ]);
@@ -748,8 +741,7 @@ for (const item of cases) {
     checks.push([
       'the hung lookup program was stopped at the time limit',
       notice.includes('did not finish within 10 s and was stopped')
-    ]);
-    checks.push([
+    ], [
       'the whole run stayed near the limit',
       seconds < 40
     ]);

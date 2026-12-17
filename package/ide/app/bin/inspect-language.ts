@@ -787,8 +787,7 @@ for (const item of cases) {
   checks.push([
     'the servers added and removed nothing in the project',
     (tree.added.length === 0) && (tree.removed.length === 0)
-  ]);
-  checks.push([
+  ], [
     'only the reloaded file changed',
     tree.changed
       .every(path => path === item.plan.steps[0]?.file)
