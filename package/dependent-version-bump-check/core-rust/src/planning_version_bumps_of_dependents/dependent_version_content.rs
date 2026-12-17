@@ -131,6 +131,25 @@ pub trait WorkspaceContent {
         &mut self,
         path: &[u8],
     ) -> Result<Option<Vec<u8>>, ContentUnavailable>;
+    /// What:
+    /// Each other parent's bytes of a path when the candidate is a merge's result,
+    /// in the order the merge's parents are given,
+    /// with `None` for a parent that lacks the path;
+    /// an empty list when the candidate is not a merge's result.
+    /// Why:
+    /// A merge that brings release versions from a parent asks nothing of the packages that parent brought,
+    /// so the planner compares each raised version with those parents' versions.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// mergeSideBytes(path: Uint8Array): (Uint8Array | undefined)[];
+    /// ```
+    fn merge_side_bytes(
+        &mut self,
+        _path: &[u8],
+    ) -> Result<Vec<Option<Vec<u8>>>, ContentUnavailable> {
+        return Ok(Vec::new());
+    }
 }
 
 /// What:

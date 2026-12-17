@@ -48,6 +48,11 @@ pub enum Read {
         /// The path.
         Vec<u8>,
     ),
+    /// Merge side parents' bytes of a path.
+    MergeSide(
+        /// The path.
+        Vec<u8>,
+    ),
 }
 
 /// The in-memory workspace.
@@ -55,6 +60,9 @@ pub enum Read {
 pub struct MemoryWorkspace {
     /// Tracked files in listing order.
     pub files: Vec<MemoryFile>,
+    /// Each merge side parent's files,
+    /// empty for a plain commit.
+    pub merge_sides: Vec<Vec<MemoryFile>>,
     /// Paths whose reads fail.
     pub unreadable: Vec<Vec<u8>>,
     /// Whether the listing fails.
@@ -146,6 +154,31 @@ impl WorkspaceContent for MemoryWorkspace {
         return self
             .file(path)
             .map(|file: &MemoryFile| return file.base.clone());
+    }
+
+    /// Each merge side parent's bytes,
+    /// recording the read.
+    /// Why:
+    ///  The planner compares a raised manifest with each side parent's copy.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// mergeSideBytes(path): Promise<(Uint8Array | undefined)[]>;
+    /// ```
+    fn merge_side_bytes(
+        &mut self,
+        path: &[u8],
+    ) -> Result<Vec<Option<Vec<u8>>>, ContentUnavailable> {
+        self.reads.push(Read::MergeSide(path.to_vec()));
+        let mut found: Vec<Option<Vec<u8>>> = Vec::new();
+        for side in &self.merge_sides {
+            let bytes: Option<Vec<u8>> = side
+                .iter()
+                .find(|file: &&MemoryFile| return file.path == path)
+                .map(|file: &MemoryFile| return file.current.clone());
+            found.push(bytes);
+        }
+        return Ok(found);
     }
 }
 

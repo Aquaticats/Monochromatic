@@ -547,6 +547,8 @@ run the real Git unchanged.
   Two of them add content:
    a hand-raised workspace manifest makes `mono/dependent-version-bump` bump every dependent it reaches
    and put those manifests in the same commit,
+   while a package absent from the first parent is never raised as a dependent
+   and a merge whose version rises all match a side parent leaves the packages that parent brought alone,
    and an enabled `mono/changed-package-version-bump` raises a registry package whose shipped content changed
    in a commit or merge landing on `main` when its version is not higher than the first parent's,
    then the dependent rule raises the dependents in the same commit or merge.
@@ -8027,6 +8029,10 @@ and a configuration that does not name a policy behaves exactly as it did before
   A real index the commit could not list is named the same way,
    once for each dependent whose copies that listing would have proved,
    so a failed lookup never reads as an index that holds nothing.
+  A package whose manifest is absent from the first parent is never raised as a dependent.
+  When the candidate is a merge's result and every version rise matches a merge side parent's copy,
+   the merge only brought those releases,
+   so nothing is raised for them.
   `git monochromatic-git-policy-cli check` and
    `git monochromatic-git-policy-cli fix` report the same ripple for the worktree.
 - `mono/catalog-specifiers`:

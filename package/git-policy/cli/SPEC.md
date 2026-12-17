@@ -29623,6 +29623,13 @@ transitively,
 and its manifest joins the commit as an added path
 (`policy_added_path::commit_refusal`,
 "Added paths").
+The base is the first parent (`HEAD`).
+A package whose manifest is absent from that base is never raised as a dependent.
+When the candidate is a merge's result,
+a version rise that matches a merge side parent's version there is not treated as a hand raise;
+if every rise matches a side parent,
+the merge brought only those releases and no dependent is raised.
+The wrapper reads the merge's other parents from `MERGE_HEAD` while a commit concludes it.
 After the landing the wrapper writes each committed manifest into the worktree
 while that copy still holds the bytes the bump was computed against
 (`commit_worktree_records.rs`,

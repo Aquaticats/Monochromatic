@@ -32,6 +32,22 @@
 
 /// The candidate and version types.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
+/// The validated commit name and its parser.
+/// What:
+///  `ObjectId` is a Git object name checked to be hexadecimal of the repository's length.
+///  `parse_object_id` returns it, or nothing when the text is not one.
+/// Why:
+///  `MERGE_HEAD` names the other parents of the merge this commit concludes,
+///  and the planner reads those parents' trees through the object store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseObjectId, type ObjectId } from '../../../reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/object_names_and_modes.ts';
+/// ```
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
+    ObjectId,
+    parse_object_id,
+};
 /// The planner's messages.
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::plan_error_message;
 /// The planner's view of the candidate state.
@@ -94,6 +110,18 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// The worktree's top level.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
+/// The parents a merge that is open names in `MERGE_HEAD`.
+/// What:
+///  `the_heads_of_the_open_merge` reads `MERGE_HEAD` from a Git directory and returns each commit name it holds.
+/// Why:
+///  A commit that concludes a merge judges the merge against its side parents,
+///  not only against its first parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { the_heads_of_the_open_merge } from '../../../running_the_real_git_program/the_merge_command_line_its_values_and_the_record_of_a_persons_work/merge_isolation_a_merge_that_is_open.ts';
+/// ```
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::the_heads_of_the_open_merge;
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -177,7 +205,8 @@ pub fn check_dependent_version<F: RepositoryFacts>(
         Ok(None) => return clean(),
         Err(outcome) => return outcome,
     };
-    let mut candidates: Vec<Candidate> = version.candidates().iter().map(planner_candidate).collect();
+    let mut candidates: Vec<Candidate> =
+        version.candidates().iter().map(planner_candidate).collect();
     // What: files another policy corrected in an earlier pass join the candidate list as modified.
     // Why:  a manifest the changed-package rule added was not among the originally selected paths,
     //       so without this the dependent rule would not see its raised version in the next pass.
@@ -221,6 +250,26 @@ pub fn check_dependent_version<F: RepositoryFacts>(
     {
         root = Some(top.to_path_buf());
     }
+    // What: the other parents of the merge this commit concludes, parsed from `MERGE_HEAD`;
+    //       `Vec::new()` makes an empty growable list (`Vec<T>`, sibling of `&[T]` and `[T; N]`).
+    // Why:  a merge whose version rises all come from those parents asks nothing of their dependents,
+    //       and a plain commit has no side parents.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mergeSides = plansCommit ? headsOfOpenMerge(gitDir).flatMap((text) => parseObjectId(text) ?? []) : [];
+    // ```
+    let mut merge_sides: Vec<ObjectId> = Vec::new();
+    if plans_commit && let Some(git_dir) = facts.known_git_dir() {
+        // What: walk every name `MERGE_HEAD` holds, one per side parent.
+        // Why:  each name is one parent whose tree the planner may compare.
+        for text in the_heads_of_the_open_merge(git_dir.as_path()) {
+            // `.as_bytes()` borrows the text's UTF-8 bytes for the object-name parser.
+            if let Some(commit) = parse_object_id(text.as_bytes()) {
+                merge_sides.push(commit);
+            }
+        }
+    }
     let listed: Vec<Vec<u8>> = candidates
         .iter()
         .filter(is_listed_change)
@@ -235,7 +284,7 @@ pub fn check_dependent_version<F: RepositoryFacts>(
         );
     };
     let mut workspace: LifecycleWorkspace<'_> =
-        lifecycle_workspace(store, corrected, listed.as_slice());
+        lifecycle_workspace(store, corrected, listed.as_slice(), merge_sides.as_slice());
     let findings: Vec<DependentFinding> = match find_dependent_bumps(&request, &mut workspace) {
         Ok(found) => found,
         // A commit never fails over the ripple: what the planner could not read or decide is reported, and it lands without it.

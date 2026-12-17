@@ -106,6 +106,120 @@ fn bumps_runtime_and_bundled_dependents() {
     );
 }
 
+/// What:
+/// A merge whose version rises all match a side parent plans nothing.
+/// Why:
+///  The merge only brought that parent's releases,
+///  so the packages it brought need no raise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(planWorkspaceBumps(mergeMemory)).toEqual({ bumpedNames: [], bumps: [] });
+/// ```
+#[test]
+fn plans_nothing_when_every_rise_comes_from_a_merge_side() {
+    let mut files: Vec<MemoryFile> = raised_baseline();
+    files.insert(
+        1,
+        changed(
+            "package/module/new/package.json",
+            &manifest_text(
+                "  \"name\": \"@s/new\",\n  \"version\": \"0.1.0\",\n  \"dependencies\": {\n    \"@s/base\": \"workspace:*\"\n  }",
+            ),
+            None,
+        ),
+    );
+    files[0] = config(&["@s/app", "@s/base", "@s/new", "@s/tool"]);
+    let mut memory: MemoryWorkspace = workspace(files);
+    memory.merge_sides = vec![
+        vec![changed(
+            "package/module/base/package.json",
+            &manifest_text("  \"name\": \"@s/base\",\n  \"version\": \"1.1.0\""),
+            None,
+        )],
+        vec![changed(
+            "package/module/new/package.json",
+            &manifest_text(
+                "  \"name\": \"@s/new\",\n  \"version\": \"0.1.0\",\n  \"dependencies\": {\n    \"@s/base\": \"workspace:*\"\n  }",
+            ),
+            None,
+        )],
+    ];
+    assert_eq!(
+        planned(&mut memory),
+        WorkspaceBumpPlan {
+            bumped_names: Vec::new(),
+            bumps: Vec::new()
+        }
+    );
+    assert!(memory.reads.contains(&Read::MergeSide(
+        b"package/module/base/package.json".to_vec()
+    )));
+}
+
+/// What:
+/// A merge whose result raises a version above both parents is judged as a hand raise.
+/// Why:
+///  The merge itself changed the package,
+///  so its dependents still follow the rise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(planWorkspaceBumps(mergeMemory).bumps.map(b => b.name)).toEqual(['@s/app', '@s/tool']);
+/// ```
+#[test]
+fn plans_when_the_merge_result_raises_a_version_above_the_side() {
+    let mut memory: MemoryWorkspace = workspace(raised_baseline());
+    memory.merge_sides = vec![vec![changed(
+        "package/module/base/package.json",
+        &manifest_text("  \"name\": \"@s/base\",\n  \"version\": \"1.0.0\""),
+        None,
+    )]];
+    let plan: WorkspaceBumpPlan = planned(&mut memory);
+    assert_eq!(plan.bumped_names, ["@s/base"]);
+    let summary: Vec<String> = plan
+        .bumps
+        .iter()
+        .map(|bump: &ManifestBump| return format!("{}@{}", bump.planned.name, bump.planned.bump.to))
+        .collect();
+    assert_eq!(summary, ["@s/app@2.0.1", "@s/tool@0.1.1"]);
+}
+
+/// What:
+/// A package absent from the base is never raised as a dependent.
+/// Why:
+///  It had no version there to rise above,
+///  and any raise would be asked again unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(plan.bumps.map(b => b.name)).not.toContain('@s/new');
+/// ```
+#[test]
+fn does_not_raise_a_package_absent_from_the_base() {
+    let mut files: Vec<MemoryFile> = raised_baseline();
+    files.insert(
+        1,
+        changed(
+            "package/module/new/package.json",
+            &manifest_text(
+                "  \"name\": \"@s/new\",\n  \"version\": \"0.1.0\",\n  \"dependencies\": {\n    \"@s/base\": \"workspace:*\"\n  }",
+            ),
+            None,
+        ),
+    );
+    files[0] = config(&["@s/app", "@s/base", "@s/new", "@s/tool"]);
+    let mut memory: MemoryWorkspace = workspace(files);
+    let plan: WorkspaceBumpPlan = planned(&mut memory);
+    assert_eq!(plan.bumped_names, ["@s/base"]);
+    let summary: Vec<String> = plan
+        .bumps
+        .iter()
+        .map(|bump: &ManifestBump| return format!("{}@{}", bump.planned.name, bump.planned.bump.to))
+        .collect();
+    assert_eq!(summary, ["@s/app@2.0.1", "@s/tool@0.1.1"]);
+}
+
 /// Ported:
 /// nothing is planned,
 /// and the configuration is not read,
