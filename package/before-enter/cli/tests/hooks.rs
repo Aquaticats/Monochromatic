@@ -270,11 +270,11 @@ fn a_line_runs_exactly_once() {
 }
 
 /// A hold is worth something only when the command has not run yet,
-/// and it is bearable only when a second Enter is enough.
+/// and it is bearable only when one key is enough to go on.
 #[test]
-fn a_held_line_does_not_run_until_second_enter() {
+fn a_held_line_does_not_run_until_it_is_confirmed() {
     let rules = r#"{"rules":[{"name":"hold-counted","when":"^counted(?:\\s|$)","warn":"held line","hold":true}]}"#;
-    for shell in installed_shells("a_held_line_does_not_run_until_second_enter") {
+    for shell in installed_shells("a_held_line_does_not_run_until_it_is_confirmed") {
         let extra: Vec<String> = vec![append_function(shell, "counted", "counted.log")];
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
         let log: PathBuf = session.home().join("counted.log");
@@ -289,10 +289,10 @@ fn a_held_line_does_not_run_until_second_enter() {
             "shell {shell:?} did not warn: {}",
             session.output()
         );
-        session.write_text("\r");
+        session.answer("\r");
         assert!(
             session.wait_for_file(&log, Duration::from_secs(3)),
-            "shell {shell:?} second Enter did not run: {}",
+            "shell {shell:?} Enter did not run the confirmed line: {}",
             session.output()
         );
         assert_eq!(line_count(&log), 1, "shell {shell:?}");
@@ -303,7 +303,7 @@ fn a_held_line_does_not_run_until_second_enter() {
             "shell {shell:?} later prompt did not check again: {}",
             session.output()
         );
-        session.write_text("\r");
+        session.answer("\r");
         wait_for_lines(&mut session, &log, 2);
         assert_eq!(line_count(&log), 2, "shell {shell:?}");
     }
@@ -333,7 +333,7 @@ fn a_clash_between_parallel_rules_holds_the_line() {
             "shell {shell:?} did not name both rules: {}",
             session.output()
         );
-        session.write_text("\r");
+        session.answer("\r");
         assert!(
             session.wait_for_file(&log, Duration::from_secs(3)),
             "shell {shell:?} second Enter did not run: {}",
@@ -385,7 +385,7 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
         assert!(
             session.wait_for_output_after(
                 before,
-                "before-enter: you typed: typed",
+                "as you typed it",
                 Duration::from_secs(3)
             ),
             "shell {shell:?} did not show the typed line: {}",
@@ -397,10 +397,10 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
             "shell {shell:?} ran a held line: {}",
             session.output()
         );
-        session.write_text("\r");
+        session.answer("\r");
         assert!(
             session.wait_for_file(&rewritten_log, Duration::from_secs(3)),
-            "shell {shell:?} second Enter did not run the rewritten line: {}",
+            "shell {shell:?} Enter did not run the rewritten line: {}",
             session.output()
         );
         assert_eq!(line_count(&rewritten_log), 1, "shell {shell:?}");
@@ -973,7 +973,7 @@ fn every_line_of_a_pasted_command_is_checked() {
             );
         }
         let last: PathBuf = session.home().join("last");
-        session.write_text("\r");
+        session.answer("\r");
         assert!(
             session.wait_for_file(&last, Duration::from_secs(3)),
             "shell {shell:?}: {}",
@@ -1006,7 +1006,7 @@ fn options_of_zsh_do_not_switch_a_hold_off() {
         session.type_line("touch held");
         let held: PathBuf = session.home().join("held");
         assert!(!held.exists(), "{option}: {}", session.output());
-        session.write_text("\r");
+        session.answer("\r");
         assert!(
             session.wait_for_file(&held, Duration::from_secs(3)),
             "{option}: {}",
@@ -1021,7 +1021,7 @@ fn an_answer_with_missing_parts_lets_the_line_run_as_typed() {
     for shell in installed_shells("an_answer_with_missing_parts_lets_the_line_run_as_typed") {
         for (position, answer) in [
             "run 0",
-            "hold 0\\n",
+            "edit 0\\n",
             "run 2\\ntouch wrong\\n",
             "run 3\\na\\nb\\ntouch wrong\\n",
             "run 99999999999999999999\\ntouch wrong\\n",
@@ -1071,12 +1071,12 @@ fn a_held_line_is_forgotten_after_ctrl_c() {
         let mut session = Session::start(shell, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
         let held: PathBuf = session.home().join("held");
         session.type_line("touch held");
-        session.write_text("\x03");
+        session.answer("\x03");
         session.wait_quiet(Duration::from_millis(300));
         session.type_line("touch held");
         session.wait_quiet(Duration::from_millis(300));
         assert!(!held.exists(), "shell {shell:?}: {}", session.output());
-        session.write_text("\r");
+        session.answer("\r");
         assert!(
             session.wait_for_file(&held, Duration::from_secs(3)),
             "shell {shell:?}: {}",
@@ -1184,28 +1184,167 @@ fn fish_draws_the_new_line_before_the_message() {
     assert!(line.is_some() && line < message, "{output}");
 }
 
-/// fish draws a prompt of two lines from the first one on,
-/// and without room for it that line would cover the reason why nothing runs.
+/// What:
+/// A rule file that asks before `touch typed` becomes `touch changed`.
+/// Why:
+/// The file that exists afterwards tells which of the lines ran.
+const ASK: &str = r#"{"rules":[{"name":"ask","when":"^touch typed","rewrite":{"replace":"typed","with":"changed"},"hold":true}]}"#;
+
+/// What:
+/// Some keys and the file they should lead to.
+/// Why:
+/// Every answer is tried the same way,
+/// and only these two things differ.
+struct Answer {
+    /// The keys,
+    /// one after another.
+    keys: &'static [&'static str],
+    /// The file that the line makes,
+    /// or `None` when no line should run.
+    makes: Option<&'static str>,
+}
+
+/// The person has decided when the question is gone,
+/// so the shell must do exactly that and be ready for the next line.
 #[test]
-fn a_prompt_of_two_lines_leaves_the_message_of_a_held_line_alone_in_fish() {
-    if !shell_ready(
-        Shell::Fish,
-        "a_prompt_of_two_lines_leaves_the_message_of_a_held_line_alone_in_fish",
-    ) {
-        return;
+fn each_answer_does_what_it_says() {
+    let answers: [Answer; 8] = [
+        Answer {
+            keys: &["\r"],
+            makes: Some("changed"),
+        },
+        Answer {
+            keys: &["1"],
+            makes: Some("changed"),
+        },
+        Answer {
+            keys: &["0"],
+            makes: Some("typed"),
+        },
+        Answer {
+            keys: &["\x1b[B", "\r"],
+            makes: Some("typed"),
+        },
+        Answer {
+            keys: &["\x1bOB", "\x1bOA", "\r"],
+            makes: Some("changed"),
+        },
+        Answer {
+            keys: &["\x1b"],
+            makes: None,
+        },
+        Answer {
+            keys: &["\x03"],
+            makes: None,
+        },
+        // No line has this number.
+        Answer {
+            keys: &["7", "\r"],
+            makes: Some("changed"),
+        },
+    ];
+    for shell in installed_shells("each_answer_does_what_it_says") {
+        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        for answer in &answers {
+            session.type_line("touch typed");
+            for key in answer.keys {
+                session.answer(key);
+            }
+            let next: PathBuf = session.home().join("next");
+            assert!(
+                session.type_line_until_file("touch next", &next),
+                "shell {shell:?} keys {:?}: {}",
+                answer.keys,
+                session.output()
+            );
+            for name in ["typed", "changed"] {
+                let path: PathBuf = session.home().join(name);
+                assert_eq!(
+                    path.exists(),
+                    answer.makes == Some(name),
+                    "shell {shell:?} keys {:?} file {name}: {}",
+                    answer.keys,
+                    session.output()
+                );
+                // The next answer starts without it.
+                let _ = fs::remove_file(path);
+            }
+            let _ = fs::remove_file(next);
+        }
     }
-    let mut session = Session::start(
-        Shell::Fish,
-        &[("r.jsonc", CHANGE_AND_HOLD)],
-        &[String::from(
-            "function fish_prompt; echo top; echo -n 'P> '; end",
-        )],
-    );
-    session.type_line("touch held");
-    assert!(
-        session.output().contains("held the line\r\n\r\n"),
-        "{}",
-        session.output()
-    );
-    assert!(!session.home().join("held").exists());
+}
+
+/// Both lines can be a good start for something else,
+/// and whatever comes out of it is a new line for the rules.
+#[test]
+fn a_line_to_edit_comes_back_to_the_prompt() {
+    for shell in installed_shells("a_line_to_edit_comes_back_to_the_prompt") {
+        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        session.type_line("touch typed");
+        session.answer("\t");
+        let changed: PathBuf = session.home().join("changed-more");
+        assert!(
+            session.type_line_until_file("-more", &changed),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        session.type_line("touch typed");
+        session.answer("\x1b[B");
+        session.answer("\t");
+        session.type_line("-again");
+        session.answer("0");
+        let typed: PathBuf = session.home().join("typed-again");
+        assert!(
+            session.wait_for_file(&typed, Duration::from_secs(3)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+    }
+}
+
+/// These keys were meant for the next line,
+/// or Enter bounced,
+/// and nobody has read the question by then.
+#[test]
+fn keys_typed_ahead_answer_nothing() {
+    for shell in installed_shells("keys_typed_ahead_answer_nothing") {
+        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        session.write_text("touch typed\r\r0\r");
+        session.wait_quiet(Duration::from_millis(700));
+        for name in ["typed", "changed"] {
+            assert!(
+                !session.home().join(name).exists(),
+                "shell {shell:?} made {name}: {}",
+                session.output()
+            );
+        }
+        session.answer("\r");
+        let changed: PathBuf = session.home().join("changed");
+        assert!(
+            session.wait_for_file(&changed, Duration::from_secs(3)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+    }
+}
+
+/// A rule that holds leaves the decision to the person,
+/// also the one between two rules.
+#[test]
+fn rules_that_clash_and_hold_are_a_choice() {
+    let rules = r#"{"rules":[{"parallel":[{"name":"one","when":"^touch typed","rewrite":{"replace":"typed","with":"first"},"hold":true},{"name":"two","when":"^touch typed","rewrite":{"replace":"typed","with":"second"},"hold":true}]}]}"#;
+    for shell in installed_shells("rules_that_clash_and_hold_are_a_choice") {
+        let mut session = Session::start(shell, &[("r.jsonc", rules)], &[]);
+        session.type_line("touch typed");
+        session.answer("2");
+        let second: PathBuf = session.home().join("second");
+        assert!(
+            session.wait_for_file(&second, Duration::from_secs(3)),
+            "shell {shell:?}: {}",
+            session.output()
+        );
+        for name in ["first", "typed"] {
+            assert!(!session.home().join(name).exists(), "shell {shell:?} {name}");
+        }
+    }
 }

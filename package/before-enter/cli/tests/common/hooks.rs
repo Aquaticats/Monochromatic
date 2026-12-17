@@ -422,6 +422,8 @@ pub struct Session {
     scan: Vec<u8>,
     /// How many terminal questions the driver answered.
     pub answered_queries: usize,
+    /// Where the output begins that came after the last answer to a question.
+    answered_until: usize,
 }
 
 /// Methods for the disposable shell session.
@@ -519,6 +521,7 @@ impl Session {
             raw: Vec::new(),
             scan: Vec::new(),
             answered_queries: 0,
+            answered_until: 0,
         };
         // From here on the shell runs.
         session.spawn_process();
@@ -685,6 +688,7 @@ impl Session {
         self.stop_child();
         // What the earlier shell said must not be taken for an answer of the new one.
         self.raw.clear();
+        self.answered_until = 0;
         self.scan.clear();
         self.spawn_process();
     }
@@ -983,6 +987,26 @@ impl Session {
             }
             self.poll_once(Duration::from_millis(20));
         }
+    }
+
+    /// What:
+    /// Waits for the question about a held line and presses a key.
+    /// Why:
+    /// The program throws away every key that comes before it listens,
+    /// which is a moment after the question has appeared.
+    /// A question is drawn again after each key that does not answer it,
+    /// so a second key waits for the new one.
+    pub fn answer(
+        &mut self,
+        key: &str,
+    ) {
+        let asked: bool =
+            self.wait_for_output_after(self.answered_until, "Esc drop", Duration::from_secs(5));
+        assert!(asked, "shell {:?} did not ask: {}", self.shell, self.output());
+        self.wait_quiet(Duration::from_millis(400));
+        self.answered_until = self.raw.len();
+        self.write_text(key);
+        self.wait_quiet(Duration::from_millis(250));
     }
 
     /// What:
