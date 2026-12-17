@@ -11,8 +11,7 @@ use super::OwnedPidlList;
 /// What:
 ///  count of fake PIDLs the test cleanup function has released.
 /// Why:
-///  the guard receives a plain function pointer, so one static counter records
-///  calls without a closure.
+///  the guard receives a plain function pointer, so one static counter records calls without a closure.
 static FREED_COUNT: AtomicUsize = AtomicUsize::new(0);
 
 /// What:

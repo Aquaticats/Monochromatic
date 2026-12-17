@@ -2,16 +2,14 @@
 //! releasing every remaining list when the drag scope ends on any return path.
 
 /// What:
-///  `OwnedPidlList<P>` holds pointers of type `P` (the shell `*mut ITEMIDLIST`
-///  in the Windows drag, or a plain `usize` in the unit test) and one `free`
-///  function pointer; `P` is generic instead of fixed because the unit test
-///  runs on Linux where `ITEMIDLIST` is absent. Its `Drop` implementation calls
-///  `free` once for every pointer still in the vector.
+///  `OwnedPidlList<P>` holds pointers of type `P` (the shell `*mut ITEMIDLIST` in the Windows drag,
+///  or a plain `usize` in the unit test) and one `free` function pointer;
+///  `P` is generic instead of fixed because the unit test runs on Linux where `ITEMIDLIST` is absent.
+///  Its `Drop` implementation calls `free` once for every pointer still in the vector.
 /// Why:
 ///  `ILCreateFromPathW` allocates each PIDL through the shell allocator and
-///  Microsoft's documented contract says to call `ILFree` when finished with
-///  it; tying the free to a guard frees them even when `?` returns early from
-///  the drag setup.
+///  Microsoft's documented contract says to call `ILFree` when finished with it;
+///  tying the free to a guard frees them even when `?` returns early from the drag setup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,7 +33,9 @@ pub(crate) struct OwnedPidlList<P> {
 }
 
 /// What:
-///  construction, insertion, and read access for the owned-pointer list.
+///  construction,
+///  insertion,
+///  and read access for the owned-pointer list.
 /// Why:
 ///  the drag pushes each allocated PIDL as it creates it and reads the list
 ///  back to build the shell item array before the guard drops.
@@ -48,8 +48,7 @@ impl<P> OwnedPidlList<P> {
     /// What:
     ///  build an empty guard that releases each pushed pointer with `free`.
     /// Why:
-    ///  the drag supplies `ILFree`-backed cleanup while the test supplies a
-    ///  stand-in that records the calls.
+    ///  the drag supplies `ILFree`-backed cleanup while the test supplies a stand-in that records the calls.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -82,8 +81,7 @@ impl<P> OwnedPidlList<P> {
     /// What:
     ///  whether no pointer has been pushed yet.
     /// Why:
-    ///  an empty path list skips the shell calls and returns success without
-    ///  building a drag object.
+    ///  an empty path list skips the shell calls and returns success without building a drag object.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -94,11 +92,10 @@ impl<P> OwnedPidlList<P> {
     }
 
     /// What:
-    ///  the owned pointers in push order, borrowed for the shell item-array
-    ///  call.
+    ///  the owned pointers in push order,
+    ///  borrowed for the shell item-array call.
     /// Why:
-    ///  the shell call needs a slice of pointers while this guard retains
-    ///  ownership for cleanup.
+    ///  the shell call needs a slice of pointers while this guard retains ownership for cleanup.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -112,8 +109,10 @@ impl<P> OwnedPidlList<P> {
 /// What:
 ///  release every pointer this guard still holds when it leaves scope.
 /// Why:
-///  Rust runs `Drop` on normal return, `?` early return, and panic unwind, so
-///  the PIDLs are freed on every error path of the drag.
+///  Rust runs `Drop` on normal return,
+///  `?` early return,
+///  and panic unwind,
+///  so the PIDLs are freed on every error path of the drag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +124,8 @@ impl<P> Drop for OwnedPidlList<P> {
     /// What:
     ///  pop each owned pointer and pass it to the releasing function.
     /// Why:
-    ///  `Drop` cannot move the vector out, so popping empties it while calling
-    ///  the stored function once per pointer.
+    ///  `Drop` cannot move the vector out,
+    ///  so popping empties it while calling the stored function once per pointer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

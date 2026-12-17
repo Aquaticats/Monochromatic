@@ -76,8 +76,8 @@ pub fn start_file_drag(paths: &[&Path]) {
 ///  already an OLE STA.
 ///  Passing `None` for the drop source uses the shell default,
 ///  and `IShellItemArray::BindToHandler` needs an annotated binding (two generics).
-///  A guard frees every PIDL when the scope ends, so each `?` error path also
-///  releases the lists instead of leaking them.
+///  A guard frees every PIDL when the scope ends,
+///  so each `?` error path releases the lists instead of leaking them.
 fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
     unsafe {
         let mut owned = OwnedPidlList::new(free_pidl);
@@ -108,9 +108,8 @@ fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
 /// What:
 ///  release one PIDL allocated by `ILCreateFromPathW` through `ILFree`.
 /// Why:
-///  Microsoft's `ILCreateFromPathW` remarks say to call `ILFree` when finished
-///  with the returned `ITEMIDLIST`; naming the free callback keeps the guard's
-///  drop path readable.
+///  Microsoft's `ILCreateFromPathW` remarks say to call `ILFree` when finished with the returned `ITEMIDLIST`;
+///  naming the free callback keeps the guard's drop path readable.
 fn free_pidl(pidl: *mut ITEMIDLIST) {
     // What: `ILFree` releases the shell-allocated PIDL; the call is unsafe
     // because it reads a raw pointer allocated by the shell.
