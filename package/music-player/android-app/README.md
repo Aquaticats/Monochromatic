@@ -1017,8 +1017,8 @@ truncated flag and highlight ranges):
 the old implementation is kept as a test oracle in `src/test/.../core/ReferenceSearch.kt`,
 and `SearchIndexParityTest` and `ScaleSearchTest` compare the two on randomized and synthetic libraries up to 1,000,000
 tracks.
-`ScaleSearchTest` prints the million-track query,
-heap and view timings without asserting them,
+`ScaleSearchTest` prints the million-track query
+and view timings without asserting them,
 because no decision records a numeric budget and a shared host cannot decide one.
 `SearchServiceTest` likewise prints the D111 keystroke latency and write-lock times;
 its typing case holds the scan on a latch and types a fixed set of queries instead of measuring how many fit
