@@ -756,6 +756,13 @@ await describe({
         expect(answerSubject({
           ruleSet,
           subject: fixtureSubject({
+            processPath: '/usr/bin/true',
+            options: { host: 'example.test', },
+          },),
+        },).verdict,).toBe('allow',);
+        expect(answerSubject({
+          ruleSet,
+          subject: fixtureSubject({
             processPath: '/opt/made-up/first-match/tool',
           },),
         },).rule?.displayName,).toBe('000-allow-precedence-path',);
