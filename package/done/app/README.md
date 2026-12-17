@@ -14,6 +14,19 @@ node src/server.ts        # start server (default database: ~/.local/share/done/
 mise run dev:site         # development (auto-restart on src/ change via mise watch)
 ```
 
+## Browser tests
+
+`src/user-flows.browser.test.ts` starts the source server against a disposable
+SQLite database under the ignored `.cache` folder and drives the visible task and
+timer flows.
+Build the app first,
+then run the file in the Playwright container:
+
+```sh
+mise run //package/done/app:build
+mise run test:browser -- package/done/app/src/user-flows.browser.test.ts
+```
+
 ## Architecture overview
 
 Single h3 server process handling both page routes (HTML) and API routes (JSON).
