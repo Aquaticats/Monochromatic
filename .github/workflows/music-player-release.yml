@@ -29,7 +29,7 @@ name: music-player-release
 # - Caches: each build job except the Alpine ones and the Windows GNU one restores the cargo registry and the
 #   target directory (and the Android job the Gradle caches) under a key made of the runner, target, toolchain
 #   and lock file hash, with a restore key that drops the lock file hash so a dependency change rebuilds only
-#   what changed. Only runs on main and manual dispatches save caches. The bytes of a release are still the
+#   what changed. Only runs on main save caches. The bytes of a release are still the
 #   bytes this run built and attested: cargo and Gradle rebuild whatever their own fingerprints say changed.
 #   Entry sizes and hit rates are recorded in doc/decision/music-player-releases.md.
 #   The Alpine (musl) jobs and the Windows GNU job cache no cargo or target directory: every run builds them
@@ -89,7 +89,6 @@ jobs:
       dry_run: ${{ steps.detect.outputs.dry_run }}
       use_release_key: ${{ steps.detect.outputs.use_release_key }}
       save_cache: ${{ steps.detect.outputs.save_cache }}
-      save_gradle_cache: ${{ steps.detect.outputs.save_gradle_cache }}
       version: ${{ steps.detect.outputs.version }}
       version_code: ${{ steps.detect.outputs.version_code }}
       tag: ${{ steps.detect.outputs.tag }}
@@ -205,11 +204,6 @@ jobs:
           save_cache=true
         fi
 
-        # The Gradle cache stays restore-only until three controls have been shown for the Gradle command boundary:
-        # a cache-off run that builds the same inputs, a check that a changed Gradle, Android Gradle plugin or wrapper
-        # input moves the key, and a check that an old cache cannot make a later build skip a changed input.
-        save_gradle_cache=false
-
         # A push builds only when the version changed; a dispatch always builds, and a real
         # dispatch builds only if the tag is free. An existing tag skips, it never fails.
         should_build=false
@@ -227,7 +221,6 @@ jobs:
           echo "dry_run=$dry_run"
           echo "use_release_key=$use_release_key"
           echo "save_cache=$save_cache"
-          echo "save_gradle_cache=$save_gradle_cache"
           echo "version=$after"
           echo "version_code=$code"
           echo "tag=$tag"
@@ -1078,16 +1071,20 @@ jobs:
         echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
         echo "components=$components" >> "$GITHUB_OUTPUT"
 
-    - name: Restore the Gradle caches
+    # Copy only dependency artifacts, their metadata and the wrapper distribution. No project output,
+    # task cache, transforms, locks or signing material. See doc/runbook/release-the-music-player.md.
+    - name: Restore Gradle dependencies and wrapper
       id: cache-gradle
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
-          ~/.gradle/caches
-          ~/.gradle/wrapper/dists
-        key: music-player-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/android-app/**/*.gradle.kts', 'package/music-player/android-app/gradle.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties') }}
+          ~/.gradle/caches/modules-2/files-*
+          ~/.gradle/caches/modules-2/metadata-*
+          ~/.gradle/wrapper/dists/*/*/*
+          !~/.gradle/wrapper/dists/*/*/*.lck
+        key: music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/android-app/**/*.gradle.kts', 'package/music-player/android-app/gradle.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.jar', 'package/music-player/android-app/gradle/libs.versions.toml', 'package/music-player/android-app/**/gradle.lockfile') }}
         restore-keys: |
-          music-player-gradle-v1-${{ runner.os }}-${{ runner.arch }}-
+          music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Restore the cargo and native target caches
       id: cache-native
@@ -1243,16 +1240,19 @@ jobs:
     # licensee fails here when an Android library is under a license outside the allow-list in app/build.gradle.kts,
     # and cargo-about when a native crate is outside rust/about.toml; either stops the release.
     - name: Write the APK's license notices
-      run: task-run //package/music-player/android-app:notices
+      env:
+        ANDROID_RELEASE_TASK: notices
+      run: node package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts
 
     - name: Build the signed release APK
       env:
+        ANDROID_RELEASE_TASK: 'build:release'
         # The key steps before this one exported the four MUSIC_PLAYER_* signing values; with this set,
         # Gradle fails instead of falling back to the debug key.
         MUSIC_PLAYER_REQUIRE_RELEASE_SIGNING: 'true'
         # A release APK without assets/THIRD-PARTY-LICENSES.txt fails the build instead of carrying the placeholder.
         MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES: 'true'
-      run: task-run //package/music-player/android-app:build:release
+      run: node package/monorepo-task/core-exec/src/music-player-android-gradle-step.ts
 
     - name: Verify and package the APK
       id: pkg
@@ -1381,13 +1381,15 @@ jobs:
           package/music-player/android-app/rust/target
         key: ${{ steps.cache-native.outputs.cache-primary-key }}
 
-    - name: Save the Gradle caches
-      if: ${{ needs.detect.outputs.save_gradle_cache == 'true' && steps.cache-gradle.outputs.cache-hit != 'true' }}
+    - name: Save Gradle dependencies and wrapper
+      if: ${{ needs.detect.outputs.save_cache == 'true' && steps.cache-gradle.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
-          ~/.gradle/caches
-          ~/.gradle/wrapper/dists
+          ~/.gradle/caches/modules-2/files-*
+          ~/.gradle/caches/modules-2/metadata-*
+          ~/.gradle/wrapper/dists/*/*/*
+          !~/.gradle/wrapper/dists/*/*/*.lck
         key: ${{ steps.cache-gradle.outputs.cache-primary-key }}
 
     - name: Delete the key material
