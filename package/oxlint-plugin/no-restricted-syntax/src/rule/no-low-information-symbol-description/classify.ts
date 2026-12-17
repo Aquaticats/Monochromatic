@@ -48,7 +48,10 @@ import type { SymbolDescriptionVerdict, } from './types.ts';
 export function classifySymbolDescription(
   { description, }: { readonly description: string; },
 ): SymbolDescriptionVerdict {
-  return classify({ description, runsTheRepetitionTest: true, },);
+  return classify({
+    description,
+    runsTheRepetitionTest: true,
+  },);
 }
 
 /**
@@ -77,7 +80,10 @@ export function classifySymbolDescription(
 export function classifySymbolDescriptionWithoutRepetitionTest(
   { description, }: { readonly description: string; },
 ): SymbolDescriptionVerdict {
-  return classify({ description, runsTheRepetitionTest: false, },);
+  return classify({
+    description,
+    runsTheRepetitionTest: false,
+  },);
 }
 
 /**

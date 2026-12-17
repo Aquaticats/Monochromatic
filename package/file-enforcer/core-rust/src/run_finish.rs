@@ -40,6 +40,7 @@ use crate::run::{
     EXIT_DRIFT,
     EXIT_USAGE,
     RunRequest,
+    WatchPaths,
     emit_errors,
 };
 /// Imports `Value` from `serde_json`.
@@ -146,20 +147,24 @@ pub fn finish_check(
 }
 
 /// What:
-///  Publish the drift for `write` and report what changed.
+///  Publish the drift for `write`,
+/// report what changed,
+/// and record the state each changed path was left in.
 /// Why:
 ///  Exit code 0 after a successful publish,
-/// 1 when publishing failed part way (the next run reconverges).
+/// 1 when publishing failed part way (the next run reconverges),
+/// and `watch` needs the written states to recognize its own write in a later round.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishWrite(...): number
+/// function finishWrite(request, sink, report, drifts, paths): number
 /// ```
 pub fn finish_write(
     request: &RunRequest,
     sink: &mut dyn EventSink,
     report: &PlanReport,
     drifts: &[Drift],
+    paths: &mut WatchPaths,
 ) -> i32 {
     match publish(&request.root, report, drifts) {
         Ok(outcome) => {
@@ -174,6 +179,9 @@ pub fn finish_write(
                 ("removed", outcome.removed.len()),
             ];
             sink.emit(result_event("write", true, &counts, request.outputs));
+            // What: Hand the written states to the caller's watch-path record.
+            // Why: The watch compares a later changed path against them to know whether it still holds its own write.
+            paths.written_states = outcome.states;
             return EXIT_CLEAN;
         }
         Err(error) => {

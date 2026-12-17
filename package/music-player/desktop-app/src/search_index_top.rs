@@ -134,6 +134,30 @@ impl TopCache {
     }
 
     /// What:
+    /// `heap_bytes` estimates the memory the cache holds:
+    /// the map's table,
+    /// each entry's wrapper and its best-answer list.
+    /// Why:
+    /// the cached answers are part of the index's live memory,
+    /// and a report that omits them understates the cost of the first-character cache.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        let entries = match self.entries.lock() {
+            Ok(map) => map,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        let mut total: usize = entries.capacity()
+            * (std::mem::size_of::<char>()
+                + std::mem::size_of::<Arc<TopEntry>>()
+                + 1);
+        for entry in entries.values() {
+            total += std::mem::size_of::<TopEntry>()
+                + entry.best.capacity() * std::mem::size_of::<Ranked>()
+                + 2 * std::mem::size_of::<usize>();
+        }
+        return total;
+    }
+
+    /// What:
     /// `covered` is the number of tracks the entry of `character` covers,
     /// or `None` without an entry.
     /// Why:

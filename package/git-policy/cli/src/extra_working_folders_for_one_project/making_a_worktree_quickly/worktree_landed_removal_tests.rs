@@ -2720,6 +2720,7 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         Examined::RemovedAround(left) => format!("removed-around {}", left.len()),
         Examined::EmptiedAround => String::from("emptied-around"),
         Examined::Unproven => String::from("unproven"),
+        Examined::Held => String::from("held"),
     };
     assert!(
         matches!(examined, Examined::Kept(_) | Examined::Refused(_)),

@@ -42,6 +42,16 @@ const EOCD_MIN_LENGTH = 22;
 const CENTRAL_DIRECTORY_HEADER_LENGTH = 46;
 
 /**
+ Central directory general-purpose bit-flag offset.
+ */
+const CENTRAL_GENERAL_PURPOSE_FLAG_OFFSET = 8;
+
+/**
+ General-purpose bit flag marking ZIP entry names as UTF-8.
+ */
+const UTF8_FILE_NAME_FLAG = 0x08_00;
+
+/**
  Central directory compression-method offset.
  */
 const CENTRAL_COMPRESSION_METHOD_OFFSET = 10;
@@ -364,9 +374,18 @@ function parseCentralEntry(
    */
   const fileNameStart = offset + CENTRAL_DIRECTORY_HEADER_LENGTH;
   /**
-   Decoded filename.
+   General-purpose bit flag of this central directory entry.
    */
-  const fileName = new TextDecoder('ascii',).decode(buffer.subarray(
+  const generalPurposeFlag = view.getUint16(
+    offset + CENTRAL_GENERAL_PURPOSE_FLAG_OFFSET,
+    true,
+  );
+  /**
+   Decoded filename, UTF-8 when flag bit 11 is set and windows-1252 otherwise.
+   */
+  const fileName = new TextDecoder(
+    ((generalPurposeFlag & UTF8_FILE_NAME_FLAG) === 0) ? 'windows-1252' : 'utf8',
+  ).decode(buffer.subarray(
     fileNameStart,
     fileNameStart + fileNameLength,
   ),);

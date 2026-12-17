@@ -741,6 +741,22 @@ mod conflict_markers;
 mod watch_changes;
 
 /// What:
+///  `watch_round` runs one watch round:
+/// pick the watched directories,
+/// check,
+/// judge hand edits,
+/// then write.
+/// Why:
+///  `watch` loops over file-system events and calls these helpers;
+/// each source file stays under the length limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function syncWatches(...): boolean; function cycle(...): void
+/// ```
+mod watch_round;
+
+/// What:
 ///  `watch` is the server side of `watch`:
 /// it watches every path the last run read and re-runs when something changes.
 /// Why:

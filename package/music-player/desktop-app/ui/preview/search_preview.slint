@@ -6,12 +6,12 @@ import { SearchPage, SearchRow, SearchSegment } from "../search.slint";
 // Shared result rows for the query `cam`: four matching tracks and folders with the match emphasized (D59).
 component CamResults inherits SearchPage {
     rows: [
-        { kind: 1, title-segments: [{ text: "Cam", emphasized: true }], parent-segments: [{ text: "Cult of Luna", emphasized: false }], has-parent: true, current: false, playing: false, index: 0 },
-        { kind: 1, title-segments: [{ text: "Cam", emphasized: true }, { text: "ellia Waltz", emphasized: false }], parent-segments: [{ text: "Cam", emphasized: true }, { text: "ellia", emphasized: false }], has-parent: true, current: false, playing: false, index: 1 },
-        { kind: 1, title-segments: [{ text: "Cam", emphasized: true }, { text: "ellia Waltz", emphasized: false }], parent-segments: [{ text: "Cult of Luna", emphasized: false }], has-parent: true, current: false, playing: false, index: 2 },
-        { kind: 1, title-segments: [{ text: "Live at ", emphasized: false }, { text: "Cam", emphasized: true }, { text: "ellia", emphasized: false }], parent-segments: [{ text: "Cult of Luna", emphasized: false }], has-parent: true, current: false, playing: false, index: 3 },
-        { kind: 0, title-segments: [{ text: "Cam", emphasized: true }, { text: "ellia", emphasized: false }], parent-segments: [], has-parent: false, current: false, playing: false, index: 4 },
-        { kind: 0, title-segments: [{ text: "Cam", emphasized: true }, { text: "era Obscura", emphasized: false }], parent-segments: [], has-parent: false, current: false, playing: false, index: 5 },
+        { kind: 1, title-segments: [{ text: "Cam", emphasized: true }], parent-segments: [{ text: "Cult of Luna", emphasized: false }], has-parent: true, current: false, playing: false, index: 0 , spoken: "Cam, Track, Cult of Luna" },
+        { kind: 1, title-segments: [{ text: "Cam", emphasized: true }, { text: "ellia Waltz", emphasized: false }], parent-segments: [{ text: "Cam", emphasized: true }, { text: "ellia", emphasized: false }], has-parent: true, current: false, playing: false, index: 1 , spoken: "Camellia Waltz, Track, Camellia" },
+        { kind: 1, title-segments: [{ text: "Cam", emphasized: true }, { text: "ellia Waltz", emphasized: false }], parent-segments: [{ text: "Cult of Luna", emphasized: false }], has-parent: true, current: false, playing: false, index: 2 , spoken: "Camellia Waltz, Track, Cult of Luna" },
+        { kind: 1, title-segments: [{ text: "Live at ", emphasized: false }, { text: "Cam", emphasized: true }, { text: "ellia", emphasized: false }], parent-segments: [{ text: "Cult of Luna", emphasized: false }], has-parent: true, current: false, playing: false, index: 3 , spoken: "Live at Camellia, Track, Cult of Luna" },
+        { kind: 0, title-segments: [{ text: "Cam", emphasized: true }, { text: "ellia", emphasized: false }], parent-segments: [], has-parent: false, current: false, playing: false, index: 4 , spoken: "Camellia, Folder" },
+        { kind: 0, title-segments: [{ text: "Cam", emphasized: true }, { text: "era Obscura", emphasized: false }], parent-segments: [], has-parent: false, current: false, playing: false, index: 5 , spoken: "Camera Obscura, Folder" },
     ];
     query: "cam";
     compact: true;

@@ -157,7 +157,9 @@ reading only headers) puts the crest's slot at the median at the 8.3rd byte-rank
 One parser subtlety matters:
 FLAC frames last about 0.095 s,
 so frame bytes must be spread overlap-proportionally into 0.1 s slots;
-binning by start time aliases into a sawtooth and halves the correlation (`analysis/flac-bones.mjs`).
+binning by start time aliases into a sawtooth and halves the correlation (`analysis/flac-bones.mjs`;
+that script was retired on 2026-12-16 and remains in git history at commit `fb8ed52a047`,
+and the measurement now comes from `truepeak_core::flac_bones_profile` through the bench's `--bones` mode).
 A bones-seeded probe at roughly 9% coverage nearly matches an even probe at 24% (p90 under-read 0.23 vs 0.20 dB),
 which is what lets the flac bucket run at 7% coverage in the decided table.
 
@@ -286,7 +288,13 @@ and the `--zoom`,
 The listed `analysis/` scripts are in the package on `main`.
 
 - Decided composite:
-   regenerate side files with `node analysis/tags-sweep.mjs` and `node analysis/flac-bones.mjs extract`,
+   regenerate side files with `node analysis/tags-sweep.mjs` and `node analysis/flac-bones.mjs extract`
+   (the profile half changed on 2026-12-16:
+   `analysis/flac-bones.mjs` was retired,
+   its last commit is `fb8ed52a047`,
+   and `out/flac-profiles.jsonl` now comes from
+   `mise run //package/music-player/truepeak-core.bench:run -- <corpus> --bones out/flac-profiles.jsonl`,
+   which walks through the shared `truepeak_core::flac_bones_profile`),
    then run the bench with the corpus,
   `out/tags-full.jsonl`,
    `out/flac-profiles.jsonl`,
@@ -302,7 +310,8 @@ The listed `analysis/` scripts are in the package on `main`.
    `analysis/adaptive.mjs`,
   `analysis/anatomy.mjs`,
    `analysis/correlate.mjs` with `analysis/bones-*.mjs`,
-  `analysis/flac-bones.mjs`,
+  `analysis/flac-bones.mjs` (retired 2026-12-16;
+  the bench's `--bones` mode runs the shared walk),
    `analysis/album-prior.mjs`,
    `analysis/duplicates.mjs`,
   `analysis/levers.mjs`,

@@ -129,13 +129,13 @@ pub(crate) fn stands_in_its_own_mount_namespace(
 /// ```ts
 /// type WrittenTable = { text: Uint8Array; mounts: MountFacts[] };
 /// ```
-struct WrittenTable {
+pub(super) struct WrittenTable {
     /// The bytes the kernel answered,
     /// which the device is read from.
     text: Vec<u8>,
     /// Every row of the table,
     /// in file order.
-    mounts: Vec<MountFacts>,
+    pub(super) mounts: Vec<MountFacts>,
 }
 
 /// What:
@@ -155,7 +155,7 @@ struct WrittenTable {
 /// ```ts
 /// theTableTheKernelWrote('/proc/4242/mountinfo') // { text, mounts } | undefined
 /// ```
-fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
+pub(super) fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
     let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         table,
         crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
@@ -195,7 +195,7 @@ fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
 /// ```ts
 /// const shares = (a: WrittenTable, b: WrittenTable) => a.mounts.some((one) => b.mounts.some((two) => two.mountId === one.mountId));
 /// ```
-fn shares_a_mount(
+pub(super) fn shares_a_mount(
     one: &WrittenTable,
     other: &WrittenTable,
 ) -> bool {

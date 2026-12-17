@@ -45,9 +45,24 @@ export {
   playwrightImageTag,
 } from './playwright-image-logic.ts';
 export {
+  type CycleManifestLookup,
+  type CyclePackageManifest,
   filterPnpmOutput,
   isAllowedCycleWarning,
 } from './pnpm-output-filter.ts';
+export {
+  atTypesNameOfPackage,
+  importedSpecifiers,
+  packageNameOfSpecifier,
+  type SourceImport,
+} from './import-specifiers-in-source.ts';
+export {
+  type DependencySpecifiers,
+  type PackageFileSet,
+  type PackageManifest,
+  trackedPackageFileSets,
+  trackedRepositoryFiles,
+} from './repository-package-files.ts';
 export {
   processIdsWithCmdline,
   type ProcessTableReads,

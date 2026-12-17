@@ -24,6 +24,8 @@
 //! ```
 
 use super::add_proof_objects::keep_a_tree_the_add_did_not_write;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::this_accounts_holder_in_another_mount_namespace::a_holder_in_this_accounts_other_mount_namespace;
 use super::add_proof_retry::{
     SettleNext,
     kept_clone_started_line,
@@ -44,6 +46,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use std::io::Write as _;
+use std::path::Path;
 
 /// What:
 ///  How a later command found the kept clone's fill.
@@ -111,6 +114,51 @@ fn fill_the_kept_clone(
 }
 
 /// What:
+///  Whether the clone this record names is mounted,
+///  answers its recorded GUID,
+///  and holds a mount of its exact ZFS source in another mount namespace of this account.
+/// Why:
+///  A holder of this account stands in a mount table this account may read,
+///  so the add finds it before it digests the tree or asks the handler for an unmount.
+///  A clone of another account's holder is not seen here and still reaches the handler's root scan,
+///  and a clone whose live GUID differs from the record is refused as unmounting would refuse it.
+///
+/// # Errors
+/// The slot cannot be read or the device cannot answer the clone's identity.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = await aVerifiedMountedCloneIsHeld(steps, record);
+/// ```
+pub(crate) fn a_verified_mounted_clone_is_held(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+) -> Result<bool, StepRefusal> {
+    let Some(guid) = record.clone_guid else {
+        return Ok(false);
+    };
+    let mounted: bool = the_mount_at(
+        steps.route.destination.as_path(),
+        record.clone_dataset.as_str(),
+    )
+    .map_err(StepRefusal::refused)?
+    .is_some();
+    if !mounted {
+        return Ok(false);
+    }
+    let Ok(live) = steps.device.identity_of(record.clone_dataset.as_str()) else {
+        return Ok(false);
+    };
+    if live.guid != guid {
+        return Ok(false);
+    }
+    return Ok(a_holder_in_this_accounts_other_mount_namespace(
+        Path::new("/proc"),
+        record.clone_dataset.as_str(),
+    ));
+}
+
+/// What:
 ///  Keep this attempt's clone mounted and finish the worktree from it with Git's own checkout.
 /// Why:
 ///  The handler refused the unmount because another mount namespace holds the clone;
@@ -136,6 +184,42 @@ pub(crate) fn keep_the_clone_and_finish_the_worktree(
     tree: Option<&str>,
 ) -> Result<Option<PendingTrash>, StepRefusal> {
     keep_a_tree_the_add_did_not_write(steps, record, tree)?;
+    return keep_the_clone_after_its_tree(steps, record, reason, attempt, tree);
+}
+
+/// What:
+///  Finish the kept clone when its tree was digested for the marker just written.
+/// Why:
+///  The fresh held path computed the digest once into the settle marker;
+///  walking the same tree again before the fill buys nothing,
+///  while a resumed or handler path still calls `keep_the_clone_and_finish_the_worktree`
+///  so a write made while the settle waited is kept and named.
+///
+/// # Errors
+/// The marker cannot be written or the fill itself refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trash = await keepTheCloneWhoseTreeWasJustRecorded(steps, record, reason, attempt, tree);
+/// ```
+pub(crate) fn keep_the_clone_whose_tree_was_just_recorded(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+    reason: &str,
+    attempt: u32,
+    tree: Option<&str>,
+) -> Result<Option<PendingTrash>, StepRefusal> {
+    return keep_the_clone_after_its_tree(steps, record, reason, attempt, tree);
+}
+
+/// Write the fill marker and run the fill for a tree already checked or freshly digested.
+fn keep_the_clone_after_its_tree(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+    reason: &str,
+    attempt: u32,
+    tree: Option<&str>,
+) -> Result<Option<PendingTrash>, StepRefusal> {
     say(kept_clone_started_line(steps.route.slot.as_str()).as_str());
     write_settle_marker(
         steps.home_path,

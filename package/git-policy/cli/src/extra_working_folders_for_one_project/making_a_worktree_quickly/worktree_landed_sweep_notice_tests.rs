@@ -87,6 +87,28 @@ fn a_removed_worktree_says_an_ignored_directory_went_unread() {
 }
 
 /// What:
+///  Held worktrees are one line with their count and the command that lists them.
+/// Why:
+///  A landed sweep that leaves held worktrees must not print one report per worktree,
+///  and `doctor` lists each one and its holders.
+#[test]
+fn held_worktrees_are_one_line_with_their_count_and_doctor_command() {
+    let sweep: LandedSweep = LandedSweep {
+        landed_branch: String::from("main"),
+        held: 3,
+        ..LandedSweep::default()
+    };
+    let lines: Vec<String> = landed_sweep_lines(&sweep);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("3"), "{lines:?}");
+    assert!(lines[0].contains("held worktree"), "{lines:?}");
+    assert!(
+        lines[0].contains("git monochromatic-git-policy-cli doctor"),
+        "{lines:?}"
+    );
+}
+
+/// What:
 ///  A worktree whose removal the merge handed to the commit service is named with where its outcome is read.
 /// Why:
 ///  The removal is Git's own reading of every tracked file there and finishes after the merge,

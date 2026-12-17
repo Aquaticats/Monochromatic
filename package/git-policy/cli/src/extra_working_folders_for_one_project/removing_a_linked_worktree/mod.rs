@@ -190,6 +190,11 @@
 //! - `worktree_remove_hand_over_queue_and_wake.rs`:
 //!   the record a removal queues for the commit service,
 //!   and the wake that makes the service of the repository read it.
+//! - `worktree_removal_held_worktrees.rs`:
+//!   whether a worktree whose removal found its clone held still has a running holder,
+//!   and the retry a command starts once every recorded holder is gone.
+//! - `worktree_remove_hand_over_finished_removal.rs`:
+//!   the finish of one service removal once its path proved the worktree gone.
 //! - `worktree_remove_hand_over.rs`:
 //!   the hand-over of a worktree's subvolume to the commit service,
 //!   the removal the service makes around a volume that is not its own,
@@ -577,6 +582,13 @@ pub(crate) mod worktree_removal_leftover_requeue;
 
 /// The service's removal of one leftover folder of a landed worktree.
 pub(crate) mod worktree_removal_leftover_folder;
+
+/// Whether a held worktree's recorded holders still run,
+/// and the retry a command starts once they are gone.
+pub(crate) mod worktree_removal_held_worktrees;
+
+/// The finish of one service removal once its path proved the worktree gone.
+pub(crate) mod worktree_remove_hand_over_finished_removal;
 
 /// The scripted pool every control of this folder drives.
 /// Never part of the release executable.

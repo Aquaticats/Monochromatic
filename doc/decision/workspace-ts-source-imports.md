@@ -180,6 +180,19 @@ Surveyed at pinned commits in `doc/research/typescript-monorepo-cross-package-im
 - **Repo-wide measurement of the compiled boundary**:
    declined 2026-09-06 as not decision-relevant once isolation was accepted.
 
+## Documented exceptions
+
+A built sibling artifact is imported on purpose where a module-level sentinel must be one runtime instance and the consumer is itself a built artifact.
+
+- `package/logger/core.fuzz` and `package/toml-edit/core.fuzz`:
+  their headers state the sidecars exercise the subject's built artifact (issue #1652).
+- `package/kv-store/memoize/src/memoize.unit.test.ts` and `package/kv-store/memoize/src/memoize-async.unit.test.ts`:
+  the built memoize artifact imports `@monochromatic-dev/kv-store-core`'s built entry and compares store reads against that entry's `ABSENT` symbol;
+  a `/ts` store from source carries a different symbol and type,
+  which the build config in `package/kv-store/memoize/rolldown.node.config.ts` explains.
+  The suites therefore also import the bare root specifier,
+  and the workspace scan in `package/monorepo-task/core-exec/src/workspace-import-built-output-sites.unit.test.ts` names these files alongside the fuzz sidecars.
+
 ## Revisit triggers
 
 Measure first,

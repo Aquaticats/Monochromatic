@@ -60,6 +60,14 @@ use crate::run_finish::{
     finish_check,
     finish_write,
 };
+/// Imports `Observed` from `crate::view_types`.
+use crate::view_types::Observed;
+/// Imports `BTreeMap` from `std::collections`.
+///  `BTreeMap` is a sorted map from owned text to a value
+/// (TS:
+/// a `Map`,
+/// iterated in key order).
+use std::collections::BTreeMap;
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
 use std::path::{
@@ -308,14 +316,16 @@ pub fn run(
 /// What:
 ///  The repo-relative paths a run depended on:
 /// files read or planned,
-/// and directories listed.
+/// directories listed,
+/// and the state a write left each path it changed in.
 /// Why:
 ///  `watch` watches exactly these,
-/// so its set cannot be narrower than what the run read.
+/// so its set cannot be narrower than what the run read,
+/// and it needs the written states to recognize its own write in a later round.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WatchPaths = { files: string[]; directories: string[]; unsettledSources: string[] };
+/// type WatchPaths = { files: string[]; directories: string[]; unsettledSources: string[]; writtenStates: Map<string, Observed> };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WatchPaths {
@@ -328,6 +338,9 @@ pub struct WatchPaths {
     /// Why:
     ///  Watch names them and keeps their generated copies as they were.
     pub unsettled_sources: Vec<String>,
+    /// The state each path a write changed was left in,
+    /// keyed by repo-relative path.
+    pub written_states: BTreeMap<String, Observed>,
 }
 
 /// What:
@@ -385,6 +398,6 @@ pub fn run_detailed(
         RunMode::Check {
             expected_dir,
         } => return finish_check(request, sink, &drifts, expected_dir),
-        _ => return finish_write(request, sink, &report, &drifts),
+        _ => return finish_write(request, sink, &report, &drifts, paths),
     }
 }

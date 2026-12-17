@@ -141,8 +141,8 @@ function writeEntry({
  */
 type OutputObservation = {
   readonly exists: boolean;
-  readonly inode: number | undefined;
-  readonly text: string | undefined;
+  readonly inode?: number;
+  readonly text?: string;
 };
 
 /**
@@ -163,8 +163,6 @@ function observeOutput({ path, }: {
   if (!existsSync(path,)) {
     return {
       exists: false,
-      inode: undefined,
-      text: undefined,
     };
   }
   return {
@@ -265,7 +263,7 @@ async function buildNodeConfig({
   /**
    Build reading the fixture and writing its output.
    */
-  const build = await rolldown({
+  await using build = await rolldown({
     ...config,
     plugins: [
       ...(config.plugins ?? []) as readonly Plugin[],
@@ -278,12 +276,7 @@ async function buildNodeConfig({
   const outputOptions: OutputOptions = Array.isArray(config.output,)
     ? config.output[0] ?? {}
     : config.output ?? {};
-  try {
-    await build.write(outputOptions,);
-  }
-  finally {
-    await build.close();
-  }
+  await build.write(outputOptions,);
 }
 
 //endregion Running one Node flavor build
@@ -336,10 +329,10 @@ await describe({
 
         // While the build compiles and renders, the path still holds the first build's
         // complete text: the build removes nothing before it has a file to put in place.
-        expect(observations.renderStart.map(function textAtRenderStart(observation: OutputObservation,): string | undefined {
+        expect(observations.renderStart.map(function textAtRenderStart(observation: OutputObservation,) {
           return observation.text;
         },),).toEqual([before.text,],);
-        expect(observations.generateBundle.map(function textAtGenerateBundle(observation: OutputObservation,): string | undefined {
+        expect(observations.generateBundle.map(function textAtGenerateBundle(observation: OutputObservation,) {
           return observation.text;
         },),).toEqual([before.text,],);
         // The finished build put its own file at that name by replacing the name with one,
@@ -389,7 +382,7 @@ await describe({
         // its executable bit, or stop the build on a path that is gone. The rename therefore
         // runs in the ordered `post` group, which a plain hook observes as the previous build's
         // file still in place when it looks.
-        expect(duringWriteBundle.map(function inodeDuringWriteBundle(observation: OutputObservation,): number | undefined {
+        expect(duringWriteBundle.map(function inodeDuringWriteBundle(observation: OutputObservation,) {
           return observation.inode;
         },),).toEqual([before.inode,],);
       },
@@ -410,7 +403,9 @@ await describe({
         writeFileSync(stalePath, 'export {};\n',);
         await buildNodeConfig({ fixture, },);
         expect(existsSync(stalePath,),).toBe(false,);
-        expect(existsSync(join(fixture.outputDirectory, ENTRY_FILE_NAME,),),).toBe(true,);
+        expect(
+          existsSync(join(fixture.outputDirectory, ENTRY_FILE_NAME,),),
+        ).toBe(true,);
       },
     },),
     it({
@@ -442,7 +437,9 @@ await describe({
           outputOverrides: { cleanDir: false, },
         },);
         expect(existsSync(siblingPath,),).toBe(true,);
-        expect(existsSync(join(fixture.outputDirectory, ENTRY_FILE_NAME,),),).toBe(true,);
+        expect(
+          existsSync(join(fixture.outputDirectory, ENTRY_FILE_NAME,),),
+        ).toBe(true,);
       },
     },),
   ],

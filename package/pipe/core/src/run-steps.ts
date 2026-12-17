@@ -18,6 +18,16 @@ import {
 const NO_STEP_GAP = -1;
 
 /**
+ Highest step number the overloads support.
+ */
+const MAXIMUM_STEP_COUNT = 9;
+
+/**
+ Sentinel returned when a property key names no numbered step.
+ */
+const NOT_A_STEP_KEY: unique symbol = Symbol('key names no numbered pipeline step',);
+
+/**
  Throws when a later step appears after a missing step.
  
  @param steps - Ordered step slots from `fn1` through `fn9`, inspected with array methods only so
@@ -53,19 +63,57 @@ export function assertContiguousSteps(steps: readonly unknown[],): void {
 }
 
 /**
- Throws when an unsupported step beyond `fn9` is present.
+ Reads the decimal step number from one `fnN` key.
  
- @param overflowStep - Possible unsupported `fn10` step; presence alone (not its value) signals
- overflow because the overloads cap arity at nine.
+ @param key - Property key inspected for the `fn` step prefix.
  
- @throws {@link PipeStepOverflowError} when `fn10` is present.
+ @returns Step number, or {@link NOT_A_STEP_KEY} when the key is not `fn` followed by decimal digits.
  
  @example
  ```ts
- assertNoOverflowStep();
+ stepNumberFromKey('fn11'); // 11
  ```
  */
-export function assertNoOverflowStep(overflowStep?: unknown,): void {
-  if (overflowStep !== undefined)
-    throw new PipeStepOverflowError();
+function stepNumberFromKey(key: string,): number | typeof NOT_A_STEP_KEY {
+  if (!key.startsWith('fn',))
+    return NOT_A_STEP_KEY;
+  /**
+   Decimal text after the `fn` prefix.
+   */
+  const stepText = key.slice(2,);
+  if (stepText.length === 0)
+    return NOT_A_STEP_KEY;
+  for (const character of stepText) {
+    if ((character < '0') || (character > '9'))
+      return NOT_A_STEP_KEY;
+  }
+  return Number(stepText,);
+}
+
+/**
+ Throws when an unsupported step beyond `fn9` is present.
+ 
+ @param steps - Runtime argument object whose own step keys are inspected; any
+ defined `fnN` key with N above nine signals overflow because the overloads cap arity at nine.
+ 
+ @throws {@link PipeStepOverflowError} when any step key beyond `fn9` is present.
+ 
+ @example
+ ```ts
+ assertNoOverflowStep({ fn11: () => 1 });
+ ```
+ */
+export function assertNoOverflowStep(steps: Readonly<Record<string, unknown>>,): void {
+  for (const [key, value,] of Object.entries(steps,)) {
+    if (value === undefined)
+      continue;
+    /**
+     Step number parsed from the key, absent for arguments that are not step keys.
+     */
+    const stepNumber = stepNumberFromKey(key,);
+    if ((typeof stepNumber) === 'symbol')
+      continue;
+    if (stepNumber > MAXIMUM_STEP_COUNT)
+      throw new PipeStepOverflowError(key,);
+  }
 }

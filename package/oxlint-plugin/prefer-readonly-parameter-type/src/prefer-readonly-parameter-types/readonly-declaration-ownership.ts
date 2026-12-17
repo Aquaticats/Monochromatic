@@ -16,7 +16,7 @@ import { isWorkspaceSourceFileName, } from './workspace-source-path.ts';
  A path outside every installed-module directory is workspace source whatever the program's
  library flag says. A workspace package reached through a `node_modules` symbolic link has such
  a path and is flagged as an external-library module, and the effect analysis already treats it
- as owned source it can inspect (`isOwnedSource` in `shared-analysis-key.ts`,
+ as owned source it can inspect (`isOwnedSource` in `owned-source-classification.ts`,
  `indexedSourceFileMap`), so the owner here agrees with it. A path inside an installed-module
  directory stays external-library even when the program does not flag it.
  
