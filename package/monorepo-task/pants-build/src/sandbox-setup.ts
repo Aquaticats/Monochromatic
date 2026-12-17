@@ -146,7 +146,8 @@ function isIgnoredFileError(error: unknown,): boolean {
    Filesystem error code from the caught failure.
    */
   const { code } = error as NodeJS.ErrnoException;
-  return (code === 'EPERM')
+  return (code === 'ENOENT')
+    || (code === 'EPERM')
     || (code === 'EROFS')
     || (code === 'EACCES');
 }
