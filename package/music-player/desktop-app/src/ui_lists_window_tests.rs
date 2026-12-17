@@ -244,6 +244,54 @@ fn built_rows(
         .collect();
 }
 
+/// A click must not scroll the old keyboard target back under the pointer.
+/// In a wide player while music was playing,
+/// a wheel scroll followed by the first click in the list jumped back to the previous song.
+#[test]
+fn clicking_a_wheel_scrolled_row_keeps_the_view_and_targets_the_same_row_again() {
+    let names = one_folder(90);
+    let (app, host) = window_with(1280.0, 644.0, &names, Some(0));
+    crate::ui_screen::apply_update(&app, &Update::Playing(true));
+    let x = 920.0;
+    let y = 161.0;
+    wheel_at(&app, x, y, -720.0);
+    let before = track_scroll(&app);
+    assert!(before < -y, "the playing row must be outside the viewport");
+    let hit = elements(&app, "TrackListPane::row-touch")
+        .into_iter()
+        .find(|row| {
+            let (left, top, width, height) = box_of(row);
+            return (left..left + width).contains(&x) && (top..top + height).contains(&y);
+        })
+        .expect("the pointer is on a track in the right pane");
+    let index = hit
+        .accessible_label()
+        .expect("the row carries its displayed name")
+        .parse::<usize>()
+        .expect("the test names are track numbers");
+    assert!(index > 1);
+    host.clear();
+    press_at(&app, x, y);
+    release_at(&app, x, y);
+    assert!(host.sent_texts().contains(&format!("select {index}")));
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::NowPlaying {
+            index: Some(index),
+            name: names[index].clone(),
+            duration: 200.0,
+        },
+    );
+    advance(64);
+    assert_eq!(track_scroll(&app), before, "list focus must not reveal the old song");
+    assert_eq!(app.get_ring_track(), i32::try_from(index).unwrap());
+    host.clear();
+    press_at(&app, x, y);
+    release_at(&app, x, y);
+    assert!(host.sent_texts().contains(&"toggle".to_owned()), "{:?}", host.sent_texts());
+    assert_eq!(track_scroll(&app), before);
+}
+
 /// What:
 /// `top_row` gives the label of the row that starts at or just below the top of the pane that is on screen.
 fn top_row(
