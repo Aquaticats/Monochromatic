@@ -1,7 +1,12 @@
 //! What:
-//! Rule-file mistakes: unknown names and keys, circles, duplicates, broken files beside good ones.
+//! Rule-file mistakes:
+//! unknown names and keys,
+//! circles,
+//! duplicates,
+//! broken files beside good ones.
 //! Why:
-//! A mistake turns off its rule and the rules naming it, while everything else still works.
+//! A mistake turns off its rule and the rules naming it,
+//! while everything else still works.
 
 mod common;
 

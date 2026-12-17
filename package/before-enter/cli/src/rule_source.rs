@@ -1,7 +1,8 @@
 //! What:
 //! Reads one rule file as `.jsonc` and keeps a line and column for every value and key.
 //! Why:
-//! Every mistake names its file and line, and the rule reader needs positions without rescanning the file.
+//! Every mistake names its file and line,
+//! and the rule reader needs positions without rescanning the file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,7 +20,9 @@ use monochromatic_jsonc_edit::value::JsoncEntry;
 use monochromatic_jsonc_edit::value::JsoncKey;
 
 /// What:
-/// Where one value or key begins: a file read order number, a one-based line and column.
+/// Where one value or key begins:
+/// a file read order number,
+/// a one-based line and column.
 /// Why:
 /// Mistakes are collected across files and rendered with the file path in read order.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -32,7 +35,8 @@ pub struct Place {
 /// What:
 /// One reported rule-file problem before its path is attached.
 /// Why:
-/// The compiler collects every mistake, and the state file remembers which files were already reported.
+/// The compiler collects every mistake,
+/// and the state file remembers which files were already reported.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Mistake {
     pub place: Place,
@@ -42,7 +46,8 @@ pub struct Mistake {
 /// What:
 /// The path and content hash of one rule file.
 /// Why:
-/// A mistake is reported again when its file changes, so the hash is kept beside the path.
+/// A mistake is reported again when its file changes,
+/// so the hash is kept beside the path.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SourceMeta {
     pub path: PathBuf,
@@ -52,7 +57,8 @@ pub struct SourceMeta {
 /// What:
 /// One parsed `.jsonc` value with a position on every node and key.
 /// Why:
-/// The rule parser reports the exact place of an unknown key, bad pattern or duplicate name.
+/// The rule parser reports the exact place of an unknown key,
+/// bad pattern or duplicate name.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct JsonNode {
     pub place: Place,
@@ -62,7 +68,9 @@ pub struct JsonNode {
 /// What:
 /// The JSON shape of a rule file node.
 /// Why:
-/// Only strings, booleans and containers matter to rules; numbers are recognized to report their type.
+/// Only strings,
+/// booleans and containers matter to rules;
+/// numbers are recognized to report their type.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum NodeKind {
     Text(String),
@@ -74,7 +82,8 @@ pub enum NodeKind {
 }
 
 /// What:
-/// One key and value of a JSON object, in source order.
+/// One key and value of a JSON object,
+/// in source order.
 /// Why:
 /// Duplicate keys are visible in source order so the first rule name read keeps it.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -87,7 +96,8 @@ pub struct EntryNode {
 /// What:
 /// What loading one file produced.
 /// Why:
-/// A broken file has metadata for state reporting but no tree, so it is off as a whole.
+/// A broken file has metadata for state reporting but no tree,
+/// so it is off as a whole.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LoadedSource {
     pub meta: SourceMeta,
@@ -98,7 +108,8 @@ pub struct LoadedSource {
 /// What:
 /// A small stable hash of a file's bytes for the reported-mistake state.
 /// Why:
-/// The state only needs to answer whether the file changed; it never stores the typed line.
+/// The state only needs to answer whether the file changed;
+/// it never stores the typed line.
 pub fn content_hash(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in bytes {
@@ -109,9 +120,12 @@ pub fn content_hash(bytes: &[u8]) -> u64 {
 }
 
 /// What:
-/// Parses one rule file, returning its tree or its file-level mistake.
+/// Parses one rule file,
+/// returning its tree or its file-level mistake.
 /// Why:
-/// A file that is not valid `.jsonc`, is not an object, or holds an unpaired surrogate is off as a whole.
+/// A file that is not valid `.jsonc`,
+/// is not an object,
+/// or holds an unpaired surrogate is off as a whole.
 pub fn load_source(file_index: usize, path: PathBuf, source: String) -> LoadedSource {
     let hash: u64 = content_hash(source.as_bytes());
     let meta: SourceMeta = SourceMeta {
@@ -175,9 +189,11 @@ pub fn load_source(file_index: usize, path: PathBuf, source: String) -> LoadedSo
 }
 
 /// What:
-/// Converts one JSONC value into the positioned tree, advancing the span cursors in document order.
+/// Converts one JSONC value into the positioned tree,
+/// advancing the span cursors in document order.
 /// Why:
-/// The JSONC crate records spans pre-order; one cursor per list reads each node's span without lookup.
+/// The JSONC crate records spans pre-order;
+/// one cursor per list reads each node's span without lookup.
 fn convert_node(
     value: &JsoncValue,
     spans: &JsoncSpans,
@@ -252,7 +268,8 @@ fn convert_node(
 }
 
 /// What:
-/// Converts one object member, reading its key span and then its value span.
+/// Converts one object member,
+/// reading its key span and then its value span.
 /// Why:
 /// A key with an unpaired surrogate cannot be a rule or string name and is reported at the key.
 fn convert_entry(

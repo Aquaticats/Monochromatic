@@ -1,5 +1,8 @@
 //! What:
-//! Condition combinators, named rules, sequence and parallel groups, rewrites and their mistakes.
+//! Condition combinators,
+//! named rules,
+//! sequence and parallel groups,
+//! rewrites and their mistakes.
 //! Why:
 //! These are the core semantics the design states for how rules combine and act.
 

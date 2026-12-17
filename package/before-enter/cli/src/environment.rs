@@ -1,8 +1,11 @@
 //! What:
-//! What a command's environment is, where an `env` change is written, and how it is quoted.
+//! What a command's environment is,
+//! where an `env` change is written,
+//! and how it is quoted.
 //! Why:
 //! A condition looks at variables written in front of the command before the exported ones,
-//! and `sudo` drops a variable written in front of it, so the change goes behind its options.
+//! and `sudo` drops a variable written in front of it,
+//! so the change goes behind its options.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,9 +25,14 @@ use crate::shell::tokenize_words;
 use crate::shell_grammar::CommandOccurrence;
 
 /// What:
-/// The environment one command sees: variables written for it, explicit removals, and whether exports are ignored.
+/// The environment one command sees:
+/// variables written for it,
+/// explicit removals,
+/// and whether exports are ignored.
 /// Why:
-/// A condition checks written variables first, then exported ones, and an explicit `env --unset` hides an export.
+/// A condition checks written variables first,
+/// then exported ones,
+/// and an explicit `env --unset` hides an export.
 #[derive(Clone, Debug, Default)]
 pub struct CommandEnvironment {
     pub written: HashMap<String, String>,
@@ -36,7 +44,9 @@ impl CommandEnvironment {
     /// What:
     /// Looks up one variable in this command's order.
     /// Why:
-    /// A written variable wins over exports; an explicit removal hides an export; then the process environment answers.
+    /// A written variable wins over exports;
+    /// an explicit removal hides an export;
+    /// then the process environment answers.
     pub fn lookup(&self, name: &str) -> Option<String> {
         if let Some(value) = self.written.get(name) {
             return Some(value.clone());
@@ -59,7 +69,8 @@ impl CommandEnvironment {
 /// What:
 /// Builds the environment view of one command from the line text.
 /// Why:
-/// Leading assignments, assignments behind `sudo` options and an `env` wrapper all shape what the command sees.
+/// Leading assignments,
+/// assignments behind `sudo` options and an `env` wrapper all shape what the command sees.
 pub fn command_environment(shell: Shell, line: &str, occurrence: &CommandOccurrence) -> CommandEnvironment {
     let mut environment: CommandEnvironment = CommandEnvironment::default();
     let prefix_start: usize = occurrence.raw_start.min(line.len());
@@ -118,7 +129,8 @@ fn parse_after_sudo(
 }
 
 /// What:
-/// Reads `env` options, assignments and removals from tokens after the word `env`.
+/// Reads `env` options,
+/// assignments and removals from tokens after the word `env`.
 /// Why:
 /// A condition and the typed-variable check both need the variables an `env` wrapper passes.
 fn parse_env_wrapper(
@@ -176,9 +188,12 @@ fn parse_env_wrapper(
 }
 
 /// What:
-/// Where an `env` prefix for this command is inserted, in line bytes.
+/// Where an `env` prefix for this command is inserted,
+/// in line bytes.
 /// Why:
-/// Before the command, or behind `sudo` and its options; the person's typed assignments stay before it.
+/// Before the command,
+/// or behind `sudo` and its options;
+/// the person's typed assignments stay before it.
 pub fn env_insertion_offset(shell: Shell, line: &str, occurrence: &CommandOccurrence) -> Option<usize> {
     let command_text: &str = &line[occurrence.start.min(line.len())..occurrence.end.min(line.len())];
     let tokens: Vec<WordToken> = tokenize_words(shell, command_text);
@@ -248,7 +263,8 @@ fn sudo_options_end(tokens: &[WordToken]) -> Option<usize> {
 /// What:
 /// Builds the prefix that sets and removes the variables one rule asks for.
 /// Why:
-/// Variables the person already typed stay as typed; raised variables carry their value in shell quoting.
+/// Variables the person already typed stay as typed;
+/// raised variables carry their value in shell quoting.
 pub fn build_env_prefix(
     shell: Shell,
     operations: &[CompiledEnvOp],

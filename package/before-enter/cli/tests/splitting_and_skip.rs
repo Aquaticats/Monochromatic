@@ -1,7 +1,11 @@
 //! What:
-//! How commands are split out of a line per shell, what a rule sees, and how unfinished lines and skips behave.
+//! How commands are split out of a line per shell,
+//! what a rule sees,
+//! and how unfinished lines and skips behave.
 //! Why:
-//! The tree-sitter grammars disagree about assignments, redirections and errors, and the design states what each shell does.
+//! The tree-sitter grammars disagree about assignments,
+//! redirections and errors,
+//! and the design states what each shell does.
 
 mod common;
 

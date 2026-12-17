@@ -1,7 +1,8 @@
 //! What:
 //! Reads the rule folder and turns the files into the positioned rule syntax tree.
 //! Why:
-//! Files are read in the byte order of their names, and a broken file is off while every other file still works.
+//! Files are read in the byte order of their names,
+//! and a broken file is off while every other file still works.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,7 +32,8 @@ use crate::rule_source::load_source;
 /// What:
 /// Everything the syntax parser read from all rule files.
 /// Why:
-/// Names are resolved across all files later, while read order still decides duplicates.
+/// Names are resolved across all files later,
+/// while read order still decides duplicates.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ParsedFiles {
     pub metas: Vec<SourceMeta>,
@@ -44,7 +46,8 @@ pub struct ParsedFiles {
 /// What:
 /// The rule folder path for the current user.
 /// Why:
-/// Rules come only from the person's own config folder, never from a project.
+/// Rules come only from the person's own config folder,
+/// never from a project.
 pub fn config_directory() -> Result<PathBuf, String> {
     if let Some(xdg) = env::var_os("XDG_CONFIG_HOME")
         && !xdg.is_empty()
@@ -60,9 +63,11 @@ pub fn config_directory() -> Result<PathBuf, String> {
 }
 
 /// What:
-/// Lists the `.jsonc` files directly in the rule folder, in byte order of their names.
+/// Lists the `.jsonc` files directly in the rule folder,
+/// in byte order of their names.
 /// Why:
-/// Dot names are passed over, and only files directly in the folder are read.
+/// Dot names are passed over,
+/// and only files directly in the folder are read.
 pub fn list_rule_files(directory: &Path) -> Result<Vec<PathBuf>, String> {
     use std::os::unix::ffi::OsStrExt;
     let entries = match fs::read_dir(directory) {
@@ -130,7 +135,8 @@ pub fn load_directory(directory: &Path) -> Result<ParsedFiles, String> {
 }
 
 /// What:
-/// Parses loaded source files into the AST, collecting file-level mistakes.
+/// Parses loaded source files into the AST,
+/// collecting file-level mistakes.
 /// Why:
 /// The file index in every place matches the order of `metas`.
 pub fn parse_loaded(sources: Vec<LoadedSource>) -> ParsedFiles {
@@ -247,7 +253,8 @@ fn parse_rules(
 /// What:
 /// Parses one rule or group member.
 /// Why:
-/// An object with `sequence` or `parallel` is a group; every other object is a rule.
+/// An object with `sequence` or `parallel` is a group;
+/// every other object is a rule.
 fn parse_member(
     node: &JsonNode,
     rules: &mut Vec<RuleAst>,
@@ -271,7 +278,8 @@ fn parse_member(
 /// What:
 /// Parses a `sequence` or `parallel` group.
 /// Why:
-/// Groups nest freely; an unknown key or two group kinds makes the group unusable.
+/// Groups nest freely;
+/// an unknown key or two group kinds makes the group unusable.
 fn parse_group(
     node: &JsonNode,
     entries: &[crate::rule_source::EntryNode],

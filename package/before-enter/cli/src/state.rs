@@ -44,7 +44,9 @@ fn state_directory() -> Option<PathBuf> {
 }
 
 /// What:
-/// One mistake's identity: its file hash, place and message hash.
+/// One mistake's identity:
+/// its file hash,
+/// place and message hash.
 /// Why:
 /// A compact key lets an unchanged mistake stay silent while a changed file or a new mistake reports again.
 fn mistake_key(program: &CompiledProgram, mistake: &Mistake) -> Option<String> {
@@ -80,7 +82,8 @@ fn read_state(path: &PathBuf) -> HashSet<String> {
 /// What:
 /// Writes the currently reported mistake keys for one shell.
 /// Why:
-/// The next check compares against this set; a write failure only makes mistakes repeat.
+/// The next check compares against this set;
+/// a write failure only makes mistakes repeat.
 fn write_state(path: &PathBuf, keys: &HashSet<String>) {
     let Some(directory) = path.parent() else {
         return;
@@ -101,7 +104,8 @@ fn write_state(path: &PathBuf, keys: &HashSet<String>) {
 /// What:
 /// Filters the program's mistakes to those not yet reported in this shell's state file.
 /// Why:
-/// The hook runs for every submitted line, but a mistake prints once per shell until its file changes.
+/// The hook runs for every submitted line,
+/// but a mistake prints once per shell until its file changes.
 pub fn new_mistakes(program: &CompiledProgram, shell: Shell) -> Vec<Mistake> {
     let Some(directory) = state_directory() else {
         return program.mistakes.clone();

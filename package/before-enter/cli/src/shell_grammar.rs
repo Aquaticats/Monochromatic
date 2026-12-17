@@ -1,8 +1,10 @@
 //! What:
-//! Splits a typed line into the commands a rule can look at, using the tree-sitter grammar of its shell.
+//! Splits a typed line into the commands a rule can look at,
+//! using the tree-sitter grammar of its shell.
 //! Why:
 //! Text in a here-document or a quoted string must not be treated as a command,
-//! while commands inside substitutions, loops and conditions must be.
+//! while commands inside substitutions,
+//! loops and conditions must be.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,19 +22,25 @@ use crate::shell::{
 };
 
 /// What:
-/// One command found in a typed line, as byte ranges into that line.
+/// One command found in a typed line,
+/// as byte ranges into that line.
 /// Why:
-/// Rules see only `start..end` (command name through arguments, no redirection),
+/// Rules see only `start..end` (command name through arguments,
+/// no redirection),
 /// while environment insertion and unfinished-line filtering also need the raw command node range.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CommandOccurrence {
-    /// Byte offset of the command name, after any `NAME=value` in front.
+    /// Byte offset of the command name,
+    /// after any `NAME=value` in front.
     pub start: usize,
-    /// Byte offset just after the last argument, before any redirection.
+    /// Byte offset just after the last argument,
+    /// before any redirection.
     pub end: usize,
-    /// Byte offset of the raw command node, including leading assignments.
+    /// Byte offset of the raw command node,
+    /// including leading assignments.
     pub raw_start: usize,
-    /// Byte offset just after the raw command node, including redirections and heredoc markers.
+    /// Byte offset just after the raw command node,
+    /// including redirections and heredoc markers.
     pub raw_end: usize,
     /// Whether this occurrence is the whole-line fallback used when the grammar found no command.
     pub from_fallback: bool,
@@ -41,7 +49,8 @@ pub struct CommandOccurrence {
 /// What:
 /// Finds every command in the line in source order.
 /// Why:
-/// A rule on commands looks at each of them; when the grammar found none and the line is not blank,
+/// A rule on commands looks at each of them;
+/// when the grammar found none and the line is not blank,
 /// the design says rules for commands see the whole line.
 pub fn command_occurrences(shell: Shell, line: &str) -> Vec<CommandOccurrence> {
     let mut parser: Parser = Parser::new();
@@ -72,7 +81,8 @@ pub fn command_occurrences(shell: Shell, line: &str) -> Vec<CommandOccurrence> {
 /// What:
 /// The whole-line occurrence used when no command was found.
 /// Why:
-/// A broken or unfinished command still gets its rules, while an empty line has nothing to check.
+/// A broken or unfinished command still gets its rules,
+/// while an empty line has nothing to check.
 fn fallback_occurrence(line: &str) -> Vec<CommandOccurrence> {
     if line.trim().is_empty() {
         return Vec::new();
@@ -88,9 +98,11 @@ fn fallback_occurrence(line: &str) -> Vec<CommandOccurrence> {
 }
 
 /// What:
-/// Walks the syntax tree and extracts every `command` node, including nested commands.
+/// Walks the syntax tree and extracts every `command` node,
+/// including nested commands.
 /// Why:
-/// Tree-sitter puts commands inside substitutions, loops and conditionals as ordinary child nodes.
+/// Tree-sitter puts commands inside substitutions,
+/// loops and conditionals as ordinary child nodes.
 fn visit(node: Node, shell: Shell, text: &str, found: &mut Vec<CommandOccurrence>) {
     if node.kind() == "command" {
         let extracted: Option<CommandOccurrence> = match shell {
@@ -109,7 +121,9 @@ fn visit(node: Node, shell: Shell, text: &str, found: &mut Vec<CommandOccurrence
 }
 
 /// What:
-/// Extracts one bash or zsh command: its name field starts the text, and redirections end it.
+/// Extracts one bash or zsh command:
+/// its name field starts the text,
+/// and redirections end it.
 /// Why:
 /// The grammar marks `variable_assignment` before the command name and `redirect` children separately.
 fn extract_posix_command(node: Node, text: &str) -> Option<CommandOccurrence> {
@@ -155,9 +169,11 @@ fn extract_posix_command(node: Node, text: &str) -> Option<CommandOccurrence> {
 }
 
 /// What:
-/// Extracts one fish command: leading `NAME=value` words are stripped because fish does not mark them.
+/// Extracts one fish command:
+/// leading `NAME=value` words are stripped because fish does not mark them.
 /// Why:
-/// Fish gives the first word the name field even when it is an assignment, so the real command name is the first
+/// Fish gives the first word the name field even when it is an assignment,
+/// so the real command name is the first
 /// word that is not an assignment.
 fn extract_fish_command(node: Node, text: &str) -> Option<CommandOccurrence> {
     let mut words: Vec<(usize, Node)> = Vec::new();
@@ -227,7 +243,8 @@ fn extract_fish_command(node: Node, text: &str) -> Option<CommandOccurrence> {
 /// What:
 /// Whether a fish word starts with `NAME=`.
 /// Why:
-/// Fish has no assignment node; the program removes these words itself before naming the command.
+/// Fish has no assignment node;
+/// the program removes these words itself before naming the command.
 pub fn is_fish_assignment_word(raw: &str) -> bool {
     let Some(equals) = raw.find('=') else {
         return false;

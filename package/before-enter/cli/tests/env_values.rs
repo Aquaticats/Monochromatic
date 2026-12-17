@@ -1,7 +1,12 @@
 //! What:
-//! Environment values with quotes, spaces, dollar signs, backslashes and newlines, for every shell.
+//! Environment values with quotes,
+//! spaces,
+//! dollar signs,
+//! backslashes and newlines,
+//! for every shell.
 //! Why:
-//! The written line must reach the program with the exact bytes, and a condition must see that same value.
+//! The written line must reach the program with the exact bytes,
+//! and a condition must see that same value.
 
 mod common;
 

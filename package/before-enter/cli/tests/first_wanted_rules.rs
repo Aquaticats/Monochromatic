@@ -1,7 +1,10 @@
 //! What:
-//! The owner's first wanted rules, copied from the design, checked against every stated match and non-match line.
+//! The owner's first wanted rules,
+//! copied from the design,
+//! checked against every stated match and non-match line.
 //! Why:
-//! These are the rules that must work in daily use; each stated line is a test fixture.
+//! These are the rules that must work in daily use;
+//! each stated line is a test fixture.
 
 mod common;
 

@@ -1,5 +1,8 @@
 //! What:
-//! The `check` and `explain` command lines: output shape, exit codes, mistake memory and notifications.
+//! The `check` and `explain` command lines:
+//! output shape,
+//! exit codes,
+//! mistake memory and notifications.
 //! Why:
 //! The hook depends on the two output lines and on every failure meaning the line runs as typed.
 

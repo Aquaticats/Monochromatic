@@ -1,9 +1,14 @@
 //! What:
-//! The three shells the program checks, how a rule value is written into a line for each one,
+//! The three shells the program checks,
+//! how a rule value is written into a line for each one,
 //! and how a value written by a person is read back for a condition.
 //! Why:
-//! A value with quotes, spaces, dollar signs, backslashes or newlines must reach the program
-//! with the exact bytes the rule gave, and a condition must see the value the shell would pass.
+//! A value with quotes,
+//! spaces,
+//! dollar signs,
+//! backslashes or newlines must reach the program
+//! with the exact bytes the rule gave,
+//! and a condition must see the value the shell would pass.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,7 +19,8 @@
 /// What:
 /// The shell a line is checked for.
 /// Why:
-/// The grammar and the quoting rules differ per shell, so every entry point carries this choice.
+/// The grammar and the quoting rules differ per shell,
+/// so every entry point carries this choice.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Shell {
     Bash,
@@ -48,9 +54,11 @@ pub fn shell_name(shell: Shell) -> &'static str {
 }
 
 /// What:
-/// One whitespace-separated word of shell text, with its byte range in the text it came from.
+/// One whitespace-separated word of shell text,
+/// with its byte range in the text it came from.
 /// Why:
-/// Environment prefixes and `sudo` options are read by position, and quoted spaces must not split a word.
+/// Environment prefixes and `sudo` options are read by position,
+/// and quoted spaces must not split a word.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WordToken {
     pub start: usize,
@@ -163,7 +171,8 @@ pub fn tokenize_words(shell: Shell, text: &str) -> Vec<WordToken> {
 /// What:
 /// Whether a byte separates words.
 /// Why:
-/// A typed line never carries its final Enter, so only horizontal blanks separate words here.
+/// A typed line never carries its final Enter,
+/// so only horizontal blanks separate words here.
 fn is_blank(byte: u8) -> bool {
     return byte == b' ' || byte == b'\t';
 }
@@ -171,8 +180,11 @@ fn is_blank(byte: u8) -> bool {
 /// What:
 /// Writes a value as one shell word for the shell the line runs in.
 /// Why:
-/// Bash and zsh accept `$'...'`, which spells newline and quote escapes without breaking the line;
-/// fish has no such form, so an escaped unquoted word is used, which fish reads back byte for byte.
+/// Bash and zsh accept `$'...'`,
+/// which spells newline and quote escapes without breaking the line;
+/// fish has no such form,
+/// so an escaped unquoted word is used,
+/// which fish reads back byte for byte.
 pub fn quote_value(shell: Shell, value: &str) -> String {
     if shell == Shell::Fish {
         return quote_fish_word(value);
@@ -186,7 +198,8 @@ pub fn quote_value(shell: Shell, value: &str) -> String {
 /// What:
 /// Whether bash or zsh reads this character inside an assignment value as itself.
 /// Why:
-/// A plain value such as `0` stays readable in the line and history, while spaces and punctuation are quoted.
+/// A plain value such as `0` stays readable in the line and history,
+/// while spaces and punctuation are quoted.
 fn is_posix_safe(character: char) -> bool {
     return character.is_ascii_alphanumeric()
         || matches!(character, '_' | '-' | '.' | '/' | ':' | '@' | '%' | '+' | ',');
@@ -195,7 +208,9 @@ fn is_posix_safe(character: char) -> bool {
 /// What:
 /// The bash and zsh spelling `$'...'`.
 /// Why:
-/// `$` is literal inside it, backslashes are escaped, and a newline stays two characters in the history.
+/// `$` is literal inside it,
+/// backslashes are escaped,
+/// and a newline stays two characters in the history.
 fn quote_ansi_c_word(value: &str) -> String {
     let mut out: String = String::from("$'");
     for character in value.chars() {
@@ -221,9 +236,13 @@ fn quote_ansi_c_word(value: &str) -> String {
 }
 
 /// What:
-/// The fish spelling: an escaped unquoted word, or `''` for the empty value.
+/// The fish spelling:
+/// an escaped unquoted word,
+/// or `''` for the empty value.
 /// Why:
-/// Fish reads `\n`, `\t`, `\r` and backslash-escaped punctuation in an unquoted word back to the exact bytes.
+/// Fish reads `\n`,
+/// `\t`,
+/// `\r` and backslash-escaped punctuation in an unquoted word back to the exact bytes.
 fn quote_fish_word(value: &str) -> String {
     if value.is_empty() {
         return String::from("''");
@@ -247,16 +266,20 @@ fn quote_fish_word(value: &str) -> String {
 /// What:
 /// Whether fish needs no backslash before this character.
 /// Why:
-/// Keeping letters, digits and path punctuation readable is enough; everything else is escaped.
+/// Keeping letters,
+/// digits and path punctuation readable is enough;
+/// everything else is escaped.
 fn is_fish_safe(character: char) -> bool {
     return character.is_ascii_alphanumeric()
         || matches!(character, '_' | '-' | '.' | '/' | ':' | '+' | ',');
 }
 
 /// What:
-/// Reads `NAME=value` from one shell word, returning the name and the value the shell would pass.
+/// Reads `NAME=value` from one shell word,
+/// returning the name and the value the shell would pass.
 /// Why:
-/// A typed variable keeps its typed text, and a condition compares against its value rather than its quoting.
+/// A typed variable keeps its typed text,
+/// and a condition compares against its value rather than its quoting.
 pub fn parse_assignment(shell: Shell, raw: &str) -> Option<(String, String)> {
     let equals: usize = raw.find('=')?;
     let name: &str = &raw[..equals];
@@ -270,7 +293,9 @@ pub fn parse_assignment(shell: Shell, raw: &str) -> Option<(String, String)> {
 /// What:
 /// Whether a name may be an environment variable name.
 /// Why:
-/// Shells accept only letters, digits and underscores, starting with a letter or underscore.
+/// Shells accept only letters,
+/// digits and underscores,
+/// starting with a letter or underscore.
 pub fn is_variable_name(name: &str) -> bool {
     let mut characters = name.chars();
     let Some(first) = characters.next() else {
@@ -283,9 +308,11 @@ pub fn is_variable_name(name: &str) -> bool {
 }
 
 /// What:
-/// Decodes a shell word that is not an assignment prefix, leaving expansions as typed.
+/// Decodes a shell word that is not an assignment prefix,
+/// leaving expansions as typed.
 /// Why:
-/// A condition sees a typed value the shell would pass, while `$BAR` stays the four typed characters.
+/// A condition sees a typed value the shell would pass,
+/// while `$BAR` stays the four typed characters.
 pub fn decode_shell_word(shell: Shell, raw: &str) -> String {
     if shell == Shell::Fish {
         return decode_fish_word(raw);
@@ -294,9 +321,13 @@ pub fn decode_shell_word(shell: Shell, raw: &str) -> String {
 }
 
 /// What:
-/// Decodes bash and zsh quoting: single quotes, double quotes, `$'...'` and backslash escapes.
+/// Decodes bash and zsh quoting:
+/// single quotes,
+/// double quotes,
+/// `$'...'` and backslash escapes.
 /// Why:
-/// Values written by the program use `$'...'`; a person may type any of the four forms.
+/// Values written by the program use `$'...'`;
+/// a person may type any of the four forms.
 fn decode_posix_word(raw: &str) -> String {
     let bytes: &[u8] = raw.as_bytes();
     let mut out: String = String::new();
@@ -359,7 +390,8 @@ fn decode_posix_word(raw: &str) -> String {
 }
 
 /// What:
-/// Reads the body of a bash `$'...'` string, stopping after its closing quote.
+/// Reads the body of a bash `$'...'` string,
+/// stopping after its closing quote.
 /// Why:
 /// This is the one form the program itself writes for bash and zsh values.
 fn decode_ansi_c_body(raw: &str, bytes: &[u8], index: &mut usize, out: &mut String) {
@@ -427,7 +459,8 @@ fn decode_ansi_c_body(raw: &str, bytes: &[u8], index: &mut usize, out: &mut Stri
 /// What:
 /// Reads up to `limit` hexadecimal digits as a character.
 /// Why:
-/// `\x`, `\u` and `\U` escapes in `$'...'` share this parse.
+/// `\x`,
+/// `\u` and `\U` escapes in `$'...'` share this parse.
 fn read_hex_escape(bytes: &[u8], index: &mut usize, limit: usize) -> Option<char> {
     let start: usize = *index;
     let mut count: usize = 0;
@@ -454,7 +487,8 @@ fn read_hex_escape(bytes: &[u8], index: &mut usize, limit: usize) -> Option<char
 /// What:
 /// Reads one UTF-8 character at a byte index and advances past it.
 /// Why:
-/// Values may hold any Unicode character; byte slicing must stay on a character boundary.
+/// Values may hold any Unicode character;
+/// byte slicing must stay on a character boundary.
 fn next_char(raw: &str, index: &mut usize) -> char {
     let character: char = raw[*index..].chars().next().unwrap_or('\u{fffd}');
     *index += character.len_utf8();
@@ -462,9 +496,12 @@ fn next_char(raw: &str, index: &mut usize) -> char {
 }
 
 /// What:
-/// Decodes fish quoting: single quotes, double quotes and unquoted backslash escapes.
+/// Decodes fish quoting:
+/// single quotes,
+/// double quotes and unquoted backslash escapes.
 /// Why:
-/// Fish reads `\n` unquoted as a newline but inside double quotes as two characters, as measured.
+/// Fish reads `\n` unquoted as a newline but inside double quotes as two characters,
+/// as measured.
 fn decode_fish_word(raw: &str) -> String {
     let bytes: &[u8] = raw.as_bytes();
     let mut out: String = String::new();

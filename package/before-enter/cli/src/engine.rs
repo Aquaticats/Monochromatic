@@ -1,5 +1,7 @@
 //! What:
-//! Applies compiled rules to one typed line, in sequence or in parallel, and reports what happened.
+//! Applies compiled rules to one typed line,
+//! in sequence or in parallel,
+//! and reports what happened.
 //! Why:
 //! A rule takes one turn per submitted line and sees the text the previous rule left in a sequence;
 //! a parallel group gives every member the same base line and merges their changes.
@@ -36,9 +38,11 @@ pub struct Warning {
 }
 
 /// What:
-/// What one matched rule did, for `explain`.
+/// What one matched rule did,
+/// for `explain`.
 /// Why:
-/// Explain prints which rules matched, their joined patterns and each action.
+/// Explain prints which rules matched,
+/// their joined patterns and each action.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RuleReport {
     pub name: String,
@@ -52,7 +56,8 @@ pub struct RuleReport {
 /// What:
 /// The result of applying all rules to one line.
 /// Why:
-/// The hook uses the line and the hold flag; warnings and reports feed stderr and `explain`.
+/// The hook uses the line and the hold flag;
+/// warnings and reports feed stderr and `explain`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EvalResult {
     pub line: String,
@@ -83,7 +88,8 @@ struct TextEdit {
 }
 
 /// What:
-/// One text unit a rule looks at: a command or the whole line.
+/// One text unit a rule looks at:
+/// a command or the whole line.
 /// Why:
 /// Every unit has its own text and environment view.
 struct Unit {
@@ -119,7 +125,8 @@ impl Outcome {
 }
 
 /// What:
-/// One member's changed range in a parallel group, in base-line bytes.
+/// One member's changed range in a parallel group,
+/// in base-line bytes.
 /// Why:
 /// Overlapping ranges from different members are the clash the design holds the line for.
 #[derive(Clone, Debug)]
@@ -165,7 +172,8 @@ pub fn evaluate(
 /// What:
 /// Evaluates one sequence or parallel group against its starting line.
 /// Why:
-/// A sequence passes each member's result to the next; a parallel group merges independent results.
+/// A sequence passes each member's result to the next;
+/// a parallel group merges independent results.
 fn evaluate_group(
     group: &CompiledGroup,
     program: &CompiledProgram,
@@ -268,7 +276,8 @@ fn evaluate_member(
 /// What:
 /// Evolves one rule over every command or over the whole line.
 /// Why:
-/// The rule takes one turn: all its matches are computed against the same line and applied together.
+/// The rule takes one turn:
+/// all its matches are computed against the same line and applied together.
 fn evaluate_rule(
     rule: &CompiledRule,
     program: &CompiledProgram,
@@ -386,9 +395,11 @@ fn evaluate_rule(
 }
 
 /// What:
-/// Builds the command or line units one rule looks at, honouring skip variables and unfinished lines.
+/// Builds the command or line units one rule looks at,
+/// honouring skip variables and unfinished lines.
 /// Why:
-/// `BEFORE_ENTER=off` skips that command and every line rule; an unfinished bash line only looks at commands reaching into it.
+/// `BEFORE_ENTER=off` skips that command and every line rule;
+/// an unfinished bash line only looks at commands reaching into it.
 fn build_units(
     rule: &CompiledRule,
     line: &str,
@@ -537,7 +548,8 @@ fn evaluate_condition(
 /// What:
 /// Tests a named rule's `when` against the current text.
 /// Why:
-/// Naming a rule tests its condition whether or not that rule acted; a rewrite with no `when` tests its pattern.
+/// Naming a rule tests its condition whether or not that rule acted;
+/// a rewrite with no `when` tests its pattern.
 fn evaluate_named_rule(
     target: usize,
     program: &CompiledProgram,
@@ -654,7 +666,8 @@ fn diff_change(
 /// What:
 /// Finds every pair of changes from different members whose text ranges touch.
 /// Why:
-/// The design warns naming both, holds the line and leaves the result undefined.
+/// The design warns naming both,
+/// holds the line and leaves the result undefined.
 fn find_conflicts(changes: &[MemberChange]) -> Vec<(usize, usize)> {
     let mut conflicts: Vec<(usize, usize)> = Vec::new();
     for left in 0..changes.len() {
@@ -701,7 +714,8 @@ fn ranges_overlap(left_start: usize, left_end: usize, right_start: usize, right_
 /// What:
 /// Applies non-overlapping parallel changes to the base line.
 /// Why:
-/// The changes were checked not to overlap, so one ascending pass rebuilds the merged line.
+/// The changes were checked not to overlap,
+/// so one ascending pass rebuilds the merged line.
 fn apply_changes(base: &str, changes: &[MemberChange]) -> String {
     let mut sorted: Vec<&MemberChange> = changes.iter().collect();
     sorted.sort_by_key(|change| return (change.start, change.end));

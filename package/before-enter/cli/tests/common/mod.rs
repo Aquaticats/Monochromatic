@@ -1,8 +1,11 @@
 #![allow(dead_code)]
 //! What:
-//! Shared test fixtures: scratch directories under the build folder, rule-folder writers and binary runs.
+//! Shared test fixtures:
+//! scratch directories under the build folder,
+//! rule-folder writers and binary runs.
 //! Why:
-//! No test may write under `/tmp`; every rule fixture and CLI run gets a disposable home.
+//! No test may write under `/tmp`;
+//! every rule fixture and CLI run gets a disposable home.
 
 use std::fs;
 use std::io::Write;
@@ -19,7 +22,8 @@ use before_enter::rule_compile::compile;
 use before_enter::rule_parse::load_directory;
 use before_enter::shell::Shell;
 
-/// The scratch root beside the build output, never the system temporary directory.
+/// The scratch root beside the build output,
+/// never the system temporary directory.
 pub fn scratch_root() -> PathBuf {
     let root: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("target")

@@ -1,5 +1,8 @@
 //! What:
-//! Parses and expands the `with` template of a rewrite: `$1`, `${name}`, `${1}` and `$$`.
+//! Parses and expands the `with` template of a rewrite:
+//! `$1`,
+//! `${name}`,
+//! `${1}` and `$$`.
 //! Why:
 //! Naming a group the replace pattern does not hold is a mistake in the rule,
 //! and `$$` must stay one plain dollar sign.
@@ -14,9 +17,11 @@ use regex::Captures;
 use regex::Regex;
 
 /// What:
-/// One piece of a rewrite template: literal text or a reference to a capture group.
+/// One piece of a rewrite template:
+/// literal text or a reference to a capture group.
 /// Why:
-/// Validation and expansion walk the same token list, so they cannot disagree.
+/// Validation and expansion walk the same token list,
+/// so they cannot disagree.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TemplatePart {
     Literal(String),
@@ -26,7 +31,8 @@ pub enum TemplatePart {
 /// What:
 /// Splits a template into literal and group-reference pieces.
 /// Why:
-/// `$` before a letter, digit or underscore reads the whole name;
+/// `$` before a letter,
+/// digit or underscore reads the whole name;
 /// `$$` is a literal dollar sign and `${...}` ends at the closing brace.
 pub fn parse_template(template: &str) -> Result<Vec<TemplatePart>, String> {
     let bytes: &[u8] = template.as_bytes();
@@ -140,7 +146,8 @@ pub fn validate_template(template: &str, regex: &Regex) -> Result<(), String> {
 /// What:
 /// Appends one match's replacement text with its captured groups filled in.
 /// Why:
-/// An optional group that did not take part expands to the empty string, as a shell expansion would.
+/// An optional group that did not take part expands to the empty string,
+/// as a shell expansion would.
 pub fn expand_template(
     template: &str,
     regex: &Regex,

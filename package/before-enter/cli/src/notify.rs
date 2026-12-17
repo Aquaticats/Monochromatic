@@ -1,7 +1,9 @@
 //! What:
-//! Shows a warning as a desktop notification through `notify-send`, without waiting for it.
+//! Shows a warning as a desktop notification through `notify-send`,
+//! without waiting for it.
 //! Why:
-//! A full-screen program can hide the printed warning; a missing notifier or desktop leaves the print as the only notice.
+//! A full-screen program can hide the printed warning;
+//! a missing notifier or desktop leaves the print as the only notice.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,7 +16,8 @@ use std::process::Stdio;
 /// What:
 /// Names the desktop notification program.
 /// Why:
-/// The sibling tools use the same executable, so a desktop firewall rule covers all of them.
+/// The sibling tools use the same executable,
+/// so a desktop firewall rule covers all of them.
 /// A test build names a no-op program so no test reaches the desktop.
 const NOTIFICATION_COMMAND: &str = if cfg!(test) {
     "/bin/true"
@@ -25,7 +28,8 @@ const NOTIFICATION_COMMAND: &str = if cfg!(test) {
 /// What:
 /// Starts one `notify-send` process and returns at once.
 /// Why:
-/// The check runs for each submitted line and leaves nothing running; a missing program or desktop is silently ignored.
+/// The check runs for each submitted line and leaves nothing running;
+/// a missing program or desktop is silently ignored.
 pub fn send_notification(title: &str, body: &str) {
     let child = Command::new(NOTIFICATION_COMMAND)
         .arg("--app-name=before-enter")

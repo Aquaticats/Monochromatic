@@ -1,5 +1,8 @@
 //! What:
-//! The rule-file shapes before names are resolved: string forms, conditions, rules and groups.
+//! The rule-file shapes before names are resolved:
+//! string forms,
+//! conditions,
+//! rules and groups.
 //! Why:
 //! Parsing records every mistake with a file and line and keeps the valid parts usable.
 //!
@@ -19,9 +22,13 @@ use crate::rule_source::{
 use crate::shell::is_variable_name;
 
 /// What:
-/// A string written literally, named from `strings`, or joined from pieces.
+/// A string written literally,
+/// named from `strings`,
+/// or joined from pieces.
 /// Why:
-/// Patterns, warnings, replacement templates and environment values all share this one form.
+/// Patterns,
+/// warnings,
+/// replacement templates and environment values all share this one form.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FormAst {
     Literal {
@@ -40,7 +47,8 @@ pub enum FormAst {
 
 impl FormAst {
     /// What:
-    /// The place this form starts, used for mistakes about its resolved text.
+    /// The place this form starts,
+    /// used for mistakes about its resolved text.
     /// Why:
     /// A joined pattern is reported where the form was written.
     pub fn place(&self) -> &Place {
@@ -62,7 +70,10 @@ impl FormAst {
 }
 
 /// What:
-/// A condition as written: a pattern, a named rule, an environment check or a combinator.
+/// A condition as written:
+/// a pattern,
+/// a named rule,
+/// an environment check or a combinator.
 /// Why:
 /// Conditions nest freely and are resolved against the global string and rule tables.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -108,7 +119,8 @@ pub struct RewriteAst {
 /// What:
 /// One environment change from a rule's `env` object.
 /// Why:
-/// A string value sets a variable; `null` removes it.
+/// A string value sets a variable;
+/// `null` removes it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum EnvOpAst {
     Set {
@@ -133,7 +145,8 @@ pub enum On {
 }
 
 /// What:
-/// One rule as read, with its parse-time mistakes and disabled flag.
+/// One rule as read,
+/// with its parse-time mistakes and disabled flag.
 /// Why:
 /// Every object entry becomes a rule index so groups can refer to disabled rules without breaking order.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -155,7 +168,8 @@ pub struct RuleAst {
 /// What:
 /// One string definition from a `strings` section.
 /// Why:
-/// Names are global across files, and the first definition read keeps its name.
+/// Names are global across files,
+/// and the first definition read keeps its name.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StringDefAst {
     pub name: String,
@@ -166,7 +180,8 @@ pub struct StringDefAst {
 }
 
 /// What:
-/// One member of a group: a rule index or a nested group.
+/// One member of a group:
+/// a rule index or a nested group.
 /// Why:
 /// Groups nest freely and keep their source order.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -178,7 +193,8 @@ pub enum GroupMemberAst {
 /// What:
 /// A sequence or parallel group.
 /// Why:
-/// A sequence lets each rule see the previous result; a parallel group merges changes from one base line.
+/// A sequence lets each rule see the previous result;
+/// a parallel group merges changes from one base line.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GroupAst {
     pub parallel: bool,
@@ -187,7 +203,9 @@ pub struct GroupAst {
 }
 
 /// What:
-/// Parses a string form: a literal string, `{"string": name}` or `{"concat": [...]}`.
+/// Parses a string form:
+/// a literal string,
+/// `{"string": name}` or `{"concat": [...]}`.
 /// Why:
 /// Every place a rule takes a string accepts all three forms.
 pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
@@ -211,7 +229,8 @@ pub fn parse_form(node: &JsonNode) -> Result<FormAst, Mistake> {
 /// What:
 /// Parses the two object string forms.
 /// Why:
-/// Unknown keys inside the object are mistakes, not ignored fields.
+/// Unknown keys inside the object are mistakes,
+/// not ignored fields.
 fn parse_form_record(node: &JsonNode, entries: &[EntryNode]) -> Result<FormAst, Mistake> {
     let mut string_entry: Option<&EntryNode> = None;
     let mut concat_entry: Option<&EntryNode> = None;
@@ -284,9 +303,12 @@ fn parse_form_record(node: &JsonNode, entries: &[EntryNode]) -> Result<FormAst, 
 }
 
 /// What:
-/// Parses a condition: a string form pattern, or one of the condition objects.
+/// Parses a condition:
+/// a string form pattern,
+/// or one of the condition objects.
 /// Why:
-/// Conditions combine patterns and named rules with and, or and not.
+/// Conditions combine patterns and named rules with and,
+/// or and not.
 pub fn parse_condition(node: &JsonNode) -> Result<ConditionAst, Mistake> {
     match &node.kind {
         NodeKind::Record(entries) if is_form_record(entries) => {
@@ -310,7 +332,8 @@ pub fn parse_condition(node: &JsonNode) -> Result<ConditionAst, Mistake> {
 /// What:
 /// Whether an object uses the string-form keys rather than condition keys.
 /// Why:
-/// Both kinds of object share the JSON type; `{"string": ...}` and `{"concat": ...}` are patterns.
+/// Both kinds of object share the JSON type;
+/// `{"string": ...}` and `{"concat": ...}` are patterns.
 fn is_form_record(entries: &[EntryNode]) -> bool {
     return entries
         .iter()
@@ -318,7 +341,10 @@ fn is_form_record(entries: &[EntryNode]) -> bool {
 }
 
 /// What:
-/// Parses a condition object with one of `rule`, `env`, `all`, `any` or `not`.
+/// Parses a condition object with one of `rule`,
+/// `env`,
+/// `all`,
+/// `any` or `not`.
 /// Why:
 /// Unknown keys and mixed forms are mistakes in the rule.
 fn parse_condition_record(node: &JsonNode, entries: &[EntryNode]) -> Result<ConditionAst, Mistake> {
@@ -524,7 +550,8 @@ pub fn parse_env(node: &JsonNode) -> Result<Vec<EnvOpAst>, Mistake> {
 /// What:
 /// Parses one rule object into a `RuleAst` without adding it to a list.
 /// Why:
-/// The list and its indices belong to the file parser, which also handles groups.
+/// The list and its indices belong to the file parser,
+/// which also handles groups.
 pub fn parse_rule(node: &JsonNode, index: usize) -> RuleAst {
     if !matches!(node.kind, NodeKind::Record { .. }) {
         let mistake: Mistake = Mistake {

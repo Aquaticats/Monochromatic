@@ -1,7 +1,10 @@
 //! What:
-//! The `before-enter` command line: `check` and `explain`, each with `--shell`.
+//! The `before-enter` command line:
+//! `check` and `explain`,
+//! each with `--shell`.
 //! Why:
-//! The hook runs `check` for every submitted line; a person runs `explain` to see why a line changed.
+//! The hook runs `check` for every submitted line;
+//! a person runs `explain` to see why a line changed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,7 +34,9 @@ use crate::shell::shell_from_name;
 use crate::state::new_mistakes;
 
 /// What:
-/// Builds the command grammar for `--help`, `--version`, `check` and `explain`.
+/// Builds the command grammar for `--help`,
+/// `--version`,
+/// `check` and `explain`.
 /// Why:
 /// The parser owns the usage text and exit codes for bad usage and help.
 pub fn build_command() -> Command {
@@ -61,7 +66,8 @@ pub fn build_command() -> Command {
 /// What:
 /// Runs the command line and returns its exit code.
 /// Why:
-/// `main` passes the process arguments here; help and misuse are handled by clap itself.
+/// `main` passes the process arguments here;
+/// help and misuse are handled by clap itself.
 pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     let matches = build_command().get_matches_from(arguments);
     let Some((name, sub_matches)) = matches.subcommand() else {
@@ -83,7 +89,8 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
 /// What:
 /// Reads one typed line or unfinished-line buffer from standard input.
 /// Why:
-/// A hook pipes the line text; one final newline is the pipe terminator and is not part of the line.
+/// A hook pipes the line text;
+/// one final newline is the pipe terminator and is not part of the line.
 fn read_line_input() -> Result<String, String> {
     let mut bytes: Vec<u8> = Vec::new();
     std::io::stdin()
@@ -101,9 +108,11 @@ fn read_line_input() -> Result<String, String> {
 }
 
 /// What:
-/// The byte where bash or zsh may still change text: the start of the new line.
+/// The byte where bash or zsh may still change text:
+/// the start of the new line.
 /// Why:
-/// An unfinished command is submitted line by line, and a check can change only its new line.
+/// An unfinished command is submitted line by line,
+/// and a check can change only its new line.
 fn edit_floor_for(shell: Shell, text: &str) -> Option<usize> {
     return match shell {
         Shell::Fish => None,
@@ -112,7 +121,8 @@ fn edit_floor_for(shell: Shell, text: &str) -> Option<usize> {
 }
 
 /// What:
-/// Loads rules, reports new mistakes and evaluates a line.
+/// Loads rules,
+/// reports new mistakes and evaluates a line.
 /// Why:
 /// Both commands share the same loading and mistake reporting.
 fn prepare_and_evaluate(
@@ -133,7 +143,9 @@ fn prepare_and_evaluate(
 /// What:
 /// Runs `before-enter check --shell=<shell>`.
 /// Why:
-/// The hook uses the decision line, the line to use and the warnings; any failure exits nonzero so the line runs as typed.
+/// The hook uses the decision line,
+/// the line to use and the warnings;
+/// any failure exits nonzero so the line runs as typed.
 fn run_check(shell: Shell) -> i32 {
     let text: String = match read_line_input() {
         Ok(value) => value,
@@ -172,7 +184,8 @@ fn run_check(shell: Shell) -> i32 {
 /// What:
 /// Runs `before-enter explain --shell=<shell>`.
 /// Why:
-/// It prints matched rules, joined patterns and actions without running anything or sending notifications.
+/// It prints matched rules,
+/// joined patterns and actions without running anything or sending notifications.
 fn run_explain(shell: Shell) -> i32 {
     let text: String = match read_line_input() {
         Ok(value) => value,
@@ -205,7 +218,9 @@ fn run_explain(shell: Shell) -> i32 {
 /// What:
 /// Prints one rule's explanation block.
 /// Why:
-/// Explain shows the rule name, its on setting, every joined pattern and each action.
+/// Explain shows the rule name,
+/// its on setting,
+/// every joined pattern and each action.
 fn print_report(report: &RuleReport) {
     let on_text: &str = match report.on {
         On::Command => "command",

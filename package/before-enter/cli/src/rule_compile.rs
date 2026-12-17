@@ -1,7 +1,11 @@
 //! What:
-//! Turns the parsed rule files into compiled rules: resolved strings, regexes, templates and groups.
+//! Turns the parsed rule files into compiled rules:
+//! resolved strings,
+//! regexes,
+//! templates and groups.
 //! Why:
-//! A mistake in one rule turns that rule off and every rule that names it, while everything else keeps working.
+//! A mistake in one rule turns that rule off and every rule that names it,
+//! while everything else keeps working.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,7 +33,10 @@ use crate::rule_source::SourceMeta;
 use crate::template::validate_template;
 
 /// What:
-/// The compiled rule program: every rule, the root group sequence, and every mistake found.
+/// The compiled rule program:
+/// every rule,
+/// the root group sequence,
+/// and every mistake found.
 /// Why:
 /// Evaluation and explanation read this one structure without touching files again.
 #[derive(Clone, Debug)]
@@ -63,7 +70,9 @@ pub enum CompiledMember {
 /// What:
 /// One compiled rule ready to evaluate.
 /// Why:
-/// Conditions hold compiled regexes; rewrites hold their template and pattern; env holds final values.
+/// Conditions hold compiled regexes;
+/// rewrites hold their template and pattern;
+/// env holds final values.
 #[derive(Clone, Debug)]
 pub struct CompiledRule {
     pub index: usize,
@@ -104,7 +113,10 @@ pub enum Condition {
 }
 
 /// What:
-/// A compiled rewrite: the pattern, its joined text, and the validated template.
+/// A compiled rewrite:
+/// the pattern,
+/// its joined text,
+/// and the validated template.
 /// Why:
 /// Every match of `replace` is substituted with `with` expanded from its captures.
 #[derive(Clone, Debug)]
@@ -132,7 +144,8 @@ pub enum CompiledEnvOp {
 /// What:
 /// A resolved string value from a form.
 /// Why:
-/// Unknown or invalid string names already recorded a mistake; the caller only needs absence.
+/// Unknown or invalid string names already recorded a mistake;
+/// the caller only needs absence.
 struct StringTables<'a> {
     def_map: &'a HashMap<String, usize>,
     results: &'a [Option<String>],
@@ -141,7 +154,8 @@ struct StringTables<'a> {
 /// What:
 /// Current state of resolving one named string.
 /// Why:
-/// A cycle is detected before resolution, so an in-progress result returning absence is only a guard.
+/// A cycle is detected before resolution,
+/// so an in-progress result returning absence is only a guard.
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum ResolveStatus {
     Unknown,
@@ -152,7 +166,8 @@ enum ResolveStatus {
 /// What:
 /// Compiles parsed files into the runtime program.
 /// Why:
-/// This is the one place where pattern errors, duplicate names and circles are decided.
+/// This is the one place where pattern errors,
+/// duplicate names and circles are decided.
 pub fn compile(parsed: ParsedFiles) -> CompiledProgram {
     let mut mistakes: Vec<Mistake> = parsed.mistakes.clone();
     let (mut defs, def_map): (Vec<StringDefAst>, HashMap<String, usize>) =
@@ -201,7 +216,8 @@ pub fn compile(parsed: ParsedFiles) -> CompiledProgram {
 /// What:
 /// Keeps the first definition of each string name and reports later duplicates.
 /// Why:
-/// Names are unique across all files, and the first one read keeps it.
+/// Names are unique across all files,
+/// and the first one read keeps it.
 fn register_strings(
     strings: Vec<StringDefAst>,
     mistakes: &mut Vec<Mistake>,
@@ -226,9 +242,11 @@ fn register_strings(
 }
 
 /// What:
-/// Registers rule names across all files, keeping the first definition of each name.
+/// Registers rule names across all files,
+/// keeping the first definition of each name.
 /// Why:
-/// A duplicate rule is off, and a rule without a name has already been reported by the parser.
+/// A duplicate rule is off,
+/// and a rule without a name has already been reported by the parser.
 fn register_rules(
     rules: &[RuleAst],
     rule_map: &mut HashMap<String, usize>,
@@ -259,7 +277,9 @@ fn register_rules(
 }
 
 /// What:
-/// Compiles one rule's conditions, warning, rewrite and environment operations.
+/// Compiles one rule's conditions,
+/// warning,
+/// rewrite and environment operations.
 /// Why:
 /// Any mistake in any part turns the rule off while its error is still reported.
 fn compile_rule(
@@ -367,9 +387,11 @@ fn disabled_rule(position: usize, name: String) -> CompiledRule {
 }
 
 /// What:
-/// Compiles a condition tree, recording pattern texts and named-rule references.
+/// Compiles a condition tree,
+/// recording pattern texts and named-rule references.
 /// Why:
-/// Unknown rules, unknown strings and bad patterns are all mistakes in the rule being compiled.
+/// Unknown rules,
+/// unknown strings and bad patterns are all mistakes in the rule being compiled.
 fn compile_condition(
     ast: &ConditionAst,
     tables: &StringTables<'_>,
@@ -477,7 +499,8 @@ fn compile_condition(
 }
 
 /// What:
-/// Compiles one regex pattern, reporting the joined text when it does not compile.
+/// Compiles one regex pattern,
+/// reporting the joined text when it does not compile.
 /// Why:
 /// The design says a joined pattern is reported with its joined text.
 fn compile_pattern(text: &str, place: &Place, mistakes: &mut Vec<Mistake>) -> Option<Regex> {
@@ -499,7 +522,8 @@ fn compile_pattern(text: &str, place: &Place, mistakes: &mut Vec<Mistake>) -> Op
 /// What:
 /// Compiles a rewrite object after resolving its pattern and template.
 /// Why:
-/// A `with` naming a missing group is a mistake in the rule, reported with the pattern text.
+/// A `with` naming a missing group is a mistake in the rule,
+/// reported with the pattern text.
 fn compile_rewrite(
     ast: &RewriteAst,
     tables: &StringTables<'_>,
@@ -557,7 +581,8 @@ fn compile_env_op(
 /// What:
 /// Resolves a string form used by a rule.
 /// Why:
-/// Unknown names report at the rule's reference; a disabled or unresolved named string silently turns the rule off.
+/// Unknown names report at the rule's reference;
+/// a disabled or unresolved named string silently turns the rule off.
 fn resolve_rule_form(
     form: &FormAst,
     tables: &StringTables<'_>,
@@ -599,9 +624,11 @@ fn resolve_rule_form(
 }
 
 /// What:
-/// Resolves one named string definition, caching its result.
+/// Resolves one named string definition,
+/// caching its result.
 /// Why:
-/// A string may be used many times; a bad definition resolves once and turns its users off.
+/// A string may be used many times;
+/// a bad definition resolves once and turns its users off.
 fn resolve_def(
     index: usize,
     defs: &[StringDefAst],
@@ -714,7 +741,8 @@ fn resolve_def_form(
 /// What:
 /// Finds circles among named string definitions and turns every member off.
 /// Why:
-/// Names that form a circle are a mistake, and the rule naming them follows them off.
+/// Names that form a circle are a mistake,
+/// and the rule naming them follows them off.
 fn mark_string_cycles(
     defs: &mut [StringDefAst],
     def_map: &HashMap<String, usize>,
@@ -751,7 +779,8 @@ fn mark_string_cycles(
 }
 
 /// What:
-/// Collects every named string a form refers to, with the reference place.
+/// Collects every named string a form refers to,
+/// with the reference place.
 /// Why:
 /// Cycle detection and unknown-name reporting need the references in source order.
 fn collect_form_names(form: &FormAst, out: &mut Vec<(String, Place)>) {
@@ -777,7 +806,8 @@ fn collect_form_names(form: &FormAst, out: &mut Vec<(String, Place)>) {
 /// What:
 /// Depth-first walk over string names looking for back edges.
 /// Why:
-/// A back edge names a circle, which is reported once per circle with its joined text.
+/// A back edge names a circle,
+/// which is reported once per circle with its joined text.
 #[allow(clippy::too_many_arguments)]
 fn visit_string_node(
     index: usize,
@@ -909,9 +939,11 @@ fn visit_rule_node(
 }
 
 /// What:
-/// Turns off every rule that names a rule that is off, until nothing changes.
+/// Turns off every rule that names a rule that is off,
+/// until nothing changes.
 /// Why:
-/// A mistake in one rule turns off every rule that names it, directly or through a chain.
+/// A mistake in one rule turns off every rule that names it,
+/// directly or through a chain.
 fn disable_dependents(rules: &mut [CompiledRule], refs: &[Vec<(usize, Place)>]) {
     loop {
         let mut changed: bool = false;
@@ -934,9 +966,11 @@ fn disable_dependents(rules: &mut [CompiledRule], refs: &[Vec<(usize, Place)>]) 
 }
 
 /// What:
-/// Builds the runtime group tree, leaving out disabled rules.
+/// Builds the runtime group tree,
+/// leaving out disabled rules.
 /// Why:
-/// Evaluation walks only what can act, while named rules remain available by index.
+/// Evaluation walks only what can act,
+/// while named rules remain available by index.
 fn compile_group(group: &GroupAst, rules: &[CompiledRule]) -> CompiledGroup {
     let mut members: Vec<CompiledMember> = Vec::new();
     for member in &group.members {
@@ -985,7 +1019,8 @@ fn dedupe_mistakes(mistakes: Vec<Mistake>) -> Vec<Mistake> {
 }
 
 /// What:
-/// Formats a mistake with its file path, line and column.
+/// Formats a mistake with its file path,
+/// line and column.
 /// Why:
 /// The design requires every mistake reported with its file and line.
 pub fn format_mistake(program: &CompiledProgram, mistake: &Mistake) -> String {
