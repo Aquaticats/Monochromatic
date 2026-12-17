@@ -46,19 +46,9 @@ const LONG_PATHS_STEP_NAME = 'Let Git write long paths';
 const LONG_PATHS_COMMAND = 'git config --global core.longpaths true';
 
 /**
- A command line that runs {@link LONG_PATHS_COMMAND}, with any run of spaces or quoted text around it.
- */
-const LONG_PATHS_RUN_PATTERN = /git\s+config\s+--global\s+core\.longpaths\s+true/u;
-
-/**
  The step a Windows job that lacks the setting has to add before its checkout, as the YAML lines it needs.
  */
 const STEP_TO_ADD = `- name: ${LONG_PATHS_STEP_NAME}\n  run: ${LONG_PATHS_COMMAND}`;
-
-/**
- A GitHub runner label that names a Windows hosted runner.
- */
-const WINDOWS_RUNNER_PATTERN = /^windows(?:-|$)/iu;
 
 /**
  The repository root, which a test file does not run from: a test file runs from its package folder.
@@ -101,6 +91,23 @@ function indentOf(line: string,): number {
 function isIgnoredLine(line: string,): boolean {
   const trimmed = line.trim();
   return (trimmed === '') || trimmed.startsWith('#',);
+}
+
+/**
+ Whether a runner label names a Windows hosted runner.
+
+ @param value - one runner label
+
+ @returns true for a Windows label such as `windows-latest` or `windows-11-arm`
+
+ @example
+ ```ts
+ isWindowsRunner('windows-latest',); // true
+ ```
+ */
+function isWindowsRunner(value: string,): boolean {
+  const lower = value.toLowerCase();
+  return (lower === 'windows') || lower.startsWith('windows-',);
 }
 
 /**
@@ -157,7 +164,8 @@ function jobsOf(lines: readonly string[],): readonly Job[] {
     if ((!isIgnoredLine(line,)) && (indentOf(line,) === 0)) break;
     const trimmed = line.trim();
     const opensJob = (indentOf(line,) === 2) && trimmed.endsWith(':',) && (!trimmed.startsWith('#',))
-      && (trimmed.slice(0, -1,).includes(' ',) === false);
+      && (!trimmed.slice(0, -1,)
+        .includes(' ',));
     if (opensJob) {
       jobs.push({ id: trimmed.slice(0, -1,), lines: [], },);
       continue;
@@ -194,6 +202,24 @@ function matrixLinesOf(jobLines: readonly string[],): readonly string[] {
 }
 
 /**
+ The text of a YAML value with a trailing comment removed and surrounding spaces trimmed.
+
+ @param raw - the text after a key's colon
+
+ @returns the value text
+
+ @example
+ ```ts
+ withoutTrailingComment('windows-latest # the hosted runner',);
+ ```
+ */
+function withoutTrailingComment(raw: string,): string {
+  const commentAt = raw.indexOf(' #',);
+  const value = (commentAt === (-1)) ? raw : raw.slice(0, commentAt,);
+  return value.trim();
+}
+
+/**
  One token of a YAML scalar or flow list, with surrounding quotes removed.
 
  @param token - one comma-separated token
@@ -225,15 +251,18 @@ function unquotedToken(token: string,): string {
  ```
  */
 function scalarTokensOf(raw: string,): readonly string[] {
-  const withoutComment = raw.replace(/\s+#.*$/u, '',)
-    .trim();
+  const withoutComment = withoutTrailingComment(raw,);
   if (withoutComment === '') return [];
-  const body = (withoutComment.startsWith('[',)) && withoutComment.endsWith(']',)
+  const body = (withoutComment.startsWith('[',) && withoutComment.endsWith(']',))
     ? withoutComment.slice(1, -1,)
     : withoutComment;
   return body.split(',',)
-    .map(function tokenOf(token,) { return unquotedToken(token,); },)
-    .filter(function notEmpty(token,) { return token !== ''; },);
+    .map(function tokenOf(token,) {
+      return unquotedToken(token,);
+    },)
+    .filter(function notEmpty(token,) {
+      return token !== '';
+    },);
 }
 
 /**
@@ -255,14 +284,18 @@ function matrixValuesOf({
   readonly matrixLines: readonly string[];
   readonly key: string;
 },): readonly string[] {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&',);
-  const keyPattern = new RegExp(`^(?:-\\s*)?${escaped}:\\s*(.*)$`, 'u',);
   const values: string[] = [];
   for (const line of matrixLines) {
     if (isIgnoredLine(line,)) continue;
-    const match = keyPattern.exec(line.trim(),);
-    if (match === null) continue;
-    values.push(...scalarTokensOf(match[1] ?? '',),);
+    let content = line.trim();
+    if (content.startsWith('- ',)) content = content.slice(2,)
+      .trim();
+    const colonAt = content.indexOf(':',);
+    if (colonAt === (-1)) continue;
+    if (content.slice(0, colonAt,)
+      .trim() !== key) continue;
+    const tokens = scalarTokensOf(content.slice(colonAt + 1,),);
+    values.push(...tokens,);
   }
   return values;
 }
@@ -290,20 +323,16 @@ function runsOnValuesOf(jobLines: readonly string[],): readonly string[] {
     .trim();
   if (rest !== '') return scalarTokensOf(rest,);
   return childrenOf({ lines: jobLines, keyAt: at, },)
-    .filter(function isListItem(line,) { return (!isIgnoredLine(line,)) && line.trim()
-      .startsWith('-',); },)
+    .filter(function isListItem(line,) {
+      return (!isIgnoredLine(line,)) && line.trim()
+        .startsWith('-',);
+    },)
     .flatMap(function valueOf(line,) {
       return scalarTokensOf(line.trim()
         .slice(1,),);
     },);
 }
 
-/**
- The matrix rows the release plan publishes, keyed by the expression a workflow's `fromJSON` names.
-
- `desktopLegs` and `windowsTestLegs` each carry Windows runners today; resolving them from the built table means a
- platform added there is covered here too.
- */
 /**
  One matrix row, as the workflow's `fromJSON` expression reads it.
  */
@@ -318,10 +347,10 @@ type MatrixRow = Readonly<Record<string, unknown>>;
 
  @example
  ```ts
-toMatrixRows(desktopLegs(PLATFORMS,));
+ toMatrixRows(desktopLegs(PLATFORMS,));
  ```
  */
-function toMatrixRows<T extends object>(legs: readonly T[],): readonly MatrixRow[] {
+function toMatrixRows(legs: readonly object[],): readonly MatrixRow[] {
   return legs.map(function rowOf(leg,): MatrixRow {
     return { ...leg, } as MatrixRow;
   },);
@@ -353,6 +382,36 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
 ]);
 
 /**
+ The expressions one job's matrix block names inside `fromJSON(...)`.
+
+ @param matrixLines - the job's matrix lines
+
+ @returns each expression's text
+
+ @example
+ ```ts
+ fromJsonExpressionsOf(['  include: ${{ fromJSON(needs.detect.outputs.windows_matrix) }}',]);
+ ```
+ */
+function fromJsonExpressionsOf(matrixLines: readonly string[],): readonly string[] {
+  const visible = matrixLines.filter(function notIgnored(line,) {
+    return !isIgnoredLine(line,);
+  },).join('\n',);
+  const marker = 'fromJSON(';
+  const expressions: string[] = [];
+  let at = visible.indexOf(marker,);
+  while (at !== (-1)) {
+    const open = at + marker.length;
+    const close = visible.indexOf(')', open,);
+    if (close === (-1)) break;
+    expressions.push(visible.slice(open, close,)
+      .trim(),);
+    at = visible.indexOf(marker, close + 1,);
+  }
+  return expressions;
+}
+
+/**
  The matrix rows a job's matrix block builds from a `fromJSON` expression.
 
  @param options - the workflow path, the job, and the job's matrix lines
@@ -376,17 +435,12 @@ function dynamicRowsOf({
   readonly job: Job;
   readonly matrixLines: readonly string[];
 },): readonly MatrixRow[] {
-  const visible = matrixLines.filter(function notIgnored(line,) { return !isIgnoredLine(line,); },)
-    .join('\n',);
   const rows: MatrixRow[] = [];
-  for (const match of visible.matchAll(/fromJSON\(\s*([^)]+?)\s*\)/gu,)) {
-    const expression = (match[1] ?? '').trim();
+  for (const expression of fromJsonExpressionsOf(matrixLines,)) {
     const resolved = DYNAMIC_MATRIX_ROWS.get(expression,);
     if (resolved === undefined) {
-      throw new Error(
-        `${workflowPath}: job ${job.id} builds its matrix from ${expression}, whose Windows legs this check cannot `
-        + 'resolve; add it beside the release plan\'s matrices in windows-checkout-long-paths-workflows.unit.test.ts.',
-      );
+      const hint = `${workflowPath}: job ${job.id} builds its matrix from ${expression}, whose Windows legs this check cannot resolve; add it beside the release plan's matrices in windows-checkout-long-paths-workflows.unit.test.ts.`;
+      throw new Error(hint,);
     }
     rows.push(...resolved,);
   }
@@ -394,9 +448,89 @@ function dynamicRowsOf({
 }
 
 /**
- How a Windows job gets its runner: directly from `runs-on`, or through a matrix leg.
+ A `runs-on` value that names no matrix key and no expression this check can read.
+ */
+const PLAIN_RUNS_ON: unique symbol = Symbol('the runs-on value is a plain runner label carrying no matrix expression');
 
- @returns `runs-on` for a plain Windows runner, `matrix` for a Windows matrix leg, or `undefined` for no Windows run
+/**
+ A `runs-on` expression whose matrix key or function this check cannot read.
+ */
+const UNRESOLVED_RUNS_ON: unique symbol = Symbol('the runs-on expression names a matrix key or function this check could not resolve');
+
+/**
+ How a `runs-on` value names its runner: by a matrix key string, by {@link PLAIN_RUNS_ON}, or by
+ {@link UNRESOLVED_RUNS_ON}.
+ */
+type MatrixReference = string | typeof PLAIN_RUNS_ON | typeof UNRESOLVED_RUNS_ON;
+
+/**
+ Whether a character may stand in a matrix key.
+
+ @param character - one character
+
+ @returns true for a letter, a digit, `_` or `-`
+
+ @example
+ ```ts
+ isMatrixKeyCharacter('a',); // true
+ ```
+ */
+function isMatrixKeyCharacter(character: string,): boolean {
+  return 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'.includes(character,);
+}
+
+/**
+ Whether every character of a matrix key is one {@link isMatrixKeyCharacter} accepts.
+
+ @param key - the matrix key
+
+ @returns true when the key is not empty and holds only key characters
+
+ @example
+ ```ts
+ isMatrixKey('runner',); // true
+ ```
+ */
+function isMatrixKey(key: string,): boolean {
+  if (key === '') return false;
+  for (let index = 0; index < key.length; index += 1) {
+    if (!isMatrixKeyCharacter(key.charAt(index,),)) return false;
+  }
+  return true;
+}
+
+/**
+ What a `runs-on` value names.
+
+ @param value - one `runs-on` value
+
+ @returns the plain-or-matrix reading
+
+ @example
+ ```ts
+ matrixReferenceOf('${{ matrix.runner }}',);
+ ```
+ */
+function matrixReferenceOf(value: string,): MatrixReference {
+  const trimmed = value.trim();
+  if (!(trimmed.startsWith('${{',) && trimmed.endsWith('}}',))) return PLAIN_RUNS_ON;
+  const inner = trimmed.slice(3, -2,)
+    .trim();
+  const prefix = 'matrix.';
+  if (!inner.startsWith(prefix,)) return UNRESOLVED_RUNS_ON;
+  const key = inner.slice(prefix.length,);
+  if (!isMatrixKey(key,)) return UNRESOLVED_RUNS_ON;
+  return key;
+}
+
+/**
+ Whether a job runs on Windows: by a plain `runs-on` label, by a static matrix leg, by a release plan matrix leg, or not.
+
+ @param options - the workflow path and the job
+
+ @returns the reading: `runs-on`, `matrix` or `not-windows`
+
+ @throws {@link Error} When the job's runner expression cannot be resolved, so it cannot be skipped silently
 
  @example
  ```ts
@@ -409,38 +543,34 @@ function windowsRunKindOf({
 }: {
   readonly workflowPath: string;
   readonly job: Job;
-},): 'matrix' | 'runs-on' | undefined {
+},): 'matrix' | 'not-windows' | 'runs-on' {
   const runsOn = runsOnValuesOf(job.lines,);
-  if (runsOn.some(function isWindows(value,) { return WINDOWS_RUNNER_PATTERN.test(value,); },)) return 'runs-on';
+  if (runsOn.some(isWindowsRunner,)) return 'runs-on';
   const matrixLines = matrixLinesOf(job.lines,);
   const matrixRows = dynamicRowsOf({ workflowPath, job, matrixLines, },);
   for (const value of runsOn) {
-    const reference = /^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$/u.exec(value,);
-    if (reference === null) {
+    const reference = matrixReferenceOf(value,);
+    if (reference === UNRESOLVED_RUNS_ON) {
       if (value.includes('${{',)) {
-        throw new Error(
-          `${workflowPath}: job ${job.id} has runs-on ${value}, whose Windows status this check cannot resolve.`,
-        );
+        throw new Error(`${workflowPath}: job ${job.id} has runs-on ${value}, whose Windows status this check cannot resolve.`,);
       }
       continue;
     }
-    const key = reference[1] ?? '';
+    if (reference === PLAIN_RUNS_ON) continue;
+    const key = reference;
     const staticValues = matrixValuesOf({ matrixLines, key, },);
-    if (staticValues.some(function isWindows(candidate,) { return WINDOWS_RUNNER_PATTERN.test(candidate,); },)) {
-      return 'matrix';
-    }
-    const dynamicValues = matrixRows.map(function valueOf(row,) { return row[key]; },)
-      .filter(function isText(candidate,): candidate is string { return typeof candidate === 'string'; },);
-    if (dynamicValues.some(function isWindows(candidate,) { return WINDOWS_RUNNER_PATTERN.test(candidate,); },)) {
-      return 'matrix';
-    }
+    if (staticValues.some(isWindowsRunner,)) return 'matrix';
+    const dynamicValues = matrixRows.flatMap(function valueOf(row,) {
+      const candidate = row[key];
+      if ((typeof candidate) === 'string') return [candidate,];
+      return [];
+    },);
+    if (dynamicValues.some(isWindowsRunner,)) return 'matrix';
     if ((staticValues.length === 0) && (matrixLines.length > 0) && (matrixRows.length === 0)) {
-      throw new Error(
-        `${workflowPath}: job ${job.id} has matrix.${key}, whose values this check cannot resolve.`,
-      );
+      throw new Error(`${workflowPath}: job ${job.id} has matrix.${key}, whose values this check cannot resolve.`,);
     }
   }
-  return undefined;
+  return 'not-windows';
 }
 
 /**
@@ -468,7 +598,9 @@ function stepsOf(jobLines: readonly string[],): readonly Step[] {
   },);
   if (stepsAt === (-1)) return [];
   const after = jobLines.slice(stepsAt + 1,);
-  const first = after.find(function notIgnored(line,) { return !isIgnoredLine(line,); },);
+  const first = after.find(function notIgnored(line,) {
+    return !isIgnoredLine(line,);
+  },);
   if (first === undefined) return [];
   const markerIndent = indentOf(first,);
   const steps: Step[] = [];
@@ -502,8 +634,15 @@ function stepsOf(jobLines: readonly string[],): readonly Step[] {
  */
 function isCheckoutStep(step: Step,): boolean {
   return step.lines.some(function namesCheckout(line,) {
-    return (!isIgnoredLine(line,))
-      && /^\s*(?:-\s+)?uses:\s*['"]?actions\/checkout(?:@|['"]?\s*$)/u.test(line,);
+    if (isIgnoredLine(line,)) return false;
+    const trimmed = line.trim();
+    const content = trimmed.startsWith('- ',) ? trimmed.slice(2,)
+      .trim() : trimmed;
+    if (!content.startsWith('uses:',)) return false;
+    const uses = content.slice('uses:'.length,);
+    const withoutComment = withoutTrailingComment(uses,);
+    const value = unquotedToken(withoutComment,);
+    return (value === 'actions/checkout') || value.startsWith('actions/checkout@',);
   },);
 }
 
@@ -521,7 +660,7 @@ function isCheckoutStep(step: Step,): boolean {
  */
 function enablesLongPaths(step: Step,): boolean {
   return step.lines.some(function runsCommand(line,) {
-    return (!isIgnoredLine(line,)) && LONG_PATHS_RUN_PATTERN.test(line,);
+    return (!isIgnoredLine(line,)) && line.includes(LONG_PATHS_COMMAND,);
   },);
 }
 
@@ -561,7 +700,7 @@ const windowsJobs: readonly WindowsJob[] = workflows.flatMap(function jobsOfWork
   return jobsOf(workflow.lines,)
     .flatMap(function windowsOfJob(job,) {
       const kind = windowsRunKindOf({ workflowPath: workflow.path, job, },);
-      if (kind === undefined) return [];
+      if (kind === 'not-windows') return [];
       const dynamicMatrix = matrixLinesOf(job.lines,)
         .some(function namesFromJson(line,) {
           return (!isIgnoredLine(line,)) && line.includes('fromJSON(',);
@@ -583,8 +722,7 @@ const windowsJobs: readonly WindowsJob[] = workflows.flatMap(function jobsOfWork
  ```
  */
 function missingStepMessage(windowsJob: WindowsJob,): string {
-  return `${windowsJob.workflowPath}: job ${windowsJob.job.id} runs on Windows and checks the repository out without `
-    + `the long-path step before its checkout; add this step before the checkout:\n${STEP_TO_ADD}`;
+  return `${windowsJob.workflowPath}: job ${windowsJob.job.id} runs on Windows and checks the repository out without the long-path step before its checkout; add this step before the checkout:\n${STEP_TO_ADD}`;
 }
 
 //endregion
@@ -599,9 +737,15 @@ await describe({
           name: 'are found from a plain runs-on and from a matrix, so a change to the reader cannot pass on an empty set',
           fn: async () => {
             expect(windowsJobs.length,).toBeGreaterThan(0,);
-            expect(windowsJobs.some(function plain(job,) { return job.kind === 'runs-on'; },),).toBe(true,);
-            expect(windowsJobs.some(function matrix(job,) { return job.kind === 'matrix'; },),).toBe(true,);
-            expect(windowsJobs.some(function dynamic(job,) { return job.dynamicMatrix; },),).toBe(true,);
+            expect(windowsJobs.some(function plain(job,) {
+              return job.kind === 'runs-on';
+            },),).toBe(true,);
+            expect(windowsJobs.some(function matrix(job,) {
+              return job.kind === 'matrix';
+            },),).toBe(true,);
+            expect(windowsJobs.some(function dynamic(job,) {
+              return job.dynamicMatrix;
+            },),).toBe(true,);
             expect(windowsJobs.some(function fixed(job,) {
               return (job.kind === 'matrix') && (!job.dynamicMatrix);
             },),).toBe(true,);
