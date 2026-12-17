@@ -23,6 +23,8 @@ import {
 import {
   CALLS_REFUSED_FILE_NAME,
   CALLS_REFUSED_VARIABLE,
+  CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE,
+  cargoShadowPrivateCargoStateOfARun,
   ENDED_COMMAND_FILE_NAME,
   ENDED_COMMAND_NOTICE_ENTRY_NAME,
   ENDED_COMMAND_NOTICE_VARIABLE,
@@ -216,6 +218,18 @@ await describe({
             expect(built.environment[REAL_SYSTEMCTL_VARIABLE],).toBe(join(built.toolFolder, 'systemctl',),);
             expect(built.environment[REAL_SYSTEMD_RUN_VARIABLE],).toBe(join(built.toolFolder, 'systemd-run',),);
             expect(built.environment[CALLS_REFUSED_VARIABLE],).toBe(join(built.runFolder, CALLS_REFUSED_FILE_NAME,),);
+          },
+        },),
+        it({
+          name: 'names this run\'s folder for a private Cargo package-cache lock',
+          fn: async () => {
+            await using repository = await makeThrowawayRepository();
+            /**
+             What Pi is handed for the run.
+             */
+            const built = await buildTheEnvironment({ repository, },);
+            expect(built.environment[CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE],)
+              .toBe(cargoShadowPrivateCargoStateOfARun({ runFolder: built.runFolder, },),);
           },
         },),
         it({

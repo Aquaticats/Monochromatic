@@ -107,6 +107,11 @@ export {
   answerModelError,
   type RetryWaiting,
 } from './answer-a-model-error.ts';
+export {
+  CARGO_SHADOW_PRIVATE_CARGO_STATE_FOLDER_NAME,
+  CARGO_SHADOW_PRIVATE_CARGO_STATE_VARIABLE,
+  cargoShadowPrivateCargoStateOfARun,
+} from './cargo-shadow-private-state-of-a-run.ts';
 
 /**
  The driver of one run: its starts, the watch that follows the prompt, and what the run is put away with. Kept in a file of its own

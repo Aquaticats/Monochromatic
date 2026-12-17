@@ -38,6 +38,9 @@ compile_error!(
 /// The command-line grammar of the binary when it is started under its own name.
 pub mod cli;
 
+/// A private package-cache lock and copy-on-write Cargo home view for a Pi run's local Cargo commands.
+pub mod private_build_home;
+
 /// The fixed values (shadowed name,
 /// file names,
 /// exit codes).
