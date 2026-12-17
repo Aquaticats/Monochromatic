@@ -553,7 +553,7 @@ async function descendants(root: number | undefined): Promise< WatchRow[] > {
         Number(stat.slice(stat.lastIndexOf(')') + 2)
           .split(' ')[1])
       );
-    } catch { /* exited */ }
+    } catch (error) { /* exited */ }
   }
   /**
    The found value.
@@ -593,7 +593,7 @@ async function descendants(root: number | undefined): Promise< WatchRow[] > {
         .trim();
       fds = (await readdir(`/proc/${  pid
          }/fd`));
-    } catch { continue; }
+    } catch (error) { continue; }
     /**
      The instances value.
      */
@@ -609,7 +609,7 @@ async function descendants(root: number | undefined): Promise< WatchRow[] > {
       let target: string;
       try { target = (await readlink(`/proc/${  pid
          }/fd/${
-         fd}`)); } catch { continue; }
+         fd}`)); } catch (error) { continue; }
       if (target !== 'anon_inode:inotify') continue;
       instances++;
       try { watches += inotifyWatchCount({ fdinfo: (await readFile(
@@ -617,7 +617,7 @@ async function descendants(root: number | undefined): Promise< WatchRow[] > {
            }/fdinfo/${
            fd}`,
         'utf8'
-      )) }); } catch { /* closed */ }
+      )) }); } catch (error) { /* closed */ }
     }
     rows.push({
       pid,
@@ -852,7 +852,7 @@ async function watchedInodes(pid: number): Promise< number[] > {
    */
   let fds: string[] = [];
   try { fds = (await readdir(`/proc/${  pid
-     }/fd`)); } catch { return found; }
+     }/fd`)); } catch (error) { return found; }
   for (const fd of fds) {
     /**
      The target value.
@@ -860,7 +860,7 @@ async function watchedInodes(pid: number): Promise< number[] > {
     let target: string;
     try { target = (await readlink(`/proc/${  pid
        }/fd/${
-       fd}`)); } catch { continue; }
+       fd}`)); } catch (error) { continue; }
     if (target !== 'anon_inode:inotify') continue;
     /**
      The info value.
@@ -871,7 +871,7 @@ async function watchedInodes(pid: number): Promise< number[] > {
          }/fdinfo/${
          fd}`,
       'utf8'
-    )); } catch { continue; }
+    )); } catch (error) { continue; }
     found.push(...inotifyWatchInodes({ fdinfo: info }));
   }
   return found;

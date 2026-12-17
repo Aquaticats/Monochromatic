@@ -377,7 +377,7 @@ async function processes(): Promise< ProcessInfo[] > {
             stat.lastIndexOf(')')
           )
         }];
-      } catch { return []; }
+      } catch (error) { return []; }
     }));
   return entries.flat();
 }
@@ -447,12 +447,12 @@ async function marked(marker: string): Promise< string[] > {
           'environ'
         ),
         'latin1'
-      )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { /* another user's process, or it ended */ }
+      )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch (error) { /* another user's process, or it ended */ }
       try { found ||= (await readlink(join(
         '/proc',
         pid,
         'cwd'
-      ))).startsWith(base); } catch { /* as above */ }
+      ))).startsWith(base); } catch (error) { /* as above */ }
       try { return found ? [`${pid  } ${  (await readFile(
       join(
         '/proc',
@@ -460,7 +460,7 @@ async function marked(marker: string): Promise< string[] > {
         'comm'
       ),
       'utf8'
-    )).trim()}`] : []; } catch { return []; }
+    )).trim()}`] : []; } catch (error) { return []; }
     }));
   return entries.flat();
 }

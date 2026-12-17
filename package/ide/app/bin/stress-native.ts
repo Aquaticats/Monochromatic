@@ -390,7 +390,7 @@ async function videoMemory(): Promise< {
           total
         };
       }
-    } catch {
+    } catch (error) {
       // A card without the counters is not the one the tests render on.
     }
   }

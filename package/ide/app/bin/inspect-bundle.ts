@@ -277,7 +277,7 @@ function demand({
  @returns The isFile result.
  */
 async function isFile(path: string): Promise< boolean > { try { return (await lstat(path))
-  .isFile(); } catch { return false; } }
+  .isFile(); } catch (error) { return false; } }
 /**
  The isDirectory function.
 
@@ -286,7 +286,7 @@ async function isFile(path: string): Promise< boolean > { try { return (await ls
  @returns The isDirectory result.
  */
 async function isDirectory(path: string): Promise< boolean > { try { return (await lstat(path))
-  .isDirectory(); } catch { return false; } }
+  .isDirectory(); } catch (error) { return false; } }
 /**
  Every regular file below a directory, as paths relative to it, sorted.
  

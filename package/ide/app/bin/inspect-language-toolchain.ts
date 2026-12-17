@@ -888,7 +888,7 @@ async function leftovers() { return (await readdir('/proc'))
        */
       const inside = cwd.startsWith(base) || cwd.startsWith(outside);
       return inside ? [`${pid  } ${  cwd  } ${  command}`] : [];
-    } catch { return []; }
+    } catch (error) { return []; }
   }); }
 
 /**

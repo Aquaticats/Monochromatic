@@ -579,7 +579,7 @@ async function cpuTicks(pid: string): Promise< number > {
  */
 async function inotifyWatches(pid: string): Promise< number > {
   const fds = await Promise.all((await readdir(`/proc/${  pid  }/fd`)).map(async function inotifyFd(fd) {
-    try { return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : ''; } catch { return ''; }
+    try { return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : ''; } catch (error) { return ''; }
   }));
   const counts = await Promise.all(fds.filter(function present(fd) { return fd !== ''; })
     .map(async function watchCount(fd) {

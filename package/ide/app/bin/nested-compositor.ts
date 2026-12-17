@@ -400,7 +400,7 @@ export async function sweepSessionLeftovers({
         'utf8'
       ))
         .split('\0');
-    } catch { continue; }
+    } catch (error) { continue; }
     /**
      The parts value.
      */
@@ -423,7 +423,7 @@ export async function sweepSessionLeftovers({
     try { process.kill(
       Number(entry),
       'SIGKILL'
-    ); } catch { continue; }
+    ); } catch (error) { continue; }
   }
   for (const directory of directories) {
     if ((await pathExists(directory))) {

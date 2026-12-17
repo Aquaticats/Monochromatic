@@ -619,7 +619,7 @@ async function leftovers() { return (await readdir('/proc'))
         ),
         'utf8'
       )).trim()}`] : [];
-    } catch { return []; }
+    } catch (error) { return []; }
   }); }
 
 /**

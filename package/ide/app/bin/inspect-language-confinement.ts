@@ -565,7 +565,7 @@ async function marked(marker: string): Promise< string[] > {
         'environ'
       ),
       'latin1'
-    )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { return false; }
+    )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch (error) { return false; }
   }));
   return candidates.filter(function keepMarked(
     _pid,
