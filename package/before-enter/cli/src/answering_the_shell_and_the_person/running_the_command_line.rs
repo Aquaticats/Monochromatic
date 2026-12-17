@@ -32,22 +32,6 @@
 /// ```
 use std::ffi::OsString;
 
-/// Import the kinds of failure.
-/// What:
-/// `ErrorKind` names why reading or writing failed,
-/// the same on every system.
-/// Without it there is only the number of the system itself,
-/// which differs between them.
-/// Why:
-/// A reader that stops early is told apart from an answer that could not be written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No import: TS puts the name into the error itself.
-/// if (error.code === 'EPIPE') return;
-/// ```
-use std::io::ErrorKind;
-
 /// Import the methods for reading.
 /// What:
 /// `Read` is a trait,
@@ -233,18 +217,6 @@ use crate::preparing_rules::preparing_every_rule::compile;
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
-/// One line that a person can choose to run,
-/// with the rules behind it.
-/// Why:
-/// Each line the rules lead to is one the person can choose.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Offer } from './what_a_rule_looks_at_and_changes.ts';
-/// ```
-use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Offer;
-
-/// What:
 /// What one rule did,
 /// for `explain`.
 /// Why:
@@ -294,6 +266,18 @@ use crate::answering_the_shell_and_the_person::answer_for_the_hook::AnswerWord;
 use crate::answering_the_shell_and_the_person::answer_for_the_hook::answer_text;
 
 /// What:
+/// Writes the answer to standard output.
+/// Why:
+/// Standard output belongs to the hook,
+/// which reads the answer there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printAnswer } from './answer_for_the_hook.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::answer_for_the_hook::print_answer;
+
+/// What:
 /// A function that words the line as it was typed.
 /// Why:
 /// A person whose line was changed also sees what they typed.
@@ -340,65 +324,15 @@ use crate::answering_the_shell_and_the_person::mistakes_already_shown::News;
 use crate::answering_the_shell_and_the_person::mistakes_already_shown::news_for;
 
 /// What:
-/// The typed text and how many of its characters are in front of the cursor.
+/// Asks which line to run and gives the answer for the hook.
 /// Why:
-/// fish tells where its cursor is,
-/// and the question is drawn below the text.
+/// A line that a rule holds runs only after the person has agreed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CursorInText } from './fitting_text_into_rows.ts';
+/// import { askAbout } from './asking_about_a_held_line.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
-
-/// What:
-/// Everything the question shows:
-/// the messages and the lines to choose from.
-/// Why:
-/// The answer is a place among its lines,
-/// so it is needed again after asking.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Question } from './laying_out_the_question.ts';
-/// ```
-use crate::answering_the_shell_and_the_person::laying_out_the_question::Question;
-
-/// What:
-/// Makes the question from the changed lines and the typed one.
-/// Why:
-/// The lines the rules lead to become choices with numbers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { questionAbout } from './laying_out_the_question.ts';
-/// ```
-use crate::answering_the_shell_and_the_person::laying_out_the_question::question_about;
-
-/// What:
-/// What the person wants:
-/// run a line,
-/// edit it or drop it.
-/// Why:
-/// Running,
-/// editing and dropping are told apart for the hook.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Decision } from './asking_on_the_terminal.ts';
-/// ```
-use crate::answering_the_shell_and_the_person::asking_on_the_terminal::Decision;
-
-/// What:
-/// Asks on the terminal and waits for the answer.
-/// Why:
-/// A held line runs only when the person says so.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ask } from './asking_on_the_terminal.ts';
-/// ```
-use crate::answering_the_shell_and_the_person::asking_on_the_terminal::ask;
+use crate::answering_the_shell_and_the_person::asking_about_a_held_line::ask_about;
 
 /// What:
 /// A function that gives the hook of a shell.
@@ -603,34 +537,6 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
 }
 
 /// What:
-/// Writes the answer to standard output.
-/// Why:
-/// `before-enter explain | head` stops reading when it has enough,
-/// which is no failure.
-/// A full disk is one.
-fn print_answer(text: &str) -> Result<(), String> {
-    let mut output = std::io::stdout();
-    // What:
-    // `write_all` hands over the text and `flush` sends off what is still waiting.
-    // Why:
-    // Only then is it known whether everything could be written.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // writeSync(1, text);
-    // ```
-    let written = output
-        .write_all(text.as_bytes())
-        .and_then(|()| return output.flush());
-    return match written {
-        Err(error) if error.kind() != ErrorKind::BrokenPipe => {
-            Err(format!("cannot write the answer: {error}"))
-        }
-        _ => Ok(()),
-    };
-}
-
-/// What:
 /// Writes one line to standard error.
 /// `let _ =` drops the result.
 /// Why:
@@ -705,7 +611,14 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
     }
     if typed.ask {
-        match ask_about(&line, &result.offers, &messages, new_from, typed.cursor, typed.shell) {
+        match ask_about(
+            &line,
+            &result.offers,
+            &messages,
+            new_from,
+            typed.cursor,
+            typed.shell,
+        ) {
             Ok((word, text)) => return Ok(answer_text(word, &[], &text)),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }
@@ -713,52 +626,6 @@ fn check(typed: &TypedLine) -> Result<String, String> {
     // Nobody has agreed to a change,
     // so the line runs the way it was typed.
     return Ok(answer_text(AnswerWord::Run, &messages, &line));
-}
-
-/// What:
-/// Asks which line to run and gives the answer for the hook.
-/// Why:
-/// The earlier lines of an unfinished command are with the shell already,
-/// so the question leaves them out and the answer has them again.
-fn ask_about(
-    line: &str,
-    offers: &[Offer],
-    messages: &[String],
-    floor: usize,
-    cursor: Option<usize>,
-    shell: Shell,
-) -> Result<(AnswerWord, String), String> {
-    // What:
-    // `split_at` gives the text before and after a byte.
-    // Why:
-    // Only what is behind that place was typed just now.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [earlier, typed] = [line.slice(0, floor), line.slice(floor)];
-    // ```
-    let (earlier, typed): (&str, &str) = line.split_at(floor);
-    let changed: Vec<(String, Vec<String>)> = offers
-        .iter()
-        .map(|offer| return (offer.line[floor..].to_string(), offer.rules.clone()))
-        .collect();
-    let question: Question = question_about(messages.to_vec(), changed, typed);
-    let text_at_prompt: Option<CursorInText> = cursor.map(|place| {
-        return CursorInText {
-            text: typed.to_string(),
-            cursor: place,
-        };
-    });
-    // The hook reads this only when no answer follows:
-    // then the program was ended while it asked,
-    // and nobody has agreed to anything.
-    print_answer("ask\n")?;
-    let (word, text): (AnswerWord, &str) = match ask(&question, text_at_prompt.as_ref(), shell)? {
-        Decision::Run(place) => (AnswerWord::Run, &question.choices[place].line),
-        Decision::Edit(place) => (AnswerWord::Edit, &question.choices[place].line),
-        Decision::Drop => (AnswerWord::Drop, ""),
-    };
-    return Ok((word, format!("{earlier}{text}")));
 }
 
 /// What:
