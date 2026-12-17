@@ -1821,19 +1821,23 @@ old and new arms alternating, each arm given the width returned by
 `availableParallelism()` (32) or `availableProcessors()` (3) in that scope.
 All runs exited 0 with no failing file.
 
-- Old arm 1: wall 6219.3 ms, processor time 3.754 s, throttled 2.983 s,
-  peak processes 11, peak memory current 443,510,784 bytes.
-- Old arm 2: wall 5876.5 ms, processor time 3.442 s, throttled 6.927 s,
-  peak processes 12, peak memory current 462,114,816 bytes.
-- New arm 1: wall 5690.1 ms, processor time 3.800 s, throttled 0 s,
-  peak processes 5, peak memory current 210,317,312 bytes.
-- New arm 2: wall 5599.7 ms, processor time 3.071 s, throttled 0.089 s,
-  peak processes 6, peak memory current 240,095,232 bytes.
+Measured on the final asynchronous reader:
 
-So the new bound took 5 to 9 percent less wall time, throttled for at most
-0.089 s where the old arms throttled for 2.98 to 6.93 s, held 5 or 6 processes
-where the old arms held 11 or 12, and held 210 to 240 MB where the old arms
-held 443 to 462 MB.
+- Old arm 1: wall 5988.1 ms, processor time 3.423 s, throttled 10.211 s,
+  peak processes 12, peak threads 98, peak memory current 450,768,896 bytes.
+- Old arm 2: wall 5863.1 ms, processor time 3.247 s, throttled 9.113 s,
+  peak processes 10, peak threads 92, peak memory current 453,931,008 bytes.
+- New arm 1: wall 5268.4 ms, processor time 2.849 s, throttled 0.967 s,
+  peak processes 6, peak threads 60, peak memory current 236,060,672 bytes.
+- New arm 2: wall 5902.0 ms, processor time 2.837 s, throttled 0.235 s,
+  peak processes 6, peak threads 52, peak memory current 241,795,072 bytes.
+
+The new arm's wall time against the old arm beside it was 0.88 and 1.01 times,
+inside the old arm's own 2 percent spread, so no wall-time difference is
+claimed; the new bound was not slower. It throttled for 0.24 to 0.97 s where
+the old arms throttled for 9.1 to 10.2 s, held 6 processes and 52 to 60 threads
+where the old arms held 10 to 12 processes and 92 to 98 threads, and held 236
+to 242 MB where the old arms held 451 to 454 MB.
 
 ### What this does not prove
 
