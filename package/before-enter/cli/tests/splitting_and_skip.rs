@@ -119,7 +119,7 @@ fn quoted_text_is_not_a_separate_command() {
 
 #[test]
 fn a_here_document_body_is_not_a_command() {
-    for shell in [Shell::Bash, Shell::Zsh] {
+    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
         let line = "cat <<EOF\nnpm i\nEOF";
         assert_eq!(
             common::evaluate_inline(&[("r.jsonc", rewrite_npm_rules())], line, shell, None).line,

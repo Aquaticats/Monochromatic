@@ -21,6 +21,8 @@ pub mod engine_parallel;
 pub mod engine_rules;
 /// The environment module.
 pub mod environment;
+/// The fish here-document masking module.
+pub mod fish_heredoc;
 /// The notify module.
 pub mod notify;
 /// The rule_ast module.

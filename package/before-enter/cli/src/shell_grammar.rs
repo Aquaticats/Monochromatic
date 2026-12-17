@@ -72,11 +72,16 @@ pub fn command_occurrences(
     } else {
         format!("{line}\n")
     };
-    let Some(tree) = parser.parse(&padded, None) else {
+    let parse_text: String = if shell == Shell::Fish {
+        crate::fish_heredoc::mask_fish_heredocs(&padded)
+    } else {
+        padded.clone()
+    };
+    let Some(tree) = parser.parse(&parse_text, None) else {
         return fallback_occurrence(line);
     };
     let mut found: Vec<CommandOccurrence> = Vec::new();
-    visit(tree.root_node(), shell, &padded, &mut found);
+    visit(tree.root_node(), shell, &parse_text, &mut found);
     found.sort_by_key(|occurrence| return (occurrence.start, occurrence.end));
     found.dedup();
     if found.is_empty() {
