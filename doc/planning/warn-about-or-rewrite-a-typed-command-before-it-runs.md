@@ -402,6 +402,8 @@ it uses the trash in root's home only for files on the same file system,
 and otherwise a folder at the top of the file system the files are on.
 `sudo trash-list` showed all of them,
 and `sudo trash-restore` in the old folder brought them back.
+Both kinds of trash are emptied of everything older than a day,
+[by timers and not by `systemd-tmpfiles`](../troubleshooting/systemd-tmpfiles-empties-a-freshly-trashed-folder-because-its-files-are-old.md).
 Other options of `sudo` before `rm`,
 such as `sudo -u name rm`,
 stay as typed,
