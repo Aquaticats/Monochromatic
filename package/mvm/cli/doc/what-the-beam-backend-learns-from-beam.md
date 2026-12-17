@@ -15,7 +15,8 @@ real `beam` invocations recorded here,
 including the account processor limit try of 2026-12-17,
 and the package's built tests and lints named in the run's report.
 What is open:
-whether Beam adds a command that prints tier ceilings, VM tier prices or the
+whether Beam adds a command that prints tier ceilings,
+VM tier prices or the
 account's vCPU limit.
 
 ## What Beam's command prints about a tier's size
@@ -68,10 +69,15 @@ Checked on 2026-12-17 against `beam-client` 0.2.245 and with one real try.
 Beam's command and installed client state no per-tier concurrency limit.
 The gateway client's `GetCpuTierCatalog` schema
 (`beta9/clients/gateway/__init__.py` in the installed `beam-client`) describes
-the workspace's tier policy, hosted CPU pools and tier features, and carries no
-concurrency limit; `concurrency_limit_reached` appears nowhere in the installed
-package, so the gateway answers it.
-Beam's pricing page, read on 2026-12-16
+the workspace's tier policy,
+hosted CPU pools and tier features,
+and carries no
+concurrency limit;
+`concurrency_limit_reached` appears nowhere in the installed
+package,
+so the gateway answers it.
+Beam's pricing page,
+read on 2026-12-16
 (`what-a-paused-beam-machine-keeps-and-costs.md`),
 says:
 "Concurrent vCPUs is the total CPU running at once across VMs,
@@ -84,25 +90,35 @@ One real try filled the account to 30 running vCPUs on spot and asked for one on
 shared:
 
 - at 2026-12-17T01:04:09-05:00 the listing held two machines of other rounds,
-  eight vCPUs each, on spot (16 vCPUs in all);
-- under the try's `bz-` prefix, four spot machines of 4, 4, 4 and 2 vCPUs were
-  made, bringing the account to 30 running spot vCPUs;
-- at 30 running vCPUs a one-vCPU, 1 GiB shared create exited 1 and answered:
+  eight vCPUs each,
+  on spot (16 vCPUs in all);
+- under the try's `bz-` prefix,
+  four spot machines of 4,
+  4,
+  4 and 2 vCPUs were
+  made,
+  bringing the account to 30 running spot vCPUs;
+- at 30 running vCPUs a one-vCPU,
+  1 GiB shared create exited 1 and answered:
 
 ```text
 # package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- stderr of the real command
 Error: concurrency_limit_reached: cpu quota exceeded
 ```
 
-- the four `bz-` machines were removed at once, and the listing at
+- the four `bz-` machines were removed at once,
+  and the listing at
   2026-12-17T01:05:08-05:00 held none under `bz-`.
 
-So the limit counts the account's running vCPUs across tiers, not one tier's:
+So the limit counts the account's running vCPUs across tiers,
+not one tier's:
 asking for shared cannot help once spot has used up the account's processors.
 The real `mvm --backend beam create` now reports that account quota refusal in
-plain words, with the number of running machines under the caller's prefix and
-under mvm's own prefix, and says the call works again when one of them ends; it
-does not ask another tier and builds no queue.
+plain words,
+with the number of running machines under the caller's prefix and
+under mvm's own prefix,
+and says the call works again when one of them ends;
+it does not ask another tier and builds no queue.
 
 ## What Beam's command prints about hourly prices
 

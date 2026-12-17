@@ -158,8 +158,10 @@ Beam's refusal of the
 machine's size on shared tries performance,
 while a refusal for any other reason
 is reported with Beam's own masked words and asks for no dearer tier.
-Beam's processor limit is the account's, not a tier's:
-it counts the account's running vCPUs across every tier, sandbox and serverless app,
+Beam's processor limit is the account's,
+not a tier's:
+it counts the account's running vCPUs across every tier,
+sandbox and serverless app,
 and paused or stopped machines do not count.
 Beam's pricing page said so on 2026-12-16,
 and a real try on 2026-12-17 confirmed it:
