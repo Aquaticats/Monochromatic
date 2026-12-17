@@ -185,32 +185,91 @@ pub fn default_quota_percent() -> u32 {
     return (app_cores * PERCENT_PER_CORE) as u32;
 }
 
+/// What:
+///      `const PROBE_PROGRAM: &str = "/bin/true";`.
+///  The tiny program the availability probe runs inside a transient scope;
+///  `&str` is a borrowed text slice baked into the binary (the sibling of the owned `String`).
+/// Why:
+///      A scope probe has to run some command;
+///  `/bin/true` exits 0 at once and touches nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROBE_PROGRAM = "/bin/true";
+/// ```
+const PROBE_PROGRAM: &str = "/bin/true";
+
 /// Whether `systemd-run` and a user manager are usable here.
 ///
 /// What:
 ///      `pub fn available() -> bool`.
-///  Runs `systemd-run --user --version`;
-///  success means both the binary and a reachable user manager exist.
+///  Runs `probe_systemd_run("systemd-run")`,
+///  which asks the user manager for a transient scope around `/bin/true`.
 /// Why:
 ///       Decide whether to isolate or degrade.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function available(): boolean { ... }
+/// function available(): boolean {
+///   return probeSystemdRun("systemd-run");
+/// }
 /// ```
 pub fn available() -> bool {
-    // What:     `Command::new("systemd-run").arg("--user").arg("--version").stdout(
-    //           std::process::Stdio::null()).stderr(std::process::Stdio::null()).status()
-    //           .map(|status| status.success()).unwrap_or(false)`. Try to run it, silencing
-    //           output; `.map(...).unwrap_or(false)` treats a spawn error (binary missing)
-    //           as unavailable. Tail expression.
-    // Why:      A cheap, definitive availability probe.
-    let probe = Command::new("systemd-run")
+    // What: `probe_systemd_run("systemd-run")` runs the client found on PATH.
+    // Why:  The shipped check asks that client whether the user manager answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return probeSystemdRun("systemd-run");
+    // ```
+    return probe_systemd_run("systemd-run");
+}
+
+/// Whether the named `systemd-run` client can start a scope through the user manager.
+///
+/// What:
+///      `fn probe_systemd_run(program: &str) -> bool`.
+///  Runs `program --user --scope --collect --quiet --expand-environment=no -- /bin/true`,
+///  `&str` a borrowed string slice (the sibling of the owned `String`),
+///  and returns whether it exited 0.
+/// Why:
+///      `--version` never contacts the user manager, so only a scope call shows
+///  that the manager answers; the client is a parameter so a test can point it at
+///  a stand-in without asking this machine's user manager anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function probeSystemdRun(program: string): boolean {
+///   const status = spawnSync(program, ["--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--", PROBE_PROGRAM]);
+///   return status.status === 0;
+/// }
+/// ```
+fn probe_systemd_run(program: &str) -> bool {
+    // What:     `Command::new(program).arg("--user").arg("--scope")... .status()`.
+    //           Try to start a transient scope around `/bin/true`, silencing output;
+    //           `Option` is Rust's null-free maybe (siblings `Some` and `None`), and
+    //           `Result` its success or error.
+    // Why:      Starting a scope is the operation `build_child_command` depends on, so its
+    //           success proves both the client and a reachable user manager exist.
+    let probe = Command::new(program)
         .arg("--user")
-        .arg("--version")
+        .arg("--scope")
+        .arg("--collect")
+        .arg("--quiet")
+        .arg("--expand-environment=no")
+        .arg("--")
+        .arg(PROBE_PROGRAM)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status();
+    // What: `match probe { Ok(status) => ..., Err(_) => ... }` extracts the exit status or treats a spawn failure as unavailable.
+    // Why: A missing client must degrade, never abort the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (probe.ok) return probe.status === 0;
+    // return false;
+    // ```
     match probe {
         Ok(status) => return status.success(),
         Err(_) => return false,

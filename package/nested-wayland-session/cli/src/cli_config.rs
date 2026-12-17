@@ -127,7 +127,7 @@ pub struct Config {
     ///  Set by `--isolate`.
     /// Why:
     ///       Reserve CPU headroom for the 60fps capture pipeline so a greedy app cannot starve it;
-    ///  degrades to a direct launch when systemd is unavailable.
+    ///  degrades to a direct launch when `systemd-run` is missing or the user manager does not answer.
     pub isolate: bool,
 
     /// Whether to start the private session bus so taskbar progress can be observed.
