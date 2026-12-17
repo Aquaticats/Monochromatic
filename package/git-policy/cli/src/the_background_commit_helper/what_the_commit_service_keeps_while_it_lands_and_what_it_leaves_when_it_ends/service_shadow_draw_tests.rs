@@ -179,18 +179,21 @@ fn a_stock_that_is_already_held_leaves_the_pool_alone() {
 }
 
 /// What:
-///  A stocked tree is held by the service's claim and marked fresh,
+///  A stocked tree is marked fresh and holds no claim or descriptor while it waits,
+///  the claim begins when the tree is handed out,
 ///  and the claim stays through the hand-out
 ///  until the landing that names the tree lets it go.
 /// Why:
 ///  A commit that asks for a tree is answered over a socket,
 ///  and it takes its own claim only after it has read the answer;
 ///  the service's claim is what keeps a sweep from taking the tree in that gap.
+///  A tree waiting in the stock has no commit asking for it yet,
+///  so a claim there would keep a linked worktree's files open while the service waits.
 #[test]
-fn a_stocked_tree_is_claimed_until_the_landing_that_names_it_lets_it_go() {
+fn a_handed_tree_is_claimed_until_the_landing_that_names_it_lets_it_go() {
     let root: PathBuf = fixture("shadow-draw-stock-claim");
     let tree: PathBuf = a_tree(root.as_path(), "drawn-00000000000000000000000000000009");
-    // The tree arrives already past the sweep's bound, so the stock's own first mark and claim are what keep it.
+    // The tree arrives already past the sweep's bound, so the stock's own first mark keeps it.
     std::fs::File::open(tree.as_path())
         .expect("the stocked tree")
         .set_modified(
@@ -212,8 +215,8 @@ fn a_stocked_tree_is_claimed_until_the_landing_that_names_it_lets_it_go() {
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::whether_held(
             tree.as_path()
         ),
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByALiveProcess,
-        "a stocked tree is claimed while it waits"
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByNobody,
+        "a stocked tree holds no claim or descriptor while it waits"
     );
     let handed: PathBuf = stock.hand_out().expect("the tree it drew");
     assert_eq!(handed, tree);
@@ -222,7 +225,7 @@ fn a_stocked_tree_is_claimed_until_the_landing_that_names_it_lets_it_go() {
             tree.as_path()
         ),
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByALiveProcess,
-        "the service keeps its claim while the answer travels to the commit"
+        "the service takes its claim when the tree is handed out, so it keeps it while the answer travels to the commit"
     );
     assert!(
         stock.let_go_of(tree.as_path()),

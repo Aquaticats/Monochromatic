@@ -59,6 +59,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
     in_the_step_of_creating_and_recording,
     made_marker,
     no_longer_wanted,
+    open_the_made_marker,
     record_the_file,
     remove_the_recorded_file,
     still_there,
@@ -66,6 +67,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::stage_marker;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError;
+use std::os::unix::fs::MetadataExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -133,10 +135,20 @@ fn make_and_record(
         return Ok(None);
     }
     let (staged, held): (PathBuf, std::fs::File) = stage_marker(lock, seq, marker)?;
+    let on_disk: std::fs::Metadata = match held.metadata() {
+        Ok(found) => found,
+        Err(error) => {
+            drop(held);
+            let _removed = std::fs::remove_file(&staged);
+            return Err(error);
+        }
+    };
     let made: Prestaged = Prestaged {
         staged,
-        held,
         marker: String::from(marker),
+        held: Some(held),
+        device: on_disk.dev(),
+        inode: on_disk.ino(),
     };
     if let Err(error) = record_the_file(lock, seq, &made) {
         remove_if_ours(made);
@@ -323,7 +335,7 @@ pub fn start_with(
         let marker: String = marker_text(seq, &own_identity).map_err(identity_error)?;
         // The file is made and recorded in one step, before the flush, because a stop or a batch that will not use this
         //  marker must find the file to remove it, and the landing thread must wait for neither.
-        let Some(made) = make_and_record(
+        let Some(mut made) = make_and_record(
             work_lock.as_path(),
             seq,
             wanted_by_the_job.as_ref(),
@@ -334,11 +346,20 @@ pub fn start_with(
             return Err(no_longer_wanted());
         };
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::PRESTAGE_STAGED);
-        if let Err(error) = sync(&made.held) {
+        let Some(held) = made.held.take() else {
+            remove_if_ours(made);
+            return Err(no_longer_wanted());
+        };
+        if let Err(error) = sync(&held) {
             // A flush that failed leaves no file of the service's own: its own pathname goes with it.
+            drop(held);
             remove_if_ours(made);
             return Err(error);
         }
+        // What: The making's descriptor is closed with the making, so the marker that waits in a slot holds no file of the worktree open.
+        // Why:  A later batch opens the file again when that piece of work begins (`take`),
+        //  and a marker that waits or is let go without a batch leaves no descriptor behind either way.
+        drop(held);
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::PRESTAGE_FLUSHED);
         return Ok(made);
     }));
@@ -462,6 +483,13 @@ pub fn take(
     let made: Prestaged = made_marker(asked_for.work)?;
     forget_made_ahead(made.staged.as_path());
     if !still_there(&made) {
+        return None;
+    }
+    let mut made: Prestaged = made;
+    // What: The landing opens the marker's file when it takes it, so the slot held no descriptor while it waited.
+    // Why:  The marker's making closed its descriptor when that work ended; only the pending lock hold keeps one open.
+    made.held = open_the_made_marker(&made);
+    if made.held.is_none() {
         return None;
     }
     return Some(made);

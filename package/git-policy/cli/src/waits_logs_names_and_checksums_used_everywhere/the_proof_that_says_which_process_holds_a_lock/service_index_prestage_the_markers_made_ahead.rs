@@ -20,7 +20,10 @@
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{
+    MetadataExt,
+    OpenOptionsExt as _,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -32,13 +35,15 @@ use tokio::task::JoinHandle;
 pub struct Prestaged {
     /// Where the file is.
     pub staged: PathBuf,
-    /// The file,
-    /// open:
-    /// the holder keeps it for the hold,
-    /// because it is the lock's own inode.
-    pub held: std::fs::File,
+    /// The file when a batch took it and opened it to place as the lock;
+    /// nothing while it waits in the landing's slots, because the making closed it when its work ended.
+    pub held: Option<std::fs::File>,
     /// The text in it.
     pub marker: String,
+    /// The device of the file the making wrote, which a later open must still name.
+    pub(crate) device: u64,
+    /// The inode of the file the making wrote, which a later open must still name.
+    pub(crate) inode: u64,
 }
 
 /// The marker being made or made for one lock path and one batch.
@@ -159,7 +164,6 @@ pub(crate) fn record_the_file(
     seq: u64,
     made: &Prestaged,
 ) -> std::io::Result<()> {
-    let on_disk: std::fs::Metadata = made.held.metadata()?;
     let Ok(mut kept) = MADE_AHEAD.lock() else {
         return Err(std::io::Error::other(
             "the record of the files made ahead could not be written",
@@ -169,8 +173,8 @@ pub(crate) fn record_the_file(
         lock: lock.to_path_buf(),
         seq,
         path: made.staged.clone(),
-        device: on_disk.dev(),
-        inode: on_disk.ino(),
+        device: made.device,
+        inode: made.inode,
     });
     return Ok(());
 }
@@ -206,7 +210,7 @@ pub static COMMIT_WAITING: std::sync::atomic::AtomicBool =
 ///  Whether the pathname of the staged file still names the file that was made and flushed:
 /// a regular file,
 /// not a link,
-/// with the device and inode of the descriptor the service holds.
+/// with the device and inode the making recorded.
 /// Why:
 ///   `metadata` follows links,
 /// and a link to the original file would pass a check by it and be placed as the link,
@@ -217,18 +221,44 @@ pub static COMMIT_WAITING: std::sync::atomic::AtomicBool =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const on = await lstat(path); on.isFile() && on.ino === (await held.stat()).ino && on.dev === held.dev
+/// const on = await lstat(path); on.isFile() && on.ino === made.inode && on.dev === made.device
 /// ```
 pub(crate) fn still_there(made: &Prestaged) -> bool {
-    let (Ok(on_path), Ok(open)) = (
-        std::fs::symlink_metadata(&made.staged),
-        made.held.metadata(),
-    ) else {
+    let Ok(on_path) = std::fs::symlink_metadata(&made.staged) else {
         return false;
     };
     return on_path.file_type().is_file()
-        && on_path.dev() == open.dev()
-        && on_path.ino() == open.ino();
+        && on_path.dev() == made.device
+        && on_path.ino() == made.inode;
+}
+
+/// What:
+///  Opens the marker's file again when the piece of work that places it begins,
+///  and answers nothing when the path no longer names the file the making wrote.
+/// Why:
+///   The making closes its descriptor when its flush ends,
+///  so a marker waiting in a slot holds no descriptor of the Git directory;
+///  the landing that takes it opens it for the hold, and the inode cannot be reused while the lock is held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = open(made.staged, O_RDWR | O_NOFOLLOW); stat(held) matches made ? held : undefined
+/// ```
+pub(crate) fn open_the_made_marker(made: &Prestaged) -> Option<std::fs::File> {
+    let opened: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&made.staged)
+        .ok()?;
+    let on_disk: std::fs::Metadata = opened.metadata().ok()?;
+    if !on_disk.file_type().is_file()
+        || on_disk.dev() != made.device
+        || on_disk.ino() != made.inode
+    {
+        return None;
+    }
+    return Some(opened);
 }
 
 /// Waits for the marker being made and gives it;
