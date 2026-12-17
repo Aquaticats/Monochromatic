@@ -50,15 +50,9 @@ use crate::scan::Scanner;
 ///  holds an invalid escape,
 ///  or is followed by extra bytes.
 pub fn decode_quoted(raw: &str) -> Result<Vec<u16>, JsoncParseError> {
-    // What:     `Scanner::new` borrows the token text without copying it.
-    // Why:      Decoding reads the token once and returns owned code units.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const scanner = { source: raw, offset: 0 };
-    // ```
     let mut scanner = Scanner::new(raw);
-    let (units, _) = scanner.string()?;
+    let mut units: Vec<u16> = Vec::new();
+    scanner.quoted(Some(&mut units))?;
     if scanner.offset != raw.len() {
         return Err(scanner.error("unexpected content after quoted JSON string token"));
     }

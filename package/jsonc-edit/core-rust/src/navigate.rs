@@ -57,28 +57,6 @@ use crate::value::{
 };
 
 /// What:
-///      Encode ordinary Rust text as UTF-16 code units.
-/// Why:
-///       Stored keys are code units,
-///  so a requested key must be compared in the same form to match
-///           a key written with escapes or holding a lone surrogate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keyUnits(key: string): number[] { return [...key].map((ch) => ch.charCodeAt(0)); }
-/// ```
-pub(crate) fn key_units(key: &str) -> Vec<u16> {
-    // What:     `collect` gathers the encoder's iterator into an owned vector.
-    // Why:      The comparison needs a sequence, not a streaming iterator.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [...key].map((ch) => ch.charCodeAt(0));
-    // ```
-    return key.encode_utf16().collect();
-}
-
-/// What:
 ///      Find the last member whose decoded key equals the requested text.
 /// Why:
 ///       Duplicate keys are unsupported input,
@@ -93,7 +71,6 @@ pub(crate) fn find_entry_index(
     entries: &[JsoncEntry],
     key: &str,
 ) -> Option<usize> {
-    let wanted = key_units(key);
     // What:     `enumerate` pairs each position with its member while iterating in source order.
     // Why:      The last match wins, so the walk keeps the highest matching position.
     //
@@ -103,7 +80,7 @@ pub(crate) fn find_entry_index(
     // ```
     let mut found: Option<usize> = None;
     for (index, entry) in entries.iter().enumerate() {
-        if entry.key.units == wanted {
+        if entry.key.name.is(key) {
             found = Some(index);
         }
     }

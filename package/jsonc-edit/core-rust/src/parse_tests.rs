@@ -131,13 +131,12 @@ fn arrays_and_document_comments() {
     ));
     assert!(matches!(&elements[2].kind, JsoncKind::Null));
     let JsoncKind::Number {
-        raw,
-        ..
+        number,
     } = &elements[3].kind
     else {
         panic!("expected number");
     };
-    assert_eq!(raw, "-1.5e3");
+    assert_eq!(number.spelling(), "-1.5e3");
     let emitted = emit_jsonc_value(&parsed);
     assert!(emitted.starts_with("// document\n["));
     assert!(emitted.contains("  -1.5e3,\n"));
@@ -516,14 +515,13 @@ fn escaped_utf16_is_not_lost() {
             panic!("expected record");
         };
         let JsoncKind::Text {
-            units,
-            raw,
+            text,
         } = &entries[0].value.kind
         else {
             panic!("expected string");
         };
-        assert_eq!(units, &expected);
-        assert_eq!(raw, &format!("\"{literal}\""));
+        assert_eq!(text.units(), expected);
+        assert_eq!(text.spelling(), format!("\"{literal}\""));
         let output = emit_jsonc_value(&state);
         let reparsed = parse_jsonc(&output).expect("emitted UTF-16 escapes parse");
         assert_eq!(state, reparsed);
@@ -535,7 +533,7 @@ fn escaped_utf16_is_not_lost() {
     else {
         panic!("expected record");
     };
-    assert_eq!(entries[0].key.units, vec![0xD800]);
+    assert_eq!(entries[0].key.name.units(), [0xD800]);
 }
 
 /// Check numbers compare exactly and preserve their raw spelling even on clean input.
@@ -550,21 +548,19 @@ fn number_identity_and_raw_spelling() {
         panic!("expected record");
     };
     let JsoncKind::Number {
-        raw: first,
-        identity: first_id,
+        number: first,
     } = &entries[0].value.kind
     else {
         panic!("expected number");
     };
     let JsoncKind::Number {
-        identity: second_id,
-        ..
+        number: second,
     } = &entries[1].value.kind
     else {
         panic!("expected number");
     };
-    assert_eq!(first_id, second_id);
-    assert_eq!(first, "1e0");
+    assert_eq!(first.identity(), second.identity());
+    assert_eq!(first.spelling(), "1e0");
     assert!(emit_jsonc_value(&parsed).contains("\"a\": 1e0,"));
     assert!(emit_jsonc_value(&parsed).contains("9007199254740993"));
 }
@@ -824,7 +820,7 @@ fn constructed_text_keeps_spaces_literal() {
     let path = [JsoncPathSegment::Key {
         key: "s".to_string(),
     }];
-    let replacement = JsoncValue::text_from_units(vec![0x61, 0x20, 0x62]);
+    let replacement = JsoncValue::text_from_units(&[0x61, 0x20, 0x62]);
     let edited = jsonc_set(&state.root, &path, replacement).expect("set succeeds");
     let emitted = emit_jsonc_value(&edited);
     assert!(

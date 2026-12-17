@@ -307,6 +307,29 @@ pub use span::{
 };
 
 /// What:
+/// Texts and numbers in their spelling.
+/// Why:
+/// The document keeps what was written and works out the meaning when asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { JsoncNumber, JsoncText } from './spelling';
+/// ```
+pub mod spelling;
+/// What:
+/// Re-export the two kinds of spelling.
+/// Why:
+/// They stand in the values that callers look at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { JsoncNumber, JsoncText };
+/// ```
+pub use spelling::{
+    JsoncNumber,
+    JsoncText,
+};
+/// What:
 /// Reads JSONC into types of your own,
 /// with the crate feature `serde`.
 /// Why:

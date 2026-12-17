@@ -221,7 +221,7 @@ fn keys_list_members_in_order() {
     let keys = jsonc_keys(&state.root, &[]).expect("root keys");
     let names: Vec<String> = keys
         .iter()
-        .map(|key| return units_to_string(&key.units).expect("ascii key text"))
+        .map(|key| return key.name.decoded().expect("ascii key text").into_owned())
         .collect();
     assert_eq!(names, ["b", "a", "b"]);
     // A duplicate key resolves to its last member.
@@ -366,10 +366,10 @@ fn set_and_delete_at_accepted_depth() {
 fn constructors_build_consistent_values() {
     // A quoted token keeps its spelling and decodes its escapes.
     let text = JsoncValue::text_from_token(r#""x\u0041""#).expect("valid quoted token");
-    assert_eq!(text.text_units(), Some([120, 65].as_slice()));
+    assert_eq!(text.text().expect("a text").units(), [120, 65]);
     // Units derive their own legal quoted spelling, including a lone surrogate.
-    let lone = JsoncValue::text_from_units(vec![0xD800]);
-    assert_eq!(lone.text_units(), Some([0xD800].as_slice()));
+    let lone = JsoncValue::text_from_units(&[0xD800]);
+    assert_eq!(lone.text().expect("a text").units(), [0xD800]);
     let emitted = emit_jsonc_value(&lone);
     assert!(
         emitted.contains("\\ud800"),

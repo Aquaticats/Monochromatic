@@ -52,7 +52,6 @@ use crate::error::JsoncEditError;
 /// ```
 use crate::navigate::{
     find_entry_index,
-    key_units,
 };
 /// What:
 ///      Import the address segment type.
@@ -203,10 +202,9 @@ pub(crate) fn delete_value(
                 key,
             },
         ) => {
-            let wanted = key_units(key);
             let mut kept: Vec<JsoncEntry> = Vec::new();
             for entry in entries {
-                if entry.key.units != wanted {
+                if !entry.key.name.is(key) {
                     kept.push(entry.clone());
                 }
             }
