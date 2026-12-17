@@ -19,6 +19,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import { imageBuildArguments, } from '../dist/final/node/container-arguments.mjs';
 import {
   createDevVmImageContext,
   devVmImageBuildArguments,
@@ -204,8 +205,15 @@ await describe({
           packageDirectory: '/p',
           contextDirectory: '/staged-context',
         },);
+        expect(args,).toEqual(imageBuildArguments({
+          imageTag: 'localhost/monochromatic-dev:latest',
+          containerfile: '/p/Containerfile',
+          ignorefile: '/p/.containerignore',
+          contextDirectory: '/staged-context',
+        },),);
         expect(args.at(-1,),).toBe('/staged-context',);
         expect(args,).toContain('/p/Containerfile',);
+        expect(args,).toContain('/p/.containerignore',);
       },
     },),
   ],

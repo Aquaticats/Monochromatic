@@ -171,6 +171,7 @@ export async function buildDevVmImage({
   await execStreaming({
     cmd: 'sudo',
     args: [
+      '--non-interactive',
       ...devVmImageBuildArguments({
         packageDirectory,
         contextDirectory: context.path,
