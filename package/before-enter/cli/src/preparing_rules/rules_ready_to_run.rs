@@ -38,21 +38,20 @@ use regex::Regex;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
-/// A file,
-/// a line and a column.
+/// A rule or string and the file it is in.
 /// Why:
-/// With the start and the end of a rule it is known which mistakes are in it.
+/// Every rule knows the file it came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Part } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Place;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Part;
 
 /// What:
 /// A rule file's path and a number made from its text.
@@ -62,9 +61,9 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SourceMeta } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { SourceMeta } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::SourceMeta;
 
 /// What:
 /// Whether a rule looks at each command or at the whole line.
@@ -98,25 +97,6 @@ pub struct CompiledProgram {
     /// What to run:
     /// one sequence over all files.
     pub root: CompiledGroup,
-    /// Every rule and named string with the place it takes up,
-    /// also those that are off.
-    pub parts: Vec<NamedPart>,
-}
-
-/// What:
-/// A rule or a named string,
-/// with the words to call it by and where it starts and ends.
-/// Why:
-/// A person finds a mistake by the name of what it is in.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct NamedPart {
-    /// What to call it,
-    /// such as `rule "claude-yolo"`.
-    pub label: String,
-    /// Where it starts.
-    pub start: Place,
-    /// Where the first character behind it is.
-    pub end: Place,
 }
 
 /// What:
@@ -160,6 +140,8 @@ pub enum CompiledMember {
 /// env holds final values.
 #[derive(Clone, Debug)]
 pub struct CompiledRule {
+    /// What to call it and which file it is in.
+    pub part: Part,
     /// Its name,
     /// which every warning starts with.
     pub name: String,

@@ -45,14 +45,17 @@ path = "src/main.rs"
 # Owns the grammar of the commands and their options (src/answering_the_shell_and_the_person/running_the_command_line.rs).
 clap = { workspace = true, features = ["derive"] }
 
-# Parses the rule files (`.jsonc`) and gives a line and column for each mistake.
-monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3" }
+# Reads the rule files (`.jsonc`) into the types of src/reading_rule_files/rules_as_written.rs.
+monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.1.3", features = ["serde"] }
 
 # Matches rule patterns and expands their capture groups in rewrite templates.
 regex = { workspace = true }
 
 # Reads single keys from the terminal for the question about a held line (src/answering_the_shell_and_the_person/asking_on_the_terminal.rs).
 rustix = { workspace = true, features = ["event", "termios"] }
+
+# Writes the code that fills in those types.
+serde = { workspace = true, features = ["derive"] }
 
 # Parses a typed line into commands using the shell the line runs in (src/reading_shell_text/commands_in_a_line.rs).
 tree-sitter = { workspace = true }

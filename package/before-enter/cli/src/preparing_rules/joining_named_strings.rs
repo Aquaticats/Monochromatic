@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function joinString(form: FormAst, strings: NamedStrings, mistakes: Mistake[]): string | undefined;
+//! function joinString(form: WrittenText, strings: NamedStrings, mistakes: Mistake[]): string | undefined;
 //! ```
 
 /// Import the lookup table.
@@ -33,9 +33,21 @@ use std::collections::HashMap;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
+
+/// What:
+/// A rule or string and the file it is in.
+/// Why:
+/// A text is joined for a rule or for another string,
+/// and a missing name is reported there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Part } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
+/// ```
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Part;
 
 /// What:
 /// A function that makes a mistake out of a place and a text.
@@ -44,9 +56,9 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mistakeAt } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { mistakeIn } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::mistake_at;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::mistake_in;
 
 /// What:
 /// A string as a rule may write it:
@@ -58,9 +70,32 @@ use crate::reading_rule_files::json_values_with_their_places::mistake_at;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FormAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { WrittenText } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::FormAst;
+use crate::reading_rule_files::rules_as_written::WrittenText;
+
+/// What:
+/// A text that is made from others.
+/// Why:
+/// Only such a text has to be looked into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TextByParts } from '../reading_rule_files/rules_as_written.ts';
+/// ```
+use crate::reading_rule_files::rules_as_written::TextByParts;
+
+/// What:
+/// Import a shape that rule files use:
+/// a text or an object.
+/// Why:
+/// A text in a rule is usually written out and only sometimes put together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type JsoncTextOr<T> = string | T;
+/// ```
+use monochromatic_jsonc_edit::JsoncTextOr;
 
 /// What:
 /// One named string as it was written.
@@ -69,9 +104,9 @@ use crate::reading_rule_files::rules_as_written::FormAst;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { StringDefAst } from '../reading_rule_files/rules_as_written.ts';
+/// import { StringInFile } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::rules_as_written::StringDefAst;
+use crate::reading_rule_files::rules_as_written::StringInFile;
 
 /// What:
 /// A function that adds a mistake to a list unless it is there already.
@@ -93,7 +128,7 @@ use crate::preparing_rules::listing_mistakes_once::push_unique;
 /// so they are passed on as one thing.
 pub(crate) struct NamedStrings {
     /// The strings as they were written.
-    pub(crate) list: Vec<StringDefAst>,
+    pub(crate) list: Vec<StringInFile>,
     /// Where each name is in the list.
     pub(crate) positions: HashMap<String, usize>,
 }
@@ -103,7 +138,7 @@ pub(crate) struct NamedStrings {
 /// Why:
 /// Strings that share a name would make every use of it unclear.
 pub(crate) fn register_strings(
-    strings: Vec<StringDefAst>,
+    strings: Vec<StringInFile>,
     mistakes: &mut Vec<Mistake>,
 ) -> NamedStrings {
     let mut named: NamedStrings = NamedStrings {
@@ -114,8 +149,8 @@ pub(crate) fn register_strings(
         if named.positions.contains_key(&definition.name) {
             push_unique(
                 mistakes,
-                mistake_at(
-                    &definition.name_place,
+                mistake_in(
+                    &definition.part,
                     format!("string name \"{}\" is already taken", definition.name),
                 ),
             );
@@ -148,31 +183,25 @@ pub(crate) fn register_strings(
 /// Strings in a circle were turned off before this is called,
 /// so following names always comes to an end.
 pub(crate) fn join_string(
-    form: &FormAst,
+    written: &WrittenText,
+    part: &Part,
     strings: &NamedStrings,
     mistakes: &mut Vec<Mistake>,
 ) -> Option<String> {
     // What:
-    // `match` picks the case for the way the string is written,
-    // and `..` stands for fields that are not needed.
+    // `match` picks the case for the way the text is written and takes out what it holds.
     // Why:
     // Each way has its own path to the text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if ('text' in form) return form.text;
-    // if ('string' in form) return joinNamed(form);
-    // return joinPieces(form.concat);
+    // if (typeof written === 'string') return written;
+    // if ('string' in written) return joinNamed(written);
+    // return joinPieces(written.concat);
     // ```
-    match form {
-        FormAst::Literal {
-            text,
-            ..
-        } => return Some(text.clone()),
-        FormAst::Name {
-            name,
-            place,
-        } => {
+    match written {
+        JsoncTextOr::Text(text) => return Some(text.clone()),
+        JsoncTextOr::Object(TextByParts::Name(name)) => {
             // What:
             // `let Some(...) = ... else` takes the position out when there is one,
             // and runs the block when there is none.
@@ -187,24 +216,20 @@ pub(crate) fn join_string(
             let Some(position) = strings.positions.get(name) else {
                 push_unique(
                     mistakes,
-                    mistake_at(place, format!("string \"{name}\" is not defined")),
+                    mistake_in(part, format!("string \"{name}\" is not defined")),
                 );
                 return None;
             };
-            let definition: &StringDefAst = &strings.list[*position];
-            // What is wrong with that string was reported when it was turned off.
-            if definition.disabled {
-                return None;
-            }
-            return join_string(&definition.form, strings, mistakes);
+            let definition: &StringInFile = &strings.list[*position];
+            // What is wrong with a string that has no text was reported already.
+            // The `?` gives up here without saying it again.
+            let text: &WrittenText = definition.text.as_ref()?;
+            return join_string(text, &definition.part, strings, mistakes);
         }
-        FormAst::Concat {
-            pieces,
-            ..
-        } => {
+        JsoncTextOr::Object(TextByParts::Pieces(pieces)) => {
             let mut joined: Option<String> = Some(String::new());
             for piece in pieces {
-                let text: Option<String> = join_string(piece, strings, mistakes);
+                let text: Option<String> = join_string(piece, part, strings, mistakes);
                 // What:
                 // `zip` gives a pair when both are there and `None` otherwise,
                 // and `map` works on the pair.

@@ -118,9 +118,9 @@ use crate::reading_shell_text::shell_names::shell_name;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { Mistake } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::Mistake;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::Mistake;
 
 /// What:
 /// A rule file's path and a number made from its text.
@@ -130,9 +130,9 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SourceMeta } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { SourceMeta } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::SourceMeta;
 
 /// What:
 /// A function that makes a number from bytes,
@@ -143,9 +143,9 @@ use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { contentHash } from '../reading_rule_files/json_values_with_their_places.ts';
+/// import { contentHash } from '../reading_rule_files/mistakes_and_the_part_they_are_in.ts';
 /// ```
-use crate::reading_rule_files::json_values_with_their_places::content_hash;
+use crate::reading_rule_files::mistakes_and_the_part_they_are_in::content_hash;
 
 /// What:
 /// All rules,
@@ -160,6 +160,17 @@ use crate::reading_rule_files::json_values_with_their_places::content_hash;
 /// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run.ts';
 /// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
+
+/// What:
+/// A function that words a mistake with the rule or string it is in.
+/// Why:
+/// The same words in two rules are two mistakes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mistakeWithItsRule } from '../preparing_rules/listing_mistakes_once.ts';
+/// ```
+use crate::preparing_rules::listing_mistakes_once::mistake_with_its_rule;
 
 /// What:
 /// What a session has not been told yet.
@@ -333,32 +344,30 @@ fn belongs_to_another_open_session(
 /// What:
 /// Writes a mistake as the line by which it is recognized.
 /// Why:
-/// The same mistake at the same place of an unchanged file gives the same line,
+/// The same mistake in the same rule of an unchanged file gives the same line,
 /// and any edit of the file gives another one.
 fn remembered_as(
     program: &CompiledProgram,
     mistake: &Mistake,
     token: &str,
 ) -> String {
-    let meta: &SourceMeta = &program.metas[mistake.place.file];
+    let meta: &SourceMeta = &program.metas[mistake.part.file];
     // What:
     // `{:016x}` writes a number with hexadecimal digits,
     // filled up with zeros to a fixed width.
     // Why:
-    // The message itself can hold tabs and line ends,
-    // and its number cannot.
+    // The words themselves can hold tabs and line ends,
+    // and their number cannot.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return [token, meta.path, hex(meta.hash), line, column, hex(contentHash(mistake.message))].join('\t');
+    // return [token, meta.path, hex(meta.hash), hex(contentHash(mistakeWithItsRule(mistake)))].join('\t');
     // ```
     return format!(
-        "{token}\t{}\t{:016x}\t{}\t{}\t{:016x}",
+        "{token}\t{}\t{:016x}\t{:016x}",
         meta.path.display(),
         meta.hash,
-        mistake.place.line,
-        mistake.place.column,
-        content_hash(mistake.message.as_bytes())
+        content_hash(mistake_with_its_rule(mistake).as_bytes())
     );
 }
 

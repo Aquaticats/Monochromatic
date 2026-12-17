@@ -184,11 +184,10 @@ use crate::reading_rule_files::reading_the_rule_folder::load_directory;
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
-/// A function that words a mistake with its file,
-/// line and column.
+/// A function that words a mistake with its file and the rule it is in.
 /// Why:
 /// The person has to find the mistake,
-/// so it is shown with its file and line.
+/// so it is shown with its file and its rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

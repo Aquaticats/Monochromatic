@@ -67,16 +67,16 @@ use crate::reading_rule_files::reading_the_rule_folder::config_directory;
 use crate::reading_rule_files::reading_the_rule_folder::load_directory;
 
 /// What:
-/// Everything that was read from the rule files,
-/// with the file of each rule and each named string.
+/// A named string and the file it is in.
 /// Why:
-/// The rules that are ready to run no longer know their files.
+/// Strings are joined into the rules that use them,
+/// so the finished rules no longer know their names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ParsedFiles } from '../reading_rule_files/reading_the_rule_folder.ts';
+/// import { StringInFile } from '../reading_rule_files/rules_as_written.ts';
 /// ```
-use crate::reading_rule_files::reading_the_rule_folder::ParsedFiles;
+use crate::reading_rule_files::rules_as_written::StringInFile;
 
 /// What:
 /// All rules,
@@ -92,16 +92,16 @@ use crate::reading_rule_files::reading_the_rule_folder::ParsedFiles;
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
-/// A function that words a mistake with its file,
-/// line and column.
+/// A function that words a mistake with the rule or string it is in.
 /// Why:
-/// A mistake reads the same here as after Enter.
+/// The path of the file stands right above it,
+/// so it is not repeated.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { formatMistake } from '../preparing_rules/listing_mistakes_once.ts';
+/// import { mistakeWithItsRule } from '../preparing_rules/listing_mistakes_once.ts';
 /// ```
-use crate::preparing_rules::listing_mistakes_once::format_mistake;
+use crate::preparing_rules::listing_mistakes_once::mistake_with_its_rule;
 
 /// What:
 /// A function that makes everything the files say ready to run.
@@ -139,29 +139,30 @@ pub fn info_text(switched_off: bool) -> Result<String, String> {
     // const parsed = loadDirectory(folder); // a throw would pass through
     // ```
     let folder: PathBuf = config_directory()?;
-    let parsed: ParsedFiles = load_directory(&folder)?;
+    let parsed = load_directory(&folder)?;
     // What:
     // `clone` makes a full copy.
     // Why:
     // `compile` takes its input apart,
-    // and the file of each rule is still needed afterwards.
+    // and the names of the strings are still needed afterwards.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const program = compile(structuredClone(parsed));
+    // const strings = structuredClone(parsed.strings);
     // ```
-    let program: CompiledProgram = compile(parsed.clone());
+    let strings: Vec<StringInFile> = parsed.strings.clone();
+    let program: CompiledProgram = compile(parsed);
     let mut text: String = format!("rule folder: {}\n", folder.display());
     if switched_off {
         text.push_str("switched off by BEFORE_ENTER=off, so no rule acts\n");
     }
-    if parsed.metas.is_empty() {
+    if program.metas.is_empty() {
         text.push_str(no_files_text(&folder));
     } else {
-        text.push_str(&totals_text(&parsed, &program));
+        text.push_str(&totals_text(&program));
     }
-    for file_index in 0..parsed.metas.len() {
-        text.push_str(&file_text(&parsed, &program, file_index));
+    for file_index in 0..program.metas.len() {
+        text.push_str(&file_text(&program, &strings, file_index));
     }
     // What:
     // `Ok(...)` is the success half of `Result`.
@@ -202,12 +203,9 @@ fn no_files_text(folder: &Path) -> &'static str {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function totalsText(parsed: ParsedFiles, program: CompiledProgram): string
+/// function totalsText(program: CompiledProgram): string
 /// ```
-fn totals_text(
-    parsed: &ParsedFiles,
-    program: &CompiledProgram,
-) -> String {
+fn totals_text(program: &CompiledProgram) -> String {
     let mut off: usize = 0;
     for rule in &program.rules {
         if !rule.enabled {
@@ -222,7 +220,7 @@ fn totals_text(
     return format!(
         "{} in {}{about_off}\n",
         counted(program.rules.len(), "rule"),
-        counted(parsed.metas.len(), "file")
+        counted(program.metas.len(), "file")
     );
 }
 
@@ -279,74 +277,41 @@ fn listed(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fileText(parsed: ParsedFiles, program: CompiledProgram, fileIndex: number): string
+/// function fileText(program: CompiledProgram, strings: StringInFile[], fileIndex: number): string
 /// ```
 fn file_text(
-    parsed: &ParsedFiles,
     program: &CompiledProgram,
+    strings: &[StringInFile],
     file_index: usize,
 ) -> String {
-    let mut rules: Vec<String> = Vec::new();
-    // What:
-    // `iter` goes through a list without taking it apart,
-    // and `zip` goes through a second one in step with it.
-    // Why:
-    // A rule has the same position in both lists:
-    // one knows its file,
-    // and the other whether it is off.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const [index, written] of parsed.rules.entries()) {
-    //   const ready = program.rules[index];
-    // ```
-    for (written, ready) in parsed.rules.iter().zip(&program.rules) {
-        if written.place.file != file_index {
+    let mut rule_names: Vec<String> = Vec::new();
+    for rule in &program.rules {
+        if rule.part.file != file_index {
             continue;
         }
-        // What:
-        // `match` looks into the `Option`:
-        // `Some((name, _))` is a name with its place,
-        // of which the place is not needed,
-        // and `None` is a rule without a name.
-        // Why:
-        // A rule without a name is off,
-        // and leaving it out would make the count wrong.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const name = written.name?.[0] ?? 'one without a name';
-        // ```
-        let name: &str = match &written.name {
-            Some((name, _)) => name,
-            None => "one without a name",
-        };
-        let off: &str = if ready.enabled {
+        let off: &str = if rule.enabled {
             ""
         } else {
             " (off because of a mistake)"
         };
-        rules.push(format!("{name}{off}"));
+        rule_names.push(format!("{}{off}", rule.name));
     }
-    let mut strings: Vec<String> = Vec::new();
-    for definition in &parsed.strings {
-        if definition.place.file == file_index {
-            // The list of everything that was read keeps its name,
+    let mut string_names: Vec<String> = Vec::new();
+    for string in strings {
+        if string.part.file == file_index {
+            // The list of strings keeps its names,
             // so this one gets a copy.
-            strings.push(definition.name.clone());
+            string_names.push(string.name.clone());
         }
     }
-    let path: String = parsed.metas[file_index].path.display().to_string();
-    let mut text: String = format!("\n{path}\n{}", listed(&rules, "rule"));
-    if !strings.is_empty() {
-        text.push_str(&listed(&strings, "named string"));
+    let path: String = program.metas[file_index].path.display().to_string();
+    let mut text: String = format!("\n{path}\n{}", listed(&rule_names, "rule"));
+    if !string_names.is_empty() {
+        text.push_str(&listed(&string_names, "named string"));
     }
     for mistake in &program.mistakes {
-        if mistake.place.file == file_index {
-            text.push_str(&format!(
-                "  mistake: {}\n",
-                format_mistake(program, mistake)
-            ));
+        if mistake.part.file == file_index {
+            text.push_str(&format!("  mistake: {}\n", mistake_with_its_rule(mistake)));
         }
     }
     return text;
