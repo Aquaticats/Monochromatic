@@ -1859,7 +1859,7 @@ the four Linux host-evidence checks shared one job and the carry steps landed ea
   1,523 jobs ran on runners,
   at most 20 at once,
   the account's concurrent-job limit,
-  with 129 minutes at 20 or more concurrent jobs
+  with 118 minutes at the 20-concurrent-job limit
   and 7,266 billed minutes in the day.
 
 What the change saves:

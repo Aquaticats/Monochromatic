@@ -1933,7 +1933,7 @@ Over the day 2026-12-16T04:03Z to 2026-12-17T04:03Z,
   completed 04:02:24Z.
 - Account-wide:
   at most 20 concurrent jobs (the limit),
-  129 minutes at 20 or more,
+  118 minutes at that limit,
   7,266 billed minutes that day.
 
 The change built:
