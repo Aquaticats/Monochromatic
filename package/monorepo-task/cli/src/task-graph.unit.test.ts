@@ -589,7 +589,7 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ h
 const events = process.env.TASK_TEST_FIXTURE_ROOT + '/runner-events';
 const id = ${String(index,)};
 appendFileSync(events, JSON.stringify({ event: 'start', id }) + '\\n');
-setTimeout(() => { appendFileSync(events, JSON.stringify({ event: 'end', id }) + '\\n'); }, 100);
+setTimeout(() => { appendFileSync(events, JSON.stringify({ event: 'end', id }) + '\\n'); }, 1000);
 `;
             return [fileName, source,];
           },),);

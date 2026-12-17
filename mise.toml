@@ -95,7 +95,9 @@ const { existsSync: allowancePathExists } = await import('node:fs')
 const { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')
 const allowanceConfigRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
 const allowanceMonorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (allowancePathExists(joinAllowancePath(allowanceConfigRoot, 'chromapm.plan.jsonc')) ? allowanceConfigRoot : resolveAllowancePath(allowanceConfigRoot, '..', '..', '..'))
-const { availableProcessors } = await import(process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')).href)
+const allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')
+// A disposable mise fixture copies this var without the task package, and keeps the affinity mask's answer there.
+const availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : (await import('node:os')).availableParallelism
 """
 # node -e fanout script: discovers direct child tasks (one `:` level deeper) and
 # runs each as a plain `mise run <child>` subprocess, all in parallel, then fails
