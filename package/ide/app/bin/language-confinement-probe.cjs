@@ -11,13 +11,13 @@ const path = require('node:path');
 const { spawnSync, spawn } = require('node:child_process');
 
 // The four characters a line start may follow and a `.` never crosses, as ECMAScript names them.
-const isLineTerminator = (character) => (character === '\n')
+function isLineTerminator(character) { return (character === '\n')
   || (character === '\r')
   || (character === '\u2028')
-  || (character === '\u2029');
+  || (character === '\u2029') }
 
 // The characters `\s` reaches, as the ranges ECMAScript spells them.
-const isPatternWhitespace = (character) => {
+function isPatternWhitespace(character) {
   const code = character.charCodeAt(0);
   return ((code >= 0x09) && (code <= 0x0d))
     || (code === 0x20)
@@ -30,13 +30,13 @@ const isPatternWhitespace = (character) => {
     || (code === 0x205f)
     || (code === 0x3000)
     || (code === 0xfeff);
-};
+}
 
 // The value one field of a /proc/<pid>/status text states, or null when no line starts with its name.
 // What: the answer the multiline `^<name>:\s*(.*)$` pattern gave to the same text: a line that opens with the field's
 // name, the whitespace after its colon (which may cross a line break), then the rest of the line it reaches.
 // Why: the confinement probe records NoNewPrivs, Seccomp and CapEff, and one scan keeps the read free of a pattern.
-const statusField = (status, name) => {
+function statusField(status, name) {
   const label = name + ':';
   for (let start = 0; start <= status.length; start++) {
     if ((start > 0) && (!isLineTerminator(status[start - 1]))) continue;
@@ -54,9 +54,9 @@ const statusField = (status, name) => {
     );
   }
   return null;
-};
+}
 
-const attempt = (label, action) => {
+function attempt(label, action) {
   try {
     const value = action();
     return {
@@ -77,9 +77,9 @@ const attempt = (label, action) => {
     )
     };
   }
-};
+}
 
-const connectProbe = (label, options) => new Promise((resolve) => {
+function connectProbe(label, options) { return new Promise((resolve) => {
   const socket = net.connect(options);
   const finish = (result) => {
     socket.destroy();
@@ -108,9 +108,9 @@ const connectProbe = (label, options) => new Promise((resolve) => {
         .slice(0, 200)
     })
   );
-});
+}) }
 
-const run = (label, command, args, options = {}) => {
+function run(label, command, args, options = {}) {
   const result = spawnSync(
     command,
     args,
@@ -140,7 +140,7 @@ const run = (label, command, args, options = {}) => {
       400
     ),
   };
-};
+}
 
 async function runProbe(who) {
   const env = process.env;
@@ -152,11 +152,11 @@ async function runProbe(who) {
   const hostPid = Number(env.IDE_PROBE_HOST_PID ?? 0);
   const tag = `${who}_${process.pid}`;
   const results = [];
-  const push = (entry) => results.push(entry);
-  const victim = (name) => path.join(
+  function push(entry) { return results.push(entry) }
+  function victim(name) { return path.join(
     project,
     name
-  );
+  ) }
 
   // region plain writes: project must fail, private state must succeed.
   push(attempt(
@@ -452,10 +452,10 @@ async function runProbe(who) {
     '/proc/self/status',
     'utf8'
   );
-  const field = (name) => statusField(
+  function field(name) { return statusField(
     status,
     name
-  );
+  ) }
   // Read-write mount points, from the fifth and sixth mountinfo fields.
   const writableMounts = attempt(
     'mounts',

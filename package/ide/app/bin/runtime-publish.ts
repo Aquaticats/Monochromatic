@@ -39,17 +39,16 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
  * @param options - `output` is the final path.
  * @returns The path to write first.
  */
-export const stagingPathFor = ({ output }: { output: string }): string =>
-  `${output}.${process.pid}.${randomBytes(4)
-    .toString('hex')}.new`;
+export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
+    .toString('hex')}.new` }
 
-const isSameFile = ({ left, right }: { left: Buffer; right: string }): boolean => {
+function isSameFile({ left, right }: { left: Buffer; right: string }): boolean {
   if ((!existsSync(right)) || (!lstatSync(right)
     .isFile())) {
     return false;
   }
   return left.equals(readFileSync(right));
-};
+}
 
 /**
  * Put `bytes` at `output` atomically; leave `output` untouched when it already holds exactly these bytes.
@@ -60,7 +59,7 @@ const isSameFile = ({ left, right }: { left: Buffer; right: string }): boolean =
  *
  * @param options - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
  */
-export const publishBytes = ({ output, bytes, mode = 0o644 }: { output: string; bytes: Buffer; mode?: number }): void => {
+export function publishBytes({ output, bytes, mode = 0o644 }: { output: string; bytes: Buffer; mode?: number }): void {
   if (isSameFile({
     left: bytes,
     right: output
@@ -85,14 +84,14 @@ export const publishBytes = ({ output, bytes, mode = 0o644 }: { output: string; 
     );
     throw error;
   }
-};
+}
 
 /**
  * Copy `source` to `output` atomically with the permission bits of `source`; skip it when `output` is already equal.
  *
  * @param options - `source` is the file to read; `output` the final path.
  */
-export const publishFile = ({ source, output }: { source: string; output: string }): void => {
+export function publishFile({ source, output }: { source: string; output: string }): void {
   const bytes = readFileSync(source);
   if (isSameFile({
     left: bytes,
@@ -117,7 +116,7 @@ export const publishFile = ({ source, output }: { source: string; output: string
     );
     throw error;
   }
-};
+}
 
 /**
  * Copy a file or a directory tree into `destination`, file by file through {@link publishFile}.
@@ -125,7 +124,7 @@ export const publishFile = ({ source, output }: { source: string; output: string
  * @param options - `source` is a regular file or a directory; `destination` the path it takes.
  * @throws {Error} When an entry of the tree is neither a regular file, a link, nor a directory.
  */
-export const publishTree = ({ source, destination }: { source: string; destination: string }): void => {
+export function publishTree({ source, destination }: { source: string; destination: string }): void {
   const kind = lstatSync(source);
   if (kind.isFile()) {
     publishFile({
@@ -166,7 +165,7 @@ export const publishTree = ({ source, destination }: { source: string; destinati
     )
     });
   }
-};
+}
 
 /**
  * Delete staging files that a killed earlier run left below `root`.
@@ -176,7 +175,7 @@ export const publishTree = ({ source, destination }: { source: string; destinati
  *
  * @param options - `root` is the directory to sweep.
  */
-export const removeStaging = ({ root }: { root: string }): void => {
+export function removeStaging({ root }: { root: string }): void {
   if (!existsSync(root)) {
     return;
   }
@@ -197,7 +196,7 @@ export const removeStaging = ({ root }: { root: string }): void => {
       );
     }
   }
-};
+}
 
 /**
  * Run `work` while this process holds an exclusive lock on `lockFile`; other callers wait until it ends.
@@ -210,9 +209,9 @@ export const removeStaging = ({ root }: { root: string }): void => {
  * @returns What `work` returns.
  * @throws {Error} When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
  */
-export const withExclusiveLock = async <Result>(
+export async function withExclusiveLock<Result>(
   { lockFile, work }: { lockFile: string; work: () => Result | Promise<Result> },
-): Promise<Result> => {
+): Promise<Result> {
   const holder = spawn(
     'flock',
     [
@@ -277,4 +276,4 @@ export const withExclusiveLock = async <Result>(
       .end();
     await closed;
   }
-};
+}

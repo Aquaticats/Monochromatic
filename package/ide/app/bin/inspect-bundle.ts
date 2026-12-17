@@ -83,13 +83,13 @@ console.log('BUNDLE_CHECK_RUNTIME=' + runtime);
 
 // A git commit id is 40 lowercase hexadecimal characters, which is the only shape a Helix revision takes.
 const helixRevisionLength = 40;
-const demand = ({ condition, message }: { condition: unknown; message: string | undefined }): void => { if (!condition) throw new Error(message); };
-const isFile = (path: string): boolean => { try { return lstatSync(path)
-  .isFile(); } catch { return false; } };
-const isDirectory = (path: string): boolean => { try { return lstatSync(path)
-  .isDirectory(); } catch { return false; } };
+function demand({ condition, message }: { condition: unknown; message: string | undefined }): void { if (!condition) throw new Error(message); }
+function isFile(path: string): boolean { try { return lstatSync(path)
+  .isFile(); } catch { return false; } }
+function isDirectory(path: string): boolean { try { return lstatSync(path)
+  .isDirectory(); } catch { return false; } }
 // Every regular file below a directory, as paths relative to it, sorted.
-const filesBelow = (directory: string): string[] => readdirSync(
+function filesBelow(directory: string): string[] { return readdirSync(
   directory,
   {
     withFileTypes: true,
@@ -101,9 +101,9 @@ const filesBelow = (directory: string): string[] => readdirSync(
     entry.parentPath,
     entry.name
   ).slice(directory.length + 1))
-  .sort();
+  .sort() }
 // The grammar library names the manifest lists, validated the way the build script reads them.
-const listedGrammars = (): { revision: unknown; libraries: string[] } => {
+function listedGrammars(): { revision: unknown; libraries: string[] } {
   const manifest = JSON.parse(readFileSync(
     join(runtime, 'manifest.json'),
     'utf8'
@@ -120,9 +120,9 @@ const listedGrammars = (): { revision: unknown; libraries: string[] } => {
     revision: manifest.helixRevision,
     libraries: manifest.grammars
   };
-};
+}
 // Every file the build script embeds, as [path in the embedded layout, file on disk]: the same list as build.rs.
-const expectedFiles = (): [string, string][] => {
+function expectedFiles(): [string, string][] {
   const { libraries } = listedGrammars();
   const files: [string, string][] = [
     ['runtime/manifest.json', join(
@@ -202,11 +202,11 @@ const expectedFiles = (): [string, string][] => {
     crateLicensesFile
   ]);
   return files;
-};
+}
 let binaryBytes: Buffer | undefined;
-const binary = (): Buffer => (binaryBytes ??= readFileSync(executable));
+function binary(): Buffer { return binaryBytes ??= readFileSync(executable) }
 // The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.
-const notEmbedded = (paths: string[]): string[] => {
+function notEmbedded(paths: string[]): string[] {
   const expected = new Map(expectedFiles());
   return paths.filter(path => {
     const file = expected.get(path);
@@ -214,7 +214,7 @@ const notEmbedded = (paths: string[]): string[] => {
     const bytes = readFileSync(file);
     return (bytes.length > 0) && (binary().indexOf(bytes) < 0);
   });
-};
+}
 
 // One check returns the numbers it measured, or throws what was wrong.
 type Check = () => Promise<Record<string, unknown>>;
@@ -309,11 +309,11 @@ const checks: Record<string, Check> = {
     ];
     const files = new Map(expectedFiles());
     // The build input file behind an embedded path; a path the build does not list is as good as a missing file.
-    const inputFile = (relative: string): string => {
+    function inputFile(relative: string): string {
       const file = files.get(relative);
       if (file === undefined) throw new Error(relative + ' is missing from the build inputs');
       return file;
-    };
+    }
     for (const [relative, phrase] of expected) {
       demand({
         condition: files.has(relative) && isFile(inputFile(relative)),
@@ -403,14 +403,14 @@ const checks: Record<string, Check> = {
     }
     // `--licenses` with an empty environment (no display, no home) prints every license and notice text in full:
     // the files below LICENSES/ and runtime/licenses/, and every other embedded file named like a license.
-    const licenseNamed = (relative: string): boolean => {
+    function licenseNamed(relative: string): boolean {
       const name = (relative.split('/')
         .at(-1)
         ?? '').toUpperCase();
       return name.includes('LICENSE') || name.includes('LICENCE')
         || name.startsWith('COPYING')
         || name.startsWith('NOTICE');
-    };
+    }
     // The crate license list is printed entry by entry; the crate-licenses check reads those entries.
     const listed = expectedFiles()
       .filter(([relative]) => relative !== 'LICENSES/crates.json')
@@ -509,7 +509,7 @@ const checks: Record<string, Check> = {
 // start to the settled output, and what was wrong with the way the session ended, if anything: the caller judges
 // the output first, so a damaged file is reported by its damage and not by a slow exit.
 // Distinct colors among every 61st pixel of the compositor's RGBA PNG: a window not yet drawn is one flat color.
-const sampledColors = (png: Buffer): number => {
+function sampledColors(png: Buffer): number {
   const chunks: Buffer[] = [];
   for (let offset = 8; offset < png.length;) {
     const length = png.readUInt32BE(offset);
@@ -537,23 +537,23 @@ const sampledColors = (png: Buffer): number => {
         * 4)));
   }
   return colors.size;
-};
-const sweep = ({ compositorProcess, application, project }: { compositorProcess: number | undefined; application: string; project: string }): string[] => sweepSessionLeftovers({
+}
+function sweep({ compositorProcess, application, project }: { compositorProcess: number | undefined; application: string; project: string }): string[] { return sweepSessionLeftovers({
   compositorProcess,
   application,
   project
-});
+}) }
 const unavailable = 'highlighting unavailable; retaining readable source';
-const settledOnSyntax = (text: string): boolean => (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable);
+function settledOnSyntax(text: string): boolean { return (preparedSyntaxSpanCount(text) !== undefined) || text.includes(unavailable) }
 // `cache` and `config` may be shared between sessions; each session gets its own project and data folders.
 interface SessionResult { output: string; frame: string; settledAfter: number; ending: string | undefined }
-const session = async ({ name, application, cache, config, settled = settledOnSyntax }: {
+async function session({ name, application, cache, config, settled = settledOnSyntax }: {
   name: string;
   application: string;
   cache: string;
   config: string;
   settled?: (text: string) => boolean;
-}): Promise<SessionResult> => {
+}): Promise<SessionResult> {
   demand({
     condition: process.env
       .WAYLAND_DISPLAY,
@@ -807,9 +807,9 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     });
     if (left.length > 0) console.error('Removed what the session left behind: ' + left.join('; '));
   }
-};
+}
 // A copy of the executable alone in its own folder below the scratch root, so nothing can lie beside it.
-const loneCopy = (name: string): string => {
+function loneCopy(name: string): string {
   const directory = join(
     artifact,
     name
@@ -838,8 +838,8 @@ const loneCopy = (name: string): string => {
     message: 'the copy is not alone in its folder'
   });
   return copy;
-};
-const spansOf = ({ output, what }: { output: string; what: string }): number => {
+}
+function spansOf({ output, what }: { output: string; what: string }): number {
   demand({
     condition: !output.includes(unavailable),
     message: what
@@ -854,9 +854,9 @@ const spansOf = ({ output, what }: { output: string; what: string }): number => 
     message: what + ' prepared no highlighted span for fixture.sql'
   });
   return spans;
-};
+}
 // The one cache folder of this executable's embedded runtime, below a cache home.
-const keyFolder = (cache: string): string => {
+function keyFolder(cache: string): string {
   const root = join(
     cache,
     'monochromatic-ide',
@@ -876,29 +876,29 @@ const keyFolder = (cache: string): string => {
     root,
     key
   );
-};
-const cachedSql = (cache: string): string => join(
+}
+function cachedSql(cache: string): string { return join(
   keyFolder(cache),
   'grammars',
   'sql.so'
-);
-const sqlLibrary = (): Buffer => readFileSync(join(
+) }
+function sqlLibrary(): Buffer { return readFileSync(join(
   runtime,
   'grammars',
   'sql.so'
-));
-const partials = (cache: string): string[] => readdirSync(join(
+)) }
+function partials(cache: string): string[] { return readdirSync(join(
   keyFolder(cache),
   'grammars'
 ))
-  .filter(name => !name.endsWith('.so'));
+  .filter(name => !name.endsWith('.so')) }
 // The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
-const elapsed = ({ output, phrase }: { output: string; phrase: string }): number => {
+function elapsed({ output, phrase }: { output: string; phrase: string }): number {
   const line = output.split('\n')
     .find(candidate => candidate.includes(phrase));
   const microseconds = line === undefined ? undefined : loggedElapsedMicroseconds(line);
   return microseconds ?? NaN;
-};
+}
 const unpackedPhrase = 'language parser unpacked into the private cache';
 const reusedPhrase = 'cached language parser matches the embedded one';
 const rewrittenPhrase = 'cached language parser differs from the embedded one; writing it again';
@@ -1212,7 +1212,7 @@ checks['concurrent-first-starts'] = async () => {
     home,
     'cache'
   );
-  const start = (name: string): Promise<SessionResult> => session({
+  function start(name: string): Promise<SessionResult> { return session({
     name,
     application: loneCopy(name + '-copy'),
     cache,
@@ -1220,7 +1220,7 @@ checks['concurrent-first-starts'] = async () => {
     home,
     'config'
   )
-  });
+  }) }
   const [left, right] = await Promise.all([
     start('concurrent-left'),
     start('concurrent-right')
@@ -1370,7 +1370,7 @@ checks['old-cache-folders-removed'] = async () => {
     'runtime'
   );
   const now = Date.now();
-  const seed = ({ name, daysAgo }: { name: string; daysAgo: number }): void => {
+  function seed({ name, daysAgo }: { name: string; daysAgo: number }): void {
     mkdirSync(
       join(runtimeCache, name, 'grammars'),
       {
@@ -1393,7 +1393,7 @@ checks['old-cache-folders-removed'] = async () => {
       time,
       time
     );
-  };
+  }
   seed({
     name: '0000000000000031',
     daysAgo: 31

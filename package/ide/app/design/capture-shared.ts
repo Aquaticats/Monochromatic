@@ -61,10 +61,10 @@ export const QUIT_PATIENCE_MS = 2000;
  @param ms - milliseconds to wait
  @returns a promise no value resolves
  */
-export const wait = (ms: number): Promise<void> => new Promise<void>(done => setTimeout(
+export function wait(ms: number): Promise<void> { return new Promise<void>(done => setTimeout(
   done,
   ms
-));
+)) }
 
 /**
  What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.
@@ -73,7 +73,7 @@ export const wait = (ms: number): Promise<void> => new Promise<void>(done => set
  @param png - the encoded screenshot
  @returns true when the sampled pixels hold at most eight distinct colors
  */
-export const flat = (png: Buffer): boolean => {
+export function flat(png: Buffer): boolean {
   const chunks: Buffer[] = [];
   for (let offset = 8; offset < png.length;) {
     const length = png.readUInt32BE(offset);
@@ -101,7 +101,7 @@ export const flat = (png: Buffer): boolean => {
         * 4)));
   }
   return colors.size <= 8;
-};
+}
 
 /**
  What: one request to a compositor's control socket, resolved with its reply line.

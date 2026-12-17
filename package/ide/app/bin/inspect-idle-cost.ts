@@ -50,11 +50,11 @@ const profile = process.env
   .usage_profile
   ?? 'debug';
 if ((profile !== 'debug') && (profile !== 'release')) throw new Error('profile must be debug or release');
-const positive = ({ name, fallback }: { name: string; fallback: string }): number => {
+function positive({ name, fallback }: { name: string; fallback: string }): number {
   const value = Number(process.env['usage_' + name] ?? fallback);
   if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
   return value;
-};
+}
 const compare = positive({
   name: 'compare',
   fallback: '10'
@@ -141,7 +141,7 @@ if (seconds < (3
   shipped.seconds,
   compare
 ))) throw new Error('seconds must cover at least three safety sweeps of the slower build');
-const build = (label: string): string => {
+function build(label: string): string {
   const result = spawnSync(
     'podman',
     [
@@ -192,7 +192,7 @@ const build = (label: string): string => {
     binary
   );
   return binary;
-};
+}
 // One build of the IDE with the sweep interval it was compiled with.
 interface Variant { sweep: number; binary: string }
 const shippedText = String(shipped.seconds);
@@ -219,7 +219,7 @@ if (compare !== shippedVariant.sweep) {
 
 // One fixture per folder count: sibling folders of eight files each beside the displayed file.
 // Folders one level below the root keep path resolution as short as in an ordinary project.
-const fixture = (count: number): { project: string; file: string } => {
+function fixture(count: number): { project: string; file: string } {
   const project = join(
     artifact,
     'project-' + count
@@ -253,7 +253,7 @@ const fixture = (count: number): { project: string; file: string } => {
     project,
     file
   };
-};
+}
 const fontConfig = join(
   artifact,
   'fonts.conf'
@@ -302,7 +302,7 @@ const environment: NodeJS.ProcessEnv = {
 };
 if (runtime) environment.HELIX_RUNTIME = runtime;
 
-const cpuTicks = (pid: string): number => {
+function cpuTicks(pid: string): number {
   const stat = readFileSync(
     '/proc/' + pid
       + '/stat',
@@ -311,19 +311,19 @@ const cpuTicks = (pid: string): number => {
   const fields = stat.slice(stat.lastIndexOf(')') + 2)
     .split(' ');
   return Number(fields[11]) + Number(fields[12]);
-};
+}
 // The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
-const inotifyWatches = (pid: string): number => readdirSync('/proc/' + pid + '/fd')
+function inotifyWatches(pid: string): number { return readdirSync('/proc/' + pid + '/fd')
   .filter(fd => {
   try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
 })
   .reduce(
   (total, fd) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }),
   0
-);
+) }
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
 interface ProcessIo { syscr: number; rchar: number }
-const io = (pid: string): ProcessIo => Object.fromEntries(readFileSync(
+function io(pid: string): ProcessIo { return Object.fromEntries(readFileSync(
   '/proc/' + pid + '/io',
   'utf8'
 )
@@ -333,7 +333,7 @@ const io = (pid: string): ProcessIo => Object.fromEntries(readFileSync(
   .map(([key, value]) => [
     key,
     Number(value)
-  ])) as ProcessIo;
+  ])) as ProcessIo }
 const ticksPerSecond = Number(spawnSync(
   'getconf',
   ['CLK_TCK'],
@@ -342,7 +342,7 @@ const ticksPerSecond = Number(spawnSync(
   .stdout
   .trim());
 // Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
-const pressure = (): Record<string, number> => [
+function pressure(): Record<string, number> { return [
   'cpu',
   'io'
 ].map(resource => pressureShares({
@@ -358,8 +358,8 @@ const pressure = (): Record<string, number> => [
       ...shares
     }),
     {}
-  );
-const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
+  ) }
+async function control({ socketPath, line }: { socketPath: string; line: string }): Promise<string> {
   const socket = createConnection(socketPath);
   await once(
     socket,
@@ -373,20 +373,20 @@ const control = async ({ socketPath, line }: { socketPath: string; line: string 
   socket.end();
   return String(response)
     .trim();
-};
-const round = ({ value, digits }: { value: number; digits: number }): number => Number(value.toFixed(digits));
+}
+function round({ value, digits }: { value: number; digits: number }): number { return Number(value.toFixed(digits)) }
 // The distance from each value to the one before it.
-const differences = (values: number[]): number[] => values.slice(1)
-  .map((value, index) => value - (values[index] ?? value));
-const stampOf = (line: string): number => Date.parse(line.slice(
+function differences(values: number[]): number[] { return values.slice(1)
+  .map((value, index) => value - (values[index] ?? value)) }
+function stampOf(line: string): number { return Date.parse(line.slice(
   0,
   23
-) + 'Z');
+) + 'Z') }
 
 // Expand every folder with real key input through the compositor's seat: Tab moves focus from the source
 // to the tree, then Right expands a collapsed folder and Down moves on. Late listings shift rows under the
 // focused index, which only makes the walk revisit rows, so each round presses twice the final row count.
-const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; logPath: string; count: number }): Promise<void> => {
+async function expandAll({ socketPath, logPath, count }: { socketPath: string; logPath: string; count: number }): Promise<void> {
   const key = async (name: string): Promise<void> => {
     const response = await control({
       socketPath,
@@ -421,7 +421,7 @@ const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; l
     + (count + 1)
     + ' folders became watched; inspect '
     + logPath);
-};
+}
 
 // Run the IDE once, wait until every folder is watched and startup has settled, then call `measure(pid, log)`.
 // The result also says whether the compositor had to force the IDE closed, which a stalled IDE causes.
@@ -429,12 +429,12 @@ const live = mkdtempSync(join(
   liveRoot,
   'ide-idle-cost-'
 ));
-const session = async <Value>({ variant, count, tag, measure }: {
+async function session<Value>({ variant, count, tag, measure }: {
   variant: Variant;
   count: number;
   tag: string;
   measure: (pid: string, logPath: string) => Promise<Value>;
-}): Promise<{ value: Value; forced_close: boolean }> => {
+}): Promise<{ value: Value; forced_close: boolean }> {
   const { project, file } = fixture(count);
   const socketPath = join(
     artifact,
@@ -568,7 +568,7 @@ const session = async <Value>({ variant, count, tag, measure }: {
   ))
       .includes('ignored close request')
   };
-};
+}
 
 // One sample of the idle IDE over the interval. `rejected` names why the interval cannot be used:
 // the IDE logs every safety reread, so a silence longer than one sweep plus a second means the IDE or
@@ -590,7 +590,7 @@ interface IdleSample {
   pressure_after: Record<string, number>;
   rejected?: string;
 }
-const sample = (sweep: number) => async (pid: string, logPath: string): Promise<IdleSample> => {
+function sample(sweep: number) { return async (pid: string, logPath: string): Promise<IdleSample> => {
   const before = {
     ticks: cpuTicks(pid),
     io: io(pid),
@@ -682,7 +682,7 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
       + sweep
       + ' s sweep plus 1 s' } : {}),
   };
-};
+} }
 
 const ATTEMPTS = 4;
 // One measured row of the results file: a sample, or the system call counts of the strace run.
@@ -695,7 +695,7 @@ interface IdleRow extends Partial<IdleSample> {
   calls_per_s?: Record<string, number>;
 }
 const results: IdleRow[] = [];
-const save = () => writeFileSync(
+function save() { return writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify({
     profile,
@@ -704,7 +704,7 @@ const save = () => writeFileSync(
     variants: variants.map(item => item.sweep),
     results
   }, null, 2)
-);
+) }
 try {
   for (const count of folderCounts) {
     // Builds alternate within each run, so slow drift of the host load affects both alike.
@@ -828,14 +828,14 @@ try {
 
 // Lowest, middle, and highest accepted run per build and folder count; the spread between runs of one
 // build is the noise that a difference between builds has to exceed.
-const spread = (values: number[]): string => {
+function spread(values: number[]): string {
   const sorted = [...values].sort((left, right) => left - right);
   return sorted.length === 0 ? 'none' : [
     sorted[0],
     sorted[Math.floor(sorted.length / 2)],
     sorted.at(-1)
   ].join('/');
-};
+}
 for (const count of folderCounts) {
   for (const variant of variants) {
     const all = results.filter(row => (row.folders === count) && (row.sweep_s === variant.sweep)

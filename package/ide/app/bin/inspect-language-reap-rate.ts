@@ -26,13 +26,13 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const disposable = ({ value, what }: { value: string; what: string }): string => {
+function disposable({ value, what }: { value: string; what: string }): string {
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(what + ' must be a disposable directory below '
     + privateRoot);
   return resolved;
-};
+}
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = disposable({
@@ -89,7 +89,7 @@ mkdirSync(
 );
 console.log('LANGUAGE_REAP_RATE_ARTIFACT=' + artifact);
 
-const bounded = ({ volumes, command }: { volumes: string[]; command: string[] }): SpawnSyncReturns<string> => spawnSync(
+function bounded({ volumes, command }: { volumes: string[]; command: string[] }): SpawnSyncReturns<string> { return spawnSync(
   'podman',
   [
     'run',
@@ -116,7 +116,7 @@ const bounded = ({ volumes, command }: { volumes: string[]; command: string[] })
     maxBuffer: 64 * 1024
       * 1024
   }
-);
+) }
 // The tests whose last step is "no child process is left": two servers that end by themselves, and one that must be killed.
 const tests = [
   'lifecycle::shutdown::dropping_the_worker_leaves_no_child_process',
@@ -124,7 +124,7 @@ const tests = [
 ];
 interface ReapResult { label: string; test: string; runs: number; parallel: number; zombie: number; running: number; other: number; ioPressure: string }
 const results: ReapResult[] = [];
-const measure = (label: string): void => {
+function measure(label: string): void {
   const build = bounded({
     volumes: [
       '--volume',
@@ -228,8 +228,8 @@ const measure = (label: string): void => {
     );
     console.log(JSON.stringify(results.at(-1)));
   }
-};
-const replaceOne = ({ text, before, after }: { text: string; before: string; after: string }): string => {
+}
+function replaceOne({ text, before, after }: { text: string; before: string; after: string }): string {
   const start = text.indexOf(before);
   if (start < 0) throw new Error('Mutation source anchor is absent: ' + before);
   if (text.indexOf(
@@ -241,7 +241,7 @@ const replaceOne = ({ text, before, after }: { text: string; before: string; aft
     start
   ) + after
     + text.slice(start + before.length);
-};
+}
 // The shutdown as it was: a fixed 50 ms pause inside the worker's runtime, and no reaping after it.
 const worker = join(
   source,
@@ -277,11 +277,11 @@ try {
   worker,
   current
 ); }
-const total = ({ prefix, test, kind }: { prefix: string; test: string; kind: 'zombie' | 'running' | 'other' }): number => results.filter(item => item.label.startsWith(prefix) && (item.test === test))
+function total({ prefix, test, kind }: { prefix: string; test: string; kind: 'zombie' | 'running' | 'other' }): number { return results.filter(item => item.label.startsWith(prefix) && (item.test === test))
   .reduce(
   (sum, item) => sum + item[kind],
   0
-);
+) }
 for (const test of tests) {
   for (const variant of [
     'fixed-pause',

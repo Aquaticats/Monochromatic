@@ -32,14 +32,14 @@ const lines = [
 ];
 const sample = lines.join('\n');
 // Character offsets of the injected places, from the sample itself.
-const at = (needle: string): number => {
+function at(needle: string): number {
   const index = sample.indexOf(needle);
   if (index < 0) throw new Error('missing ' + needle);
   return [...sample.slice(
     0,
     index
   )].length;
-};
+}
 const longMessage = 'expected `String`, found `&str`: the argument named second_value is a string slice here, so it has to be converted with `to_string` before it can be formatted into the message of the macro';
 const injected = {
   hints: [

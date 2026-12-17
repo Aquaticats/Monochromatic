@@ -30,7 +30,7 @@ const artifact = realpathSync(mkdtempSync(join(
 console.log('BUNDLE_GUARD_ARTIFACT=' + artifact);
 
 // Change one byte in the middle of an embedded file's only occurrence in the copy.
-const flipInside = (sourceFile: string) => (copy: string): void => {
+function flipInside(sourceFile: string) { return (copy: string): void => {
   const bytes = readFileSync(copy);
   const needle = readFileSync(sourceFile);
   const at = bytes.indexOf(needle);
@@ -48,7 +48,7 @@ const flipInside = (sourceFile: string) => (copy: string): void => {
     copy,
     bytes
   );
-};
+} }
 // `checks` are the checks run on the damaged copy; `fails` maps each check expected to fail to a phrase of its message.
 // Checks named in `checks` but not in `fails` must still pass, which shows a failure is specific to its damage.
 interface GuardCase {
@@ -165,7 +165,7 @@ if (only && (selected.length !== only.size)) throw new Error('Unknown guard name
 
 interface CheckRecord { name: string; passed: boolean; detail?: unknown }
 const results: unknown[] = [];
-const inspect = ({ name, file, checks }: { name: string; file: string; checks: string[] }): { status: number | null; records: CheckRecord[] } => {
+function inspect({ name, file, checks }: { name: string; file: string; checks: string[] }): { status: number | null; records: CheckRecord[] } {
   const run = spawnSync(
     process.execPath,
     ['bin/inspect-bundle.ts'],
@@ -196,11 +196,11 @@ const inspect = ({ name, file, checks }: { name: string; file: string; checks: s
     status: run.status,
     records
   };
-};
-const note = (entry: unknown): void => { results.push(entry); writeFileSync(
+}
+function note(entry: unknown): void { results.push(entry); writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
-); console.log(JSON.stringify(entry)); };
+); console.log(JSON.stringify(entry)); }
 
 // The undamaged executable passes every check any case runs; this is the baseline for all of them.
 const used = [...new Set(selected.flatMap(item => item.checks))];

@@ -45,11 +45,11 @@ if (process.env
   if ((!cargoHome.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(cargoHome)
     .isDirectory())) throw new Error('Cargo home copy must be a disposable directory below ' + privateRoot);
 }
-const positive = ({ name, fallback }: { name: string; fallback: string }): number => {
+function positive({ name, fallback }: { name: string; fallback: string }): number {
   const value = Number(process.env['usage_' + name] ?? fallback);
   if ((!Number.isInteger(value)) || (value < 1)) throw new Error(name + ' must be a positive integer');
   return value;
-};
+}
 const folders = positive({
   name: 'folders',
   fallback: '12'
@@ -236,7 +236,7 @@ const environment: NodeJS.ProcessEnv = {
 )
 };
 
-const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
+async function control({ socketPath, line }: { socketPath: string; line: string }): Promise<string> {
   const socket = createConnection(socketPath);
   await once(
     socket,
@@ -250,10 +250,10 @@ const control = async ({ socketPath, line }: { socketPath: string; line: string 
   socket.end();
   return String(response)
     .trim();
-};
+}
 // Keys are paced: a burst faster than the IDE reads its events overflows the compositor's 4096-byte
 // buffer for the client, and libwayland then disconnects the IDE (measured: 'Data too big for buffer').
-const key = async ({ socketPath, name }: { socketPath: string; name: string }): Promise<void> => {
+async function key({ socketPath, name }: { socketPath: string; name: string }): Promise<void> {
   const response = await control({
     socketPath,
     line: 'key ' + name
@@ -262,7 +262,7 @@ const key = async ({ socketPath, name }: { socketPath: string; name: string }): 
     + ' was refused: '
     + response);
   await wait(8);
-};
+}
 const live = mkdtempSync(join(
   liveRoot,
   'ide-watch-limit-'
@@ -271,18 +271,18 @@ const livePath = join(
   live,
   'ide.log'
 );
-const lines = (): string[] => withoutColourSequences(readFileSync(
+function lines(): string[] { return withoutColourSequences(readFileSync(
   livePath,
   'utf8'
 ))
   .split('\n')
-  .filter(Boolean);
-const own = (): string[] => lines()
-  .filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::'));
-const stampOf = (line: string): number => Date.parse(line.slice(
+  .filter(Boolean) }
+function own(): string[] { return lines()
+  .filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::')) }
+function stampOf(line: string): number { return Date.parse(line.slice(
   0,
   23
-) + 'Z');
+) + 'Z') }
 const socketPath = join(
   artifact,
   'control.sock'
@@ -355,10 +355,10 @@ const results: WatchLimitResults = {
   limit,
   seconds
 };
-const save = () => writeFileSync(
+function save() { return writeFileSync(
   join(artifact, 'results.json'),
   JSON.stringify(results, null, 2)
-);
+) }
 try {
   // The IDE is the child whose program is the IDE binary after `sh` replaced itself.
   const deadline = performance.now() + 120000;
@@ -399,9 +399,9 @@ try {
   }
   await wait(1500);
   // Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
-  const listed = () => new Set(own()
+  function listed() { return new Set(own()
     .filter(line => line.includes('applied tree directory snapshot') && line.includes('folder-'))
-    .map(line => listedDirectoryPath(line))).size;
+    .map(line => listedDirectoryPath(line))).size }
   for (let attempt = 0; (attempt < 6) && (listed() < folders); attempt++) {
     for (const name of [
       'tab',

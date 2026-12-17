@@ -64,7 +64,7 @@ const options = [
 // What the browser reports for one case: whether Window.find found the query, and what it selected.
 interface FindRow { name: string; text: string; query: string; found: boolean; selected: string; startUtf16: number; endUtf16: number }
 interface FindOutput { userAgent: string; results: FindRow[] }
-const call = (args: readonly string[]): { result?: FindOutput } => {
+function call(args: readonly string[]): { result?: FindOutput } {
   const output = execFileSync(
     'agent-browser',
     [
@@ -81,7 +81,7 @@ const call = (args: readonly string[]): { result?: FindOutput } => {
   const result = JSON.parse(output);
   if (!result.success) throw new Error('Browser reference command failed: ' + JSON.stringify(result));
   return result.data;
-};
+}
 const cases = [
   {
     name: 'positive-literal',
@@ -261,12 +261,12 @@ try {
     JSON.stringify(output, null, 2)
   );
   const result = (output.result ?? output) as FindOutput;
-  const rowNamed = (name: string): FindRow => {
+  function rowNamed(name: string): FindRow {
     const row = result.results
       .find(item => item.name === name);
     if (row === undefined) throw new Error('The browser reported no result for ' + name);
     return row;
-  };
+  }
   assert.equal(
     rowNamed('positive-literal')
       .found,

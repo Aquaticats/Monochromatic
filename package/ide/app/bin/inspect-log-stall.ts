@@ -38,13 +38,13 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const disposable = ({ value, what }: { value: string; what: string }): string => {
+function disposable({ value, what }: { value: string; what: string }): string {
   const resolved = realpathSync(value);
   if ((!resolved.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(resolved)
     .isDirectory())) throw new Error(what + ' must be a disposable directory below '
     + privateRoot);
   return resolved;
-};
+}
 if (!process.env
   .usage_cache) throw new Error('Provide the disposable Cargo target-cache directory');
 const cache = disposable({
@@ -119,7 +119,7 @@ console.log('LOG_STALL_ARTIFACT='
     .trim());
 
 // region builds
-const build = (label: string): string => {
+function build(label: string): string {
   const result = spawnSync(
     'podman',
     [
@@ -171,8 +171,8 @@ const build = (label: string): string => {
     binary
   );
   return binary;
-};
-const replaceOne = ({ text, before, after }: { text: string; before: string; after: string }): string => {
+}
+function replaceOne({ text, before, after }: { text: string; before: string; after: string }): string {
   const start = text.indexOf(before);
   if (start < 0) throw new Error('Mutation source anchor is absent: ' + before);
   if (text.indexOf(
@@ -184,7 +184,7 @@ const replaceOne = ({ text, before, after }: { text: string; before: string; aft
     start
   ) + after
     + text.slice(start + before.length);
-};
+}
 const nativePath = join(
   source,
   'src/native/start.rs'
@@ -298,7 +298,7 @@ const fontWarmup = spawnSync(
 if (fontWarmup.status !== 0) throw new Error('fc-list failed while building the private font cache: ' + fontWarmup.stderr);
 // One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
 // come in 10 s is a failure of the compositor, not a stall of the IDE.
-const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
+async function control({ socketPath, line }: { socketPath: string; line: string }): Promise<string> {
   const socket = createConnection(socketPath);
   const bound = { signal: AbortSignal.timeout(10000) };
   try {
@@ -318,9 +318,9 @@ const control = async ({ socketPath, line }: { socketPath: string; line: string 
   } finally {
     socket.destroy();
   }
-};
+}
 // The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
-const pictureHash = async ({ socketPath, path }: { socketPath: string; path: string }): Promise<string> => {
+async function pictureHash({ socketPath, path }: { socketPath: string; path: string }): Promise<string> {
   const response = await control({
     socketPath,
     line: 'screenshot ' + path
@@ -329,13 +329,13 @@ const pictureHash = async ({ socketPath, path }: { socketPath: string; path: str
   return createHash('sha256')
     .update(readFileSync(path))
     .digest('hex');
-};
+}
 
 // The longest distance between two neighbouring edges, or null when there are fewer than two.
-const longestGap = (edges: number[]): number | null => (edges.length > 1 ? Math.max(...edges.slice(1)
-  .map((at, index) => at - (edges[index] ?? at))) : null);
+function longestGap(edges: number[]): number | null { return edges.length > 1 ? Math.max(...edges.slice(1)
+  .map((at, index) => at - (edges[index] ?? at))) : null }
 
-const session = async (variant: Variant): Promise<Variant> => {
+async function session(variant: Variant): Promise<Variant> {
   const directory = join(
     artifact,
     variant.name
@@ -679,7 +679,7 @@ const session = async (variant: Variant): Promise<Variant> => {
   }
   );
   return variant;
-};
+}
 // endregion
 
 const results: Variant[] = [];
@@ -697,19 +697,19 @@ if ((current === undefined) || (synchronous === undefined)) throw new Error('The
 // stamped when handled), and the longest time the compositor's picture of the window stood still while the caret
 // moved. A pause or a still picture of 5 s counts as a stall. A busy host can delay single redraws by seconds,
 // so a stall needs 5 s, and slower answers are recorded in results.json but do not decide the check.
-const describe = (item: Variant): string => item.keysHandled + ' keys handled, longest pause '
+function describe(item: Variant): string { return item.keysHandled + ' keys handled, longest pause '
   + item.longestInputPauseMs
   + ' ms; window shown: '
-  + item.windowShown;
-const describePicture = (item: Variant): string => !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : item.pictureChanges + ' picture changes in '
+  + item.windowShown }
+function describePicture(item: Variant): string { return !item.windowShown ? 'no window was mapped in 120 s, so no photograph was taken' : item.pictureChanges + ' picture changes in '
   + item.photographs
   + ' photographs, longest still '
   + item.longestStillMs
-  + ' ms';
-const stalled = (item: Variant): boolean => (!item.windowShown) || (item.keysHandled === 0)
-  || ((item.longestInputPauseMs ?? 0) >= 5000);
-const stillPicture = (item: Variant): boolean => (!item.windowShown) || (item.longestStillMs === null)
-  || ((item.longestStillMs ?? 0) >= 5000);
+  + ' ms' }
+function stalled(item: Variant): boolean { return (!item.windowShown) || (item.keysHandled === 0)
+  || ((item.longestInputPauseMs ?? 0) >= 5000) }
+function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
+  || ((item.longestStillMs ?? 0) >= 5000) }
 const checks: [string, boolean][] = [
   [
     'with the background writer, the window kept handling input (' + describe(current)

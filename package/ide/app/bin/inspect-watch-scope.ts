@@ -23,14 +23,14 @@ const privateRoot = join(
 if ((statSync(privateRoot)
   .mode
   & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
-const disposable = ({ name, value }: { name: string; value: string | undefined }): string => {
+function disposable({ name, value }: { name: string; value: string | undefined }): string {
   if (!value) throw new Error('Provide ' + name);
   const path = realpathSync(value);
   if ((!path.startsWith(realpathSync(privateRoot) + sep)) || (!statSync(path)
     .isDirectory())) throw new Error(name + ' must be a disposable directory below '
     + privateRoot);
   return path;
-};
+}
 const caches = {
   shipped: disposable({ name: 'the shipped-scope target cache', value: process.env
     .usage_cache }),
@@ -55,7 +55,7 @@ const artifact = mkdtempSync(join(
   'ide-watch-scope-'
 ));
 console.log('WATCH_SCOPE_ARTIFACT=' + artifact);
-const copy = (name: string): string => {
+function copy(name: string): string {
   const target = join(
     artifact,
     name
@@ -79,12 +79,12 @@ const copy = (name: string): string => {
     { recursive: true }
   );
   return target;
-};
+}
 const sources = {
   shipped: copy('shipped'),
   viewport: copy('viewport')
 };
-const replaceOne = ({ path, before, after }: { path: string; before: string; after: string }): void => {
+function replaceOne({ path, before, after }: { path: string; before: string; after: string }): void {
   const text = readFileSync(
     path,
     'utf8'
@@ -101,7 +101,7 @@ const replaceOne = ({ path, before, after }: { path: string; before: string; aft
     text.slice(0, start) + after
       + text.slice(start + before.length)
   );
-};
+}
 // The viewport scope: the tree sends no watch set when rows change; every tick sends the root and the
 // expanded folders whose rows, children included, meet the viewport (48 px rows), and marks the other
 // expanded folders as covered so the unwatched timer does not poll them; the safety sweep still lists them.

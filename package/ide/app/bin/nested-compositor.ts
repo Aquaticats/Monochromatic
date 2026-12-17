@@ -46,13 +46,13 @@ export const oldestCompositor: readonly [number, number, number] = [
  @returns the three numbers, or null when the text holds no such run
  */
 export function readVersion(text: string): [number, number, number] | null {
-  const isDigit = (index: number): boolean => (index < text.length) && (text.charCodeAt(index) >= 48)
-    && (text.charCodeAt(index) <= 57);
-  const runEnd = (from: number): number => {
+  function isDigit(index: number): boolean { return (index < text.length) && (text.charCodeAt(index) >= 48)
+    && (text.charCodeAt(index) <= 57) }
+  function runEnd(from: number): number {
     let end = from;
     while (isDigit(end)) end += 1;
     return end;
-  };
+  }
   let start = 0;
   while (start < text.length) {
     if (!isDigit(start)) {

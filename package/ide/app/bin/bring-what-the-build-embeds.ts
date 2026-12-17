@@ -13,11 +13,11 @@ import { join } from 'node:path';
  * @param profile - Cargo profile the check builds
  * @throws Error when the tasks that make the files have not run
  */
-export const bringWhatTheBuildEmbeds = ({ origin, cache, profile }: {
+export function bringWhatTheBuildEmbeds({ origin, cache, profile }: {
   readonly origin: string;
   readonly cache: string;
   readonly profile: string;
-}): void => {
+}): void {
   for (const part of [
     join(
     profile,
@@ -40,4 +40,4 @@ export const bringWhatTheBuildEmbeds = ({ origin, cache, profile }: {
       { recursive: true }
     );
   }
-};
+}

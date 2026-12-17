@@ -43,7 +43,7 @@ const results = join(
 mkdirSync(results);
 console.log('LANGUAGE_INSPECT_ARTIFACT=' + base);
 
-const write = ({ root, relative, text }: { root: string; relative: string; text: string }): void => {
+function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
   const target = join(
     root,
     relative
@@ -56,16 +56,16 @@ const write = ({ root, relative, text }: { root: string; relative: string; text:
     target,
     text
   );
-};
+}
 // Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
-const offsetOf = ({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number => {
+function offsetOf({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
   return [...text.slice(
     0,
     index
   )].length + within;
-};
+}
 
 // TypeScript project. An accented letter and an astral character precede the call on its line,
 // so UTF-8, UTF-16, and character columns all differ.
@@ -205,7 +205,7 @@ interface LanguagePlan {
   project: string;
   steps: PlanStep[];
 }
-const plan = ({ project, file, text, call, external, wrong, right, warm, settle }: {
+function plan({ project, file, text, call, external, wrong, right, warm, settle }: {
   project: string;
   file: string;
   text: string;
@@ -215,7 +215,7 @@ const plan = ({ project, file, text, call, external, wrong, right, warm, settle 
   right: string;
   warm: number;
   settle: number;
-}): LanguagePlan => {
+}): LanguagePlan {
   const fixed = '// reloaded\n' + text.replace(
     wrong,
     right
@@ -359,7 +359,7 @@ const plan = ({ project, file, text, call, external, wrong, right, warm, settle 
       },
     ],
   };
-};
+}
 interface LanguageCase {
   name: string;
   plan: LanguagePlan;
@@ -393,7 +393,7 @@ const cases: LanguageCase[] = [
 ];
 
 // Processes whose working directory is inside the fixture, read from /proc.
-const leftovers = () => readdirSync('/proc')
+function leftovers() { return readdirSync('/proc')
   .filter(name => isProcessNumberName(name))
   .flatMap(pid => {
   try {
@@ -407,15 +407,15 @@ const leftovers = () => readdirSync('/proc')
       'utf8'
     ).trim()] : [];
   } catch { return []; }
-});
+}) }
 
-const version = ({ command, args }: { command: string; args: string[] }): string => (spawnSync(
+function version({ command, args }: { command: string; args: string[] }): string { return (spawnSync(
   command,
   args,
   { encoding: 'utf8' }
 )
   .stdout
-  ?? '').trim();
+  ?? '').trim() }
 const summary: { base: string; versions: Record<string, string>; cases: unknown[] } = {
   base,
   versions: {
@@ -457,7 +457,7 @@ interface SnapshotEntry {
   target?: string;
   sha256?: string;
 }
-const snapshot = (root: string): Record<string, SnapshotEntry> => {
+function snapshot(root: string): Record<string, SnapshotEntry> {
   const entries: Record<string, SnapshotEntry> = {};
   const walk = (directory: string): void => {
     for (const name of readdirSync(directory)
@@ -488,7 +488,7 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
   };
   walk(root);
   return entries;
-};
+}
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
 interface LanguageTarget { path?: string; outsideProject?: boolean; range?: unknown; sameDocument?: boolean }
 interface LanguageReply { outcome: { targets?: LanguageTarget[]; text?: string } }
@@ -549,15 +549,15 @@ for (const item of cases) {
     .filter(Boolean)
     .map((line): LanguageEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
-  const indexOf = (label: string): number => item.plan
+  function indexOf(label: string): number { return item.plan
     .steps
-    .findIndex(step => step.label === label);
-  const result = (label: string): StepResult => steps[indexOf(label)]
+    .findIndex(step => step.label === label) }
+  function result(label: string): StepResult { return steps[indexOf(label)]
     ?.result
-    ?? {};
+    ?? {} }
   // Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
-  const positionOf = (event: LanguageEvent | undefined): number => (event === undefined ? -1 : events.indexOf(event));
-  const repliesOf = (label: string): LanguageReply[] => {
+  function positionOf(event: LanguageEvent | undefined): number { return event === undefined ? -1 : events.indexOf(event) }
+  function repliesOf(label: string): LanguageReply[] {
     // Replies recorded between the previous step record and this one belong to this step.
     const index = indexOf(label);
     const end = positionOf(steps[index]);
@@ -567,8 +567,8 @@ for (const item of cases) {
       end
     )
       .flatMap(event => (event.reply ? [event.reply] : []));
-  };
-  const lastOf = <Key extends 'hints' | 'diagnostics'>({ label, key }: { label: string; key: Key }): LanguageEvent[Key] | undefined => {
+  }
+  function lastOf<Key extends 'hints' | 'diagnostics'>({ label, key }: { label: string; key: Key }): LanguageEvent[Key] | undefined {
     const end = positionOf(steps[indexOf(label)]);
     return events.slice(
       0,
@@ -576,12 +576,12 @@ for (const item of cases) {
     )
       .filter(event => event[key])
       .at(-1)?.[key];
-  };
-  const targets = (label: string): LanguageTarget[] => repliesOf(label)
-    .flatMap(reply => reply.outcome.targets ?? []);
-  const hoverText = (label: string): string => repliesOf(label)
+  }
+  function targets(label: string): LanguageTarget[] { return repliesOf(label)
+    .flatMap(reply => reply.outcome.targets ?? []) }
+  function hoverText(label: string): string { return repliesOf(label)
     .map(reply => reply.outcome.text ?? '')
-    .join('\n');
+    .join('\n') }
   const checks: [string, boolean][] = [
     [
       'process exited cleanly',

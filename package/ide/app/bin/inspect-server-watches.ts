@@ -62,7 +62,7 @@ const beforeSeconds = Number(process.env
   .SERVER_WATCH_BEFORE_SECONDS
   ?? '150');
 
-const write = ({ root, relative, text }: { root: string; relative: string; text: string }): void => {
+function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
   const target = join(
     root,
     relative
@@ -75,17 +75,17 @@ const write = ({ root, relative, text }: { root: string; relative: string; text:
     target,
     text
   );
-};
+}
 let directories = 0;
-const folder = ({ root, relative }: { root: string; relative: string }): void => {
+function folder({ root, relative }: { root: string; relative: string }): void {
   mkdirSync(
     join(root, relative),
     { recursive: true }
   );
   directories++;
-};
+}
 // Directories that should not affect results: a build tree and a git directory of realistic shape.
-const filler = (root: string): void => {
+function filler(root: string): void {
   for (let index = 0; index < 3000; index++) folder({
     root,
     relative: 'target/debug/build/dep-'
@@ -109,7 +109,7 @@ const filler = (root: string): void => {
     root,
     relative: '.git/refs/heads'
   });
-};
+}
 
 // Rust: forty member crates of twenty-five module directories each, no dependencies, with a lockfile.
 const rust = join(
@@ -309,7 +309,7 @@ cpSync(
   { recursive: true }
 );
 filler(ts);
-const countDirectories = (root: string): number => {
+function countDirectories(root: string): number {
   let count = 0;
   const walk = (directory: string): void => {
     for (const entry of readdirSync(
@@ -327,11 +327,11 @@ const countDirectories = (root: string): number => {
   };
   walk(root);
   return count;
-};
+}
 
 // Every process below `root` (by parent links in /proc/<pid>/stat), with its inotify watch count.
 interface WatchRow { pid: number; comm: string; instances: number; watches: number }
-const descendants = (root: number | undefined): WatchRow[] => {
+function descendants(root: number | undefined): WatchRow[] {
   // A process that did not start has no descendants.
   if (root === undefined) return [];
   const parents = new Map<number, number>();
@@ -398,7 +398,7 @@ const descendants = (root: number | undefined): WatchRow[] => {
     });
   }
   return rows;
-};
+}
 
 const env: NodeJS.ProcessEnv = {
   ...process.env,
@@ -499,7 +499,7 @@ const cases = Array.from(
 )
   .flat();
 // Directory inodes of each project, classified, so watched inodes can be named.
-const classify = (root: string): Map<number, string> => {
+function classify(root: string): Map<number, string> {
   const kinds = new Map<number, string>();
   const walk = ({ directory, kind }: { directory: string; kind: string }): void => {
     for (const entry of readdirSync(
@@ -533,13 +533,13 @@ const classify = (root: string): Map<number, string> => {
     kind: 'source'
   });
   return kinds;
-};
+}
 const inodes = new Map<string, Map<number, string>>([
   [rust, classify(rust)],
   [ts, classify(ts)]
 ]);
 // Watched inodes of one process, read from its inotify descriptors.
-const watchedInodes = (pid: number): number[] => {
+function watchedInodes(pid: number): number[] {
   const found: number[] = [];
   let fds: string[] = [];
   try { fds = readdirSync('/proc/' + pid
@@ -560,7 +560,7 @@ const watchedInodes = (pid: number): number[] => {
     found.push(...inotifyWatchInodes({ fdinfo: info }));
   }
   return found;
-};
+}
 const summary: { base: string; directories: Record<string, number>; sample_seconds: number; cases: unknown[] } = {
   base,
   directories: {
@@ -746,11 +746,11 @@ for (const item of cases) {
     steps
   });
   // What each labelled step returned: `within` for waits, `folders` for the folder count.
-  const outcome = (label: string): ServerEvent['result'] => stepOutcome({
+  function outcome(label: string): ServerEvent['result'] { return stepOutcome({
     events,
     steps,
     label
-  });
+  }) }
   // The change step records when the file was written; the updated step records when the wait ended.
   const updated = stepEvent({
     events,

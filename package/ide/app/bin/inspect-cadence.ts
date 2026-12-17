@@ -35,14 +35,14 @@ if (!/^[1-9][0-9]*x[1-9][0-9]*$/.test(size)) throw new Error('size must be WIDTH
 const [widthText = '', heightText = ''] = size.split('x');
 const width = Number(widthText);
 const height = Number(heightText);
-const whole = ({ name, text, minimum = 1 }: { name: string; text: string; minimum?: number }): number => {
+function whole({ name, text, minimum = 1 }: { name: string; text: string; minimum?: number }): number {
   const value = Number(text);
   if ((!Number.isInteger(value)) || (value < minimum)) throw new Error(name + ' must be a whole number of at least '
     + String(minimum)
     + ', not '
     + String(text));
   return value;
-};
+}
 const steps = whole({
   name: 'steps',
   text: process.env
@@ -165,7 +165,7 @@ const framesDirectory = join(
 // endregion
 
 // region session
-const control = (line: string): Promise<string> => new Promise((resolveReply, reject) => {
+function control(line: string): Promise<string> { return new Promise((resolveReply, reject) => {
   const connection = createConnection(socket);
   let reply = '';
   connection.on(
@@ -187,7 +187,7 @@ const control = (line: string): Promise<string> => new Promise((resolveReply, re
   }
   );
   connection.write(line + '\n');
-});
+}) }
 const log = openSync(
   join(artifact, 'run.log'),
   'w'

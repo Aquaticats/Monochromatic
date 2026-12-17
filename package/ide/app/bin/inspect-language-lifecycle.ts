@@ -50,7 +50,7 @@ mkdirSync(results);
 console.log('LANGUAGE_LIFECYCLE_ARTIFACT=' + base);
 
 // region fixtures
-const write = ({ root, relative, text }: { root: string; relative: string; text: string }): void => {
+function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
   const target = join(
     root,
     relative
@@ -63,16 +63,16 @@ const write = ({ root, relative, text }: { root: string; relative: string; text:
     target,
     text
   );
-};
+}
 // Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
-const offsetOf = ({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number => {
+function offsetOf({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
   return [...text.slice(
     0,
     index
   )].length + within;
-};
+}
 const ts = join(
   base,
   'ts-project'
@@ -190,7 +190,7 @@ write({
 // region observation helpers
 // Every process, as { pid, parent, start, name }. The start time tells a reused process number from the original.
 interface ProcessInfo { pid: number; parent: number; start: string | undefined; name: string }
-const processes = (): ProcessInfo[] => readdirSync('/proc')
+function processes(): ProcessInfo[] { return readdirSync('/proc')
   .filter(name => isProcessNumberName(name))
   .flatMap(pid => {
   try {
@@ -210,9 +210,9 @@ const processes = (): ProcessInfo[] => readdirSync('/proc')
     )
     }];
   } catch { return []; }
-});
+}) }
 // Every descendant of `root`, found before the application process is ended.
-const descendants = (root: number | undefined): ProcessInfo[] => {
+function descendants(root: number | undefined): ProcessInfo[] {
   const all = processes();
   const found: ProcessInfo[] = [];
   let frontier: (number | undefined)[] = [root];
@@ -222,14 +222,14 @@ const descendants = (root: number | undefined): ProcessInfo[] => {
     frontier = next.map(item => item.pid);
   }
   return found;
-};
+}
 // Which of the recorded processes still exist (same process number and same start time).
-const surviving = (recorded: ProcessInfo[]): ProcessInfo[] => {
+function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
   const now = processes();
   return recorded.filter(item => now.some(current => (current.pid === item.pid) && (current.start === item.start)));
-};
+}
 // Processes carrying the session marker in their environment, or working inside the fixture.
-const marked = (marker: string): string[] => readdirSync('/proc')
+function marked(marker: string): string[] { return readdirSync('/proc')
   .filter(name => isProcessNumberName(name))
   .flatMap(pid => {
   let found = false;
@@ -246,11 +246,11 @@ const marked = (marker: string): string[] => readdirSync('/proc')
     join('/proc', pid, 'comm'),
     'utf8'
   ).trim()] : []; } catch { return []; }
-});
+}) }
 // One record of the application log per line; ANSI color sequences removed.
-const logRecords = (text: string): string[] => withoutColourSequences(text)
+function logRecords(text: string): string[] { return withoutColourSequences(text)
   .split('\n')
-  .filter(Boolean);
+  .filter(Boolean) }
 // A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
 // the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
 const bareLevels = new Set<string | undefined>([
@@ -273,11 +273,11 @@ const helixShapes: [string, (line: string) => boolean][] = [
     isMootErrorAnswer
   ],
 ];
-const tomlTable = (variables: Record<string, string>): string => '{ '
+function tomlTable(variables: Record<string, string>): string { return '{ '
   + Object.entries(variables)
     .map(([name, value]) => name + ' = ' + JSON.stringify(value))
     .join(', ')
-  + ' }';
+  + ' }' }
 // endregion
 
 // The application's private state, which holds each server's cargo and cache redirects, goes below the fixture.
@@ -331,7 +331,7 @@ const summary: { base: string; cases: unknown[] } = {
   cases: []
 };
 let failed = false;
-const record = ({ name, checks, extra = {} }: { name: string; checks: [string, boolean][]; extra?: Record<string, unknown> }): void => {
+function record({ name, checks, extra = {} }: { name: string; checks: [string, boolean][]; extra?: Record<string, unknown> }): void {
   summary.cases
     .push({
     name,
@@ -348,7 +348,7 @@ const record = ({ name, checks, extra = {} }: { name: string; checks: [string, b
     join(results, 'results.json'),
     JSON.stringify(summary, null, 2)
   );
-};
+}
 
 // region part 1: open, one request, close, and the worker's own shutdown.
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
@@ -555,9 +555,9 @@ for (const item of cases) {
       signal
     })
   ));
-  const answered = () => output.split('\n')
+  function answered() { return output.split('\n')
     .filter(Boolean)
-    .some(line => { try { const event = JSON.parse(line); return (event.step === 2) && (event.result.matched === true); } catch { return false; } });
+    .some(line => { try { const event = JSON.parse(line); return (event.step === 2) && (event.result.matched === true); } catch { return false; } }) }
   const deadline = Date.now() + ((item.warm * 2 + 30)
     * 1000);
   while ((!answered()) && (child.exitCode === null)

@@ -37,7 +37,7 @@ const results = join(
 mkdirSync(results);
 console.log('LANGUAGE_TOOLCHAIN_ARTIFACT=' + base);
 
-const write = ({ root, relative, text }: { root: string; relative: string; text: string }): void => {
+function write({ root, relative, text }: { root: string; relative: string; text: string }): void {
   const target = join(
     root,
     relative
@@ -50,15 +50,15 @@ const write = ({ root, relative, text }: { root: string; relative: string; text:
     target,
     text
   );
-};
-const offsetOf = ({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number => {
+}
+function offsetOf({ text, needle, within = 0 }: { text: string; needle: string; within?: number }): number {
   const index = text.indexOf(needle);
   if (index < 0) throw new Error('fixture text lacks ' + needle);
   return [...text.slice(
     0,
     index
   )].length + within;
-};
+}
 
 // The worktree's own toolchain layout. This file lives at package/ide/app/bin, so the repository root is four
 // directories up.
@@ -91,7 +91,7 @@ const planText = readFileSync(
   join(repoRoot, names.plan),
   'utf8'
 );
-const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; bins: Record<string, string> } => {
+function answerOf(program: string): { exposureDir: string; pathDirs: string[]; bins: Record<string, string> } {
   const run = spawnSync(
     program,
     [
@@ -105,7 +105,7 @@ const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; b
   );
   if (run.status !== 0) throw new Error('the bin lookup failed: ' + (run.stderr || run.stdout));
   return JSON.parse(run.stdout);
-};
+}
 const provisioned = answerOf(programGiven)
   .bins;
 const wanted = [
@@ -167,7 +167,7 @@ const dataToml = [
 
 // A disposable toolchain worktree: the plan, the link (or a fixture program in its place), and the
 // tool links of one exposure directory, plus the sample files the servers need.
-const worktree = ({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void => {
+function worktree({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void {
   write({
     root,
     relative: names.plan,
@@ -231,7 +231,7 @@ const worktree = ({ root, tools = wanted, program }: { root: string; tools?: str
     relative: 'other.md',
     text: '# Other note\n\nSome text.\n'
   });
-};
+}
 const withToolchain = join(
   base,
   'toolchain-project'
@@ -277,18 +277,18 @@ interface PlanStep {
   do: string;
   [field: string]: unknown;
 }
-const plan = ({ root, steps }: { root: string; steps: PlanStep[] }): { project: string; steps: PlanStep[] } => ({
+function plan({ root, steps }: { root: string; steps: PlanStep[] }): { project: string; steps: PlanStep[] } { return {
   project: root,
   steps
-});
-const bashHover = (at: number): PlanStep => ({
+} }
+function bashHover(at: number): PlanStep { return {
   label: 'hover',
   do: 'request',
   kind: 'hover',
   at,
   until: 'hover',
   seconds: 60
-});
+} }
 interface LookupCase {
   name: string;
   root: string;
@@ -408,7 +408,7 @@ interface SnapshotEntry {
   target?: string;
   sha256?: string;
 }
-const snapshot = (root: string): Record<string, SnapshotEntry> => {
+function snapshot(root: string): Record<string, SnapshotEntry> {
   const entries: Record<string, SnapshotEntry> = {};
   const walk = (directory: string): void => {
     for (const name of readdirSync(directory)
@@ -439,21 +439,21 @@ const snapshot = (root: string): Record<string, SnapshotEntry> => {
   };
   walk(root);
   return entries;
-};
+}
 interface TreeDifference { added: string[]; removed: string[]; changed: string[] }
-const difference = ({ before, after }: { before: Record<string, SnapshotEntry>; after: Record<string, SnapshotEntry> }): TreeDifference => ({
+function difference({ before, after }: { before: Record<string, SnapshotEntry>; after: Record<string, SnapshotEntry> }): TreeDifference { return {
   added: Object.keys(after)
     .filter(key => !(key in before)),
   removed: Object.keys(before)
     .filter(key => !(key in after)),
   changed: Object.keys(after)
     .filter(key => (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key]))),
-});
-const unchanged = (tree: TreeDifference): boolean => (tree.added.length === 0) && (tree.removed.length === 0)
-  && (tree.changed.length === 0);
+} }
+function unchanged(tree: TreeDifference): boolean { return (tree.added.length === 0) && (tree.removed.length === 0)
+  && (tree.changed.length === 0) }
 
 // Processes of the fixtures: a working directory inside a fixture.
-const leftovers = () => readdirSync('/proc')
+function leftovers() { return readdirSync('/proc')
   .filter(name => /^\d+$/.test(name))
   .flatMap(pid => {
   try {
@@ -469,7 +469,7 @@ const leftovers = () => readdirSync('/proc')
     const inside = cwd.startsWith(base) || cwd.startsWith(outside);
     return inside ? [pid + ' ' + cwd + ' ' + command] : [];
   } catch { return []; }
-});
+}) }
 
 const summary: { base: string; outside: string; tools: string[]; cases: unknown[] } = {
   base,
@@ -478,19 +478,19 @@ const summary: { base: string; outside: string; tools: string[]; cases: unknown[
   cases: []
 };
 let failed = false;
-const report = ({ name, passed }: { name: string; passed: boolean }): void => {
+function report({ name, passed }: { name: string; passed: boolean }): void {
   if (!passed) failed = true;
   console.log((passed ? 'PASS ' : 'FAIL ') + name);
-};
+}
 // The application's private state goes below the fixture. The launcher-like PATH replaces the shell's.
-const environment = (path: string): NodeJS.ProcessEnv => ({
+function environment(path: string): NodeJS.ProcessEnv { return {
   ...process.env,
   PATH: path,
   XDG_CACHE_HOME: join(
   base,
   'app-cache'
 )
-});
+} }
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
 interface LookupEvent {
   step?: unknown;
@@ -498,11 +498,11 @@ interface LookupEvent {
   reply?: { outcome: { text?: string } };
   diagnostics?: { items?: { source?: string; message?: string }[] };
 }
-const noticeText = (events: LookupEvent[]): string => events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
+function noticeText(events: LookupEvent[]): string { return events.flatMap(event => (event.diagnostics ? [event.diagnostics] : []))
   .flatMap(diagnostics => diagnostics.items ?? [])
   .filter(item => item.source === 'language support')
   .map(item => item.message)
-  .join('\n');
+  .join('\n') }
 
 for (const item of cases) {
   const planPath = join(
@@ -543,9 +543,9 @@ for (const item of cases) {
     .filter(Boolean)
     .map((line): LookupEvent => JSON.parse(line));
   const steps = events.filter(event => event.step !== undefined);
-  const result = (label: string): { ready?: boolean; matched?: boolean } => steps[item.plan.steps.findIndex(step => step.label === label)]
+  function result(label: string): { ready?: boolean; matched?: boolean } { return steps[item.plan.steps.findIndex(step => step.label === label)]
     ?.result
-    ?? {};
+    ?? {} }
   const replies = events.flatMap(event => (event.reply ? [event.reply] : []));
   const hover = replies.map(reply => reply.outcome.text ?? '')
     .join('\n');
