@@ -1,4 +1,9 @@
 import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+} from 'node:fs';
+import {
   describe,
   expect,
   it,
@@ -90,6 +95,53 @@ async function lintCase({
 await describe({
   name: 'require-eventual-artifact end to end',
   children: [
+    it({
+      name: 'every case manifest ./ts export points at an existing file',
+      fn: async () => {
+        const failing: {
+          readonly caseName: string;
+          readonly target: string;
+        }[] = [];
+        for (const entry of readdirSync(CASE_ROOT, { withFileTypes: true, },)) {
+          if (!entry.isDirectory())
+            continue;
+          const manifestPath = resolve(CASE_ROOT, entry.name, 'package.json',);
+          if (!existsSync(manifestPath,))
+            continue;
+          const manifest: unknown = JSON.parse(
+            readFileSync(manifestPath, 'utf8',),
+          );
+          if (((typeof manifest) !== 'object') || (manifest === null))
+            continue;
+          if (!('exports' in manifest))
+            continue;
+          const exportsValue: unknown = manifest.exports;
+          if (((typeof exportsValue) !== 'object') || (exportsValue === null))
+            continue;
+          if (!('./ts' in exportsValue))
+            continue;
+          const target: unknown = exportsValue['./ts'];
+          if ((typeof target) !== 'string')
+            continue;
+          if (!existsSync(resolve(CASE_ROOT, entry.name, target,),))
+            failing.push({
+              caseName: entry.name,
+              target,
+            },);
+        }
+        expect(failing,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'the standard parse module declares the Parsed type its fixtures import',
+      fn: async () => {
+        const parseSource = readFileSync(
+          resolve(CASE_ROOT, 'standard', 'src', 'parse.ts',),
+          'utf8',
+        );
+        expect(parseSource,).toContain('export type Parsed',);
+      },
+    },),
     it({
       name: 'reports nothing for every allowed import form',
       fn: async () => {
