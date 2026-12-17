@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -877,8 +878,14 @@ private fun deckHeading(
     val lines: Int = headingLineBudget(LocalDensity.current.fontScale)
     /** A compact Material title still follows the user's text scale. */
     val style = if (lines > 1) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
-    /** Scale one line before multiplying. Android scales different sp sizes by different amounts. */
-    val headingHeight = with(LocalDensity.current) { style.lineHeight.toDp() * lines }
+    /** Measure the same paragraph as Text. Scaled line heights also depend on the actual font metrics. */
+    val measurer = rememberTextMeasurer()
+    /** Reserve the complete line budget once, independently of either name and its tap target. */
+    val headingHeight = with(LocalDensity.current) {
+        remember(measurer, style, lines) {
+            measurer.measure(text = "\n".repeat(lines - 1), style = style).size.height.toDp()
+        }
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -1167,7 +1174,11 @@ private object ModeLabelRow {
 
     /** Keep the same measured row. Move its contents by half the check slot and fade the check in step. */
     @Composable
-    operator fun invoke(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
+    operator fun invoke(
+        selected: Boolean,
+        modifier: Modifier = Modifier,
+        label: @Composable RowScope.() -> Unit,
+    ) {
         /** Read progress during placement and drawing so a frame never remeasures the folder name. */
         val progress by animateFloatAsState(
             targetValue = if (selected) 1f else 0f,
@@ -1318,6 +1329,8 @@ private fun shuffleLabelRow(
     ) {
         Text(
             text = SHUFFLE_PREFIX,
+            // Align the two text runs to each other even when the folder uses a fallback font.
+            modifier = Modifier.alignByBaseline(),
             // The shuffle prefix belongs to the mode control, which the deck moves whole when cut (E3).
             maxLines = 1,
             overflow = TextOverflow.Clip,
@@ -1331,7 +1344,7 @@ private fun shuffleLabelRow(
         Text(
             text = folderName,
             // The shuffled folder's name belongs to the mode control, which the deck moves whole too (E3).
-            modifier = Modifier.width(with(density) { folderWidthPx.toDp() }),
+            modifier = Modifier.alignByBaseline().width(with(density) { folderWidthPx.toDp() }),
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
             style = textStyle,

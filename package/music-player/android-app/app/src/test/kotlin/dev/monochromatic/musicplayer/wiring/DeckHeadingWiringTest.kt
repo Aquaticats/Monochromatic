@@ -17,10 +17,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -183,7 +182,6 @@ class DeckHeadingWiringTest {
             assertEquals("maximum lines at $fontScale", if (large) 2 else 1, long.lineCount)
             assertTrue(long.isLineEllipsized(long.lineCount - 1))
             val after = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
-            println("scale=$fontScale short=${short.size} long=${long.size} before=$before after=$after")
             assertEquals("subtitle moved at $fontScale", before, after, 1f)
         }
     }
