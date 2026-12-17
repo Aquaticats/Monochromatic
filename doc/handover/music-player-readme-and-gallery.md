@@ -6,25 +6,13 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T02:27:56-05:00)
+## Current player work (2026-12-17T02:31:38-05:00)
 
 The owner requested "update handover now and update it as you go."
 Codex verified that [0.1.16](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16) is published
 and the desktop launcher is running the downloaded Linux executable.
 The release checks and the new single-run procedure are in the [runbook](../runbook/release-the-music-player.md).
 See the package design decisions D106 and D136 for the wheel and alignment checks.
-
-### Verify production use
-
-[Issue 6942](https://github.com/Aquaticats/Monochromatic/issues/6942) is open with `blockedBy:production-use`.
-The owner said "Nice,
-the animation works."
-on the local build.
-There is no user confirmation on the public build yet.
-Keep the issue open until a user exercises the affected layout through the normal channel.
-Check the heading,
-clocks and selector at the same scale and the label positions after switching modes.
-The previous closure cited only a truncation commit on `main`.
 
 ### Check the next scheduled release
 
