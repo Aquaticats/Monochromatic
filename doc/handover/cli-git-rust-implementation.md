@@ -11223,7 +11223,7 @@ and what the probe shows.
   and this is evidence for it
 ## Git wrapper and shadows
 
-### Where the work stands at 2026-12-16T23:18:01-05:00
+### Where the work stands at 2026-12-16T23:53:20-05:00
 
 This section holds what is open now.
 Rewrite it when the state changes,
@@ -11271,6 +11271,14 @@ and 6996 ends that.
     which would have shown the twenty.
     When the three have landed,
     run the gate again.
+    Two more wrapper mends are at work and go into the same alpha if they are ready:
+    a forced push to `main` is refused
+    (issue 7009,
+    [decision](../decision/the-git-wrapper-refuses-a-forced-push-to-main.md)),
+    and a new worktree is handed over with package links that work (issue 7010).
+    Until 7010 is released,
+    a fresh worktree's links can lead nowhere for minutes or for good,
+    and `mise exec -- pnpm install --offline --frozen-lockfile` from its root repairs them in seconds.
 2.  Release,
     install,
     and see that the service stays quiet.
@@ -11309,15 +11317,31 @@ Beside the pilot three branches prepare the move:
 `the-push-checks-start-through-pants-without-mise`.
 None of them goes to `main` before the owner has seen the numbers of the pilot.
 
-The Pants pilot is the first stage of the migration
-(the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`).
-Its first part showed that the tasks of one package run alike,
-and that a warm start takes 0.2 s.
-It also showed that results are reused only in a sandbox,
-which refuses the links into pnpm's shared store.
-Its second part tries a task that makes these links itself,
-and the whole repository instead of a sample.
-A finding that Pants cannot work here goes to the owner first.
+The Pants pilot is the first stage of the migration.
+Its page is `doc/planning/task-slice-pants-pilot.md`
+on the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`.
+Two parts have ended:
+
+- All nine tasks of one package run in a sandbox that makes its own package links,
+  and a second checkout takes over the finished result byte for byte.
+- A program writes the Pants files of 2,930 of 3,253 package tasks,
+  and of none of the 71 root tasks yet.
+- The process Pants leaves behind holds 143 to 161 MiB for each checkout and never ends by itself.
+- For a build of half a second Pants loses:
+  a reused result took 3.6 s without that process and 1.9 s with it,
+  against 0.45 s for `task-run` building afresh.
+- On GitHub it starts on Linux.
+  There is no Pants for Windows,
+  on macOS the task finds no `node`,
+  and it cannot choose the checks of a push yet.
+
+The third part measures what decides the matter:
+the tasks that take 10 to 160 s,
+from which length on reuse gains,
+and how often agents would find a finished result.
+The owner is asked with those numbers,
+and nothing is built around them before the answer.
+`pants-findings-for-the-generator.md` waits for it too.
 
 #### Releases the owner chose
 
@@ -11377,10 +11401,17 @@ and let no agent use it before that.
 Containers need `CONTAINER_LIMIT_DISK_WEIGHT=off` there,
 which the branch `a-container-starts-where-the-kernel-has-no-disk-weight` takes away.
 
-The checks GitHub runs after a push to `main` gave no result on the evening of 2026-12-16:
-the next push came before they began.
-The branch `main-gets-a-result-although-a-push-comes-every-minute` mends that.
-Until then `main` is checked by what each landing runs here,
+The checks GitHub runs after a push to `main` rarely came to an end,
+because each push started a quick check of its own and those filled every runner place.
+Since 40854c9f5aa one quick check runs and one waits
+([README](../../package/monorepo-task/core-exec/README.md)).
+See it work on GitHub:
+heavy checks that end,
+and an overtaken run that is not red.
+The runs that did end were all red.
+The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` finds out why.
+Until a finished run is green,
+`main` is checked by what each landing runs here,
 so every landing runs the lint of the packages it touches.
 
 ### Current workstation at 2026-12-15T13:59:02+00:00
