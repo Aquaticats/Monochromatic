@@ -1,0 +1,16 @@
+{
+  "strings": {
+    // Text the shell passes on exactly as typed: plain characters, escaped ones, and quoted parts with nothing to fill in.
+    "typed-literally": "(?:[^'\"\\\\$*?\\[`(]|\\\\.|'[^']*'|\"(?:[^\"\\\\$`]|\\\\.)*\")*",
+    // The first place where the shell fills something in: a variable, a wildcard or the output of a command.
+    "filled-in-by-the-shell": "(?:[$*?\\[`(]|\"(?:[^\"\\\\$`]|\\\\.)*[$`])",
+  },
+  "rules": [
+    {
+      // With a variable or wildcard the typed line does not show what will be deleted, so it must be possible to undo.
+      "name": "rm-of-unseen-names-goes-to-the-trash",
+      "when": { "concat": ["^rm\\s", { "string": "typed-literally" }, { "string": "filled-in-by-the-shell" }] },
+      "rewrite": { "replace": "^rm(?<rest>\\s)", "with": "trash-put${rest}" },
+    },
+  ],
+}

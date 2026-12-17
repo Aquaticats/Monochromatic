@@ -46,6 +46,32 @@ of ordinary lint of `package/git-policy/cli/src`,
 recorded 61,464 `openat` calls,
 of which 61,386 contained that folder path and 41,577 contained two or more `uses/` segments.
 
+### The same with --print-config
+
+`oxlint --print-config` without a path does the same in this checkout.
+On 2026-12-17 an agent's run of it had printed nothing after 22 minutes and was ended by process number.
+Measured the same day with the installed Oxlint 1.98.0:
+
+- in the checkout,
+  no path:
+  no output in 20 seconds,
+  status 124 at the bound;
+- in an empty folder:
+  status 0,
+  0.361 s,
+  160 lines;
+- in the checkout with one source file as the path:
+  status 0,
+  1.753 s,
+  963 lines;
+- in the checkout with `--ignore-pattern '**/uses'`:
+  status 0,
+  3.399 s,
+  963 lines.
+
+So the workarounds of section `Verified workarounds` hold for it too,
+and naming one file keeps the repository's own settings in what it prints.
+
 ## Root cause
 
 ### Version under test

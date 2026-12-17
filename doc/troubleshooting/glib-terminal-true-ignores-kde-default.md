@@ -21,9 +21,8 @@ The installed launcher follows KDE when the XDG lists contain no explicit IDs.
 Codex checked the installed software,
 snapshots and isolated reproductions through `2026-12-13T10:31:31-05:00`.
 Owner review remains open.
-See [the Konsole incident](konsole-launches-with-odytty-as-default.md) for the warning log,
-application overrides,
-system stub and recovery.
+See [the Konsole incident](konsole-launches-with-odytty-as-default.md) for the application overrides,
+the removal of Konsole and recovery.
 
 ## Symptom
 

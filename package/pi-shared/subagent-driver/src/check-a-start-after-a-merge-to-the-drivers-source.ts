@@ -405,7 +405,6 @@ await makeAThrowawayRepository(repository,);
 await writeMise({
   folder: programFolder,
   sessionPath: sessionPathOfAStart({ programFolder, },),
-  node: execPath,
 },);
 await writeSystemctl(programFolder,);
 await writeSystemdRun(programFolder,);

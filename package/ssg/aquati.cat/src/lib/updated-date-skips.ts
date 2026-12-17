@@ -59,6 +59,9 @@ export const UPDATED_DATE_SKIP_HASHES: readonly string[] = [
   'e6a14f06e9c7588d4cfa971ed99a05f24abda751',
   // Dashes in four explanations of the tagline quiz became commas.
   'c705464b3c413760a639c3f4b4853e408eb5514f',
+  // Two line breaks of the tagline quiz moved from before a closing quotation
+  // mark to after it.
+  'eaa7e388421ec58c0cc362394be163e1a39a60e5',
   // `72c435aedf` is absent on purpose: `git show --stat` shows it touched
   // `README.md` and no content file, so it can date no post.
 ];

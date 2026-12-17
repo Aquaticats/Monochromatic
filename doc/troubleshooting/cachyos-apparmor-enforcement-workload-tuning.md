@@ -5804,9 +5804,9 @@ the notification collector and the private log.
 After the test permissions were removed,
 a direct `kstart` invocation of `/usr/bin/konsole` still produced a blocked record with the test argument redacted.
 
-When removing one of these launchers,
-remove its name from the local override as well.
-When neither remains,
+On 2026-12-17 the diagnostic was removed,
+and the rule now names `index.mjs` alone.
+When that launcher goes as well,
 remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
 Owner review remains open.
 
@@ -6183,3 +6183,30 @@ The test fails without the line and passes with it.
 The file as it was lies in `/var/lib/apparmor-profile-backups/git-2026-12-17-hooks-in-the-btrfs-test-folder`.
 Undo:
 copy it back and run `sudo apparmor_parser --replace /etc/apparmor.d/git`.
+
+## The XDG music directory in FFmpeg and ffprobe at 2026-12-17T10:10:39-05:00
+
+The owner requested "Permanently allow apparmor for ffprobe/ffmpeg for XDG music."
+Codex reproduced `Permission denied` for both programs.
+Records 6290257 and 6290258 in `/var/log/audit/audit.log` showed the denied reads.
+`xdg-user-dir MUSIC` resolved to `~/Plain/Music` as set by `~/.config/user-dirs.dirs:13`.
+The system setting in `/etc/apparmor.d/tunables/xdg-user-dirs:18` names `Music`.
+The profiles in `/etc/apparmor.d/ffmpeg:35` and `/etc/apparmor.d/ffprobe:20`
+both grant `owner @{user_music_dirs}/** rw,`.
+
+Codex added the same owner access for the configured library in both local includes,
+preserving the existing scratch rule.
+The path is literal. If the library moves, update these rules and reload each profile.
+Other programs' access is unchanged.
+
+```text
+# /etc/apparmor.d/local/ffmpeg and /etc/apparmor.d/local/ffprobe
+owner @{HOME}/Plain/Music/ r,
+owner @{HOME}/Plain/Music/** rw,
+```
+
+Codex reloaded both profiles with `apparmor_parser --replace --skip-read-cache --write-cache --show-cache`.
+`aa-status --json` showed both enforcing.
+`ffprobe` identified stereo HE-AAC at 44100 Hz.
+FFmpeg [decoded the whole track](symphonia-he-aac-sbr.md) to its null output with errors fatal.
+No original was rewritten.
