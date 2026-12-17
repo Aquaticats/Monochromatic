@@ -214,7 +214,7 @@ test('the error for memory states the accepted form', () => {
 });
 
 test('the variables are the ones the README and mise.toml name', () => {
-  const accepted: string[] = [...Object.values(variableNames)].sort();
+  const accepted: string[] = Object.values(variableNames).sort();
   for (const file of ['README.md', 'mise.toml']) {
     assert.deepEqual(documentedVariableNames(file), accepted, `${file} names different IDE_CONTAINER_* variables than bin/container-bounds.ts`);
   }
