@@ -470,7 +470,28 @@ The exception in `package/music-player/android-app/.gitattributes` keeps only
 `app/src/main/res/mipmap-*/ic_launcher.png` in ordinary Git.
 From a source archive of `daaa283af83` with LFS disabled,
 Codex verified that all five icons matched the original SHA-256 digests and compiled with AAPT2.
-Run 49957644019 rehearses that candidate for all platforms.
+Codex cancelled run 49957644019 when the compositor used in the Alpine checks changed.
+Run 49958647193 passed all 18 jobs.
+Codex checked all 12 files against the checksum list and ran the Linux x64 archive under a nested compositor.
+Switching from Repeat to Shuffle Aimer centered the visible content and kept the segment edges fixed.
+
+### Publication after passing platform tests (2026-12-16T21:36:20-05:00)
+
+The owner asked for publication "after the checks pass".
+A test job can fail while every file still exists.
+The checksum job had run after test failures in 49954181870.
+The missing APKs prevented a complete file set in that rehearsal.
+
+Codex updated the release job in `518a532c95f` to reject failed dependencies and require both the Alpine and
+Windows test jobs to succeed before publishing.
+A dry run may still omit test jobs for platforms outside the plan.
+Claude Sonnet reviewed the change and reported no blocker.
+Codex evaluated the old and new expressions locally for 512 combinations of build,
+test and checksum results,
+the dry run and build switches and an upstream failure.
+The former allowed 17 simulated cases in which publication should stop.
+The replacement allowed none.
+The simulation did not publish any files or exercise GitHub's scheduler.
 
 ## Caches
 
