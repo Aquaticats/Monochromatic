@@ -451,7 +451,7 @@ export async function captureSession(
      The  finally cleanup value.
      */
     await using _finallyCleanup = {
-      async [Symbol.asyncDispose]() {
+      async [Symbol.asyncDispose](): Promise<void> {
 
     // A failed session is asked to quit first and stopped by a signal only when that does not end it; either way
     // what a signal-ended compositor leaves behind is swept before the script returns.

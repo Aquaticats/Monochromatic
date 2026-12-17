@@ -87,7 +87,7 @@ export async function snapshot(root: string): Promise<Record<string, SnapshotEnt
         .update((await readFile(path)))
         .digest('hex');
       entries[path.slice(root.length)] = entry;
-      if (stat.isDirectory()) await walk(path);
+      if (metadata.isDirectory()) await walk(path);
     }
   }
   await walk(root);
