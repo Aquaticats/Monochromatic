@@ -14,14 +14,12 @@
 monorepo_root = true
 
 [monorepo]
-# Each package/*/* directory with a mise.toml becomes its own config root,
-# giving it its own tools, env, and tasks while inheriting from the root.
-# package-deprecated/*/* is intentionally excluded: archived packages remain
-# installable (e.g. via npm) but should not be discovered as task config roots,
-# so their tasks stay out of the active task graph.
-config_roots = [
-  "package/*/*",
-]
+# No config_roots: mise 2026.12.8 expands every listed root for every
+# subdirectory while loading project templates, so the 254 package roots cost
+# roughly 1.3 million readlink calls per full task-list load. The depth-three
+# walk below finds the same package/*/* config roots. package-deprecated and
+# package-paused stay excluded: archived packages remain installable (e.g. via
+# npm) but their tasks are not part of the active task graph.
 
 [settings]
 # Keep the search, pnpm, Cargo and Git links in .config/mise/conf.d/20-env.toml first.
@@ -42,6 +40,20 @@ experimental = true
 
 # Matches the package/*/* directory depth (e.g. package/logger/core = 3 segments).
 task.monorepo_depth = 3
+# The gitignore walker in mise 2026.12.8 checks task.monorepo_exclude_dirs only
+# after descending, so use the WalkDir branch, where the list prunes the tree.
+# Keep the default ignored names and exclude the other places holding mise
+# configs (doc, paused and deprecated packages).
+task.monorepo_respect_gitignore = false
+task.monorepo_exclude_dirs = [
+  "node_modules",
+  "target",
+  "dist",
+  "build",
+  "doc",
+  "package-paused",
+  "package-deprecated",
+]
 
 # Skip the extra Tera template pass that collects arg()/option()/flag() from run scripts.
 # No tasks in this repo use Tera spec functions; only explicit `usage` fields are needed.
