@@ -51,6 +51,13 @@ use windows::Win32::UI::Shell::{
 use windows::core::HSTRING;
 
 /// What:
+///  imports the guard that frees every allocated PIDL when the drag scope ends.
+/// Why:
+///  `ILCreateFromPathW` results must be freed even when a shell call returns
+///  an error through `?` before the drag runs.
+use crate::owned_pidl_list::OwnedPidlList;
+
+/// What:
 ///  start a native OLE drag offering `paths` to Explorer as a copy.
 /// Why:
 ///  entry point wired from a `GtkGestureDrag` on Windows;
@@ -69,9 +76,11 @@ pub fn start_file_drag(paths: &[&Path]) {
 ///  already an OLE STA.
 ///  Passing `None` for the drop source uses the shell default,
 ///  and `IShellItemArray::BindToHandler` needs an annotated binding (two generics).
+///  A guard frees every PIDL when the scope ends,
+///  so each `?` error path releases the lists instead of leaking them.
 fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
     unsafe {
-        let mut owned: Vec<*mut ITEMIDLIST> = Vec::new();
+        let mut owned = OwnedPidlList::new(free_pidl);
         for path in paths {
             let pidl = ILCreateFromPathW(&HSTRING::from(path.as_os_str()));
             if pidl.is_null() {
@@ -84,6 +93,7 @@ fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
             return Ok(());
         }
         let pidls: Vec<*const ITEMIDLIST> = owned
+            .owned()
             .iter()
             .map(|pidl| *pidl as *const ITEMIDLIST)
             .collect();
@@ -91,9 +101,20 @@ fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
         let data: IDataObject = array.BindToHandler(None, &BHID_DataObject)?;
         let effect = SHDoDragDrop(None, &data, None, DROPEFFECT_COPY)?;
         tracing::info!(effect = effect.0, "native OLE drag finished");
-        for pidl in owned {
-            ILFree(Some(pidl as *const ITEMIDLIST));
-        }
         Ok(())
+    }
+}
+
+/// What:
+///  release one PIDL allocated by `ILCreateFromPathW` through `ILFree`.
+/// Why:
+///  Microsoft's `ILCreateFromPathW` remarks say to call `ILFree` when finished with the returned `ITEMIDLIST`;
+///  naming the free callback keeps the guard's drop path readable.
+fn free_pidl(pidl: *mut ITEMIDLIST) {
+    // What: `ILFree` releases the shell-allocated PIDL; the call is unsafe
+    // because it reads a raw pointer allocated by the shell.
+    // Why: `OwnedPidlList` calls this for every PIDL on every exit path.
+    unsafe {
+        ILFree(Some(pidl as *const ITEMIDLIST));
     }
 }

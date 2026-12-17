@@ -50,6 +50,13 @@ mod layout;
 #[cfg(target_os = "macos")]
 mod mac_drag;
 /// What:
+///  owns the shell item-id lists (PIDLs) allocated for one outbound drag.
+/// Why:
+///  frees every PIDL on all return paths,
+///  including shell-call errors that leave the drag before its successful end.
+#[cfg(any(windows, test))]
+mod owned_pidl_list;
+/// What:
 ///  the directory-listing pane widget.
 /// Why:
 ///  renders a `DirectorySnapshot` as a virtualized icon+name list.
@@ -84,8 +91,9 @@ mod window;
 /// What:
 ///  the one-window activation slot for the GTK application.
 /// Why:
-///  repeated activations must reuse or drop the window's strip controller rather than pile up.
-mod window_slot;
+///  repeated activations must reuse or drop the window's strip controller rather than pile up,
+///  and sibling variants share this tested slot.
+pub mod window_slot;
 
 /// What:
 ///  filesystem reads producing sorted directory snapshots.

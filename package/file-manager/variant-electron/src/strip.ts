@@ -13,8 +13,9 @@
  so a child aligns to its parent's row and a sibling starts below the previous
  sibling's whole subtree.
  
- Types live in `strip-types.ts` and read-only queries in `strip-query.ts`;
- both are re-exported here so consumers import one module.
+ Types live in `strip-types.ts`, read-only queries in `strip-query.ts`, and
+ the focus and canonical-promotion helpers in `strip-focus.ts` and
+ `strip-canonical.ts`; all are re-exported here so consumers import one module.
  
  @example
  ```ts
@@ -28,6 +29,7 @@ import {
   canonicalPaneFor,
   paneById,
 } from './strip-query.js';
+import { promoteEarliestDuplicate, } from './strip-canonical.js';
 import { popPane, } from './strip-walk.js';
 import type {
   Pane,
@@ -60,6 +62,7 @@ export {
   firstPaneInColumn,
   paneById,
 } from './strip-query.js';
+export { focusPane, } from './strip-focus.js';
 
 //endregion Re-exported model surface
 
@@ -508,45 +511,11 @@ export function spawnChild(
 }
 
 /**
- Focuses a live pane; a stale id is ignored.
- 
- @param id - Pane to focus.
- 
- @param strip - Strip before the focus change.
- 
- @returns Strip after the focus change.
- 
- @example
- ```ts
- const opened = openRoot({ strip: createStrip(), location: directoryLocation({ path: '/home' }) });
- focusPane({ strip: opened.strip, id: opened.id });
- ```
- */
-export function focusPane(
-  {
-    id,
-    strip,
-  }: {
-    readonly id: PaneId;
-    readonly strip: Strip;
-  },
-): Strip {
-  if ((typeof paneById({
-    id,
-    strip,
-  },)) === 'symbol')
-    return strip;
-
-  return {
-    ...strip,
-    active: id,
-  };
-}
-
-/**
  Closes one pane and re-lays-out: the layout closes the gap and any children
- of the closed pane become roots (no automatic pruning). Focus clears when
- the focused pane closes.
+ of the closed pane become roots (no automatic pruning). Closing the canonical
+ pane promotes the earliest surviving duplicate for its location so a later
+ revisit focuses the live duplicate instead of minting another pane. Focus
+ clears when the focused pane closes.
  
  @param id - Pane to close.
  
@@ -577,9 +546,27 @@ export function closePane(
       return pane.id !== id;
     },);
 
+  /**
+   Closed pane, or the not-found sentinel for a stale id.
+   */
+  const closedPane = paneById({
+    id,
+    strip,
+  },);
+
+  /**
+   Survivors after transferring canonical registration off the closed pane.
+   */
+  const panes = ((typeof closedPane) === 'symbol') || (!closedPane.registeredForDedup)
+    ? survivors
+    : promoteEarliestDuplicate({
+      location: closedPane.location,
+      survivors,
+    },);
+
   return {
     nextId: strip.nextId,
-    panes: relayout({ panes: survivors, },),
+    panes: relayout({ panes, },),
     ...(((strip.active === undefined) || (strip.active === id))
       ? {}
       : { active: strip.active, }),

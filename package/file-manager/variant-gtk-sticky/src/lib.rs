@@ -98,12 +98,17 @@ mod band_tests;
 ///  which live in the prelude.
 use gtk4::prelude::*;
 /// What:
-///  imports the GTK `Application` type and the `glib` module (`ExitCode`,
-///  timers).
+///  imports the GTK `Application` and `ApplicationWindow` types and the `glib` module,
+///  which supplies `ExitCode`,
+///  timers,
+///  and propagation.
 /// Why:
-///  `run` constructs an `Application` and returns the `glib::ExitCode` GTK yields.
+///  `run` constructs an `Application`,
+///  the activation wrapper raises an existing `ApplicationWindow`,
+///  and returns the `glib::ExitCode` GTK yields.
 use gtk4::{
     Application,
+    ApplicationWindow,
     glib,
 };
 
@@ -123,6 +128,97 @@ use crate::constants::{
     APP_ID,
     QUIT_MS_ENV,
 };
+
+/// What:
+///  imports the single-window activation slot shared with the original app crate.
+/// Why:
+///  repeated activations must reuse an open window and drop its controller on close,
+///  instead of keeping every activation's controller alive forever.
+use file_manager::window_slot::WindowSlot;
+
+/// What:
+///  imports the strip controller kept alive by the activation slot.
+/// Why:
+///  the slot owns the window and its controller together so closing the window drops the controller.
+use crate::strip::StripController;
+
+/// What:
+///  unit tests for the activation policy.
+/// Why:
+///  compiled only under test and kept in an exempt `_tests.rs` sibling.
+#[cfg(test)]
+mod lib_tests;
+
+/// What:
+///  install non-blocking tracing,
+///  build the GTK application,
+///  and run its event loop.
+/// Why:
+///  the `Application` owns the GDK backend;
+///  `run` blocks until the last window closes.
+///  The tracing writer guard is held for the whole run so a slow stderr never blocks the UI thread.
+///  Returns GTK's process exit code for `main` to propagate.
+/// What:
+///  install the stylesheet on the application's startup signal.
+/// Why:
+///  a named handler runs the install once instead of on every activation.
+fn on_startup(_app: &Application) {
+    style::install();
+}
+
+/// What:
+///  present the window held by the activation slot.
+/// Why:
+///  a repeated activation raises the window that already exists.
+fn present_activation_window(window_and_controller: &(ApplicationWindow, StripController)) {
+    window_and_controller.0.present();
+}
+
+/// What:
+///  the window and controller pair held by one activation slot.
+/// Why:
+///  naming the pair keeps the weak-slot state passed to activation building readable.
+type ActivationWindow = (ApplicationWindow, StripController);
+
+/// What:
+///  the weak slot handle an activation builder keeps for the window's close signal.
+/// Why:
+///  the close handler clears the slot without keeping the slot alive itself.
+type WeakWindowSlot = std::rc::Weak<WindowSlot<ActivationWindow>>;
+
+/// What:
+///  build a window and controller and connect the close signal that clears the slot.
+/// Why:
+///  a named function with its inputs as parameters avoids a capturing closure.
+fn build_activation_window((activated, close_slot): (Application, WeakWindowSlot)) -> ActivationWindow {
+    let (window, controller) = window::build_window(&activated);
+    window.connect_close_request(move |_| {
+        if let Some(slot) = close_slot.upgrade() {
+            slot.close();
+        }
+        return glib::Propagation::Proceed;
+    });
+    schedule_self_quit(&activated);
+    return (window, controller);
+}
+
+/// What:
+///  present the open window when one exists,
+///  otherwise build it from the context and store it.
+/// Why:
+///  keeps the one-window policy out of the GTK callback so a unit test can
+///  exercise repeated activation without a display.
+fn activate_window<Context, T>(
+    slot: &WindowSlot<T>,
+    context: Context,
+    build: fn(Context) -> T,
+    present: fn(&T),
+) {
+    if slot.present_open(present) {
+        return;
+    }
+    slot.store(build(context));
+}
 
 /// What:
 ///  install non-blocking tracing,
@@ -146,16 +242,16 @@ pub fn run() -> glib::ExitCode {
     tracing::info!("monochromatic file manager (sticky variant) starting");
 
     let app = Application::builder().application_id(APP_ID).build();
-    // Keep each window's strip controller alive for the app's lifetime; the pane activation
-    // closures hold only a weak reference, so without this the strip state would drop at the end
-    // of `build_window` and spawning would stop working.
-    let controllers = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    app.connect_startup(on_startup);
+    let window_slot = std::rc::Rc::new(WindowSlot::new());
     app.connect_activate(move |activated| {
-        style::install();
-        controllers
-            .borrow_mut()
-            .push(window::build_window(activated));
-        schedule_self_quit(activated);
+        let close_slot = std::rc::Rc::downgrade(&window_slot);
+        activate_window(
+            &window_slot,
+            (activated.clone(), close_slot),
+            build_activation_window,
+            present_activation_window,
+        );
     });
     return app.run();
 }
