@@ -94,8 +94,8 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
     const result = documents.find(function findDocument(document) {
     return document.who === who; 
   })
-    ?.results
-    .find(function findResult(result) { return result.label === label; });
+      ?.results
+      .find(function findResult(result) { return result.label === label; });
     return result?.ok === true; }
   /**
    The cargo config value.
@@ -175,9 +175,9 @@ import { tsCase } from './inspect-language-confinement.typescript-checks.ts';
           who: 'build-script-child',
           label: 'project.create'
         }) && entry({
-            who: 'ts7-launcher',
-            label: 'project.create'
-          })
+          who: 'ts7-launcher',
+          label: 'project.create'
+        })
       ],
       [
         'the reachability probe can see the loopback listener when the network is shared',

@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // setup for inspect-watch-limit.
 import { containerBounds } from './container-bounds.ts';
 import {

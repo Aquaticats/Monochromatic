@@ -190,7 +190,9 @@ for (const item of cases) {
    The elapsed value.
    */
   const elapsed = [...stderr.matchAll(/elapsed_ms=(?<elapsed>\d+)/ug)].map(function mapFound(found) {
-    return Number(found.groups?.elapsed ?? Number.NaN); 
+    return Number(found.groups
+      ?.elapsed
+      ?? Number.NaN); 
   });
   /**
    The checks value.

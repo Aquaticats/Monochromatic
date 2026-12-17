@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of how the stress runner answers SIGINT and SIGTERM.
 // What: both signals remove the containers, set the conventional signal exit code, and end through a thrown error

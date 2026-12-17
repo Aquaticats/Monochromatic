@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // Time external writes until they reach the tree rows and the displayed source, in a disposable package copy.
 // Optional `package` measures another crate directory instead, with this checkout's latency test injected,
 // so a polling build and a watching build run the identical fixture, trial gaps, and container bounds.

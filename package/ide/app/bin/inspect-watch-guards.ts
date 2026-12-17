@@ -8,7 +8,10 @@
 // the folders watched for the language servers and the changes forwarded to them, rust-analyzer's
 // client-side watching, the highlighting warning, and the native wiring that turns notifications into
 // reads and keeps a save in progress off the screen. A case with `lib` runs a library unit test.
-import { spawnProcess, type ProcessResult } from './async-child-process.ts';
+import {
+  spawnProcess,
+  type ProcessResult
+} from './async-child-process.ts';
 import {
   cp,
   mkdir,

@@ -245,7 +245,10 @@ export async function io(pid: string): Promise< ProcessIo > {
     .trim()
     .split('\n')
     .map(function mapLine(line) { return line.split(': '); })
-    .map(function mapKey([key, value]): readonly [string, number] { return [
+    .map(function mapKey([key, value]): readonly [
+      string,
+      number
+    ] { return [
       key ?? '',
       Number(value)
     ]; });
@@ -262,7 +265,10 @@ export async function io(pid: string): Promise< ProcessIo > {
    */
   const rchar = fields.get('rchar');
   if ((syscr === undefined) || (rchar === undefined)) throw new Error(`missing syscr or rchar in /proc/${  pid  }/io`);
-  return { syscr, rchar };
+  return {
+    syscr,
+    rchar
+  };
 }
 /**
  The ticks per second value.

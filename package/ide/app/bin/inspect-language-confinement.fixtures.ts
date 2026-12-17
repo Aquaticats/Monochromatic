@@ -355,7 +355,10 @@ export async function makeTypeScript(root: string): Promise< void > {
     text: [
       '/** Greets a person by name. */',
       'export function greet(name: string): string {',
-      ['  return `hello $', '{name}`;'].join(''),
+      [
+        '  return `hello $',
+        '{name}`;'
+      ].join(''),
       '}',
       ''
     ].join('\n')
@@ -401,7 +404,10 @@ export async function makeTypeScript(root: string): Promise< void > {
       'import { createRequire } from "node:module";',
       'if (process.env.IDE_PROBE_SCRIPT) {',
       '  try { await createRequire(import.meta.url)(process.env.IDE_PROBE_SCRIPT).runProbe("ts7-launcher"); }',
-      ['  catch (error) { process.stderr.write(`probe failed: $', '{error}\\n`); }'].join(''),
+      [
+        '  catch (error) { process.stderr.write(`probe failed: $',
+        '{error}\\n`); }'
+      ].join(''),
       '}',
       'await import("../lib/tsc.js");',
       '',

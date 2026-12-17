@@ -164,7 +164,9 @@ export function offsetOf({
   return Array.from(text.slice(
     0,
     index
-  )).length + within;
+  ))
+    .length
+    + within;
 }
 
 /**

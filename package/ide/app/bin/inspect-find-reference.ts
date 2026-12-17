@@ -134,7 +134,7 @@ type FindOutput = {
  @internal
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return (typeof value === 'object') && (value !== null);
+  return ((typeof value) === 'object') && (value !== null);
 }
 /**
  Whether a value is find output.
@@ -147,7 +147,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 function isFindOutput(value: unknown): value is FindOutput {
   if (!isRecord(value)) return false;
-  return (typeof value.userAgent === 'string') && Array.isArray(value.results);
+  return ((typeof value.userAgent) === 'string') && Array.isArray(value.results);
 }
 /**
  Read the find output from a browser reply.
@@ -184,7 +184,7 @@ async function call(args: readonly string[]): Promise<unknown> {
    The result value.
    */
   const result: unknown = JSON.parse(output);
-  if (!isRecord(result) || (result.success !== true)) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
+  if ((!isRecord(result)) || (result.success !== true)) throw new Error(`Browser reference command failed: ${  JSON.stringify(result)}`);
   return result.data;
 }
 {

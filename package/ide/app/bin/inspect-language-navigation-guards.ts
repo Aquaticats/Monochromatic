@@ -7,7 +7,10 @@
 // closing surfaces whose text changed, dropping a waiting target on a later open, keeping
 // outside-project files out of the history, the location list's accessible selection and names,
 // explaining a refused launch, and the resting pointer explaining missing support once per file.
-import { spawnProcess, type ProcessResult } from './async-child-process.ts';
+import {
+  spawnProcess,
+  type ProcessResult
+} from './async-child-process.ts';
 import {
   cp,
   mkdir,

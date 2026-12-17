@@ -78,7 +78,8 @@ function at(needle: string): number {
   return Array.from(sample.slice(
     0,
     index
-  )).length;
+  ))
+    .length;
 }
 /**
  The long message value.

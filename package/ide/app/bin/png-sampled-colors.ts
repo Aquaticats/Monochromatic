@@ -25,7 +25,10 @@ export const MINIMUM_DRAWN_SAMPLED_COLORS = 9;
 /**
  The eight bytes every PNG starts with.
  */
-const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
+const pngSignature = Buffer.from(
+  '89504e470d0a1a0a',
+  'hex'
+);
 
 /**
  The bytes of the chunk length and type before the data.

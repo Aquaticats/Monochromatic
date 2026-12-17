@@ -331,7 +331,10 @@ export const hostNamespaces: Record<string, string> = Object.fromEntries(
     'pid',
     'net',
     'mnt'
-  ].map(async function mapKind(kind: string): Promise<[string, string]> { return [
+  ].map(async function mapKind(kind: string): Promise<[
+    string,
+    string
+  ]> { return [
     kind,
     (await readlink(`/proc/self/ns/${  kind}`))
   ]; })),
@@ -361,5 +364,7 @@ export function offsetOf({
   return Array.from(text.slice(
     0,
     index
-  )).length + within;
+  ))
+    .length
+    + within;
 }

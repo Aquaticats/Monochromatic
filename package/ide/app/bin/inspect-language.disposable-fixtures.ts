@@ -136,7 +136,9 @@ export function offsetOf({
   return Array.from(text.slice(
     0,
     index
-  )).length + within;
+  ))
+    .length
+    + within;
 }
 
 /**
@@ -184,7 +186,10 @@ export const ts: string = join(
   text: [
     '/** Build a greeting for one name. */',
     'export function greet(name: string): string {',
-    ['  return `hello $', '{name}`;'].join(''),
+    [
+      '  return `hello $',
+      '{name}`;'
+    ].join(''),
     '}',
     ''
   ].join('\n')

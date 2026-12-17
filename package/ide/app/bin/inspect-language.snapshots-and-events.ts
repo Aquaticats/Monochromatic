@@ -1,4 +1,3 @@
-/* oxlint-disable eslint/no-await-in-loop -- The script drives one browser, IDE or compositor session, and each step reads the state the previous step produced. */
 // snapshots and events for inspect-language.
 import { join } from 'node:path';
 import {

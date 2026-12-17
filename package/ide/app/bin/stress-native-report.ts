@@ -114,7 +114,9 @@ export function summarize(logs: readonly string[]): Tally {
       /**
        The words value.
        */
-      const words = (match.groups?.status ?? '').split(' ');
+      const words = (match.groups
+        ?.status
+        ?? '').split(' ');
       /**
        The word value.
        */
@@ -126,11 +128,15 @@ export function summarize(logs: readonly string[]): Tally {
 /**
        An attempt that a retry follows carries no test counter (`───`); the last attempt of a run does.
        */
-      const final = /^\d+\/\d+$/u.test((match.groups?.counter ?? '').trim());
+      const final = /^\d+\/\d+$/u.test((match.groups
+        ?.counter
+        ?? '').trim());
       /**
        The counted value.
        */
-      const counted = entry(match.groups?.name ?? '');
+      const counted = entry(match.groups
+        ?.name
+        ?? '');
       /**
        The failed value.
        */

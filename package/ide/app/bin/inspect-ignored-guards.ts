@@ -7,7 +7,10 @@
 // info/exclude and the global excludes file, the entry bound, the stale-answer drop, the stamps that raise a reread
 // of the shown directories, the recompile of an edited rule file, and the path outside any work tree.
 // A case with `lib` runs a library unit test, `integration` an integration test, `native` a window test.
-import { spawnProcess, type ProcessResult } from './async-child-process.ts';
+import {
+  spawnProcess,
+  type ProcessResult
+} from './async-child-process.ts';
 import {
   cp,
   mkdir,
