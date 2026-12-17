@@ -80,7 +80,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// The merge session and its Git context.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// The request and reply types of one Git run.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRequest,
+};
+/// The repository selection that names an external Git directory and work tree.
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths;
 /// The shared Git runner.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// Borrowed and owned filesystem paths.
@@ -99,11 +104,13 @@ use std::rc::Rc;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TreeRewrite = { session: Session; index: PathBuf; scratch: PathBuf };
+/// type TreeRewrite = { context: GitContext; root: PathBuf; index: PathBuf; scratch: PathBuf };
 /// ```
-pub(crate) struct TreeRewrite<'a> {
-    /// The invocation's Git context.
-    session: &'a Session,
+pub(crate) struct TreeRewrite {
+    /// The Git context rooted at the worktree top.
+    context: GitContext,
+    /// The worktree top the private-index Git commands run in.
+    root: PathBuf,
     /// The private index inside the scratch tree.
     index: PathBuf,
     /// The scratch tree the drop removes.
@@ -118,11 +125,12 @@ pub(crate) struct TreeRewrite<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// static begin(session, commonDir, gitDir): TreeRewrite;
+/// static begin(session, root, commonDir, gitDir): TreeRewrite;
 /// ```
-impl<'a> TreeRewrite<'a> {
+impl TreeRewrite {
     pub(crate) fn begin(
-        session: &'a Session,
+        session: &Session,
+        root: &Path,
         common_dir: &Path,
         git_dir: &Path,
     ) -> Result<Self, String> {
@@ -142,8 +150,16 @@ impl<'a> TreeRewrite<'a> {
             Err(error) => return Err(format!("preparing a merge scratch tree failed: {error}")),
         };
         let index: PathBuf = scratch.join("version-rise.index");
+        let context: GitContext = GitContext {
+            real_git: session.context.real_git.clone(),
+            overlay: session.context.overlay.clone(),
+            global_prefix: of_paths(git_dir, root),
+            common_dir: Some(common_dir.to_path_buf()),
+            step_record: session.context.step_record.clone(),
+        };
         return Ok(Self {
-            session,
+            context,
+            root: root.to_path_buf(),
             index,
             scratch,
         });
@@ -163,7 +179,8 @@ impl<'a> TreeRewrite<'a> {
         tree: &str,
     ) -> Result<(), String> {
         let _ = private_git(
-            self.session,
+            &self.context,
+            self.root.as_path(),
             self.index.as_path(),
             &["read-tree", tree],
             None,
@@ -192,8 +209,8 @@ impl<'a> TreeRewrite<'a> {
         }
         if !corrections.is_empty() {
             let stage: PrivateStage<'_> = PrivateStage {
-                context: &self.session.context,
-                cwd: Path::new("."),
+                context: &self.context,
+                cwd: self.root.as_path(),
                 index: self.index.as_path(),
                 object_directory: None,
             };
@@ -201,14 +218,38 @@ impl<'a> TreeRewrite<'a> {
                 return Err(message);
             }
         }
-        let output: Vec<u8> =
-            private_git(self.session, self.index.as_path(), &["write-tree"], None)?;
+        let output: Vec<u8> = private_git(
+            &self.context,
+            self.root.as_path(),
+            self.index.as_path(),
+            &["write-tree"],
+            None,
+        )?;
         let tree: String = String::from_utf8_lossy(output.as_slice()).trim().to_owned();
         if tree.is_empty() {
             return Err(String::from("git write-tree printed no tree"));
         }
         return Ok(tree);
     }
+}
+
+/// What:
+///  Whether a merge touched any path under `package/`.
+/// Why:
+///  A merge outside every package cannot raise a registry version,
+///  so the version-rise stage returns at once on a commit that changes none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const touchesPackage = (paths) => paths.some((path) => path.startsWith('package/'));
+/// ```
+pub(crate) fn touches_package(paths: &[Vec<u8>]) -> bool {
+    for path in paths {
+        if path.starts_with(b"package/") {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -220,7 +261,7 @@ impl<'a> TreeRewrite<'a> {
 /// ```ts
 /// finalize() { removeWithin(scratch); }
 /// ```
-impl Drop for TreeRewrite<'_> {
+impl Drop for TreeRewrite {
     fn drop(&mut self) {
         let _ = remove_within(self.scratch.as_path(), SCRATCH_REMOVAL_CEILING);
     }
@@ -256,18 +297,19 @@ fn correction_of(bump: &ManifestBump) -> Option<Correction> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function privateGit(session, index, args, input): Promise<Buffer>;
+/// async function privateGit(context, root, index, args, input): Promise<Buffer>;
 /// ```
 fn private_git(
-    session: &Session,
+    context: &GitContext,
+    root: &Path,
     index: &Path,
     arguments: &[&str],
     input: Option<Vec<u8>>,
 ) -> Result<Vec<u8>, String> {
-    let mut request: GitRequest = GitRequest::new(Path::new("."), arguments);
+    let mut request: GitRequest = GitRequest::new(root, arguments);
     request.index = Some(index.to_path_buf());
     request.input = input;
-    let output = match run_git(&session.context, &request) {
+    let output = match run_git(context, &request) {
         Ok(found) => found,
         Err(error) => return Err(format!("starting git {}: {error}", arguments.join(" "))),
     };

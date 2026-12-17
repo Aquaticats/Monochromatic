@@ -179,7 +179,10 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// ```ts
 /// import { TreeRewrite } from './merge_isolation_version_rises_tree';
 /// ```
-use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_version_rises_tree::TreeRewrite;
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_version_rises_tree::{
+    TreeRewrite,
+    touches_package,
+};
 /// Borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -390,24 +393,6 @@ fn workspace_for(
 }
 
 /// What:
-///  Whether a changed path is under a workspace package directory.
-/// Why:
-///  A merge touching no package path raises no package version.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const touchesPackage = (paths) => paths.some((path) => path.startsWith('package/'));
-/// ```
-fn touches_package(paths: &[Vec<u8>]) -> bool {
-    for path in paths {
-        if path.starts_with(b"package/") {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
 ///  Whether the worktree's checked-out branch is `main`.
 /// Why:
 ///  Versions rise only for commits landing on `main`.
@@ -471,6 +456,9 @@ pub(crate) fn raise_changed_versions_on_merge(
         .setting(PolicyId::DependentVersionBump)
         .severity
         != Severity::Off;
+    if !touches_package(touched) {
+        return Ok(String::from(tree));
+    }
     let Some(base_commit) = parse_object_id(head.as_bytes()) else {
         return Err(format!(
             "the merge's first parent {head} is not an object name"
@@ -479,7 +467,7 @@ pub(crate) fn raise_changed_versions_on_merge(
     let Some(tree_oid) = parse_object_id(tree.as_bytes()) else {
         return Err(format!("the merge tree {tree} is not an object name"));
     };
-    let rewrite: TreeRewrite = match TreeRewrite::begin(session, common_dir, git_dir) {
+    let rewrite: TreeRewrite = match TreeRewrite::begin(session, root, common_dir, git_dir) {
         Ok(found) => found,
         Err(message) => return Err(message),
     };

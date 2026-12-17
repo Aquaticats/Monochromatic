@@ -153,6 +153,22 @@ impl ContentState {
     }
 
     /// What:
+    ///  The pathnames of every file this invocation corrected,
+    ///  in Git's byte order.
+    /// Why:
+    ///   A later pass of another policy sees a manifest this pass raised,
+    ///  so the dependent rule reacts in the same commit instead of missing a path
+    ///  that was not among the originally selected candidates.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// correctedPaths(): Uint8Array[];
+    /// ```
+    pub(crate) fn corrected_paths(&self) -> Vec<Vec<u8>> {
+        return self.corrected.keys().cloned().collect();
+    }
+
+    /// What:
     ///  Every corrected file,
     ///  in Git's byte order of pathnames.
     /// Why:
