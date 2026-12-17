@@ -830,6 +830,42 @@ impl Drop for ASteamStandIn {
     }
 }
 
+/// What:
+///  The account's `.cache` as a dataset of the guest's pool and the root-owned pin that records it.
+/// Why:
+///  The removal makes its staging folder under that cache and checks it against the pin
+///  before it asks the handler for an unmount.
+fn make_the_cache_and_pin(
+    sbin: &str,
+    pool: &str,
+) {
+    let cache_dataset: String = format!("{pool}/cache");
+    let _destroyed: (bool, String, String) =
+        zfs(sbin, "zfs", &["destroy", "-r", "-f", cache_dataset.as_str()], None);
+    let cache_path: &str = "/root/.cache";
+    let mountpoint: String = format!("mountpoint={cache_path}");
+    zfs_ok(
+        sbin,
+        &["create", "-p", "-o", mountpoint.as_str(), cache_dataset.as_str()],
+    );
+    let facts: std::fs::Metadata =
+        std::fs::metadata(cache_path).expect("the cache's metadata reads");
+    let pin: String = format!(
+        "{{\"version\":\"v1\",\"kind\":\"user-cache-pin\",\"source\":\"{cache_dataset}\",\"root-inode\":\"{}\",\"device\":\"{}\"}}\n",
+        std::os::unix::fs::MetadataExt::ino(&facts),
+        std::os::unix::fs::MetadataExt::dev(&facts)
+    );
+    let directory: PathBuf = PathBuf::from("/var/lib/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(directory.as_path()).expect("the pin's folder is made");
+    let file: PathBuf = directory.join("user-cache-pin");
+    std::fs::write(file.as_path(), pin).expect("the pin is written");
+    std::fs::set_permissions(
+        file.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o644),
+    )
+    .expect("the pin holds its mode");
+}
+
 /// Whether a clone or snapshot still answers the pool by this name.
 fn pool_answers(
     fixture: &TheFixture,
@@ -861,6 +897,7 @@ fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() 
     if !in_the_guest() {
         return;
     }
+    make_the_cache_and_pin(required(SBIN_VARIABLE).as_str(), required(POOL_VARIABLE).as_str());
     let fixture: TheFixture = TheFixture::build(
         PathBuf::from(required(CHECKOUT_VARIABLE)),
         required(POOL_VARIABLE),
