@@ -41,7 +41,19 @@ In progress.
 
 ## Issue 6268 against the tsrs API server
 
-In progress.
+The standalone harness in
+[troubleshooting the TypeScript 7 config registry nil panic](../../troubleshooting/typescript-7-config-registry-nil-panic.md)
+was run with `tsrs/sync` in place of `typescript/sync`.
+Both layouts that panic the TypeScript 7.1.0-beta server
+(`{"files":[]}` with an opened `./x.ts`,
+and the `composite: true` tsconfig that excludes `./x.ts`)
+printed `snapshot created` and exited 0 against `tsrs`,
+as did the clean layout.
+The same harness with `typescript/sync` reproduced the panic on both panicking layouts,
+with the same `syncmap.go:128` frame and `addr=0x8`,
+so the control shows the harness can report both answers.
+No panic and no `Unexpected EOF while reading from child process` appeared on `tsrs`.
+The whole-repository lint with the plugins still moves to `tsrs/sync` only after the plugin import change.
 
 ## One line for each issue
 
