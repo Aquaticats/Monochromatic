@@ -28,10 +28,22 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_entry_messages::{entry_in_the_way_message, untracked_file_message};
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_target_tree::TargetTree;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rejection_texts_of_the_linked_worktree_rule::ignored_file_message;
-/// The prefix and update reading of a `git read-tree` region.
+/// The prefix, update and quiet reading of a `git read-tree` region.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard::{
+    read_tree_is_quiet,
     read_tree_prefix,
     read_tree_updates_worktree,
+};
+/// The prefix and quiet reading of a `git checkout-index` region.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_discard_written_paths::{
+    checkout_index_has_prefix,
+    checkout_index_is_quiet,
+};
+/// What stood outside the worktree at a place a command writes,
+///  and the line saying a failed look could not tell.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::{
+    OutsideOverwrittenWatch,
+    outside_look_failed_notice,
 };
 /// The record of every decision,
 /// and the facts a record may carry.
@@ -61,7 +73,7 @@ use std::ffi::OsString;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type EntriesInTheWay<'a> = { facts; command; tree: TargetTree | undefined; region; location; seen };
+/// type EntriesInTheWay<'a> = { facts; command; tree: TargetTree | undefined; region; location; seen; notices; outsideWatch };
 /// ```
 pub(crate) struct EntriesInTheWay<'a> {
     /// The facts every question is asked.
@@ -78,6 +90,11 @@ pub(crate) struct EntriesInTheWay<'a> {
     pub(crate) location: &'a RepositoryLocation,
     /// The command as Git will run it.
     pub(crate) seen: &'a [OsString],
+    /// The notices the person reads before Git runs.
+    pub(crate) notices: &'a mut Vec<String>,
+    /// Set to what stood outside the worktree at the places this command writes,
+    ///  for the notice after Git runs.
+    pub(crate) outside_watch: &'a mut Option<OutsideOverwrittenWatch>,
 }
 
 /// What:
@@ -177,6 +194,35 @@ fn refuse(request: EntriesInTheWay<'_>) -> Result<Option<PolicyOutcome>, String>
                 &entries,
                 message,
             )));
+        }
+    }
+    // An outside place never stops a prefixed checkout-index or read-tree:
+    //  the command runs, and the notice after Git names what it overwrote.
+    //  What stands there is recorded now, before Git can change it.
+    let watches_outside: bool = prefixed_read
+        || (request.command == GuardedCommand::CheckoutIndex
+            && checkout_index_has_prefix(request.region));
+    let quiet: bool = match request.command {
+        GuardedCommand::CheckoutIndex => checkout_index_is_quiet(request.region),
+        GuardedCommand::ReadTree => read_tree_is_quiet(request.region),
+        _ => false,
+    };
+    if watches_outside && !quiet {
+        match request
+            .facts
+            .outside_entries_a_form_would_write_over(request.command, request.region)
+        {
+            Ok(standing) if !standing.is_empty() => {
+                *request.outside_watch = Some(OutsideOverwrittenWatch {
+                    standing,
+                });
+            }
+            Ok(_) => {}
+            Err(reason) => {
+                request
+                    .notices
+                    .push(outside_look_failed_notice(reason.as_str()));
+            }
         }
     }
     return Ok(None);

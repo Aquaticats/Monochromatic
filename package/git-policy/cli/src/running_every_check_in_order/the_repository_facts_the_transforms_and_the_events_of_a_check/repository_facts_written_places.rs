@@ -11,6 +11,8 @@
 //!  so the path is resolved the way the kernel reads it.
 //!  A path this reading cannot place is an error the caller refuses on,
 //!  never a place it guessed.
+//!  The entries standing outside are kept with their identity before the run,
+//!  so the notice after the run names only the ones Git overwrote.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -188,62 +190,6 @@ fn place_of(
         ));
     }
     return Ok(WrittenPlace::Inside(spelled.to_vec()));
-}
-
-/// What:
-///  The files or links standing at each place outside the worktree or on the way to it,
-///  each as its absolute path,
-///  or why the look gave no answer.
-///  `&[PathBuf]` borrows the places outside the worktree.
-/// Why:
-///  The repository holds nothing outside its worktree,
-///  so an entry standing at one of those places,
-///  or anywhere on the way to it,
-///  is a person's file the form replaces:
-///  `git checkout-index -f --prefix=../outside/ -a` wrote over a file outside the worktree with no refusal.
-///  Git creates the directories a place needs,
-///  and a file standing where one must go is removed to make it,
-///  which is why every component is asked about and not only the place.
-///  A place that is missing,
-///  and a directory where a file must go,
-///  answer nothing:
-///  Git creates the one and its own error answers the other.
-///  A lookup that fails for any other reason is a failure,
-///  never "nothing stands there".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// entriesOutsideTheWorktree(['/abs/outside/a.txt']) === ['/abs/outside/a.txt'];
-/// ```
-pub(crate) fn entries_outside_the_worktree(places: &[PathBuf]) -> Result<Vec<String>, String> {
-    let mut found: Vec<String> = Vec::<String>::new();
-    for place in places {
-        let mut current: Option<&Path> = Some(place.as_path());
-        while let Some(named) = current {
-            match std::fs::symlink_metadata(named) {
-                Ok(metadata) if metadata.file_type().is_dir() => break,
-                Ok(_) => {
-                    found.push(named.display().to_string());
-                    break;
-                }
-                Err(error)
-                    if error.kind() == std::io::ErrorKind::NotFound
-                        || error.kind() == std::io::ErrorKind::NotADirectory =>
-                {
-                    current = named.parent();
-                }
-                Err(error) => {
-                    return Err(format!(
-                        "Git would write `{}`, and the guard could not read what stands there: {error}",
-                        named.display()
-                    ));
-                }
-            }
-        }
-    }
-    found.sort();
-    found.dedup();
-    return Ok(found);
 }
 
 /// What:

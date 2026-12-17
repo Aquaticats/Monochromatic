@@ -229,6 +229,11 @@ pub struct CoordinatedForward {
     /// when it applies to this invocation.
     ///  `Option<T>` is TS's `T | undefined`.
     pub copy: Option<CopyFacts>,
+    /// What stood outside the worktree where this command writes,
+    ///  recorded before Git runs so the notice after it names only what Git overwrote.
+    pub outside_watch: Option<
+        crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::OutsideOverwrittenWatch,
+    >,
 }
 
 /// What:

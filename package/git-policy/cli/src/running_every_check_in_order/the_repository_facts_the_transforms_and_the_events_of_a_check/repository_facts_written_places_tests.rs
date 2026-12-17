@@ -21,9 +21,10 @@
 /// The reading under test.
 use super::{
     WrittenPlace,
-    entries_outside_the_worktree,
     places_of_written_paths,
 };
+/// The look at what stands outside the worktree.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::standing_outside_entries;
 /// The provider,
 /// built on a fixture repository.
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::{
@@ -186,20 +187,26 @@ fn the_entries_on_the_way_to_an_outside_place_are_named() {
     let person: PathBuf = resolved_outside.join("person.txt");
     let absent: PathBuf = resolved_outside.join("absent.txt");
     let below_a_file: PathBuf = person.join("child.txt");
-    let named: Vec<String> = entries_outside_the_worktree(&[
+    let named: Vec<String> = standing_outside_entries(&[
         person.clone(),
         absent.clone(),
         resolved_outside.clone(),
         below_a_file,
     ])
-    .expect("the look answered");
+    .expect("the look answered")
+    .into_iter()
+    .map(|entry| entry.shown)
+    .collect();
     assert_eq!(
         named,
         vec![person.display().to_string()],
         "only the file standing there and the file on the way were named"
     );
-    let nothing: Vec<String> =
-        entries_outside_the_worktree(&[absent, resolved_outside]).expect("the look answered");
+    let nothing: Vec<String> = standing_outside_entries(&[absent, resolved_outside])
+        .expect("the look answered")
+        .into_iter()
+        .map(|entry| entry.shown)
+        .collect();
     assert!(nothing.is_empty(), "{nothing:?}");
     remove(repo.parent().expect("the fixture's directory"));
 }

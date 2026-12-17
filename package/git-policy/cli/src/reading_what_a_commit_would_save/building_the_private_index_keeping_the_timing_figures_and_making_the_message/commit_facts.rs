@@ -191,6 +191,17 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         return self.inner.entries_those_forms_write_over(command, region);
     }
 
+    fn outside_entries_a_form_would_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<
+        Vec<crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::StandingOutsideEntry>,
+        String,
+    > {
+        return self.inner.outside_entries_a_form_would_write_over(command, region);
+    }
+
     fn index_work_no_status_names(
         &mut self,
         marks: MarksTheFormWritesOver,
@@ -336,6 +347,17 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         region: &[OsString],
     ) -> Result<Vec<String>, String> {
         return (**self).entries_those_forms_write_over(command, region);
+    }
+
+    fn outside_entries_a_form_would_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<
+        Vec<crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::StandingOutsideEntry>,
+        String,
+    > {
+        return (**self).outside_entries_a_form_would_write_over(command, region);
     }
 
     fn index_work_no_status_names(

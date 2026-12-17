@@ -74,6 +74,9 @@ pub(crate) const RECURSE_SUBMODULES: u16 = 4;
 /// The `--prefix=<directory>` row of `git read-tree`:
 /// the directory each tree path is written below.
 const PREFIX: u16 = 5;
+/// The `-q`/`--quiet` row of `git read-tree`:
+/// the person asked for no lines beyond Git's own answer.
+const QUIET: u16 = 6;
 
 /// What:
 ///  What a region can do to uncommitted state.
@@ -466,7 +469,7 @@ pub const READ_TREE_TABLE: &[OptionSpec] = &[
         Arity::Optional,
         true,
     ),
-    row(UNREAD, Some(b'q'), Some("quiet"), Arity::None, true),
+    row(QUIET, Some(b'q'), Some("quiet"), Arity::None, true),
 ];
 
 /// What:
@@ -538,6 +541,23 @@ pub fn read_tree_updates_worktree(region: &[OsString]) -> bool {
         return false;
     };
     return is_enabled(&parsed, UPDATE);
+}
+
+/// What:
+///  Whether a `git read-tree` region asks for quiet.
+/// Why:
+///  The wrapper's other notices follow `--quiet`,
+///  so a quiet command prints no line of the wrapper's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readTreeIsQuiet(['-q', '-u', '--prefix=out/', 'HEAD']) === true;
+/// ```
+pub fn read_tree_is_quiet(region: &[OsString]) -> bool {
+    let Ok(parsed) = parse_options(region, READ_TREE_TABLE, DEFAULT_MODE, &[]) else {
+        return false;
+    };
+    return is_enabled(&parsed, QUIET);
 }
 
 /// What:

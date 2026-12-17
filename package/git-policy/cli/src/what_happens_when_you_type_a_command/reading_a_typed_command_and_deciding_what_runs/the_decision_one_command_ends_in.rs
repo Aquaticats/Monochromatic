@@ -151,6 +151,11 @@ pub enum Action {
         copy: Option<Box<CopyFacts>>,
         /// Common directory to check for older origins immediately before this command runs.
         origins: Option<PathBuf>,
+        /// What stood outside the worktree where this command writes,
+        ///  recorded before Git runs so the notice after it names only what Git overwrote.
+        outside_watch: Option<
+            crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::OutsideOverwrittenWatch,
+        >,
         /// Warning events written to standard error before Git starts.
         stderr: String,
     },
@@ -267,6 +272,7 @@ pub fn with_leading_notice(
             overlay,
             copy,
             origins,
+            outside_watch,
             stderr,
         } => {
             return Action::ForwardSettled {
@@ -275,6 +281,7 @@ pub fn with_leading_notice(
                 overlay,
                 copy,
                 origins,
+                outside_watch,
                 stderr: format!("{lead}{stderr}"),
             };
         }

@@ -28423,6 +28423,21 @@ A tree or an answer Git cannot read is a `fact-unavailable` finding,
 never a clean worktree.
 A status Git cannot read is a `fact-unavailable` finding,
 never a clean worktree.
+A placed path outside the worktree,
+through `git checkout-index --prefix` or `git read-tree -u --prefix`,
+never stops the command:
+the owner's answer of 2026-12-17 in `doc/decision/the-git-wrapper-only-warns-when-a-command-overwrites-a-file-outside-the-worktree.md` is "Only warn".
+The command runs with Git's own exit status and the wrapper keeps no copy,
+and what stands at those outside places or on the way to them is read before Git runs and read again after it.
+The wrapper then writes one notice on standard error naming the files and links that stood there and were overwritten,
+at most five paths and the number of the rest,
+saying that they were overwritten and that the wrapper kept no copy,
+and naming none that Git left alone and nothing when the command failed before it wrote.
+A look before the run that fails still runs the command and writes one line saying that the wrapper could not tell what stood there.
+`--quiet` and `-q` silence that notice and that line,
+as they do the wrapper's other notices.
+A place inside the worktree is still refused while an ignored or untracked entry stands there,
+with the opt-out as for the other commands that discard.
 Repositories under an allowlisted tool cache are exempt.
 The list is chosen by the invocation's own environment:
 uv's cache (`UV_CACHE_DIR`,

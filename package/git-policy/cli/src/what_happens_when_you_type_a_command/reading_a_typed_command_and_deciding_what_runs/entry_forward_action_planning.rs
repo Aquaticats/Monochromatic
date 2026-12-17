@@ -253,6 +253,7 @@ pub(crate) fn forward_action(
                 overlay,
                 copy: copy.map(Box::new),
                 origins,
+                outside_watch: None,
                 stderr,
             };
         }
@@ -354,6 +355,7 @@ pub(crate) fn forward_action(
             stderr: format!("{stderr}{refusal}\n"),
         };
     }
+    let outside_watch = checks.outside_overwritten_watch.take();
     let copy: Option<CopyFacts> = if copy_would_carry_it {
         Some(CopyFacts {
             identity: location.identity.clone(),
@@ -370,7 +372,7 @@ pub(crate) fn forward_action(
         None
     };
     if !writes_index {
-        if copy.is_none() && origins.is_none() {
+        if copy.is_none() && origins.is_none() && outside_watch.is_none() {
             return Action::Forward {
                 real_git,
                 arguments: forwarded_arguments,
@@ -384,6 +386,7 @@ pub(crate) fn forward_action(
             overlay,
             copy: copy.map(Box::new),
             origins,
+            outside_watch,
             stderr,
         };
     }
@@ -396,6 +399,7 @@ pub(crate) fn forward_action(
             command,
             environment: checks.environment.clone(),
             copy,
+            outside_watch,
         }),
         stderr,
     };

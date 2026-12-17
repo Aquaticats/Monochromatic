@@ -236,6 +236,9 @@ fn status_of_forwarded(run: ForwardedRun) -> i32 {
     };
 }
 
+/// The notice naming what a command overwrote outside the worktree.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::outside_watch_notice;
+
 /// What:
 ///  The overlay a command a step handed up runs with:
 ///  what the planner asked for and the marker of a push of an integrated merge.
@@ -398,6 +401,7 @@ pub(crate) fn run_the_action(
             overlay,
             copy,
             origins,
+            outside_watch,
             stderr,
         } => {
             write_stream(&mut std::io::stderr(), stderr.as_str());
@@ -415,6 +419,11 @@ pub(crate) fn run_the_action(
                 copy.as_deref(),
                 forced_arm,
             );
+            if let Some(watch) = outside_watch.as_ref()
+                && let Some(notice) = outside_watch_notice(watch)
+            {
+                write_stream(&mut std::io::stderr(), notice.as_str());
+            }
             if matches!(&run, ForwardedRun::Ran(0))
                 && let Some(pending) = prior_origins
             {

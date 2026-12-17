@@ -36,6 +36,8 @@ use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command:
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::DirtyScope;
 /// Import which index marks one form writes over.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
+/// Import one entry that stood outside the worktree at a written place.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::StandingOutsideEntry;
 /// Import the command a rule guards before it runs.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
 /// Import whether the index differs from `HEAD`.
@@ -136,6 +138,16 @@ pub trait RepositoryFacts {
         command: GuardedCommand,
         region: &[OsString],
     ) -> Result<Vec<String>, String>;
+    /// The entries standing outside the worktree at the places a `git checkout-index` or `git read-tree`
+    /// writes,
+    ///  each with its identity before Git runs.
+    /// A look that fails is a failure, and the command still runs with one line saying the wrapper could not tell;
+    ///  it is never an empty answer that would read as "nothing stood there".
+    fn outside_entries_a_form_would_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<Vec<StandingOutsideEntry>, String>;
     /// The work this worktree holds that no `git status` names:
     ///  the tracked entries an index mark hides a change behind,
     ///  and the paths this repository records as submodules.

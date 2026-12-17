@@ -55,12 +55,16 @@ use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_
 /// The tree reading the three questions share.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_the_tree_a_form_writes::tree_the_form_writes;
 /// The places each written path names,
-/// inside or outside the worktree,
-/// and the entries outside it.
+/// inside or outside the worktree.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_facts_written_places::{
     WrittenPlace,
-    entries_outside_the_worktree,
     places_of_written_paths,
+};
+/// What stood outside the worktree at a place a form writes,
+///  and the look that records it before Git runs.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::{
+    StandingOutsideEntry,
+    standing_outside_entries,
 };
 /// The answer the location query gives,
 ///  which holds the worktree's identity beside its prefix.
@@ -148,13 +152,69 @@ pub(crate) fn entries_those_forms_write_over(
     command: GuardedCommand,
     region: &[OsString],
 ) -> Result<Vec<String>, String> {
-    // What: the location answer, which names the directory the command runs in and the worktree's top.
-    // Why:  Git reads the words of these two forms from that directory, and judges an absolute word against
-    //       that top, so every question below asks about a path the top holds.
+    let written: Vec<Vec<u8>> = match written_paths_of_form(facts, command, region)? {
+        Some(paths) => paths,
+        None => return Ok(Vec::<String>::new()),
+    };
+    let (inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) = inside_and_outside_places(facts, written)?;
+    let mut found: Vec<String> = entries_at(facts, inside.as_slice())?;
+    if command == GuardedCommand::Move {
+        // A move's destination outside the worktree is refused as it was; only the two forms that write
+        //  a prefix let an outside place through with a notice after Git runs.
+        let standing: Vec<StandingOutsideEntry> = standing_outside_entries(outside.as_slice())?;
+        for entry in standing {
+            found.push(entry.shown);
+        }
+    }
+    found.sort();
+    found.dedup();
+    return Ok(found);
+}
+
+/// What:
+///  What stood outside the worktree at the places a `git checkout-index` or `git read-tree` region
+///  would write,
+///  each with its identity before Git runs.
+/// Why:
+///  A place outside the worktree never stops these commands:
+///  the command runs and the wrapper names the files and links Git overwrote afterwards.
+///  Reading what stands there before Git runs is what makes that notice name only real losses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// outsideEntriesAFormWouldWriteOver(facts, 'CheckoutIndex', ['-f', '--prefix=../outside/', '-a']).length === 1;
+/// ```
+pub(crate) fn outside_entries_a_form_would_write_over(
+    facts: &mut GitFacts,
+    command: GuardedCommand,
+    region: &[OsString],
+) -> Result<Vec<StandingOutsideEntry>, String> {
+    let Some(written) = written_paths_of_form(facts, command, region)? else {
+        return Ok(Vec::<StandingOutsideEntry>::new());
+    };
+    let (_inside, outside): (Vec<Vec<u8>>, Vec<PathBuf>) = inside_and_outside_places(facts, written)?;
+    return standing_outside_entries(outside.as_slice());
+}
+
+/// What:
+///  The paths one of the three forms writes, as their own words and tree name them,
+///  or nothing for every other form.
+///  `&[OsString]` borrows the tokens after the subcommand.
+/// Why:
+///  The entries-in-the-way question and the outside look ask the same paths of the same form,
+///  so one reading of them serves both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writtenPathsOfForm(facts, 'Move', ['-f', 'a.txt', 'b.txt']) === ['b.txt'];
+/// ```
+fn written_paths_of_form(
+    facts: &mut GitFacts,
+    command: GuardedCommand,
+    region: &[OsString],
+) -> Result<Option<Vec<Vec<u8>>>, String> {
     let location: RepositoryLocation = facts.location()?;
-    // Git reads these two forms' words from the directory the command runs in.
     let prefix: Vec<u8> = location.prefix.clone();
-    // An absolute word is judged against the top, and an answer with none refuses every absolute word.
     let top: Vec<u8> = worktree_top_bytes(worktree_root(&location.identity));
     let written: Vec<Vec<u8>> = if command == GuardedCommand::Move {
         move_written_paths(region, prefix.as_slice(), top.as_slice())?
@@ -168,8 +228,26 @@ pub(crate) fn entries_those_forms_write_over(
     } else if command == GuardedCommand::ReadTree {
         read_tree_written_paths(facts, region)?
     } else {
-        return Ok(Vec::<String>::new());
+        return Ok(None);
     };
+    return Ok(Some(written));
+}
+
+/// What:
+///  The written paths split into those inside the worktree and the places outside it,
+///  each as the place reading gives them.
+/// Why:
+///  A written path that resolves outside the worktree is judged and named where it lies,
+///  while one inside it is asked of Git's own listings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// insideAndOutsidePlaces(facts, ['out/a.txt', '../outside/a.txt']) === [['out/a.txt'], ['/abs/outside/a.txt']];
+/// ```
+fn inside_and_outside_places(
+    facts: &mut GitFacts,
+    written: Vec<Vec<u8>>,
+) -> Result<(Vec<Vec<u8>>, Vec<PathBuf>), String> {
     let places: Vec<WrittenPlace> = places_of_written_paths(facts, written)?;
     let mut inside: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
     let mut outside: Vec<PathBuf> = Vec::<PathBuf>::new();
@@ -179,11 +257,7 @@ pub(crate) fn entries_those_forms_write_over(
             WrittenPlace::Outside(path) => outside.push(path),
         }
     }
-    let mut found: Vec<String> = entries_at(facts, inside.as_slice())?;
-    found.extend(entries_outside_the_worktree(outside.as_slice())?);
-    found.sort();
-    found.dedup();
-    return Ok(found);
+    return Ok((inside, outside));
 }
 
 /// What:

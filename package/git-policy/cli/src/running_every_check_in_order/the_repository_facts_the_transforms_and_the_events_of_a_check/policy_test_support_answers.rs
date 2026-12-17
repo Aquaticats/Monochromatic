@@ -182,6 +182,21 @@ impl RepositoryFacts for ScriptedFacts {
         return self.entries_in_the_way.clone();
     }
 
+    fn outside_entries_a_form_would_write_over(
+        &mut self,
+        command: GuardedCommand,
+        region: &[OsString],
+    ) -> Result<
+        Vec<crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_linked_worktree_outside_overwritten::StandingOutsideEntry>,
+        String,
+    > {
+        self.asked.push(format!(
+            "outside-entries-in-the-way:{command:?}:{}",
+            region.join(OsStr::new(" ")).to_string_lossy()
+        ));
+        return self.outside_entries_in_the_way.clone();
+    }
+
     fn index_work_no_status_names(
         &mut self,
         _marks: MarksTheFormWritesOver,
