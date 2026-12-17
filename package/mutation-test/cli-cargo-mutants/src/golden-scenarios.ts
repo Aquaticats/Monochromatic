@@ -16,7 +16,9 @@ import {
   normalizeRun,
   pathReplacements,
 } from './golden-normalize.ts';
-import { madeUpScenarios } from './golden-made-up-scenarios.ts';
+import { campaignScenarios } from './golden-campaign-scenarios.ts';
+import { campaignOptionsScenarios } from './golden-campaign-options-scenarios.ts';
+import { scopeScenarios } from './golden-scope-scenarios.ts';
 import { taskSource } from './golden-task-source.ts';
 import {
   runInlineSource,
@@ -78,7 +80,11 @@ function fixtureFile(relative: string): string {
  ```
  */
 export function goldenScenarios(): readonly GoldenScenario[] {
-  return madeUpScenarios();
+  return [
+    ...campaignScenarios(),
+    ...campaignOptionsScenarios(),
+    ...scopeScenarios(),
+  ];
 }
 
 /**
