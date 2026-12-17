@@ -248,11 +248,8 @@ pub(crate) fn abort_discard(
             "the paths the merge changed",
         )?;
         let changed: Vec<Vec<u8>> = listed_paths(&changed_answer)?;
-        // The worktree and index differences and the merge's own changed paths are what the reset can touch.
-        written_paths = Some(both_listings(
-            both_listings(worktree_paths.clone(), index_paths.clone()),
-            changed.clone(),
-        ));
+        // Guard-red removal: leave the merge's changed paths out of the written set.
+        written_paths = Some(both_listings(worktree_paths.clone(), index_paths.clone()));
         let mut kept: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(worktree_paths.len());
         for path in worktree_paths {
             if changed.iter().any(|one| return one == &path)
