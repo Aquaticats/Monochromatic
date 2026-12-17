@@ -29,7 +29,8 @@ lowerpath`.
 Controlled probes in a throwaway folder show the boundary:
 
 - A `FROM scratch` build with `COPY hello /hello` from a plain directory succeeds with status 0.
-- The same build from a directory with a tmpfs mounted below it fails with status 125 and the buildah error above.
+- The same build from a directory with a tmpfs mounted below it in the outer user namespace, while podman runs in a
+  nested user namespace, fails with status 125 and the buildah error above.
 - A mount created inside the same user namespace works; a child mount owned by the outer namespace fails with
   `EINVAL`.
 - On this host, `/home/user/Monochromatic` has the standing ZFS worktree mounts below it, which is why the
