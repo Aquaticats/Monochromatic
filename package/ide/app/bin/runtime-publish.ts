@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- The recursive publish walk creates each parent before its children and stages one file at a time. */
 /* oxlint-disable no-restricted-syntax/no-regex -- why-regex: fixed literal format or wording checked against known strings; input-bound: one line or a short completed output; backtracking-safety: linear patterns with no nested quantifiers. */
 // Publishing of the prepared language runtime into target/<profile>/runtime, safe for concurrent callers.
 // What: an exclusive lock for the whole preparation, and file writes that stage under a name no other process uses,

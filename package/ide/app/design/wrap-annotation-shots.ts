@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-await-in-loop -- One compositor session is driven step by step: input, screenshots and shutdown follow the previous step's result. */
 // Screenshots of hints and diagnostic messages on wrapped lines in the nested compositor, light and dark.
 // What: Opens a sample file whose lines wrap in a debug build of the IDE, with hints and diagnostics injected through
 //       the debug-only inspection file (`IDE_INSPECT_ANNOTATIONS`), at a wide and a narrow window.
