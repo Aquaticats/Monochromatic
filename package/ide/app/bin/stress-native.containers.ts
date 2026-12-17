@@ -3,7 +3,7 @@ import { containerBounds, diskWeightArguments, type ContainerBounds } from './co
 import { join, resolve } from 'node:path';
 import { homedir, loadavg } from 'node:os';
 import { mkdir, mkdtemp, readFile, readdir, stat } from 'node:fs/promises';
-import { spawnProcess } from './async-child-process.ts';
+import { spawnProcess, type ProcessResult } from './async-child-process.ts';
 import { registerStopHandlers } from './stress-native-signals.ts';
 import { spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
@@ -88,7 +88,7 @@ const rootClippyConfig = resolve(
 export async function podman(
   args: readonly string[],
   inherit = false
-) { return (await spawnProcess(
+): Promise<ProcessResult<string>> { return (await spawnProcess(
   'podman',
   args,
   {
