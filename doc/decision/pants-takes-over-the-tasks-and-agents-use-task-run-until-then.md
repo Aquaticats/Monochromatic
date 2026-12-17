@@ -96,8 +96,7 @@ and 47 percent at most:
 the first number leaves out every pair with a command between that might have written a file,
 the second only those with an edit between.
 
-The trial's page with its method is on the branch
-`docs/what-pants-costs-with-many-checkouts-and-one-package`.
+The trial's page with its method is on the branch `docs/what-pants-costs-with-many-checkouts-and-one-package`.
 
 ## The move begins
 

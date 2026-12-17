@@ -1001,8 +1001,7 @@ named so a reader does not trust it further than it goes:
   which loads no guard at all.
 
 These are the routes the guard's own reading does not judge,
-and for a run the launcher started in a worktree they are refused
-by the second layer:
+and for a run the launcher started in a worktree they are refused by the second layer:
 the unit's checkout is held read-only by systemd's path properties
 ("The unit is started with the checkout read-only" under `start-pi-run-in-a-worktree` below),
 so the operating system refuses a write there whatever words the shell wrote.
@@ -2238,13 +2237,11 @@ The unit's `RuntimeMaxSec` is the run's wall clock plus what the driver needs to
 which is the only bound that reaches a driver stuck in a file system call.
 The unit carries the runtime directory the launcher itself reached the manager through,
 but only when the manager's own socket is in it,
-because every brief on this machine tells a run to put its commands into a
-`systemd-run --user --scope` of their own,
+because every brief on this machine tells a run to put its commands into a `systemd-run --user --scope` of their own,
 and a scope reaches the manager through that folder.
 A launcher whose `XDG_RUNTIME_DIR` is not the manager's (a disposable one,
 an ssh session,
-a login session's scope)
-would otherwise hand the run a folder whose scopes cannot reach the manager at all:
+a login session's scope) would otherwise hand the run a folder whose scopes cannot reach the manager at all:
 measured,
 a scope there ends `Failed to connect to user scope bus via local transport`,
 and a commit through this repository's Git wrapper ends by failing to find the wrapper's commit service.
@@ -2408,8 +2405,7 @@ once the unit has ended.
 The service carries `KillMode=process`,
 because the manager's default killed the cleanup child,
 `conmon`,
-`fuse-overlayfs` and the network helper as soon as the podman client
-exited;
+`fuse-overlayfs` and the network helper as soon as the podman client exited;
 that left a stopped container whose rootfs was gone while its record still named the merged folder,
 and a later `podman cp` from it failed with `could not be found on container`.
 
@@ -2470,8 +2466,7 @@ and that namespace cannot hand `newuidmap` the subuid range rootless containers 
 `podman run` and `newuidmap` all end with `write to uid_map failed: Operation not permitted`.
 `PrivateUsers=`,
 `ProtectSystem=` and `PrivateMounts=` change none of that,
-and dropping the path properties
-gives the containers back and the confinement up.
+and dropping the path properties gives the containers back and the confinement up.
 The project's rule that work which may exhaust the host goes into `podman run` is therefore not kept by a run
 inside this unit;
 the owner decides which of the two gives.
@@ -2489,8 +2484,7 @@ rebase,
 stash,
 `gc`,
 `repack`,
-a
-`pnpm install` and a Cargo build all ran inside the unit.
+a `pnpm install` and a Cargo build all ran inside the unit.
 A write to `HEAD` or the index is refused with `Device or resource busy` where a plain write is refused with
 `Read-only file system`,
 because those two are single-file bind mounts.
@@ -7440,8 +7434,7 @@ whatever the ending's own bounds said about it:
 the channel reads the status the operating system gave the process,
 so a tool Pi started holding Pi's output open no longer hides that Pi has gone,
 and the summary is written after one more look at that status.
-A run that ended on its own terms whose Pi left inside or after the ending's bounds
-still ends as the run it was,
+A run that ended on its own terms whose Pi left inside or after the ending's bounds still ends as the run it was,
 with `piExit` naming the status or signal it left with;
 a late failure such as a feed that could not be written still replaces that reason as it did before.
 Issue 6651 names the incident,

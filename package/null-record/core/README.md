@@ -39,8 +39,7 @@ Use `Object.hasOwn(record, key)` at call sites that need the membership check.
 
 ## Sources this package owns
 
-The production sites that build a keyed record from outside names import
-`nullRecord`:
+The production sites that build a keyed record from outside names import `nullRecord`:
 
 - `package/upstream-fork/conf`:
    the store,
@@ -65,31 +64,25 @@ The production sites that build a keyed record from outside names import
 
 Some places look like this pattern but answer a different question.
 
-- `package/kv-store/core`'s decycled value copy preserves the original value's
-  own properties and prototype;
-  it uses an own-property definition for `__proto__` rather than turning a
-  data value into a prototype-less map.
+- `package/kv-store/core`'s decycled value copy preserves the original value's own properties and prototype;
+  it uses an own-property definition for `__proto__` rather than turning a data value into a prototype-less map.
 - `package/jsonc-edit/core-ts`,
   `package/figma/kiwi`,
   `package/toml-edit/core` and `package/repository-move/cli` decode or collect data values that keep
   `JSON.parse`-like plain objects for their consumers,
   guarding own `__proto__` properties where their write path needs it.
-- `package/upstream-fork/conf.fuzz/upstream-conf` is a vendored upstream
-  snapshot pinned for the differential oracle,
+- `package/upstream-fork/conf.fuzz/upstream-conf` is a vendored upstream snapshot pinned for the differential oracle,
   so its copy stays verbatim.
 - Test fixtures in `package/type-guard/core`,
   `package/upstream-fork/p-memoize` and `package/pi-plugin/openai-fast` construct null-prototype or exotic
   objects deliberately to exercise other code,
   and stay literal so they do not depend on the helper.
 
-The config store and the package catalog both use `nullRecord` for their
-container,
+The config store and the package catalog both use `nullRecord` for their container,
 while their key policies stay apart:
 the conf fork refuses `__proto__`,
-`constructor` and `prototype` in non-dot
-mode to match upstream `conf`,
-and the catalog accepts every valid npm package name while rejecting invalid
-ones.
+`constructor` and `prototype` in non-dot mode to match upstream `conf`,
+and the catalog accepts every valid npm package name while rejecting invalid ones.
 
 ## Lint rule decision
 

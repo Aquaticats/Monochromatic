@@ -4,8 +4,7 @@ Safe parsing and discovery for `pnpm-workspace.yaml` catalog blocks.
 
 The package parses YAML with the `yaml` library,
 validates catalog keys as npm package names,
-and stores results in null-prototype maps built with `nullRecord` from
-`@monochromatic-dev/null-record-core`.
+and stores results in null-prototype maps built with `nullRecord` from `@monochromatic-dev/null-record-core`.
 Invalid keys and non-string values are warned about and skipped without discarding valid entries.
 
 ## API

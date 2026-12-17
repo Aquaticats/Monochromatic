@@ -11328,8 +11328,7 @@ no work goes into `task-run` beyond keeping today's tasks starting,
 and the tasks for Pants come first when a place for an agent is free.
 Beside the pilot three branches prepare the move:
 `every-task-is-sorted-by-what-it-needs-from-pants`,
-`a-generator-writes-the-pants-files-from-the-task-files` and
-`the-push-checks-start-through-pants-without-mise`.
+`a-generator-writes-the-pants-files-from-the-task-files` and `the-push-checks-start-through-pants-without-mise`.
 None of them goes to `main` before the owner has seen the numbers of the pilot.
 
 The Pants pilot is the first stage of the migration.
