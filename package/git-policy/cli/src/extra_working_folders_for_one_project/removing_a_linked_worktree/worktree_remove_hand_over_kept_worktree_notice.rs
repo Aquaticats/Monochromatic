@@ -82,11 +82,7 @@ pub(crate) fn keep_the_worktree(
             item.git_dir.as_path(),
             item.id().as_str(),
         );
-    let all_commits: Vec<String> = kept_commits
-        .iter()
-        .cloned()
-        .chain(extra)
-        .collect();
+    let all_commits: Vec<String> = kept_commits.iter().cloned().chain(extra).collect();
     let said: String = match all_commits.is_empty() {
         true => why.to_owned(),
         false => format!("{}. {why}", all_commits.join(". ")),

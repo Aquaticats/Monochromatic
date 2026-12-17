@@ -3938,7 +3938,10 @@ fn two_sweeps_of_the_same_branches_write_one_record() {
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
     );
     let mut count: usize = 0;
-    for entry in std::fs::read_dir(pending.as_path()).expect("the pending folder").flatten() {
+    for entry in std::fs::read_dir(pending.as_path())
+        .expect("the pending folder")
+        .flatten()
+    {
         if entry
             .file_name()
             .to_string_lossy()

@@ -170,6 +170,8 @@
 //! - `worktree_landed_removal_landed_branches.rs`:
 //!   which branches the merge that just ran landed,
 //!   and which of them hold a commit of their own.
+//! - `worktree_landed_sweep_record.rs`:
+//!   the durable record a merge writes for the landed sweep the commit service runs.
 //! - `worktree_slow_route_words.rs`:
 //!   the words one slow-route sentence is made of:
 //!   the value a person reads,

@@ -25,6 +25,9 @@
 //! - `worktree_kept_notices.rs`:
 //!   the record of a worktree a removal kept,
 //!   which the next command of the repository shows once.
+//! - `worktree_removed_notices.rs`:
+//!   the notice that the commit service removed a worktree whose branch landed,
+//!   and the lines a handed-over removal stores for its outcome.
 //! - `worktree_operands.rs`:
 //!   the operands of one `git worktree` subcommand,
 //!   read the way Git's own option parser leaves them.

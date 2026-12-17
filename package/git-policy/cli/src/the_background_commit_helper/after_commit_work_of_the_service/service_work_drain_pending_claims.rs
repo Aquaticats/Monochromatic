@@ -76,8 +76,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     ClaimRenewal,
     Renewal,
 };
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_deletes_subvolumes::delete_subvolumes_awaiting;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_landed_sweeps::run_landed_sweeps_awaiting;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_deletes_subvolumes::delete_subvolumes_and_run_sweeps_awaiting;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::{
@@ -159,8 +158,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         //  got none, or the taking back waits for a wake nothing sends.
         look_again = Some(LOOK_AGAIN_AFTER_DEFERRING);
     }
-    let (the_claims, renewer) = held_claims(work_dir.as_path());
-    let mut held: HeldClaims = the_claims;
+    let (mut held, renewer) = held_claims(work_dir.as_path());
     // The housekeeping this round may still start, and what it left for a later round.
     let slice: HousekeepingOfOneRound = HousekeepingOfOneRound::starting_now(housekeeping);
     let mut housekeeping_has_started: bool = false;
@@ -221,8 +219,8 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             trashes,
             prewarms,
             relinks,
-            mut deletions,
-            mut sweeps,
+            deletions,
+            sweeps,
             reviews,
             ahead,
             upkeep,
@@ -361,30 +359,21 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         // The whole deletion step of this round is one call, so a round with no housekeeping left defers the step itself rather
         //  than start it and leave its records claimed. A step with nothing in it neither starts nor spends the round's first
         //  start: it is the items that are housekeeping and not the kinds.
-        if !deletions.is_empty() {
-            if !may_start_housekeeping(&slice, &mut housekeeping_has_started) {
-                left_for_a_later_round.append(&mut deletions);
-            } else {
-                match delete_subvolumes_awaiting(held, work_dir.as_path(), deletions, handlers)
-                    .await
-                {
-                    Some(back) => held = back,
-                    None => break 'round,
-                }
-            }
-        }
-        // A merge's landed sweep runs after the removals it may hand over: it examines every candidate,
-        //  queues each removal, and records what was removed and what was left for the person's next command.
-        if !sweeps.is_empty() {
-            if !may_start_housekeeping(&slice, &mut housekeeping_has_started) {
-                left_for_a_later_round.append(&mut sweeps);
-            } else {
-                match run_landed_sweeps_awaiting(held, work_dir.as_path(), sweeps, handlers).await {
-                    Some(back) => held = back,
-                    None => break 'round,
-                }
-            }
-        }
+        held = match delete_subvolumes_and_run_sweeps_awaiting(
+            held,
+            work_dir.as_path(),
+            deletions,
+            sweeps,
+            handlers,
+            &slice,
+            &mut housekeeping_has_started,
+            &mut left_for_a_later_round,
+        )
+        .await
+        {
+            Some(back) => back,
+            None => break 'round,
+        };
         // The left-out files of a snapshot-made worktree are emptied last, in the waves the round may start, asking its
         //  bound as each item of a wave starts: freeing them is a local job nothing waits for, and a trash of a removed
         //  worktree can take minutes (`worktree_trash_dispose.rs`). The items the round may not start are the housekeeping

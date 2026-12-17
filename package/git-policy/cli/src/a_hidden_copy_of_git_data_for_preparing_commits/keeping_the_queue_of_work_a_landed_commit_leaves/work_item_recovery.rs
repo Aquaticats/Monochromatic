@@ -198,7 +198,8 @@ pub(crate) fn requeue_expired_reporting_telling(
 ///   The main worktree's service is the one instance that drains the common directory's queue,
 ///  and a service killed while it held a landed sweep leaves the record claimed;
 ///  the next service of that worktree should begin the sweep again rather than wait a whole lease.
-///  Only the named kind is taken back here, so another live instance's claim of other work is untouched.
+///  Only the named kind is taken back here,
+///  so another live instance's claim of other work is untouched.
 pub(crate) fn requeue_claims_matching_at_start(
     work_dir: &Path,
     now: &ClaimTime,

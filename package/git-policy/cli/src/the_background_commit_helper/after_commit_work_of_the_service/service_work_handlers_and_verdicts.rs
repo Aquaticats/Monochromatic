@@ -225,9 +225,7 @@ pub trait WorkHandlers {
         &self,
         _item: &WorkItem,
     ) -> Verdict {
-        return Verdict::Skipped(String::from(
-            "this handler performs no landed sweep",
-        ));
+        return Verdict::Skipped(String::from("this handler performs no landed sweep"));
     }
     /// The same sweep,
     /// awaited by a caller that is itself a task of the runtime.

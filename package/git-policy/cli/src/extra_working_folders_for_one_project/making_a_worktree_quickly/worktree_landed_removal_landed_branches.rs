@@ -78,10 +78,7 @@ pub(crate) fn branches_merged_into(
     ]
     .map(OsString::from)
     .to_vec();
-    let output: GitOutput = match run_git(
-        context,
-        &GitRequest::new(cwd, arguments.as_slice()),
-    ) {
+    let output: GitOutput = match run_git(context, &GitRequest::new(cwd, arguments.as_slice())) {
         Ok(finished) => finished,
         Err(error) => {
             return Err(format!(
@@ -196,8 +193,7 @@ pub(crate) fn tip_of_branch(
         OsString::from(reference),
     ]
     .to_vec();
-    let output: GitOutput =
-        run_git(context, &GitRequest::new(cwd, arguments.as_slice())).ok()?;
+    let output: GitOutput = run_git(context, &GitRequest::new(cwd, arguments.as_slice())).ok()?;
     if output.code != Some(0) {
         return None;
     }

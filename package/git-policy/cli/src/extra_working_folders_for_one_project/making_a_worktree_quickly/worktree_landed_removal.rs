@@ -191,29 +191,28 @@ pub fn sweep_landed_worktrees(
         landed_branch: String::from(landed_branch),
         ..LandedSweep::default()
     };
-    let landed: Vec<LandedCandidate> =
-        match candidates_landed_by_merge(
-            place.context,
-            place.cwd,
-            place.common_dir,
-            before,
-            now,
-            landed_branch,
-        ) {
-            Ok(found) => found
-                .into_iter()
-                .map(|one| {
-                    return LandedCandidate {
-                        reference: one.reference,
-                        tip: one.tip,
-                    };
-                })
-                .collect(),
-            Err(reason) => {
-                sweep.failed = Some(reason);
-                return sweep;
-            }
-        };
+    let landed: Vec<LandedCandidate> = match candidates_landed_by_merge(
+        place.context,
+        place.cwd,
+        place.common_dir,
+        before,
+        now,
+        landed_branch,
+    ) {
+        Ok(found) => found
+            .into_iter()
+            .map(|one| {
+                return LandedCandidate {
+                    reference: one.reference,
+                    tip: one.tip,
+                };
+            })
+            .collect(),
+        Err(reason) => {
+            sweep.failed = Some(reason);
+            return sweep;
+        }
+    };
     let candidates: HashSet<String> = landed
         .iter()
         .map(|one| return one.reference.clone())

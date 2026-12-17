@@ -54,8 +54,7 @@ const VERSION: u64 = 1;
 
 /// The reference a landed-sweep item names,
 /// which marks the item's kind to the queue's acceptance check.
-pub(crate) const LANDED_SWEEP_REFERENCE: &str =
-    "refs/worktree/cli-git-service/landed-sweep";
+pub(crate) const LANDED_SWEEP_REFERENCE: &str = "refs/worktree/cli-git-service/landed-sweep";
 
 /// One branch a merge landed,
 /// with the commit its branch pointed at when the merge landed it.
@@ -106,8 +105,24 @@ fn record_directory(common_dir: &Path) -> PathBuf {
 /// Why:
 ///   The work item's id is the idempotency key,
 ///  so two merges that bring in the same branches find one record here.
-fn record_path(common_dir: &Path, id: &str) -> PathBuf {
+fn record_path(
+    common_dir: &Path,
+    id: &str,
+) -> PathBuf {
     return record_directory(common_dir).join(id);
+}
+
+/// The order two candidates are kept in:
+/// by reference,
+/// then by tip.
+fn candidate_order(
+    left: &LandedCandidate,
+    right: &LandedCandidate,
+) -> std::cmp::Ordering {
+    return left
+        .reference
+        .cmp(&right.reference)
+        .then(left.tip.cmp(&right.tip));
 }
 
 /// What:
@@ -116,15 +131,10 @@ fn record_path(common_dir: &Path, id: &str) -> PathBuf {
 ///   Two merges that bring in the same branches at the same commits hand over one piece of work,
 ///  while a branch that lands again after new commits has a different tip and so another id.
 fn id_of_candidates(candidates: &[LandedCandidate]) -> String {
-    let mut ordered: Vec<&LandedCandidate> = candidates.iter().collect();
-    ordered.sort_by(|left, right| {
-        return left
-            .reference
-            .cmp(&right.reference)
-            .then(left.tip.cmp(&right.tip));
-    });
+    let mut ordered: Vec<LandedCandidate> = candidates.to_vec();
+    ordered.sort_by(candidate_order);
     let mut text: String = String::new();
-    for one in ordered {
+    for one in &ordered {
         text.push_str(one.reference.as_str());
         text.push('\t');
         text.push_str(one.tip.as_str());
@@ -160,28 +170,25 @@ impl LandedSweepRecord {
         if let Some(root) = self.source_root.as_ref() {
             path_bytes::write_field(&mut fields, "sourceRoot", root.as_path());
         }
-        let candidates: Vec<Value> = self
-            .candidates
-            .iter()
-            .map(|one| {
-                let mut fields: Map<String, Value> = Map::new();
-                fields.insert(
-                    String::from("reference"),
-                    Value::from(one.reference.as_str()),
-                );
-                fields.insert(String::from("tip"), Value::from(one.tip.as_str()));
-                return Value::Object(fields);
-            })
-            .collect();
+        let mut candidates: Vec<Value> = Vec::new();
+        for one in &self.candidates {
+            let mut candidate: Map<String, Value> = Map::new();
+            candidate.insert(
+                String::from("reference"),
+                Value::from(one.reference.as_str()),
+            );
+            candidate.insert(String::from("tip"), Value::from(one.tip.as_str()));
+            candidates.push(Value::Object(candidate));
+        }
         fields.insert(String::from("candidates"), Value::Array(candidates));
-        let registered: Vec<Value> = self
-            .registered_before
-            .iter()
-            .map(|admin| {
-                return Value::from(path_bytes::hex_of_path(admin.as_path()));
-            })
-            .collect();
-        fields.insert(String::from("registeredBeforeHex"), Value::Array(registered));
+        let mut registered: Vec<Value> = Vec::new();
+        for admin in &self.registered_before {
+            registered.push(Value::from(path_bytes::hex_of_path(admin.as_path())));
+        }
+        fields.insert(
+            String::from("registeredBeforeHex"),
+            Value::Array(registered),
+        );
         return format!(
             "{}\n",
             serde_json::to_string(&Value::Object(fields)).unwrap_or_default()
@@ -215,19 +222,14 @@ impl LandedSweepRecord {
             });
         }
         let mut registered_before: Vec<PathBuf> = Vec::new();
-        let Some(hexes) = value
-            .get("registeredBeforeHex")
-            .and_then(Value::as_array)
-        else {
+        let Some(hexes) = value.get("registeredBeforeHex").and_then(Value::as_array) else {
             return Err(String::from(
                 "the sweep record has no registeredBeforeHex list",
             ));
         };
         for entry in hexes {
             let Some(hex) = entry.as_str() else {
-                return Err(String::from(
-                    "a registeredBeforeHex entry is not text",
-                ));
+                return Err(String::from("a registeredBeforeHex entry is not text"));
             };
             let Some(path) = path_bytes::path_of_hex(hex) else {
                 return Err(String::from(
@@ -257,7 +259,8 @@ impl LandedSweepRecord {
 ///
 /// # Errors
 ///
-/// The words for a record directory, record or queue that cannot be written.
+/// The words for a record directory,
+/// a record or a queue that cannot be written.
 pub(crate) fn record_sweep(
     common_dir: &Path,
     record: &LandedSweepRecord,
@@ -270,36 +273,31 @@ pub(crate) fn record_sweep(
         candidates: record.candidates.clone(),
         registered_before: record.registered_before.clone(),
     };
-    ordered.candidates.sort_by(|left, right| {
-        return left
-            .reference
-            .cmp(&right.reference)
-            .then(left.tip.cmp(&right.tip));
-    });
+    ordered.candidates.sort_by(candidate_order);
     let oid: String = id_of_candidates(ordered.candidates.as_slice());
+    let parent: String = match ordered.source_root.as_ref() {
+        Some(root) => root.display().to_string(),
+        None => String::new(),
+    };
     let item: WorkItem = WorkItem {
         kind: WorkKind::LandedSweep,
         repository: common_dir.to_path_buf(),
         git_dir: common_dir.to_path_buf(),
         branch_ref: String::from(LANDED_SWEEP_REFERENCE),
         oid,
-        parent: ordered
-            .source_root
-            .as_ref()
-            .map(|root| return root.display().to_string())
-            .unwrap_or_default(),
+        parent,
         created: now_iso(),
         tries: 0,
         transport: false,
     };
     let id: String = item.id();
     let directory: PathBuf = record_directory(common_dir);
-    create_private_directory_all(directory.as_path()).map_err(|error| {
-        return format!(
+    if let Err(error) = create_private_directory_all(directory.as_path()) {
+        return Err(format!(
             "the sweep records folder {} cannot be made ({error})",
             directory.display()
-        );
-    })?;
+        ));
+    }
     let path: PathBuf = record_path(common_dir, id.as_str());
     match write_private_file_unsynced(path.as_path(), ordered.encode().as_bytes()) {
         Ok(()) => {}
@@ -324,13 +322,16 @@ pub(crate) fn record_sweep(
 ///
 /// # Errors
 ///
-/// The words for a record that is missing, unreadable or not this build's.
+/// The words for a record that is missing,
+/// unreadable or not this build's.
 pub(crate) fn read_sweep_record(
     common_dir: &Path,
     id: &str,
 ) -> Result<LandedSweepRecord, String> {
     let path: PathBuf = record_path(common_dir, id);
-    let text: String = read_plain_text(path.as_path())
-        .map_err(|error| return format!("{} cannot be read ({error})", path.display()))?;
+    let text: String = match read_plain_text(path.as_path()) {
+        Ok(text) => text,
+        Err(error) => return Err(format!("{} cannot be read ({error})", path.display())),
+    };
     return LandedSweepRecord::decode(text.as_str());
 }

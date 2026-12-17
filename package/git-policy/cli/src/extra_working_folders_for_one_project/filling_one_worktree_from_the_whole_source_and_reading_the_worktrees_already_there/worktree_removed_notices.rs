@@ -40,7 +40,8 @@ use std::path::{
 pub const REMOVED_NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/removed-worktree-notices";
 
 /// Directory under the common Git directory that holds the lines a handed-over
-/// worktree removal must put beside its outcome, such as where a held commit was kept.
+/// worktree removal must put beside its outcome,
+/// such as where a held commit was kept.
 const REMOVAL_EXTRA_DIRECTORY: &str = "monochromatic-git-policy-cli/removal-extras";
 
 /// First line of every removed notice,
@@ -161,11 +162,13 @@ pub fn take_removal_extra(
         return Vec::new();
     };
     let _removed = std::fs::remove_file(path.as_path());
-    return text
-        .lines()
-        .filter(|line| return !line.is_empty())
-        .map(String::from)
-        .collect();
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines() {
+        if !line.is_empty() {
+            lines.push(String::from(line));
+        }
+    }
+    return lines;
 }
 
 /// What:
@@ -256,12 +259,10 @@ pub fn removed_worktree_notices(common_dir: &Path) -> Vec<Notice> {
     paths.sort();
     let mut notices: Vec<Notice> = Vec::new();
     for path in paths {
-        let Some(name) = path
-            .file_name()
-            .map(|found| return found.to_string_lossy().into_owned())
-        else {
+        let Some(file_name) = path.file_name() else {
             continue;
         };
+        let name: String = file_name.to_string_lossy().into_owned();
         if record_of_claim(name.as_str()).is_some() {
             if claimed_by_a_live_command(name.as_str()) {
                 continue;

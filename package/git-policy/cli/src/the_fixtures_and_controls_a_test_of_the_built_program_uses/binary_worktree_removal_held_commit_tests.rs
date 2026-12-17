@@ -1759,12 +1759,13 @@ fn a_merge_with_no_creation_marker_keeps_the_linked_worktree_and_names_the_missi
     let merge_said: String = stderr_of(&ran);
     assert_eq!(ran.code, Some(0), "{merge_said}");
     settle_service_work(scene.repo.as_path());
-    let later: Observed = run_wrapped(
-        &scene.fixture,
-        scene.repo.as_path(),
-        &["status", "--short"],
+    let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
+    assert_eq!(
+        later.code,
+        Some(0),
+        "the next command ran: {}",
+        stderr_of(&later)
     );
-    assert_eq!(later.code, Some(0), "the next command ran: {}", stderr_of(&later));
     let said: String = stderr_of(&later);
     let line: String =
         the_line_the_merge_kept_it_with(&said).expect("the notice of a kept worktree");
@@ -1898,12 +1899,13 @@ fn the_landing_merge_control(
     // The merge returned after writing the sweep record, and the service runs the sweep and any removal on its own.
     // The next command of the repository shows what it removed or left, with any kept commit line beside it.
     settle_service_work(scene.repo.as_path());
-    let later: Observed = run_wrapped(
-        &scene.fixture,
-        scene.repo.as_path(),
-        &["status", "--short"],
+    let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
+    assert_eq!(
+        later.code,
+        Some(0),
+        "the next command ran: {}",
+        stderr_of(&later)
     );
-    assert_eq!(later.code, Some(0), "the next command ran: {}", stderr_of(&later));
     said.push('\n');
     said.push_str(&stderr_of(&later));
     assert!(
@@ -2813,11 +2815,7 @@ fn a_merge_that_kept_the_worktree_for_a_lock_is_not_accepted() {
     let merge_said: String = stderr_of(&ran);
     assert_eq!(ran.code, Some(0), "the merge ran: {merge_said}");
     settle_service_work(scene.repo.as_path());
-    let later: Observed = run_wrapped(
-        &scene.fixture,
-        scene.repo.as_path(),
-        &["status", "--short"],
-    );
+    let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
     let said: String = stderr_of(&later);
     assert_eq!(later.code, Some(0), "the next command ran: {said}");
     assert!(
@@ -2897,15 +2895,21 @@ fn a_merge_that_looked_at_no_worktree_is_named_by_the_sweep_line() {
 }
 
 /// What:
-///  Wait, bounded, until the fixture's service log holds `needle`.
+///  Wait,
+///  bounded,
+///  until the fixture's service log holds `needle`.
 /// Why:
 ///   The service writes its log through a copy thread of its own;
-///  this is the event a control waits for, with a ceiling so a broken service fails instead of holding the run.
+///  this is the event a control waits for,
+///  with a ceiling so a broken service fails instead of holding the run.
 fn wait_until_the_service_log_names(
     scene: &HeldScene,
     needle: &str,
 ) {
-    let path: PathBuf = scene.fixture.root.join(crate::support_fixture_service_log::SERVICE_LOG_FILE);
+    let path: PathBuf = scene
+        .fixture
+        .root
+        .join(crate::support_fixture_service_log::SERVICE_LOG_FILE);
     let began: std::time::Instant = std::time::Instant::now();
     while began.elapsed() < std::time::Duration::from_secs(30) {
         if let Ok(text) = std::fs::read_to_string(path.as_path())
@@ -2917,7 +2921,8 @@ fn wait_until_the_service_log_names(
     }
     panic!(
         "the service log never named {needle:?}; it held: {}",
-        std::fs::read_to_string(path.as_path()).unwrap_or_else(|error| return format!("cannot read ({error})"))
+        std::fs::read_to_string(path.as_path())
+            .unwrap_or_else(|error| return format!("cannot read ({error})"))
     );
 }
 
@@ -2976,28 +2981,23 @@ fn a_merge_returns_while_the_service_is_still_examining_the_landed_worktree() {
 }
 
 /// What:
-///  A landed worktree holding an ignored file of its own stays, and the next command names it and the file.
+///  A landed worktree holding an ignored file of its own stays,
+///  and the next command names it and the file.
 /// Why:
-///   The ignored file exists in no other worktree, so the examination that now runs in the service keeps the worktree,
+///   The ignored file exists in no other worktree,
+///  so the examination that now runs in the service keeps the worktree,
 ///  and the person learns on the next command what was left and why.
 #[test]
 fn a_worktree_with_an_ignored_file_of_its_own_stays() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-landed-ignored-file-own");
-    std::fs::write(
-        scene.common.join("info/exclude"),
-        b"*.ignored\n",
-    )
-    .expect("the ignore rules of the repository");
+    std::fs::write(scene.common.join("info/exclude"), b"*.ignored\n")
+        .expect("the ignore rules of the repository");
     std::fs::write(scene.linked.join("private.ignored"), b"mine\n")
         .expect("an ignored file of the person's own");
     let ran: Observed = the_landing_merge(&scene);
     assert_eq!(ran.code, Some(0), "the merge ran: {}", stderr_of(&ran));
     settle_service_work(scene.repo.as_path());
-    let later: Observed = run_wrapped(
-        &scene.fixture,
-        scene.repo.as_path(),
-        &["status", "--short"],
-    );
+    let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
     let said: String = stderr_of(&later);
     assert_eq!(later.code, Some(0), "the next command ran: {said}");
     assert!(
@@ -3012,7 +3012,8 @@ fn a_worktree_with_an_ignored_file_of_its_own_stays() {
 }
 
 /// What:
-///  A worktree whose branch moved after the merge landed it stays, and the next command says so.
+///  A worktree whose branch moved after the merge landed it stays,
+///  and the next command says so.
 /// Why:
 ///   The person began to work in the worktree again between the merge and the service's examination,
 ///  so its branch no longer holds the tip the merge landed and the worktree stays.
@@ -3034,18 +3035,18 @@ fn a_worktree_begun_again_after_the_merge_stays() {
     wait_until_the_service_log_names(&scene, "test stall at landed-sweep-examining");
     std::fs::write(scene.linked.join("again.txt"), b"work began again\n")
         .expect("a file the person began");
-    git(&scene.fixture, scene.linked.as_path(), &["add", "--", "again.txt"]);
+    git(
+        &scene.fixture,
+        scene.linked.as_path(),
+        &["add", "--", "again.txt"],
+    );
     git(
         &scene.fixture,
         scene.linked.as_path(),
         &["commit", "--quiet", "--message=work began again"],
     );
     settle_service_work(scene.repo.as_path());
-    let later: Observed = run_wrapped(
-        &scene.fixture,
-        scene.repo.as_path(),
-        &["status", "--short"],
-    );
+    let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
     let said: String = stderr_of(&later);
     assert_eq!(later.code, Some(0), "the next command ran: {said}");
     assert!(
@@ -3098,11 +3099,7 @@ fn a_killed_service_begins_the_landed_sweep_again() {
     }
     crate::support_fixture_service_start::restart_ended_services(&scene.fixture);
     settle_service_work(scene.repo.as_path());
-    let later: Observed = run_wrapped(
-        &scene.fixture,
-        scene.repo.as_path(),
-        &["status", "--short"],
-    );
+    let later: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["status", "--short"]);
     let said: String = stderr_of(&later);
     assert_eq!(later.code, Some(0), "the next command ran: {said}");
     assert!(

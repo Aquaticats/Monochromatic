@@ -51,7 +51,33 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
     warn,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  Take back at a service start every claimed landed sweep of the repositories this service watches.
+/// Why:
+///   A service killed while it held a landed sweep leaves the item claimed,
+///  and the next service begins it rather than waiting a whole lease.
+///  Only the landed-sweep kind is taken back here,
+///  so another instance's claim of other work is untouched.
+pub fn requeue_landed_sweeps_at_start(watched: &[PathBuf]) {
+    let prefix: String = format!(
+        "{}-",
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::LandedSweep.name()
+    );
+    for directory in watched {
+        let _moved: usize =
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_claims_matching_at_start(
+                crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(directory.as_path()).as_path(),
+                &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
+                crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES,
+                prefix.as_str(),
+            );
+    }
+}
 
 /// The instant in a sweep at which the record is read,
 /// the claim is held,
@@ -163,18 +189,26 @@ fn record_kept_for_a_failed_sweep(
         let Some(branch) = one.branch.as_ref() else {
             continue;
         };
-        if !record.candidates.iter().any(|candidate| {
-            return candidate.reference == *branch;
-        }) {
+        let mut is_candidate: bool = false;
+        for candidate in &record.candidates {
+            if candidate.reference == *branch {
+                is_candidate = true;
+                break;
+            }
+        }
+        if !is_candidate {
             continue;
         }
         if !before.holds(one.admin.as_path()) {
             continue;
         }
         let why: String = format!("the landed sweep stopped before looking at it: {reason}");
-        if let Err(problem) =
-            record_kept_worktree(common_dir, one.worktree.as_path(), branch.as_str(), why.as_str())
-        {
+        if let Err(problem) = record_kept_worktree(
+            common_dir,
+            one.worktree.as_path(),
+            branch.as_str(),
+            why.as_str(),
+        ) {
             warn(problem.as_str());
         }
     }
@@ -215,10 +249,7 @@ pub(crate) fn handle_landed_sweep(
     service_fault::reach(LANDED_SWEEP_BEFORE_EXAMINE);
     let registered_before: RegisteredBefore =
         RegisteredBefore::from_admins(record.registered_before.clone());
-    let cwd: &Path = record
-        .source_root
-        .as_deref()
-        .unwrap_or(common_dir);
+    let cwd: &Path = record.source_root.as_deref().unwrap_or(common_dir);
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd,
@@ -247,9 +278,7 @@ pub(crate) fn handle_landed_sweep(
                 "the landed sweep left every candidate worktree in place: {reason}"
             ));
         }
-        return Verdict::Retry(format!(
-            "the landed sweep could not finish: {reason}"
-        ));
+        return Verdict::Retry(format!("the landed sweep could not finish: {reason}"));
     }
     return Verdict::Done;
 }

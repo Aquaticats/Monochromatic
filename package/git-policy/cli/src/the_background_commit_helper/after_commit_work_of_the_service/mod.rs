@@ -85,9 +85,14 @@
 //! - `service_work_settling_with_words.rs`:
 //!   how one item whose kind answers with words is settled,
 //!   with the line the person reads for it.
+//! - `service_work_drain_landed_sweeps.rs`:
+//!   the drain's step that runs the landed sweeps a merge handed over.
 //! - `service_work_drain_deletes_subvolumes.rs`:
-//!   the drain's step that deletes the subvolumes a removal handed over.
-//! - `service_work_unreachable_repository_plans.rs`:
+//!   the drain's step that deletes the subvolumes a removal handed over
+//!   and runs the landed sweeps.
+//! - `service_work_landed_sweep.rs`:
+//!   the service's own run of one landed sweep and the notices it records.
+//! - `service_work_unreachable_repository_plans.rs`:     
 //!   the plans of a repository that is gone or cannot be reached.
 //! - `service_work_worktree_upkeep.rs`:
 //!   the worktree work a landed commit leaves:
