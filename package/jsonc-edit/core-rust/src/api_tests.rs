@@ -274,6 +274,31 @@ fn errors_render_documented_text() {
     );
 }
 
+/// Check an edit failure exposes the wrapped failure through the standard error chain.
+#[test]
+fn edit_error_exposes_inner_failure_as_source() {
+    // The not-found variant hands back the same path failure it wraps.
+    let path = JsoncPathNotFoundError {
+        path: jsonc_key_path(["missing"]),
+    };
+    let missing = JsoncEditError::PathNotFound {
+        error: path.clone(),
+    };
+    let missing_source = std::error::Error::source(&missing).expect("path source");
+    assert_eq!(missing_source.to_string(), path.to_string());
+    assert!(missing_source.downcast_ref::<JsoncPathNotFoundError>().is_some());
+    // The shape variant hands back the same type failure it wraps.
+    let shape = JsoncTypeError {
+        message: String::from("target is not an object"),
+    };
+    let wrong = JsoncEditError::Type {
+        error: shape.clone(),
+    };
+    let wrong_source = std::error::Error::source(&wrong).expect("shape source");
+    assert_eq!(wrong_source.to_string(), shape.to_string());
+    assert!(wrong_source.downcast_ref::<JsoncTypeError>().is_some());
+}
+
 /// Check key constructors keep spelling and decode units consistently.
 #[test]
 fn key_constructors_agree_on_spelling_and_units() {
