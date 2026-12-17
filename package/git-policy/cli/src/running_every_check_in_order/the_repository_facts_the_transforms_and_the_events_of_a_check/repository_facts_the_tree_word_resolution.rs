@@ -339,11 +339,11 @@ fn merge_base_of_a_symmetric_range(
         .split(|byte| return *byte == b'\n')
         .next()
         .unwrap_or_default();
-    let found: &[u8] = trimmed(found);
-    if found.is_empty() {
+    let merge_base: &[u8] = trimmed(found);
+    if merge_base.is_empty() {
         return Ok(None);
     }
-    return Ok(Some(argument_from(found)));
+    return Ok(Some(argument_from(merge_base)));
 }
 
 /// What:
