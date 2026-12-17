@@ -224,9 +224,12 @@ function crateAt({
  Why: a binary names the source of every crate it was built from, and the pattern this replaces found the same paths
  leftmost first.
 
- @param text - one code unit per byte, as `Buffer#toString('latin1')` reads a binary
  
  @returns the named crates, duplicates included, in the order they appear
+ 
+ @param text - one code unit per byte, as `Buffer#toString('latin1')` reads a binary
+ 
+ @internal
  */
 export function registryCratesNamedIn(text: string): {
   name: string;

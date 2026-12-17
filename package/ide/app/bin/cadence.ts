@@ -34,11 +34,14 @@ export class FrameFormatError extends Error {
  
  The header is left out so that the hash follows the picture alone; two frames with the same pixels hash alike.
  
- @param bytes - the whole BMP file as the recorder wrote it
  
  @returns the SHA-1 digest of the pixel data that follows the header
  
- @throws {FrameFormatError} when the bytes do not start with the BMP signature or the pixel offset lies outside them
+ @throws when the bytes do not start with the BMP signature or the pixel offset lies outside them
+ 
+ @param bytes - the whole BMP file as the recorder wrote it
+ 
+ @internal
  */
 export function frameHash(bytes: Uint8Array): string {
   if ((bytes.length < bmpFileHeaderBytes) || (bytes[0] !== 0x42)
@@ -78,11 +81,15 @@ export type InputWindow = {
 /**
  Frame slots that an input stream covers.
  
- @param offsetMs - milliseconds from the recording start to the moment the input command was sent
  
- @param inputMs - milliseconds the input command took to answer
  
  @returns the slot of the first and of the last moment, at the recorder rate
+ 
+ @param offsetMs - milliseconds from the recording start to the moment the input command was sent
+ *
+ @param inputMs - milliseconds the input command took to answer
+ 
+ @internal
  */
 export function inputWindow({
   offsetMs,
@@ -137,11 +144,15 @@ export type Cadence = {
 /**
  Compare each frame of the window against the frame before it.
  
- @param hashes - one hash per recorded frame in recording order
  
- @param window - the slots to judge; frames outside it (the quiet time around the input) are not counted
  
  @returns the counts, the runs of identical frames, and the pattern of the whole recording
+ 
+ @param hashes - one hash per recorded frame in recording order
+ *
+ @param window - the slots to judge; frames outside it (the quiet time around the input) are not counted
+ 
+ @internal
  */
 export function analyzeCadence({
   hashes,
@@ -228,9 +239,12 @@ export function analyzeCadence({
 /**
  The lines the check prints for one run.
  
- @param cadence - the result of {@link analyzeCadence}
  
  @returns the summary lines; the pattern marks the window by brackets so that the quiet frames around it stand apart
+ 
+ @param cadence - the result of {@link analyzeCadence}
+ 
+ @internal
  */
 export function formatCadence(cadence: Cadence): readonly string[] {
   /**
@@ -278,11 +292,18 @@ export type CadenceReportRun = {
  The empty-recording guard runs before any line is produced, so a run whose recording holds no frame never
  prints a complete-looking report or a parsable CADENCE record before it fails.
  
- @param options - the frame hashes, the analyzed cadence, and the run's facts
  
  @returns the report lines in printing order: header, cadence lines, artifact path, and the CADENCE JSON record
  
- @throws {Error} when the recording holds no frame; the message names the log to read
+ @throws when the recording holds no frame; the message names the log to read
+ 
+ @param hashes - the frame hashes, the analyzed cadence, and the run's facts
+ *
+ @param cadence - The cadence field of the options.
+ *
+ @param run - The run field of the options.
+ 
+ @internal
  */
 export function formatCadenceReport({
   hashes,

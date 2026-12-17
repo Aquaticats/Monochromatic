@@ -305,6 +305,8 @@ pub fn make_fn(_input: TokenStream) -> TokenStream {
 const tsIndex = "import { greet } from './util.js';\n\nconst message = greet('world');\nconsole.log(message);\n";
 /**
  TypeScript 7: the project-supplied launcher runs the probe first, then the real launcher.
+ 
+@param root - The root argument.
  */
 function makeTypeScript(root: string): void {
   write({
@@ -479,6 +481,10 @@ function treeDiff({
 } }
 /**
  Processes carrying the session marker in their environment.
+ 
+@param marker - The marker argument.
+ 
+ @returns The marked result.
  */
 function marked(marker: string): string[] { return readdirSync('/proc')
   .filter(function filterName(name) { return isProcessNumberName(name); })
@@ -513,6 +519,8 @@ const stateRoot = join(
 /**
  The private state directory the application derives for one server and project:
  `<state root>/<project name>-<FNV-1a 64 of the project path>/<server>`, computed independently here.
+ 
+ @returns The stateOf result.
  */
 function stateOf({
   project,
@@ -545,6 +553,10 @@ function stateOf({
  The host path of the private /tmp of the most recent run for one server's state directory. Each process binds its own
  `tmp-<process id>-<nonce>` directory as /tmp; a process that ended leaves it until a later launch removes it, and a
  run of this script ends before the next starts, so the newest one is the run just made.
+ 
+@param state - The state argument.
+ 
+ @returns The scratchOf result.
  */
 function scratchOf(state: string): string {
   /**
@@ -917,6 +929,10 @@ function record({
 }
 /**
  Labels of probe attempts that must fail inside the sandbox, and those that must succeed there.
+ 
+@param label - The label argument.
+ 
+ @returns The mustFail result.
  */
 function mustFail(label: string): boolean { return isMustFailLabel(label) }
 /**
@@ -946,6 +962,10 @@ function probeVerdicts(documents: ProbeDocument[]) { return documents.flatMap(fu
   .filter(function filterEntry(entry) { return (mustFail(entry.label) && entry.ok) || (mustSucceed(entry.label) && (!entry.ok)); }) }
 /**
  Project writes must fail because the project is read-only, not for an unrelated reason such as a missing path.
+ 
+@param documents - The documents argument.
+ 
+ @returns The projectWritesNotReadOnly result.
  */
 function projectWritesNotReadOnly(documents: ProbeDocument[]) { return documents.flatMap(function flatMapDocument(document) { return document.results
   .map(function mapEntry(entry) { return ({
@@ -1277,6 +1297,8 @@ checkRust({
 
 /**
  region TypeScript 7: write denial through the project-supplied launcher, liveness past 10 s, no type acquisition.
+ 
+ @returns The tsCase result.
  */
 function tsCase({
   name,

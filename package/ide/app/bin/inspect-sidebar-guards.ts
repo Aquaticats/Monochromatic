@@ -329,11 +329,13 @@ const baselined = new Set();
 /**
  Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
 
+
+
+ @throws when the run is not the expected result
+ 
  @param item - guard whose test runs
-
+ *
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
-
- @throws {Error} when the run is not the expected result
  */
 function run({
   item,

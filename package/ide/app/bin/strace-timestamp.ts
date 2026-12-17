@@ -19,9 +19,12 @@ import {
  Why: the measurement subtracts a traced call's time from the moment a key was sent, so only the line's leading
  timestamp is read and any other line states no time.
  
- @param line - one line of an `strace --timestamps=format:unix,precision:ms` output
  
  @returns The stated time in milliseconds, or NaN when the line states none.
+ 
+ @param line - one line of an `strace --timestamps=format:unix,precision:ms` output
+ 
+ @internal
  */
 export function straceLineMilliseconds(line: string): number {
   /**

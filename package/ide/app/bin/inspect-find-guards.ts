@@ -129,17 +129,21 @@ type RunResult = {
 /**
  `text` with one occurrence of `before` replaced by `after`.
 
- @param text - source of the file to mutate
 
- @param before - anchor that the guard exists to protect; absence means the guard moved with its code
 
- @param after - replacement that removes the guard
 
- @param occurrence - zero-based match to replace, for anchors that repeat
 
  @returns the edited text
 
- @throws {Error} when `before` occurs fewer than `occurrence` + 1 times
+ @throws when `before` occurs fewer than `occurrence` + 1 times
+ 
+ @param text - source of the file to mutate
+ *
+ @param before - anchor that the guard exists to protect; absence means the guard moved with its code
+ *
+ @param after - replacement that removes the guard
+ *
+ @param occurrence - zero-based match to replace, for anchors that repeat
  */
 function replaceOne({
   text,
@@ -575,11 +579,13 @@ const baselined = new Set();
 /**
  Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
 
+
+
+ @throws when the run is not the expected result
+ 
  @param item - guard whose test runs
-
+ *
  @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
-
- @throws {Error} when the run is not the expected result
  */
 function run({
   item,

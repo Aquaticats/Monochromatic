@@ -31,11 +31,15 @@ function asciiLowerCase(codeUnit: number): number {
  Why: the phrases are short and the texts are one record or one variable name, so the scan costs the text's length
  times the phrase's, exactly what the pattern's engine walked.
  
- @param text - the text to read
  
- @param phrase - the phrase to look for, in lower-case ASCII, one character or longer
  
  @returns whether the text holds the phrase in some case
+ 
+ @param text - the text to read
+ *
+ @param phrase - the phrase to look for, in lower-case ASCII, one character or longer
+ 
+ @internal
  */
 export function holdsIgnoringAsciiCase(
   text: string,

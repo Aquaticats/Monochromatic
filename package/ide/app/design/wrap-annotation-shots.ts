@@ -54,6 +54,10 @@ const lines = [
 const sample = lines.join('\n');
 /**
  Character offsets of the injected places, from the sample itself.
+ 
+@param needle - The needle argument.
+ 
+ @returns The at result.
  */
 function at(needle: string): number {
   /**

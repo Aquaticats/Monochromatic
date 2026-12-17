@@ -67,10 +67,10 @@ export const QUIT_PATIENCE_MS = 2_000;
 /**
  What: a promise that resolves after `ms` milliseconds.
  Why: a compositor needs time to start, to draw, and to stop, and nothing waits on it otherwise.
-
+ 
  @param ms - milliseconds to wait
  
- @returns a promise no value resolves
+ @internal
  */
 export function wait(ms: number): Promise<void> { return new Promise<void>(function doneCallback(done) { return setTimeout(
   done,
@@ -81,9 +81,12 @@ export function wait(ms: number): Promise<void> { return new Promise<void>(funct
  What: whether a PNG holds at most eight sampled colors, which is what an undrawn window looks like.
  Why: a window that has not drawn yet is one flat color, and a screenshot of it must not count as the frame.
 
- @param png - the encoded screenshot
  
  @returns true when the sampled pixels hold at most eight distinct colors
+ 
+ @param png - the encoded screenshot
+ 
+ @internal
  */
 export function flat(png: Buffer): boolean {
   /**
@@ -137,9 +140,12 @@ export function flat(png: Buffer): boolean {
  What: one request to a compositor's control socket, resolved with its reply line.
  Why: the compositor answers each line of its socket with one line, and every step of a session is such a request.
 
- @param socket - the control socket path the compositor was started with
  
  @returns a function that sends one line and resolves with the trimmed reply
+ 
+ @param socket - the control socket path the compositor was started with
+ 
+ @internal
  */
 export function controlTo(socket: string): (line: string) => Promise<string> {
   return function lineCallback(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
@@ -175,11 +181,15 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
  Why: a session started before the compositor listens fails at its first request, and the compositor's own start
       (its EGL setup) can take tens of seconds on a busy host.
 
- @param control - the control-socket request of this session
  
+ 
+ @throws when the compositor has not answered `ok` by `deadline`, naming the last transport failure
+ 
+ @param control - the control-socket request of this session
+ *
  @param deadline - the instant after which the session is declared unstarted
  
- @throws {Error} when the compositor has not answered `ok` by `deadline`, naming the last transport failure
+ @internal
  */
 export async function waitForCompositor(
   control: (line: string) => Promise<string>,
@@ -208,15 +218,21 @@ export async function waitForCompositor(
  Why: a screenshot requested before the window settled shows a transitional frame, and the frame sets these scripts
       record are read as the settled state.
 
+ 
+ 
+ 
+ 
+ @throws when no two screenshots agree within `attempts`
+ 
  @param control - the control-socket request of this session
- 
+ *
  @param path - where the compositor writes each screenshot
- 
+ *
  @param attempts - how many screenshots may be taken
- 
+ *
  @param intervalMs - milliseconds between two screenshots
  
- @throws {Error} when no two screenshots agree within `attempts`
+ @internal
  */
 export async function settleScreenshot({
   control,
@@ -251,11 +267,15 @@ export async function settleScreenshot({
  What: the disposable project a capture session opens, holding one sample source file.
  Why: the window must open a file whose lines are known, and the compositor writes its own session data beside it.
 
- @param directory - the session's own directory
  
- @param sample - the source text written as `sample.rs`
  
  @returns the project directory
+ 
+ @param directory - the session's own directory
+ *
+ @param sample - the source text written as `sample.rs`
+ 
+ @internal
  */
 export function disposableProject({
   directory,
@@ -291,11 +311,15 @@ export function disposableProject({
  Why: a window that reads the caller's own configuration, fonts, or backend setting does not show the frame the
       script means to capture, and the session's own directories must hold everything it writes.
 
- @param directory - the session's own directory
  
- @param helixRuntime - the runtime directory the application reads, or nothing to leave the variable unset
  
  @returns the environment for the spawned compositor
+ 
+ @param directory - the session's own directory
+ *
+ @param helixRuntime - the runtime directory the application reads, or nothing to leave the variable unset
+ 
+ @internal
  */
 export function sessionEnvironment({
   directory,
@@ -338,11 +362,13 @@ export function sessionEnvironment({
  Why: every capture script must start the same session, wait for it the same way, and end it the same way: asked to
       quit, then killed when it does not, with its own output kept for a failed run.
 
- @param options - the session's application, project, file, screen, and environment
  
- @param body - the requests this session makes, given the session's control-socket request
  
- @throws {Error} when the compositor does not answer, or when `body` fails
+ @throws when the compositor does not answer, or when `body` fails
+ 
+ @param body - the session's application, project, file, screen, and environment, and the requests this session makes through the control socket
+ 
+ @internal
  */
 export async function captureSession(
   {

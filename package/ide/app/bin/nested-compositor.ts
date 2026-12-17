@@ -57,9 +57,12 @@ export const oldestCompositor: readonly [
  Why: the unanchored leftmost match of `(\d+)\.(\d+)\.(\d+)` is what a `--version` line needs, and the scan answers it in
  one linear pass. `\d` is ASCII only there, so the scan accepts only the characters 0 to 9 and not other Unicode digits.
 
- @param text - the output of `--version`
  
  @returns the three numbers, or null when the text holds no such run
+ 
+ @param text - the output of `--version`
+ 
+ @internal
  */
 export function readVersion(text: string): [
   number,
@@ -145,7 +148,9 @@ export function readVersion(text: string): [
 /**
  Checks that a compositor of the current version is on PATH.
 
- @throws {Error} when no compositor is on PATH or the one found is older than `oldestCompositor`
+ @throws when no compositor is on PATH or the one found is older than `oldestCompositor`
+ 
+ @internal
  */
 export function demandCurrentCompositor(): void {
   /**
@@ -197,9 +202,12 @@ export function demandCurrentCompositor(): void {
 
  Why: a wait raced against a request or an exit needs a value of the same type to settle with.
 
- @param ms - milliseconds to wait
  
  @returns a promise no value resolves
+ 
+ @param ms - milliseconds to wait
+ 
+ @internal
  */
 export async function silentFor(ms: number): Promise<undefined> {
   await delay(ms);
@@ -212,11 +220,15 @@ export async function silentFor(ms: number): Promise<undefined> {
  Why: a compositor that ignores its quit request must not hang a check, and every check states the same question with
       its own patience.
 
- @param exited - the session's own exit promise
  
- @param ms - how long the session gets to end
  
  @returns true when the session ended first
+ 
+ @param exited - the session's own exit promise
+ *
+ @param ms - how long the session gets to end
+ 
+ @internal
  */
 export async function endedWithin(
   exited: Promise<unknown>,
@@ -258,9 +270,12 @@ async function stillRunningAfter(ms: number): Promise<boolean> {
  Why: a compositor that is going away closes its socket instead of replying, and that failure must not reject the
       race that ends a session.
 
- @param ask - sends one control line
  
  @returns the reply, or nothing when the request failed
+ 
+ @param ask - sends one control line
+ 
+ @internal
  */
 export async function quietReply(ask: () => Promise<string>): Promise<string | undefined> {
   try {
@@ -275,13 +290,13 @@ export async function quietReply(ask: () => Promise<string>): Promise<string | u
  The session a sweep may leave behind: its compositor process, its hosted application, its project, and its runtime
  directory.
 
- @property compositorProcess - the compositor's process number, which names its private bus directory
+ - compositorProcess - the compositor's process number, which names its private bus directory
  
- @property application - the hosted application's executable path
+ - application - the hosted application's executable path
  
- @property project - the disposable project the hosted application opened, when known
+ - project - the disposable project the hosted application opened, when known
  
- @property runtimeDirectory - where the compositor keeps its private bus directory; defaults to XDG_RUNTIME_DIR
+ - runtimeDirectory - where the compositor keeps its private bus directory; defaults to XDG_RUNTIME_DIR
  */
 export type SessionLeftovers = {
   readonly compositorProcess: number | undefined;
@@ -298,11 +313,20 @@ export type SessionLeftovers = {
  A process matches only by this session's bus directory in its command line, or by this session's application
  executable together with this session's project path.
  
- @param leftovers - the session to sweep
  
  @returns the command lines and paths of what was found and stopped
  
- @throws {Error} when no runtime directory is set, because the bus directory lives there
+ @throws when no runtime directory is set, because the bus directory lives there
+ 
+ @param compositorProcess - the session to sweep
+ *
+ @param application - The application field of the options.
+ *
+ @param project - The project field of the options.
+ *
+ @param runtimeDirectory - The runtimeDirectory field of the options.
+ 
+ @internal
  */
 export function sweepSessionLeftovers({
   compositorProcess,
@@ -403,16 +427,18 @@ export function sweepSessionLeftovers({
 
  Why: every check ends a compositor the same way, and one spelling keeps the order, the signals, the patience, and
       the leftover sweep in one place.
-
+ 
  @param ask - sends the quit request
- 
+ *
  @param exited - the session's own exit promise
- 
+ *
  @param kill - sends a signal to the session's own process
- 
+ *
  @param patienceMs - how long the session gets to end after the quit request
- 
+ *
  @param leftovers - the session's processes and bus directory to sweep after it ends, when known
+ 
+ @internal
  */
 export async function endSession({
   ask,

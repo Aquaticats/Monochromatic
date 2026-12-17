@@ -18,19 +18,19 @@ export type BoundedContainerLimits = Pick<ContainerBounds, 'limitArguments' | 'e
 /**
  Everything one bounded argv is built from.
 
- @property image - image the task runs in, already selected for the release or default build
+ - image - image the task runs in, already selected for the release or default build
  
- @property containerLimits - limit and environment arguments from the container bound
+ - containerLimits - limit and environment arguments from the container bound
  
- @property rootClippyConfig - host path of the repository-root clippy.toml, mounted read-only
+ - rootClippyConfig - host path of the repository-root clippy.toml, mounted read-only
  
- @property workDirectory - host directory mounted at /work
+ - workDirectory - host directory mounted at /work
  
- @property network - whether the run reaches the network, off unless a task needs it
+ - network - whether the run reaches the network, off unless a task needs it
  
- @property gpu - whether the run takes the host GPU's device arguments
+ - gpu - whether the run takes the host GPU's device arguments
  
- @property command - command and arguments inside the container
+ - command - command and arguments inside the container
  */
 export type BoundedRun = {
   readonly image: string;
@@ -45,9 +45,24 @@ export type BoundedRun = {
 /**
  Build the podman argv of one bounded container run.
 
- @param switches - image, bound, clippy config, work directory, switches, and command
 
  @returns podman arguments, ready for `execFileSync('podman', arguments)`
+ 
+ @param image - image, bound, clippy config, work directory, switches, and command
+ *
+ @param containerLimits - The containerLimits field of the options.
+ *
+ @param rootClippyConfig - The rootClippyConfig field of the options.
+ *
+ @param workDirectory - The workDirectory field of the options.
+ *
+ @param network - The network field of the options.
+ *
+ @param gpu - The gpu field of the options.
+ *
+ @param command - The command field of the options.
+ 
+ @internal
  */
 export function boundedArguments({
   image,
@@ -101,9 +116,20 @@ export type BoundedExecutor = (
 /**
  Build the run helpers one task body uses.
 
- @param options - image, bound, clippy config, work directory, and an optional executor for tests
 
  @returns `runBounded`, which runs one podman argv, and `runCargo`, which runs cargo inside it
+ 
+ @param image - image, bound, clippy config, work directory, and an optional executor for tests
+ *
+ @param containerLimits - The containerLimits field of the options.
+ *
+ @param rootClippyConfig - The rootClippyConfig field of the options.
+ *
+ @param workDirectory - The workDirectory field of the options.
+ *
+ @param execute - The execute field of the options.
+ 
+ @internal
  */
 export function createRunBounded({
   image,
@@ -145,10 +171,14 @@ export function createRunBounded({
 } {
   /**
    Run one command inside a bounded container.
-
+   
    @param args - command and arguments inside the container
-
-   @param switches - network and gpu switches plus the executor options the caller passes through
+   *
+   @param network - network and gpu switches plus the executor options the caller passes through
+   *
+   @param gpu - The gpu field of the options.
+   
+   @returns The runBounded result.
    */
   function runBounded(
     args: readonly string[],
@@ -181,10 +211,12 @@ export function createRunBounded({
 
   /**
    Run cargo inside a bounded container.
-
+   
    @param args - cargo arguments
-
+   *
    @param switches - network and gpu switches plus the executor options the caller passes through
+   
+   @returns The runCargo result.
    */
   function runCargo(
     args: readonly string[],

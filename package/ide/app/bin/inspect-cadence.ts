@@ -268,6 +268,10 @@ const framesDirectory = join(
 
 /**
  region session
+ 
+@param line - The line argument.
+ 
+ @returns The control result.
  */
 function control(line: string): Promise<string> { return new Promise(function resolveReplyCallback(
   resolveReply,

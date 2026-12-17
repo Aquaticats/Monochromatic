@@ -50,9 +50,12 @@ function isGraphicRenditionParameter(codeUnit: number): boolean {
  Why: a record states its level after its timestamp, so the escapes have to go before the level is read; the scan keeps
  the spans between them rather than joining one character at a time.
  
- @param text - the standard error of a run, holding one coloured record per line
  
  @returns the same text without its colour sequences
+ 
+ @param text - the standard error of a run, holding one coloured record per line
+ 
+ @internal
  */
 export function withoutColourSequences(text: string): string {
   if (!text.includes(ESCAPE)) return text;
@@ -142,9 +145,12 @@ const LEVELS = [
  Why: the level is what decides whether a record reports a failure, so the line is read once from its start: a line
  whose first field is empty, whose level is spelled in another case, or whose level ends the line states no level.
 
- @param line - one record of the application's log, with its colour sequences already removed
  
  @returns the level name the record states, or `undefined`
+ 
+ @param line - one record of the application's log, with its colour sequences already removed
+ 
+ @internal
  */
 export function levelOf(line: string): string | undefined {
   /**
@@ -192,9 +198,12 @@ const BARE_SHUTDOWN_PHRASES = [
  below WARN is labelled for what it is; the caller decides that by reading the record's level, so this reader answers
  the phrase alone and never the level.
  
- @param text - one record of the application's log, or text that reached the log outside any record
  
  @returns whether the text holds one of the phrases in some case
+ 
+ @param text - one record of the application's log, or text that reached the log outside any record
+ 
+ @internal
  */
 export function isBareShutdownError(text: string): boolean {
   return BARE_SHUTDOWN_PHRASES.some(function somePhrase(phrase) { return holdsIgnoringAsciiCase(
@@ -286,9 +295,12 @@ function someHelixTransportTail(
  Why: helix-lsp re-labels every transport record, and this shape is the one a healthy server produces for each line it
  writes to standard error, so the lifetime check has to tell it from the records that report a failure.
  
- @param line - one record of the application's log, with its colour sequences already removed
  
  @returns whether the record is a server standard error line
+ 
+ @param line - one record of the application's log, with its colour sequences already removed
+ 
+ @internal
  */
 export function isServerStandardErrorLine(line: string): boolean {
   return someHelixTransportTail(
@@ -322,9 +334,12 @@ const STANDARD_ERROR_END = ' err: <- StreamClosed';
  Why: a server that closed its standard error is one of the three shapes a healthy server prints, so the lifetime
  check has to tell this record from one that reports a failure, and the wording ends the record it belongs to.
  
- @param line - one record of the application's log, with its colour sequences already removed
  
  @returns whether the record reports the end of a server's standard error
+ 
+ @param line - one record of the application's log, with its colour sequences already removed
+ 
+ @internal
  */
 export function isServerStandardErrorEnd(line: string): boolean {
   return someHelixTransportTail(
@@ -353,9 +368,12 @@ const MOOT_ERROR_ANSWER_REST = '): ';
  Why: the two codes are the answers a healthy server produces when a request is cancelled or modified, so the lifetime
  check has to tell them from an answer that reports a failure, and the other codes stay a failure.
  
- @param line - one record of the application's log, with its colour sequences already removed
  
  @returns whether the record is an error answer the application treats as moot
+ 
+ @param line - one record of the application's log, with its colour sequences already removed
+ 
+ @internal
  */
 export function isMootErrorAnswer(line: string): boolean {
   return someHelixTransportTail(

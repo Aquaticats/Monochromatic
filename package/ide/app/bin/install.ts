@@ -56,17 +56,21 @@ if ((!existsSync(executable)) || (!statSync(executable)
  Copies a file beside its destination and renames it over the destination, so a running copy keeps its file and a
  failed copy never leaves a half-written executable or entry at the final name.
 
- @param from - file to install
 
- @param directory - folder to install into, created when absent
 
- @param name - file name inside `directory`
 
- @param mode - permission bits of the installed file
 
  @returns the path of the installed file
 
- @throws {Error} when the copy or the rename fails
+ @throws when the copy or the rename fails
+ 
+ @param from - file to install
+ *
+ @param directory - folder to install into, created when absent
+ *
+ @param name - file name inside `directory`
+ *
+ @param mode - permission bits of the installed file
  */
 function place({
   from,

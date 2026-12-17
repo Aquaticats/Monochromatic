@@ -24,9 +24,12 @@ const CREDENTIAL_WORDS = [
  Why: the words are not whole names, so `GITHUB_TOKEN`, `API_KEY` and `KEYS` are withheld too, and the scan reads the
  name the pattern read rather than a list of the variables one host happens to set.
  
- @param name - one variable name, from the keys of the process environment
  
  @returns whether the name holds one of the credential words
+ 
+ @param name - one variable name, from the keys of the process environment
+ 
+ @internal
  */
 export function isCredentialEnvironmentName(name: string): boolean {
   return CREDENTIAL_WORDS.some(function someWord(word) { return holdsIgnoringAsciiCase(

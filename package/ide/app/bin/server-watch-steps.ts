@@ -28,9 +28,16 @@ export type ServerEvent = {
 /**
  The event a labelled plan step recorded.
  
- @param options - the events, the plan steps, and the step's label
  
  @returns the event for the step's position, or undefined when no step has that label or no event names it
+ 
+ @param events - the events, the plan steps, and the step's label
+ *
+ @param steps - The steps field of the options.
+ *
+ @param label - The label field of the options.
+ 
+ @internal
  */
 export function stepEvent({
   events,
@@ -51,9 +58,16 @@ export function stepEvent({
 /**
  What a labelled plan step returned.
  
- @param options - the events, the plan steps, and the step's label
  
  @returns the result of the step's event, or undefined when the step or its event is absent
+ 
+ @param events - the events, the plan steps, and the step's label
+ *
+ @param steps - The steps field of the options.
+ *
+ @param label - The label field of the options.
+ 
+ @internal
  */
 export function stepOutcome({
   events,
@@ -75,9 +89,14 @@ export function stepOutcome({
 /**
  Whether the server started, read from the step labelled `ready`.
  
- @param options - the events and the plan steps
  
  @returns true only when the `ready` step's event carries `ready: true`
+ 
+ @param events - the events and the plan steps
+ *
+ @param steps - The steps field of the options.
+ 
+ @internal
  */
 export function readyFromEvents({
   events,

@@ -24,9 +24,12 @@ const ONE_PASS = '1 passed';
  answers true, exactly as the pattern did, and a guard that must tell one test from eleven needs the summary read
  rather than this predicate called.
 
- @param output - the run's standard output and standard error, joined
  
  @returns whether the output holds either phrase
+ 
+ @param output - the run's standard output and standard error, joined
+ 
+ @internal
  */
 export function ranOneTest(output: string): boolean {
   return output.includes(ONE_TEST) || output.includes(ONE_PASS);

@@ -56,6 +56,10 @@ console.log(`BUNDLE_GUARD_ARTIFACT=${  artifact}`);
 
 /**
  Change one byte in the middle of an embedded file's only occurrence in the copy.
+ 
+@param sourceFile - The sourceFile argument.
+ 
+ @returns The flipInside result.
  */
 function flipInside(sourceFile: string) { return function copyCallback(copy: string): void {
   /**

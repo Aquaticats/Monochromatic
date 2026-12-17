@@ -577,7 +577,9 @@ try {
   await wait(1_500);
 /**
    Expand every folder with real keys: Tab to the tree, Home, then Right and Down for each row.
-   */
+ 
+ @returns The listed result.
+ */
   function listed() { return new Set(own()
     .filter(function filterLine(line) { return line.includes('applied tree directory snapshot') && line.includes('folder-'); })
     .map(function mapLine(line) { return listedDirectoryPath(line); })).size }

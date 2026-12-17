@@ -11,13 +11,18 @@ import { join } from 'node:path';
  Copies what the build embeds from the package's `target` folder into the cache a check builds in.
  A cache that holds an older copy gets the present one.
  
- @param origin - package folder whose tasks prepared the files
  
- @param cache - folder the check's container sees as `target`
  
- @param profile - Cargo profile the check builds
  
  @throws Error when the tasks that make the files have not run
+ 
+ @param origin - package folder whose tasks prepared the files
+ *
+ @param cache - folder the check's container sees as `target`
+ *
+ @param profile - Cargo profile the check builds
+ 
+ @internal
  */
 export function bringWhatTheBuildEmbeds({
   origin,

@@ -17,9 +17,12 @@ export type DirectoryDifference = {
 /**
  Whether two directory snapshots have no difference.
 
- @param difference - the added, removed, and changed paths between them
 
  @returns true when all three lists are empty
+ 
+ @param difference - the added, removed, and changed paths between them
+ 
+ @internal
  */
 export function isEmptyDirectoryDifference(difference: DirectoryDifference): boolean {
   return (difference.added
@@ -34,7 +37,6 @@ export function isEmptyDirectoryDifference(difference: DirectoryDifference): boo
 /**
  The check and result the guard control records for the home snapshot comparator.
 
- @param options - whether cargo writes its build directory into the home, cargo's difference, and the probe file's difference
 
  @returns the check's name and whether it passed
 
@@ -42,6 +44,12 @@ export function isEmptyDirectoryDifference(difference: DirectoryDifference): boo
  ```ts
  homeWriteControl({ buildDirInHome: false, homeDifference: empty, probeDifference: { added: ['/.probe'], removed: [], changed: [] } });
  ```
+ 
+ @param buildDirInHome - whether cargo writes its build directory into the home, cargo's difference, and the probe file's difference
+ *
+ @param homeDifference - The homeDifference field of the options.
+ *
+ @param probeDifference - The probeDifference field of the options.
  */
 export function homeWriteControl({
   buildDirInHome,

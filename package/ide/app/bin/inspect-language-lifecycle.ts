@@ -123,6 +123,8 @@ function write({
 }
 /**
  Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
+ 
+ @returns The offsetOf result.
  */
 function offsetOf({
   text,
@@ -313,6 +315,10 @@ function processes(): ProcessInfo[] { return readdirSync('/proc')
   }) }
 /**
  Every descendant of `root`, found before the application process is ended.
+ 
+@param root - The root argument.
+ 
+ @returns The descendants result.
  */
 function descendants(root: number | undefined): ProcessInfo[] {
   /**
@@ -339,6 +345,10 @@ function descendants(root: number | undefined): ProcessInfo[] {
 }
 /**
  Which of the recorded processes still exist (same process number and same start time).
+ 
+@param recorded - The recorded argument.
+ 
+ @returns The surviving result.
  */
 function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
   /**
@@ -349,6 +359,10 @@ function surviving(recorded: ProcessInfo[]): ProcessInfo[] {
 }
 /**
  Processes carrying the session marker in their environment, or working inside the fixture.
+ 
+@param marker - The marker argument.
+ 
+ @returns The marked result.
  */
 function marked(marker: string): string[] { return readdirSync('/proc')
   .filter(function filterName(name) { return isProcessNumberName(name); })
@@ -373,6 +387,10 @@ function marked(marker: string): string[] { return readdirSync('/proc')
   }) }
 /**
  One record of the application log per line; ANSI color sequences removed.
+ 
+@param text - The text argument.
+ 
+ @returns The logRecords result.
  */
 function logRecords(text: string): string[] { return withoutColourSequences(text)
   .split('\n')

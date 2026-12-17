@@ -25,16 +25,19 @@ export class PressureLineError extends Error {
 /**
  Ten-second averages of one pressure file, keyed by the resource and the line's own label.
  
- @param options - `resource` is the file's name, such as `cpu` or `io`; `text` is the whole file.
  
  @returns The averages, for example `{ cpu_some: 0.12, cpu_full: 0 }`.
  
- @throws {PressureLineError} When a line holds no ten-second average.
+ @throws When a line holds no ten-second average.
  
  @example
  ```ts
  pressureShares({ resource: 'cpu', text: 'some avg10=0.12 total=7\n' }); // { cpu_some: 0.12 }
  ```
+ 
+ @param resource - `resource` is the file's name, such as `cpu` or `io`; `text` is the whole file.
+ *
+ @param text - The text field of the options.
  */
 export function pressureShares({
   resource,

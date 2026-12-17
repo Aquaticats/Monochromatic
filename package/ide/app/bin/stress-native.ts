@@ -81,11 +81,12 @@ The run never uses more than 2 CPUs and 2 GiB of memory, apart from the one buil
 /**
  Read the command line.
  
- @param argv - arguments after the script name.
  
  @returns The options with their defaults.
  
- @throws {Error} When an option is unknown, repeated without a value, or not a whole number where one is required.
+ @throws When an option is unknown, repeated without a value, or not a whole number where one is required.
+ 
+ @param argv - arguments after the script name.
  */
 function parse(argv: readonly string[]): Options {
   /**
@@ -316,6 +317,8 @@ registerStopHandlers(cleanUp);
 
 /**
  The video memory of the largest card, read from sysfs, or nothing when no card reports it.
+ 
+ @returns The videoMemory result.
  */
 function videoMemory(): {
   used: number;
@@ -391,6 +394,14 @@ function sample(): void {
 
 /**
  Run one command in a container and wait for it; output goes to `logFile`.
+ 
+@param container - The container argument.
+ *
+@param command - The command argument.
+ *
+@param logFile - The logFile argument.
+ 
+ @returns The execute result.
  */
 function execute(
   container: string,
@@ -438,6 +449,10 @@ function execute(
 
 /**
  Start a detached container that sleeps until the deadline; builds and tests run in it through `podman exec`.
+ 
+@param container - The container argument.
+ *
+@param bound - The bound argument.
  */
 function startContainer(
   container: string,

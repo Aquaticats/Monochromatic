@@ -28,9 +28,12 @@ const copyrightLabel = 'Copyright ';
 
  What: the answer an unanchored `copyright` pattern carrying the `i` flag gave to the same text.
 
- @param text - the notice text to read
  
  @returns whether the word occurs in the text
+ 
+ @param text - the notice text to read
+ 
+ @internal
  */
 export function mentionsCopyright(text: string): boolean {
   return holdsIgnoringAsciiCase(
@@ -46,9 +49,12 @@ export function mentionsCopyright(text: string): boolean {
  The line the label opens runs to the next line terminator of any kind, so a notice folded with a carriage return or
  a paragraph separator names nobody even when the phrase follows on the next line.
 
- @param text - the license text to read
  
  @returns whether the text carries such a line
+ 
+ @param text - the license text to read
+ 
+ @internal
  */
 export function hasProjectAuthorsCopyrightLine(text: string): boolean {
   // A match began only at the start of the text or right after a line terminator, so those are the only candidates.

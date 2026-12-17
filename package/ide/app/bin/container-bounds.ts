@@ -135,6 +135,10 @@ export type ContainerBounds = {
 
 /**
  The host this process runs on.
+ 
+ @returns The currentHost result.
+ 
+ @internal
  */
 export function currentHost(): Host { return {
   cpus: availableParallelism(),
@@ -144,9 +148,12 @@ export function currentHost(): Host { return {
 /**
  CPU count and memory size that are {@link hostShare} of a host, rounded down.
  
- @param host - Maximum CPU count and memory of the machine.
  
  @returns At least one CPU and {@link minimumMemoryGiB} GiB, so a small host still gets a working container.
+ 
+ @param host - Maximum CPU count and memory of the machine.
+ 
+ @internal
  */
 export function hostBound(host: Host): HostBound { return {
   cpus: Math.max(
@@ -162,6 +169,12 @@ export function hostBound(host: Host): HostBound { return {
 
 /**
  Process limit for a CPU count: the floor, or {@link pidsPerCpu} per CPU when that is more.
+ 
+@param cpus - The cpus argument.
+ 
+ @returns The pidsFor result.
+ 
+ @internal
  */
 export function pidsFor(cpus: number): number { return Math.max(
   minimumPids,
@@ -184,7 +197,9 @@ const memoryForm = /^[1-9][0-9]{0,8}[kmgKMG]$/;
 /**
  Value of a variable, or undefined when it is unset or empty.
  
- @throws {ContainerBoundError} When the value does not match the accepted form.
+ @throws When the value does not match the accepted form.
+ 
+ @returns The readVariable result.
  */
 function readVariable({
   environment,
@@ -217,12 +232,15 @@ function readVariable({
  limit (whole CPUs, at least one), because inside the container `nproc` and the runner's default report the host's
  CPUs, not the quota the cgroup really gives.
  
- @param options - `environment` holds the caller's variables, `host` the machine the default is computed from.
  
  @returns The strings to pass on, plus a one-line summary.
  
- @throws {ContainerBoundError} When a variable is set to something malformed; the message names the variable and the
+ @throws When a variable is set to something malformed; the message names the variable and the
  accepted form.
+ 
+ @param options - `environment` holds the caller's variables, `host` the machine the default is computed from.
+ 
+ @internal
  */
 export function containerBounds(
   options: {

@@ -35,9 +35,12 @@ const countPrefix = ' spans=';
  Why: the bundle checks read the count as the proof that highlighting came from the embedded runtime, and a record
  for another file or a missing count settles nothing.
  
- @param output - the session's combined output
  
  @returns The count of prepared spans, or absence when the output holds no record for the opened file.
+ 
+ @param output - the session's combined output
+ 
+ @internal
  */
 export function preparedSyntaxSpanCount(output: string): number | undefined {
   for (let at = output.indexOf(recordPrefix); at >= 0; at = output.indexOf(

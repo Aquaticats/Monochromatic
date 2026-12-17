@@ -18,9 +18,12 @@ const underscoreCodeUnit = 0x5F;
  Why: the measurement checks the filter before building, so a word that holds a capital, a digit or a separator is
  refused at once.
  
- @param word - the filter word a caller passed
  
  @returns whether the word holds only lowercase ASCII letters and underscores
+ 
+ @param word - the filter word a caller passed
+ 
+ @internal
  */
 export function isLowercaseTestNamePart(word: string): boolean {
   if (word.length === 0) return false;

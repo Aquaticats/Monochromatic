@@ -28,9 +28,12 @@ const pathSeparator = '/';
 
  What: the answer an anchored `^[0-9a-f]{16}$` pattern gave to the same name.
 
- @param name - the folder name to read
  
  @returns whether the name has the shape this application gives a key folder
+ 
+ @param name - the folder name to read
+ 
+ @internal
  */
 export function isRuntimeCacheKeyFolderName(name: string): boolean {
   return isHexadecimalText({
@@ -46,9 +49,12 @@ export function isRuntimeCacheKeyFolderName(name: string): boolean {
  of its own key folder, so a start that unpacked anything leaves a file below the runtime folder that is neither a key
  folder's name nor one of those markers.
 
- @param relativePath - the path below the runtime folder to read
  
  @returns whether the path is the marker of a key folder
+ 
+ @param relativePath - the path below the runtime folder to read
+ 
+ @internal
  */
 export function isRuntimeCacheLastUsedMarker(relativePath: string): boolean {
   /**

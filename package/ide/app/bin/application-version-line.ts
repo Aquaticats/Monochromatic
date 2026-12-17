@@ -28,9 +28,12 @@ const releaseParts = 3;
  Why: the bundle check proves a lone copy starts and names itself by reading its `--version` output with no
  environment.
  
- @param text - the program's whole output
  
  @returns whether the output opens with a version line of this application
+ 
+ @param text - the program's whole output
+ 
+ @internal
  */
 export function namesApplicationVersion(text: string): boolean {
   if (!text.startsWith(applicationLabel)) return false;

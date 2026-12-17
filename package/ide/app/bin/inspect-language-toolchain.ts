@@ -682,6 +682,8 @@ function unchanged(tree: TreeDifference): boolean { return (tree.added.length ==
 
 /**
  Processes of the fixtures: a working directory inside a fixture.
+ 
+ @returns The leftovers result.
  */
 function leftovers() { return readdirSync('/proc')
   .filter(function filterName(name) { return /^\d+$/.test(name); })
@@ -743,6 +745,10 @@ function report({
 }
 /**
  The application's private state goes below the fixture. The launcher-like PATH replaces the shell's.
+ 
+@param path - The path argument.
+ 
+ @returns The environment result.
  */
 function environment(path: string): NodeJS.ProcessEnv { return {
   ...process.env,

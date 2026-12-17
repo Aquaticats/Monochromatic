@@ -391,9 +391,12 @@ function readSection(
  Why: the `crate-licenses` check reads each printed section's fields and requires its text in full, so the same
  sections must come out in the same order.
 
- @param printed - the standard output of the executable's `--licenses` flag
  
  @returns the printed sections, each with its whole matched text and fields
+ 
+ @param printed - the standard output of the executable's `--licenses` flag
+ 
+ @internal
  */
 export function crateLicenseSections(printed: string): CrateLicenseSection[] {
   /**

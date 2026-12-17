@@ -18,7 +18,6 @@ const watchLineStart = 'inotify wd:';
 /**
  Watches one inotify descriptor holds.
  
- @param options - `fdinfo` holds the whole text of the descriptor's fdinfo file.
  
  @returns How many lines of that text open with the watch marker.
  
@@ -26,6 +25,8 @@ const watchLineStart = 'inotify wd:';
  ```ts
  inotifyWatchCount({ fdinfo: 'pos:\t0\ninotify wd:1 ino:1a2b sdev:fd obj:ide\tmask:3ce\n' }); // 1
  ```
+ 
+ @param fdinfo - `fdinfo` holds the whole text of the descriptor's fdinfo file.
  */
 export function inotifyWatchCount({ fdinfo }: { fdinfo: string }): number {
   /**
@@ -76,7 +77,6 @@ const inodeField = ' ino:';
  Why: the server-watch measurement names each watched directory by inode, so the inode of every watch in the
  descriptor is read from the line that states it.
  
- @param options - `fdinfo` holds the whole text of the descriptor's fdinfo file.
  
  @returns The inodes in the order their watch lines appear.
  
@@ -84,6 +84,8 @@ const inodeField = ' ino:';
  ```ts
  inotifyWatchInodes({ fdinfo: 'inotify wd:1 ino:1a2b sdev:fd\n' }); // [0x1a2b]
  ```
+ 
+ @param fdinfo - `fdinfo` holds the whole text of the descriptor's fdinfo file.
  */
 export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
   /**

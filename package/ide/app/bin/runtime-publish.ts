@@ -36,9 +36,12 @@ export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
  The process id keeps two processes apart and the random part keeps two calls of one process apart; the file lives
  in the same directory as `output`, so the final rename never crosses a file system.
  
- @param options - `output` is the final path.
  
  @returns The path to write first.
+ 
+ @param output - `output` is the final path.
+ 
+ @internal
  */
 export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
     .toString('hex')}.new` }
@@ -69,7 +72,13 @@ function isSameFile({
  The skip keeps a current file's modification time, so a build that watches the runtime directory does not rebuild
  for a rewrite that changed nothing.
  
- @param options - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
+ @param output - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
+ *
+ @param bytes - The bytes field of the options.
+ *
+ @param mode - The mode field of the options.
+ 
+ @internal
  */
 export function publishBytes({
   output,
@@ -112,7 +121,11 @@ export function publishBytes({
 /**
  Copy `source` to `output` atomically with the permission bits of `source`; skip it when `output` is already equal.
  
- @param options - `source` is the file to read; `output` the final path.
+ @param source - `source` is the file to read; `output` the final path.
+ *
+ @param output - The output field of the options.
+ 
+ @internal
  */
 export function publishFile({
   source,
@@ -156,9 +169,14 @@ export function publishFile({
 /**
  Copy a file or a directory tree into `destination`, file by file through {@link publishFile}.
  
- @param options - `source` is a regular file or a directory; `destination` the path it takes.
  
- @throws {Error} When an entry of the tree is neither a regular file, a link, nor a directory.
+ @throws When an entry of the tree is neither a regular file, a link, nor a directory.
+ 
+ @param source - `source` is a regular file or a directory; `destination` the path it takes.
+ *
+ @param destination - The destination field of the options.
+ 
+ @internal
  */
 export function publishTree({
   source,
@@ -218,7 +236,9 @@ export function publishTree({
  Call it only while holding the lock, so no live publisher owns one of them. The build script embeds every file under
  the query and notice directories, so a leftover would otherwise be carried into the binary.
  
- @param options - `root` is the directory to sweep.
+ @param root - `root` is the directory to sweep.
+ 
+ @internal
  */
 export function removeStaging({ root }: { root: string }): void {
   if (!existsSync(root)) {
@@ -253,11 +273,16 @@ export function removeStaging({ root }: { root: string }): void {
  happens when this process ends in any way, so no stale lock can survive a kill. The directory of `lockFile` must
  exist.
  
- @param options - `lockFile` is created when missing; `work` runs once the lock is held.
  
  @returns What `work` returns.
  
- @throws {Error} When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
+ @throws When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
+ 
+ @param lockFile - `lockFile` is created when missing; `work` runs once the lock is held.
+ *
+ @param work - The work field of the options.
+ 
+ @internal
  */
 export async function withExclusiveLock<Result>(
   {

@@ -181,6 +181,10 @@ function isDirectory(path: string): boolean { try { return lstatSync(path)
   .isDirectory(); } catch { return false; } }
 /**
  Every regular file below a directory, as paths relative to it, sorted.
+ 
+@param directory - The directory argument.
+ 
+ @returns The filesBelow result.
  */
 function filesBelow(directory: string): string[] { return readdirSync(
   directory,
@@ -197,6 +201,8 @@ function filesBelow(directory: string): string[] { return readdirSync(
   .sort() }
 /**
  The grammar library names the manifest lists, validated the way the build script reads them.
+ 
+ @returns The listedGrammars result.
  */
 function listedGrammars(): {
   revision: unknown;
@@ -224,6 +230,8 @@ function listedGrammars(): {
 }
 /**
  Every file the build script embeds, as [path in the embedded layout, file on disk]: the same list as build.rs.
+ 
+ @returns The expectedFiles result.
  */
 function expectedFiles(): [
   string,
@@ -333,6 +341,10 @@ let binaryBytes: Buffer | undefined;
 function binary(): Buffer { return binaryBytes ??= readFileSync(executable) }
 /**
  The embedded paths whose bytes do not occur in the executable exactly as in the runtime directory.
+ 
+@param paths - The paths argument.
+ 
+ @returns The notEmbedded result.
  */
 function notEmbedded(paths: string[]): string[] {
   /**
@@ -482,7 +494,11 @@ const checks: Record<string, Check> = {
     const files = new Map(expectedFiles());
 /**
      The build input file behind an embedded path; a path the build does not list is as good as a missing file.
-     */
+ 
+@param relative - The relative argument.
+ 
+ @returns The inputFile result.
+ */
     function inputFile(relative: string): string {
       /**
        The file value.
@@ -599,7 +615,11 @@ const checks: Record<string, Check> = {
 /**
      `--licenses` with an empty environment (no display, no home) prints every license and notice text in full:
      the files below LICENSES/ and runtime/licenses/, and every other embedded file named like a license.
-     */
+ 
+@param relative - The relative argument.
+ 
+ @returns The licenseNamed result.
+ */
     function licenseNamed(relative: string): boolean {
       /**
        The name value.
@@ -730,6 +750,10 @@ const checks: Record<string, Check> = {
  start to the settled output, and what was wrong with the way the session ended, if anything: the caller judges
  the output first, so a damaged file is reported by its damage and not by a slow exit.
  Distinct colors among every 61st pixel of the compositor's RGBA PNG: a window not yet drawn is one flat color.
+ 
+@param png - The png argument.
+ 
+ @returns The sampledColors result.
  */
 function sampledColors(png: Buffer): number {
   /**
@@ -1173,6 +1197,10 @@ async function session({
 }
 /**
  A copy of the executable alone in its own folder below the scratch root, so nothing can lie beside it.
+ 
+@param name - The name argument.
+ 
+ @returns The loneCopy result.
  */
 function loneCopy(name: string): string {
   /**
@@ -1242,6 +1270,10 @@ function spansOf({
 }
 /**
  The one cache folder of this executable's embedded runtime, below a cache home.
+ 
+@param cache - The cache argument.
+ 
+ @returns The keyFolder result.
  */
 function keyFolder(cache: string): string {
   /**
@@ -1309,6 +1341,8 @@ function partials(cache: string): string[] { return readdirSync(join(
   .filter(function filterName(name) { return !name.endsWith('.so'); }) }
 /**
  The microseconds the first line naming `phrase` states, or NaN when no line names it or none states a count.
+ 
+ @returns The elapsed result.
  */
 function elapsed({
   output,

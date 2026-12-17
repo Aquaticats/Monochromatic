@@ -18,9 +18,12 @@ const USED_BY_PREFIX = 'Used by: ';
  Why: only the first line carries the label; the continuations carry spaces, so a block that starts with anything else
  is returned unchanged rather than dropped.
 
- @param usedBy - one section's crate list, its lines joined
  
  @returns the list without its label
+ 
+ @param usedBy - one section's crate list, its lines joined
+ 
+ @internal
  */
 export function withoutUsedByPrefix(usedBy: string): string {
   return usedBy.startsWith(USED_BY_PREFIX) ? usedBy.slice(USED_BY_PREFIX.length) : usedBy;
@@ -36,9 +39,12 @@ export function withoutUsedByPrefix(usedBy: string): string {
  Why: the printed crate list separates its `name version` items with commas and spaces and continues on lines indented
  by spaces, so a run of any length is one separator and no item is empty.
 
- @param text - a printed crate list with its commas already read as spaces
  
  @returns its words, in order
+ 
+ @param text - a printed crate list with its commas already read as spaces
+ 
+ @internal
  */
 export function whitespaceSeparatedTokens(text: string): string[] {
   /**

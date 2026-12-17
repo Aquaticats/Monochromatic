@@ -194,6 +194,10 @@ console.log(`LOG_STALL_ARTIFACT=${
 
 /**
  region builds
+ 
+@param label - The label argument.
+ 
+ @returns The build result.
  */
 function build(label: string): string {
   /**
@@ -433,6 +437,8 @@ if (fontWarmup.status !== 0) throw new Error(`fc-list failed while building the 
 /**
  One control command with a bound: the compositor answers whatever the hosted IDE does, so an answer that does not
  come in 10 s is a failure of the compositor, not a stall of the IDE.
+ 
+ @returns The control result.
  */
 async function control({
   socketPath,
@@ -472,6 +478,8 @@ async function control({
 }
 /**
  The picture the compositor shows now, as a hash of the PNG it composited. Every call writes the same file.
+ 
+ @returns The pictureHash result.
  */
 async function pictureHash({
   socketPath,
@@ -495,6 +503,10 @@ async function pictureHash({
 
 /**
  The longest distance between two neighbouring edges, or null when there are fewer than two.
+ 
+@param edges - The edges argument.
+ 
+ @returns The longestGap result.
  */
 function longestGap(edges: number[]): number | null { return edges.length > 1 ? Math.max(...edges.slice(1)
   .map(function mapAt(
@@ -991,6 +1003,10 @@ if ((current === undefined) || (synchronous === undefined)) throw new Error('The
  stamped when handled), and the longest time the compositor's picture of the window stood still while the caret
  moved. A pause or a still picture of 5 s counts as a stall. A busy host can delay single redraws by seconds,
  so a stall needs 5 s, and slower answers are recorded in results.json but do not decide the check.
+ 
+@param item - The item argument.
+ 
+ @returns The describe result.
  */
 function describe(item: Variant): string { return `${item.keysHandled  } keys handled, longest pause ${
    item.longestInputPauseMs

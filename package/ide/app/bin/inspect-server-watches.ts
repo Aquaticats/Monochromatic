@@ -161,6 +161,8 @@ function folder({
 }
 /**
  Directories that should not affect results: a build tree and a git directory of realistic shape.
+ 
+@param root - The root argument.
  */
 function filler(root: string): void {
   for (let index = 0; index < 3_000; index++) folder({
@@ -691,6 +693,10 @@ const cases = Array.from(
   .flat();
 /**
  Directory inodes of each project, classified, so watched inodes can be named.
+ 
+@param root - The root argument.
+ 
+ @returns The classify result.
  */
 function classify(root: string): Map<number, string> {
   /**
@@ -754,6 +760,10 @@ const inodes = new Map<string, Map<number, string>>([
 ]);
 /**
  Watched inodes of one process, read from its inotify descriptors.
+ 
+@param pid - The pid argument.
+ 
+ @returns The watchedInodes result.
  */
 function watchedInodes(pid: number): number[] {
   /**
@@ -1046,7 +1056,11 @@ for (const item of cases) {
   });
 /**
    What each labelled step returned: `within` for waits, `folders` for the folder count.
-   */
+ 
+@param label - The label argument.
+ 
+ @returns The outcome result.
+ */
   function outcome(label: string): ServerEvent['result'] { return stepOutcome({
     events,
     steps,

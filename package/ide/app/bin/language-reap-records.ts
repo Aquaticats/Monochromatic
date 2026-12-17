@@ -42,9 +42,12 @@ const listOpeners = [
  Why: the measurement runs the binary cargo just built, and a record of another target or a path of another shape
  names no binary to run.
  
- @param stderr - cargo's build standard error
  
  @returns The executable path, or absence when cargo named none.
+ 
+ @param stderr - cargo's build standard error
+ 
+ @internal
  */
 export function cargoLanguageTestExecutable(stderr: string): string | undefined {
   for (let at = stderr.indexOf(executablePrefix); at >= 0; at = stderr.indexOf(
@@ -88,9 +91,12 @@ export function cargoLanguageTestExecutable(stderr: string): string | undefined 
  Why: the measurement counts a leftover child as a zombie when the list names one, so a missed list counts the run as
  another failure kind.
  
- @param log - one failed run's log text
  
  @returns The text of the list, or absence when the log reports no such list.
+ 
+ @param log - one failed run's log text
+ 
+ @internal
  */
 export function reportedLeftoverChildren(log: string): string | undefined {
   for (let at = log.indexOf(droppedWithChildren); at >= 0; at = log.indexOf(

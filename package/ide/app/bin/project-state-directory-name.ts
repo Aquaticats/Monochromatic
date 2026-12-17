@@ -52,9 +52,12 @@ function isKeptInStateName(codeUnit: number): boolean {
  characters and adds the underscores between the spans; the shortened result holds ASCII only, so the length is
  counted in characters.
  
- @param projectPath - the project directory a confined server analyzes
  
  @returns the shortened name of the project
+ 
+ @param projectPath - the project directory a confined server analyzes
+ 
+ @internal
  */
 export function projectStateDirectoryName(projectPath: string): string {
   /**

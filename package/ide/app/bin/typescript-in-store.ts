@@ -11,11 +11,14 @@ import { join } from 'node:path';
  Why: the shared store is the only copy the check may point a disposable project at, and only the store knows which
       version and which content hash it holds.
 
- @param options - the store directory of the workspace
  
  @returns the directory of each package, as the store holds it
  
- @throws {Error} when the store holds no such package, or more than one version or content of one
+ @throws when the store holds no such package, or more than one version or content of one
+ 
+ @param store - the store directory of the workspace
+ 
+ @internal
  */
 export function typescriptInStore({ store }: { store: string }): {
   compiler: string;
@@ -38,17 +41,20 @@ export function typescriptInStore({ store }: { store: string }): {
  Why: the store nests a package below its name, its version, and a content hash, so every check that copies one has to
       walk the same three steps and say what it found when a step holds something else.
 
- @param options - the store directory and the package name as a manifest spells it
  
  @returns the package's own directory inside the store
  
- @throws {Error} when a step holds no entry or more than one
+ @throws when a step holds no entry or more than one
 
  @example A store holding one compiler version
 
  ```ts
  packageInStore({ store: '/home/me/.local/share/pnpm/store/v11/links', name: 'typescript' });
  ```
+ 
+ @param store - the store directory and the package name as a manifest spells it
+ *
+ @param name - The name field of the options.
  */
 function packageInStore({
   store,
@@ -103,11 +109,18 @@ function packageInStore({
  Why: a check that picks one of several would measure another version than the workspace uses, and a check that finds
       none has nothing to copy, so both are errors that name the step and what the store holds instead.
 
- @param options - the directory to read, the store and package it belongs to, and the step's name
  
  @returns the one entry the directory holds
  
- @throws {Error} when the directory holds no entry or more than one
+ @throws when the directory holds no entry or more than one
+ 
+ @param directory - the directory to read, the store and package it belongs to, and the step's name
+ *
+ @param store - The store field of the options.
+ *
+ @param name - The name field of the options.
+ *
+ @param step - The step field of the options.
  */
 function entriesOf({
   directory,

@@ -20,9 +20,12 @@ const elapsedField = 'elapsed_us=';
  Why: the bundle checks read the unpacked and reused timings from the session output and print no measurement when a
  record states none.
  
- @param line - one line of a session's output
  
  @returns The stated microseconds, or absence when the line states none.
+ 
+ @param line - one line of a session's output
+ 
+ @internal
  */
 export function loggedElapsedMicroseconds(line: string): number | undefined {
   for (let field = line.indexOf(elapsedField); field >= 0; field = line.indexOf(

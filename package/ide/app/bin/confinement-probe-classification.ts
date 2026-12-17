@@ -36,9 +36,12 @@ const READ_ONLY_WORDINGS = [
  Why: the probe's accepted and refused attempts are told apart by these labels, so a label outside the refused set
  must not be demanded to fail.
  
- @param label - one attempt's label from a probe report
  
  @returns whether the attempt must fail inside the sandbox
+ 
+ @param label - one attempt's label from a probe report
+ 
+ @internal
  */
 export function isMustFailLabel(label: string): boolean {
   return MUST_FAIL_PREFIXES.some(function somePrefix(prefix) { return label.startsWith(prefix); });
@@ -53,9 +56,12 @@ export function isMustFailLabel(label: string): boolean {
  Why: a project write that failed because the project was read-only passes the acceptance check, while one that failed
  for another reason must be reported.
  
- @param stderr - the attempt's standard error text
  
  @returns whether the text names a read-only file system
+ 
+ @param stderr - the attempt's standard error text
+ 
+ @internal
  */
 export function mentionsReadOnlyFileSystem(stderr: string): boolean {
   return READ_ONLY_WORDINGS.some(function someWording(wording) { return stderr.includes(wording); });

@@ -108,6 +108,8 @@ function write({
 }
 /**
  Character offset (Unicode scalar values, as the application counts) of `needle` plus `within` characters.
+ 
+ @returns The offsetOf result.
  */
 function offsetOf({
   text,
@@ -498,6 +500,8 @@ const cases: LanguageCase[] = [
 
 /**
  Processes whose working directory is inside the fixture, read from /proc.
+ 
+ @returns The leftovers result.
  */
 function leftovers() { return readdirSync('/proc')
   .filter(function filterName(name) { return isProcessNumberName(name); })
@@ -781,7 +785,11 @@ for (const item of cases) {
     ?? {} }
 /**
    Position in the event stream of a step record, or -1 when the plan has no such step or the run recorded none.
-   */
+ 
+@param event - The event argument.
+ 
+ @returns The positionOf result.
+ */
   function positionOf(event: LanguageEvent | undefined): number { return event === undefined ? -1 : events.indexOf(event) }
   /**
    The repliesOf function.

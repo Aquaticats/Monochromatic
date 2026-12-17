@@ -12,9 +12,14 @@ export type StopSignal = 'SIGINT' | 'SIGTERM';
 /**
  Stop the run for a received signal.
  
- @param options - the signal and the cleanup that removes the containers
  
- @throws {Error} always, naming the signal after cleanup ran
+ @throws always, naming the signal after cleanup ran
+ 
+ @param signal - the signal and the cleanup that removes the containers
+ *
+ @param cleanUp - The cleanUp field of the options.
+ 
+ @internal
  */
 export function stopForSignal({
   signal,
@@ -33,6 +38,8 @@ export function stopForSignal({
  Register the SIGINT and SIGTERM handlers.
  
  @param cleanUp - removes the containers and is safe to call twice
+ 
+ @internal
  */
 export function registerStopHandlers(cleanUp: () => void): void {
   process.on(

@@ -45,13 +45,15 @@ if ((statSync(privateRoot)
 /**
  A disposable directory below the private scratch root, or a failure that names the argument.
 
- @param value - path the caller passed
 
- @param what - name of the argument, for the message
 
  @returns the real path of `value`
 
- @throws {Error} when `value` is not a directory below the private scratch root
+ @throws when `value` is not a directory below the private scratch root
+ 
+ @param value - path the caller passed
+ *
+ @param what - name of the argument, for the message
  */
 function disposable({
   value,
@@ -141,15 +143,18 @@ console.log(`LANGUAGE_LIFECYCLE_GUARD_ARTIFACT=${  artifact}`);
 /**
  `text` with the one occurrence of `before` replaced by `after`.
 
- @param text - source of the file to mutate
 
- @param before - anchor that the guard exists to protect; absence means the guard moved with its code
 
- @param after - replacement that removes the guard
 
  @returns the edited text
 
- @throws {Error} when `before` is absent or occurs more than once, since either way the guard may be aimed at the wrong code
+ @throws when `before` is absent or occurs more than once, since either way the guard may be aimed at the wrong code
+ 
+ @param text - source of the file to mutate
+ *
+ @param before - anchor that the guard exists to protect; absence means the guard moved with its code
+ *
+ @param after - replacement that removes the guard
  */
 function replaceOne({
   text,
@@ -232,13 +237,16 @@ const results: RunResult[] = [];
  Runs one test in the bounded container and compares the outcome with `expect`.
  Tests of the library's own modules run with `--lib`; the others are in the `language` integration test.
 
+
+
+
+ @throws when the outcome is not the expected one
+ 
  @param name - label of the run, used for its log file
-
+ *
  @param test - full test path
-
+ *
  @param expect - 'pass', or the texts a failure must contain
-
- @throws {Error} when the outcome is not the expected one
  */
 function run({
   name,
@@ -352,15 +360,19 @@ function run({
 /**
  Applies one text replacement to a file for the duration of `body`.
 
+
+
+
+
+ @throws when the anchor is absent or ambiguous
+ 
  @param path - file to edit
-
+ *
  @param before - anchor to replace
-
+ *
  @param after - replacement
-
+ *
  @param body - work to run while the edit is in place
-
- @throws {Error} when the anchor is absent or ambiguous
  */
 function mutated({
   path,

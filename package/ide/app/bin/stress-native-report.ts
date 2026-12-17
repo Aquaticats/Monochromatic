@@ -53,9 +53,12 @@ const failureWords = new Set([
 /**
  Count the final results of every test in some nextest logs.
  
- @param logs - the text of each copy's nextest output.
  
  @returns The number of failing final results and the report text, one block per test, ordered by name.
+ 
+ @param logs - the text of each copy's nextest output.
+ 
+ @internal
  */
 export function summarize(logs: readonly string[]): Tally {
   /**

@@ -11,7 +11,6 @@ import { isLowercaseHexadecimalDigit } from './scan-characters.ts';
 /**
  Whether a text is a lowercase hexadecimal number of the asked length.
  
- @param options - `text` is the candidate, `length` the count every accepted text holds.
  
  @returns Whether the text is exactly that long and every character is a hexadecimal digit.
  
@@ -20,6 +19,10 @@ import { isLowercaseHexadecimalDigit } from './scan-characters.ts';
  isHexadecimalText({ text: '0123abcd', length: 8 }); // true
  isHexadecimalText({ text: '0123ABCD', length: 8 }); // false
  ```
+ 
+ @param text - `text` is the candidate, `length` the count every accepted text holds.
+ *
+ @param length - The length field of the options.
  */
 export function isHexadecimalText({
   text,

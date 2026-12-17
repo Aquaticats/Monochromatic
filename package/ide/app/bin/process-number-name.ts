@@ -15,9 +15,12 @@
  first character that is not an ASCII digit, the same work the pattern's engine did without a second pass over the
  name.
  
- @param name - one entry name from a `readdirSync('/proc')` listing
  
  @returns whether every character of the name is an ASCII digit and the name is not empty
+ 
+ @param name - one entry name from a `readdirSync('/proc')` listing
+ 
+ @internal
  */
 export function isProcessNumberName(name: string): boolean {
   if (name === '') return false;

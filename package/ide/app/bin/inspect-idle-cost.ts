@@ -342,6 +342,10 @@ if (compare !== shippedVariant.sweep) {
 /**
  One fixture per folder count: sibling folders of eight files each beside the displayed file.
  Folders one level below the root keep path resolution as short as in an ordinary project.
+ 
+@param count - The count argument.
+ 
+ @returns The fixture result.
  */
 function fixture(count: number): {
   project: string;
@@ -471,6 +475,10 @@ function cpuTicks(pid: string): number {
 }
 /**
  The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
+ 
+@param pid - The pid argument.
+ 
+ @returns The inotifyWatches result.
  */
 function inotifyWatches(pid: string): number { return readdirSync(`/proc/${  pid  }/fd`)
   .filter(function filterFd(fd) {
@@ -520,6 +528,8 @@ const ticksPerSecond = Number(spawnSync(
   .trim());
 /**
  Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
+ 
+ @returns The pressure result.
  */
 function pressure(): Record<string, number> { return [
   'cpu',
@@ -587,6 +597,10 @@ function round({
 }): number { return Number(value.toFixed(digits)) }
 /**
  The distance from each value to the one before it.
+ 
+@param values - The values argument.
+ 
+ @returns The differences result.
  */
 function differences(values: number[]): number[] { return values.slice(1)
   .map(function mapValue(
@@ -1238,6 +1252,10 @@ try {
 /**
  Lowest, middle, and highest accepted run per build and folder count; the spread between runs of one
  build is the noise that a difference between builds has to exceed.
+ 
+@param values - The values argument.
+ 
+ @returns The spread result.
  */
 function spread(values: number[]): string {
   /**
