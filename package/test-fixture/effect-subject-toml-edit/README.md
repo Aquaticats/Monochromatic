@@ -15,11 +15,12 @@ the copied files were:
 
 `git show e7b5130459^:package/file-enforcer/core/src/types.ts` reads the originals.
 Only documentation wording in `apply-plan.ts` and `cargo/types.ts` changed since the copy.
-The test pins how the effect analysis resolves calls through live workspace source into `toml-edit-core`
+The effect test pins how the effect analysis resolves calls through live workspace source into `toml-edit-core`
 without catalog entries,
-so the subject must keep calling that package;
-nothing here runs and nothing builds,
-but `tsconfig.json` is load-bearing for that test:
+so the subject must keep calling that package.
+`src/cargo/apply-plan.unit.test.ts` also runs the planner copy on its own;
+nothing here builds,
+but `tsconfig.json` is load-bearing for the effect-analysis test:
 it extends `@monochromatic-dev/config-typescript/dom`
 and must keep `src/cargo/apply-plan.ts` inside the project,
 so do not delete it or empty its include list.

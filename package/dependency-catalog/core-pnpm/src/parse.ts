@@ -298,8 +298,6 @@ export function parseCatalogFromYaml(content: string,): CatalogDocument {
  
  @returns raw catalog entries in deterministic default-then-named order
  
- on catalog maps
- 
  @example
  ```ts
  const entries = flattenCatalogEntries({

@@ -1,5 +1,9 @@
 # `dl.google.com` answers 404 over one IPv6 route while IPv4 from the same machine answers 206
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/doc/an-android-install-measured-for-convergence-a-second-installs-price-and-the-package-records-order-2026-12-01.md` is now `package/chromapm/cli/doc/an-android-install-measured-for-convergence-a-second-installs-price-and-the-package-records-order-2026-12-01.md`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 An `mpm-shadow install android-sdk` on a rented OVHcloud machine stopped at the row's archive:

@@ -15,12 +15,14 @@ import { defineConfig, } from 'oxlint';
 export default defineConfig({ ...base, },);
 ```
 
-Uses spread instead of `extends` because `extends` only merges rules:
-top-level fields like `categories`,
-`env`,
-`ignorePatterns`,
-`overrides`,
-and `plugins` are not inherited through `extends`.
+Uses spread instead of `extends` because `extends` does not inherit every top-level field:
+measured on oxlint 1.98.0,
+it inherits `categories`,
+`options`,
+`plugins`,
+and `overrides`,
+but not `env` or `ignorePatterns`.
+Spreading keeps every field under this repository's control.
 
 The package default export resolves to the prebuilt,
 self-contained `dist/final/node/index.mjs`,
@@ -64,6 +66,14 @@ the `./ts` export) instead resolves each plugin's
 because oxlint's Rust resolver doesn't understand pnpm workspace package names (Node.
 js handles workspace resolution).
 This lets development linting track live plugin source without a rebuild.
+
+## Warning severity
+
+`options.denyWarnings` is `true`,
+so a `warn` severity changes how a finding is presented;
+it does not make the finding non-blocking.
+Warnings and errors both fail a lint run.
+Rule comments and migration pages must not describe `warn` as non-blocking.
 
 ## Type-aware options
 
