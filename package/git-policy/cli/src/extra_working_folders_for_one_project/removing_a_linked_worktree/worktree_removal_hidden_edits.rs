@@ -342,7 +342,7 @@ fn hidden_edits_in_one(
 /// ```ts
 /// function hiddenEditsOfAnIndexThatIsAbsent(worktree: Path, commonDir: Path): string[];
 /// ```
-fn hidden_edits_of_an_index_that_is_absent(
+pub(crate) fn hidden_edits_of_an_index_that_is_absent(
     worktree: &Path,
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {

@@ -243,6 +243,12 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_answered(ForwardedRun::Ran(0)));
         }
+        RemoveOutcome::RemovedFileByFile => {
+            // The worktree was a folder whose add was cut off before its index; this command removed its entries and
+            // registration with nothing waiting for the commit service, and real Git prints nothing for a removal that
+            // succeeds either.
+            return Some(ServedAnswer::with_the_name_answered(ForwardedRun::Ran(0)));
+        }
         RemoveOutcome::RemovedAround(left) => {
             // The worktree is gone from Git's records and what was not this removal's stands where it was, so the command did
             // what it was asked and says the rest in the same breath: the path is still taken, and this is what frees it.

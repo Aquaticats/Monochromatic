@@ -536,6 +536,38 @@ pub(super) fn the_names_and_the_lock_still_hold(
 }
 
 /// What:
+///  The refusal that keeps a worktree whose folder was the cut-off shape when the destroy is decided,
+///  or nothing when the shape still holds or was never that shape.
+/// Why:
+///  A file beside the pointer, a live add claim or a recorded merge or rebase that arrived while the removal ran
+///  keeps the folder exactly as the destroy-moment question for hidden edits and commits does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = noCutOffAddChangedBeforeTheDestroy(target, admin, commonDir); // RemoveOutcome | undefined
+/// ```
+pub(super) fn no_cut_off_add_changed_before_the_destroy(
+    target: &Path,
+    admin: &Path,
+    common_dir: &Path,
+) -> Option<RemoveOutcome> {
+    match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index(
+        target,
+        admin,
+        common_dir,
+    ) {
+        Ok(true) => None,
+        Ok(false) => Some(RemoveOutcome::Refused(String::from(
+            "the worktree changed while it was being removed, so nothing is removed; run the command again",
+        ))),
+        Err(reason) => {
+            debug(TAG, reason.as_str());
+            Some(RemoveOutcome::Refused(reason))
+        }
+    }
+}
+
+/// What:
 ///  The reason a destroy of this worktree would leave Git work named by nothing,
 ///  or nothing when a forced removal asks the question at all or the work is all named.
 /// Why:

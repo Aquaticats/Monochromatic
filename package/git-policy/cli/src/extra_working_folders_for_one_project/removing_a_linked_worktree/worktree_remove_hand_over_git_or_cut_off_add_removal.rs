@@ -1,0 +1,238 @@
+//! What:
+//!  The last step of a service removal of a whole worktree:
+//!  the removal of a worktree whose add was cut off before its index by this program,
+//!  or real Git's own removal with the force a cut-short earlier attempt needs.
+//! Why:
+//!  Git's own removal compares every tracked file of the branch with a missing index and refuses the worktree
+//!  (issue 7002), so the exact cut-off state is removed here by the same steps the person's own removal takes.
+//!  Everything else is Git's to remove, as before, and a command killed in the middle of that removal is finished by
+//!  the next attempt with the one force that deletion needs.
+//!  It is its own file because `worktree_remove_hand_over_service_removal.rs` is at the crate's code-line limit.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const verdict = removeTheWorktreeWithGitOrAsACutOffAdd(work);
+//! ```
+
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::{
+    begun_identity,
+    record_begun,
+    TAG,
+};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_finished_removal::finished_removing;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::keep_the_worktree;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::Registration;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitOutput,
+    GitRequest,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use std::ffi::OsString;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  What the service's last removal step reads and where its answer goes.
+/// Why:
+///  The service already resolved Git, the registration, the kept commits and the branch,
+///  and this step answers the verdict the service returns for the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheGitRemoval = { context, item, target, registration, pool, branch, keptSaid };
+/// ```
+pub(super) struct TheGitRemoval<'a> {
+    /// How to start real Git and the repository it starts in.
+    pub(super) context: &'a GitContext,
+    /// The durable record this service removal acts on.
+    pub(super) item: &'a WorkItem,
+    /// The worktree path the record names.
+    pub(super) target: &'a Path,
+    /// The registration of the worktree in the repository.
+    pub(super) registration: &'a Registration,
+    /// The pool path read before the removal, and its administrative path.
+    pub(super) pool: Option<(PathBuf, PathBuf)>,
+    /// The branch the worktree held, for the finished-removal verdict.
+    pub(super) branch: &'a str,
+    /// The sentences about kept commits the service reports when it keeps the worktree.
+    pub(super) kept_said: &'a [String],
+}
+
+/// What:
+///  Remove the worktree by this program when its add was cut off before its index,
+///  and by real Git otherwise, answering the verdict for the record.
+/// Why:
+///  A cut-off add has no index and Git's own removal refuses it as if every tracked file were deleted,
+///  so the exact state takes the same removal steps as the person's own command.
+///  A worktree with an index, or one whose cut-off shape a guard refuses, keeps its words and Git's own removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const verdict = removeTheWorktreeWithGitOrAsACutOffAdd(work);
+/// ```
+pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemoval<'_>) -> Verdict {
+    let TheGitRemoval {
+        context,
+        item,
+        target,
+        registration,
+        pool,
+        branch,
+        kept_said,
+    } = work;
+    let identity: String = identity_standing_there(target, registration.admin.as_path());
+    let begun: Option<String> = begun_identity(item.git_dir.as_path(), item.id().as_str());
+    record_begun(
+        item.git_dir.as_path(),
+        item.id().as_str(),
+        identity.as_str(),
+    );
+    let mut force: bool = false;
+    if let Some(before) = begun {
+        if before != identity {
+            return keep_the_worktree(
+                item,
+                target,
+                Some(registration.admin.as_path()),
+                "a removal of another worktree at this path began and was cut short, so nothing here is this record's to finish",
+                kept_said,
+            );
+        }
+        if !crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_only_deletions::only_deletions(
+            context,
+            target,
+            registration.admin.as_path(),
+        ) {
+            return keep_the_worktree(
+                item,
+                target,
+                Some(registration.admin.as_path()),
+                "a removal of this worktree began and a kill cut it short, and this worktree now holds a file Git would keep, so the removal is not finished over it",
+                kept_said,
+            );
+        }
+        force = true;
+        debug(
+            TAG,
+            format!(
+                "the removal of {} began and was cut short; it is finished now",
+                target.display()
+            )
+            .as_str(),
+        );
+    }
+    if !force {
+        match the_worktree_is_an_add_cut_off_before_its_index(
+            target,
+            registration.admin.as_path(),
+            item.git_dir.as_path(),
+        ) {
+            Ok(true) => {
+                let plan: RemovePlan = RemovePlan {
+                    target: target.to_path_buf(),
+                    operand: target.as_os_str().to_os_string(),
+                    force: false,
+                };
+                let request: RemoveRequest<'_> = RemoveRequest {
+                    context,
+                    plan: &plan,
+                    common_dir: item.git_dir.as_path(),
+                    last_look: None,
+                };
+                match remove_with(&LinuxOperations, &request) {
+                    RemoveOutcome::Removed
+                    | RemoveOutcome::RemovedFileByFile
+                    | RemoveOutcome::DestroyedInPlace
+                    | RemoveOutcome::RemovedAround(_)
+                    | RemoveOutcome::RemovedAroundNothingLeft => {
+                        return finished_removing(item, pool, branch);
+                    }
+                    RemoveOutcome::Refused(report) | RemoveOutcome::Incomplete(report) => {
+                        return keep_the_worktree(
+                            item,
+                            target,
+                            Some(registration.admin.as_path()),
+                            report.as_str(),
+                            kept_said,
+                        );
+                    }
+                    RemoveOutcome::LeftToGit => {}
+                }
+            }
+            Ok(false) => {}
+            Err(reason) => {
+                return keep_the_worktree(
+                    item,
+                    target,
+                    Some(registration.admin.as_path()),
+                    reason.as_str(),
+                    kept_said,
+                );
+            }
+        }
+    }
+    // The proof was made before this hand-over, and Git's own removal starts here: a commit on a detached `HEAD`, or a
+    // file behind an `assume-unchanged` mark, made since that reading is Git work this destroy would delete, so the
+    // question is asked once more in the moment the destroy is decided.
+    if let Some(why) =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+            context,
+            item.git_dir.as_path(),
+            target,
+            registration.admin.as_path(),
+        )
+    {
+        return keep_the_worktree(
+            item,
+            target,
+            Some(registration.admin.as_path()),
+            why.as_str(),
+            kept_said,
+        );
+    }
+    let mut arguments: Vec<OsString> = vec![OsString::from("worktree"), OsString::from("remove")];
+    if force {
+        arguments.push(OsString::from("--force"));
+    }
+    arguments.push(target.to_path_buf().into_os_string());
+    let output: GitOutput = match run_git(
+        context,
+        &GitRequest::new(item.repository.as_path(), arguments.as_slice()),
+    ) {
+        Ok(finished) => finished,
+        Err(error) => {
+            return Verdict::Retry(format!(
+                "Git could not be started to remove {} ({error})",
+                target.display()
+            ));
+        }
+    };
+    if output.code != Some(0) {
+        let words: String = String::from_utf8_lossy(output.stderr.as_slice())
+            .trim()
+            .to_owned();
+        // Git kept it, and the merge that asked for the removal is over: the person reads why on their next command, not
+        // only in this service's journal.
+        return keep_the_worktree(
+            item,
+            target,
+            Some(registration.admin.as_path()),
+            format!("Git refused to remove it: {words}").as_str(),
+            kept_said,
+        );
+    }
+    return finished_removing(item, pool, branch);
+}

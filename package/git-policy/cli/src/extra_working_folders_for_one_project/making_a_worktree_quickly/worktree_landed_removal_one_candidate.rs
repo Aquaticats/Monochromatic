@@ -137,7 +137,9 @@ fn remove_here_or_hand_over(
         }
         RemoveOutcome::Incomplete(report) => return Attempt::Unfinished(report),
         RemoveOutcome::Refused(report) => return Attempt::Refused(report),
-        RemoveOutcome::DestroyedInPlace => return Attempt::Removed,
+        RemoveOutcome::DestroyedInPlace | RemoveOutcome::RemovedFileByFile => {
+            return Attempt::Removed;
+        }
         RemoveOutcome::RemovedAround(left) => return Attempt::RemovedAround(left),
         // The volume went away during the pass, so the emptied root went with one `rmdir` and nothing of this removal's
         // deleted files is what freed the space its snapshot held: the sweep says so in its own line.
