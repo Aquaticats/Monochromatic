@@ -4553,6 +4553,20 @@ open to a veto.
   measurements and the license reading:
   `doc/decision/music-player-third-party-licenses.md`.
 
+#### Keep Licenses beside the Settings list when it fits (2026-12-17T03:02:06-05:00)
+
+The owner said "I want it to display on the right side when it allows."
+and "This is where we deviate."
+Codex saw About tablet beside the Settings list on the Tab S4 and Credits in a separate full-screen HTML viewer.
+The player follows the layout of About tablet.
+This amends D132's full-screen rule on both platforms.
+
+Use D110's existing width decision and pane split.
+On wide screens keep the list and Back on the left, mark Licenses as selected and show notices on the right.
+Selecting a template brings its editor back. Back or Escape closes wide Settings.
+On narrow screens keep the separate detail view and return to the list with Back.
+The desktop attribution and the Android notice reader stay in the detail view.
+
 ### D133. Auto-play on select defaults to on on every platform (2026-10-22)
 
 The human asked:
