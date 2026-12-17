@@ -87,6 +87,90 @@ fn the_management_word_is_the_crate_name_and_the_earlier_word_is_named() {
     assert_eq!(COMMAND_WORD.earlier, "cli-git");
 }
 
+/// What:
+///  The bytes with each maximal run of digits on a line starting `zfs: ` replaced by `#`.
+/// Why:
+///  Every number on those lines is a live host or pool fact that can move between two runs,
+///  and the words, paths and structure around them stay byte for byte comparable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const masked = bytes.toString('latin1').split('\n').map((line) =>
+///   line.startsWith('zfs: ') ? line.replace(/\d+/g, '#') : line).join('\n');
+/// ```
+fn masked_zfs_numbers(bytes: &[u8]) -> Vec<u8> {
+    let mut masked: Vec<u8> = Vec::with_capacity(bytes.len());
+    // What: One line of the answer including its line feed.
+    // Why:  The ZFS route prints one line per check or clone, so the line decides whether numbers are live.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of bytes.splitInclusive('\n')) { ... }
+    // ```
+    for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+        if !line.starts_with(b"zfs: ") {
+            masked.extend_from_slice(line);
+            continue;
+        }
+        // What: Whether the previous byte of this line was a digit, so one run gets one marker.
+        // Why:  A count of different length must normalize to the same text as another run's count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let inDigits = false;
+        // ```
+        let mut in_digits: bool = false;
+        for &byte in line {
+            if byte.is_ascii_digit() {
+                if !in_digits {
+                    masked.push(b'#');
+                }
+                in_digits = true;
+            } else {
+                masked.push(byte);
+                in_digits = false;
+            }
+        }
+    }
+    return masked;
+}
+
+/// What:
+///  The answer with every number on a ZFS route line replaced by one marker.
+/// Why:
+///  The doctor's ZFS route reads live pool numbers and process start times,
+///  which move between two runs on one machine,
+///  while every other byte of the answer is the command word's to compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutLiveZfsNumbers = (action) =>
+///   action.kind === 'ExitBytes' ? { ...action, stderr: maskNumbersOnZfsLines(action.stderr) } : action;
+/// ```
+fn without_live_zfs_numbers(action: Action) -> Action {
+    // What: The doctor's byte answer, whose standard error holds the live route section.
+    // Why:  The other management commands carry text and no ZFS route, so only this shape needs masking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (action.kind !== 'ExitBytes') return action;
+    // ```
+    match action {
+        Action::ExitBytes {
+            code,
+            stdout,
+            stderr,
+        } => {
+            return Action::ExitBytes {
+                code,
+                stdout,
+                stderr: masked_zfs_numbers(stderr.as_slice()),
+            };
+        }
+        other => return other,
+    }
+}
+
 /// The new word answers every command exactly as the earlier word does,
 ///  and the earlier word adds one notice line before the same output.
 #[test]
@@ -131,8 +215,11 @@ fn the_earlier_word_does_the_same_as_the_new_word_plus_one_notice_for_every_comm
             "the new word gives no notice: {command:?}: {said}"
         );
         assert_eq!(
-            earlier,
-            with_leading_notice(current, Some(EARLIER_COMMAND_WORD_NOTICE)),
+            without_live_zfs_numbers(earlier),
+            with_leading_notice(
+                without_live_zfs_numbers(current),
+                Some(EARLIER_COMMAND_WORD_NOTICE)
+            ),
             "{command:?}"
         );
     }
