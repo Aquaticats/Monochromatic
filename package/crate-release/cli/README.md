@@ -886,7 +886,8 @@ and `could not check crates.io for <version>: <reason>`,
 never as an unpublished version;
 only the API's own error answer reads as `not found`,
 with its detail in the failure list.
-The GitHub release is read with `gh api` at `repos/<owner>/<repo>/releases/tags/<tag>`
+The GitHub release is read through `gh api`'s REST route,
+`repos/<owner>/<repo>/releases/tags/<tag>`,
 rather than `gh release view`,
 because `gh release view` reports a spent GitHub quota or server failure as `release not found`
 when its draft lookup also finds no draft,

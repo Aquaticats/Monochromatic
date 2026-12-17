@@ -38,8 +38,9 @@ It does not identify which consumers spent the quota or establish that Scorecard
 
 The audited upstream source is `cli/cli` tag `v2.102.0`,
 commit `fc4b137cdef0a6bd28fd461b7cf9c84a5812a8cd`.
-A separate read-only checkout of upstream commit
-`3d7967df5a94052b0554898ffa02526f0f90b8c9` contains the same selector,
+Another upstream checkout,
+at commit `3d7967df5a94052b0554898ffa02526f0f90b8c9`,
+contains the same selector,
 and so does the installed `gh` 2.107.0
 (`2026-12-10`,
 tag `v2.107.0`,
@@ -149,8 +150,7 @@ The backend reason for the differing endpoint results remains unproven.
 
 The installed tool was `gh version 2.107.0 (2026-12-10)`
 (`/usr/bin/gh`).
-The same missing-tag lookup was run both ways against
-`Aquaticats/Monochromatic`:
+The same missing-tag lookup was run both ways against `Aquaticats/Monochromatic`:
 
 ```sh
 # The failing surface: the published lookup's status is discarded.
@@ -319,11 +319,9 @@ fetches the expected public asset directly with `fetch` for that reason.
 
 ### Read release assets through `gh api` in the crate-release waits
 
-Commit `2d69d04bada` changes the crate-release wait and await commands
-(`package/crate-release/cli/src/service-arguments.ts`,
-`wait-run.ts`)
-to read a release's assets with
-`gh api repos/<owner>/<repo>/releases/tags/<tag>`
+Commit `2d69d04bada` changes the crate-release wait and await commands,
+`package/crate-release/cli/src/service-arguments.ts` and `wait-run.ts`.
+They now read a release's assets with `gh api repos/<owner>/<repo>/releases/tags/<tag>`
 instead of `gh release view <tag> --json=assets`.
 `gh api` does not run the published/draft selector,
 so its REST error reaches the report unchanged:
@@ -335,8 +333,8 @@ The report line keeps its existing shape,
 A control in `package/crate-release/cli/src/wait-run.unit.test.ts`
 runs a stand-in `gh` whose `release view` answers the captured `release not found`
 and whose `api` call answers the stand-in `gh: API rate limit exceeded for installation (HTTP 403)`:
-it was run red with the old `release view` call, where the report printed
-`release c-v0.4.10 assets: release not found`,
+it was run red with the old `release view` call,
+where the report printed `release c-v0.4.10 assets: release not found`,
 and green with the `gh api` call.
 The test's REST 403 text is a stand-in;
 the captured parts are the `release not found` message
