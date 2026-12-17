@@ -13,15 +13,12 @@
  @packageDocumentation
  */
 
-import { tapKey, } from './actions.ts';
-import {
-  isMenuClosed,
-  isMenuOpen,
-} from './conditions.ts';
+import { isMenuOpen, } from './conditions.ts';
 import type { RunContext, } from './context.ts';
 import { expect, } from './errors.ts';
 import { WIDE_WINDOW, } from './layout.ts';
-import { press, } from './press.ts';
+import { closeMenuIfOpen, } from './press.ts';
+import { restoredOnExit, } from './restore-on-exit.ts';
 import type { Session, } from './session.ts';
 
 /**
@@ -104,6 +101,12 @@ async function menuOpensAt(
    Sequence number of the latest state before the click, so a menu that was open before it is not taken for this one.
    */
   const after = await session.seq();
+  /**
+   Closes the track menu when the scope ends, even by a thrown failure.
+   */
+  await using _menuClosed = restoredOnExit(async function closeMenu(): Promise<void> {
+    await closeMenuIfOpen({ session, },);
+  },);
   await session.click({
     ...point,
     button: 'right',
@@ -136,12 +139,6 @@ async function menuOpensAt(
   },);
   if (shotName !== undefined)
     await session.shot(shotName,);
-  await press({
-    session,
-    act: tapKey('escape',),
-    until: isMenuClosed,
-    what: 'Escape closing the menu',
-  },);
   return `click ${point.x},${point.y} gave a card at ${open.menu_x},${open.menu_y} (${open.menu_width} wide)`;
 }
 
@@ -175,6 +172,7 @@ export async function checkMenuPlacement(
     id: 'menu/opens-at-pointer',
     title: 'a right click opens the track menu at the pointer (pulled back only to stay inside the window), in the two-pane layout',
     body: async function menuOpensAtPointer(): Promise<string> {
+      await closeMenuIfOpen({ session, },);
       /**
        What each request showed, as text, one entry per point.
        */
@@ -200,10 +198,17 @@ export async function checkMenuPlacement(
     id: 'menu/shortcut-hints-fit',
     title: 'the track menu is wider than 280 px, so the longest shortcut hint is not cut at the card edge',
     body: async function menuFitsItsHints(): Promise<string> {
+      await closeMenuIfOpen({ session, },);
       /**
        Sequence number of the latest state before the click.
        */
       const after = await session.seq();
+      /**
+       Closes the track menu when the scope ends, even by a thrown failure.
+       */
+      await using _menuClosed = restoredOnExit(async function closeMenu(): Promise<void> {
+        await closeMenuIfOpen({ session, },);
+      },);
       await session.click({
         ...MENU_REQUEST_POINTS[0],
         button: 'right',
@@ -223,12 +228,6 @@ export async function checkMenuPlacement(
         message: `the menu is ${open.menu_width} px wide, no wider than the fixed ${MENU_NARROWEST_WIDTH} px that cut the longest shortcut hint`,
       },);
       await session.shot('menu-hints',);
-      await press({
-        session,
-        act: tapKey('escape',),
-        until: isMenuClosed,
-        what: 'Escape closing the menu',
-      },);
       return `${open.menu_width} px wide`;
     },
   },);

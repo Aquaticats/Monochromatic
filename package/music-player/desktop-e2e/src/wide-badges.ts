@@ -18,9 +18,7 @@ import {
   chordKeys,
   clickAt,
   focusIs,
-  holdKey,
   isPaused,
-  releaseKey,
   routeIs,
   tapKey,
 } from './actions.ts';
@@ -33,6 +31,7 @@ import {
 } from './image.ts';
 import { WIDE_POINTS, } from './layout.ts';
 import { press, } from './press.ts';
+import { restoredOnExit, } from './restore-on-exit.ts';
 import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
 
@@ -199,6 +198,12 @@ export async function checkBadges(
        */
       const pressedAt = Date.now();
       await session.down('ctrl',);
+      /**
+       Releases Control when the scope ends, even by a thrown failure.
+       */
+      await using _ctrl = restoredOnExit(async function releaseCtrl(): Promise<void> {
+        await session.up('ctrl',);
+      },);
       await wait(BEFORE_BADGES_MS,);
       expect({
         condition: (await session.last()).badges
@@ -231,7 +236,7 @@ export async function checkBadges(
        Screenshot with the badges.
        */
       const withBadges = await session.shot('badges-ctrl',);
-      await session.up('ctrl',);
+      await _ctrl.restore();
 
       /**
        The state with the badges gone.
@@ -287,6 +292,12 @@ export async function checkBadges(
     title: 'adding Shift narrows the badges to the Ctrl+Shift chords; releasing Shift brings the Ctrl badges back',
     body: async function shiftNarrowsBadges(): Promise<string> {
       await session.down('ctrl',);
+      /**
+       Releases Control when the scope ends, even by a thrown failure.
+       */
+      await using _ctrl = restoredOnExit(async function releaseCtrl(): Promise<void> {
+        await session.up('ctrl',);
+      },);
 
       /**
        The state with the Ctrl badges.
@@ -299,13 +310,24 @@ export async function checkBadges(
       },);
 
       /**
+       Sequence number before Shift goes down, so the narrowed badges must be newer than it.
+       */
+      const afterShift = await session.seq();
+      await session.down('shift',);
+      /**
+       Releases Shift when the scope ends, even by a thrown failure.
+       */
+      await using _shift = restoredOnExit(async function releaseShift(): Promise<void> {
+        await session.up('shift',);
+      },);
+
+      /**
        The state with the Ctrl+Shift badges.
        */
-      const narrowed = await press({
-        session,
-        act: holdKey('shift',),
-        until: someBadgeStartsWith('mode-repeat',),
+      const narrowed = await session.waitState({
+        predicate: someBadgeStartsWith('mode-repeat',),
         what: 'Ctrl+Shift badges',
+        after: afterShift,
       },);
       expect({
         condition: !narrowed.badges
@@ -315,15 +337,20 @@ export async function checkBadges(
       await session.shot('badges-ctrl-shift',);
 
       /**
+       Sequence number before Shift goes up, so the Ctrl badges back must be newer than it.
+       */
+      const afterShiftRelease = await session.seq();
+      await _shift.restore();
+
+      /**
        The state with the Ctrl badges back.
        */
-      const back = await press({
-        session,
-        act: releaseKey('shift',),
-        until: someBadgeStartsWith('search=',),
+      const back = await session.waitState({
+        predicate: someBadgeStartsWith('search=',),
         what: 'Ctrl badges again',
+        after: afterShiftRelease,
       },);
-      await session.up('ctrl',);
+      await _ctrl.restore();
       await session.waitState({
         predicate: hasNoBadges,
         what: 'the badges going away',
@@ -340,6 +367,12 @@ export async function checkBadges(
     title: 'Alt held shows the seek and focus badges',
     body: async function altShowsSeekBadges(): Promise<string> {
       await session.down('alt',);
+      /**
+       Releases Alt when the scope ends, even by a thrown failure.
+       */
+      await using _alt = restoredOnExit(async function releaseAlt(): Promise<void> {
+        await session.up('alt',);
+      },);
 
       /**
        The state with the Alt badges.
@@ -350,7 +383,7 @@ export async function checkBadges(
         after: await session.seq(),
         timeoutMs: BADGE_TIMEOUT_MS,
       },);
-      await session.up('alt',);
+      await _alt.restore();
       await session.waitState({
         predicate: hasNoBadges,
         what: 'the badges going away',
@@ -411,6 +444,12 @@ export async function checkBadges(
         what: 'the track list',
       },);
       await session.down('ctrl',);
+      /**
+       Releases Control when the scope ends, even by a thrown failure.
+       */
+      await using _ctrl = restoredOnExit(async function releaseCtrl(): Promise<void> {
+        await session.up('ctrl',);
+      },);
       await session.waitState({
         predicate: hasBadges,
         what: 'the badges',
@@ -424,7 +463,7 @@ export async function checkBadges(
         until: routeIs('Search',),
         what: 'Search opening from a click through its badge',
       },);
-      await session.up('ctrl',);
+      await _ctrl.restore();
       await press({
         session,
         act: tapKey('escape',),
