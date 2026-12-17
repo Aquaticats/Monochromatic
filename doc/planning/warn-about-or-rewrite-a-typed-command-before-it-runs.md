@@ -45,9 +45,6 @@ Open:
   so faults go into further alphas until the owner says that 0.1.0 may come.
   It needs the owner once
   (`doc/runbook/publish-crate-first-time.md`).
-- The owner's hand-written `codex` functions in `~/.bashrc` and
-  `~/.config/fish/conf.d/codex-daemon-warning.fish` still warn beside the rule.
-  They go when the owner has seen the rule work.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
@@ -558,4 +555,5 @@ Ctrl+C while a check runs never runs the line,
 a broken file,
 a missing program and a failing program all let the line run,
 and the skip variable.
-The owner's hand-written `codex` functions are removed only after the rule has replaced them in daily use.
+The owner's hand-written `codex` functions were removed on 2026-12-17,
+after the owner had tried the rule ("I just tested it and it's good").
