@@ -1,5 +1,16 @@
 # LLM Gateway Luna Decisions returns complete answers without complete native admission
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/compiler.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/decision-core.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/decision-diagnostics.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/review-outcome.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/wire-clause.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/wire.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-host/startup-relevance.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/policy-source/decision-context.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/policy-source/decision-material.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+
 Note 2026-11-09T16:46:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/native/contract/integration/action-policy/permission-review-scope.ts`

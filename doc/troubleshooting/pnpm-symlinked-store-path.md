@@ -1,5 +1,12 @@
 # pnpm 12.16.1: symlinked shared store breaks DSH Advisor's proper-lockfile import
 
+Note 2026-12-16T23:25:58-05:00:
+`package/agent-harness-shared/model-selection/src/pi-coding-agent.ts` left the tree on 2026-11-05 in `54cb3ef443`.
+`package/mpm-shadow/cli/src/toolchain/install_managers.rs` is now `package/chromapm/cli/src/toolchain/install_managers.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/observe/what_a_program_prints.rs` is now `package/chromapm/cli/src/toolchain/observe/what_a_program_prints.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 DSH `0.2.1-rc.5` cannot activate `@monochromatic-dev/dsh-plugin-advisor`:

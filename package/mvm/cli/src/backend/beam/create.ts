@@ -7,9 +7,10 @@
  words and asks for no dearer tier. Every machine is made to pause with its memory
  after the idle limit and to resume when a command, push or pull reaches it, so an
  idle machine costs no compute and the next command wakes it. A create handles
- SIGINT and SIGTERM while Beam is making the machine and removes the machine by
- name when the command fails after Beam may have taken the request, so a killed
- maker does not leave a machine behind.
+ SIGINT and SIGTERM while Beam is making the machine, but it removes no machine
+ when its own call failed, was interrupted, or printed an answer it could not
+ read: a refusal or a missing answer does not prove the machine is its own, so
+ the machine stays and the message names the commands that list and remove it.
 
  @module
  */
@@ -42,9 +43,6 @@ import {
   locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
-import {
-  discardBeamMachine,
-} from './machine-presence.ts';
 import {
   machineFromCreateAnswer,
   type BeamMachine,
@@ -293,23 +291,13 @@ export async function beamCreate({
          What the answer said, masked.
          */
         const reason = beamFailureText(answer,);
-        /**
-         What removing the machine that may stand came to.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one removal at the one exit this loop takes
-        const removal = await discardBeamMachine({
-          fullName,
-          rl,
-        },);
         detachSignals();
         throw new Error(
-          `creating ${name} failed after Beam answered: ${caughtValueText(error,)} (${reason}).${
-            removalOutcomeText({
-              fullName,
-              name,
-              removal,
-            },)
-          }`,
+          `creating ${name} failed after Beam answered with an answer this code could not read: ${
+            caughtValueText(error,)
+          } (${reason}). ${createMayStandSentence({
+            name,
+          },)}`,
           { cause: error, },
         );
       }
@@ -336,23 +324,11 @@ export async function beamCreate({
      Why this create failed, masked.
      */
     const reason = beamFailureText(answer,);
-    /**
-     What removing the machine that may stand came to.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one removal at the one exit this loop takes
-    const removal = await discardBeamMachine({
-      fullName,
-      rl,
-    },);
     detachSignals();
     throw new Error(
-      `creating ${name} failed on Beam's ${tier} tier: ${reason}.${
-        removalOutcomeText({
-          fullName,
-          name,
-          removal,
-        },)
-      }`,
+      `creating ${name} failed on Beam's ${tier} tier: ${reason}. ${createMayStandSentence({
+        name,
+      },)}`,
     );
   }
   if (state.interrupted !== undefined) {
@@ -360,19 +336,9 @@ export async function beamCreate({
      The signal that interrupted this create.
      */
     const signal = state.interrupted;
-    rl.info(`received ${signal} while creating ${fullName}; removing what it may have made`,);
-    /**
-     What removing the machine that may stand came to.
-     */
-    const removal = await discardBeamMachine({
-      fullName,
-      rl,
-    },);
-    if (removal.failure !== '') {
-      rl.info(
-        `removing ${fullName} after ${signal} could not be confirmed: ${removal.failure}. It may still stand and bill; end it with: mvm --backend beam destroy ${name}`,
-      );
-    }
+    rl.info(`received ${signal} while creating ${fullName}; leaving any machine of that name standing`,);
+    process.stderr
+      .write(`mvm: the create of ${fullName} was interrupted by ${signal}, and no machine was removed because this call cannot know whether the machine is its own; run \`mvm --backend beam list\` to see the machines this backend holds, and \`mvm --backend beam destroy ${name}\` to end it if it is yours\n`,);
     detachSignals();
     process.kill(
       process.pid,
@@ -419,38 +385,20 @@ export async function beamCreate({
 }
 
 /**
- Says what became of a machine a failed create may have made, in the one clause
- the failure names.
-
- @param fullName - full machine name the create asked for
+ The sentence a failed or interrupted create prints when it leaves any machine
+ of the requested name standing.
 
  @param name - name without mvm's prefix, for the destroy command
 
- @param removal - what removing the machine came to
-
- @returns the clause, starting with a space, or empty text when nothing was made
+ @returns one sentence naming both commands a person acts with
 
  @example
  ```ts
- removalOutcomeText({ fullName: 'mvm-dev', name: 'dev', removal: { failure: '', removed: true } });
+ createMayStandSentence({ name: 'dev-01' });
  ```
  */
-function removalOutcomeText({
-  fullName,
-  name,
-  removal,
-}: {
-  readonly fullName: string;
-  readonly name: string;
-  readonly removal: {
-    readonly removed: boolean;
-    readonly failure: string;
-  };
-},): string {
-  if (removal.failure === '') {
-    return removal.removed ? ` ${fullName} was removed, so nothing is left billed.` : '';
-  }
-  return ` Removing ${fullName} also failed: ${removal.failure}. The machine may still stand and bill; end it with: mvm --backend beam destroy ${name}`;
+export function createMayStandSentence({ name, }: { readonly name: string; },): string {
+  return `This create removed no machine because it cannot know whether a machine of that name is its own: run \`mvm --backend beam list\` to see the machines this backend holds, and \`mvm --backend beam destroy ${name}\` to end it if it is yours.`;
 }
 
 //endregion Create

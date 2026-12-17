@@ -1,3 +1,5 @@
+import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
+
 import { BypassStateError, } from './errors.ts';
 import { isValidInterfaceName, } from './interface-name.ts';
 import {
@@ -87,22 +89,6 @@ function isInterfaceName(value: unknown,): value is string {
  */
 function isOwnerId(value: unknown,): value is string {
   return ((typeof value) === 'string') && (value !== '');
-}
-
-/**
- Narrows unknown arrays without exposing mutable element type.
- 
- @param value - Candidate JSON array.
- 
- @returns Whether value is array with unknown elements.
- 
- @example
- ```ts
- isUnknownArray([]); // true
- ```
- */
-function isUnknownArray(value: unknown,): value is readonly unknown[] {
-  return Array.isArray(value,);
 }
 
 /**

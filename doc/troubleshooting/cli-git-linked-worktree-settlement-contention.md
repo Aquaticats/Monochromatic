@@ -1,5 +1,9 @@
 # cli-git 0.0.1: linked-worktree diff can time out behind a live worktree-copy owner
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/worktree-copy/git-observer.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/worktree-copy/lifecycle.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+
 Note 2026-11-09T16:36:36-05:00:
 `package/git-policy/cli/src/worktree-copy/` is not in the tree;
 its files were deleted on 2026-10-13 in `642b6d72cb`.

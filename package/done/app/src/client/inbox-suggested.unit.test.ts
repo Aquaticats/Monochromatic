@@ -212,6 +212,7 @@ await describe({
             expect(texts,).not.toContain('autodetect',);
             expect(texts,).not.toContain('My location',);
             expect(texts,).not.toContain('My focus',);
+            expect(texts,).toContain('No suggestions right now.',);
           },
         },),
       ],

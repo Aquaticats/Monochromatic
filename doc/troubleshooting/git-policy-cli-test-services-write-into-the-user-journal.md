@@ -1,5 +1,13 @@
 # The test fixtures' services wrote into this machine's user journal
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/binary/binary_support_fixture_service_start.rs` is now `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_support_fixture_service_start.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `c1a4756ef4`.
+`package/git-policy/cli/src/native/service/journald_native_the_sink.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/journald_native_the_sink.rs`,
+moved 2026-12-08 in `0438c730a8`,
+then 2026-12-10 in `da6e32300c`.
+
 Applies to `monochromatic-git-policy-cli` 0.6.1-alpha.57 and every release before it,
 whose test fixtures started a service without saying where its standard error went.
 Found on 2026-11-14 and mended on 2026-12-02 in `package/git-policy/cli/src/native/binary/binary_support_fixture_service_start.rs`.

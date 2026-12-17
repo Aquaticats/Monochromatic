@@ -1,5 +1,13 @@
 # search-shadow 0.2.2 copies at different paths choose each other as the real `grep` and start each other without end
 
+Note 2026-12-16T23:25:58-05:00:
+`package/monorepo-task/core-exec/src/mpm-shadow.ts` is now `package/monorepo-task/core-exec/src/chromapm.ts`,
+moved 2026-12-14 in `f6f0e0ef8b`.
+the files under `package/mpm-shadow/cli` are now under `package/chromapm/cli`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/launcher.rs` is now `package/chromapm/cli/src/toolchain/launcher.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 Recorded 2026-11-07T15:40:00-05:00.
 
 Note 2026-12-15T18:59:01-05:00:

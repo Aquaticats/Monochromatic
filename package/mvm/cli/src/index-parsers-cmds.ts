@@ -395,40 +395,4 @@ export const runCmd: SubcommandParser = command(
   { brief: message`Create an ephemeral VM, run a command, then destroy it`, },
 );
 
-/**
- TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--vcpus COUNT] [--memory GIB] -- <words...>`:
- run a command line on a Beam machine in a checkout of the caller's pushed commit.
- */
-export const runCommitCmd: SubcommandParser = command(
-  'run-commit',
-  map(
-    object({
-      nameOption: optional(
-        option(
-          '--name',
-          string({ metavar: 'NAME', },),
-          {
-            description:
-              message`Name a standing Beam machine to reuse, keeping its checkout and ignored build folders; omitted makes an ephemeral machine and destroys it when done`,
-          },
-        ),
-      ),
-      vcpus: vcpusOption,
-      memory: memoryOption,
-      args: multiple(argument(commandToken,),),
-    },),
-    function toRunCommitArgs(v,): MvmArgs {
-      return {
-        cmd: 'runCommit',
-        words: v.args,
-        ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
-        ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
-        ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
-      };
-    },
-  ),
-  { brief: message`Run a command line on a Beam machine in a checkout of the caller's pushed commit`, },
-);
-
 //endregion Subcommand parsers

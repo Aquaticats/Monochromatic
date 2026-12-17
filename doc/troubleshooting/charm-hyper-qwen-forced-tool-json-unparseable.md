@@ -1,5 +1,13 @@
 # Charm Hyper forced Qwen tool response on 2026-09-01 ended with unparseable JSON
 
+Note 2026-12-16T23:25:58-05:00:
+`package/translation-repair/provider-stream/src/model-content.ts` is now `package-paused/translation-repair/provider-stream/src/model-content.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/anthropic-completion.ts` is now `package-paused/translation-repair/provider/src/anthropic-completion.ts`,
+moved 2026-12-15 in `7626767621`.
+`package/translation-repair/provider/src/chat-json-outcome.ts` is now `package-paused/translation-repair/provider/src/chat-json-outcome.ts`,
+moved 2026-12-15 in `7626767621`.
+
 ## Symptom
 
 A streamed Charm Hyper Anthropic Messages request used:
