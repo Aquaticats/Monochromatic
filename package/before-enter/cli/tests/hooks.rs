@@ -1490,7 +1490,8 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
             if shell == Shell::Bash && keys.ends_with('R') {
                 continue;
             }
-            let mut session = Session::start(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
+            let mut session =
+                Session::start(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
             for (line, is_held) in [
                 ("touch first", false),
                 ("touch typed", true),
