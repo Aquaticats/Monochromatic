@@ -37,7 +37,11 @@ export const compositor = 'monochromatic-nested-wayland-session';
 /**
  The oldest version these checks have run against that launches the window minimized (0.4.0).
  */
-export const oldestCompositor: readonly [number, number, number] = [
+export const oldestCompositor: readonly [
+  number,
+  number,
+  number
+] = [
   0,
   4,
   0
@@ -57,7 +61,11 @@ export const oldestCompositor: readonly [number, number, number] = [
  
  @returns the three numbers, or null when the text holds no such run
  */
-export function readVersion(text: string): [number, number, number] | null {
+export function readVersion(text: string): [
+  number,
+  number,
+  number
+] | null {
   function isDigit(index: number): boolean { return (index < text.length) && (text.charCodeAt(index) >= 48)
     && (text.charCodeAt(index) <= 57) }
   function runEnd(from: number): number {

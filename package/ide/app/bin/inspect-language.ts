@@ -663,7 +663,10 @@ for (const item of cases) {
   function hoverText(label: string): string { return repliesOf(label)
     .map(reply => reply.outcome.text ?? '')
     .join('\n') }
-  const checks: [string, boolean][] = [
+  const checks: [
+    string,
+    boolean
+  ][] = [
     [
       'process exited cleanly',
       run.status === 0

@@ -651,7 +651,10 @@ for (const item of cases) {
     ''
   );
   const elapsed = [...stderr.matchAll(/elapsed_ms=(\d+)/g)].map(found => Number(found[1]));
-  const checks: [string, boolean][] = [
+  const checks: [
+    string,
+    boolean
+  ][] = [
     ['process exited cleanly', run.status === 0],
     ['every step was recorded', steps.length
     === item.plan

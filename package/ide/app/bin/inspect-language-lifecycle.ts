@@ -307,7 +307,10 @@ const bareLevels = new Set<string | undefined>([
   undefined
 ]);
 // The three helix-lsp record shapes for a healthy server, worded as helix-lsp words them.
-const helixShapes: [string, (line: string) => boolean][] = [
+const helixShapes: [
+  string,
+  (line: string) => boolean
+][] = [
   [
     'server standard error line',
     isServerStandardErrorLine
@@ -388,7 +391,10 @@ function record({
   extra = {}
 }: {
   name: string;
-  checks: [string, boolean][];
+  checks: [
+    string,
+    boolean
+  ][];
   extra?: Record<string, unknown>
 }): void {
   summary.cases

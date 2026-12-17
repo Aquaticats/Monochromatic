@@ -673,7 +673,10 @@ function record({
   extra = {}
 }: {
   name: string;
-  checks: [string, boolean][];
+  checks: [
+    string,
+    boolean
+  ][];
   extra?: Record<string, unknown>
 }): void {
   summary.cases
@@ -1166,7 +1169,10 @@ const replacedParents: string[] = [];
 for (const [location, directory] of [
   ['tmp', '/tmp'],
   ['run', userRuntimeDirectory]
-] as [string, string][]) {
+] as [
+  string,
+  string
+][]) {
   const parent = realpathSync(
     mkdtempSync(join(
     directory,
@@ -1239,7 +1245,12 @@ const scriptedState = stateOf({
   server: 'scripted-ls'
 });
 // Write attempts from inside: the project, private /tmp, private state, and an unrelated directory.
-const auditTargets: [string, string, string, string] = [
+const auditTargets: [
+  string,
+  string,
+  string,
+  string
+] = [
   join(
   scriptedProject,
   'victim.txt'

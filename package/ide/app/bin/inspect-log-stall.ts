@@ -256,7 +256,10 @@ type Variant = {
     to: string
   } | null;
   longestInputPauseMs?: number | null;
-  probes?: [number, string][];
+  probes?: [
+    number,
+    string
+  ][];
   gapWarnings?: string[];
   keys?: number;
   photographs?: number;
@@ -512,7 +515,10 @@ async function session(variant: Variant): Promise<Variant> {
     })
   ));
   // [milliseconds into the measurement, picture hash] for each photograph, and the times the picture changed.
-  const probes: [number, string][] = [];
+  const probes: [
+    number,
+    string
+  ][] = [];
   const changes: number[] = [];
   const picturePath = join(
     live,
@@ -786,7 +792,10 @@ function stalled(item: Variant): boolean { return (!item.windowShown) || (item.k
   || ((item.longestInputPauseMs ?? 0) >= 5_000) }
 function stillPicture(item: Variant): boolean { return (!item.windowShown) || (item.longestStillMs === null)
   || ((item.longestStillMs ?? 0) >= 5_000) }
-const checks: [string, boolean][] = [
+const checks: [
+  string,
+  boolean
+][] = [
   [
     'with the background writer, the window kept handling input (' + describe(current)
     + ')',

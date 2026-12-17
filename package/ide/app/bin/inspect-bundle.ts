@@ -168,9 +168,15 @@ function listedGrammars(): {
   };
 }
 // Every file the build script embeds, as [path in the embedded layout, file on disk]: the same list as build.rs.
-function expectedFiles(): [string, string][] {
+function expectedFiles(): [
+  string,
+  string
+][] {
   const { libraries } = listedGrammars();
-  const files: [string, string][] = [
+  const files: [
+    string,
+    string
+  ][] = [
     ['runtime/manifest.json', join(
     runtime,
     'manifest.json'
@@ -337,7 +343,10 @@ const checks: Record<string, Check> = {
   },
   // The application's licenses, the font notices, Helix's license, and one notice per grammar, each embedded.
   'license-texts': async () => {
-    const expected: [string, string][] = [
+    const expected: [
+      string,
+      string
+    ][] = [
       [
         'LICENSES/LGPL-3.0-or-later.txt',
         'GNU LESSER GENERAL PUBLIC LICENSE'
