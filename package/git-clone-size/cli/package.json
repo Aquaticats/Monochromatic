@@ -28,6 +28,7 @@
     "@monochromatic-dev/numeric-format-core": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/scratch-parent": "workspace:*",
     "@optique/core": "catalog:",
     "@optique/run": "catalog:",
     "nano-spawn": "catalog:"

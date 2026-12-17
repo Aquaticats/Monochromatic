@@ -4,7 +4,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { scratchParent, } from './scratch-parent.ts';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 /**
  A private temp directory removed automatically when the scope exits.
  
@@ -42,7 +42,7 @@ export async function makeTempDir(): Promise<TempDir> {
    Freshly created private temp directory path.
    */
   const path = await mkdtemp(join(
-    await scratchParent(),
+    await scratchParent({ name: 'wg-quicker', },),
     'wg-quicker-',
   ),);
   return {
