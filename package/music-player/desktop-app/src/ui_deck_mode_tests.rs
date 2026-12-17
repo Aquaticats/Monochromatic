@@ -339,7 +339,12 @@ fn deck_at(
     folder: &str,
     mode: i32,
 ) -> DeckGeometryWindow {
-    return deck_at_size(placement.window_px, placement.text_scale, folder, mode);
+    let deck = deck_at_size(placement.window_px, placement.text_scale, folder, mode);
+    // Setting the requested mode can start a transition from the window's default selection.
+    // Geometry comparisons need the resting position. The motion case then changes this same deck.
+    i_slint_backend_testing::mock_elapsed_time(crate::ui_render_support::PASS_STEP);
+    crate::ui_test_support::settle();
+    return deck;
 }
 
 /// What:
