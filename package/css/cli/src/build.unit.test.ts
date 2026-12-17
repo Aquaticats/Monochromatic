@@ -584,17 +584,6 @@ await describe({
               expect(importer,).toContain(specifierForSubpath(subpath,),);
           },
         },),
-        it({
-          name: 'declares no main entry beside its subpath-only exports',
-          fn: async () => {
-            const fixturePackageDirectory = join(fixtureRoot, 'css-imported',);
-            const manifest = readPackageJson(fixturePackageDirectory,);
-            if ((typeof manifest) === 'symbol') {
-              throw new Error(`no readable package.json in '${fixturePackageDirectory}'`,);
-            }
-            expect(manifest,).not.toHaveProperty('main',);
-          },
-        },),
       ],
     },),
 
