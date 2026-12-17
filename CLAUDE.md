@@ -864,7 +864,9 @@ A1T:
 One agent gets one thing:
 a brief holds a single task,
 and a different task goes to a fresh agent,
-never into a running or resumed one.
+never a running or resumed one.
+A task projected past one hour is not split enough:
+split it further.
 
 GPW:
 Before work runs unattended,

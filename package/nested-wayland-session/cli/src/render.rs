@@ -46,6 +46,11 @@ use smithay::{
     },
     desktop::space::render_output,
     utils::Rectangle,
+    wayland::compositor::{
+        SurfaceAttributes,
+        SurfaceData,
+        with_states,
+    },
 };
 
 /// What:
@@ -229,6 +234,57 @@ pub fn redraw(state: &mut Compositor) -> Result<()> {
     // What:     `Ok(())`. The frame was presented.
     // Why:      Tell the caller the session can continue.
     return Ok(());
+}
+
+/// Count frame callbacks the mapped windows have pending in their committed state.
+///
+/// What:
+///      `pub fn pending_frame_callback_count(state: &Compositor) -> usize`.
+///  `usize` is the unsigned count type (siblings `u32` and `u64`);
+///  it is the type a `Vec` length has,
+///  so no cast is needed.
+/// Why:
+///       A pacing tick that finds no pending callback tells the script's caller
+///       that a client commit arrived after the tick,
+///  so the next commit can be answered instead of waiting another frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pendingFrameCallbackCount(state: Compositor): number {
+///   return state.space.elements().reduce((n, w) => n + w.toplevel()?.surface().pendingCallbacks.length ?? 0, 0);
+/// }
+/// ```
+pub fn pending_frame_callback_count(state: &Compositor) -> usize {
+    let mut count = 0;
+    for window in state.space.elements() {
+        if let Some(toplevel) = window.toplevel() {
+            count += with_states(toplevel.wl_surface(), current_frame_callback_count);
+        }
+    }
+    return count;
+}
+
+/// Read how many frame callbacks one surface's committed state holds.
+///
+/// What:
+///      `fn current_frame_callback_count(states: &SurfaceData) -> usize`.
+///  `SurfaceData` is Smithay's per-surface record;
+///  `&` lends it read-only.
+/// Why:
+///       `with_states` takes it by path instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const currentFrameCallbackCount = (states: SurfaceData): number =>
+///   states.cachedState.current.frameCallbacks.length;
+/// ```
+fn current_frame_callback_count(states: &SurfaceData) -> usize {
+    return states
+        .cached_state
+        .get::<SurfaceAttributes>()
+        .current()
+        .frame_callbacks
+        .len();
 }
 
 /// Send frame callbacks to every mapped window and refresh space/popup bookkeeping.

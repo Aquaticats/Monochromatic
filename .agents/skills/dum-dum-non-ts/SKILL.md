@@ -36,7 +36,7 @@ See "Out of scope" at the bottom for file types this skill does not apply to.
 
 ## Audience
 
-The human reader knows **only TypeScript**.
+The human reader is highly fluent in **only TypeScript**.
 Optimise comments and code shape
 for them,
 not for an experienced practitioner of the target language.
@@ -224,6 +224,22 @@ give it the entire What / Why / TypeScript-pseudocode block.
 Do not restate the concept itself:
 the reader met it above,
 in this same file.
+
+**An import is never a later occurrence.
+** Every import,
+in every file that has it,
+gets a What and a Why of its own:
+what the imported thing is,
+and what this file needs it for.
+Import one name per line,
+so each name has its own reason.
+A sentence that would fit any import
+(`Imports a dependency this module uses.`)
+justifies none of them.
+The owner,
+2026-12-16:
+"no,
+you're supposed to justify each import on each use."
 
 The scope is **per file**,
 not per package,

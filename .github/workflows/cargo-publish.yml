@@ -343,6 +343,11 @@ jobs:
       id-token: write
       attestations: write
     steps:
+    # Both Windows builds of run 49969467725 failed at checkout on tracked files with long paths
+    # (doc/troubleshooting/depot-windows-long-path-checkout.md).
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:

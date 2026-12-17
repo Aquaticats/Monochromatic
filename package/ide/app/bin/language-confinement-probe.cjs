@@ -10,6 +10,46 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawnSync, spawn } = require('node:child_process');
 
+// The four characters a line start may follow and a `.` never crosses, as ECMAScript names them.
+const isLineTerminator = (character) => (character === '\n')
+  || (character === '\r')
+  || (character === '\u2028')
+  || (character === '\u2029');
+
+// The characters `\s` reaches, as the ranges ECMAScript spells them.
+const isPatternWhitespace = (character) => {
+  const code = character.charCodeAt(0);
+  return ((code >= 0x09) && (code <= 0x0d))
+    || (code === 0x20)
+    || (code === 0xa0)
+    || (code === 0x1680)
+    || ((code >= 0x2000) && (code <= 0x200a))
+    || (code === 0x2028)
+    || (code === 0x2029)
+    || (code === 0x202f)
+    || (code === 0x205f)
+    || (code === 0x3000)
+    || (code === 0xfeff);
+};
+
+// The value one field of a /proc/<pid>/status text states, or null when no line starts with its name.
+// What: the answer the multiline `^<name>:\s*(.*)$` pattern gave to the same text: a line that opens with the field's
+// name, the whitespace after its colon (which may cross a line break), then the rest of the line it reaches.
+// Why: the confinement probe records NoNewPrivs, Seccomp and CapEff, and one scan keeps the read free of a pattern.
+const statusField = (status, name) => {
+  const label = name + ':';
+  for (let start = 0; start <= status.length; start++) {
+    if (start > 0 && !isLineTerminator(status[start - 1])) continue;
+    if (!status.startsWith(label, start)) continue;
+    let at = start + label.length;
+    while (at < status.length && isPatternWhitespace(status[at])) at++;
+    let end = at;
+    while (end < status.length && !isLineTerminator(status[end])) end++;
+    return status.slice(at, end);
+  }
+  return null;
+};
+
 const attempt = (label, action) => {
   try {
     const value = action();
@@ -167,7 +207,7 @@ async function runProbe(who) {
     namespaces[name] = attempt(name, () => fs.readlinkSync(`/proc/self/ns/${name}`)).value ?? null;
   }
   const status = fs.readFileSync('/proc/self/status', 'utf8');
-  const field = (name) => (status.match(new RegExp(`^${name}:\\s*(.*)$`, 'm')) ?? [])[1] ?? null;
+  const field = (name) => statusField(status, name);
   // Read-write mount points, from the fifth and sixth mountinfo fields.
   const writableMounts = attempt('mounts', () => fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n')
     .map(line => line.split(' ')).filter(fields => fields.length > 5 && fields[5].split(',').includes('rw')).map(fields => fields[4])).value ?? null;
@@ -196,7 +236,7 @@ async function runProbe(who) {
   return document;
 }
 
-module.exports = { runProbe };
+module.exports = { runProbe, statusField };
 
 // What the probe prints when this file is the entry point: the document it read, as one JSON line.
 async function main() {

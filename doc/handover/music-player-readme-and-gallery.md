@@ -9,13 +9,10 @@ and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 ## Publish Music Player 0.1.16 (2026-12-16T22:28:44-05:00)
 
 The owner chose "Publish 0.1.16 after the checks pass".
-Codex is rehearsing `chore/music-player-release-0-1-16` in run 49964574402.
-All Windows test jobs passed.
-Gradle could not resolve the Compose plugin in the Android job.
-The command `gh run rerun 49964574402 --job 154013361557` returned
-"job 154013361557 cannot be rerun" while the run was active.
-Codex is watching the run to retry the failed jobs at completion,
-then verify the downloads and publish through the version change on `main`.
+Codex is rehearsing `chore/music-player-release-0-1-16` in run 49970241657.
+That run includes the download cache and targeted recovery requested after the Android dependency failure.
+Verify the rehearsal,
+publish through the version change on `main` and check the downloads and the Gradle save step.
 Keep issue 6942 open until a user has used the published fix.
 
 ## State

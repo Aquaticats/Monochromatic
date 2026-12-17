@@ -93,7 +93,7 @@ const root = await findRepoRoot();
  */
 const environment = { ...process.env };
 /**
- A package without `task.ts` whose `mise` runs the same words is handed over before task definitions are loaded.
+ A task that no `task.ts` names is handed over with the same words where `mise` is there to run it.
  */
 const handover = await miseHandoverOf({
   root,
@@ -102,7 +102,7 @@ const handover = await miseHandoverOf({
   environment,
 },);
 if (handover !== NO_MISE_HANDOVER) {
-  console.error(`task-run: ${handover.packagePath} has no task.ts; running ${taskName} through mise run`,);
+  console.error(`task-run: ${handover.packagePath} ${handover.reason}; running ${taskName} through mise run`,);
   /**
    The handed-over command's exit status is this CLI's own.
    */

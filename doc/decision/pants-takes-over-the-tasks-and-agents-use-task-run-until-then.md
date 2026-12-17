@@ -29,9 +29,26 @@ and migrate to pants asap."
 The option the owner picked said that agents switch only when both task lists of a package are shown to match,
 because one package had a list that left six test files out (issue 3384).
 
-Both conditions were met on 2026-12-16,
-and agents switched the same evening (recorded 2026-12-16T22:35:41-05:00).
-A test of `package/monorepo-task/core-exec` fails when the two lists of a package drift apart again.
+Agents switched on 2026-12-16 in the evening.
+The condition on the two lists was met only in part then,
+which showed within minutes (recorded 2026-12-16T22:50:28-05:00):
+many packages name in `task.ts` only the tasks GitHub runs,
+so `task-run` refused `lint:types`,
+`lint:oxlint` or `test:unit` there.
+The trial before the switch had used `build` alone.
+Since the same evening `task-run` hands every task that `task.ts` does not name over to `mise run`,
+in one line on standard error.
+Such a task works and costs what `mise run` costs;
+only the tasks `task.ts` names are cheaper.
+A test of `package/monorepo-task/core-exec` compares the tasks both lists name and fails when they drift apart;
+it does not ask for a task that only `mise.toml` names.
+
+`task-run` is dropped as soon as Pants runs the tasks.
+After that fault the owner wrote on 2026-12-16,
+recorded 2026-12-16T22:53:16-05:00:
+"Yeah I know our task-run is pretty bad,
+and that's why we're migrating to Pants and dropping it asap."
+So no work goes into `task-run` beyond what keeps today's tasks starting.
 
 ## Why
 

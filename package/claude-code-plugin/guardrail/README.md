@@ -110,8 +110,11 @@ The handler implements denial responses for these cases:
    and also in a command the parser rejects,
    it is denied with a message that says to write the text with the file-writing tool and name the file.
    A here-string (`<<<`),
-   a bit shift and a quoted `<<` stay allowed,
-   and so does running a script file that holds a here-document.
+   a bit shift and a quoted `<<` stay allowed.
+   A `Write`,
+   `Edit` or `MultiEdit` call is denied when it would give a shell script its first here-document.
+   Editing a script that already holds one stays allowed,
+   and so does running it.
    The reason is in `doc/decision/no-here-documents-in-agent-shells.md`.
 
 ## Polls and the rows that belong to a call

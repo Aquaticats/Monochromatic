@@ -44,17 +44,19 @@ The launcher needs one `mise run chromapm:install` in a checkout to appear there
 a new worktree copies the installed file from the checkout it was made from,
 and an agent's `PATH` from the main checkout finds the main checkout's copy for every worktree.
 
-### Packages without a task file
+### Tasks that no `task.ts` names
 
-A package without `task.ts` is handed to `mise run` with the same task name,
+Many packages name in `task.ts` only the tasks GitHub runs,
+and some have no `task.ts`.
+Every other task is handed to `mise run` with the same task name,
 the same words after it,
 and `mise`'s own exit status.
-One line on standard error says the package has no `task.ts`,
+One line on standard error says what the package lacks,
+the file or the task in it,
 and that `mise run` is carrying the request.
 Where `mise` is not on `PATH`,
 as on GitHub's runners,
-the refusal is the ordinary missing task file error.
-A package that has `task.ts` but not the requested task keeps the task CLI's own refusal.
+the refusal is the ordinary error of a missing task file or a missing task.
 
 ### Words after `--`
 
@@ -174,7 +176,7 @@ Shell and Node-inline command bodies retain their existing subprocess behavior.
 - `src/task-execution.ts` runs dependency and command steps.
 - `src/task-dispatch.ts` selects package and root tasks.
 - `src/run.ts` owns a CLI invocation and its terminal progress output.
-- `src/mise-handover.ts` hands a package without `task.ts` to `mise run`.
+- `src/mise-handover.ts` hands a task that no `task.ts` names to `mise run`.
 - `src/task-run-launcher.ts` is the checkout command's launcher,
   which imports the caller checkout's `src/run.ts`.
 - `src/install-task-run.ts` writes that launcher into `.cache/toolchain-bin` as chromapm's postinstall step.
