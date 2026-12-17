@@ -310,7 +310,7 @@ void test('ending a session sweeps the leftovers it leaves when a signal had to 
 void test('the compositor-driving scripts pass their session leftovers to the sweep', () => {
   const scripts = [
     '../bin/inspect-cadence.ts',
-    '../bin/inspect-idle-cost.ts',
+    '../bin/inspect-idle-cost.session-and-wait.ts',
     '../bin/inspect-watch-limit.ts',
     '../design/capture-shared.ts',
   ];

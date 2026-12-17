@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 // The two task files of the package, beside this test at ../.
-const taskFiles = ['mise.toml', 'task.ts'];
+const taskFiles = ['mise.toml', 'task.data.ts'];
 // The scratch folder names the four inspect tasks create below homedir/temp/agent.
 const scratchNames = ['ide-listview-algorithm-', 'ide-layout-constraints-', 'ide-search-accessibility-', 'monochromatic-ide-native-'];
 

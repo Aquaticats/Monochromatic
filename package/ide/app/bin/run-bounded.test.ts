@@ -80,7 +80,7 @@ void test('a cargo run is the bounded podman command with cargo in front', () =>
 });
 
 // The task declarations beside the module and this test, so the hand-written podman limits are caught in both.
-const taskFiles = ['mise.toml', 'task.ts'];
+const taskFiles = ['mise.toml', 'task.data.ts'];
 
 void test('no task declaration writes a container bound by hand', () => {
   for (const file of taskFiles) {
