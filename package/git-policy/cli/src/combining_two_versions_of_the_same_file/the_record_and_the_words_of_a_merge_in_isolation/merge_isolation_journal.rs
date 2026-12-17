@@ -47,6 +47,12 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     decode,
     encode,
 };
+/// The conflict paths and last-conflict marker of a parked merge's record.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal_conflict::{
+    conflict_check_marker,
+    decode_conflict_paths,
+    encode_conflict_paths,
+};
 /// The fail-closed recovery failure.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
@@ -75,13 +81,15 @@ pub const MERGE_INTENT_DIRECTORY: &str = MERGE_INTENT_FOLDER.current;
 ///  Version 2 adds the capture of the person's own work in the paths the merge changes;
 /// version 3 adds the ref that was typed,
 /// which the next command merges again on a branch that moved;
-/// a record of an earlier version holds neither,
+/// version 4 adds the conflicted paths of a merge parked on a side ref,
+/// whose presence means the merge is parked because it conflicts;
+/// a record of an earlier version holds none of them,
 /// and every version is read.
-pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 3;
+pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 4;
 
 /// The versions an earlier release wrote,
 /// which this one still recovers.
-pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2];
+pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2, 3];
 
 /// Suffix of an intent record's file name.
 const RECORD_SUFFIX: &str = ".json";
@@ -142,6 +150,14 @@ pub struct MergeIntent {
     ///  A name that names no ref when the merge is saved is kept as nothing,
     ///  so a `FETCH_HEAD` another fetch repoints is never merged again.
     pub typed_ref: Option<String>,
+    /// What:
+    ///  The paths in conflict of a merge parked on its side ref,
+    ///  and nothing for every merge that is not parked for a conflict.
+    /// Why:
+    ///   A conflicted merge in the main checkout changes nothing there,
+    ///  so the conflicts are kept where the listing and the message read them,
+    ///  and a record with them is finished only when the typed branch merges cleanly.
+    pub conflict_paths: Option<Vec<Vec<u8>>>,
 }
 
 /// What:
@@ -216,6 +232,12 @@ pub fn encode_merge_intent(intent: &MergeIntent) -> String {
     }
     if let Some(typed) = &intent.typed_ref {
         writer.string("typedRef", typed.as_str());
+    }
+    if let Some(paths) = &intent.conflict_paths {
+        writer.string(
+            "conflictPathsHex",
+            encode_conflict_paths(paths.as_slice()).as_str(),
+        );
     }
     return format!("{}\n", writer.finish());
 }
@@ -309,6 +331,8 @@ pub fn parse_merge_intent(bytes: &[u8]) -> Option<MergeIntent> {
             Some(name) if !name.is_empty() => Some(String::from(name)),
             _ => None,
         },
+        // A record of a version before 4 holds none, and a merge it names is not parked for a conflict.
+        conflict_paths: decode_conflict_paths(&map)?,
     });
 }
 
@@ -381,6 +405,7 @@ pub fn remove_merge_intent(path: &Path) -> std::io::Result<()> {
     //  nobody, and a record written later under the same name (never, since names are transaction identifiers) would read as
     //  finished.
     let _settled: Result<(), _> = std::fs::remove_file(settled_marker(path));
+    let _check: Result<(), _> = std::fs::remove_file(conflict_check_marker(path));
     return Ok(());
 }
 

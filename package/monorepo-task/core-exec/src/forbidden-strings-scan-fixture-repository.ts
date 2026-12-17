@@ -27,7 +27,7 @@ import {
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
-import { WORKFLOW_FILE_PATH } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { WORKFLOW_FILE_PATH as testedWorkflowFilePath } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { collect, } from './github-actions-step-fixture-process.ts';
 
 /**
@@ -48,7 +48,7 @@ const GITLINK_CACHEINFO_MODE = '160000';
 
  The scan under test reads the same constant, so a case can never commit its revisions to a file the scan does not read.
  */
-export { WORKFLOW_FILE_PATH, };
+export const WORKFLOW_FILE_PATH: string = testedWorkflowFilePath;
 
 /**
  The two workflow revisions a case can commit: the real one, whose push runs prove their head tree, and one from before the

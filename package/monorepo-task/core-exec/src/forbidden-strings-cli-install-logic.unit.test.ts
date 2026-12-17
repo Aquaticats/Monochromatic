@@ -277,84 +277,84 @@ await describe({
               /**
                The addresses the stand-in downloader was asked for.
                */
-              const fetched: string[] = [];
+            const fetched: string[] = [];
               /**
                Every program the install started, in the order it started them.
                */
-              const started: ProgramRequest[] = [];
+            const started: ProgramRequest[] = [];
               /**
                The folders it put on `PATH`.
                */
-              const appended: string[] = [];
+            const appended: string[] = [];
               /**
                The archive this install ended with.
                */
-              const installed = await installScanner({
-                repository: REPOSITORY,
-                runnerTemp: checkout.runnerTemp,
-                cwd: checkout.cwd,
-                download: async function download(url,): Promise<Download> {
-                  fetched.push(url,);
-                  return {
-                    status: OK,
-                    bytes: new Uint8Array([1, 2, 3,],),
-                  };
-                },
-                run: async function standIn(request,): Promise<ProgramAnswer> {
-                  started.push(request,);
-                  if (request.file === 'tar') await writeUnpackedProgram(request,);
-                  return {
-                    status: OK_STATUS,
-                    stdout: '',
-                  };
-                },
-                runCaptured: async function standInCaptured(request,): Promise<ProgramAnswer> {
-                  started.push(request,);
-                  return {
-                    status: OK_STATUS,
-                    stdout: `forbidden-strings ${VERSION}\n`,
-                  };
-                },
-                appendPath: async function append(directory,) {
-                  appended.push(directory,);
-                },
-              },);
-              expect(installed.version,).toBe(VERSION,);
-              expect(fetched,).toStrictEqual([archiveUrlOf({
-                repository: REPOSITORY,
-                release: archiveOf({ version: VERSION, },),
-              },),],);
+            const installed = await installScanner({
+              repository: REPOSITORY,
+              runnerTemp: checkout.runnerTemp,
+              cwd: checkout.cwd,
+              download: async function download(url,): Promise<Download> {
+                fetched.push(url,);
+                return {
+                  status: OK,
+                  bytes: new Uint8Array([1, 2, 3,],),
+                };
+              },
+              run: async function standIn(request,): Promise<ProgramAnswer> {
+                started.push(request,);
+                if (request.file === 'tar') await writeUnpackedProgram(request,);
+                return {
+                  status: OK_STATUS,
+                  stdout: '',
+                };
+              },
+              runCaptured: async function standInCaptured(request,): Promise<ProgramAnswer> {
+                started.push(request,);
+                return {
+                  status: OK_STATUS,
+                  stdout: `forbidden-strings ${VERSION}\n`,
+                };
+              },
+              appendPath: async function append(directory,) {
+                appended.push(directory,);
+              },
+            },);
+            expect(installed.version,).toBe(VERSION,);
+            expect(fetched,).toStrictEqual([archiveUrlOf({
+              repository: REPOSITORY,
+              release: archiveOf({ version: VERSION, },),
+            },),],);
               /**
                The names the install gave its programs, in the order it started them.
                */
-              const names = started.map(function nameOf(request: ProgramRequest,): string {
-                return request.file.split('/',)
-                  .at(-1,) ?? '';
-              },);
-              expect(names,).toStrictEqual(['gh', 'tar', 'forbidden-strings',],);
-              expect(started[0]?.args,).toStrictEqual([
-                'attestation',
-                'verify',
-                join(
-                  checkout.runnerTemp,
-                  installed.archive,
-                ),
-                '--repo',
-                REPOSITORY,
-              ],);
-              expect(started[1]?.args,).toContain('--strip-components=1',);
-              expect(started[2]?.args,).toStrictEqual(['--version',],);
-              expect(appended,).toStrictEqual([join(
+            const names = started.map(function nameOf(request: ProgramRequest,): string {
+              return request.file.split('/',)
+                .at(-1,) ?? '';
+            },);
+            expect(names,).toStrictEqual(['gh', 'tar', 'forbidden-strings',],);
+            expect(started[0]?.args,).toStrictEqual([
+              'attestation',
+              'verify',
+              join(
                 checkout.runnerTemp,
-                'forbidden-strings',
-              ),],);
+                installed.archive,
+              ),
+              '--repo',
+              REPOSITORY,
+            ],);
+            expect(started[1]?.args,).toContain('--strip-components=1',);
+            expect(started[2]?.args,).toStrictEqual(['--version',],);
+            expect(appended,).toStrictEqual([join(
+              checkout.runnerTemp,
+              'forbidden-strings',
+            ),],);
               // The archive the install wrote is the one it verified and unpacked.
-              expect(await readFile(
-                join(
-                  checkout.runnerTemp,
-                  installed.archive,
-                ),
-              ),).toStrictEqual(Buffer.from([1, 2, 3,],),);
+            expect(await readFile(
+              join(
+                checkout.runnerTemp,
+                installed.archive,
+              ),
+            ),).toStrictEqual(Buffer.from([1, 2, 3,],),);
           },
         },),
         it({
@@ -367,75 +367,75 @@ await describe({
               /**
                The newest release's own names, which the fallback list answers.
                */
-              const newest = archiveOf({ version: PRE_TRANSFER_VERSION, },);
+            const newest = archiveOf({ version: PRE_TRANSFER_VERSION, },);
               /**
                The addresses the stand-in downloader was asked for.
                */
-              const fetched: string[] = [];
+            const fetched: string[] = [];
               /**
                Every program the install started.
                */
-              const started: ProgramRequest[] = [];
+            const started: ProgramRequest[] = [];
               /**
                What the install answered.
                */
-              const installed = await installScanner({
-                repository: REPOSITORY,
-                runnerTemp: checkout.runnerTemp,
-                cwd: checkout.cwd,
-                download: async function download(url,): Promise<Download> {
-                  fetched.push(url,);
-                  return url.includes('forbidden-strings-v9.9.9',)
-                    ? { status: NOT_FOUND, }
-                    : {
-                      status: OK,
-                      bytes: new Uint8Array([1,],),
-                    };
-                },
-                run: async function standIn(request,): Promise<ProgramAnswer> {
-                  started.push(request,);
-                  if (request.file === 'tar') await writeUnpackedProgram(request,);
-                  return request.file === 'gh'
-                    ? {
-                      status: OK_STATUS,
-                      stdout: `${newest.tag}\n`,
-                    }
-                    : {
-                      status: OK_STATUS,
-                      stdout: '',
-                    };
-                },
-                runCaptured: async function standInCaptured(request,): Promise<ProgramAnswer> {
-                  started.push(request,);
-                  return {
+            const installed = await installScanner({
+              repository: REPOSITORY,
+              runnerTemp: checkout.runnerTemp,
+              cwd: checkout.cwd,
+              download: async function download(url,): Promise<Download> {
+                fetched.push(url,);
+                return url.includes('forbidden-strings-v9.9.9',)
+                  ? { status: NOT_FOUND, }
+                  : {
+                    status: OK,
+                    bytes: new Uint8Array([1,],),
+                  };
+              },
+              run: async function standIn(request,): Promise<ProgramAnswer> {
+                started.push(request,);
+                if (request.file === 'tar') await writeUnpackedProgram(request,);
+                return request.file === 'gh'
+                  ? {
+                    status: OK_STATUS,
+                    stdout: `${newest.tag}\n`,
+                  }
+                  : {
                     status: OK_STATUS,
                     stdout: '',
                   };
-                },
-                appendPath: async function append() {
+              },
+              runCaptured: async function standInCaptured(request,): Promise<ProgramAnswer> {
+                started.push(request,);
+                return {
+                  status: OK_STATUS,
+                  stdout: '',
+                };
+              },
+              appendPath: async function append() {
                   // The fallback case reads what was fetched and started, not where the program landed.
-                },
-              },);
-              expect(installed.tag,).toBe(newest.tag,);
-              expect(fetched,).toStrictEqual([
-                archiveUrlOf({
-                  repository: REPOSITORY,
-                  release: archiveOf({ version: '9.9.9', },),
-                },),
-                archiveUrlOf({
-                  repository: REPOSITORY,
-                  release: newest,
-                },),
-              ],);
+              },
+            },);
+            expect(installed.tag,).toBe(newest.tag,);
+            expect(fetched,).toStrictEqual([
+              archiveUrlOf({
+                repository: REPOSITORY,
+                release: archiveOf({ version: '9.9.9', },),
+              },),
+              archiveUrlOf({
+                repository: REPOSITORY,
+                release: newest,
+              },),
+            ],);
               /**
                The verification the pre-transfer version gets: its own signing workflow and bundle.
                */
-              const verification = started.find(function isAttestation(request: ProgramRequest,): boolean {
-                return (request.file === 'gh') && (request.args[0] === 'attestation');
-              },);
-              expect(verification?.args,).toContain('--signer-workflow',);
-              expect(verification?.args,).toContain('--bundle',);
-              expect(verification?.args,).toContain('Aquaticat/Monochromatic',);
+            const verification = started.find(function isAttestation(request: ProgramRequest,): boolean {
+              return (request.file === 'gh') && (request.args[0] === 'attestation');
+            },);
+            expect(verification?.args,).toContain('--signer-workflow',);
+            expect(verification?.args,).toContain('--bundle',);
+            expect(verification?.args,).toContain('Aquaticat/Monochromatic',);
           },
         },),
         it({
@@ -518,30 +518,31 @@ await describe({
                 },
               },
             ];
-              for (const arm of arms) {
+            for (const arm of arms) {
                 /**
                  What the install threw, or nothing when it did not.
                  */
-                let caught: unknown;
-                try {
-                  await installScanner({
-                    repository: REPOSITORY,
-                    runnerTemp: checkout.runnerTemp,
-                    cwd: checkout.cwd,
-                    download: arm.download,
-                    run: arm.run,
-                    runCaptured: arm.run,
-                    appendPath: async function append() {
+              let caught: unknown;
+              try {
+                /* oxlint-disable-next-line eslint/no-await-in-loop -- every arm installs into the one shared fixture checkout, so each finishes before the next changes it. */
+                await installScanner({
+                  repository: REPOSITORY,
+                  runnerTemp: checkout.runnerTemp,
+                  cwd: checkout.cwd,
+                  download: arm.download,
+                  run: arm.run,
+                  runCaptured: arm.run,
+                  appendPath: async function append() {
                       // These arms end before anything is put on PATH.
-                    },
-                  },);
-                }
-                catch (error) {
-                  caught = error;
-                }
-                expect(caught,).toBeInstanceOf(Error,);
-                expect((caught as { status?: number }).status,).toBe(FAILED_STATUS,);
+                  },
+                },);
               }
+              catch (error) {
+                caught = error;
+              }
+              expect(caught,).toBeInstanceOf(Error,);
+              expect((caught as { status?: number }).status,).toBe(FAILED_STATUS,);
+            }
           },
         },),
         it({
@@ -554,41 +555,41 @@ await describe({
               /**
                What the install threw.
                */
-              let caught: unknown;
-              try {
-                await installScanner({
-                  repository: REPOSITORY,
-                  runnerTemp: checkout.runnerTemp,
-                  cwd: checkout.cwd,
-                  download: async function serves(): Promise<Download> {
-                    return {
-                      status: OK,
-                      bytes: new Uint8Array([1,],),
-                    };
-                  },
-                  run: async function standIn(request,): Promise<ProgramAnswer> {
-                    if (request.file === 'tar') await writeUnpackedProgram(request,);
-                    return {
-                      status: OK_STATUS,
-                      stdout: '',
-                    };
-                  },
-                  runCaptured: async function refuses(): Promise<ProgramAnswer> {
-                    return {
-                      status: FAILED_STATUS,
-                      stdout: '',
-                    };
-                  },
-                  appendPath: async function append() {
+            let caught: unknown;
+            try {
+              await installScanner({
+                repository: REPOSITORY,
+                runnerTemp: checkout.runnerTemp,
+                cwd: checkout.cwd,
+                download: async function serves(): Promise<Download> {
+                  return {
+                    status: OK,
+                    bytes: new Uint8Array([1,],),
+                  };
+                },
+                run: async function standIn(request,): Promise<ProgramAnswer> {
+                  if (request.file === 'tar') await writeUnpackedProgram(request,);
+                  return {
+                    status: OK_STATUS,
+                    stdout: '',
+                  };
+                },
+                runCaptured: async function refuses(): Promise<ProgramAnswer> {
+                  return {
+                    status: FAILED_STATUS,
+                    stdout: '',
+                  };
+                },
+                appendPath: async function append() {
                     // The step ends before the folder matters.
-                  },
-                },);
-              }
-              catch (error) {
-                caught = error;
-              }
-              expect(caught,).toBeInstanceOf(Error,);
-              expect((caught as { status?: number }).status,).toBe(FAILED_STATUS,);
+                },
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as { status?: number }).status,).toBe(FAILED_STATUS,);
           },
         },),
       ],

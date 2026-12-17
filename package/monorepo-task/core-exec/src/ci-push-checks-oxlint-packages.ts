@@ -25,7 +25,6 @@ import {
   type OxlintTaskLookup,
   type OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
-import { folderOfPath, } from './ci-push-checks-paths.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -33,256 +32,70 @@ import {
   WHOLE_TREE_START,
 } from './ci-push-checks-types.ts';
 import {
+  changedTypeScriptFiles as changedTypeScriptFilesOfRange,
+  packagesOfTypeScriptFiles as packagesOfTypeScriptFilesOfRange,
+} from './ci-push-checks-oxlint-selection.ts';
+import {
+  parseOxlintFindings as parseOxlintFindingsOf,
+  type OxlintFindings as OxlintFindingsShape,
+} from './ci-push-checks-oxlint-findings.ts';
+import {
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
 
-//region The paths the check reads and runs
+export {
+  OxlintSelectionError,
+  pathsOfListing,
+  TYPESCRIPT_PATHSPECS,
+} from './ci-push-checks-oxlint-selection.ts';
 
 /**
- The path patterns Git matches for TypeScript files.
+ Lists the TypeScript files one check's range changes; defined in `ci-push-checks-oxlint-selection.ts`.
 
- Git matches a pathspec holding a wildcard against the whole path, with `*` crossing folder separators, so each of these
- reads its files at any depth.
- */
-export const TYPESCRIPT_PATHSPECS: readonly string[] = [
-  '*.ts',
-  '*.tsx',
-  '*.mts',
-  '*.cts',
-];
-
-//endregion The paths the check reads and runs
-
-//region Selecting the packages a range changes
-
-/**
- The paths one NUL-terminated Git listing holds.
-
- @param text - Git's standard output
-
- @returns each path, without repeats and without empty entries
-
- @example
- ```ts
- pathsOfListing({ text: 'a.ts\0b.ts\0' }); // ['a.ts', 'b.ts']
- ```
- */
-export function pathsOfListing({ text, }: { readonly text: string; },): readonly string[] {
-  /**
-   The paths seen so far, in the order Git listed them.
-   */
-  const seen = new Set<string>();
-  for (const path of text.split('\0',)) {
-    if (path !== '') seen.add(path,);
-  }
-  return [...seen,];
-}
-
-/**
- Lists the TypeScript files one check's range changes.
-
- A whole-tree range lists every tracked TypeScript file; any other range diffs its commit against the head.
-
- @param since - the plan's own range value for this check
-
- @param cwd - the checkout
-
- @param run - what runs the `git` the selection reads
+ @param request - the range value, the checkout and the Git runner
 
  @returns each repository-relative TypeScript path
-
- @throws {@link OxlintSelectionError} When Git cannot list the paths, because a lint that read nothing is not a lint
 
  @example
  ```ts
  await changedTypeScriptFiles({ since: '0123456789abcdef', cwd, run });
  ```
  */
-export async function changedTypeScriptFiles({
-  since,
-  cwd,
-  run,
-}: {
-  readonly since: string;
-  readonly cwd: string;
-  readonly run: OxlintProgramRunner;
-},): Promise<readonly string[]> {
-  /**
-   The Git arguments of the listing this range asks for.
-   */
-  const args = since === WHOLE_TREE_START
-    ? [
-      'ls-files',
-      '-z',
-      '--',
-      ...TYPESCRIPT_PATHSPECS,
-    ]
-    : [
-      'diff',
-      '--name-only',
-      '--no-renames',
-      '--diff-filter=ACMRT',
-      '-z',
-      since,
-      'HEAD',
-      '--',
-      ...TYPESCRIPT_PATHSPECS,
-    ];
-  /**
-   What Git answered.
-   */
-  const answer = await run({
-    file: 'git',
-    args,
-    cwd,
-  },);
-  if (answer.status !== 0) {
-    throw new OxlintSelectionError(
-      `git ${args[0] ?? ''} ended with status ${String(answer.status,)}, so the Oxlint check would have read no package`,
-    );
-  }
-  return pathsOfListing({ text: answer.stdout, },);
-}
+export const changedTypeScriptFiles: typeof changedTypeScriptFilesOfRange = changedTypeScriptFilesOfRange;
 
 /**
- The package folders changed TypeScript files belong to, each once and ordered.
+ The package folders of a listing of changed TypeScript files; defined in `ci-push-checks-oxlint-selection.ts`.
 
- @param files - repository-relative paths of changed TypeScript files
+ @param request - the listed files
 
- @returns the package folders, ordered
+ @returns the package folders, ordered and without repeats
 
  @example
  ```ts
- packagesOfTypeScriptFiles({ files: ['package/a/b/src/x.ts',], }); // ['package/a/b']
+ packagesOfTypeScriptFiles({ files: ['package/a/b/src/index.ts',], });
  ```
  */
-export function packagesOfTypeScriptFiles({ files, }: {
-  readonly files: readonly string[];
-},): readonly string[] {
-  /**
-   The package folders found so far.
-   */
-  const packages = new Set<string>();
-  for (const file of files) {
-    /**
-     The package folder that holds this file, when the file is inside one.
-     */
-    const found = folderOfPath(file,);
-    if (found.present) packages.add(found.value,);
-  }
-  return [...packages,].toSorted(function byPath(
-    left: string,
-    right: string,
-  ): number {
-    return left.localeCompare(right,);
-  },);
-}
+export const packagesOfTypeScriptFiles: typeof packagesOfTypeScriptFilesOfRange = packagesOfTypeScriptFilesOfRange;
 
 /**
- Git could not list the changed TypeScript files, so there is nothing to lint and nothing to claim.
- */
-export class OxlintSelectionError extends Error {
-  /**
-   Creates the failure.
+ The counts one package's Oxlint summary reported; defined in `ci-push-checks-oxlint-findings.ts`.
 
-   @param message - what was asked and what answered
-   */
-  public constructor(message: string,) {
-    super(message,);
-    this.name = 'OxlintSelectionError';
-  }
-}
-
-//endregion Selecting the packages a range changes
-
-//region Reading one package's Oxlint answer
-
-/**
- The two counts Oxlint prints on its closing summary line.
- */
-export type OxlintFindings = {
-  /**
-   Warnings the summary line reported.
-   */
-  readonly warnings: number;
-  /**
-   Errors the summary line reported.
-   */
-  readonly errors: number;
-};
-
-/**
- Reads the last `Found <warnings> warnings and <errors> errors.` line of Oxlint's output.
-
- @param output - standard output from a `lint:oxlint` task
+ @param request - Oxlint's output
 
  @returns the counts, or nothing when no summary line is present
 
  @example
  ```ts
- parseOxlintFindings({ output: 'Found 2 warnings and 1 errors.\n' }); // { present: true, value: { warnings: 2, errors: 1 } }
+ parseOxlintFindings({ output: 'Found 2 warnings and 1 errors.\n' });
  ```
  */
-export function parseOxlintFindings({ output, }: { readonly output: string; },): Absence<OxlintFindings> {
-  /**
-   The summary found last, since a task that wraps another may print more than one.
-   */
-  let found: Absence<OxlintFindings> = NOTHING_FOUND;
-  for (const rawLine of output.split('\n',)) {
-    /**
-     The line without surrounding whitespace or a carriage return.
-     */
-    const line = rawLine.trim();
-    if ((!line.startsWith('Found ',)) || (!line.endsWith('.'))) continue;
-    /**
-     Where the warning count ends and the error count begins.
-     */
-    const separatorAt = line.indexOf(' and ',);
-    if (separatorAt === (-1)) continue;
-    /**
-     The warning count text, with its singular or plural noun.
-     */
-    const warningsText = line.slice(
-      'Found '.length,
-      separatorAt,
-    );
-    /**
-     The error count text, with its singular or plural noun.
-     */
-    const errorsText = line.slice(
-      separatorAt + ' and '.length,
-      -'.'.length,
-    );
-    if ((!warningsText.endsWith(' warnings',)) && (!warningsText.endsWith(' warning',))) continue;
-    if ((!errorsText.endsWith(' errors',)) && (!errorsText.endsWith(' error',))) continue;
-    /**
-     The parsed warning count.
-     */
-    const warnings = Number(warningsText.slice(
-      0,
-      warningsText.lastIndexOf(' ',),
-    ),);
-    /**
-     The parsed error count.
-     */
-    const errors = Number(errorsText.slice(
-      0,
-      errorsText.lastIndexOf(' ',),
-    ),);
-    if ((!Number.isInteger(warnings,))
-      || (!Number.isInteger(errors,))
-      || (warnings < 0)
-      || (errors < 0)) continue;
-    found = present({
-      warnings,
-      errors,
-    },);
-  }
-  return found;
-}
+export const parseOxlintFindings: typeof parseOxlintFindingsOf = parseOxlintFindingsOf;
 
-//endregion Reading one package's Oxlint answer
+/**
+ The warning and error counts one Oxlint run reported, as the built testing seam names them.
+ */
+export type OxlintFindings = OxlintFindingsShape;
 
 //region Checking the changed packages
 
@@ -466,11 +279,14 @@ async function foldersOfRun({
   readonly cwd: string;
   readonly runGit: OxlintProgramRunner;
 },): Promise<readonly string[]> {
-  if (packages.present && (packages.value.trim() !== '*')) {
+  if (packages.present && (packages.value
+    .trim()
+    !== '*')) {
     /**
      The plan's folders, split on whitespace and kept once each.
      */
-    const listed = packages.value.split(' ',)
+    const listed = packages.value
+      .split(' ',)
       .filter(function hasText(folder: string,): boolean {
         return folder !== '';
       },);
@@ -632,7 +448,11 @@ export async function oxlintChangedPackages({
     /**
      Why this package cannot be linted on this runner, when a needed build cannot run there.
      */
-    let unavailableReason: string | undefined;
+    let unavailableReason = '';
+    /**
+     Whether a build this package needs cannot run on this runner, or failed.
+     */
+    let unavailable = false;
     for (const buildFolder of buildLayout) {
       /**
        What building this folder left, reused when an earlier package needed the same build.
@@ -649,6 +469,7 @@ export async function oxlintChangedPackages({
         );
       }
       if (built.unavailable !== undefined) {
+        unavailable = true;
         unavailableReason = buildFolder === folder
           ? built.unavailable
           : `its imported dependency ${buildFolder} needs a build and ${built.unavailable}`;
@@ -666,11 +487,12 @@ export async function oxlintChangedPackages({
         if (built.stdout !== '') {
           print(withoutTrailingNewline({ text: built.stdout, },),);
         }
+        unavailable = true;
         unavailableReason = '';
         break;
       }
     }
-    if (unavailableReason !== undefined) {
+    if (unavailable) {
       if (unavailableReason !== '') {
         notLookedAt.push({
           folder,
@@ -724,7 +546,10 @@ export async function oxlintChangedPackages({
         return entry.folder;
       },),
     ],),
-  ].toSorted(function byPath(left: string, right: string,): number {
+  ].toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
     return left.localeCompare(right,);
   },);
   if (onRecord !== undefined) await onRecord({ redPackages, },);

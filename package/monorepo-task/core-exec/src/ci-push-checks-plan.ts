@@ -205,7 +205,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         record,
         headCommit: input.headCommit,
       },);
-      decisions.push(carry === '' ? decision : { ...decision, carry, },);
+      decisions.push(carry === '' ? decision : {
+        ...decision,
+        carry,
+      },);
       continue;
     }
     /**
@@ -235,7 +238,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       record: evidence.record,
       headCommit: input.headCommit,
     },);
-    decisions.push(carry === '' ? decision : { ...decision, carry, },);
+    decisions.push(carry === '' ? decision : {
+      ...decision,
+      carry,
+    },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return decisions;

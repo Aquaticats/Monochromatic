@@ -13,6 +13,11 @@ Invalid addresses,
 CIDRs,
 and prefix bounds raise `InputValidationError`,
 including CIDR text the dependency parser rejects.
+An entry that looks like a mistyped address
+(only digits and dots with a dot,
+a colon with no CIDR slash,
+or internal whitespace)
+raises `InputValidationError` instead of being sent to DNS.
 
 ```ts
 import { generateAllowedIps } from '@monochromatic-dev/wg-core-allowedips';
@@ -31,6 +36,8 @@ Complete subtraction returns an empty string.
 
 Domains resolve through the operating system.
 ASN records come from IPinfo Lite and use per-ASN cache files.
+One streamed IPinfo Lite pass serves every ASN of one generation,
+so distinct ASNs do not each download the database.
 The default cache directory is `$WG_ALLOWEDIPS_CACHE_DIRECTORY`,
 then `$XDG_CACHE_HOME/wg-allowedips/asn`,
 then `~/.cache/wg-allowedips/asn`.

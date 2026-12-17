@@ -515,6 +515,7 @@ await describe({
         // for work already accepted has been written.
         try {
           await serve({ server, input, output: writer, },);
+          expect('serve resolved',).toBe('serve should have thrown',);
         }
         catch (error: unknown) {
           expect(caughtValueText(error,),).toContain('stdin failed',);

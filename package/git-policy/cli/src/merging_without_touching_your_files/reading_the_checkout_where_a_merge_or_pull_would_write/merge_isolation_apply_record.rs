@@ -153,6 +153,7 @@ pub(crate) fn write_the_record_and_look_at_the_index(
         side_ref: None,
         carried: plan.carried.cloned(),
         typed_ref: None,
+        conflict_paths: None,
     };
     // One merge installs in a worktree at a time: the mark is taken before the record is written, so a merge that
     //  meets a live mark writes nothing and lets its caller save it beside the checkout.

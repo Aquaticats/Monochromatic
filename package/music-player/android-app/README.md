@@ -114,16 +114,31 @@ mise run //package/music-player/android-app:test:instrumented:device
   It also runs the Compose wiring tests described below,
   which need JDK 21 or newer.
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
-- `test:instrumented` rebuilds the native libraries and runs all instrumented tests on a connected device.
+- `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
+  through `bin/instrumented-runner.ts`.
   Set `ANDROID_SERIAL` when more than one device is attached.
-  Gradle's connected-test flow reinstalls the app and can clear its persisted SAF grant and warm peak cache.
-- `test:instrumented:device` installs both APKs with `adb install -r` and runs the silent
-  `PeakSweepWorkerTest` class while retaining app data and grants.
-  Both installs and `am instrument` use the mise-provisioned `adb` from `$ANDROID_HOME/platform-tools/adb`,
-  the same adb Gradle uses,
-  so the task neither depends on whichever `adb` is first on `PATH` nor bounces the adb server.
+  The runner installs both APKs with `adb install -r` (keeping app data and grants),
+  generates disposable synthetic 440 Hz ten-second `.flac`,
+  `.opus` and `.mp3` fixtures with host `ffmpeg`,
+  pushes them under the app-specific
+  `/sdcard/Android/media/dev.monochromatic.musicplayer/MonochromaticTestFixtures` directory rather than the
+  user's Music library,
+  pushes `bench.opus` and `bench.flac` into the app's external files directory,
+  rescans MediaStore twice,
+  verifies every fixture row,
+  grants `READ_MEDIA_AUDIO` and verifies the grant in `dumpsys package`.
+  It parses `am instrument` output to record selected classes and skip totals and fails on any skipped case,
+  failed case or missing required coverage class;
+  fixture preparation is removed after the run.
+  Decoder and playback instrumented cases fail loudly with the preparation command when indexed audio or a
+  fixture is absent instead of skipping.
+- `test:instrumented:device` uses the same fixture preparation and parsing route and installs both APKs with
+  `adb install -r`,
+  running the silent `PeakSweepWorkerTest` class by default while retaining app data and grants;
+  pass another fully-qualified class with the `class` arg.
+  Both routes use the mise-provisioned `adb` from `$ANDROID_HOME/platform-tools/adb`.
   Android's `am instrument` can exit successfully when a test fails,
-  so verify that its output reports `OK (` rather than `FAILURES!!!`.
+  so the runner parses its status lines rather than trusting the exit status.
 
 Core unit cases wait for observable conditions under a bounded wall-clock limit
 (`app/src/test/kotlin/dev/monochromatic/musicplayer/core/WaitUntilCondition.kt`);
@@ -1017,8 +1032,8 @@ truncated flag and highlight ranges):
 the old implementation is kept as a test oracle in `src/test/.../core/ReferenceSearch.kt`,
 and `SearchIndexParityTest` and `ScaleSearchTest` compare the two on randomized and synthetic libraries up to 1,000,000
 tracks.
-`ScaleSearchTest` prints the million-track query,
-heap and view timings without asserting them,
+`ScaleSearchTest` prints the million-track query
+and view timings without asserting them,
 because no decision records a numeric budget and a shared host cannot decide one.
 `SearchServiceTest` likewise prints the D111 keystroke latency and write-lock times;
 its typing case holds the scan on a latch and types a fixed set of queries instead of measuring how many fit

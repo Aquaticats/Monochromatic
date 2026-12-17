@@ -1,0 +1,313 @@
+/**
+ The record step's name grammar and the marks it carries: the check id, marker, state token and carried pass.
+
+ @module
+ */
+
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+  type PushCheck,
+} from './ci-push-checks-types.ts';
+import type { JobStep, } from './ci-push-checks-records-runs.ts';
+
+//region The record of one check
+
+/**
+ The prefix every record step's name starts with, which is how a step is told from the runner's own steps.
+ */
+export const RECORD_STEP_PREFIX = 'record ';
+
+/**
+ The state one successful record step declares beyond its check id and marker.
+
+ `state` is the per-package Oxlint state token; `passed` and `passedAt` are what a quick-job carry step writes to name
+ the earlier commit whose pass it carries forward, and the moment of the run that observed that pass.
+ */
+export type RecordMark = {
+  /**
+   The per-package state token a record step carries after its marker.
+   */
+  readonly state?: string;
+  /**
+   The commit a carry record step names as the last observed pass.
+   */
+  readonly passed?: string;
+  /**
+   The moment of the run that observed that pass, as seconds since the epoch.
+   */
+  readonly passedAt?: number;
+};
+
+/**
+ How many hexadecimal characters one commit identifier holds.
+ */
+const COMMIT_HEX_LENGTH = 40;
+
+/**
+ Whether text is one whole lowercase hexadecimal commit identifier.
+
+ @param text - the candidate text
+
+ @returns whether it is forty hexadecimal characters
+
+ @example
+ ```ts
+ isCommitText('a'.repeat(40)); // true
+ ```
+ */
+function isCommitText(text: string,): boolean {
+  if (text.length !== COMMIT_HEX_LENGTH) return false;
+  for (let at = 0; at < text.length; at += 1) {
+    /**
+     The character at this position.
+     */
+    const character = text.charAt(at,);
+    if (((character < '0') || (character > '9')) && ((character < 'a') || (character > 'f'))) return false;
+  }
+  return true;
+}
+
+/**
+ Whether text is a whole number in decimal digits.
+
+ @param text - the text to read
+
+ @returns whether every character is a digit and there is at least one
+
+ @example
+ ```ts
+ isWholeNumberText('1797463945'); // true
+ ```
+ */
+function isWholeNumberText(text: string,): boolean {
+  if (text === '') return false;
+  for (let at = 0; at < text.length; at += 1) {
+    /**
+     The character at this position.
+     */
+    const character = text.charAt(at,);
+    if ((character < '0') || (character > '9')) return false;
+  }
+  return true;
+}
+
+/**
+ The marks a record step name's trailing tokens declare, or nothing when one token is malformed or unknown.
+
+ @param tokens - every word after the check id and marker
+
+ @returns the marks, or nothing when any token is not one this contract knows
+
+ @example
+ ```ts
+ marksOfTokens(['state=0', 'passed=' + 'a'.repeat(40)]);
+ ```
+ */
+function marksOfTokens(tokens: readonly string[],): Absence<RecordMark> {
+  /**
+   The marks read so far, by their own token names.
+   */
+  const marks: {
+    state?: string;
+    passed?: string;
+    passedAt?: number
+  } = {};
+  /**
+   Every token name already seen, so a duplicate is refused instead of one silently winning.
+   */
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    /**
+     Where the token's name ends and its value begins.
+     */
+    const equalsAt = token.indexOf('=',);
+    if (equalsAt <= 0) return NOTHING_FOUND;
+    /**
+     The token's name.
+     */
+    const key = token.slice(
+      0,
+      equalsAt,
+    );
+    /**
+     The text after the first equals sign.
+     */
+    const value = token.slice(equalsAt + 1,);
+    if ((value === '') || seen.has(key,)) return NOTHING_FOUND;
+    seen.add(key,);
+    if (key === 'state') {
+      // The state token is kept as the step spells it, `state=...`, which is what `decodeOxlintRecordState` reads.
+      marks.state = token;
+      continue;
+    }
+    if (key === 'passed') {
+      if (!isCommitText(value,)) return NOTHING_FOUND;
+      marks.passed = value;
+      continue;
+    }
+    if (key === 'passedAt') {
+      if (!isWholeNumberText(value,)) return NOTHING_FOUND;
+      /**
+       The moment the token spells, in milliseconds since the epoch.
+       */
+      const parsed = Number(value,);
+      if ((!Number.isSafeInteger(parsed,)) || (parsed <= 0)) return NOTHING_FOUND;
+      marks.passedAt = parsed;
+      continue;
+    }
+    return NOTHING_FOUND;
+  }
+  return present(marks,);
+}
+
+/**
+ The check id and marker one record step's name declares.
+
+ @param name - one step's name
+
+ @returns the check id and marker the name declares, with any state tokens, or an empty list for a name that is not a
+ record step's
+
+ @example
+ ```ts
+ recordedOf('record lint ci-push-checks-static-changed-v1');
+ // [{ id: 'lint', marker: 'ci-push-checks-static-changed-v1' }]
+ ```
+ */
+export function recordedOf(name: string,): readonly ({
+  readonly id: string;
+  readonly marker: string
+} & RecordMark)[] {
+  if (!name.startsWith(RECORD_STEP_PREFIX,)) return [];
+  /**
+   The words after the prefix: the check id, its marker, then any state tokens.
+   */
+  const words = name.slice(RECORD_STEP_PREFIX.length,)
+    .trim()
+    .split(' ',)
+    .filter(function hasText(word: string,): boolean {
+      return word !== '';
+    },);
+  if (words.length < 2) return [];
+  /**
+   The check id and the marker the name declares.
+   */
+  const [id, marker] = words;
+  if ((id === undefined) || (marker === undefined)
+    || (id === '')
+    || (marker === '')) return [];
+  /**
+   The marks its trailing tokens declare, or nothing when one is malformed.
+   */
+  const marks = marksOfTokens(words.slice(2,),);
+  if (!marks.present) return [];
+  return [{
+    id,
+    marker,
+    ...marks.value,
+  },];
+}
+
+/**
+ Which checks one run holds a successful record for, under the marker each check carries today.
+
+ @param jobs - the steps of one run's jobs
+
+ @param checks - the checks whose records this run may hold
+
+ @returns each check id the run recorded
+
+ @example
+ ```ts
+ recordsInJobsOf({ jobs: stepsOf({ answer }), checks: CHECK_CATALOGUE });
+ ```
+ */
+export function recordsInJobsOf({
+  jobs,
+  checks,
+}: {
+  readonly jobs: readonly (readonly JobStep[])[];
+  readonly checks: readonly PushCheck[];
+},): ReadonlySet<string> {
+  return new Set(recordEntriesInJobsOf({
+    jobs,
+    checks,
+  },)
+    .keys(),);
+}
+
+/**
+ Which checks one run holds a successful record for, with the state token each record step carries when it carries one.
+
+ @param jobs - the steps of one run's jobs
+
+ @param checks - the checks whose records this run may hold
+
+ @returns each check id and its state token, or undefined when the step carries none
+
+ @example
+ ```ts
+ recordEntriesInJobsOf({ jobs: stepsOf({ answer }), checks: CHECK_CATALOGUE });
+ ```
+ */
+export function recordEntriesInJobsOf({
+  jobs,
+  checks,
+}: {
+  readonly jobs: readonly (readonly JobStep[])[];
+  readonly checks: readonly PushCheck[];
+},): ReadonlyMap<string, RecordMark> {
+  /**
+   Every check by its own id, so a step's declared id is matched without searching the catalogue.
+
+   The marker cannot be the key: checks that read the same thing on purpose carry the same marker, and only the id says
+   which of them a record belongs to.
+   */
+  const checkOfId = new Map<string, PushCheck>();
+  for (const check of checks) checkOfId.set(
+    check.id,
+    check,
+  );
+  /**
+   The checks this run recorded, with the marks each successful step carries.
+   */
+  const recorded = new Map<string, RecordMark>();
+  for (const steps of jobs) {
+    for (const step of steps) {
+      if (!step.succeeded) continue;
+      for (const declared of recordedOf(step.name,)) {
+        /**
+         The check this id belongs to, or no check at all for an id the catalogue no longer carries.
+         */
+        const check = checkOfId.get(declared.id,);
+        if (check === undefined) continue;
+        if (check.marker !== declared.marker) continue;
+        /**
+         The marks this step declares beyond its id and marker.
+         */
+        const mark: RecordMark = {
+          ...(declared.state === undefined ? {} : { state: declared.state, }),
+          ...(declared.passed === undefined ? {} : { passed: declared.passed, }),
+          ...(declared.passedAt === undefined ? {} : { passedAt: declared.passedAt, }),
+        };
+        /**
+         What an earlier step in this same run already declared for this check.
+         */
+        const earlier = recorded.get(check.id,);
+        // A check that actually passed at this run's head (a step without a carried pass, or one naming this head)
+        // beats the quick job's carry of an older pass; within one run the actual pass is the newest evidence.
+        if ((earlier !== undefined) && (earlier.passed === undefined)
+          && (mark.passed !== undefined)) continue;
+        recorded.set(
+          check.id,
+          mark,
+        );
+      }
+    }
+  }
+  return recorded;
+}
+
+//endregion The record of one check

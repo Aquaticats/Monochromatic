@@ -12,8 +12,32 @@
  @module
  */
 
-import type { PeerConflict, PeerWish, } from './daily-update-peer-conflict.ts';
-import { indentOf, installedPackages, } from './daily-update-peer-conflict.ts';
+import {
+  indentOf,
+  installedPackages,
+  type PeerConflict,
+  type PeerWish,
+} from './daily-update-peer-conflict.ts';
+
+import {
+  splitLine as splitLineOfYaml,
+} from './daily-update-catalog-hold-line.ts';
+
+/**
+ Splits one line into indentation, key and the columns of its value.
+
+ @param line - one line, without its trailing newline
+
+ @returns the split line
+
+ @example
+ ```ts
+ splitLine("  '@luma.gl/engine': '>=9.4.2'"); // { indent: 2, key: '@luma.gl/engine', valueStart: 21, valueEnd: 30 }
+ ```
+ */
+export function splitLine(line: string,): ReturnType<typeof splitLineOfYaml> {
+  return splitLineOfYaml(line,);
+}
 
 //region Constants
 
@@ -26,19 +50,6 @@ const DEFAULT_CATALOG = 'default';
  The catalog section of the lock, and the block inside it that records the resolved versions.
  */
 const CATALOGS_KEY = 'catalogs';
-
-/**
- What separates a key from its value on one line of YAML.
- */
-const KEY_SEPARATOR = ':';
-
-/**
- The two quote characters a YAML scalar may be wrapped in.
- */
-const QUOTES = [
-  '\'',
-  '"',
-] as const;
 
 /**
  Answer of {@link catalogEntryOf} for a file that carries no such default-catalog entry.
@@ -70,172 +81,6 @@ export const NO_LOCKED_VERSION: unique symbol = Symbol('the lock records no such
 const NO_DEPTH_READ = -1;
 
 //endregion Constants
-
-//region Reading a line of YAML
-
-/**
- One line of a block file, split into what a catalog entry and a lock record need: its indentation, its key, and the
- columns its value occupies.
- */
-type SplitLine = {
-  /**
-   How many spaces the line is indented by.
-   */
-  readonly indent: number;
-  /**
-   The key the line names, without quotes, or the empty string for a line that names none.
-   */
-  readonly key: string;
-  /**
-   Column where the value starts, or `-1` for a line with no value of its own.
-   */
-  readonly valueStart: number;
-  /**
-   Column just past the value, or `-1` for a line with no value of its own.
-   */
-  readonly valueEnd: number;
-};
-
-/**
- Splits one line into indentation, key and the columns of its value.
-
- @param line - one line, without its trailing newline
-
- @returns the split line
-
- @example
- ```ts
- splitLine("  '@luma.gl/engine': '>=9.4.2'"); // { indent: 2, key: '@luma.gl/engine', valueStart: 21, valueEnd: 30 }
- ```
- */
-export function splitLine(line: string,): SplitLine {
-  /**
-   Position of the first character that is not whitespace.
-   */
-  const indent = indentOf(line,);
-  if ((indent === (-1)) || (line.trim()
-    .startsWith('#',))) {
-    return {
-      indent: line.length,
-      key: '',
-      valueStart: -1,
-      valueEnd: -1,
-    };
-  }
-  /**
-   Position of the separator that ends the key.
-   */
-  const separator = line.indexOf(KEY_SEPARATOR, indent,);
-  if (separator === (-1)) {
-    return {
-      indent,
-      key: '',
-      valueStart: -1,
-      valueEnd: -1,
-    };
-  }
-  /**
-   The key as written, with a matching pair of quotes removed.
-   */
-  const written = line.slice(
-    indent,
-    separator,
-  ).trimEnd();
-  return {
-    indent,
-    key: unwrap({ text: written, },),
-    ...valueColumns({
-      line,
-      after: separator + KEY_SEPARATOR.length,
-    },),
-  };
-}
-
-/**
- Removes one matching pair of quotes from a scalar.
-
- @param text - the scalar as written
-
- @returns the scalar without its quotes
-
- @example
- ```ts
- unwrap({ text: "'a b'", }); // 'a b'
- ```
- */
-function unwrap({ text, }: { readonly text: string; },): string {
-  /**
-   The first character, which decides whether a pair is present.
-   */
-  const first = text.charAt(0,);
-  if (QUOTES.some(function isQuote(quote,) {
-    return quote === first;
-  },) && (text.length >= 2) && text.endsWith(first,))
-    return text.slice(1, -1,);
-  return text;
-}
-
-/**
- Finds the columns a line's value occupies, which the run needs to replace it in place.
-
- @param line - the line
-
- @param after - column just past the separator that ends the key
-
- @returns the value's start and end columns, or `-1` for a line with no value
-
- @example
- ```ts
- valueColumns({ line: "  a: 'b'", after: 4, }); // { valueStart: 6, valueEnd: 7 }
- ```
- */
-function valueColumns({
-  line,
-  after,
-}: {
-  readonly line: string;
-  readonly after: number;
-},): { readonly valueStart: number; readonly valueEnd: number; } {
-  /**
-   The value's first character.
-   */
-  const start = after + (line.slice(after,)
-    .length - line.slice(after,)
-    .trimStart().length);
-  if (start >= line.length)
-    return {
-      valueStart: -1,
-      valueEnd: -1,
-    };
-  /**
-   The quote the value opens with, when it opens with one.
-   */
-  const quote = QUOTES.find(function opensWith(candidate,) {
-    return candidate === line.charAt(start,);
-  },);
-  if (quote === undefined) {
-    return {
-      valueStart: start,
-      valueEnd: line.trimEnd()
-        .length,
-    };
-  }
-  /**
-   Column of the quote that closes the scalar, searched from the end so a value holding one quote stays whole.
-   */
-  const close = line.lastIndexOf(quote,);
-  return (close <= start)
-    ? {
-      valueStart: -1,
-      valueEnd: -1,
-    }
-    : {
-      valueStart: start + 1,
-      valueEnd: close,
-    };
-}
-
-//endregion Reading a line of YAML
 
 //region The catalog entry a hold changes
 
@@ -293,7 +138,10 @@ export function catalogEntryOf({
   /**
    Whether the walk is inside the default catalog block, and how far that block's entries are indented.
    */
-  const state: { inside: boolean; entryIndent: number; } = {
+  const state: {
+    inside: boolean;
+    entryIndent: number
+  } = {
     inside: false,
     entryIndent: NO_DEPTH_READ,
   };
@@ -308,7 +156,8 @@ export function catalogEntryOf({
       state.entryIndent = NO_DEPTH_READ;
       continue;
     }
-    if (!state.inside || (split.key === '') || (split.valueStart === (-1)))
+    if ((!state.inside) || (split.key === '')
+      || (split.valueStart === (-1)))
       continue;
     /**
      Indentation of the block's entries, taken from the first entry met.
@@ -459,12 +308,10 @@ export function lockCatalogVersionOf({
    Indentation of the `default` block inside the section, and of the entries inside that block, each taken from the first
    line met at its depth.
    */
-  const depths = (function freshDepths(): { defaultIndent: number; entryIndent: number; } {
-    return {
-      defaultIndent: NO_DEPTH_READ,
-      entryIndent: NO_DEPTH_READ,
-    };
-  })();
+  const depths = {
+    defaultIndent: NO_DEPTH_READ,
+    entryIndent: NO_DEPTH_READ,
+  };
   for (let lineIndex = catalogsAt + 1; lineIndex < lines.length; lineIndex += 1) {
     /**
      This line, split.
@@ -555,12 +402,12 @@ export type HoldPlan =
      */
     readonly pinnedText: string;
   }
-  | {
+    | {
     /**
      What could not be traced, in the words the owner reads beside pnpm's own.
      */
-    readonly cannot: string;
-  };
+      readonly cannot: string;
+    };
 
 /**
  Reads what a conflict became from the lock and the workspace the update has not yet touched.
@@ -600,7 +447,10 @@ export function planHold({
    The packages that can be put back, and the reason the first that cannot was refused.
    */
   const held: HeldPackage[] = [];
-  for (const { name, version, } of installed) {
+  for (const {
+    name,
+    version,
+  } of installed) {
     /**
      The version the lock's catalog record holds for this package.
      */
@@ -677,7 +527,10 @@ function pinAll({
   readonly held: readonly HeldPackage[];
 },): { readonly pinnedText: string; } | { readonly cannot: string; } {
   return held.reduce<{ readonly pinnedText: string; } | { readonly cannot: string; }>(
-    function pinOne(acc, entry,) {
+    function pinOne(
+      acc,
+      entry,
+    ) {
       if ('cannot' in acc)
         return acc;
       /**
@@ -723,12 +576,13 @@ export function wishesOfHeld({
   /**
    Names the hold put back.
    */
-  const names = held.map(function nameOf(entry,) {
+  const names = new Set(held.map(function nameOf(entry,) {
     return entry.name;
-  },);
-  return conflict.issues.flatMap(function wantsOf(issue,) {
-    return (names.includes(issue.peer,)) ? issue.wants : [];
-  },);
+  },));
+  return conflict.issues
+    .flatMap(function wantsOf(issue,) {
+      return (names.has(issue.peer,)) ? issue.wants : [];
+    },);
 }
 
 //endregion Planning a hold

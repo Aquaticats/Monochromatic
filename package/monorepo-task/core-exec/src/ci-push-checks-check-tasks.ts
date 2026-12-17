@@ -34,6 +34,7 @@ const NO_FAILURES = 0;
  Runs one task line through the `task-run` the job's setup put on `PATH`.
 
  @param words - the task and the arguments it takes
+ 
  @param cwd - the checkout
 
  @returns its exit status
@@ -82,7 +83,7 @@ async function runCheckTasks(): Promise<void> {
   const statuses = await runTasks({
     tasks,
     cwd: process.cwd(),
-    runOneTask: runOneTask,
+    runOneTask,
   },);
   /**
    The tasks that did not pass.

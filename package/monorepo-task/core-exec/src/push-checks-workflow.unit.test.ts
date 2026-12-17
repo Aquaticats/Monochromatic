@@ -173,9 +173,7 @@ function children({
  ```
  */
 function keyLineOf({ key, }: { readonly key: string; },): number {
-  return LINES.findIndex(function isKey(line: string,): boolean {
-    return line === `${key}:`;
-  },);
+  return LINES.indexOf(`${key}:`,);
 }
 
 /**
@@ -197,7 +195,7 @@ type WorkflowJob = {
 
  @returns each job's id and lines
 
- * @throws {@link Error} When the file declares no `jobs:` key, which would make every case below vacuous
+ @throws {@link Error} When the file declares no `jobs:` key, which would make every case below vacuous
 
  @example
  ```ts
@@ -226,13 +224,13 @@ function jobsOf(): readonly WorkflowJob[] {
      The line being read.
      */
     const line = block[at] ?? '';
-    if (!line.startsWith(JOB_INDENT,) || line.startsWith(`${JOB_INDENT} `,)) continue;
+    if ((!line.startsWith(JOB_INDENT,)) || line.startsWith(`${JOB_INDENT} `,)) continue;
     if (!line.endsWith(':',)) continue;
     jobs.push({
       id: line.trim()
         .slice(
-          0,
-          -1,
+        0,
+        -1,
         ),
       lines: children({
         lines: block,
@@ -325,7 +323,7 @@ function stepsOf({ job, }: { readonly job: WorkflowJob; },): readonly WorkflowSt
        The indentation a field of this step stands at, which is one depth below the dash.
        */
       const fieldIndent = at === 0 ? '' : STEP_FIELD_LEAD;
-      if ((at !== 0) && (!bare.startsWith(fieldIndent,) || bare.startsWith(`${fieldIndent} `,))) continue;
+      if ((at !== 0) && ((!bare.startsWith(fieldIndent,)) || bare.startsWith(`${fieldIndent} `,))) continue;
       /**
        Where the field's name ends.
        */
@@ -645,14 +643,15 @@ await describe({
                 /**
                  A field of the job itself: exactly one depth below the job's key.
                  */
-                const field = /^ {4}([A-Za-z_][\w-]*):(.*)$/u.exec(line,);
+                // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: a workflow job field is one fixed YAML line, and two named groups read its key and value; input-bound: one workflow line; backtracking-safety: anchored character classes with no nested repetition.
+                const field = /^ {4}(?<key>[A-Za-z_][\w-]*):(?<rest>.*)$/u.exec(line,);
                 if (field === null) continue;
                 /**
                  The field's key.
                  */
-                const key = field[1] ?? '';
+                const key = field.groups?.key ?? '';
                 if (!acceptedJobKeys.has(key,)) refused.push(`${job.id}: ${key} is not a job key`,);
-                if ((field[2] ?? '').trim() !== '') continue;
+                if ((field.groups?.rest ?? '').trim() !== '') continue;
                 /**
                  The first line after the field that is part of the structure, which YAML reads without comments.
                  */
@@ -679,8 +678,9 @@ await describe({
                The repository programs the job's steps run with node.
                */
               const programs = job.lines.flatMap(function programOf(line: string,): readonly string[] {
-                const run = /run: node (\S+\.ts)\b/u.exec(line,);
-                return run === null ? [] : [run[1] ?? '',];
+                // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: a workflow step runs one fixed `run: node <file>.ts` line and the test reads the program path; input-bound: one workflow line; backtracking-safety: one bounded non-space word.
+                const run = /run: node (?<program>\S+\.ts)\b/u.exec(line,);
+                return run === null ? [] : [run.groups?.program ?? '',];
               },);
               /**
                Where the job's sparse-checkout list starts, when its checkout narrows the tree at all.
@@ -713,8 +713,10 @@ await describe({
                   /**
                    The pattern without the trailing slash or the trailing double star that marks a folder.
                    */
+                  /* oxlint-disable no-restricted-syntax/no-regex -- why regex: a sparse-checkout pattern's folder marker is a fixed trailing `/**` or `/`; input-bound: one pattern line of the workflow; backtracking-safety: each anchored pattern matches one fixed suffix with no repetition. */
                   const folder = pattern.replace(/\/\*\*$/u, '',)
                     .replace(/\/$/u, '',);
+                  /* oxlint-enable no-restricted-syntax/no-regex */
                   return program.startsWith(`${folder}/`,);
                 },);
                 if (!covered) uncovered.push(`${job.id}: ${program}`,);
@@ -844,7 +846,7 @@ await describe({
               // The group is exactly what the last job composes from GITHUB_WORKFLOW, the job, GITHUB_EVENT_NAME and
               // GITHUB_REF, which is how it recognises GitHub's replacement message for this job's own group.
               expect(group,).toBe(
-                '${{ github.workflow }}-' + id + '-${{ github.event_name }}-${{ github.ref }}',
+                `\${{ github.workflow }}-${  id  }-\${{ github.event_name }}-\${{ github.ref }}`,
               );
             }
           },
@@ -891,7 +893,7 @@ await describe({
             const text = (install?.lines ?? []).join('\n',);
             // `gh attestation verify` reads the token from GH_TOKEN in a workflow, and without it the step ended with
             // status 4 in run 47671949236 before any check behind it started.
-            expect(text,).toContain('GH_TOKEN: ${{ github.token }}',);
+            expect(text,).toContain(`GH_TOKEN: \${{ github.token }}`,);
             expect(install?.fields.get('continue-on-error',),).toBe('true',);
             /**
              The scan the install exists for.
@@ -963,8 +965,8 @@ await describe({
              The lint step's whole text, which holds its environment block.
              */
             const lintText = (steps[oxlintAt]?.lines ?? []).join('\n',);
-            expect(lintText,).toContain('SINCE: ${{ needs.quick.outputs.check-oxlint-packages-since }}',);
-            expect(lintText,).toContain('PACKAGES: ${{ needs.quick.outputs.check-oxlint-packages-packages }}',);
+            expect(lintText,).toContain(`SINCE: \${{ needs.quick.outputs.check-oxlint-packages-since }}`,);
+            expect(lintText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-oxlint-packages-packages }}`,);
             // The quick job's checks and the heavy Linux job do not carry the linter and do not need its job.
             expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
               .some(function isOxlint(candidate: WorkflowStep,): boolean {
@@ -1172,7 +1174,7 @@ await describe({
                 /**
                  One entry of the outputs block, at the indentation its entries stand at.
                  */
-                if (!line.startsWith('      ',) || line.startsWith('       ',) || (line.trim() === '')) continue;
+                if ((!line.startsWith('      ',)) || line.startsWith('       ',) || (line.trim() === '')) continue;
                 /**
                  Where the entry's own name ends.
                  */
@@ -1457,13 +1459,13 @@ await describe({
             expect(restoreLines,).toContain('path: package/git-policy/cli.fuzz/target',);
             expect(restoreLines,)
               .toContain(
-                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              `key: cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-\${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}`,
               );
             // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
             // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
             // `restore-keys:` block of this repository writes it.
             expect(restoreLines,)
-              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-',);
+              .toContain(`cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-`,);
             expect(restore?.fields.get('if',) ?? '',)
               .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
             // The save step reads the hit from this id, so the restore step's own entry must carry it.
@@ -1513,7 +1515,7 @@ await describe({
             expect(saveLines,).toContain('path: package/git-policy/cli.fuzz/target',);
             expect(saveLines,)
               .toContain(
-                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              `key: cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-\${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}`,
               );
           },
         },),
@@ -1547,7 +1549,7 @@ await describe({
               .filter(function isItem(line: string,): boolean {
                 return (!line.trim()
                   .startsWith('#',)) && line.trim()
-                  .startsWith('-',);
+                    .startsWith('-',);
               },)
               .map(function id(line: string,): string {
                 return line.trim()
@@ -1574,12 +1576,12 @@ await describe({
              The step's whole text, which holds the environment block.
              */
             const text = (step?.lines ?? []).join('\n',);
-            expect(text,).toContain('PLAN: ${{ toJSON(needs.quick.outputs) }}',);
+            expect(text,).toContain(`PLAN: \${{ toJSON(needs.quick.outputs) }}`,);
             // The annotation read of a replaced job goes through `gh api`, which takes its token in GH_TOKEN.
-            expect(text,).toContain('GH_TOKEN: ${{ github.token }}',);
+            expect(text,).toContain(`GH_TOKEN: \${{ github.token }}`,);
             // The quick job's checks report through its outputs, so its own conclusion is the only line that says a
             // step of that job failed.
-            expect(text,).toContain('QUICK_RESULT: ${{ needs.quick.result }}',);
+            expect(text,).toContain(`QUICK_RESULT: \${{ needs.quick.result }}`,);
             for (const id of HEAVY_JOB_IDS) {
               expect(text,).toContain(`${jobVariableOf({
                 job: id,
@@ -1622,8 +1624,8 @@ await describe({
              The scan step's own environment.
              */
             const scan = (steps[scanAt]?.lines ?? []).join('\n',);
-            expect(scan,).toContain('FORBIDDEN_STRINGS_BASELINE: ${{ steps.plan.outputs.check-forbidden-strings-since }}',);
-            expect(scan,).toContain('FORBIDDEN_STRINGS_LIST: ${{ secrets.FORBIDDEN_STRINGS_LIST }}',);
+            expect(scan,).toContain(`FORBIDDEN_STRINGS_BASELINE: \${{ steps.plan.outputs.check-forbidden-strings-since }}`,);
+            expect(scan,).toContain(`FORBIDDEN_STRINGS_LIST: \${{ secrets.FORBIDDEN_STRINGS_LIST }}`,);
           },
         },),
       ],

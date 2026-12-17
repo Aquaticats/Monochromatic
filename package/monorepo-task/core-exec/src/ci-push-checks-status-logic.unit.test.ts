@@ -350,7 +350,7 @@ function cancelledHeavyRunOf({
 
  @returns the check's own answer
 
- * @throws {@link Error} When the report holds no such check
+ @throws {@link Error} When the report holds no such check
 
  @example
  ```ts

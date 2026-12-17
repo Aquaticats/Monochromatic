@@ -1,0 +1,38 @@
+{
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_park_conflict.rs": {
+    "crate": "cli",
+    "file": "merge_isolation_park_conflict",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "It parks a merge in conflict in the main checkout on a side ref and writes the record and the line that say where to resolve it, split out of the merge tree file by role."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict.rs": {
+    "crate": "cli",
+    "file": "built_files_in_conflict",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "Rebuilds the built files a merge conflicts on, when every conflicted path is a built file named by a configured pattern: it checks out the merge tree in a separate folder, runs the configured task for each conflicted set there, refuses any file the task wrote outside that set, and returns a tree with the built bytes in place of the conflict markers."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict_folder.rs": {
+    "crate": "cli",
+    "file": "built_files_in_conflict_folder",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "The separate folder one merge builds a branch's task in: a checkout of the merge tree from Git objects, the repository's installed dependencies copied beside it as links, and the removal that leaves the main checkout untouched."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict_selection.rs": {
+    "crate": "cli",
+    "file": "built_files_in_conflict_selection",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "Which conflicts a built-files setting covers, and whether a task changed only the paths its pattern names."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict_snapshot.rs": {
+    "crate": "cli",
+    "file": "built_files_in_conflict_snapshot",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "A snapshot of the files under a build folder, excluding dependency folders, and the list of paths a task added, changed or deleted."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict_task.rs": {
+    "crate": "cli",
+    "file": "built_files_in_conflict_task",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "Runs the one task a conflicting merge rebuilds built files with, under bounds on its time, its process tree's memory and its process count, and answers why a task that did not end cleanly was stopped."
+  }
+}

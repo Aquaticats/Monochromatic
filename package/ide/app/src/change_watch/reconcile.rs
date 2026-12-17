@@ -293,8 +293,16 @@ fn update_limit(
         watches.limit = Some(backoff);
         return true;
     }
-    if watches.limit.is_some() && watches.limited.is_empty() {
-        tracing::info!("inotify watches are available again; every shown directory is watched");
+    // What: `!pass.established.is_empty()` says this pass added a watch rather than only dropping folders
+    //       that stopped being desired.
+    // Why: A pass that added nothing proves the limit did not end; keeping the state keeps its wait and its log.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (limit !== undefined && limited.size === 0 && established.size > 0) { limit = undefined; }
+    // ```
+    if watches.limit.is_some() && watches.limited.is_empty() && !pass.established.is_empty() {
+        tracing::info!("inotify watch added again; the watch-limit state ended");
         watches.limit = None;
     }
     return false;

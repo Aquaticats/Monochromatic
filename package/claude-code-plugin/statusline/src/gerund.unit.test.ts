@@ -248,6 +248,61 @@ const WORD_CASES: readonly WordCase[] = [
     expected: '',
   },
   {
+    name: 'drops a noun that only looks like a gerund',
+    text: 'compiling this evening',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops nouns no verb stands behind',
+    text: 'testing the ceiling every morning',
+    expected: 'Testing',
+  },
+  {
+    name: 'keeps a word that is used more as a verb than as a noun',
+    text: 'building',
+    expected: 'Building',
+  },
+  {
+    name: 'keeps programming verbs a general dictionary lacks',
+    text: 'compiling then refactoring',
+    expected: 'Refactoring',
+  },
+  {
+    name: 'drops a compound whose last part is a noun',
+    text: 'compiling past the commit-ceiling',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops a compound whose last part is an adjective',
+    text: 'compiling the pre-existing code',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops a compound that describes a thing though its last part is a verb',
+    text: 'compiling the long-running task',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops words transcripts use for things although WordNet counts a verb',
+    text: 'compiling after the warning, the heading and the wording',
+    expected: 'Compiling',
+  },
+  {
+    name: 'drops names and identifiers no dictionary holds',
+    text: 'testing Syncthing with an OsString',
+    expected: 'Testing',
+  },
+  {
+    name: 'keeps activities WordNet counts as nouns',
+    text: 'compiling, then hunting',
+    expected: 'Hunting',
+  },
+  {
+    name: 'keeps a compound whose last part is too vague only on its own',
+    text: 'running then re-running',
+    expected: 'Re-running',
+  },
+  {
     name: 'reports nothing when no word carries the suffix',
     text: 'no gerund here',
     expected: '',

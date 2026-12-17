@@ -19,6 +19,10 @@
 //!   the command that prints the listing,
 //!   and the one that runs a pruning when a person asks.
 //!
+//! - `parked_merge_command.rs`:
+//!   the command that lists parked merges,
+//!   and the one that takes a parked merge back.
+//!
 //! - `pull_isolation_options.rs`:
 //!   the options of a pull's command line,
 //!   cut into the words its fetch takes and the words its merge takes.
@@ -459,6 +463,9 @@ pub mod first_step_of_a_command;
 /// The command that prints the listing,
 /// and the one that runs a pruning when a person asks.
 pub mod kept_reference_command;
+
+/// The listing of parked merges, and taking one back.
+pub mod parked_merge_command;
 
 /// Running a coordinated forwarded index writer:
 ///  the landing lock held while real Git runs as a child.

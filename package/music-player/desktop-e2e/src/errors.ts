@@ -52,6 +52,42 @@ export class SafetyStopError extends Error {
 }
 
 /**
+ The compositor accepted a control connection but sent no answer line within the deadline.
+ 
+ @example
+ ```ts
+ throw new ControlReplyTimeoutError({ socket: '/run/user/1000/nws.sock', line: 'ping', timeoutMs: 6_000, });
+ ```
+ */
+export class ControlReplyTimeoutError extends Error {
+  /**
+   Names the socket, command and deadline so a stuck compositor is diagnosable.
+   
+   @param socket - path of the compositor's control socket
+   
+   @param line - command line the compositor did not answer
+   
+   @param timeoutMs - milliseconds waited for the answer line
+   */
+  constructor({
+    socket,
+    line,
+    timeoutMs,
+  }: {
+    readonly line: string;
+    readonly socket: string;
+    readonly timeoutMs: number;
+  },) {
+    super(
+      `the compositor did not answer "${line}" on socket ${socket} within ${String(timeoutMs,)} ms`,
+    );
+    this.name = 'ControlReplyTimeoutError';
+  }
+}
+
+/**
+ A condition inside a check that must hold, else the check fails.
+/**
  A condition inside a check that must hold, else the check fails.
  
  @param condition - what must hold

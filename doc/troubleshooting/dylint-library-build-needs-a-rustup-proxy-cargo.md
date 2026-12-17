@@ -142,12 +142,12 @@ The working catalog:
   The linter's own process still sees `RUSTUP_TOOLCHAIN` exported,
   and Dylint's internal `cargo build` starts the rustup proxy,
   which restores the variable for `rustc` and `dylint-link`.
-- The linter built from `package/linter/monochromatic-lint` after the change below
+- The linter built from `package/linter/monochromatic-lint` after the change under "Verified workarounds"
   puts the directory holding `rustup` first in the `PATH` of its `cargo dylint` child
   and builds the library with `cargo-shadow` first in the caller's `PATH`.
 
 A runnable reproduction of the failing library build,
-from the repository root of a checkout whose lock has the tools above:
+from the repository root of a checkout whose lock names `cargo-dylint` 6.6.0 and `dylint-link`:
 
 ```sh
 # Build a tiny library whose linker is dylint-link and a tiny package with a lock file.
@@ -269,4 +269,4 @@ or opened upstream by this round.
 Unapproved and non-final;
 the owner declares completion.
 The linter change is tested in `package/linter/monochromatic-lint/src/closure_cargo_tests.rs`,
-and the harness above was run on this host on 2026-12-16.
+and the harness under "Verification" was run on this host on 2026-12-16.

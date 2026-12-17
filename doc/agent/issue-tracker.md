@@ -52,18 +52,25 @@ fix and commit the change.
 Use `Refs #N` in commits and pull requests.
 Avoid closing keywords and links that would close the issue on merge.
 
-Keep the issue open until there is evidence that users have used the fix in production.
+Keep the issue open until the fix is available through the normal production channel and users have used it.
+For distributed software,
+verify the published version and its downloads for the affected platforms.
+For a service,
+verify the live deployment.
+A successful workflow can skip its publication job.
+A local build used by the reporter can confirm the behavior while everyone else still gets the old version.
+
 For a desktop app,
 check which build the launcher starts and which build is running.
 Installing a new binary can leave the old process running.
 Even a successful restart and an agent's test leave actual use unconfirmed.
 
-Verify that users exercised the affected behavior on the fixed version during normal use.
+Verify that users exercised the affected behavior on the published or deployed version during normal use.
 A user's report or existing production records can establish that.
 If the evidence is missing or the problem persists,
 leave the issue open.
 Once verified,
-close with `gh issue close <number> --comment "..."` and summarize the evidence without private details.
+close with `gh issue close <number> --comment "..."` and cite the delivery and use evidence without private details.
 
 ## Paused packages
 

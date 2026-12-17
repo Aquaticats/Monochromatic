@@ -164,8 +164,12 @@ unix (connect, send, receive) type=stream peer=(label=dbus-session),
 unix,
 ```
 
-Even the bare `unix,` rule left the audit record `operation="connect" class="file"
-info="Failed name lookup - disconnected path"`.
+Even the bare `unix,` rule left this audit record:
+
+```text
+operation="connect" class="file" info="Failed name lookup - disconnected path"
+```
+
 The peer rule cannot match until the disconnected file path is mediated,
 so a `local/gh` rule alone is not the remedy.
 

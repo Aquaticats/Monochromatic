@@ -2,6 +2,13 @@
 
 /// Exercise the production parser and its preserved public configuration.
 use super::*;
+/// The inclusive CPU weight range clap must enforce.
+use super::command::{
+    CPU_QUOTA_MAX_PERCENT,
+    CPU_QUOTA_MIN_PERCENT,
+    CPU_WEIGHT_MAX,
+    CPU_WEIGHT_MIN,
+};
 /// The notification mode the new option selects.
 use crate::notification_mode::NotificationMode;
 /// The startup scale shares its value type with the runtime `scale` verb.
@@ -162,6 +169,65 @@ fn all_parent_options_are_preserved() {
     assert_eq!(config.child_command, ["app", "a file.txt"]);
 }
 
+/// `--app-cpu-weight` accepts exactly systemd's documented 1 to 10000 range.
+#[test]
+fn app_cpu_weight_accepts_only_the_documented_range() {
+    let low = format!("{CPU_WEIGHT_MIN}");
+    let high = format!("{CPU_WEIGHT_MAX}");
+    assert_eq!(
+        parsed(&["--app-cpu-weight", low.as_str(), "app"]).app_cpu_weight,
+        Some(CPU_WEIGHT_MIN)
+    );
+    assert_eq!(
+        parsed(&["--app-cpu-weight", high.as_str(), "app"]).app_cpu_weight,
+        Some(CPU_WEIGHT_MAX)
+    );
+    for bad in [
+        format!("{}", CPU_WEIGHT_MIN - 1),
+        format!("{}", CPU_WEIGHT_MAX + 1),
+        u32::MAX.to_string(),
+    ] {
+        let error = parse_args(&args(&["--app-cpu-weight", bad.as_str(), "app"]))
+            .err()
+            .unwrap_or_else(|| panic!("accepted --app-cpu-weight {bad}"));
+        assert!(
+            error.to_string().contains("--app-cpu-weight"),
+            "{bad}: {error}"
+        );
+    }
+}
+
+/// `--app-cpu-quota` accepts a positive percent systemd-run accepts, including values over 10000.
+#[test]
+fn app_cpu_quota_accepts_the_positive_systemd_range() {
+    for good in [
+        CPU_QUOTA_MIN_PERCENT,
+        CPU_WEIGHT_MAX + 1,
+        CPU_QUOTA_MAX_PERCENT,
+    ] {
+        let text = good.to_string();
+        assert_eq!(
+            parsed(&["--app-cpu-quota", text.as_str(), "app"]).app_cpu_quota,
+            Some(good),
+            "{good}"
+        );
+    }
+    for bad in [
+        format!("{}", CPU_QUOTA_MIN_PERCENT - 1),
+        format!("{}", CPU_QUOTA_MAX_PERCENT + 1),
+        u32::MAX.to_string(),
+    ] {
+        let error = parse_args(&args(&["--app-cpu-quota", bad.as_str(), "app"]))
+            .err()
+            .unwrap_or_else(|| panic!("accepted --app-cpu-quota {bad}"));
+        assert!(
+            error.to_string().contains("--app-cpu-quota"),
+            "{bad}: {error}"
+        );
+    }
+}
+
+/// The memory cap and the task limit of the isolated app are accepted as given.
 /// The memory cap and the task limit of the isolated app are accepted as given.
 #[test]
 fn app_memory_and_task_limits_are_accepted() {

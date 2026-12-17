@@ -101,6 +101,16 @@ Each rule is the project's own requirement.
   An empty variable widens what gets deleted (`AGENTS.md` rule `RLW`),
   and a hook refuses the rest
   (`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`).
+- Text that holds commands,
+  such as test cases or fixtures,
+  is written with the write or edit tool,
+  never through a here-document in a shell command.
+  A case that itself holds the here-document's end word ends it early,
+  and the shell runs every line after it.
+  On 2026-12-16 a file of test lines for `before-enter` held an `EOF` of its own,
+  so `npm i` and `git push -f origin main --tags` ran in the round's worktree:
+  `main` was not rewritten,
+  and three local tags reached GitHub and were deleted again.
 - Before the first edit of code,
   read whole the skill for its language
   (`.agents/skills/dum-dum-non-ts/SKILL.md` for any language but TypeScript,
@@ -504,6 +514,16 @@ Each rule is the project's own requirement.
   and one `du -sh` for its size held a run for twenty minutes on 2026-12-16).
   For its size run `df --human-readable ~/.cargo/build`,
   which answers at once because the directory is a file system of its own.
+- Never walk `~/.local/share/containers`,
+  or a folder that holds it such as `~/.local`:
+  the images and layers of every agent's containers are there.
+  One `find ~/.local -path '*beam*'` read 33 GB from the disk in twenty-one minutes on 2026-12-16
+  and slowed every other agent until it was ended.
+  Name the folder the program installs into
+  (`~/.local/bin`,
+  `~/.local/lib`,
+  `~/.local/share/<program>`),
+  or ask the program itself where it is.
   A dependency's source is under `~/.cargo/registry/src/`,
   and `cargo metadata --format-version=1 --locked --offline` gives each one's `manifest_path`.
 - Never search this repository with a command that follows links:

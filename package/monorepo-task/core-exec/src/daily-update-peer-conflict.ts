@@ -176,7 +176,11 @@ type IssueInProgress = {
   /**
    Ranges read so far, whose packages are still being added.
    */
-  readonly wants: { peer: string; range: string; wanters: string[]; }[];
+  readonly wants: {
+    peer: string;
+    range: string;
+    wanters: string[]
+  }[];
   /**
    Indent of the range lines in this section, or {@link NO_RANGE_READ} before the first one.
    */
@@ -194,6 +198,11 @@ type IssueInProgress = {
  @param line - one line as printed
 
  @returns the number of leading whitespace characters
+
+ @example
+ ```ts
+ indentOf('  key'); // 2
+ ```
  */
 export function indentOf(line: string,): number {
   for (let at = 0; at < line.length; at += 1) {
@@ -228,9 +237,18 @@ export function sectionOf(line: string,): PeerSection | typeof NO_SECTION {
   const rest = trimmed.slice(SECTION_MARKER.length,)
     .trim();
   for (const [label, kind,] of [
-    [UNMET_LABEL, 'unmet',],
-    [CONFLICTING_LABEL, 'conflicting',],
-    [MISSING_LABEL, 'missing',],
+    [
+      UNMET_LABEL,
+      'unmet',
+    ],
+    [
+      CONFLICTING_LABEL,
+      'conflicting',
+    ],
+    [
+      MISSING_LABEL,
+      'missing',
+    ],
   ] as const) {
     if (rest.startsWith(`${label} `,)) {
       return {
@@ -278,20 +296,26 @@ function readBody({
   const indent = indentOf(line,);
   if ((issue.rangeIndent === NO_RANGE_READ) || (indent <= issue.rangeIndent)) {
     issue.rangeIndent = indent;
-    issue.wants.push({
-      peer: issue.peer,
-      range: trimmed.endsWith(RANGE_END,) ? trimmed.slice(0, -RANGE_END.length,) : trimmed,
-      wanters: [],
-    },);
+    issue.wants
+      .push({
+        peer: issue.peer,
+        range: trimmed.endsWith(RANGE_END,) ? trimmed.slice(
+          0,
+          -RANGE_END.length,
+        ) : trimmed,
+        wanters: [],
+      },);
     return;
   }
   /**
    The range line this package belongs to, which is the last one read.
    */
-  const current = issue.wants.at(-1,);
+  const current = issue.wants
+    .at(-1,);
   if (current === undefined)
     return;
-  current.wanters.push(trimmed,);
+  current.wanters
+    .push(trimmed,);
 }
 
 /**
@@ -342,7 +366,10 @@ export function peerConflictOf(output: string,): PeerConflict | typeof NO_PEER_C
    */
   const lines = output.split('\n',)
     .map(function withoutCarriageReturn(line,) {
-      return line.endsWith('\r',) ? line.slice(0, -1,) : line;
+      return line.endsWith('\r',) ? line.slice(
+        0,
+        -1,
+      ) : line;
     },);
   /**
    Position of the block's first line.
@@ -452,16 +479,26 @@ export function peerConflictOf(output: string,): PeerConflict | typeof NO_PEER_C
  installedPackages(conflict); // [{ name: '@luma.gl/engine', version: '10.0.0' }]
  ```
  */
-export function installedPackages(conflict: PeerConflict,): readonly { readonly name: string; readonly version: string; }[] {
+export function installedPackages(conflict: PeerConflict,): readonly {
+  readonly name: string;
+  readonly version: string
+}[] {
   /**
    One entry per package name, the first version the block names kept for it.
    */
   const versions = new Map<string, string>();
   for (const issue of conflict.issues) {
-    if ((issue.kind === 'unmet') && (issue.installed !== '') && (!versions.has(issue.peer,)))
-      versions.set(issue.peer, issue.installed,);
+    if ((issue.kind === 'unmet') && (issue.installed !== '')
+      && (!versions.has(issue.peer,)))
+      versions.set(
+        issue.peer,
+        issue.installed,
+      );
   }
-  return [...versions,].map(function entry([name, version,]: readonly [string, string],) {
+  return [...versions,].map(function entry([name, version,]: readonly [
+    string,
+    string
+  ],) {
     return {
       name,
       version,
@@ -485,7 +522,11 @@ export function wishes(conflict: PeerConflict,): readonly PeerWish[] {
   /**
    One entry per peer and range, keyed by both, so two sections naming the same range say it once.
    */
-  const merged = new Map<string, { peer: string; range: string; wanters: string[]; }>();
+  const merged = new Map<string, {
+    peer: string;
+    range: string;
+    wanters: string[]
+  }>();
   for (const issue of conflict.issues) {
     for (const wish of issue.wants) {
       /**
@@ -497,16 +538,21 @@ export function wishes(conflict: PeerConflict,): readonly PeerWish[] {
        */
       const existing = merged.get(key,);
       if (existing === undefined) {
-        merged.set(key, {
-          peer: wish.peer,
-          range: wish.range,
-          wanters: [...wish.wanters,],
-        },);
+        merged.set(
+          key,
+          {
+            peer: wish.peer,
+            range: wish.range,
+            wanters: [...wish.wanters,],
+          },
+        );
         continue;
       }
       for (const wanter of wish.wanters) {
-        if (!existing.wanters.includes(wanter,))
-          existing.wanters.push(wanter,);
+        if (!existing.wanters
+          .includes(wanter,))
+          existing.wanters
+            .push(wanter,);
       }
     }
   }
