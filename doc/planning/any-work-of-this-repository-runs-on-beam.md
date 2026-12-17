@@ -296,15 +296,18 @@ rather than guessing one.
 
 ## What cannot run there today
 
-- Btrfs and ZFS tests:
-  the Beam kernel reports no `btrfs` or `zfs` in
-  `/proc/filesystems`,
-  `/lib/modules/6.18.64` holds metadata but no module
-  files,
-  and `modprobe` is absent;
-  a module cannot be loaded there.
-  Such tests need a guest with its own kernel (`mvm --backend libvirt`) or a host with
-  the filesystem.
+- Btrfs tests now run on a Beam machine.
+  The running kernel's `/proc/config.gz` has `CONFIG_MODULES=y`,
+  `CONFIG_MODVERSIONS` and `CONFIG_MODULE_SIG` unset,
+  and `CONFIG_BTRFS_FS` unset.
+  The preparation builds btrfs and the modules its Kconfig selects from the kernel.org tarball of the running
+  release with that release's configuration,
+  checks the tarball against kernel.org's `sha256sums.asc`,
+  builds a fallback for `blkcg_punt_bio_submit` when the running kernel lacks `CONFIG_BLK_CGROUP_PUNT_BIO`,
+  keeps them under `/opt/btrfs-modules/<release>` and loads them with `insmod`.
+  `native:rented:test` with the filter `btrfs` ran these tests there.
+  ZFS tests still need a guest with its own kernel (`mvm --backend libvirt`) or a host with ZFS;
+  the same module mechanism could build OpenZFS later.
 - Graphics card:
   no `/dev/dri`,
   no `nvidia-smi` and no DRM node on the CPU

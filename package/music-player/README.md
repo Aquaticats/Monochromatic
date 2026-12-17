@@ -762,9 +762,8 @@ Windows targets `x86_64` and `aarch64` with Visual Studio's `link.exe`,
 plus a GNU `x86_64` build that needs no Microsoft toolchain,
 and uses WASAPI through cpal;
 `desktop-app/README.md` (section "Windows") has the toolchains and tasks.
-The `music-player-windows-tests` action builds all three and runs the test suite on
-GitHub's Windows runners,
-on a release or a manual run of that workflow.
+The `music-player-windows-tests` action runs the suite on GitHub's Windows runners.
+The release workflow runs it for each selected Windows target.
 Apart from that,
 only the Linux `x86_64` build has been run by the project;
 the other desktop targets are built by CI and have not been tested by hand on their platform.
