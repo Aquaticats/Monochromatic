@@ -87,7 +87,14 @@ thread_local! {
 
 /// Where the toolchain program keeps the launchers and their records,
 /// relative to a worktree.
-pub(super) const LAUNCHERS: &str = ".cache/toolchain-launchers";
+pub(super) const LAUNCHERS: &str = ".cache/chromapm-launchers";
+
+/// The older name of the launcher folder,
+/// kept as a symbolic link to the new folder by a release that moves the names.
+/// Why:
+/// A worktree made from an older commit carries the older folder only,
+/// and the repair still has to read its launcher records beside a new checkout.
+pub const LEGACY_LAUNCHERS: &str = ".cache/toolchain-launchers";
 
 /// The record that sits beside a launcher,
 /// named after it.
@@ -111,7 +118,14 @@ pub const CHROMAPM_PROGRAM: &str = "chromapm";
 /// Where a worktree keeps its own link to the program,
 /// relative to the worktree,
 /// which is where a search path does not provide one.
-pub(super) const TOOLCHAIN_BIN: &str = ".cache/toolchain-bin";
+pub(super) const TOOLCHAIN_BIN: &str = ".cache/chromapm-bin";
+
+/// The older name of the exposure folder,
+/// kept as a symbolic link to the new folder by a release that moves the names.
+/// Why:
+/// A worktree made from an older commit has no new folder until its own older chromapm writes one,
+/// so the repair asks both names.
+pub const LEGACY_TOOLCHAIN_BIN: &str = ".cache/toolchain-bin";
 
 /// The prefix an install's summary line starts with,
 /// such as `chromapm install: 3 installed, 62 unchanged, 0 failed`.
@@ -121,19 +135,104 @@ pub(super) const SUMMARY_PREFIX: &str = "chromapm install: ";
 pub(super) const ROOT_VARIABLE: &str = "MONOCHROMATIC_WORKTREE_ROOT";
 
 /// What:
-///  Where a worktree keeps its own link to the toolchain program,
-///  as a path relative to the worktree.
+///  The launcher folder a worktree has,
+///  the new name when that folder stands and the older name otherwise.
 /// Why:
-///  A search path that provides no program leaves the worktree's own link,
-///  and the link sits in the one directory this repository has always exposed.
+///  A worktree made from an older commit has only the older folder,
+///  and one already changed by the new release has the new folder with the older name as a link;
+///  asking the new name first reads each record once under the name this release owns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theWorktreesLinkToTheProgram = () => join('.cache/toolchain-bin', 'chromapm');
+/// function launchersDirectory(destination: string): string | undefined {
+///   const next = join(destination, '.cache/chromapm-launchers')
+///   if (isDirectory(next)) return next
+///   const old = join(destination, '.cache/toolchain-launchers')
+///   return isDirectory(old) ? old : undefined
+/// }
 /// ```
-pub(super) fn the_worktrees_link_to_the_program() -> std::path::PathBuf {
-    // What: `Path::new` borrows a path made from a string, and `join` appends the program's name to it.
-    // Why: the caller joins the result onto the worktree, so the link's place is stated once here.
-    // In TS: `return join('.cache/toolchain-bin', 'chromapm')`
-    return std::path::Path::new(TOOLCHAIN_BIN).join(CHROMAPM_PROGRAM);
+pub(super) fn launchers_directory(destination: &std::path::Path) -> Option<std::path::PathBuf> {
+    // What: `is_dir()` follows links, so an older name that is a link to the new folder counts as a folder,
+    //  and the new name is asked first so one worktree's records are read once.
+    // Why: the repair must read records in either layout.
+    // In TS: `if (statSync(next).isDirectory()) return next`
+    let next: std::path::PathBuf = destination.join(LAUNCHERS);
+    if next.is_dir() {
+        return Some(next);
+    }
+    let old: std::path::PathBuf = destination.join(LEGACY_LAUNCHERS);
+    if old.is_dir() {
+        return Some(old);
+    }
+    return None;
+}
+
+/// What:
+///  Where a worktree keeps its own link to the toolchain program,
+///  as a path relative to the worktree,
+///  the new folder when it holds the link and the older folder otherwise.
+/// Why:
+///  A search path that provides no program leaves the worktree's own link,
+///  and a worktree made from an older commit has it only under the older folder name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWorktreesLinkToTheProgram(destination: string): string | undefined {
+///   for (const dir of ['.cache/chromapm-bin', '.cache/toolchain-bin']) {
+///     const link = join(destination, dir, 'chromapm')
+///     if (isFile(link)) return link
+///   }
+///   return undefined
+/// }
+/// ```
+pub(super) fn the_worktrees_link_to_the_program(
+    destination: &std::path::Path,
+) -> Option<std::path::PathBuf> {
+    // What: `is_file()` follows links, and each candidate is tried in the new layout's order.
+    // Why: the link names a program either layout can expose.
+    // In TS: `if (isFile(next)) return next; if (isFile(old)) return old; return undefined`
+    let next: std::path::PathBuf = destination.join(TOOLCHAIN_BIN).join(CHROMAPM_PROGRAM);
+    if next.is_file() {
+        return Some(next);
+    }
+    let old: std::path::PathBuf = destination.join(LEGACY_TOOLCHAIN_BIN).join(CHROMAPM_PROGRAM);
+    if old.is_file() {
+        return Some(old);
+    }
+    return None;
+}
+
+/// What:
+///  The worktree's own link to one toolchain program,
+///  for a caller that resolves the program by name such as `cargo`.
+/// Why:
+///  The prewarm job asks for Cargo without owning either folder name,
+///  so it asks this function instead of spelling a path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function toolchainLinkFor(destination: string, program: string): string | undefined {
+///   for (const dir of ['.cache/chromapm-bin', '.cache/toolchain-bin']) {
+///     const link = join(destination, dir, program)
+///     if (isFile(link)) return link
+///   }
+///   return undefined
+/// }
+/// ```
+pub fn toolchain_link_for(
+    destination: &std::path::Path,
+    program: &str,
+) -> Option<std::path::PathBuf> {
+    // What: the two folder names are read only in this module, and the caller names the program.
+    // Why: a caller outside the repair asks by program name and gets the path that exists.
+    // In TS: `if (isFile(next)) return next; if (isFile(old)) return old; return undefined`
+    let next: std::path::PathBuf = destination.join(TOOLCHAIN_BIN).join(program);
+    if next.is_file() {
+        return Some(next);
+    }
+    let old: std::path::PathBuf = destination.join(LEGACY_TOOLCHAIN_BIN).join(program);
+    if old.is_file() {
+        return Some(old);
+    }
+    return None;
 }

@@ -529,7 +529,7 @@ impl Machine {
     ) -> String {
         let directories: Vec<PathBuf> = match place {
             Place::Global => vec![self.farm(), self.home().join(".local").join("bin")],
-            Place::Repo => vec![self.repo().join(".cache").join("toolchain-bin")],
+            Place::Repo => vec![self.repo().join(".cache").join("chromapm-bin")],
         };
         let joined: Vec<String> = directories
             .iter()

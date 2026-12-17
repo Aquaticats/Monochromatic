@@ -17,7 +17,7 @@ The `node` row of `chromapm.plan.jsonc` runs `src/install-task-run.ts` after eve
 That script strips the types from `src/task-run-launcher.ts`,
 then writes the result,
 executable,
-as `.cache/toolchain-bin/task-run` in the checkout the install runs in.
+as `.cache/chromapm-bin/task-run` in the checkout the install runs in.
 The file is a regular file rather than a symbolic link,
 because the exposure farm removes symbolic links no lock row declares;
 a regular file survives the next install,
@@ -179,7 +179,7 @@ Shell and Node-inline command bodies retain their existing subprocess behavior.
 - `src/mise-handover.ts` hands a task that no `task.ts` names to `mise run`.
 - `src/task-run-launcher.ts` is the checkout command's launcher,
   which imports the caller checkout's `src/run.ts`.
-- `src/install-task-run.ts` writes that launcher into `.cache/toolchain-bin` as chromapm's postinstall step.
+- `src/install-task-run.ts` writes that launcher into `.cache/chromapm-bin` as chromapm's postinstall step.
 
 ## Verification
 

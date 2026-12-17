@@ -199,7 +199,7 @@ export const RENTED_NODE_PREFIX: string = `${RENTED_MACHINE_ROOT}/node`;
  Where the repository linter a gate's checks start by name is unpacked, which `/usr/local/bin/monochromatic-lint` links.
 
  `bin/the-crate-split-rounds-left-linter-reading.ts` starts the linter by the name `monochromatic-lint`, which this
- workstation resolves through the gitignored `.cache/toolchain-bin` its mise environment puts first on the search path.
+ workstation resolves through the gitignored `.cache/chromapm-bin` its mise environment puts first on the search path.
  A rented machine carries neither that folder nor a distribution package of the program, so the gate's own preparation
  installs the release this repository publishes there, and both of the gate's scripts hand the checks a search path that
  holds `/usr/local/bin`.

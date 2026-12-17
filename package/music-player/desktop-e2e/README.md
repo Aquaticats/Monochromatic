@@ -57,7 +57,7 @@ it refuses to start while another run of this suite is active.
   installed by `mise run chromapm:install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
   The run starts the first `monochromatic-nested-wayland-session` on `PATH`,
-  which `mise run` gives `.cache/toolchain-bin`,
+  which `mise run` gives `.cache/chromapm-bin`,
   whatever its version:
   the runner pins no version,
   and the path it uses is absolute,

@@ -727,7 +727,7 @@ pub(crate) fn a_repository_at(scene: &Scene) {
 /// which is what a copy leaves behind,
 /// and a fixture chromapm that names every start in the scene's record and then rewrites the record as an install does.
 pub(crate) fn with_a_recording_stale_launcher(scene: &Scene) {
-    let launchers: PathBuf = scene.destination.join(".cache/toolchain-launchers");
+    let launchers: PathBuf = scene.destination.join(".cache/chromapm-launchers");
     std::fs::create_dir_all(&launchers).expect("launchers");
     std::fs::write(
         launchers.join("own.launch"),

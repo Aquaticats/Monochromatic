@@ -326,7 +326,7 @@ impl Fixture {
         return self
             .work()
             .join(".cache")
-            .join("toolchain-bin")
+            .join("chromapm-bin")
             .join("chromapm");
     }
 
@@ -636,7 +636,7 @@ fn the_pairs_a_unit_text_interpolates(
             fixture
                 .work()
                 .join(".cache")
-                .join("toolchain-bin")
+                .join("chromapm-bin")
                 .join("chromapm")
                 .display()
                 .to_string(),
@@ -1079,7 +1079,7 @@ fn each_setting_carries_a_path_through_the_characters_the_unit_grammar_reads() {
             &fixture
                 .work()
                 .join(".cache")
-                .join("toolchain-bin")
+                .join("chromapm-bin")
                 .join("chromapm")
                 .display()
                 .to_string(),

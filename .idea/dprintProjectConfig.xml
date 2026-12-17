@@ -7,7 +7,7 @@
     />
     <option
       name='executableLocation'
-      value='$PROJECT_DIR$/.cache/toolchain-bin/dprint'
+      value='$PROJECT_DIR$/.cache/chromapm-bin/dprint'
     />
   </component>
 </project>

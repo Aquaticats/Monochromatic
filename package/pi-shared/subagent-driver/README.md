@@ -716,7 +716,7 @@ Three things about the state this unit runs in:
 - The unit names the interpreter it was installed with,
   as this command's own `PATH` named it.
   That survives a toolchain update while the name is a launcher the update rewrites,
-  which `node` is in this checkout's `.cache/toolchain-bin`;
+  which `node` is in this checkout's `.cache/chromapm-bin`;
   `-- --check` reports an interpreter path that no longer runs,
   and `-- --install` writes the current one.
 
@@ -2379,7 +2379,7 @@ It stays writable in the `--branch=none` mode too.
 Measured:
 a real `mise run …:build` and `…:lint:types` pass with `.cache` read-only,
 so the grant is wider than the build needs.
-A run could overwrite `<checkout>/.cache/toolchain-bin/<tool>`,
+A run could overwrite `<checkout>/.cache/chromapm-bin/<tool>`,
 and a session that runs that tool afterwards runs the run's text.
 
 A run can ask the user manager for a transient unit,
@@ -2851,7 +2851,7 @@ What the step does:
   is left out and named,
   and no path outside the fixed files is ever staged or committed.
 - It runs the checkout's installed linter from the worktree,
-  `.cache/toolchain-bin/monochromatic-lint --fix -- <paths>`,
+  `.cache/chromapm-bin/monochromatic-lint --fix -- <paths>`,
   bounded at 120 s.
   A status of 0 or 1 is a fixer that ran;
   a missing linter or any other status puts every file back with the bytes it held before

@@ -334,8 +334,8 @@ each matching `process.path`:
 - `000-allow-monochromatic-toolchain-install-roots` covers everything below `monochromatic-dev/toolchain/` and
   `monochromatic-dev/toolchain-global/` in the XDG data home,
   where `chromapm` and the TypeScript sync install every tool version.
-- `000-allow-monochromatic-toolchain-exposure-links` covers files directly in `.cache/toolchain-bin/` and
-  `.cache/toolchain-launchers/` of the checkout and of each `.claude/worktrees/<id>`.
+- `000-allow-monochromatic-toolchain-exposure-links` covers files directly in `.cache/chromapm-bin/` and
+  `.cache/chromapm-launchers/` of the checkout and of each `.claude/worktrees/<id>`.
 - `000-allow-monochromatic-toolchain-rust-tools` covers `cargo`,
   `cargo-binstall` and `rustup` in the Cargo home `bin` directory,
   and every binary in `<rustup home>/toolchains/<toolchain>/bin/`.

@@ -24,6 +24,10 @@ import {
   TASK_LISTING_TIMEOUT_MS,
 } from './daily-update-check-bounds.ts';
 import { runCheckBounded, } from './daily-update-check-command.ts';
+import {
+  LEGACY_PENDING_ISSUES_PATH,
+  PENDING_ISSUES_PATH,
+} from './cache-folder-paths.ts';
 import type {
   CheckEffects,
   CheckOutcome,
@@ -41,10 +45,7 @@ import {
 /**
  Repository-relative path of the file that keeps the issues an earlier run could not publish.
  */
-export const PENDING_ISSUES_PATH: string = join(
-  '.cache',
-  'toolchain-daily-update-pending-issues.json',
-);
+export { PENDING_ISSUES_PATH, } from './cache-folder-paths.ts';
 
 /**
  Environment every check runs with: no colors, so the first error is plain text, and a bound on Cargo's own compile
@@ -286,7 +287,7 @@ export function isRenderedIssue(value: unknown,): value is RenderedIssue {
 
  @example
  ```ts
- const issues = await readPending('/r/.cache/toolchain-daily-update-pending-issues.json',);
+ const issues = await readPending('/r/.cache/chromapm-daily-update-pending-issues.json',);
  ```
  */
 export async function readPending(path: string,): Promise<readonly RenderedIssue[]> {
@@ -389,6 +390,13 @@ export function realCheckEffects(repository: string,): CheckEffects {
     repository,
     PENDING_ISSUES_PATH,
   );
+  /**
+   Absolute path of the older pending issues file, read while the new file is absent.
+   */
+  const legacyPendingPath = join(
+    repository,
+    LEGACY_PENDING_ISSUES_PATH,
+  );
   return {
     listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
       return listTasks(repository,);
@@ -428,8 +436,11 @@ export function realCheckEffects(repository: string,): CheckEffects {
         directory: repository,
       },);
     },
-    readPendingIssues: function readPendingIssues(): Promise<readonly RenderedIssue[]> {
-      return readPending(pendingPath,);
+    readPendingIssues: async function readPendingIssues(): Promise<readonly RenderedIssue[]> {
+      const issues = await readPending(pendingPath,);
+      if (issues.length > 0)
+        return issues;
+      return await readPending(legacyPendingPath,);
     },
     writePendingIssues: async function writePendingIssues(issues,): Promise<void> {
       await mkdir(

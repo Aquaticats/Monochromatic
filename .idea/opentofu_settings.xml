@@ -3,7 +3,7 @@
   <component name='OpenTofuProjectSettings'>
     <option
       name='toolPath'
-      value='$PROJECT_DIR$/.cache/toolchain-bin/tofu'
+      value='$PROJECT_DIR$/.cache/chromapm-bin/tofu'
     />
   </component>
 </project>

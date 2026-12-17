@@ -40,7 +40,7 @@ const names = { plan: 'chromapm.plan.jsonc', lock: 'chromapm.lock.json', program
 // The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is
 // run by the link path itself, as the IDE does, because the launcher behind the link learns the tree from the path it was
 // started under.
-const programGiven = join(repoRoot, '.cache/toolchain-bin', names.program);
+const programGiven = join(repoRoot, '.cache/chromapm-bin', names.program);
 if (!existsSync(programGiven)) throw new Error('This check needs the installed ' + names.program + ' link at ' + programGiven + '; run `mise run ' + names.install + '` first');
 const planText = readFileSync(join(repoRoot, names.plan), 'utf8');
 const answerOf = (program: string): { exposureDir: string; pathDirs: string[]; bins: Record<string, string> } => {
@@ -81,9 +81,9 @@ const dataToml = ['[package]', 'name = "example"', 'version = "0.1.0"', ''].join
 // tool links of one exposure directory, plus the sample files the servers need.
 const worktree = ({ root, tools = wanted, program }: { root: string; tools?: string[]; program?: { text: string } | null }): void => {
   write({ root, relative: names.plan, text: planText });
-  mkdirSync(join(root, '.cache/toolchain-bin'), { recursive: true });
-  for (const name of tools) symlinkSync(provisioned[name], join(root, '.cache/toolchain-bin', name));
-  const link = join(root, '.cache/toolchain-bin', names.program);
+  mkdirSync(join(root, '.cache/chromapm-bin'), { recursive: true });
+  for (const name of tools) symlinkSync(provisioned[name], join(root, '.cache/chromapm-bin', name));
+  const link = join(root, '.cache/chromapm-bin', names.program);
   if (program === undefined) symlinkSync(programGiven, link);
   else if (program !== null) {
     // A fixture program replaces the real one: it fails or hangs the way a damaged toolchain would.
