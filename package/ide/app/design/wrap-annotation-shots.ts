@@ -171,7 +171,11 @@ for (const scheme of [
     );
     (await writeFile(
       inspection,
-      JSON.stringify(injected, null, 2)
+      JSON.stringify(
+        injected,
+        null,
+        2
+      )
     ));
     /**
      The env value.
@@ -189,20 +193,26 @@ for (const scheme of [
         size,
         directory,
         env,
-        logPath: join(output, `session-${  scheme
+        logPath: join(
+          output,
+          `session-${  scheme
            }-${
            name
-           }.log`),
+           }.log`
+        ),
         ...(compositorArg === undefined ? {} : { compositor: compositorArg }),
       },
       async function controlCallback(control) {
         await wait(5_000);
         await settleScreenshot({
           control,
-          path: join(output, `wrap-annotations-${  scheme
+          path: join(
+            output,
+            `wrap-annotations-${  scheme
              }-${
              name
-             }.png`)
+             }.png`
+          )
         });
       }
     );

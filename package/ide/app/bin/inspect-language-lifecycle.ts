@@ -39,10 +39,14 @@ const binary = resolve('target/debug/ide-language-inspect');
  The store value.
  */
 const store = join(
-  (await execFileProcess('pnpm', [
+  (await execFileProcess(
+    'pnpm',
+    [
     'store',
     'path'
-  ], { encoding: 'utf8' }))
+  ],
+    { encoding: 'utf8' }
+  ))
     .trim(),
   'links'
 );
@@ -100,7 +104,10 @@ async function write({
     relative
   );
   (await mkdir(
-    join(target, '..'),
+    join(
+      target,
+      '..'
+    ),
     { recursive: true }
   ));
   (await writeFile(
@@ -185,12 +192,21 @@ const tsMain = [
 }));
 (await cp(
   typescript.compiler,
-  join(ts, 'node_modules', 'typescript'),
+  join(
+    ts,
+    'node_modules',
+    'typescript'
+  ),
   { recursive: true }
 ));
 (await cp(
   typescript.platformBinary,
-  join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
+  join(
+    ts,
+    'node_modules',
+    '@typescript',
+    'typescript-linux-x64'
+  ),
   { recursive: true }
 ));
 /**
@@ -282,7 +298,11 @@ async function processes(): Promise< ProcessInfo[] > {
        The stat value.
        */
       const stat = (await readFile(
-        join('/proc', pid, 'stat'),
+        join(
+          '/proc',
+          pid,
+          'stat'
+        ),
         'utf8'
       ));
     // The command name is in parentheses and may contain spaces; fields follow the last `)`.
@@ -363,7 +383,11 @@ async function marked(marker: string): Promise< string[] > {
      */
     let found = false;
     try { found = (await readFile(
-      join('/proc', pid, 'environ'),
+      join(
+        '/proc',
+        pid,
+        'environ'
+      ),
       'latin1'
     )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { /* another user's process, or it ended */ }
     try { found ||= (await readlink(join(
@@ -372,7 +396,11 @@ async function marked(marker: string): Promise< string[] > {
       'cwd'
     ))).startsWith(base); } catch { /* as above */ }
     try { return found ? [`${pid  } ${  (await readFile(
-      join('/proc', pid, 'comm'),
+      join(
+        '/proc',
+        pid,
+        'comm'
+      ),
       'utf8'
     )).trim()}`] : []; } catch { return []; }
   }));
@@ -527,8 +555,15 @@ async function record({
        check}`);
   }
   (await writeFile(
-    join(results, 'results.json'),
-    JSON.stringify(summary, null, 2)
+    join(
+      results,
+      'results.json'
+    ),
+    JSON.stringify(
+      summary,
+      null,
+      2
+    )
   ));
 }
 
@@ -570,7 +605,11 @@ for (const item of cases) {
   );
   (await writeFile(
     planPath,
-    JSON.stringify(plan, null, 2)
+    JSON.stringify(
+      plan,
+      null,
+      2
+    )
   ));
   /**
    The run value.
@@ -586,11 +625,17 @@ for (const item of cases) {
     }
   ));
   (await writeFile(
-    join(results, `${item.name  }.quiet.events.jsonl`),
+    join(
+      results,
+      `${item.name  }.quiet.events.jsonl`
+    ),
     run.stdout ?? ''
   ));
   (await writeFile(
-    join(results, `${item.name  }.quiet.log.txt`),
+    join(
+      results,
+      `${item.name  }.quiet.log.txt`
+    ),
     run.stderr ?? ''
   ));
   if (run.error) throw run.error;
@@ -762,7 +807,11 @@ for (const item of cases) {
   );
   (await writeFile(
     planPath,
-    JSON.stringify(plan, null, 2)
+    JSON.stringify(
+      plan,
+      null,
+      2
+    )
   ));
   /**
    The child value.
@@ -889,11 +938,17 @@ for (const item of cases) {
     });
   }
   (await writeFile(
-    join(results, `${item.name  }.killed.events.jsonl`),
+    join(
+      results,
+      `${item.name  }.killed.events.jsonl`
+    ),
     output
   ));
   (await writeFile(
-    join(results, `${item.name  }.killed.log.txt`),
+    join(
+      results,
+      `${item.name  }.killed.log.txt`
+    ),
     log
   ));
   /**
@@ -958,7 +1013,11 @@ const resultsPath = join(
 );
 (await writeFile(
   resultsPath,
-  JSON.stringify(summary, null, 2)
+  JSON.stringify(
+    summary,
+    null,
+    2
+  )
 ));
 if (failed) throw new Error(`Language lifecycle FAILED: ${  resultsPath}`);
 console.log(`Language lifecycle passed: ${  resultsPath}`);

@@ -163,13 +163,19 @@ const source = join(
       'target',
       '.git',
       'node_modules'
-    ].includes(relative(origin, path)
+    ].includes(relative(
+      origin,
+      path
+    )
       .split(sep)[0]
       ?? ''); }
   }
 ));
 (await mkdir(
-  join(source, 'target'),
+  join(
+    source,
+    'target'
+  ),
   { recursive: true }
 ));
 await bringWhatTheBuildEmbeds({
@@ -215,7 +221,10 @@ const built = (await spawnProcess(
   }
 ));
 (await writeFile(
-  join(artifact, 'build.log'),
+  join(
+    artifact,
+    'build.log'
+  ),
   (built.stdout ?? '') + (built.stderr ?? '')
 ));
 if (built.error) throw built.error;
@@ -231,7 +240,11 @@ const binary = join(
   'monochromatic-ide'
 );
 (await copyFile(
-  join(cache, 'debug', 'monochromatic-ide'),
+  join(
+    cache,
+    'debug',
+    'monochromatic-ide'
+  ),
   binary
 ));
 
@@ -250,15 +263,21 @@ for (let index = 0; index < folders; index++) {
     project,
     `folder-${
        String(index)
-        .padStart(3, '0')}`
+        .padStart(
+          3,
+          '0'
+        )}`
   );
   (await mkdir(
     folder,
     { recursive: true }
   ));
   for (let entry = 0; entry < 8; entry++) (await writeFile(
-    join(folder, `file-${  entry
-       }.txt`),
+    join(
+      folder,
+      `file-${  entry
+       }.txt`
+    ),
     'limit fixture\n'
   ));
 }
@@ -509,8 +528,15 @@ const results: WatchLimitResults = {
  @returns The save result.
  */
 async function save() {  (await writeFile(
-  join(artifact, 'results.json'),
-  JSON.stringify(results, null, 2)
+  join(
+    artifact,
+    'results.json'
+  ),
+  JSON.stringify(
+    results,
+    null,
+    2
+  )
 )) }
 try {
 /**
@@ -641,14 +667,20 @@ try {
     (await realpath(project)),
     `folder-${
        String(folders - 1)
-        .padStart(3, '0')}`
+        .padStart(
+          3,
+          '0'
+        )}`
   );
   /**
    The created at value.
    */
   const createdAt = Date.now();
   (await writeFile(
-    join(unwatched, 'created-under-limit.txt'),
+    join(
+      unwatched,
+      'created-under-limit.txt'
+    ),
     'seen through the sweep\n'
   ));
   await wait((seconds * 1_000)
@@ -819,7 +851,10 @@ try {
   await log.close();
   (await copyFile(
     livePath,
-    join(artifact, 'ide.log')
+    join(
+      artifact,
+      'ide.log'
+    )
   ));
   (await rm(
     live,

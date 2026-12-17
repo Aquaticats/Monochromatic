@@ -318,8 +318,15 @@ try {
     script
   ]));
   (await writeFile(
-    join(directory, 'results.json'),
-    JSON.stringify(output, null, 2)
+    join(
+      directory,
+      'results.json'
+    ),
+    JSON.stringify(
+      output,
+      null,
+      2
+    )
   ));
   /**
    The result value.

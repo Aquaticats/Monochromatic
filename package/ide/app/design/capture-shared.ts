@@ -295,11 +295,17 @@ export async function disposableProject({
     { recursive: true }
   ));
   (await mkdir(
-    join(directory, 'data'),
+    join(
+      directory,
+      'data'
+    ),
     { recursive: true }
   ));
   (await writeFile(
-    join(project, 'sample.rs'),
+    join(
+      project,
+      'sample.rs'
+    ),
     sample
   ));
   return project;

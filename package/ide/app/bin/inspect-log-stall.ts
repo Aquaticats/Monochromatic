@@ -134,8 +134,14 @@ if (!(await pathExists(join(
   cache,
   'crate-licenses.json'
 )))) (await copyFile(
-  join(origin, 'target/crate-licenses.json'),
-  join(cache, 'crate-licenses.json')
+  join(
+    origin,
+    'target/crate-licenses.json'
+  ),
+  join(
+    cache,
+    'crate-licenses.json'
+  )
 ));
 /**
  The source value.
@@ -153,13 +159,19 @@ const source = join(
       'target',
       '.git',
       'node_modules'
-    ].includes(relative(origin, path)
+    ].includes(relative(
+      origin,
+      path
+    )
       .split(sep)[0]
       ?? ''); }
   }
 ));
 (await mkdir(
-  join(source, 'target'),
+  join(
+    source,
+    'target'
+  ),
   { recursive: true }
 ));
 await bringWhatTheBuildEmbeds({
@@ -221,8 +233,11 @@ async function build(label: string): Promise< string > {
     }
   ));
   (await writeFile(
-    join(artifact, `build-${  label
-       }.log`),
+    join(
+      artifact,
+      `build-${  label
+       }.log`
+    ),
     (result.stdout ?? '') + (result.stderr ?? '')
   ));
   if (result.error) throw result.error;
@@ -237,7 +252,11 @@ async function build(label: string): Promise< string > {
     `ide-${  label}`
   );
   (await copyFile(
-    join(cache, 'debug', 'monochromatic-ide'),
+    join(
+      cache,
+      'debug',
+      'monochromatic-ide'
+    ),
     binary
   ));
   return binary;
@@ -361,10 +380,13 @@ const file = join(
 );
 (await writeFile(
   file,
-  `${Array.from({ length: 400 }, function _Callback(
+  `${Array.from(
+    { length: 400 },
+    function _Callback(
     _,
     index
-  ) { return 'line ' + index + ' of a file whose caret moves while the log is not read'; })
+  ) { return 'line ' + index + ' of a file whose caret moves while the log is not read'; }
+  )
     .join('\n')
      }\n`
 ));
@@ -408,7 +430,10 @@ const fontWarmup = (await spawnProcess(
   'fc-list',
   [],
   {
-    env: { ...process.env, FONTCONFIG_FILE: fontConfig, XDG_CACHE_HOME: join(artifact, 'cache') },
+    env: { ...process.env, FONTCONFIG_FILE: fontConfig, XDG_CACHE_HOME: join(
+      artifact,
+      'cache'
+    ) },
     stdio: [
       'ignore',
       'ignore',
@@ -886,12 +911,18 @@ async function session(variant: Variant): Promise<Variant> {
     const text = withoutColourSequences(Buffer.concat(drained)
       .toString());
     (await writeFile(
-      join(directory, 'ide-log-drained.log'),
+      join(
+        directory,
+        'ide-log-drained.log'
+      ),
       text
     ));
     (await copyFile(
       compositorLogPath,
-      join(directory, 'compositor.log')
+      join(
+        directory,
+        'compositor.log'
+      )
     ));
     (await rm(
       live,
@@ -903,7 +934,10 @@ async function session(variant: Variant): Promise<Variant> {
     variant.drainedBytes = Buffer.concat(drained)
       .length;
     variant.forcedByCompositor = (await readFile(
-      join(directory, 'compositor.log'),
+      join(
+        directory,
+        'compositor.log'
+      ),
       'utf8'
     ))
       .includes('forcing shutdown');
@@ -969,8 +1003,15 @@ const results: Variant[] = [];
 for (const variant of variants) {
   results.push(await session(variant));
   (await writeFile(
-    join(artifact, 'results.json'),
-    JSON.stringify(results, null, 2)
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
   ));
   console.log(
     JSON.stringify(results.at(-1)),
@@ -1069,12 +1110,16 @@ const resultsPath = join(
 );
 (await writeFile(
   resultsPath,
-  JSON.stringify({
+  JSON.stringify(
+    {
     load: (await readFile('/proc/loadavg', 'utf8'))
       .trim(),
     results,
     checks
-  }, null, 2)
+  },
+    null,
+    2
+  )
 ));
 if (!checks.every(function everyValue([, passed]) { return passed; })) throw new Error(`Log stall check FAILED: ${  resultsPath}`);
 console.log(`Log stall check passed: ${  resultsPath}`);

@@ -124,7 +124,10 @@ export function inotifyWatchInodes({ fdinfo }: { fdinfo: string }): number[] {
         let digitsEnd = digitsStart;
         while ((digitsEnd < fdinfo.length) && isLowercaseHexadecimalDigit(fdinfo[digitsEnd] ?? '')) digitsEnd++;
         if (digitsEnd > digitsStart) inodes.push(Number.parseInt(
-          fdinfo.slice(digitsStart, digitsEnd),
+          fdinfo.slice(
+            digitsStart,
+            digitsEnd
+          ),
           16
         ));
       }

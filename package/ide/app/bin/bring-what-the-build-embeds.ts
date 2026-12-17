@@ -52,7 +52,10 @@ export async function bringWhatTheBuildEmbeds({
     }
     (await cp(
       prepared,
-      join(cache, part),
+      join(
+        cache,
+        part
+      ),
       { recursive: true }
     ));
   }

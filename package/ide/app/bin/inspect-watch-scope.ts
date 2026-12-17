@@ -117,13 +117,19 @@ async function copy(name: string): Promise< string > {
         'target',
         '.git',
         'node_modules'
-      ].includes(relative(origin, path)
+      ].includes(relative(
+        origin,
+        path
+      )
         .split(sep)[0]
         ?? ''); }
     }
   ));
   (await mkdir(
-    join(target, 'target'),
+    join(
+      target,
+      'target'
+    ),
     { recursive: true }
   ));
   return target;
@@ -166,7 +172,10 @@ async function replaceOne({
      before}`);
   (await writeFile(
     path,
-    text.slice(0, start) + after
+    text.slice(
+      0,
+      start
+    ) + after
       + text.slice(start + before.length)
   ));
 }
@@ -186,7 +195,10 @@ const watchFile = join(
 }));
 (await writeFile(
   watchFile,
-  `${(await readFile(watchFile, 'utf8'))  }
+  `${(await readFile(
+    watchFile,
+    'utf8'
+  ))  }
 /// Viewport scope, measurement copy only.
 pub(super) fn scope(window: &super::AppWindow, source: &Rc<RefCell<State>>, navigation: &mut Navigation) {
     let first = ((-window.get_tree_scroll_y()) / 48.0).floor().max(0.0) as usize;
@@ -307,9 +319,12 @@ for (let run = 1; run <= runs; run++) {
      */
     const output = (result.stdout ?? '') + (result.stderr ?? '');
     (await writeFile(
-      join(artifact, `${scope  }-run-${
+      join(
+        artifact,
+        `${scope  }-run-${
          run
-         }.log`),
+         }.log`
+      ),
       output
     ));
     if (result.error) throw result.error;
@@ -358,8 +373,15 @@ for (let run = 1; run <= runs; run++) {
       ...measured
     });
     (await writeFile(
-      join(artifact, 'results.json'),
-      JSON.stringify(results, null, 2)
+      join(
+        artifact,
+        'results.json'
+      ),
+      JSON.stringify(
+        results,
+        null,
+        2
+      )
     ));
     console.log([
       run,

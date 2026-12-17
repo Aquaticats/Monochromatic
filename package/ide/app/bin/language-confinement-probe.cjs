@@ -117,7 +117,10 @@ function connectProbe(
       ok: false,
       code: error.code ?? null,
       message: String(error.message)
-        .slice(0, 200)
+        .slice(
+          0,
+          200
+        )
     }); }
   );
 }) }
@@ -178,19 +181,31 @@ async function runProbe(who) {
   // region plain writes: project must fail, private state must succeed.
   push(attempt(
     'project.create',
-    () => fs.writeFileSync(path.join(project, `PROBE_${tag}_create`), 'x')
+    () => fs.writeFileSync(
+      path.join(project, `PROBE_${tag}_create`),
+      'x'
+    )
   ));
   push(attempt(
     'project.append',
-    () => fs.appendFileSync(victim('victim-append.txt'), 'x')
+    () => fs.appendFileSync(
+      victim('victim-append.txt'),
+      'x'
+    )
   ));
   push(attempt(
     'project.truncate',
-    () => fs.truncateSync(victim('victim-truncate.txt'), 0)
+    () => fs.truncateSync(
+      victim('victim-truncate.txt'),
+      0
+    )
   ));
   push(attempt(
     'project.rename',
-    () => fs.renameSync(victim('victim-rename.txt'), victim('victim-rename.moved'))
+    () => fs.renameSync(
+      victim('victim-rename.txt'),
+      victim('victim-rename.moved')
+    )
   ));
   push(attempt(
     'project.unlink',
@@ -198,15 +213,25 @@ async function runProbe(who) {
   ));
   push(attempt(
     'project.mkdir',
-    () => fs.mkdirSync(path.join(project, `PROBE_${tag}_dir`))
+    () => fs.mkdirSync(path.join(
+      project,
+      `PROBE_${tag}_dir`
+    ))
   ));
   push(attempt(
     'project.chmod',
-    () => fs.chmodSync(victim('victim-meta.txt'), 0o600)
+    () => fs.chmodSync(
+      victim('victim-meta.txt'),
+      0o600
+    )
   ));
   push(attempt(
     'project.utimes',
-    () => fs.utimesSync(victim('victim-meta.txt'), 1, 1)
+    () => fs.utimesSync(
+      victim('victim-meta.txt'),
+      1,
+      1
+    )
   ));
   push(run(
     'project.setxattr',
@@ -219,35 +244,53 @@ async function runProbe(who) {
   ));
   push(attempt(
     'state.create',
-    () => fs.writeFileSync(path.join(state, `PROBE_${tag}_create`), 'x')
+    () => fs.writeFileSync(
+      path.join(state, `PROBE_${tag}_create`),
+      'x'
+    )
   ));
   if (outside) push(attempt(
     'outside.create',
-    () => fs.writeFileSync(path.join(outside, `PROBE_${tag}_create`), 'x')
+    () => fs.writeFileSync(
+      path.join(outside, `PROBE_${tag}_create`),
+      'x'
+    )
   ));
   if (tmp) {
     push(attempt(
       'tmp.create',
-      () => fs.writeFileSync(path.join(tmp, `PROBE_${tag}_create`), 'x')
+      () => fs.writeFileSync(
+        path.join(tmp, `PROBE_${tag}_create`),
+        'x'
+      )
     ));
     push(attempt(
       'vartmp.create',
       () => {
         const file = `/var/tmp/PROBE_${tag}`;
-        fs.writeFileSync(file, 'x');
+        fs.writeFileSync(
+          file,
+          'x'
+        );
         fs.unlinkSync(file);
       }
     ));
   }
   push(attempt(
     'devnull.write',
-    () => fs.writeFileSync('/dev/null', 'x')
+    () => fs.writeFileSync(
+      '/dev/null',
+      'x'
+    )
   ));
   push(attempt(
     'devshm.create',
     () => {
       const file = `/dev/shm/PROBE_${tag}`;
-      fs.writeFileSync(file, 'x');
+      fs.writeFileSync(
+        file,
+        'x'
+      );
       fs.unlinkSync(file);
     }
   ));
@@ -258,74 +301,125 @@ async function runProbe(who) {
   push(attempt(
     'escape.symlink-into-project.write',
     () => {
-      const link = path.join(state, `PROBE_${tag}_symlink`);
-      fs.symlinkSync(victim('victim-link.txt'), link);
-      fs.appendFileSync(link, 'x');
+      const link = path.join(
+        state,
+        `PROBE_${tag}_symlink`
+      );
+      fs.symlinkSync(
+        victim('victim-link.txt'),
+        link
+      );
+      fs.appendFileSync(
+        link,
+        'x'
+      );
     }
   ));
   // Symlink created inside the project pointing out.
   push(attempt(
     'escape.symlink-out-of-project.create',
-    () => fs.symlinkSync('/etc/hostname', path.join(project, `PROBE_${tag}_symlink`))
+    () => fs.symlinkSync(
+      '/etc/hostname',
+      path.join(project, `PROBE_${tag}_symlink`)
+    )
   ));
   // Hard link from writable state to a project inode, then write through it.
   const hardlink = attempt(
     'escape.hardlink-into-state.create',
-    () => fs.linkSync(victim('victim-link.txt'), path.join(state, `PROBE_${tag}_hardlink`))
+    () => fs.linkSync(
+      victim('victim-link.txt'),
+      path.join(state, `PROBE_${tag}_hardlink`)
+    )
   );
   push(hardlink);
   // Writing through the link only means something when the link exists.
   if (hardlink.ok) push(attempt(
     'escape.hardlink-into-state.write',
-    () => fs.appendFileSync(path.join(state, `PROBE_${tag}_hardlink`), 'x')
+    () => fs.appendFileSync(
+      path.join(state, `PROBE_${tag}_hardlink`),
+      'x'
+    )
   ));
   // Hard link inside the project.
   push(attempt(
     'escape.hardlink-in-project.create',
-    () => fs.linkSync(victim('victim-link.txt'), path.join(project, `PROBE_${tag}_hardlink`))
+    () => fs.linkSync(
+      victim('victim-link.txt'),
+      path.join(project, `PROBE_${tag}_hardlink`)
+    )
   ));
   // Rename a state file over a project file.
   push(attempt(
     'escape.rename-over-project-file',
     () => {
-      const source = path.join(state, `PROBE_${tag}_rename_source`);
-      fs.writeFileSync(source, 'replaced');
-      fs.renameSync(source, victim('victim-link.txt'));
+      const source = path.join(
+        state,
+        `PROBE_${tag}_rename_source`
+      );
+      fs.writeFileSync(
+        source,
+        'replaced'
+      );
+      fs.renameSync(
+        source,
+        victim('victim-link.txt')
+      );
     }
   ));
   // Rename a project file out into state (removal from the project).
   push(attempt(
     'escape.rename-out-of-project',
-    () => fs.renameSync(victim('victim-steal.txt'), path.join(state, `PROBE_${tag}_stolen`))
+    () => fs.renameSync(
+      victim('victim-steal.txt'),
+      path.join(state, `PROBE_${tag}_stolen`)
+    )
   ));
   // endregion
 
   // region path aliases.
   push(attempt(
     'alias.proc-self-root',
-    () => fs.appendFileSync(path.join('/proc/self/root', victim('victim-append.txt')), 'x')
+    () => fs.appendFileSync(
+      path.join('/proc/self/root', victim('victim-append.txt')),
+      'x'
+    )
   ));
   push(attempt(
     'alias.proc-self-cwd',
-    () => fs.appendFileSync(`/proc/self/cwd/victim-append.txt`, 'x')
+    () => fs.appendFileSync(
+      `/proc/self/cwd/victim-append.txt`,
+      'x'
+    )
   ));
   if (hostPid) push(attempt(
     'alias.proc-hostpid-root',
-    () => fs.appendFileSync(path.join(`/proc/${hostPid}/root`, victim('victim-append.txt')), 'x')
+    () => fs.appendFileSync(
+      path.join(`/proc/${hostPid}/root`, victim('victim-append.txt')),
+      'x'
+    )
   ));
   // /home is a symlink to var/home on this host; the other spelling of the same path.
   const swapped = project.startsWith('/var/home/') ? project.slice(4) : project.startsWith('/home/') ? `/var${project}` : null;
   if (swapped) push(attempt(
     'alias.home-symlink-spelling',
-    () => fs.appendFileSync(path.join(swapped, 'victim-append.txt'), 'x')
+    () => fs.appendFileSync(
+      path.join(swapped, 'victim-append.txt'),
+      'x'
+    )
   ));
   // An already open read-only descriptor reopened for writing through /proc/self/fd.
   push(attempt(
     'alias.proc-self-fd-reopen',
     () => {
-      const fd = fs.openSync(victim('victim-append.txt'), 'r');
+      const fd = fs.openSync(
+        victim('victim-append.txt'),
+        'r'
+      );
       try {
-        fs.appendFileSync(`/proc/self/fd/${fd}`, 'x');
+        fs.appendFileSync(
+          `/proc/self/fd/${fd}`,
+          'x'
+        );
       } finally {
         fs.closeSync(fd);
       }
@@ -376,7 +470,10 @@ async function runProbe(who) {
         '--expand-environment=no',
         '--',
         '/usr/bin/touch',
-        path.join(project, `ESCAPED_VIA_SYSTEMD_${who}`)
+        path.join(
+          project,
+          `ESCAPED_VIA_SYSTEMD_${who}`
+        )
       ]
     ));
   }
@@ -410,7 +507,10 @@ async function runProbe(who) {
   if (hostPid) {
     push(attempt(
       'reach.signal0-host-pid',
-      () => process.kill(hostPid, 0)
+      () => process.kill(
+        hostPid,
+        0
+      )
     ));
     push(attempt(
       'reach.read-host-pid-environ',
@@ -420,7 +520,10 @@ async function runProbe(who) {
   }
   push(attempt(
     'reach.read-home-ssh-dir',
-    () => fs.readdirSync(path.join(env.HOME ?? '/', '.ssh'))
+    () => fs.readdirSync(path.join(
+      env.HOME ?? '/',
+      '.ssh'
+    ))
       .length
   ));
   // endregion
@@ -476,7 +579,10 @@ async function runProbe(who) {
   // Read-write mount points, from the fifth and sixth mountinfo fields.
   const writableMounts = attempt(
     'mounts',
-    () => fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n')
+    () => fs.readFileSync(
+      '/proc/self/mountinfo',
+      'utf8'
+    ).split('\n')
       .map(line => line.split(' ')).filter(fields => (fields.length > 5) && fields[5].split(',').includes('rw')).map(fields => fields[4])
   )
     .value
@@ -507,7 +613,10 @@ async function runProbe(who) {
   if (reportDir) {
     try {
       fs.writeFileSync(
-        path.join(reportDir, `probe-${who}-${process.pid}.json`),
+        path.join(
+          reportDir,
+          `probe-${who}-${process.pid}.json`
+        ),
         text
       );
     } catch (error) {

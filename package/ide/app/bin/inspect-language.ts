@@ -23,10 +23,14 @@ const binary = resolve('target/debug/ide-language-inspect');
  The store value.
  */
 const store = join(
-  (await execFileProcess('pnpm', [
+  (await execFileProcess(
+    'pnpm',
+    [
     'store',
     'path'
-  ], { encoding: 'utf8' }))
+  ],
+    { encoding: 'utf8' }
+  ))
     .trim(),
   'links'
 );
@@ -84,7 +88,10 @@ async function write({
     relative
   );
   (await mkdir(
-    join(target, '..'),
+    join(
+      target,
+      '..'
+    ),
     { recursive: true }
   ));
   (await writeFile(
@@ -176,12 +183,21 @@ const tsMain = [
 }));
 (await cp(
   typescript.compiler,
-  join(ts, 'node_modules', 'typescript'),
+  join(
+    ts,
+    'node_modules',
+    'typescript'
+  ),
   { recursive: true }
 ));
 (await cp(
   typescript.platformBinary,
-  join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
+  join(
+    ts,
+    'node_modules',
+    '@typescript',
+    'typescript-linux-x64'
+  ),
   { recursive: true }
 ));
 
@@ -502,7 +518,11 @@ async function leftovers() { return (await readdir('/proc'))
         'cwd'
       )));
       return cwd.startsWith(base) ? [`${pid  } ${  cwd  } ${  (await readFile(
-        join('/proc', pid, 'comm'),
+        join(
+          '/proc',
+          pid,
+          'comm'
+        ),
         'utf8'
       )).trim()}`] : [];
     } catch { return []; }
@@ -545,7 +565,12 @@ const summary: {
       args: ['--version']
     })),
     typescript: JSON.parse((await readFile(
-      join(ts, 'node_modules', 'typescript', 'package.json'),
+      join(
+        ts,
+        'node_modules',
+        'typescript',
+        'package.json'
+      ),
       'utf8'
     )))
       .version,
@@ -694,7 +719,11 @@ for (const item of cases) {
   );
   (await writeFile(
     planPath,
-    JSON.stringify(item.plan, null, 2)
+    JSON.stringify(
+      item.plan,
+      null,
+      2
+    )
   ));
 /**
    node_modules is a read-only copy for the TypeScript server; its tree is compared too.
@@ -731,11 +760,17 @@ for (const item of cases) {
       .filter(function filterKey(key) { return (key in before) && (JSON.stringify(before[key]) !== JSON.stringify(after[key])); }),
   };
   (await writeFile(
-    join(results, `${item.name  }.events.jsonl`),
+    join(
+      results,
+      `${item.name  }.events.jsonl`
+    ),
     run.stdout ?? ''
   ));
   (await writeFile(
-    join(results, `${item.name  }.stderr.txt`),
+    join(
+      results,
+      `${item.name  }.stderr.txt`
+    ),
     run.stderr ?? ''
   ));
   if (run.error) throw run.error;
@@ -972,14 +1007,17 @@ for (const item of cases) {
     left.length === 0
   ]);
   // The plan's reload steps rewrite the displayed file from the application side; nothing else may change.
-  checks.push([
+  checks.push(
+    [
     'the servers added and removed nothing in the project',
     (tree.added.length === 0) && (tree.removed.length === 0)
-  ], [
+  ],
+    [
     'only the reloaded file changed',
     tree.changed
       .every(function everyPath(path) { return path === item.plan.steps[0]?.file; })
-  ]);
+  ]
+  );
 /**
    Diagnostic items published with the compiler as their source (Rust: `cargo check` through rust-analyzer).
    Each record is a full snapshot, so the largest one counts, not the sum over records.
@@ -1035,7 +1073,11 @@ const resultsPath = join(
 );
 (await writeFile(
   resultsPath,
-  JSON.stringify(summary, null, 2)
+  JSON.stringify(
+    summary,
+    null,
+    2
+  )
 ));
 if (failed) throw new Error(`Language inspection FAILED: ${  resultsPath}`);
 console.log(`Language inspection passed: ${  resultsPath}`);

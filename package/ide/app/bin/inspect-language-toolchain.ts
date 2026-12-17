@@ -83,7 +83,10 @@ async function write({
     relative
   );
   (await mkdir(
-    join(target, '..'),
+    join(
+      target,
+      '..'
+    ),
     { recursive: true }
   ));
   (await writeFile(
@@ -154,7 +157,10 @@ if (!(await pathExists(programGiven))) throw new Error(`This check needs the ins
  The plan text value.
  */
 const planText = (await readFile(
-  join(repoRoot, names.plan),
+  join(
+    repoRoot,
+    names.plan
+  ),
   'utf8'
 ));
 /**
@@ -286,7 +292,10 @@ async function worktree({
     text: planText
   }));
   (await mkdir(
-    join(root, '.cache/toolchain-bin'),
+    join(
+      root,
+      '.cache/toolchain-bin'
+    ),
     { recursive: true }
   ));
   for (const name of tools) {
@@ -297,7 +306,11 @@ async function worktree({
     if (target === undefined) throw new Error(`the provisioned toolchain has no ${  name}`);
     (await symlink(
       target,
-      join(root, '.cache/toolchain-bin', name)
+      join(
+        root,
+        '.cache/toolchain-bin',
+        name
+      )
     ));
   }
   /**
@@ -683,7 +696,11 @@ async function leftovers() { return (await readdir('/proc'))
        The command value.
        */
       const command = (await readFile(
-        join('/proc', pid, 'cmdline'),
+        join(
+          '/proc',
+          pid,
+          'cmdline'
+        ),
         'utf8'
       )).split('\0').join(' ').trim();
       /**
@@ -778,7 +795,11 @@ for (const item of cases) {
   );
   (await writeFile(
     planPath,
-    JSON.stringify(item.plan, null, 2)
+    JSON.stringify(
+      item.plan,
+      null,
+      2
+    )
   ));
   /**
    The before value.
@@ -813,11 +834,17 @@ for (const item of cases) {
     after: await snapshot(item.root)
   });
   (await writeFile(
-    join(results, `${item.name  }.events.jsonl`),
+    join(
+      results,
+      `${item.name  }.events.jsonl`
+    ),
     run.stdout ?? ''
   ));
   (await writeFile(
-    join(results, `${item.name  }.stderr.txt`),
+    join(
+      results,
+      `${item.name  }.stderr.txt`
+    ),
     run.stderr ?? ''
   ));
   if (run.error) throw run.error;
@@ -882,89 +909,113 @@ for (const item of cases) {
         .length]
   ];
   if (item.name === 'toolchain-project-node-server') {
-    checks.push([
+    checks.push(
+      [
       'the toolchain provides tool directories for the project',
       stderr.includes('the toolchain provides tool directories for the project')
-    ], [
+    ],
+      [
       'the Node server became ready through the toolchain',
       result('ready')
         .ready
         === true
-    ]);
-    checks.push([
+    ]
+    );
+    checks.push(
+      [
       'hover names the function',
       (result('hover').matched === true) && hover.includes('greet')
-    ], [
+    ],
+      [
       'the notice does not mention the toolchain',
       !/toolchain/i.test(notice)
-    ]);
+    ]
+    );
   }
   if (item.name === 'toolchain-project-markdown-server') {
-    checks.push([
+    checks.push(
+      [
       'the Markdown server became ready through the toolchain',
       result('ready')
         .ready
         === true
-    ], [
+    ],
+      [
       'hover on a wiki link shows the linked note',
       (result('hover').matched === true) && hover.includes('Other note')
-    ]);
+    ]
+    );
   }
   if (item.name === 'toolchain-project-binary-server') {
-    checks.push([
+    checks.push(
+      [
       'the binary server became ready through the toolchain',
       result('ready')
         .ready
         === true
-    ], [
+    ],
+      [
       'taplo is not reported missing and the lookup has nothing to say',
       (!notice.includes('taplo is not available')) && (!notice.includes('toolchain lookup said'))
         && (!notice.includes('toolchain lookup reported'))
-    ]);
+    ]
+    );
   }
   if (item.name === 'broken-project') {
-    checks.push([
+    checks.push(
+      [
       'the notice quotes the lookup',
       notice.includes('the toolchain lookup said:')
-    ], [
+    ],
+      [
       'the notice names the lookup the user runs',
       notice.includes(names.command)
-    ]);
+    ]
+    );
     checks.push([
       'the server falls back to PATH and its shim is not started',
       notice.includes('bash-language-server is not available: the program \'bash-language-server\' for bash-language-server was not found on PATH')
     ]);
   }
   if (item.name === 'uninstalled-project') {
-    checks.push([
+    checks.push(
+      [
       'the notice says the toolchain is not installed and names the install task',
       notice.includes(`mise run ${  names.install}`)
-    ], [
+    ],
+      [
       'the server falls back to PATH',
       notice.includes('bash-language-server is not available')
-    ]);
+    ]
+    );
   }
   if (item.name === 'folder-without-toolchain') {
-    checks.push([
+    checks.push(
+      [
       'the notice keeps the PATH message',
       notice.includes('lua-language-server is not available: the program \'lua-language-server\' for lua-language-server was not found on PATH.')
-    ], [
+    ],
+      [
       'the toolchain is not mentioned',
       !/toolchain/i.test(notice)
-    ]);
+    ]
+    );
     checks.push([
       'the lookup was not asked to provide anything',
       !stderr.includes('the toolchain provides tool directories')
     ]);
   }
   if (item.name === 'hung-lookup-program') {
-    checks.push([
+    checks.push(
+      [
       'the hung lookup program was stopped at the time limit',
       notice.includes('did not finish within 10 s and was stopped')
-    ], [
+    ],
+      [
       'the whole run stayed near the limit',
       seconds < 40
-    ]);
+    ]
+    );
   }
   checks.push([
     'the project tree is unchanged',
@@ -1062,7 +1113,11 @@ const resultsPath = join(
 );
 (await writeFile(
   resultsPath,
-  JSON.stringify(summary, null, 2)
+  JSON.stringify(
+    summary,
+    null,
+    2
+  )
 ));
 if (failed) throw new Error(`Language toolchain inspection FAILED: ${  resultsPath}`);
 console.log(`Language toolchain inspection passed: ${  resultsPath}`);

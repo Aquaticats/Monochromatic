@@ -44,10 +44,14 @@ const binary = resolve('target/debug/ide-language-inspect');
  The store value.
  */
 const store = join(
-  (await execFileProcess('pnpm', [
+  (await execFileProcess(
+    'pnpm',
+    [
     'store',
     'path'
-  ], { encoding: 'utf8' }))
+  ],
+    { encoding: 'utf8' }
+  ))
     .trim(),
   'links'
 );
@@ -119,7 +123,10 @@ async function write({
     relative
   );
   (await mkdir(
-    join(target, '..'),
+    join(
+      target,
+      '..'
+    ),
     { recursive: true }
   ));
   (await writeFile(
@@ -142,7 +149,10 @@ async function folder({
   relative: string
 }): Promise< void > {
   (await mkdir(
-    join(root, relative),
+    join(
+      root,
+      relative
+    ),
     { recursive: true }
   ));
   directories++;
@@ -389,12 +399,21 @@ for (let group = 0; group < 40; group++) {
 }));
 (await cp(
   typescript.compiler,
-  join(ts, 'node_modules', 'typescript'),
+  join(
+    ts,
+    'node_modules',
+    'typescript'
+  ),
   { recursive: true }
 ));
 (await cp(
   typescript.platformBinary,
-  join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
+  join(
+    ts,
+    'node_modules',
+    '@typescript',
+    'typescript-linux-x64'
+  ),
   { recursive: true }
 ));
 (await filler(ts));
@@ -814,8 +833,11 @@ type PlanStepWithAction = {
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) (await writeFile(
-    join(item.project, item.change
-      .file),
+    join(
+      item.project,
+      item.change
+      .file
+    ),
     item.change
       .original
   ));
@@ -912,7 +934,11 @@ for (const item of cases) {
   );
   (await writeFile(
     planPath,
-    JSON.stringify(plan, null, 2)
+    JSON.stringify(
+      plan,
+      null,
+      2
+    )
   ));
   /**
    The run value.
@@ -993,8 +1019,14 @@ for (const item of cases) {
         key,
         {
           comm: row.comm,
-          instances: Math.max(previous.instances, row.instances),
-          watches: Math.max(previous.watches, row.watches)
+          instances: Math.max(
+            previous.instances,
+            row.instances
+          ),
+          watches: Math.max(
+            previous.watches,
+            row.watches
+          )
         }
       );
       if ((row.watches > 0) && (firstWatchSeconds === null)) firstWatchSeconds = Math.round((performance.now() - sampleStart) / 1_000);
@@ -1022,11 +1054,17 @@ for (const item of cases) {
    */
   const [status] = await done;
   (await writeFile(
-    join(results, `${item.name  }.events.jsonl`),
+    join(
+      results,
+      `${item.name  }.events.jsonl`
+    ),
     stdout
   ));
   (await writeFile(
-    join(results, `${item.name  }.stderr.txt`),
+    join(
+      results,
+      `${item.name  }.stderr.txt`
+    ),
     stderr
   ));
   /**
@@ -1131,8 +1169,15 @@ for (const item of cases) {
   }));
 }
 (await writeFile(
-  join(results, 'results.json'),
-  JSON.stringify(summary, null, 2)
+  join(
+    results,
+    'results.json'
+  ),
+  JSON.stringify(
+    summary,
+    null,
+    2
+  )
 ));
 console.log(`directories: ${  JSON.stringify(summary.directories)}`);
 console.log(`Server watch results: ${  join(

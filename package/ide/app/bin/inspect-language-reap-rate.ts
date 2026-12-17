@@ -129,13 +129,19 @@ const origin = process.cwd();
       'target',
       '.git',
       'node_modules'
-    ].includes(relative(origin, path)
+    ].includes(relative(
+      origin,
+      path
+    )
       .split(sep)[0]
       ?? ''); }
   }
 ));
 (await mkdir(
-  join(source, 'target'),
+  join(
+    source,
+    'target'
+  ),
   { recursive: true }
 ));
 console.log(`LANGUAGE_REAP_RATE_ARTIFACT=${  artifact}`);
@@ -228,7 +234,10 @@ async function measure(label: string): Promise< void > {
     ]
   }));
   (await writeFile(
-    join(artifact, `${label  }-build.log`),
+    join(
+      artifact,
+      `${label  }-build.log`
+    ),
     (build.stdout ?? '') + (build.stderr ?? '')
   ));
   if (build.status !== 0) throw new Error(`The test binary did not build for ${  label
@@ -249,7 +258,10 @@ async function measure(label: string): Promise< void > {
          test.split('::')[1]}`
     );
     (await mkdir(
-      join(out, 'runs'),
+      join(
+        out,
+        'runs'
+      ),
       { recursive: true }
     ));
 /**
@@ -307,7 +319,11 @@ async function measure(label: string): Promise< void > {
        The left value.
        */
       const left = reportedLeftoverChildren((await readFile(
-        join(out, 'runs', `${run  }.log`),
+        join(
+          out,
+          'runs',
+          `${run  }.log`
+        ),
         'utf8'
       )));
       kinds[left === undefined ? 'other' : (left.includes("'Z'") ? 'zombie' : 'running')] += 1;
@@ -330,8 +346,15 @@ async function measure(label: string): Promise< void > {
       ioPressure: pressure
     });
     (await writeFile(
-      join(artifact, 'results.json'),
-      JSON.stringify(results, null, 2)
+      join(
+        artifact,
+        'results.json'
+      ),
+      JSON.stringify(
+        results,
+        null,
+        2
+      )
     ));
     console.log(
       JSON.stringify(results.at(-1)),

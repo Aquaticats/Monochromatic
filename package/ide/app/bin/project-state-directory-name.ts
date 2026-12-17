@@ -75,7 +75,10 @@ export function projectStateDirectoryName(projectPath: string): string {
   for (let index = 0; index < name.length; index += 1) {
     if (isKeptInStateName(name.charCodeAt(index))) continue;
     kept.push(
-      name.slice(keptFrom, index),
+      name.slice(
+        keptFrom,
+        index
+      ),
       REPLACEMENT
     );
     keptFrom = index + 1;

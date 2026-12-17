@@ -198,7 +198,10 @@ async function listedGrammars(): Promise< {
    The manifest value.
    */
   const manifest = JSON.parse((await readFile(
-    join(runtime, 'manifest.json'),
+    join(
+      runtime,
+      'manifest.json'
+    ),
     'utf8'
   )));
   demand({
@@ -419,7 +422,10 @@ const checks: Record<string, Check> = {
      The embedded bytes value.
      */
     const sizes = await Promise.all(files.map(async function sizeOf([, path]) { return (await stat(path)).size; }));
-    const embeddedBytes = sizes.reduce(function sumSizes(sum, size) { return sum + size; }, 0);
+    const embeddedBytes = sizes.reduce(
+      function sumSizes(sum, size) { return sum + size; },
+      0
+    );
     /**
      The highlight rules value.
      */
@@ -559,7 +565,10 @@ const checks: Record<string, Check> = {
       });
       const copyrightFlags = await Promise.all(texts.map(async function hasCopyright(file) {
         return mentionsCopyright((await readFile(
-          join(directory, file),
+          join(
+            directory,
+            file
+          ),
           'utf8'
         )));
       }));
@@ -869,7 +878,10 @@ async function session({
     'data',
     'project'
   ]) (await mkdir(
-    join(directory, part),
+    join(
+      directory,
+      part
+    ),
     { recursive: true }
   ));
   (await mkdir(
@@ -882,7 +894,10 @@ async function session({
   ));
   // SQL has a bundled grammar and no configured language server, so nothing but the application starts.
   (await writeFile(
-    join(project, 'fixture.sql'),
+    join(
+      project,
+      'fixture.sql'
+    ),
     [
       '-- A comment, a keyword, a string, and a number.',
       "select 'cat' as name, 42 as answer from pets where name = 'cat';",
@@ -1704,7 +1719,10 @@ checks['shadowing-query-ignored'] = async function valueCallback() {
     { recursive: true }
   ));
   (await writeFile(
-    join(queries, 'highlights.scm'),
+    join(
+      queries,
+      'highlights.scm'
+    ),
     ''
   ));
   /**
@@ -1970,7 +1988,10 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
   );
   (await mkdir(project));
   (await writeFile(
-    join(project, 'fixture.sql'),
+    join(
+      project,
+      'fixture.sql'
+    ),
     'select 1;\n'
   ));
   /**
@@ -1997,18 +2018,31 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     daysAgo: number
   }): Promise< void > {
     (await mkdir(
-      join(runtimeCache, name, 'grammars'),
+      join(
+        runtimeCache,
+        name,
+        'grammars'
+      ),
       {
         recursive: true,
         mode: 0o700
       }
     ));
     (await writeFile(
-      join(runtimeCache, name, 'grammars', 'sql.so'),
+      join(
+        runtimeCache,
+        name,
+        'grammars',
+        'sql.so'
+      ),
       'an older build'
     ));
     (await writeFile(
-      join(runtimeCache, name, 'last-used'),
+      join(
+        runtimeCache,
+        name,
+        'last-used'
+      ),
       ''
     ));
     /**
@@ -2017,7 +2051,11 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     const time = new Date(now - (daysAgo
       * 86_400_000));
     (await utimes(
-      join(runtimeCache, name, 'last-used'),
+      join(
+        runtimeCache,
+        name,
+        'last-used'
+      ),
       time,
       time
     ));
@@ -2031,7 +2069,11 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
     daysAgo: 1
   }));
   (await mkdir(
-    join(runtimeCache, '.00000000000000aa.removing-1-0', 'grammars'),
+    join(
+      runtimeCache,
+      '.00000000000000aa.removing-1-0',
+      'grammars'
+    ),
     { recursive: true }
   ));
   /**
@@ -2046,7 +2088,22 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
       maxBuffer: 16 * 1_024
         * 1_024,
       timeout: 60_000,
-      env: { PATH: '/usr/bin', HOME: join(base, 'home'), XDG_CACHE_HOME: join(base, 'cache'), XDG_CONFIG_HOME: join(base, 'config'), XDG_DATA_HOME: join(base, 'data'), XDG_RUNTIME_DIR: base, WAYLAND_DISPLAY: join(base, 'absent-wayland.socket'), SLINT_BACKEND: 'winit', RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' },
+      env: { PATH: '/usr/bin', HOME: join(
+        base,
+        'home'
+      ), XDG_CACHE_HOME: join(
+        base,
+        'cache'
+      ), XDG_CONFIG_HOME: join(
+        base,
+        'config'
+      ), XDG_DATA_HOME: join(
+        base,
+        'data'
+      ), XDG_RUNTIME_DIR: base, WAYLAND_DISPLAY: join(
+        base,
+        'absent-wayland.socket'
+      ), SLINT_BACKEND: 'winit', RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' },
     }
   ));
   /**
@@ -2054,7 +2111,10 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
    */
   const output = withoutColourSequences((started.stdout ?? '') + (started.stderr ?? ''));
   (await writeFile(
-    join(base, 'start.log'),
+    join(
+      base,
+      'start.log'
+    ),
     output
   ));
   demand({
@@ -2356,8 +2416,15 @@ for (const name of names) {
     });
   }
   (await writeFile(
-    join(artifact, 'results.json'),
-    JSON.stringify(results, null, 2)
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
   ));
   console.log(
     JSON.stringify(results.at(-1)),

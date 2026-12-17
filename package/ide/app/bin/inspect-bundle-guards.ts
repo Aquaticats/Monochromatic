@@ -256,7 +256,10 @@ async function inspect({
    */
   const output = (run.stdout ?? '') + (run.stderr ?? '');
   (await writeFile(
-    join(artifact, `${name  }.log`),
+    join(
+      artifact,
+      `${name  }.log`
+    ),
     output
   ));
   if (run.error) throw run.error;
@@ -285,8 +288,15 @@ async function inspect({
  */
 async function note(entry: unknown): Promise< void > { results.push(entry);
 (await writeFile(
-  join(artifact, 'results.json'),
-  JSON.stringify(results, null, 2)
+  join(
+    artifact,
+    'results.json'
+  ),
+  JSON.stringify(
+    results,
+    null,
+    2
+  )
 )); console.log(JSON.stringify(entry)); }
 
 /**

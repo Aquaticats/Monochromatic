@@ -50,10 +50,14 @@ const probeScript = resolve('bin/language-confinement-probe.cjs');
  the compiler the store holds instead of naming a layout or a catalog version that goes stale.
  */
 const store = join(
-  (await execFileProcess('pnpm', [
+  (await execFileProcess(
+    'pnpm',
+    [
     'store',
     'path'
-  ], { encoding: 'utf8' }))
+  ],
+    { encoding: 'utf8' }
+  ))
     .trim(),
   'links'
 );
@@ -339,12 +343,18 @@ async function makeTypeScript(root: string): Promise< void > {
   }));
   (await cp(
     typescript.compiler,
-    join(root, 'node_modules/typescript'),
+    join(
+      root,
+      'node_modules/typescript'
+    ),
     { recursive: true }
   ));
   (await cp(
     typescript.platformBinary,
-    join(root, 'node_modules/@typescript/typescript-linux-x64'),
+    join(
+      root,
+      'node_modules/@typescript/typescript-linux-x64'
+    ),
     { recursive: true }
   ));
   (await write({
@@ -475,7 +485,11 @@ async function marked(marker: string): Promise< string[] > {
     .filter(function filterName(name) { return isProcessNumberName(name); });
   const flags = await Promise.all(candidates.map(async function hasMarker(pid) {
     try { return (await readFile(
-      join('/proc', pid, 'environ'),
+      join(
+        '/proc',
+        pid,
+        'environ'
+      ),
       'latin1'
     )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { return false; }
   }));
@@ -532,7 +546,10 @@ function stateOf({
     `${name
        }-${
        hash.toString(16)
-        .padStart(16, '0')}`,
+        .padStart(
+          16,
+          '0'
+        )}`,
     server
   );
 }
@@ -597,7 +614,10 @@ type ProbeDocument = {
 async function probeDocuments(directory: string): Promise< ProbeDocument[] > { return await Promise.all(((await pathExists(directory)) ? (await readdir(directory)) : [])
   .filter(function filterName(name) { return name.startsWith('probe-') && name.endsWith('.json'); })
   .map(async function mapName(name) { return JSON.parse((await readFile(
-    join(directory, name),
+    join(
+      directory,
+      name
+    ),
     'utf8'
   ))); })) }
 /**
@@ -639,7 +659,10 @@ const home = join(
   'home'
 );
 (await mkdir(
-  join(home, '.cargo'),
+  join(
+    home,
+    '.cargo'
+  ),
   { recursive: true }
 ));
 (await mkdir(join(
@@ -655,8 +678,16 @@ if ((await pathExists(join(
   '.cargo',
   'config.toml'
 )))) (await cp(
-  join(realHome, '.cargo', 'config.toml'),
-  join(home, '.cargo', 'config.toml')
+  join(
+    realHome,
+    '.cargo',
+    'config.toml'
+  ),
+  join(
+    home,
+    '.cargo',
+    'config.toml'
+  )
 ));
 /**
  The outside value.
@@ -776,7 +807,11 @@ async function run({
   );
   (await writeFile(
     planPath,
-    JSON.stringify(plan, null, 2)
+    JSON.stringify(
+      plan,
+      null,
+      2
+    )
   ));
   /**
    The command value.
@@ -805,11 +840,17 @@ async function run({
     }
   ));
   (await writeFile(
-    join(results, `${name  }.events.jsonl`),
+    join(
+      results,
+      `${name  }.events.jsonl`
+    ),
     result.stdout ?? ''
   ));
   (await writeFile(
-    join(results, `${name  }.stderr.txt`),
+    join(
+      results,
+      `${name  }.stderr.txt`
+    ),
     result.stderr ?? ''
   ));
   if (result.error) throw result.error;
@@ -910,8 +951,15 @@ async function record({
        check}`);
   }
   (await writeFile(
-    join(results, 'results.json'),
-    JSON.stringify(summary, null, 2)
+    join(
+      results,
+      'results.json'
+    ),
+    JSON.stringify(
+      summary,
+      null,
+      2
+    )
   ));
 }
 /**
@@ -1135,7 +1183,11 @@ async function checkRust({
     'rust-probe.tsv'
   )))
     ? (await readFile(
-      join(state, 'cache', 'rust-probe.tsv'),
+      join(
+        state,
+        'cache',
+        'rust-probe.tsv'
+      ),
       'utf8'
     ))
       .split('\n')
@@ -1178,11 +1230,18 @@ async function checkRust({
   const notReadOnly = projectWritesNotReadOnly(documents);
   // The probe reports are kept with the results; fixtures below /tmp and /run are removed at the end.
   (await writeFile(
-    join(results, `${label  }.probes.json`),
-    JSON.stringify({
+    join(
+      results,
+      `${label  }.probes.json`
+    ),
+    JSON.stringify(
+      {
       documents,
       probeLines
-    }, null, 2)
+    },
+      null,
+      2
+    )
   ));
   (await record({
     name: label,
@@ -1435,8 +1494,15 @@ async function checkTs({
    */
   const writableMounts = launcher?.writableMounts ?? [];
   (await writeFile(
-    join(results, `${label  }.probes.json`),
-    JSON.stringify({ documents }, null, 2)
+    join(
+      results,
+      `${label  }.probes.json`
+    ),
+    JSON.stringify(
+      { documents },
+      null,
+      2
+    )
   ));
   (await record({
     name: label,
@@ -1749,7 +1815,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     'scripted-report.jsonl'
   )))
     ? (await readFile(
-      join(scratch, 'scripted-report.jsonl'),
+      join(
+        scratch,
+        'scripted-report.jsonl'
+      ),
       'utf8'
     ))
       .split('\n')
@@ -1977,7 +2046,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
     'scripted-report.jsonl'
   )))
     ? (await readFile(
-      join(aliasScratch, 'scripted-report.jsonl'),
+      join(
+        aliasScratch,
+        'scripted-report.jsonl'
+      ),
       'utf8'
     ))
       .split('\n')

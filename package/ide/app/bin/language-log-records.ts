@@ -387,7 +387,10 @@ export function isMootErrorAnswer(line: string): boolean {
       /**
        The digit value.
        */
-      const digit = afterWording.slice(0, 1);
+      const digit = afterWording.slice(
+        0,
+        1
+      );
       if ((digit !== '0') && (digit !== '1')) return false;
       return afterWording.slice(1)
         .startsWith(MOOT_ERROR_ANSWER_REST);

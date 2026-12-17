@@ -298,7 +298,10 @@ function control(line: string): Promise<string> { return new Promise(function re
  The log value.
  */
 const log = await open(
-  join(artifact, 'run.log'),
+  join(
+    artifact,
+    'run.log'
+  ),
   'w'
 );
 /**
@@ -536,7 +539,10 @@ if (!process.env
     }
   ));
 (await writeFile(
-  join(artifact, 'hashes.json'),
+  join(
+    artifact,
+    'hashes.json'
+  ),
   JSON.stringify(hashes)
 ));
 /**

@@ -87,7 +87,11 @@ export async function spawnProcess(
     stdio = 'pipe',
   } = options;
   const outputEncoding = (encoding === undefined || encoding === null || encoding === 'buffer') ? undefined : encoding;
-  const child = spawn(program, [...args], { cwd, env, stdio });
+  const child = spawn(
+    program,
+    [...args],
+    { cwd, env, stdio }
+  );
   const stdoutChunks: Buffer[] = [];
   const stderrChunks: Buffer[] = [];
   const state = {
@@ -97,7 +101,9 @@ export async function spawnProcess(
   };
   function collect(chunks: Buffer[], stream: NodeJS.ReadableStream | null): void {
     if (stream === null) return;
-    stream.on('data', function appendChunk(chunk: Buffer | string) {
+    stream.on(
+      'data',
+      function appendChunk(chunk: Buffer | string) {
       const bytes = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
       chunks.push(bytes);
       state.bytes += bytes.length;
@@ -105,25 +111,45 @@ export async function spawnProcess(
         state.error = new Error(`standard output of ${program} exceeded ${String(maxBuffer)} bytes`);
         child.kill('SIGTERM');
       }
-    });
+    }
+    );
   }
-  collect(stdoutChunks, child.stdout);
-  collect(stderrChunks, child.stderr);
+  collect(
+    stdoutChunks,
+    child.stdout
+  );
+  collect(
+    stderrChunks,
+    child.stderr
+  );
   if (child.stdin !== null) {
     if (input === undefined) child.stdin.end();
     else if (typeof input === 'string') child.stdin.end(input);
-    else child.stdin.end(new Uint8Array(input.buffer, input.byteOffset, input.byteLength));
+    else child.stdin.end(new Uint8Array(
+      input.buffer,
+      input.byteOffset,
+      input.byteLength
+    ));
   }
   const timer = timeout === undefined
     ? undefined
-    : setTimeout(function killAfterTimeout() {
+    : setTimeout(
+      function killAfterTimeout() {
       state.timedOut = true;
       state.error = new Error(`${program} did not finish within ${String(timeout)} ms`);
       child.kill('SIGTERM');
-    }, timeout);
+    },
+      timeout
+    );
   const outcome = await Promise.race([
-    once(child, 'error').then(function spawnFailed([cause]) { return { kind: 'error' as const, cause }; }),
-    once(child, 'close').then(function childClosed([status, signal]) { return { kind: 'close' as const, status, signal }; }),
+    once(
+      child,
+      'error'
+    ).then(function spawnFailed([cause]) { return { kind: 'error' as const, cause }; }),
+    once(
+      child,
+      'close'
+    ).then(function childClosed([status, signal]) { return { kind: 'close' as const, status, signal }; }),
   ]);
   if (timer !== undefined) clearTimeout(timer);
   const status = outcome.kind === 'close' ? outcome.status : null;
@@ -196,7 +222,11 @@ export async function execFileProcess(
   args: readonly string[],
   options: ProcessOptions = {},
 ): Promise<string | Buffer> {
-  const result = await spawnProcess(program, args, options);
+  const result = await spawnProcess(
+    program,
+    args,
+    options
+  );
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
     const detail = typeof result.stderr === 'string' ? result.stderr : result.stderr.toString('utf8');

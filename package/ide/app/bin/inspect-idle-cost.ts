@@ -158,8 +158,14 @@ if (!(await pathExists(join(
   cache,
   'crate-licenses.json'
 )))) (await copyFile(
-  join(origin, 'target/crate-licenses.json'),
-  join(cache, 'crate-licenses.json')
+  join(
+    origin,
+    'target/crate-licenses.json'
+  ),
+  join(
+    cache,
+    'crate-licenses.json'
+  )
 ));
 /**
  The source value.
@@ -177,13 +183,19 @@ const source = join(
       'target',
       '.git',
       'node_modules'
-    ].includes(relative(origin, path)
+    ].includes(relative(
+      origin,
+      path
+    )
       .split(sep)[0]
       ?? ''); }
   }
 ));
 (await mkdir(
-  join(source, 'target'),
+  join(
+    source,
+    'target'
+  ),
   { recursive: true }
 ));
 await bringWhatTheBuildEmbeds({
@@ -263,8 +275,11 @@ async function build(label: string): Promise< string > {
     }
   ));
   (await writeFile(
-    join(artifact, `build-${  label
-       }.log`),
+    join(
+      artifact,
+      `build-${  label
+       }.log`
+    ),
     (result.stdout ?? '') + (result.stderr ?? '')
   ));
   if (result.error) throw result.error;
@@ -279,7 +294,11 @@ async function build(label: string): Promise< string > {
     `ide-sweep-${  label}`
   );
   (await copyFile(
-    join(cache, profile, 'monochromatic-ide'),
+    join(
+      cache,
+      profile,
+      'monochromatic-ide'
+    ),
     binary
   ));
   return binary;
@@ -309,8 +328,11 @@ const variants: Variant[] = [shippedVariant];
 if (compare !== shippedVariant.sweep) {
   (await writeFile(
     policyPath,
-    policy.replace(shipped.text, `pub const SAFETY_SWEEP: Duration = Duration::from_secs(${  compare
-       });`)
+    policy.replace(
+      shipped.text,
+      `pub const SAFETY_SWEEP: Duration = Duration::from_secs(${  compare
+       });`
+    )
   ));
   variants.push({
     sweep: compare,
@@ -349,15 +371,21 @@ async function fixture(count: number): Promise< {
       project,
       `folder-${
          String(index)
-          .padStart(3, '0')}`
+          .padStart(
+            3,
+            '0'
+          )}`
     );
     (await mkdir(
       folder,
       { recursive: true }
     ));
     for (let entry = 0; entry < 8; entry++) (await writeFile(
-      join(folder, `file-${  entry
-         }.txt`),
+      join(
+        folder,
+        `file-${  entry
+         }.txt`
+      ),
       'idle fixture\n'
     ));
   }
@@ -468,9 +496,15 @@ async function inotifyWatches(pid: string): Promise< number > {
     try { return (await readlink(`/proc/${  pid  }/fd/${  fd}`)) === 'anon_inode:inotify' ? fd : ''; } catch { return ''; }
   }));
   const counts = await Promise.all(fds.filter(function present(fd) { return fd !== ''; }).map(async function watchCount(fd) {
-    return inotifyWatchCount({ fdinfo: (await readFile(`/proc/${  pid  }/fdinfo/${  fd}`, 'utf8')) });
+    return inotifyWatchCount({ fdinfo: (await readFile(
+      `/proc/${  pid  }/fdinfo/${  fd}`,
+      'utf8'
+    )) });
   }));
-  return counts.reduce(function sumCounts(total, count) { return total + count; }, 0);
+  return counts.reduce(
+    function sumCounts(total, count) { return total + count; },
+    0
+  );
 }
 /**
  The counters of /proc/<pid>/io, of which this script reads the two named here.
@@ -1053,14 +1087,21 @@ const results: IdleRow[] = [];
  @returns The save result.
  */
 async function save() {  (await writeFile(
-  join(artifact, 'results.json'),
-  JSON.stringify({
+  join(
+    artifact,
+    'results.json'
+  ),
+  JSON.stringify(
+    {
     profile,
     seconds,
     runs,
     variants: variants.map(function mapItem(item) { return item.sweep; }),
     results
-  }, null, 2)
+  },
+    null,
+    2
+  )
 )) }
 try {
   for (const count of folderCounts) {
