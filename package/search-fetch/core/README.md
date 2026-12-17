@@ -70,7 +70,10 @@ and HTTP errors all fall through to the next provider.
   `deepseek-filter.ts`,
   and `search-fetch-client.ts` load config and route providers.
 - `json-http-transport.ts` owns the one JSON POST transport those clients share,
-  including abort classification, timeout, JSON parsing, and HTTP error formatting.
+  including abort classification,
+  timeout,
+  JSON parsing,
+  and HTTP error formatting.
 - `gh-client.ts`,
   `gh-*.ts` plan and run gh CLI fetches for mapped GitHub URLs.
 - `domain-policy.ts` enforces the global host blocklist.
@@ -111,8 +114,10 @@ import {
   missing-key and HTTP errors,
   and cancellation.
 - `search-fetch-client.unit.test.ts` covers both fallback chains and cancellation.
-- `json-http-transport.unit.test.ts` covers provider auth headers, abort classification,
-  HTTP error message extraction, and invalid JSON errors through all three clients.
+- `json-http-transport.unit.test.ts` covers provider auth headers,
+  abort classification,
+  HTTP error message extraction,
+  and invalid JSON errors through all three clients.
 - `valibot-to-typebox.unit.test.ts` proves converter verdicts match valibot and that unsupported constructs fail loud.
 - `file-mutation-queue.unit.test.ts` proves same-path serialization and cross-path concurrency.
 - `tool-exec.unit.test.ts` covers shared execution branches.
