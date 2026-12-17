@@ -12,6 +12,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::cell::Cell;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 /// One copied worktree lists the one folder that holds its own worktrees.
 const WORKTREE_FOLDERS_IN_ONE_COPY: usize = 1;
@@ -146,10 +147,12 @@ fn a_copied_worktree_lists_only_the_folder_that_holds_worktrees() {
         .join(format!("{STAGE_PREFIX}listed"));
     fs::create_dir(&stage).expect("private stage");
     fs::write(stage.join("data"), b"private").expect("private file");
-    let counted: Cell<usize> = Cell::new(0);
-    watch_folders_listed(Some(Box::new(|listed| {
-        if listed.starts_with(&copy) {
-            counted.set(counted.get() + 1);
+    let counted: Rc<Cell<usize>> = Rc::new(Cell::new(0));
+    let watched_root: PathBuf = copy.clone();
+    let counted_by_watch: Rc<Cell<usize>> = Rc::clone(&counted);
+    watch_folders_listed(Some(Box::new(move |listed| {
+        if listed.starts_with(&watched_root) {
+            counted_by_watch.set(counted_by_watch.get() + 1);
         }
     })));
     let result = set_aside_copies(&mut aside, &[PathBuf::from(relative)], 1);
