@@ -27,8 +27,6 @@ use std::path::{
 /// The kind of entry that stood at an outside place,
 ///  its identity and the function reading one.
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::{
-    EntryIdentity,
-    EntryKind,
     StandingOutsideEntry,
     entry_identity_of,
 };
