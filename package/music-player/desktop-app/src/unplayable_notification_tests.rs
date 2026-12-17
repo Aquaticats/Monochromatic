@@ -329,3 +329,35 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
         "the failed post dropped the cached connection so the next report connected again"
     );
 }
+
+/// A successful notification belongs to a particular version of a file, even across app restarts.
+#[test]
+fn unplayable_history_survives_restart_and_releases_a_changed_file() {
+    let bus = PrivateBus::start("remember");
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let directory = crate::identity::config_dir().expect("disposable profile");
+    assert!(directory.starts_with(crate::test_scratch::scratch_root()));
+    let first = directory.join("first.mp4");
+    let second = directory.join("second.mp4");
+    std::fs::write(&first, b"bad").expect("write the first file");
+    std::fs::write(&second, b"broken").expect("write the second file");
+    let launch = || return UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    let before = launch();
+    before.report(std::slice::from_ref(&first));
+    before.shutdown();
+    let restarted = launch();
+    restarted.report(&[first.clone(), second.clone(), first.clone()]);
+    restarted.shutdown();
+    {
+        let seen = calls.lock().expect("calls");
+        assert_eq!(seen.len(), 2);
+        assert_eq!(seen[1].body, "second.mp4 can't be played.");
+    }
+    std::fs::write(&first, b"replaced but still unreadable").expect("replace the file");
+    let after = launch();
+    after.report(&[first, second]);
+    after.shutdown();
+    let seen = calls.lock().expect("calls");
+    assert_eq!(seen.len(), 3);
+    assert_eq!(seen[2].body, "first.mp4 can't be played.");
+}
