@@ -34,7 +34,44 @@ const l = tagged({ tag: 'rgffplay', },);
 //region Glob pattern construction: case-insensitive first letter per word
 
 /**
- Converts a word's first character to a case-insensitive bracket expression.
+ Characters that carry glob syntax in a ripgrep glob and must be escaped to match literally.
+ */
+const GLOB_METACHARACTERS: ReadonlySet<string> = new Set([
+  '\\',
+  '*',
+  '?',
+  '[',
+  ']',
+  '{',
+  '}',
+],);
+
+/**
+ Escapes every glob metacharacter in text so ripgrep matches it literally.
+ 
+ @param text - Literal text to place inside a ripgrep glob.
+ 
+ @returns Text whose glob metacharacters are backslash-escaped.
+ 
+ @example
+ ```ts
+ escapeGlob('a[b') // 'a\\[b'
+ ```
+ */
+function escapeGlob(text: string,): string {
+  const escaped: string[] = [];
+  for (const character of text) {
+    escaped.push(
+      GLOB_METACHARACTERS.has(character,)
+        ? `\\${character}`
+        : character,
+    );
+  }
+  return escaped.join('',);
+}
+
+/**
+ Converts a word's first character to a case-insensitive bracket expression and escapes the rest literally.
  
  @param word - Single word from the search query.
  
@@ -52,7 +89,18 @@ function bracketFirst(word: string,): string {
   const [first,] = word;
   if (first === undefined)
     return '';
-  return `[${first.toUpperCase()}${first.toLowerCase()}]${word.slice(1,)}`;
+  /**
+   Word after the first character, with glob metacharacters escaped so they match literally.
+   */
+  const rest = escapeGlob(word.slice(1,),);
+  /**
+   Upper- and lower-case forms of the first character, equal when case does not apply.
+   */
+  const upper = first.toUpperCase();
+  const lower = first.toLowerCase();
+  if (upper === lower)
+    return `${escapeGlob(first,)}${rest}`;
+  return `[${upper}${lower}]${rest}`;
 }
 
 /**

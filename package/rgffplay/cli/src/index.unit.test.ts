@@ -1,5 +1,7 @@
 import {
+  chmod,
   mkdtempDisposable,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -38,6 +40,8 @@ const AMBIGUOUS_FIXTURE_NAMES: readonly string[] = [
 
  @param musicDir - directory the run searches, exported as `XDG_MUSIC_DIR` so a test never reads a real music folder; omitted, the bin resolves the directory itself
  
+ @param extraEnv - Additional environment variables the child receives, merged over the inherited environment
+ 
  @returns Stdout text, stderr text, and numeric exit code
  
  @example
@@ -48,9 +52,11 @@ const AMBIGUOUS_FIXTURE_NAMES: readonly string[] = [
  */
 async function runRgffplay({
   args,
+  extraEnv,
   musicDir,
 }: {
   readonly args: readonly string[];
+  readonly extraEnv?: Readonly<Record<string, string>>;
   readonly musicDir?: string;
 },): Promise<{
   stdout: string;
@@ -60,7 +66,10 @@ async function runRgffplay({
   try {
     const result = await spawn('node', [BIN_PATH, ...args,], {
       cwd: REPO_ROOT,
-      env: musicDir === undefined ? {} : { XDG_MUSIC_DIR: musicDir, },
+      env: {
+        ...(musicDir === undefined ? {} : { XDG_MUSIC_DIR: musicDir, }),
+        ...extraEnv,
+      },
     },);
     return {
       exitCode: 0,
@@ -140,5 +149,74 @@ await describe({
     },),
 
     //endregion Ambiguous search
+
+    //region Unbalanced bracket: a literal query character must not produce a malformed glob
+
+    it({
+      name: 'treats a query bracket literally instead of producing a malformed glob',
+      fn: async () => {
+        await using musicDir = await mkdtempDisposable(join(
+          scratchRoot(),
+          'rgffplay-literal-bracket-',
+        ),);
+        const result = await runRgffplay({
+          args: ['a[b',],
+          musicDir: musicDir.path,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('No files matching glob',);
+      },
+    },),
+
+    //endregion Unbalanced bracket
+
+    //region Literal metacharacter: a query word with a glob character matches only that literal file
+
+    it({
+      name: 'matches a literal glob metacharacter in a query word',
+      fn: async () => {
+        await using musicDir = await mkdtempDisposable(join(
+          scratchRoot(),
+          'rgffplay-literal-glob-',
+        ),);
+        await using binDir = await mkdtempDisposable(join(
+          scratchRoot(),
+          'rgffplay-fake-ffplay-bin-',
+        ),);
+        await using logDir = await mkdtempDisposable(join(
+          scratchRoot(),
+          'rgffplay-fake-ffplay-log-',
+        ),);
+        await Promise.all([
+          writeFile(join(musicDir.path, 'a*b.mp3',), '',),
+          writeFile(join(musicDir.path, 'axb.mp3',), '',),
+        ],);
+        const fakeFfplay = join(binDir.path, 'ffplay',);
+        await writeFile(
+          fakeFfplay,
+          '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$FFPLAY_ARGS_FILE"\n',
+        );
+        await chmod(fakeFfplay, 0o700,);
+        const argsLog = join(logDir.path, 'args.txt',);
+        const result = await runRgffplay({
+          args: ['a*b',],
+          extraEnv: {
+            FFPLAY_ARGS_FILE: argsLog,
+            PATH: `${
+              binDir.path
+            }:${
+              String(process.env.PATH ?? '',)
+            }`,
+          },
+          musicDir: musicDir.path,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        const playedArguments = await readFile(argsLog, 'utf8',);
+        expect(playedArguments,).toContain('a*b.mp3',);
+        expect(playedArguments,).not.toContain('axb.mp3',);
+      },
+    },),
+
+    //endregion Literal metacharacter
   ],
 },);
