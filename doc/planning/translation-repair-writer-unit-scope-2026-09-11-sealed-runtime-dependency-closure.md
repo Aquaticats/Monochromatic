@@ -22,6 +22,15 @@ Do not infer dependency closure from a build alone:
 inspect emitted imports and exercise a copied artifact without workspace or `node_modules` access.
 No build-policy change has been adopted by this observation.
 
+Note 2026-12-16T23:25:58-05:00:
+the two deciding-source citations above name lines that do not hold those symbols today.
+`nodeExternal` is declared at `package/config/rolldown/src/index.node.ts:90`;
+`nodeConfig` takes `external` at `package/config/rolldown/src/index.node.ts:220`,
+declares it at `package/config/rolldown/src/index.node.ts:226`,
+and consumes it at `package/config/rolldown/src/index.node.ts:250`;
+bundle-inclusion patterns are read by `packageExternals`
+at `package/config/rolldown/src/package-externals.ts:186`.
+
 The owned runtime-closure worktree starts at `f896c779f`.
 Its package-only JavaScript-bundling prototype is committed as `cb3101583`,
 with no auto-push because HEAD is detached.
