@@ -449,12 +449,14 @@ rather than guessing one.
 1. Named result files now come back through `--pull` with `beamPull`
    (base64 chunks over exec);
    a binary transfer such as `beam cp` on a volume could still shorten a large
-   file, though the volume route stalled on checkout.
+   file,
+   though the volume route stalled on checkout.
 2. Decide how persistent worktree templates are pruned when their worktree
    disappears,
    and make the second caller's message name the template a person
    can inspect or remove.
-3. Prepared toolchain, checkout and ignored build folders are kept in the
+3. Prepared toolchain,
+   checkout and ignored build folders are kept in the
    worktree's Beam template;
    browser and Android SDK/NDK preparation still repeats on a fresh template.
 4. Choose the machine kind per task from a measured capability table,

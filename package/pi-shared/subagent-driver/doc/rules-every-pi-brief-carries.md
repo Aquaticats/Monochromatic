@@ -428,7 +428,8 @@ mvm --backend beam run-commit --prefix <two lowercase letters> -- <command>
 
 The command runs only on a pushed commit and refuses a dirty worktree.
 A first run of a worktree template costs about 160 to 170 s for toolchain and workspace preparation;
-later runs of that template cost about 40 to 55 s of machine, template and teardown overhead
+later runs of that template cost about 40 to 55 s of machine,
+template and teardown overhead
 (measured on 2026-12-17 for one TypeScript and one Rust package).
 Work that is faster locally stays local.
 
