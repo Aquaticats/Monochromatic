@@ -1,5 +1,12 @@
 //! Render actual toolkit Text items to verify variable-weight and italic cache invalidation.
 
+// What: rustc's `deprecated` lint, allowed for this test module only.
+// Why: Slint 1.19 reports "no `#[edition]` is set" as a `#[deprecated]` constant inside the
+// `slint!` macro's expansion, so `-D warnings` fails the build. Rust refuses `#[allow]` on a macro
+// call, so the level goes on the module. Adopting edition 1.19 would also adopt its language
+// behaviour changes, which these fixtures' pixel baselines were not measured with.
+#![allow(deprecated)]
+
 /// Windows are drawn on the hardware GPU,
 ///  so the platform is installed before the thread's first window.
 use super::gpu_snapshot::install_gpu_platform;

@@ -21,6 +21,8 @@ Public exports:
 and `./ts/*` resolves to individual modules for consumers that only need one helper.
 The browser-target build is produced by `mise run //package/dom/core:build:js:browser`
 and also backs the local Playwright e2e fixtures.
+Run that build before `mise run test:e2e`;
+the e2e harness names the build to run when the bundle is missing.
 
 ## Exports
 
@@ -50,6 +52,8 @@ The dialog elements receive default class names
 `prompt-polyfill-cancel`,
 `prompt-polyfill-ok`) so a global stylesheet can theme them;
 no styles are bundled.
+The dialog and its input are labelled by the heading carrying `message`,
+so assistive technology announces the prompt's question.
 Pass `classes` to override any subset of those names per call,
 useful when two prompts on the same page need distinct styling:
 
@@ -175,6 +179,7 @@ calls `location.replace(anchor.href)`.
 so the redirect does not add a history entry;
 users pressing Back skip past the intermediate page.
 When no element matches,
+or the matching anchor has no `href` attribute or an empty one,
 the function is a no-op,
 so it is safe to call unconditionally on every page.
 

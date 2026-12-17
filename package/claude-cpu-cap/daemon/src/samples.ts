@@ -10,7 +10,6 @@ import {
   dirname,
   join,
 } from 'node:path';
-import { readPressure, } from './pressure.ts';
 import {
   ABSENT,
   BOARD_SENSOR_INDEXES,
@@ -316,12 +315,14 @@ export async function buildSampleFields(input: SampleInput,): Promise<readonly s
  @param burst - whether burst mode is on
  
  @param sampleDay - local date of the last write, to prune once per day
+ 
+ @param cpuPressure - CPU pressure `some avg10` the pass already sampled for its metric
 
  @returns the local date written, to pass back as `sampleDay`
 
  @example
  ```ts
- sampleDay = await writeSample({ paths, sensors, power, cap: 28, burst: false, sampleDay, },);
+ sampleDay = await writeSample({ paths, sensors, power, cap: 28, burst: false, sampleDay, cpuPressure: 1.2, },);
  ```
  */
 export async function writeSample({
@@ -331,6 +332,7 @@ export async function writeSample({
   cap,
   burst,
   sampleDay,
+  cpuPressure,
 }: Readonly<{
   paths: Paths;
   sensors: Sensors;
@@ -338,6 +340,7 @@ export async function writeSample({
   cap: number;
   burst: boolean;
   sampleDay: string;
+  cpuPressure: number;
 }>,): Promise<string> {
   /**
    Time of this sample.
@@ -371,14 +374,7 @@ export async function writeSample({
     cap,
     power,
     burst,
-    cpuPressure: await readPressure({
-      file: join(
-        paths.procRoot,
-        'pressure',
-        'cpu',
-      ),
-      kind: 'some',
-    },),
+    cpuPressure,
     load1: (await readFile(
       join(
         paths.procRoot,

@@ -119,7 +119,8 @@ fn is_version_byte(byte: u8) -> bool {
 }
 
 /// A package version must be safe to place in a URL path.
-fn valid_version(version: &str) -> bool {
+/// Shared with the update step so the writer enforces what the reader checks.
+pub(crate) fn valid_version(version: &str) -> bool {
     return !version.is_empty() && version.bytes().all(is_version_byte);
 }
 

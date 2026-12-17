@@ -4,6 +4,12 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { parseCidr, } from 'cidr-tools';
 
 import { InputValidationError, } from './errors.ts';
+import {
+  activeTextEntries,
+  isAddressLikeTypo,
+  isAsnEntry,
+  isDecimalDigits,
+} from './input-entries.ts';
 
 /**
  Address record returned by the resolver seam.
@@ -93,28 +99,6 @@ function toHostRoute(
 }
 
 /**
- Checks whether one text is a nonempty run of decimal digits.
- 
- @param text - Candidate prefix or AS number text.
- 
- @returns Whether every character is `0` through `9`.
- 
- @example
- ```ts
- isDecimalDigits('24'); // true
- ```
- */
-function isDecimalDigits(text: string,): boolean {
-  if (text === '')
-    return false;
-  for (const character of text) {
-    if ((character < '0') || (character > '9'))
-      return false;
-  }
-  return true;
-}
-
-/**
  Parses and validates one CIDR entry against its original address text and family bound.
  
  @param entry - Trimmed CIDR entry from an input file.
@@ -179,32 +163,6 @@ function parseNetwork({ entry, }: { readonly entry: string; },): string {
       { cause: error, },
     );
   }
-}
-
-/**
- Checks whether one entry uses conventional case-insensitive `AS<number>` syntax.
- 
- @param entry - Trimmed active input entry.
- 
- @returns Whether entry denotes an ASN.
- 
- @example
- ```ts
- isAsnEntry('AS41231'); // true
- ```
- */
-function isAsnEntry(entry: string,): boolean {
-  /**
-   Case-normalized candidate used only for syntax classification.
-   */
-  const normalized = entry.toUpperCase();
-  if (!normalized.startsWith('AS',))
-    return false;
-  /**
-   Decimal autonomous-system number text after prefix.
-   */
-  const numberText = normalized.slice(2,);
-  return isDecimalDigits(numberText,);
 }
 
 /**
@@ -332,7 +290,7 @@ async function domainNetworks(
  
  @returns One direct network or every resolved domain or ASN network.
  
- @throws {@link InputValidationError} when a direct or resolved address is invalid.
+ @throws {@link InputValidationError} when a direct or resolved address is invalid, or an address-like typo reaches the domain fallback.
  
  @example
  ```ts
@@ -390,6 +348,12 @@ async function entryNetworks(
         asn,
       },);
     },);
+  }
+  if (isAddressLikeTypo(entry,)) {
+    l.error(`invalid address or domain entry: ${entry}`,);
+    throw new InputValidationError(
+      `Invalid address or domain entry: ${entry}; expected an IP address, CIDR, domain name, or AS<number>.`,
+    );
   }
   l.debug(`resolving domain ${entry}`,);
   return await domainNetworks({
@@ -535,14 +499,7 @@ export async function textNetworks(
   /**
    Trimmed active entries preserving file order before concurrent resolution.
    */
-  const entries = text
-    .split('\n',)
-    .map(function trimLine(line: string,): string {
-      return line.trim();
-    },)
-    .filter(function isActiveEntry(line: string,): boolean {
-      return (line !== '') && (!line.startsWith('#',));
-    },);
+  const entries = activeTextEntries({ text, },);
   fl.debug(`converting ${String(entries.length,)} active input entry or entries`,);
   /**
    Per-entry network groups resolved with bounded concurrency.

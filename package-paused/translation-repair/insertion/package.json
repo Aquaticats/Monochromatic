@@ -50,7 +50,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
-    "directory": "package/translation-repair/insertion"
+    "directory": "package-paused/translation-repair/insertion"
   },
   "publishConfig": {
     "access": "public",

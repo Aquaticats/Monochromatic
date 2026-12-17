@@ -303,10 +303,10 @@ await describe({
              */
             const conflict = peerConflictOf(
               '[ERR_PNPM_PEER_DEP_ISSUES] Unmet peer dependencies\n'
-              + '✕ missing peer a\n'
-              + '  Wanted:\n'
-              + '    ~1.0.0:\n'
-              + '      b@1.0.0\n',
+                + '✕ missing peer a\n'
+                + '  Wanted:\n'
+                + '    ~1.0.0:\n'
+                + '      b@1.0.0\n',
             );
             if (conflict === NO_PEER_CONFLICT)
               throw new Error('the block was not read',);

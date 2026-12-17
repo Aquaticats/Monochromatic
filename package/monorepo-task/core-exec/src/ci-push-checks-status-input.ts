@@ -11,6 +11,11 @@
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
+import {
   QUICK_JOB,
   type JobAnswer,
   type RunIdentity,
@@ -54,7 +59,33 @@ export function jobVariableOf({
   readonly suffix: string;
 },): string {
   return `${job.toUpperCase()
-    .replaceAll('-', '_',)}${suffix}`;
+    .replaceAll(
+      '-',
+      '_',
+    )}${suffix}`;
+}
+
+/**
+ Parses a variable's text as JSON.
+
+ @param text - the variable's text
+
+ @returns the parsed value, or nothing when the text is not JSON
+
+ @example
+ ```ts
+ parsedJsonOf('{"a":"b"}'); // { present: true, value: { a: 'b' } }
+ ```
+ */
+function parsedJsonOf(text: string,): Absence<unknown> {
+  try {
+    return present(JSON.parse(text,),);
+  }
+  catch (error) {
+    // A variable that is not JSON answers no keys; nothing about the text reaches the log, which is the run's own.
+    void String(error,);
+    return NOTHING_FOUND;
+  }
 }
 
 /**
@@ -77,20 +108,14 @@ export function recordOf({ text, }: { readonly text: string; },): Readonly<Recor
   /**
    The parsed value, or nothing when the variable does not hold JSON.
    */
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text,);
-  }
-  catch (error) {
-    // A variable that is not JSON answers no keys; nothing about the text reaches the log, which is the run's own.
-    return String(error,).length === 0 ? {} : {};
-  }
-  if (((typeof parsed) !== 'object') || (parsed === null)) return {};
+  const parsed = parsedJsonOf(text,);
+  if (!parsed.present) return {};
+  if (((typeof parsed.value) !== 'object') || (parsed.value === null)) return {};
   /**
    The answer's own entries, with every value as the text the workflow wrote.
    */
   const entries: Record<string, string> = {};
-  for (const [key, value,] of Object.entries(parsed,)) {
+  for (const [key, value,] of Object.entries(parsed.value,)) {
     entries[key] = (typeof value) === 'string' ? value : JSON.stringify(value,);
   }
   return entries;
@@ -147,7 +172,9 @@ export function runOf(): RunIdentity {
  */
 export function inputOf(): StatusInput {
   return {
-    plan: recordOf({ text: process.env.PLAN ?? '', },),
+    plan: recordOf({ text: process.env
+      .PLAN
+      ?? '', },),
     run: runOf(),
     annotations: {},
     jobs: [
@@ -161,21 +188,22 @@ export function inputOf(): StatusInput {
         },)] ?? '',
         outputs: {},
       },
-      ...allJobs().map(function read(job: string,): JobAnswer {
-        return {
-          job,
-          result: process.env[jobVariableOf({
+      ...allJobs()
+        .map(function read(job: string,): JobAnswer {
+          return {
             job,
-            suffix: JOB_RESULT_SUFFIX,
-          },)] ?? '',
-          outputs: recordOf({
-            text: process.env[jobVariableOf({
+            result: process.env[jobVariableOf({
               job,
-              suffix: JOB_OUTPUTS_SUFFIX,
+              suffix: JOB_RESULT_SUFFIX,
             },)] ?? '',
-          },),
-        };
-      },),
+            outputs: recordOf({
+              text: process.env[jobVariableOf({
+                job,
+                suffix: JOB_OUTPUTS_SUFFIX,
+              },)] ?? '',
+            },),
+          };
+        },),
     ],
   };
 }
@@ -199,7 +227,10 @@ export function allJobs(): readonly string[] {
   for (const check of CHECK_CATALOGUE) {
     if (check.job !== QUICK_JOB) jobs.add(check.job,);
   }
-  return [...jobs,].toSorted(function byId(left: string, right: string,): number {
+  return [...jobs,].toSorted(function byId(
+    left: string,
+    right: string,
+  ): number {
     return left.localeCompare(right,);
   },);
 }

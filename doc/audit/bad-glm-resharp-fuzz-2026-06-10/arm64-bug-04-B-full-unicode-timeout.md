@@ -43,6 +43,14 @@ The ASAN instrumentation adds ~12x overhead on ARM64,
 pushing the compile time past the 10-second timeout.
 This suggests the raw compile cost is acceptable but ASAN amplification makes it a DoS surface.
 
+Note 2026-12-17T01:40:00-05:00:
+this conclusion contradicts its own numbers.
+817µs × 12 is about 9.8 ms,
+roughly a thousandth of the 10-second timeout,
+so the stated ASAN overhead cannot by itself explain a timeout above 10 seconds.
+The record holds no measurement of the missing factor,
+so the real cause of the timeout remains unmeasured here.
+
 ## Artifact
 
 ```text

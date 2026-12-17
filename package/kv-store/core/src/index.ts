@@ -4,6 +4,9 @@
  Persists serialized values across one or more storage backends. Reads compute a
  canonical value by majority vote across all backends, fall back to a majority within
  the highest-priority tier on a cross-tier tie, then heal divergent backends to match.
+ A tie within the highest tier throws, naming the key and the ways to reconcile, and leaves
+ every backend untouched so both values stay until the caller writes or deletes the key or
+ gives backends distinct priorities.
  SuperJSON serialization round-trips structured values through string backends, with
  opt-in lossy handling for circular graphs. Both a synchronous and an asynchronous
  variant are provided, as hand-written twins rather than one core with two

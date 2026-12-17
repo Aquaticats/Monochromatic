@@ -201,6 +201,23 @@ which is much much worse than wrapping."
 `COLUMNS=0` tells pacman there is no limit,
 so it prints the table and the terminal wraps it.
 It also turns pacman's progress bars off.
+That is an accepted limitation (2026-12-16T21:22:20-05:00).
+The owner wanted a separate speed tracker for pacman alone,
+with no code of this project's:
+"If standard/popular utils can't do this,
+just leave this as a limitation."
+`pv --watchfd` showed the speed of a download pacman made in its own process.
+With `DownloadUser` set,
+as on the owner's machine,
+pacman downloads in a separate process that starts after the prompt,
+which a container could not show,
+because it refused pacman's sandbox.
+With a stand-in that starts its writing process later,
+`pv` started first never showed the download,
+and `pv` started during it did.
+So a rule cannot start `pv` together with pacman,
+and a person can run `sudo pv --watchfd =pacman` in another tab once the download has begun.
+`pv` also draws lines for pacman's log and lock files.
 The owner chose,
 from runs against a copy of the package database,
 "COLUMNS=0 .
@@ -398,6 +415,11 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   each with the name of its rule.
 - A rewritten line replaces the typed one before it runs,
   and history keeps the rewritten one.
+  The typed line is printed above it,
+  so both can be seen,
+  whether the rewritten line runs at once or is held.
+  The owner (2026-12-16T22:47:26-05:00):
+  "the best result is both the original line and the rewritten line are displayed."
 - A rule with `notify` also starts `notify-send`,
   as the sibling tools do,
   and does not wait for it.
@@ -405,7 +427,8 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   the printed warning is all there is.
 - If any rule that acted holds,
   or two parallel rules changed the same text,
-  the line stays.
+  the line stays,
+  with every rewrite already in it.
   Enter on the unchanged line,
   at that same prompt,
   runs it without checking again.

@@ -141,6 +141,25 @@ pub fn parse_management_arguments(
             _ => Err(ManagementRefusal::Usage),
         };
     }
+    if name == "parked-merges" {
+        return match rest {
+            [] => Ok(ManagementAction::ParkedMerges {
+                take_back: None,
+            }),
+            [option, selector] if option == "--take-back" => {
+                let Some(text) = selector.to_str() else {
+                    return Err(ManagementRefusal::Usage);
+                };
+                if text.is_empty() {
+                    return Err(ManagementRefusal::Usage);
+                }
+                Ok(ManagementAction::ParkedMerges {
+                    take_back: Some(String::from(text)),
+                })
+            }
+            _ => Err(ManagementRefusal::Usage),
+        };
+    }
     // The two ZFS route words read their own operands, so a wrong word inside them answers the
     // condition's own sentence and status rather than the namespace's usage.
     if name == CANCEL_COMMAND_WORD {

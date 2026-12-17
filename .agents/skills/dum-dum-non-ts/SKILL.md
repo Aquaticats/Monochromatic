@@ -36,7 +36,7 @@ See "Out of scope" at the bottom for file types this skill does not apply to.
 
 ## Audience
 
-The human reader knows **only TypeScript**.
+The human reader is highly fluent in **only TypeScript**.
 Optimise comments and code shape
 for them,
 not for an experienced practitioner of the target language.
@@ -225,6 +225,10 @@ Do not restate the concept itself:
 the reader met it above,
 in this same file.
 
+**An import has no later occurrence**:
+every one gets the whole block,
+in the form of the section "Imports".
+
 The scope is **per file**,
 not per package,
 not per session,
@@ -330,6 +334,69 @@ Comments **never** describe the next line in the target language's own jargon ("
 Translate to TS-thinking:
 "an owning reference to a heap-allocated `T` — when this variable goes out of scope,
 the `T` is freed automatically".
+
+### Imports
+
+Every import,
+in every file that has it,
+gets the whole block,
+with one name per line.
+The owner,
+2026-12-16:
+"you're supposed to justify each import on each use."
+This is the form,
+after the owner's own example:
+
+```rust
+//! A program that takes options and the library that reads them
+/// Import the command line parser.
+/// What:
+///     `clap` is by far the most used command line library for Rust.
+///     Its aim is that a program gets polished behavior without writing it:
+///     help,
+///     errors and suggestions for a mistyped word all come from one description of the options.
+///     `Command` is that description for a program or for one of its subcommands.
+/// Why:
+///     Three shell hooks and a person call this program,
+///     and a mistyped option needs an answer that says what to type.
+///     The description is built with plain function calls;
+///     the other way `clap` offers,
+///     `#[derive(Parser)]`,
+///     writes code from a type,
+///     which is hard to follow without knowing Rust.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { object, or } from '@optique/core/constructs';
+/// import { command } from '@optique/core/primitives';
+/// import { run } from '@optique/run';
+/// ```
+use clap::Command;
+```
+
+- **Title**:
+  what comes in,
+  in plain words.
+  An import from the same project starts at What,
+  where one sentence already says it.
+- **What**:
+  what the library is,
+  where it stands among others of its kind and what it aims at,
+  then what the imported name is in it.
+  Look a claim up before you write it:
+  "most used" came from the download counts,
+  the aim from the library's own documentation.
+- **Why**:
+  what this file needs it for,
+  and why in this form when the library offers another.
+- **TypeScript**:
+  what a TypeScript program would reach for to do the same job:
+  a library that exists,
+  a Node module,
+  or "Built in,
+  so there is nothing to import" with the line that uses it.
+  `import { HashMap } from 'std/collections'` is a Rust path with slashes and exists nowhere.
+  For an import from the same project it is the path of the file.
 
 ## Worked example — C++ "hello world"
 
@@ -460,6 +527,44 @@ const CEILING: f32 = 0.8912509;
 The `/// Ceiling.` line only restates the name and splits the documentation into a real block plus a hollow summary.
 For a statement inside a function body (not a documentable item) the block stays plain `//`,
 because a doc comment there is a compile error.
+
+### A sentence that fits any line (the `Imports a dependency` case)
+
+Bad — true of every import and every field,
+so it says nothing about this one.
+One crate held 372 comments like these and passed every lint:
+
+```rust monochromatic-lint-skip-rustdoc
+/// Imports a dependency this module uses.
+use std::collections::HashSet;
+
+pub struct Unit {
+    /// What the `start` field holds.
+    pub start: usize,
+}
+```
+
+Good — true of this line only
+(for the import see "Imports"):
+
+```rust
+//! A field whose comment would be wrong above any other
+/// One text that a rule looks at.
+pub struct Unit {
+    /// Where this text starts in the whole line,
+    /// so a match in it can be found there.
+    pub start: usize,
+}
+```
+
+The **swap test**:
+put the comment above the next import,
+field or function.
+If it is still true there,
+write what only this line needs it for,
+which you learn by reading where the name is used.
+A lint sees only that a comment exists,
+so run the swap test on every comment before you call a file done.
 
 ### Bare wrapper-constructor tail (the `Ok(rules)` case)
 
@@ -712,6 +817,41 @@ struct Rule {
    even if it gets repetitive.
 - Removing comments later to "tidy up".
    The comments **are** the deliverable.
+- Leaving function bodies bare because the lint passes.
+   The lint reads declarations only:
+   a crate passed it with about 3,900 lines inside functions and no comment among them.
+   Write a body's comments in the same edit as its code,
+   and open each function once more before you call the file done.
+- Explaining code that should be simpler first.
+   One 100-line function held the same skip-to-the-closing-quote loop five times.
+   Give a repeated step a name and a function of its own,
+   then explain it there once.
+- Quieting an unused name with `let _ = text;`.
+   Remove the parameter or the variable,
+   so nobody looks for what it is for.
+- Moving code and keeping the old top comment.
+   A file of plain types still said that "parsing records every mistake".
+   After a move or a split,
+   write the top comment again from what the file holds now.
+- Writing another language inside a string (three shell hooks in one Rust file).
+   Give it a file with its own extension and load that at build time (`include_str!`),
+   so an editor and the language's own checker (`bash -n`) can read it.
+- Spelling folders in file names (`rule_compile_cycles.rs` beside `rule_compile_rules.rs`,
+   27 files in one folder).
+   Make the shared prefix a folder,
+   and put types that several files use in a file of their own,
+   which is also what ends loops between files.
+- Taking one byte for a character (`next as char`).
+   A TS string never shows its bytes,
+   so the reader cannot see the trap:
+   cut inside `é`,
+   the program stopped with "byte index 2 is not a char boundary".
+   Read a whole character,
+   and test text code with `é`.
+- Handling a case the real program refuses.
+   One file hid here-document bodies in fish,
+   which has no here-documents.
+   Run the case once (`fish --command 'cat <<EOF'`) before you write code for it.
 - Padding **Why** with a restatement of **What**.
    If `Why:` does not say what the program gains,
    delete it and write a real one.

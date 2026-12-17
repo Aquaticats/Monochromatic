@@ -16,6 +16,10 @@ use std::{
     path::Path,
 };
 
+/// Disposable fixture directories,
+///  in memory when the system has one.
+mod memory_fixture;
+
 /// Create an owned root child without interpreting its display text as a filesystem path.
 fn child(name: &str) -> DirectoryEntry {
     // into creates an owned OsString; joining retains the native filename without any shell parsing.
@@ -87,7 +91,8 @@ fn detached_directory_replies_are_rejected() {
 ///  and non-UTF-8 names in dirent order.
 #[test]
 fn workspace_snapshots_keep_native_names_and_order() {
-    let fixture = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("disposable project");
+    // The fixture is in memory because the checkout's file system may refuse a name that is not UTF-8 (ZFS with utf8only).
+    let fixture = memory_fixture::directory("ide-file-tree-");
     // What: from_vec constructs a Unix native filename from arbitrary bytes, unlike UTF-8 String.
     // Why: UI display conversion must never become the identity used to open a file.
     //

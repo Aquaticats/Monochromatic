@@ -14,6 +14,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   it,
@@ -25,6 +26,7 @@ import {
   keyCommand,
   sendCommand,
 } from './control.ts';
+import { ControlReplyTimeoutError, } from './errors.ts';
 
 /**
  A stand-in compositor on a unix socket: it records each command line and answers with a fixed line.
@@ -37,6 +39,28 @@ type FakeCompositor = {
 };
 
 /**
+ Marker that the stand-in compositor accepts a command and sends no answer line.
+ */
+const NO_ANSWER: unique symbol = Symbol('the stand-in sends no answer line');
+
+/**
+ Answer the stand-in sends back: a line, or `NO_ANSWER` to hold the connection open silently.
+ */
+type StandInAnswer = string | typeof NO_ANSWER;
+
+/**
+ Deadline a silent compositor test gives `sendCommand` to reject, short so the test stays fast.
+ */
+const SILENT_REPLY_TIMEOUT_MS = 50;
+
+/**
+ Guard that fails the test if the old implementation never settles, before the harness timeout.
+ */
+const SILENT_REPLY_GUARD_MS = 500;
+
+/**
+ Starts the stand-in compositor.
+/**
  Starts the stand-in compositor.
  
  @param answer - the line it answers to every command
@@ -44,21 +68,32 @@ type FakeCompositor = {
  @returns its socket path, the commands it received and a way to close it, which
    also removes its fixture directory
  */
-async function startFakeCompositor(answer: string,): Promise<FakeCompositor> {
+async function startFakeCompositor(answer: StandInAnswer,): Promise<FakeCompositor> {
   const directory = await mkdtempDisposable(join(scratchRoot(), 'e2e-control-',),);
   /**
    Socket inside the directory, so closing the compositor also removes the socket file.
    */
   const socket = join(directory.path, 'c.sock',);
   const commands: string[] = [];
+  /**
+   Open client connections, closed before the server closes so a silent server cannot hold the test.
+   */
+  const clients = new Set<{
+    destroy: () => void;
+  }>();
   const server: Server = createServer((client,) => {
+    clients.add(client,);
     client.setEncoding('utf8',);
     let received = '';
+    client.on('close', () => {
+      clients.delete(client,);
+    },);
     client.on('data', (chunk,) => {
       received += String(chunk,);
       if (received.includes('\n',)) {
         commands.push(received.trim(),);
-        client.end(`${answer}\n`,);
+        if (answer !== NO_ANSWER)
+          client.end(`${answer}\n`,);
       }
     },);
   },);
@@ -69,6 +104,8 @@ async function startFakeCompositor(answer: string,): Promise<FakeCompositor> {
    Shuts the server down and removes the fixture directory, however the test ends.
    */
   const close = async (): Promise<void> => {
+    for (const client of clients)
+      client.destroy();
     await new Promise<void>((resolve,) => {
       server.close(() => {
         resolve();
@@ -174,6 +211,47 @@ await describe({
           caught = error;
         }
         expect(caught,).toBeInstanceOf(Error,);
+      },
+    },),
+    it({
+      name: 'rejects with a timeout error when the compositor sends no answer line',
+      fn: async ({ expect, }) => {
+        /**
+         The silent compositor accepts the connection and holds it open without answering.
+         */
+        await using compositor = await startFakeCompositor(NO_ANSWER,);
+        /**
+         The send under test, settled once by either its own error or an answer.
+         */
+        const outcome = await Promise.race([
+          (async function trySend() {
+            try {
+              const answer = await sendCommand({
+                socket: compositor.socket,
+                line: 'ping',
+                timeoutMs: SILENT_REPLY_TIMEOUT_MS,
+              },);
+              return { kind: 'answer' as const, answer, };
+            }
+            catch (error: unknown) {
+              return { kind: 'error' as const, error, };
+            }
+          })(),
+          (async function guard() {
+            await wait(SILENT_REPLY_GUARD_MS,);
+            return { kind: 'still-waiting' as const, };
+          })(),
+        ],);
+
+        expect(outcome.kind,).toBe('error',);
+        if (outcome.kind !== 'error')
+          throw new Error('sendCommand did not settle before the test guard',);
+        expect(outcome.error,).toBeInstanceOf(ControlReplyTimeoutError,);
+        const { message, } = outcome.error as Error;
+        expect(message,).toContain('"ping"');
+        expect(message,).toContain(compositor.socket);
+        expect(message,).toContain(`${String(SILENT_REPLY_TIMEOUT_MS,)} ms`);
+        expect(compositor.commands,).toEqual(['ping',],);
       },
     },),
   ],

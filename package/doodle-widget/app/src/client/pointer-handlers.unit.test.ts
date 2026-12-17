@@ -95,12 +95,20 @@ type ToolMode = 'draw' | 'erase' | 'text' | 'zoom';
 type FakeListener = (event?: unknown) => unknown;
 
 /**
+ One listener and the options the fake canvas recorded with it.
+ */
+type FakeListenerRegistration = {
+  readonly listener: FakeListener;
+  readonly options: unknown;
+};
+
+/**
  Canvas stand-in exposing retained listeners and pointer capture calls.
  */
 type FakeCanvas = {
-  readonly listeners: Map<string, FakeListener[]>;
+  readonly listeners: Map<string, FakeListenerRegistration[]>;
   readonly style: { cursor: string; };
-  addEventListener: (type: string, listener: FakeListener) => void;
+  addEventListener: (type: string, listener: FakeListener, options?: unknown) => void;
   setPointerCapture: (pointerId: number,) => void;
   getBoundingClientRect: () => {
     readonly left: number;
@@ -150,17 +158,21 @@ type MutableMode = {
  @returns canvas stand-in
  */
 function createFakeCanvas(): FakeCanvas {
-  const listeners = new Map<string, FakeListener[]>();
+  const listeners = new Map<string, FakeListenerRegistration[]>();
   return {
     listeners,
     style: { cursor: '', },
     addEventListener: function addEventListener(
       type: string,
       listener: FakeListener,
+      options?: unknown,
     ): void {
       const existing = listeners.get(type,)
         ?? [];
-      existing.push(listener,);
+      existing.push({
+        listener,
+        options,
+      },);
       listeners.set(
         type,
         existing,
@@ -215,15 +227,36 @@ function createFakeContext(recorded: RecordedSegment[],): FakeCanvasContext {
 function createPointerEvent({
   clientX,
   clientY,
+  prevented,
 }: {
   readonly clientX: number;
   readonly clientY: number;
+  readonly prevented?: { count: number; };
 },): PointerEvent {
   return {
     pointerId: POINTER_ID,
     clientX,
     clientY,
+    preventDefault: function preventDefault(): void {
+      if (prevented !== undefined)
+        prevented.count += 1;
+    },
   } as unknown as PointerEvent;
+}
+
+/**
+ Builds a synthetic touch event that records each preventDefault call.
+
+ @param prevented - counter incremented by preventDefault
+
+ @returns touch event stand-in
+ */
+function createTouchEvent(prevented: { count: number; },): TouchEvent {
+  return {
+    preventDefault: function preventDefault(): void {
+      prevented.count += 1;
+    },
+  } as unknown as TouchEvent;
 }
 
 /**
@@ -240,13 +273,13 @@ async function dispatchCanvasEvent({
 }: {
   readonly canvas: FakeCanvas;
   readonly type: string;
-  readonly event: PointerEvent;
+  readonly event: unknown;
 },): Promise<void> {
   const listeners = canvas.listeners.get(type,)
     ?? [];
   await Promise.all(
-    listeners.map(async function callListener(listener,) {
-      await listener(event);
+    listeners.map(async function callListener(registration,) {
+      await registration.listener(event);
     },),
   );
 }
@@ -443,6 +476,89 @@ await describe({
         },),
 
         //endregion Captured stroke configuration
+
+        //region iOS touch fallback
+
+        it({
+          name: 'prevents iOS native gestures on the draw, erase and text touch listeners and pointerdown',
+          fn: async function blockIosNativeGestures() {
+            setStrokes([],);
+            const control = setupPointerControl();
+            expect(
+              control.canvas.listeners.get('touchstart',)?.map(function optionsOf(registration,) {
+                return registration.options;
+              },),
+            ).toEqual([{ passive: false, },],);
+            expect(
+              control.canvas.listeners.get('touchmove',)?.map(function optionsOf(registration,) {
+                return registration.options;
+              },),
+            ).toEqual([{ passive: false, },],);
+
+            const touchChecks = (['draw', 'erase', 'text',] as const)
+              .map(function setUpMode(mode,) {
+                const modeControl = setupPointerControl();
+                modeControl.mode.value = mode;
+                return {
+                  control: modeControl,
+                  prevented: { count: 0, },
+                };
+              },);
+            const touchCounts = await Promise.all(
+              touchChecks.map(async function countPrevented(check,) {
+                await dispatchCanvasEvent({
+                  canvas: check.control.canvas,
+                  type: 'touchstart',
+                  event: createTouchEvent(check.prevented,),
+                },);
+                await dispatchCanvasEvent({
+                  canvas: check.control.canvas,
+                  type: 'touchmove',
+                  event: createTouchEvent(check.prevented,),
+                },);
+                return check.prevented.count;
+              },),
+            );
+            expect(touchCounts,).toEqual([2, 2, 2,],);
+
+            const pointerPrevented = { count: 0, };
+            control.mode.value = 'draw';
+            await dispatchCanvasEvent({
+              canvas: control.canvas,
+              type: 'pointerdown',
+              event: createPointerEvent({
+                clientX: START_X_PX,
+                clientY: START_Y_PX,
+                prevented: pointerPrevented,
+              },),
+            },);
+            expect(pointerPrevented.count,).toBe(1,);
+            await dispatchCanvasEvent({
+              canvas: control.canvas,
+              type: 'pointercancel',
+              event: createPointerEvent({
+                clientX: START_X_PX,
+                clientY: START_Y_PX,
+              },),
+            },);
+
+            control.mode.value = 'zoom';
+            const zoomPrevented = { count: 0, };
+            await dispatchCanvasEvent({
+              canvas: control.canvas,
+              type: 'touchstart',
+              event: createTouchEvent(zoomPrevented,),
+            },);
+            await dispatchCanvasEvent({
+              canvas: control.canvas,
+              type: 'touchmove',
+              event: createTouchEvent(zoomPrevented,),
+            },);
+            expect(zoomPrevented.count,).toBe(0,);
+          },
+        },),
+
+        //endregion iOS touch fallback
       ],
     },),
   ],

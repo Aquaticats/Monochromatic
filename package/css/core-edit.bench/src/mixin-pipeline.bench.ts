@@ -8,7 +8,7 @@
  @module
  */
 
-import { expandCssMixins, } from '@monochromatic-dev/css-cli/ts/expand';
+import { expandCssMixins, } from '@monochromatic-dev/css-cli/ts/expand.ts';
 import {
   bench,
   do_not_optimize,

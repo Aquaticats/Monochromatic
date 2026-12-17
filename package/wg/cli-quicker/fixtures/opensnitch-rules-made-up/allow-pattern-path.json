@@ -1,0 +1,18 @@
+{
+  "created": "2026-01-01T00:00:00Z",
+  "updated": "2026-01-01T00:00:00Z",
+  "name": "allow-pattern-path",
+  "description": "Made-up rule for tests: allow a program path pattern.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "regexp",
+    "operand": "process.path",
+    "data": "^/opt/made-up/[^/]+/bin/node$",
+    "list": [],
+    "sensitive": true
+  },
+  "enabled": true,
+  "precedence": false,
+  "nolog": false
+}

@@ -394,12 +394,57 @@ impl std::fmt::Display for JsoncEditError {
 }
 
 /// What:
-///      Register the edit failure as a standard-library error type.
+///      Register the edit failure as a standard-library error type and expose its cause.
 /// Why:
-///       `?` and error chains then carry it without a custom wrapper.
+///       `?` and error chains then carry it without a custom wrapper,
+///  and chain walkers reach the wrapped failure instead of stopping at the wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // TS needs no marker: extending Error is enough.
+/// class JsoncEditError extends Error { cause: JsoncPathNotFoundError | JsoncTypeError; }
 /// ```
-impl std::error::Error for JsoncEditError {}
+impl std::error::Error for JsoncEditError {
+    /// What:
+    ///      `fn source(&self) -> Option<&(dyn std::error::Error + 'static)>`
+    ///      borrows the wrapped failure as a trait object.
+    /// Why:
+    ///       The default returns `None`,
+    ///  which cuts the chain at `JsoncEditError`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get cause(): Error | undefined { return this.error; }
+    /// ```
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        // What:     `match self { ... }` lists both variants,
+        //           binding each wrapped failure.
+        // Why:      Every variant wraps a failure, so every variant exposes a cause.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (this.kind) { case "path-not-found": case "type": return this.error; }
+        // ```
+        return match self {
+            // What:     `Some(error)` constructs the present `Option` variant with a borrowed error.
+            // Why:      Expose the path failure without copying it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return error;
+            // ```
+            JsoncEditError::PathNotFound {
+                error,
+            } => Some(error),
+            // What:     `Some(error)` constructs the present `Option` variant with a borrowed error.
+            // Why:      Expose the type failure without copying it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return error;
+            // ```
+            JsoncEditError::Type {
+                error,
+            } => Some(error),
+        };
+    }
+}

@@ -20,7 +20,7 @@
 // created and driven on the Android main thread (via `runOnMainSync`) so the engine and its internal
 // poller stay single-threaded; the `Thread.sleep` calls run on the separate test thread so the main
 // looper keeps ticking. The test needs the READ_MEDIA_AUDIO permission (granted out-of-band via
-// `adb shell pm grant`) and skips itself when no music library is indexed on the device.
+// `adb shell pm grant`) and fails loudly when no prepared audio fixture is indexed on the device.
 
 // What:     `package dev.monochromatic.musicplayer` declares which package (a namespace, i.e. a named
 //           grouping that controls naming and visibility) this file's top-level `class` belongs to. The
@@ -99,6 +99,15 @@ import android.util.Log
 // ```
 import androidx.test.platform.app.InstrumentationRegistry
 
+// What:     `import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement` brings the loud fixture check into scope.
+// Why:      Playback cases need indexed audio and must fail red instead of skipping when it is absent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { InstrumentedFixtureRequirement } from './core/InstrumentedFixtureRequirement';
+// ```
+import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement
+
 // What:     `import org.junit.Assert.assertTrue` imports a single member function `assertTrue` (not a
 //           whole class) out of JUnit's `Assert` class, so it can be called bare as `assertTrue(...)`.
 //           `assertTrue` fails the test if the boolean argument is false.
@@ -111,18 +120,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 // ```
 import org.junit.Assert.assertTrue
 
-// What:     `import org.junit.Assume.assumeTrue` imports the member function `assumeTrue` from JUnit's
-//           `Assume` class. `assumeTrue` does NOT fail the test when its condition is false; it marks the
-//           test as skipped (assumption-not-met) so an environment that can't run it is not a failure.
-// Why:      The tests skip themselves when the device has no indexed music; `assumeTrue` expresses that.
-// Gotcha:   `assumeTrue` and `assertTrue` look almost identical but behave oppositely on false: assume =
-//           skip, assert = fail. Don't confuse them.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { assumeTrue } from "org/junit/Assume";
-// ```
-import org.junit.Assume.assumeTrue
 
 // What:     `import org.junit.Test` imports the `Test` annotation type (a marker you attach with `@Test`
 //           to tell the test runner "this method is a test case to execute").
@@ -210,26 +207,27 @@ class RustEngineTest {
         //           `audioUris(...)` returns a `List<Uri>`; `.firstOrNull()` returns the first element, or
         //           `null` if the list is empty (rather than throwing on an empty list).
         // Why:      Grab one playable track; if the library is empty, `firstOrNull()` yields `null` and the
-        //           next line skips the test instead of crashing.
+        //           requirement below fails the case loudly.
         // Gotcha:   `Uri?` is enforced by the compiler: you cannot call most methods on `uri` until you've
-        //           proven it's non-null (the `assumeTrue` below does that proof).
+        //           proven it's non-null.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const uri: Uri | null = audioUris(instrumentation, 1)[0] ?? null;
         // ```
         val uri: Uri? = audioUris(instrumentation, 1).firstOrNull()
-        // What:     `assumeTrue("...", uri != null)` checks the condition `uri != null`. If it's false,
-        //           JUnit SKIPS this test (marks it as assumption-not-met) with the given message, rather
-        //           than failing it. After this line the compiler also knows `uri` is non-null below.
-        // Why:      A device with no indexed music can't run this test; skipping (not failing) is correct.
-        //           It also smart-casts `uri` from `Uri?` to `Uri` for the rest of the method.
+        // What:     `InstrumentedFixtureRequirement.require(uri != null, ...)` fails the case loudly when the
+        //           device has no indexed playable track.
+        // Why:      Missing audio must end playback coverage red and name the fixture preparation route.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (uri == null) { return markSkipped("no indexed MediaStore audio (grant READ_MEDIA_AUDIO)"); }
+        // InstrumentedFixtureRequirement.require(uri != null, 'no indexed MediaStore audio (grant READ_MEDIA_AUDIO)');
         // ```
-        assumeTrue("no indexed MediaStore audio (grant READ_MEDIA_AUDIO)", uri != null)
+        InstrumentedFixtureRequirement.require(
+            uri != null,
+            "no indexed MediaStore audio (grant READ_MEDIA_AUDIO)",
+        )
 
         // What:     `val engineRef = AtomicReference<RustEngine>()`. `AtomicReference<RustEngine>` is the
         //           generic type (one type parameter, `<RustEngine>`, the kind of value the box holds);
@@ -642,16 +640,18 @@ class RustEngineTest {
         // const uris = audioUris(instrumentation, ADVANCE_TRACK_COUNT);
         // ```
         val uris = audioUris(instrumentation, ADVANCE_TRACK_COUNT)
-        // What:     `assumeTrue("...", uris.size >= ADVANCE_TRACK_COUNT)` SKIPS the test (not fails) unless
-        //           the device returned at least `ADVANCE_TRACK_COUNT` tracks. `uris.size` is the list's
-        //           length property.
-        // Why:      The auto-advance test needs enough tracks; on a device with too few, skip cleanly.
+        // What:     `InstrumentedFixtureRequirement.require(uris.size >= ADVANCE_TRACK_COUNT, ...)` fails the
+        //           case loudly unless the device returned enough indexed tracks.
+        // Why:      The auto-advance coverage needs several indexed tracks and must not skip away.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (uris.length < ADVANCE_TRACK_COUNT) return markSkipped(`need >= ${ADVANCE_TRACK_COUNT} indexed tracks`);
+        // InstrumentedFixtureRequirement.require(uris.size >= ADVANCE_TRACK_COUNT, `need >= ${ADVANCE_TRACK_COUNT} indexed tracks`);
         // ```
-        assumeTrue("need >= $ADVANCE_TRACK_COUNT indexed tracks", uris.size >= ADVANCE_TRACK_COUNT)
+        InstrumentedFixtureRequirement.require(
+            uris.size >= ADVANCE_TRACK_COUNT,
+            "need >= $ADVANCE_TRACK_COUNT indexed tracks",
+        )
         // Same folder, so all three share one page: under ShuffleMode.OFF the playback scope is the
         // current page, so a natural end advances through the page (a different folder per track would
         // make three one-track pages that each loop on themselves).
@@ -770,17 +770,18 @@ class RustEngineTest {
         // Log.i(BENCH_TAG, `auto-advance: track0 dur=${firstDuration}`);
         // ```
         Log.i(BENCH_TAG, "auto-advance: track0 dur=$firstDuration")
-        // What:     `assumeTrue("track0 duration unknown", firstDuration > MIN_SEEKABLE_SECONDS)` SKIPS the
-        //           test unless track 0 is long enough (`MIN_SEEKABLE_SECONDS` is a `Double` constant) to
-        //           seek near its end meaningfully.
-        // Why:      If the first track is too short (or duration unknown), the near-end seek isn't sensible,
-        //           so skip rather than fail.
+        // What:     `InstrumentedFixtureRequirement.require(firstDuration > MIN_SEEKABLE_SECONDS, ...)` fails
+        //           loudly when track 0 has no usable duration.
+        // Why:      The playback case cannot check the near-end seek without the prepared long fixture.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!(firstDuration > MIN_SEEKABLE_SECONDS)) return markSkipped("track0 duration unknown");
+        // InstrumentedFixtureRequirement.require(firstDuration > MIN_SEEKABLE_SECONDS, 'track0 duration unknown');
         // ```
-        assumeTrue("track0 duration unknown", firstDuration > MIN_SEEKABLE_SECONDS)
+        InstrumentedFixtureRequirement.require(
+            firstDuration > MIN_SEEKABLE_SECONDS,
+            "track0 duration unknown",
+        )
 
         // What:     `instrumentation.runOnMainSync { controllerRef.get().seek(firstDuration - NEAR_END_SECONDS) }`
         //           runs the lambda on the main thread. Inside, `controllerRef.get()` reads the controller,

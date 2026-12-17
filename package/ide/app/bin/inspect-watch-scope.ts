@@ -10,6 +10,7 @@ import { homedir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import { gpuArguments } from './gpu-arguments.ts';
+import { median } from './median.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
@@ -105,10 +106,11 @@ for (let run = 1; run <= runs; run++) {
     if (line === undefined) throw new Error('Run ' + run + ' of the ' + scope + ' scope printed no watch-scope record; inspect ' + join(artifact, scope + '-run-' + run + '.log'));
     const measured: WatchScopeMeasurement = JSON.parse(line);
     const stale = measured.stale_ms.filter(value => value > 0).sort((left, right) => left - right);
+    const staleMedian = median(stale) ?? 0;
     results.push({ run, scope, load, ...measured });
     writeFileSync(join(artifact, 'results.json'), JSON.stringify(results, null, 2));
     console.log([run, scope, 'load=' + load, 'watches=' + measured.kernel_watches, 'fresh=' + measured.fresh_at_reveal + '/' + measured.trials,
-      'stale_median=' + (stale.length ? stale[Math.floor(stale.length / 2)] : 0), 'stale_max=' + (stale.at(-1) ?? 0)].join(' '));
+      'stale_median=' + staleMedian, 'stale_max=' + (stale.at(-1) ?? 0)].join(' '));
   }
 }
 console.log('Watch scope results: ' + join(artifact, 'results.json'));

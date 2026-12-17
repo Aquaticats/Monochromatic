@@ -44,6 +44,19 @@ and the workflow dispatch that proves the OIDC route.
 The dashboard route (steps 12 to 16 of `Steps`) is only a fallback when the token lacks the `trusted-publishing` scope.
 This flow published `monochromatic-search-shadow` on 2026-10-29.
 
+## Which commit a crate release tag names
+
+A crate release's tag names the commit the `cargo-publish.yml` run was dispatched on,
+`github.sha`,
+not necessarily the release commit the push created.
+Every job of that run checks out that commit,
+so the archives,
+the `.crate` and their provenance attestations come from it,
+and following the tag reaches the source they were built from.
+When `main` moved harmlessly between the bump and the dispatch,
+the tag names the later commit;
+the publish refuses the run when a path the release depends on differs between the release commit and that one.
+
 ## Amended 2026-12-06: the publish workflow decides every crate in one detect job
 
 `cargo-publish.yml` had one detect job per crate when this runbook was written,
