@@ -125,6 +125,38 @@ fn global_directory_exclusions_take_precedence() {
     ));
 }
 
+/// Global directory-subtree patterns answer for the directory and its descendants,
+///  while file patterns never prune a directory.
+#[test]
+fn directory_subtree_patterns_answer_for_descendants() {
+    let config = prepare(
+        r#"[
+      {"files":["**/*.rs"],"rules":{}},
+      {"ignores":["generated/","**/vendor/","*.md","exact/**"]}
+    ]"#,
+    );
+    for directory in [
+        "generated",
+        "generated/deep",
+        "a/vendor",
+        "exact",
+        "exact/sub",
+    ] {
+        assert!(
+            config.excludes_directory(Path::new(directory)),
+            "{directory}"
+        );
+    }
+    for directory in ["src", "generated-elsewhere", "vendorish", "docs"] {
+        assert!(
+            !config.excludes_directory(Path::new(directory)),
+            "{directory}"
+        );
+    }
+    let everything = prepare(r#"[{"ignores":["**"]}]"#);
+    assert!(everything.excludes_directory(Path::new("any/deep/tree")));
+}
+
 /// Block-local exclusions do not globally exclude a file selected by another block.
 #[test]
 fn local_exclusions_leave_other_blocks_available() {

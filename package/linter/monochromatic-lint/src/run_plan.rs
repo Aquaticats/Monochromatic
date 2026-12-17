@@ -27,6 +27,7 @@ use crate::{
     config_match::{
         FileConfiguration,
         PreparedConfiguration,
+        PrunedConfigurations,
         prepare_configuration,
     },
     directive_options::DirectiveOptions,
@@ -404,6 +405,88 @@ impl ConfigStore {
             return Ok(None);
         };
         return self.nearest(directory);
+    }
+
+    /// What:
+    ///  The configuration governing a directory's files,
+    ///  explicit or nearest.
+    /// Why:
+    ///  The walker asks before descending,
+    ///  so the global ignores of the configuration apply as traversal exclusions.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// configuration_for_directory(absolute: Path): PreparedConfiguration | undefined
+    /// ```
+    pub fn configuration_for_directory(
+        &mut self,
+        absolute: &Path,
+    ) -> Result<Option<Arc<PreparedConfiguration>>, ConfigError> {
+        if let Some(explicit) = &self.explicit {
+            return Ok(Some(Arc::clone(explicit)));
+        }
+        return self.nearest(absolute);
+    }
+
+    /// What:
+    ///  Build the directory-pruning set from the configurations governing the walk roots.
+    /// Why:
+    ///  A global ignores-only block removes matching files during planning;
+    ///  pruning their directories keeps the walk from reading them at all.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// walkExclusions(walkRoots: Path[]): PrunedConfigurations | undefined
+    /// ```
+    pub fn walk_exclusions(
+        &mut self,
+        directories: &[PathBuf],
+    ) -> Result<Option<Arc<PrunedConfigurations>>, ConfigError> {
+        // What: `Vec::<Arc<PreparedConfiguration>>::new()` builds an empty growable list of configurations.
+        // Why: each walk root may be governed by a different nearest configuration.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const configurations: PreparedConfiguration[] = [];
+        // ```
+        let mut configurations: Vec<Arc<PreparedConfiguration>> =
+            Vec::<Arc<PreparedConfiguration>>::new();
+        for directory in directories {
+            // What: `configuration_for_directory(directory)?` answers this root's configuration or absence.
+            // Why: a root with no configuration contributes no ignored tree.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const configuration = this.configurationForDirectory(directory);
+            // ```
+            let configuration: Option<Arc<PreparedConfiguration>> =
+                self.configuration_for_directory(directory)?;
+            let Some(configuration) = configuration else {
+                continue;
+            };
+            // What: A loop checks whether an earlier root already reported this configuration file.
+            // Why: one prepared configuration serves every root it governs, so it is remembered once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (configurations.some((known) => known.path === configuration.path)) continue;
+            // ```
+            let mut known: bool = false;
+            for existing in &configurations {
+                if existing.path == configuration.path {
+                    known = true;
+                    break;
+                }
+            }
+            if known {
+                continue;
+            }
+            configurations.push(configuration);
+        }
+        if configurations.is_empty() {
+            return Ok(None);
+        }
+        return Ok(Some(Arc::new(PrunedConfigurations::new(configurations))));
     }
 
     /// What:
