@@ -3,7 +3,8 @@
 //!  with built files rebuilt when the merge conflicts only on them.
 //! Why:
 //!  A parked merge that is tried again takes the same way as the merge that parked it:
-//!  when only built files are left in conflict, the configured task builds them in a separate folder,
+//!  when only built files are left in conflict,
+//!  the configured task builds them in a separate folder,
 //!  and the rebuilt tree lets the merge land;
 //!  a merge whose conflict is anything else stays where it was saved.
 //!

@@ -68,7 +68,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeRefusal,
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_steps::merge_changes_awaiting;
-/// The merge tree made again, with built files rebuilt when a parked merge conflicts only on them.
+/// The merge tree made again,
+/// with built files rebuilt when a parked merge conflicts only on them.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_the_merge_tree_made_again::the_merge_tree_made_again_awaiting;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_the_merges_paths_judged::judge_changes_awaiting;
 /// What one changed path's standing is,
