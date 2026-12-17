@@ -307,15 +307,21 @@ with the same closure fingerprint.
 ### Where a first run goes
 
 One first run of each task was timed on 2026-12-17 with `--no-pantsd`,
-a fresh local store and `--pants-workdir`, `--keep-sandboxes=always` and `--stats-log`.
-Phases come from Pants' work-unit timestamps, the process clock,
+a fresh local store and `--pants-workdir`,
+`--keep-sandboxes=always` and `--stats-log`.
+Phases come from Pants' work-unit timestamps,
+the process clock,
 and a separate clock of `setup-node-modules.ts` (0.40 s on a fresh directory).
 The graph phase holds the system-binary and tool-candidate probes.
-Sandbox creation is the gap before `Starting: Running`; its node_modules setup is that
-clock; outputs back is `Writing generated files to dist/codegen`;
+Sandbox creation is the gap before `Starting: Running`;
+its node_modules setup is that
+clock;
+outputs back is `Writing generated files to dist/codegen`;
 storing the result and exit is the time after the last work-unit line.
 
-- `package/pi-shared/model-pool:lint:types`, before the fix, 9.81 s wall:
+- `package/pi-shared/model-pool:lint:types`,
+  before the fix,
+  9.81 s wall:
   starting Pants 2.99 s,
   graph and probes 3.35 s,
   dependency `build.js.node` 1.25 s and `build.js` 0.66 s,
@@ -323,11 +329,18 @@ storing the result and exit is the time after the last work-unit line.
   of which node_modules setup about 0.44 s and the tsc-filter wrapper 0.60 s;
   outputs back 0.00 s,
   storing and exit 0.43 s.
-  After the fix, 5.89 s wall:
-  2.10, 1.74, 0.75 and 0.39, 0.57 (setup about 0.44, tool 0.13), 0.00 and 0.26 s.
+  After the fix,
+  5.89 s wall:
+  2.10,
+  1.74,
+  0.75 and 0.39,
+  0.57 (setup about 0.44,
+  tool 0.13),
+  0.00 and 0.26 s.
   Pants stats recorded 11 cold local executions and 5.03 s process time before the fix,
   and 2.28 s of process time after.
-- `package/pi-shared/subagent-driver:lint:oxlint`, before the fix,
+- `package/pi-shared/subagent-driver:lint:oxlint`,
+  before the fix,
   84.31 s wall:
   starting Pants 2.32 s,
   graph and probes 3.00 s,
@@ -337,8 +350,15 @@ storing the result and exit is the time after the last work-unit line.
   (Oxlint itself reported 67.2 s),
   outputs back 0.00 s,
   storing and exit 0.31 s.
-  After the fix, 27.86 s wall:
-  1.22, 1.26, 1.52, 23.52 (setup about 0.45, tool 23.07, Oxlint 22.9 s), 0.01 and 0.29 s.
+  After the fix,
+  27.86 s wall:
+  1.22,
+  1.26,
+  1.52,
+  23.52 (setup about 0.45,
+  tool 23.07,
+  Oxlint 22.9 s),
+  0.01 and 0.29 s.
   Pants stats recorded 10 cold local executions and 71.6 s process time before the fix,
   and 24.7 s after.
 
@@ -354,14 +374,16 @@ Without it,
 the sandbox walk entered those symlink cycles:
 `strace -c` over the first 8 s showed 26,991 `openat`,
 16,448 `getdents64` and 20,197 `statx` in the sandbox,
-against 3,719, 96 and 1,840 in the checkout,
+against 3,719,
+96 and 1,840 in the checkout,
 and system CPU was 59.8 s against 3.9 s.
 Both linted the same 696 files,
 the TypeScript file list was the same 2,710 lines,
 both used the same 4 Oxlint threads (container `cpu.max` 400000/100000),
 store links resolved to the same store paths,
 both caches existed and telemetry showed 474 shared-cache hits in each,
-both used the same `HOME`, and both paths were on the same ZFS dataset.
+both used the same `HOME`,
+and both paths were on the same ZFS dataset.
 Putting `.gitignore` back into the sandbox root brought the hand-run command
 from 80.4 s wall and 106.8 s CPU (59.8 s system)
 to 17.2 to 23.4 s wall and 23.6 to 27.9 s CPU (3.3 to 4.0 s system),
@@ -379,40 +401,72 @@ with `.gitignore` declared in the sandbox root inputs.
 Medians (minimum to maximum) of wall and CPU seconds:
 
 - `package/pi-shared/model-pool:lint:oxlint`:
-  `task-run` 2.13 (1.80 to 2.25) wall, 4.04 (3.55 to 4.73) CPU;
-  Pants cold 5.54 (4.84 to 5.84) wall, 10.39 (9.23 to 10.99) CPU;
-  Pants hit `--no-pantsd` 2.96 (2.54 to 3.22) wall, 4.68 (4.11 to 5.05) CPU;
-  Pants hit warm 0.14 (0.13 to 0.16) wall, 0.40 (0.36 to 0.43) CPU.
+  `task-run` 2.13 (1.80 to 2.25) wall,
+  4.04 (3.55 to 4.73) CPU;
+  Pants cold 5.54 (4.84 to 5.84) wall,
+  10.39 (9.23 to 10.99) CPU;
+  Pants hit `--no-pantsd` 2.96 (2.54 to 3.22) wall,
+  4.68 (4.11 to 5.05) CPU;
+  Pants hit warm 0.14 (0.13 to 0.16) wall,
+  0.40 (0.36 to 0.43) CPU.
 - `package/pi-shared/model-pool:lint:types`:
-  `task-run` 0.95 (0.69 to 1.61) wall, 1.60 (1.40 to 1.71) CPU;
-  Pants cold 5.39 (5.06 to 7.14) wall, 9.12 (9.00 to 9.79) CPU;
-  Pants hit `--no-pantsd` 3.05 (2.70 to 3.22) wall, 4.51 (4.27 to 4.81) CPU;
-  Pants hit warm 0.14 (0.13 to 0.18) wall, 0.39 (0.39 to 0.43) CPU.
+  `task-run` 0.95 (0.69 to 1.61) wall,
+  1.60 (1.40 to 1.71) CPU;
+  Pants cold 5.39 (5.06 to 7.14) wall,
+  9.12 (9.00 to 9.79) CPU;
+  Pants hit `--no-pantsd` 3.05 (2.70 to 3.22) wall,
+  4.51 (4.27 to 4.81) CPU;
+  Pants hit warm 0.14 (0.13 to 0.18) wall,
+  0.39 (0.39 to 0.43) CPU.
 - `package/pi-shared/model-pool:test:unit`:
-  `task-run` 2.29 (1.88 to 3.71) wall, 4.47 (3.64 to 5.53) CPU;
-  Pants cold 5.36 (4.86 to 40.86) wall, 9.35 (8.92 to 14.33) CPU;
-  Pants hit `--no-pantsd` 3.41 (2.52 to 11.84) wall, 5.12 (4.20 to 7.78) CPU;
-  Pants hit warm 0.17 (0.11 to 0.37) wall, 0.44 (0.35 to 0.53) CPU.
+  `task-run` 2.29 (1.88 to 3.71) wall,
+  4.47 (3.64 to 5.53) CPU;
+  Pants cold 5.36 (4.86 to 40.86) wall,
+  9.35 (8.92 to 14.33) CPU;
+  Pants hit `--no-pantsd` 3.41 (2.52 to 11.84) wall,
+  5.12 (4.20 to 7.78) CPU;
+  Pants hit warm 0.17 (0.11 to 0.37) wall,
+  0.44 (0.35 to 0.53) CPU.
 - `package/pi-shared/subagent-driver:lint:oxlint`:
-  `task-run` 26.71 (12.17 to 28.00) wall, 26.33 (24.08 to 31.42) CPU;
-  Pants cold 40.88 (31.39 to 44.24) wall, 47.23 (43.19 to 53.50) CPU;
-  Pants hit `--no-pantsd` 3.82 (2.56 to 4.93) wall, 4.59 (3.86 to 4.67) CPU;
-  Pants hit warm 0.20 (0.15 to 0.63) wall, 0.43 (0.37 to 0.44) CPU.
+  `task-run` 26.71 (12.17 to 28.00) wall,
+  26.33 (24.08 to 31.42) CPU;
+  Pants cold 40.88 (31.39 to 44.24) wall,
+  47.23 (43.19 to 53.50) CPU;
+  Pants hit `--no-pantsd` 3.82 (2.56 to 4.93) wall,
+  4.59 (3.86 to 4.67) CPU;
+  Pants hit warm 0.20 (0.15 to 0.63) wall,
+  0.43 (0.37 to 0.44) CPU.
 
-With the same formula and these wall medians (`--no-pantsd` hit; warm hit):
+With the same formula and these wall medians (`--no-pantsd` hit;
+warm hit):
 
-- `lint:oxlint`: miss +3.41 s, hit saves -0.83 (slower) / 1.99 s,
+- `lint:oxlint`:
+  miss +3.41 s,
+  hit saves -0.83 (slower) / 1.99 s,
   break-even none / 0.631.
-- `lint:types`: miss +4.45 s, hit saves -2.10 (slower) / 0.80 s,
+- `lint:types`:
+  miss +4.45 s,
+  hit saves -2.10 (slower) / 0.80 s,
   break-even none / 0.847.
-- `test:unit`: miss +3.07 s, hit saves -1.12 (slower) / 2.12 s,
+- `test:unit`:
+  miss +3.07 s,
+  hit saves -1.12 (slower) / 2.12 s,
   break-even none / 0.591.
-- `subagent-driver lint:oxlint`: miss +14.17 s, hit saves 22.88 / 26.51 s,
+- `subagent-driver lint:oxlint`:
+  miss +14.17 s,
+  hit saves 22.88 / 26.51 s,
   break-even 0.382 / 0.348.
-In CPU time the break-even shares are none, none, none and 0.490
-with `--no-pantsd`, and 0.635, 0.862, 0.547 and 0.447 warm.
+In CPU time the break-even shares are none,
+  none,
+  none and 0.490
+with `--no-pantsd`,
+  and 0.635,
+  0.862,
+  0.547 and 0.447 warm.
 First runs still cost 1.5 to 5.7 times `task-run` (3.1 to 14.2 s more wall);
-the fix removed the tool's threefold slowdown, not Pants' startup, graph and cache work.
+the fix removed the tool's threefold slowdown,
+  not Pants' startup,
+  graph and cache work.
 
 At the lower reuse bound (4.1%) no task clears a break-even share.
 At the upper bound (61.4%) only `subagent-driver:lint:oxlint` clears the
@@ -631,7 +685,8 @@ and a 4 GiB cap each obscures the real 3.1 GiB resident cost.
    a warm daemon's break-even is 0.348 to 0.847,
    met at the 0.61 upper bound by two tasks and at the 0.04 lower bound by none.
    First runs stay slower than `task-run` for all four tasks even after the `.gitignore` fix
-   (1.5 to 5.7 times), so the migration does not remove first-run cost.
+   (1.5 to 5.7 times),
+   so the migration does not remove first-run cost.
 3. Keep side-effect tasks such as formatters and committed-file generators
    in the workspace environment with session scope or invalidation sources,
    and migrate the remaining 323 tasks only after the generator handles
