@@ -14,6 +14,7 @@
 use crate::error::BrowserslistError;
 use crate::fake_registry::FakeRegistry;
 use crate::fixture::{
+    build_tgz,
     caniuse_tgz,
     fixture_lock,
     fixture_registry,
@@ -23,7 +24,9 @@ use crate::fixture::{
 use crate::integrity::integrity_of;
 use crate::source::DataSource;
 use crate::update::{
+    LiveDataCheck,
     build_lock,
+    check_latest_data,
     latest_firefox_esr,
     latest_package,
 };
@@ -91,6 +94,81 @@ fn builds_a_lock_from_the_newest_data() {
             .iter()
             .any(|item| return item == "/caniuse-lite/-/caniuse-lite-1.0.30009999.tgz")
     );
+}
+
+/// The live check reads the newest data, and a network failure is a skip rather than a failure.
+#[test]
+fn live_check_reads_and_skips_when_the_network_is_down() {
+    let registry = updating_registry("1.0.30009999");
+    let directory = scratch();
+    let source = DataSource {
+        cache_dir: directory.path().join("cache"),
+        registry_url: registry.url(),
+    };
+    let checked = check_latest_data(&source, &format!("{}/mozilla.json", registry.url()))
+        .expect("checks");
+    match checked {
+        LiveDataCheck::Read(lock) => {
+            assert_eq!(lock.caniuse_lite.version, "1.0.30009999");
+            assert_eq!(lock.node_releases.version, "2.0.61");
+        }
+        LiveDataCheck::Skipped(reason) => panic!("expected a read, got skipped: {reason}"),
+    }
+    let down = FakeRegistry::start(Vec::new());
+    let down_source = DataSource {
+        cache_dir: directory.path().join("down-cache"),
+        registry_url: down.url(),
+    };
+    let skipped = check_latest_data(&down_source, &format!("{}/mozilla.json", down.url()))
+        .expect("network is a skip");
+    match skipped {
+        LiveDataCheck::Skipped(reason) => {
+            assert!(reason.contains("/caniuse-lite/latest"), "{reason}");
+        }
+        LiveDataCheck::Read(_) => panic!("expected a skip when the registry is down"),
+    }
+}
+
+/// The live check returns a data failure, naming the file and place, rather than skipping it.
+#[test]
+fn live_check_reports_unreadable_data() {
+    let registry = fixture_registry();
+    let broken = build_tgz(&[
+        ("package/data/agents.js", b"module.exports={A:{A:[0],C:[1],B:true}};\n".as_slice()),
+        ("package/data/browsers.js", crate::fixture::BROWSERS_JS.as_bytes()),
+        (
+            "package/data/browserVersions.js",
+            crate::fixture::BROWSER_VERSIONS_JS.as_bytes(),
+        ),
+    ]);
+    let integrity = integrity_of(&broken);
+    registry.set_route(
+        "/caniuse-lite/latest",
+        200,
+        version_document("1.0.30009999", &integrity),
+    );
+    registry.set_route(
+        "/caniuse-lite/-/caniuse-lite-1.0.30009999.tgz",
+        200,
+        broken,
+    );
+    let lock = fixture_lock();
+    registry.set_route(
+        "/node-releases/latest",
+        200,
+        version_document("2.0.61", &lock.node_releases.integrity),
+    );
+    registry.set_route("/mozilla.json", 200, mozilla_document("153.6.0esr"));
+    let directory = scratch();
+    let source = DataSource {
+        cache_dir: directory.path().join("cache"),
+        registry_url: registry.url(),
+    };
+    let error = check_latest_data(&source, &format!("{}/mozilla.json", registry.url()))
+        .expect_err("refused")
+        .to_string();
+    assert!(error.contains("caniuse-lite data/agents.js"), "{error}");
+    assert!(error.contains("byte offset"), "{error}");
 }
 
 /// A tarball that does not hash to the registry's integrity stops the update.

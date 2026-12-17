@@ -116,7 +116,7 @@ pub enum JsValue {
         /// The characters between the quotes.
         String,
     ),
-    /// A non-negative integer or plain decimal,
+    /// A signed integer or plain decimal,
     /// as written.
     Number(
         /// The number exactly as written.
@@ -245,10 +245,40 @@ impl<'a> Cursor<'a> {
         return Ok(String::from_utf8_lossy(&self.bytes[start..self.offset]).into_owned());
     }
 
-    /// Parse `0` or a digit run without a leading zero,
+    /// Parse an optional `-`,
+    /// then `0` or a digit run without a leading zero,
     /// then an optional `.` and one or more digits.
+    /// What:
+    ///  The leading `-` accepts the negative day deltas in caniuse-lite's packed release-date arrays.
+    /// Why:
+    ///  Leaving it out made `update` refuse the data published from `caniuse-lite` 1.0.30001827.
+    /// Gotcha:
+    ///  The sign belongs to the number's text; no arithmetic is performed here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // number(): '-'? ('0' | [1-9][0-9]*) ('.' [0-9]+)?
+    /// ```
     fn number(&mut self) -> Outcome<JsValue> {
         let start = self.offset;
+        // What:     Consume the optional minus sign.
+        // Why:      Today's packed files hold negative numbers such as `-1`.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (peek() === '-') offset += 1;
+        // ```
+        if self.peek() == Some(b'-') {
+            self.offset += 1;
+            // What:     Refuse a sign that no digit follows.
+            // Why:      `-` and `-.5` are outside the subset and must name their byte.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!isDigit(peek())) throw dataError(file, offset, 'a minus sign must be followed by a digit');
+            // ```
+            if !self.peek().is_some_and(is_digit_byte) {
+                return Err(self.fail("a minus sign must be followed by a digit"));
+            }
+        }
         if self.peek() == Some(b'0') {
             self.offset += 1;
         } else {
@@ -296,7 +326,7 @@ impl<'a> Cursor<'a> {
             Some(b'{') => return self.object(depth + 1),
             Some(b'[') => return self.array(depth + 1),
             Some(b'"') => return Ok(JsValue::Text(self.string()?)),
-            Some(byte) if byte.is_ascii_digit() => return self.number(),
+            Some(b'-') | Some(b'0'..=b'9') => return self.number(),
             Some(b'n') => return self.null(),
             _ => return Err(self.fail("unexpected byte; not in the literal subset")),
         }

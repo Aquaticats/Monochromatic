@@ -1,15 +1,17 @@
 //! What:
 //!  The command-line surface of the `monochromatic-browserslist` binary:
 //! `update`,
-//! `export` and `resolve`.
+//! `export`,
+//! `resolve` and `check`.
 //! Why:
 //!  `update` is the only way versions are ever picked (a `mise` task runs it),
 //! `export` hands the verified tarballs to the conformance harness,
-//! and `resolve` lets a person or a script run the exact library call.
+//! `resolve` lets a person or a script run the exact library call,
+//! and `check` proves the parser reads the newest published data.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function run(args: string[]): string; // parses `update | export | resolve` plus --options
+//! function run(args: string[]): string; // parses `update | export | resolve | check` plus --options
 //! ```
 
 /// What:
@@ -61,17 +63,19 @@ use crate::source::{
     write_atomically,
 };
 /// What:
-///  Import `MOZILLA_PRODUCT_DETAILS, build_lock` from `crate::update`.
+///  Import `LiveDataCheck, MOZILLA_PRODUCT_DETAILS, build_lock, check_latest_data` from `crate::update`.
 /// Why:
-///  The update step builds the lock.
+///  The update step builds the lock and `check` reads the newest published data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MOZILLA_PRODUCT_DETAILS, buildLock } from './update';
+/// import { LiveDataCheck, MOZILLA_PRODUCT_DETAILS, buildLock, checkLatestData } from './update';
 /// ```
 use crate::update::{
+    LiveDataCheck,
     MOZILLA_PRODUCT_DETAILS,
     build_lock,
+    check_latest_data,
 };
 /// What:
 ///  Import `HashMap` from `std::collections::HashMap`.
@@ -120,7 +124,7 @@ fn usage(message: &str) -> BrowserslistError {
         file: "command line".to_string(),
         offset: None,
         message: format!(
-            "{message}; usage: monochromatic-browserslist update|export|resolve with options \
+            "{message}; usage: monochromatic-browserslist update|export|resolve|check with options \
              --lock PATH --cache-dir DIR --registry URL --mozilla URL --out DIR --config PATH"
         ),
     };
@@ -242,6 +246,24 @@ fn run_resolve(options: &HashMap<String, String>) -> Outcome<String> {
     );
 }
 
+/// `check`:
+/// fetch and decode the newest published data, succeeding with a skip line when the network is down.
+fn run_check(options: &HashMap<String, String>) -> Outcome<String> {
+    let source = source_from(options)?;
+    let mozilla = options
+        .get("mozilla")
+        .map_or(MOZILLA_PRODUCT_DETAILS, String::as_str);
+    return match check_latest_data(&source, mozilla)? {
+        LiveDataCheck::Read(lock) => Ok(format!(
+            "read caniuse-lite {} and node-releases {} from the live registry\n",
+            lock.caniuse_lite.version, lock.node_releases.version
+        )),
+        LiveDataCheck::Skipped(reason) => {
+            Ok(format!("live data check skipped: {reason}\n"))
+        }
+    };
+}
+
 /// What:
 ///  Run one command and return the text to print on success.
 /// Why:
@@ -274,6 +296,12 @@ pub fn run(arguments: &[String]) -> Outcome<String> {
             return run_resolve(&parse_options(
                 rest,
                 &["lock", "cache-dir", "registry", "config"],
+            )?);
+        }
+        "check" => {
+            return run_check(&parse_options(
+                rest,
+                &["cache-dir", "registry", "mozilla"],
             )?);
         }
         other => return Err(usage(&format!("unknown command {other:?}"))),

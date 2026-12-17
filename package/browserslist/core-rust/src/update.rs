@@ -227,6 +227,62 @@ pub fn build_lock(
 }
 
 /// What:
+///  What the live data check found:
+///  either it read and decoded the newest published data, or the network was unavailable and the check
+///  says why it skipped.
+/// Why:
+///  A push or a daily update must not turn red because npm or Mozilla is down;
+///  only a reachable registry whose data this parser cannot read is a failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LiveDataCheck = { kind: 'read'; lock: DataLock } | { kind: 'skipped'; reason: string };
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LiveDataCheck {
+    /// The newest published data was downloaded, verified and decoded.
+    Read(
+        /// The lock that names the verified data just read.
+        DataLock,
+    ),
+    /// The network was unavailable, so the check did not run.
+    Skipped(
+        /// The network error that stopped the check.
+        String,
+    ),
+}
+
+/// Check that the parser reads the newest data the registry publishes.
+/// What:
+///  Build the lock from the latest published packages and decode them;
+///  a network failure is reported as a skip and any data failure is returned.
+/// Why:
+///  This is the check the daily update runs at this package, so a change in the publisher's packed
+///  files is seen before a person runs `update` by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkLatestData(source: DataSource, mozillaUrl: string): LiveDataCheck;
+/// ```
+pub fn check_latest_data(
+    source: &DataSource,
+    mozilla_url: &str,
+) -> Outcome<LiveDataCheck> {
+    match build_lock(source, mozilla_url) {
+        Ok(lock) => return Ok(LiveDataCheck::Read(lock)),
+        Err(BrowserslistError::Network {
+            url,
+            message,
+        }) => {
+            return Ok(LiveDataCheck::Skipped(format!(
+                "request to {url} failed: {message}"
+            )));
+        }
+        Err(error) => return Err(error),
+    }
+}
+
+/// What:
 ///  The unit tests of `update.rs`,
 /// kept in the sidecar file `update_tests.rs`.
 /// Why:
