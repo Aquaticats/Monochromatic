@@ -886,7 +886,8 @@ fn other_kinds_of_overlap_are_carried_the_same_way() {
 
 /// A merge in conflict in the main checkout is parked on a side ref,
 /// exits 1,
-/// changes nothing in the branch, the index or a file,
+/// changes nothing in the branch,
+/// the index or a file,
 /// and names the conflicting paths and where to resolve them.
 #[test]
 fn a_conflicting_merge_is_parked_and_changes_nothing() {
@@ -1252,7 +1253,8 @@ fn a_parked_merge_names_an_existing_worktree_and_lands_after_its_resolution() {
     remove_settled(&fixture);
 }
 
-/// A linked worktree keeps Git's way: the conflict stays open with markers and `MERGE_HEAD`.
+/// A linked worktree keeps Git's way:
+/// the conflict stays open with markers and `MERGE_HEAD`.
 #[test]
 fn a_conflict_in_a_linked_worktree_is_git_own_way() {
     let fixture: Fixture = fixture("merge-linked-conflict");
@@ -1338,7 +1340,9 @@ fn kept_refs_of(
 }
 
 /// A second merge of the same branch while the first is parked replaces it:
-/// one record remains, the newest one, and the older side ref goes.
+/// one record remains,
+/// the newest one,
+/// and the older side ref goes.
 #[test]
 fn a_second_merge_of_a_parked_branch_replaces_the_first() {
     let fixture: Fixture = fixture("merge-parked-replaced");

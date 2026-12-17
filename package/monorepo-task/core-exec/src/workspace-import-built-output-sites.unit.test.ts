@@ -267,18 +267,28 @@ async function builtOutputImports(): Promise<BuiltOutputImportScan> {
       continue;
     if (builtArtifactSidecarDirectories.has(directory,))
       continue;
-    for (const file of files) {
+    /**
+     Text of each tracked source file this package owns.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each file of one package is read in parallel inside the outer package loop.
+    const sources = await Promise.all(files.filter(function isSourceFile(file,) {
       if (isFixturePath(file,) || builtArtifactSiblingTestFiles.has(file,))
-        continue;
-      if (!sourceSuffixes.some(function matchesSuffix(suffix,) {
+        return false;
+      return sourceSuffixes.some(function matchesSuffix(suffix,) {
         return file.endsWith(suffix,);
-      },))
-        continue;
-      /** Text of the tracked source file. */
-      const sourceText = await readFile(
-        `${repositoryRoot}/${file}`,
-        'utf8',
-      );
+      },);
+    },)
+      .map(async function sourceOf(file,) {
+        return {
+          file,
+          /** Text of the tracked source file. */
+          sourceText: await readFile(
+            `${repositoryRoot}/${file}`,
+            'utf8',
+          ),
+        };
+      },),);
+    for (const { file, sourceText, } of sources) {
       for (const { specifier, line, } of importedSpecifiers({ sourceText, },)) {
         /** Package the specifier names, absent for a relative or builtin specifier. */
         const { packageName, } = packageNameOfSpecifier({ specifier, },);

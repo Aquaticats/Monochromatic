@@ -272,6 +272,19 @@ await describe({
       name: 'a Write call',
       children: [
         it({
+          name: 'refuses a new script that holds a here-document',
+          fn: async function testWriteHereDocumentScript() {
+            const output = await guardrailHandler(makeEvent({
+              toolName: 'Write',
+              toolInput: {
+                file_path: join(fixtureRoot, 'with-text.sh',),
+                content: '#!/bin/sh\ncat <<EOF\ntext\nEOF\n',
+              },
+            },),);
+            expect(denialReason(output,),).toContain('would add a here-document',);
+          },
+        },),
+        it({
           name: 'refuses a new script whose deletion computes its path',
           fn: async function testWriteViolatingScript() {
             const output = await guardrailHandler(makeEvent({

@@ -1,5 +1,10 @@
 # Pi 0.84.2 nested reviews can lose AGENTS.md context after compaction
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/advisor/src/advisor-client.ts` is now `package/agent-harness-shared/advisor/src/advisor-client.ts`,
+moved 2026-10-20 in `093f32832a`.
+`package/pi-plugin/auto-mode/src/evaluate.ts` left the tree on 2026-10-17 in `a3955898f1`.
+
 Note 2026-11-09T16:49:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/src/context.ts` left the tree on 2026-10-17 in `a3955898f1`.

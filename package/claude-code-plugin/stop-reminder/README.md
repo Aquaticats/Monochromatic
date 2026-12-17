@@ -191,7 +191,9 @@ Environment:
 
 - The hook reads `STOP_REMINDER_LLMGATEWAY_API_KEY` from the environment first.
   If absent,
-  it tries `mise env --json` once in the session directory.
+  it reads the sops/age-encrypted `.env.local.json` once in the session directory
+  through `@monochromatic-dev/env-local-json-core`,
+  without depending on mise.
   On HTTP 403 check whether this key allows `typesafe/jev-1.14.0` in LLM Gateway.
 - `MONOCHROMATIC_STOP_LUNA` keeps its legacy name so previous opt-outs still apply.
   Set it to `off`,

@@ -1,5 +1,10 @@
 # cli-git manual push of a new tag or branch fails with `spawn /usr/bin/git EAGAIN`
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/policy-engine/final-newline-policy.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/manual-push-candidates.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/manual-push-descriptors.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+
 Status:
 fixed on branch `fix/cli-git-manual-push-scans-already-published-history`
 (commits `b2adca59d`,

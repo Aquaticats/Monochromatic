@@ -1,5 +1,8 @@
 # `package/ide/app` test `queue_overflow_requests_a_full_reread` wrote about five million files because it sized its burst from `fs.inotify.max_queued_events`
 
+Note 2026-12-16T23:25:58-05:00:
+`package/git-policy/cli/src/native/testing/a_task_of_a_number_the_control_asks_for.rs` left the tree on 2026-12-08 in `0438c730a8`.
+
 Recorded 2026-11-07T13:50:00-05:00.
 
 ## Symptom

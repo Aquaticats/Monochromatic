@@ -158,6 +158,7 @@ pub const STARTER_CONFIGURATION: &str = r#"// monochromatic-lint.config.jsonc
       "markdown/no-bare-urls": { "severity": "error" },
       "markdown/no-emphasis-as-heading": { "severity": "error" },
       "markdown/fenced-code-language": { "severity": "error" },
+      "markdown/non-closing-fence-delimiter": { "severity": "error" },
       "markdown/link-image-reference-definitions": { "severity": "error" },
       "markdown/link-image-style": { "severity": "error" },
       "markdown/no-pipe-tables": { "severity": "error" },

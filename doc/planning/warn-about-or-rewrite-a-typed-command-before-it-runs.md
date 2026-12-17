@@ -26,7 +26,10 @@ so not an independent review).
 The owner confirmed it at 2026-12-16T20:48:12-05:00:
 "Yes,
 build it (Recommended)".
-Nothing is built yet.
+The program and the hooks for bash,
+zsh and fish are built on the branch `feat/before-enter-cli-the-hooks`.
+A gate review,
+the merge and the first release are still open.
 Prior art and measurements:
 [the research record](../research/warning-about-or-rewriting-a-typed-command-before-it-runs-prior-art.md).
 
@@ -415,6 +418,11 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   each with the name of its rule.
 - A rewritten line replaces the typed one before it runs,
   and history keeps the rewritten one.
+  The typed line is printed above it,
+  so both can be seen,
+  whether the rewritten line runs at once or is held.
+  The owner (2026-12-16T22:47:26-05:00):
+  "the best result is both the original line and the rewritten line are displayed."
 - A rule with `notify` also starts `notify-send`,
   as the sibling tools do,
   and does not wait for it.
@@ -422,7 +430,8 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   the printed warning is all there is.
 - If any rule that acted holds,
   or two parallel rules changed the same text,
-  the line stays.
+  the line stays,
+  with every rewrite already in it.
   Enter on the unchanged line,
   at that same prompt,
   runs it without checking again.
@@ -467,9 +476,12 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
 - `before-enter init bash|zsh|fish` prints the hook for the shell's start file.
 - `before-enter check --shell=<shell>` is what the hook runs:
   the text on standard input,
-  and on standard output one line saying `run` or `hold`,
+  and on standard output one line with `run` or `hold` and how many lines of messages follow,
+  then the messages,
   then the line to use.
-  Warnings go to standard error.
+  The messages are part of the answer because zsh and fish draw over anything
+  that is printed while their line editor is active,
+  so only the hook can show them in the right place.
   Any exit code but 0 means the line runs as typed.
 - `before-enter explain --shell=<shell>` reads a line the same way and prints which rules matched,
   their joined patterns,

@@ -25,7 +25,7 @@ import {
 
 /** Readonly classifier semantic fixture. */
 const FIXTURE_PATH = fileURLToPath(new URL(
-  '../../../test-fixture/oxlint-no-restricted-syntax/src/valid/typescript-sync-adapter.ts',
+  '../../../test-fixture/oxlint-no-restricted-syntax/src/typescript-sync-adapter.ts',
   import.meta.url,
 ),);
 

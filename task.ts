@@ -16,10 +16,7 @@ import {
   readdirSync,
   statSync,
 } from 'node:fs';
-import {
-  availableParallelism,
-  homedir,
-} from 'node:os';
+import { homedir, } from 'node:os';
 import {
   dirname,
   join,
@@ -27,6 +24,7 @@ import {
   resolve,
 } from 'node:path';
 import { runTaskCli, } from './package/monorepo-task/cli/src/load.ts';
+import { availableProcessors, } from './package/monorepo-task/cli/src/processor-allowance.ts';
 import type {
   RootTaskFile,
   TaskDefinition,
@@ -116,9 +114,9 @@ async function ensureOxlintConfig(): Promise<void> {
 }
 
 /**
- Runs test files as node subprocesses bounded to availableParallelism, each
- from its nearest package root, with a per-run `MONOCHROMATIC_LOG_DIRECTORY`
- scratch under `${HOME}/temp/agent` (issue 576).
+ Runs test files as node subprocesses bounded to the processors this process
+ may use, each from its nearest package root, with a per-run
+ `MONOCHROMATIC_LOG_DIRECTORY` scratch under `${HOME}/temp/agent` (issue 576).
 
  @param files - Test file paths to run.
  @param nodeArgs - Extra node arguments before each file.
@@ -144,7 +142,7 @@ async function runTestFiles(files: readonly string[], nodeArgs: readonly string[
     execFileSync('mkdir', ['-p', '-m', '700', runLogDirectory,], { stdio: 'inherit', },);
     env['MONOCHROMATIC_LOG_DIRECTORY'] = runLogDirectory;
   }
-  const limit = Math.max(1, Math.min(availableParallelism(), files.length),);
+  const limit = Math.max(1, Math.min(await availableProcessors(), files.length),);
   const failures: string[] = [];
   let next = 0;
   const worker = async (): Promise<void> => {

@@ -2,13 +2,14 @@
 
 PreToolUse hook that guards Agent,
 Bash,
-and file-editing tool calls with six checks:
+and file-editing tool calls with these checks:
 poll blocking,
 resume polling prevention,
 `bun test` blocking,
 process-name wait loop blocking,
 mutating real-Git path blocking,
-and literal-`rm`-path blocking.
+literal-`rm`-path blocking,
+and here-document blocking.
 
 ## Problem
 
@@ -45,7 +46,7 @@ naming that bound (`package/claude-code-plugin/source/src/runtime/hook-run-claim
 and the watcher `package/claude-cpu-cap/daemon` leaves the run alone until its bound is over plus one watcher interval;
 a run of it still standing past its bound is ended by the watcher with a line saying a call went through unjudged by it.
 
-The handler implements denial responses for six cases:
+The handler implements denial responses for these cases:
 
 1. **Poll blocking**:
     when a tool call names the same tool with the same whole input as the previous call of its thread,
@@ -101,6 +102,20 @@ The handler implements denial responses for six cases:
    A `Write`,
    `Edit`,
    or `MultiEdit` call is denied when the file it would leave on disk holds such a deletion the file does not hold now.
+
+7. **Here-document blocking**:
+    when a Bash call holds a here-document (`<<WORD`),
+   also inside `$(...)`,
+   a process substitution or a `bash -c '...'` string,
+   and also in a command the parser rejects,
+   it is denied with a message that says to write the text with the file-writing tool and name the file.
+   A here-string (`<<<`),
+   a bit shift and a quoted `<<` stay allowed.
+   A `Write`,
+   `Edit` or `MultiEdit` call is denied when it would give a shell script its first here-document.
+   Editing a script that already holds one stays allowed,
+   and so does running it.
+   The reason is in `doc/decision/no-here-documents-in-agent-shells.md`.
 
 ## Polls and the rows that belong to a call
 

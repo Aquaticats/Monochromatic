@@ -4,7 +4,7 @@
 .component {
   @apply --flex-center;
 
-  background: var(--primary);
+  background-color: var(--primary);
 }
 
 .title {

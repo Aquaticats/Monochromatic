@@ -462,11 +462,13 @@ export async function runCli({
   args,
   backendWords = LOCAL_BACKEND_WORDS,
   env = {},
+  cwd,
   sandbox,
 }: {
   readonly args: readonly string[];
   readonly backendWords?: readonly string[];
   readonly env?: Readonly<Record<string, string>>;
+  readonly cwd?: string;
   readonly sandbox: Sandbox;
 },): Promise<CliResult> {
   try {
@@ -481,6 +483,7 @@ export async function runCli({
         ...args,
       ],
       {
+        ...(cwd === undefined ? {} : { cwd, }),
         env: {
           HOME: sandbox.home,
           MVM_QEMU_IMG_COMMAND: '',

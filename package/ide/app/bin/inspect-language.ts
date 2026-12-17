@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { isProcessNumberName } from './process-number-name.ts';
 import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
@@ -153,7 +154,7 @@ const cases: LanguageCase[] = [
 ];
 
 // Processes whose working directory is inside the fixture, read from /proc.
-const leftovers = () => readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
+const leftovers = () => readdirSync('/proc').filter(name => isProcessNumberName(name)).flatMap(pid => {
   try {
     const cwd = readlinkSync(join('/proc', pid, 'cwd'));
     return cwd.startsWith(base) ? [pid + ' ' + cwd + ' ' + readFileSync(join('/proc', pid, 'comm'), 'utf8').trim()] : [];

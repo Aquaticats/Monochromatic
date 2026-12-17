@@ -33,9 +33,8 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   createScanFixtureRepository,
   type ScanFixtureRepository,
-  WORKFLOW_FILE_PATH,
-  type WorkflowRevision,
 } from './forbidden-strings-scan-fixture-repository.ts';
+import { workflowRevision, } from './forbidden-strings-scan-fixture-workflow-revision.ts';
 import {
   FAKE_GH_SOURCE,
   FAKE_GIT_SOURCE,
@@ -88,14 +87,6 @@ export const SCAN_PROGRAM: string = join(
 );
 
 /**
- The repository root, which the fixture reads the real workflow file from.
- */
-const REPOSITORY_ROOT: string = join(
-  import.meta.dirname,
-  '../../../..',
-);
-
-/**
  The deny-list's file name under the runner temporary folder, as the program writes it.
  */
 const RULES_FILE_NAME: string = 'forbidden-strings.rules.txt';
@@ -116,15 +107,6 @@ const STATE_FILE_NAMES: readonly string[] = [
   'forbidden-strings.link-and-gitlink-raw',
   'forbidden-strings.link-target-text',
 ];
-
-/**
- A workflow revision from before the scope marker, which no run may stand as a baseline for.
- */
-const MARKER_FREE_WORKFLOW: string = [
-  'name: forbidden-strings',
-  '# Pre-marker revision: push runs here scan only their own push range.',
-  '',
-].join('\n',);
 
 /**
  What one scan run printed and how it ended.
@@ -219,29 +201,6 @@ export type ScanFixture = {
    */
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
-
-/**
- Reads the workflow's two revisions: the repository's real file, and a stand-in from before the marker.
-
- @returns Both revisions
-
- @example
- ```ts
- const revision = await workflowRevision();
- ```
- */
-async function workflowRevision(): Promise<WorkflowRevision> {
-  return {
-    marked: await readFile(
-      join(
-        REPOSITORY_ROOT,
-        WORKFLOW_FILE_PATH,
-      ),
-      'utf8',
-    ),
-    markerFree: MARKER_FREE_WORKFLOW,
-  };
-}
 
 /**
  Creates one disposable runner.

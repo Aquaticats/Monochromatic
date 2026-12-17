@@ -1,5 +1,9 @@
 # Pi 0.87 breaks auto-mode judge context and model-review provider requests
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/current-time-context/src/pi-test-harness.ts` is now `package/pi-plugin/current-time-context/src/test-support.ts`,
+moved 2026-12-06 in `6b018d0697`.
+
 Updating the workspace Pi packages from 0.85.1 to 0.87.1
 (`@earendil-works/pi-coding-agent`,
 `@earendil-works/pi-ai`,

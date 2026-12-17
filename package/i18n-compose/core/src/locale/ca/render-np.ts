@@ -8,7 +8,10 @@ import type {
   NounPhrase,
   Possessor,
 } from '../../ast.ts';
-import { assertCountableNoun, } from '../../countability.ts';
+import {
+  assertCountableNoun,
+  assertValidCount,
+} from '../../countability.ts';
 import type {
   NounEntry,
   SubjectEntry,
@@ -60,6 +63,50 @@ function nounPlural(
 }
 
 /**
+ Picks the default Catalan article for a noun entry's gender and number.
+ 
+ Used when the entry supplies no explicit article form, so a feminine noun
+ still renders `la`/`una` rather than the masculine default.
+ 
+ @param entry - noun entry whose `gender` selects the article
+ 
+ @param kind - definite or indefinite
+ 
+ @param number - grammatical number
+ 
+ @returns gender-appropriate article, defaulting to masculine when gender is absent
+ 
+ @example
+ ```ts
+ defaultArticle({ entry: { surface: 'casa', gender: 'feminine' }, kind: 'definite', number: 'singular' }); // 'la'
+ ```
+ */
+function defaultArticle(
+  {
+    entry,
+    kind,
+    number,
+  }: {
+    readonly entry: NounEntry;
+    readonly kind: 'definite' | 'indefinite';
+    readonly number: GrammaticalNumber;
+  },
+): string {
+  /**
+   True when the entry declares feminine grammatical gender.
+   */
+  const feminine = entry.gender === 'feminine';
+  if (kind === 'definite') {
+    if (number === 'singular')
+      return feminine ? 'la' : 'el';
+    return feminine ? 'les' : 'els';
+  }
+  if (number === 'singular')
+    return feminine ? 'una' : 'un';
+  return feminine ? 'unes' : 'uns';
+}
+
+/**
  Picks an article surface for a noun entry, definiteness, and number.
  
  @param entry - noun entry
@@ -68,7 +115,7 @@ function nounPlural(
  
  @param number - grammatical number
  
- @returns article surface; falls back to `el`/`un` when no entry-level form is supplied
+ @returns article surface; falls back to the gender-appropriate article when no entry-level form is supplied
  
  @example
  ```ts
@@ -91,9 +138,17 @@ function articleFor(
    */
   const sub = entry.articles?.[kind];
   if (sub === undefined)
-    return kind === 'definite' ? 'el' : 'un';
+    return defaultArticle({
+      entry,
+      kind,
+      number,
+    },);
   return (number === 'singular' ? sub.singular : sub.plural)
-    ?? (kind === 'definite' ? 'el' : 'un');
+    ?? defaultArticle({
+      entry,
+      kind,
+      number,
+    },);
 }
 
 /**
@@ -185,6 +240,10 @@ export function makeCatalanNounPhraseRenderer<S extends string, N extends string
       const entry = nouns[phrase.noun];
       assertCountableNoun({
         entry,
+        noun: phrase.noun,
+      },);
+      assertValidCount({
+        count: phrase.count,
         noun: phrase.noun,
       },);
       /**

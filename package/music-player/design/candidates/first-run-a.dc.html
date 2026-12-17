@@ -57,24 +57,27 @@
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:411,&quot;height&quot;:1019}}">
+const TITLES = [
+  ["Another Xronixle", "4:35", "−1.2"], ["Burning Aquamarine", "5:12", "−0.8"], ["Dokuhebi", "4:01", "−1.4"],
+  ["ENÛMA∇ELIŠ", "9:47", "−0.3"], ["Ghost", "3:22", "−1.1"], ["Hyperflux", "4:44", "−0.9"],
+  ["Idol Corruption", "5:31", "−0.6"], ["KillerToy", "4:12", "−1.0"], ["Nacreous Snowmelt", "6:03", "−0.7"]
+];
 class Component extends DCLogic {
-  state = { scale: 1, mode: "prompt", done: 0, paused: false, pref: null };
+  state = { scale: 1, mode: "prompt", done: 0, arrived: 0, paused: false, pref: null };
   componentDidMount() {
     this.fit = () => this.setState({ scale: Math.min(1, window.innerWidth / 411, (window.innerHeight - 96) / 923) });
     this.fit(); window.addEventListener("resize", this.fit);
     this.t = setInterval(() => {
-      if (this.state.mode === "scanning" && !this.state.paused) this.setState((s) => ({ done: Math.min(1250, s.done + 3) }));
+      if (this.state.mode === "scanning" && !this.state.paused) this.setState((s) => ({
+        done: Math.min(1250, s.done + 3),
+        arrived: Math.min(TITLES.length, s.arrived + 1)
+      }));
     }, 300);
   }
   componentWillUnmount() { window.removeEventListener("resize", this.fit); clearInterval(this.t); }
   renderVals() {
     const s = this.state;
-    const titles = [
-      ["Another Xronixle", "4:35", "−1.2"], ["Burning Aquamarine", "5:12", "−0.8"], ["Dokuhebi", "4:01", "−1.4"],
-      ["ENÛMA∇ELIŠ", "9:47", "−0.3"], ["Ghost", "3:22", "−1.1"], ["Hyperflux", "4:44", "−0.9"],
-      ["Idol Corruption", "5:31", "−0.6"], ["KillerToy", "4:12", "−1.0"], ["Nacreous Snowmelt", "6:03", "−0.7"]
-    ];
-    const analysed = s.mode === "scanning" || s.pref === "always";
+    const rowArrived = (index) => s.mode === "scanning" ? index < s.arrived : s.pref === "always";
     const capt = {
       prompt: "FIRST RUN: the app found the system music library (Android MediaStore / XDG Music) and opened it without being asked. Analysis does NOT start on its own: the bottom edge asks once, with all four answers as 48dp targets. Tap one.",
       scanning: "SCANNING: the chosen Scan-F bar: count plus a fixed-width Pause that is always rendered, so nothing reflows mid-scan. It leaves when the scan finishes (D13). Rows show true peak as it arrives; unanalysed rows show duration only.",
@@ -85,7 +88,7 @@ class Component extends DCLogic {
       scale: s.scale, boxW: Math.round(411 * s.scale) + "px", boxH: Math.round(923 * s.scale) + "px",
       isPrompt: s.mode === "prompt", isScanning: s.mode === "scanning",
       sourceNote: s.pref === "always" ? "system library · always scan" : "system library",
-      peakLine: analysed ? "−1.2 dBTP" : "not analysed",
+      peakLine: rowArrived(0) ? "−1.2 dBTP" : "not analysed",
       scanLabel: "Analysing true peak · " + s.done.toLocaleString("en-US") + " of 1,250",
       pauseLabel: s.paused ? "Resume" : "Pause",
       togglePause: () => this.setState({ paused: !s.paused }),
@@ -93,9 +96,9 @@ class Component extends DCLogic {
       always: () => this.setState({ mode: "scanning", pref: "always" }),
       dismissOnce: () => this.setState({ mode: "dismissed", pref: "once-no" }),
       never: () => this.setState({ mode: "never", pref: "never" }),
-      tracks: titles.map((t, i) => ({
+      tracks: TITLES.map((t, i) => ({
         num: i === 0 ? "▶" : String(i + 1), numFg: i === 0 ? "#D0BCFF" : "#5A5561",
-        title: t[0], sub: analysed ? t[1] + " · " + t[2] + " dBTP" : t[1], bg: i === 0 ? "#332F3F" : "transparent"
+        title: t[0], sub: rowArrived(i) ? t[1] + " · " + t[2] + " dBTP" : t[1], bg: i === 0 ? "#332F3F" : "transparent"
       })),
       caption: capt[s.mode] || capt.dismissed
     };

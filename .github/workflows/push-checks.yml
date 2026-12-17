@@ -39,8 +39,13 @@ jobs:
     name: quick checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
-# No concurrency on this job: a push must never lose the checkout that decides what it needs, and the plan answers
-# from this run's own head.
+# One running and one waiting, like the heavy jobs: a waiting quick job whose commit a newer push already overtook is
+# replaced before it spends a runner, and the newer run's plan covers every change since the carried passes because the
+# waiting run wrote no record. The event name keeps the daily and dispatched runs in groups of their own. A quick job a
+# push replaced reads green with its checks moved to the later run, as every grouped job does.
+    concurrency:
+      group: ${{ github.workflow }}-quick-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: false
     outputs:
       event: ${{ steps.plan.outputs.event }}
       head: ${{ steps.plan.outputs.head }}
@@ -878,6 +883,9 @@ jobs:
     outputs:
       semantic-bridge-windows-outcome: ${{ steps.semantic-bridge-windows.outcome }}
     steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -936,6 +944,9 @@ jobs:
     outputs:
       fs-id-windows-outcome: ${{ steps.fs-id-windows.outcome }}
     steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

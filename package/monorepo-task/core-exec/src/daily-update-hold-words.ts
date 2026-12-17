@@ -9,9 +9,11 @@
  @module
  */
 
-import type { PeerConflict, } from './daily-update-peer-conflict.ts';
 import type { HeldPackage, } from './daily-update-catalog-hold.ts';
-import { wishes, } from './daily-update-peer-conflict.ts';
+import {
+  type PeerConflict,
+  wishes,
+} from './daily-update-peer-conflict.ts';
 
 //region Reading the block as two sides
 
@@ -26,7 +28,10 @@ export type Side = {
   /**
    What they need, in the block's order, as `peer range` pairs without repetition.
    */
-  readonly needs: readonly { readonly peer: string; readonly range: string; }[];
+  readonly needs: readonly {
+    readonly peer: string;
+    readonly range: string
+  }[];
 };
 
 /**
@@ -45,7 +50,10 @@ export function sidesOf(conflict: PeerConflict,): readonly Side[] {
   /**
    What each package needs, keyed by the package as the block wrote it.
    */
-  const needsByWanter = new Map<string, { peer: string; range: string; }[]>();
+  const needsByWanter = new Map<string, {
+    peer: string;
+    range: string
+  }[]>();
   for (const wish of wishes(conflict,)) {
     for (const wanter of wish.wanters) {
       /**
@@ -60,10 +68,16 @@ export function sidesOf(conflict: PeerConflict,): readonly Side[] {
         range: wish.range,
       };
       if (needs === undefined) {
-        needsByWanter.set(wanter, [need,],);
+        needsByWanter.set(
+          wanter,
+          [need,],
+        );
         continue;
       }
-      if (!needs.some(function alreadySaid(candidate: Readonly<{ peer: string; range: string; }>,) {
+      if (!needs.some(function alreadySaid(candidate: Readonly<{
+        peer: string;
+        range: string
+      }>,) {
         return (candidate.peer === need.peer) && (candidate.range === need.range);
       },))
         needs.push(need,);
@@ -72,12 +86,21 @@ export function sidesOf(conflict: PeerConflict,): readonly Side[] {
   /**
    Sides, keyed by the needs they share, so two packages needing the same things are said once.
    */
-  const sides = new Map<string, { wanters: string[]; needs: { peer: string; range: string; }[]; }>();
+  const sides = new Map<string, {
+    wanters: string[];
+    needs: {
+      peer: string;
+      range: string
+    }[]
+  }>();
   for (const [wanter, needs,] of needsByWanter) {
     /**
      Key of the need set, which is what makes two packages one side.
      */
-    const key = needs.map(function asKey(need: Readonly<{ peer: string; range: string; }>,) {
+    const key = needs.map(function asKey(need: Readonly<{
+      peer: string;
+      range: string
+    }>,) {
       return `${need.peer}\u0000${need.range}`;
     },)
       .join('\u0001',);
@@ -86,13 +109,17 @@ export function sidesOf(conflict: PeerConflict,): readonly Side[] {
      */
     const side = sides.get(key,);
     if (side === undefined) {
-      sides.set(key, {
-        wanters: [wanter,],
-        needs: [...needs,],
-      },);
+      sides.set(
+        key,
+        {
+          wanters: [wanter,],
+          needs: [...needs,],
+        },
+      );
       continue;
     }
-    side.wanters.push(wanter,);
+    side.wanters
+      .push(wanter,);
   }
   return [...sides.values(),];
 }
@@ -118,7 +145,10 @@ export function wanterWords(wanter: string,): string {
   const separator = wanter.lastIndexOf('@',);
   if (separator <= 0)
     return `\`${wanter}\``;
-  return `\`${wanter.slice(0, separator,)}\` ${wanter.slice(separator + 1,)}`;
+  return `\`${wanter.slice(
+    0,
+    separator,
+  )}\` ${wanter.slice(separator + 1,)}`;
 }
 
 /**
@@ -136,7 +166,10 @@ export function wanterWords(wanter: string,): string {
 export function listOf(items: readonly string[],): string {
   if (items.length <= 1)
     return items.join('',);
-  return `${items.slice(0, -1,)
+  return `${items.slice(
+    0,
+    -1,
+  )
     .join(', ',)} and ${items.at(-1,)}`;
 }
 
@@ -153,9 +186,13 @@ export function listOf(items: readonly string[],): string {
  ```
  */
 export function needsOf(side: Side,): string {
-  return listOf(side.needs.map(function saysNeed(need: Readonly<{ peer: string; range: string; }>,) {
-    return `\`${need.peer}\` ${need.range}`;
-  },),);
+  return listOf(side.needs
+    .map(function saysNeed(need: Readonly<{
+      peer: string;
+      range: string
+    }>,) {
+      return `\`${need.peer}\` ${need.range}`;
+    },),);
 }
 
 //endregion Reading the block as two sides
@@ -187,18 +224,19 @@ export function waitsFor({
   /**
    The held packages as the block writes them.
    */
-  const heldNames = held.map(function asBlockWritesThem(entry,) {
+  const heldNames = new Set(held.map(function asBlockWritesThem(entry,) {
     return `${entry.name}@${entry.installed}`;
-  },);
+  },));
   /**
    The packages waiting for the held version, in the block's order.
    */
   const waiting: string[] = [];
   for (const side of sides) {
     // The side the held package stands on is the one that could not be satisfied, never the one a hold waits for.
-    if (side.wanters.some(function isHeld(wanter,) {
-      return heldNames.includes(wanter,);
-    },))
+    if (side.wanters
+      .some(function isHeld(wanter,) {
+        return heldNames.has(wanter,);
+      },))
       continue;
     for (const wanter of side.wanters) {
       if (!waiting.includes(wanter,))
@@ -278,16 +316,17 @@ export function holdSentence({
   /**
    The held packages as the block writes them, whose side is the one that could not be satisfied.
    */
-  const heldNames = held.map(function asBlockWritesThem(entry,) {
+  const heldNames = new Set(held.map(function asBlockWritesThem(entry,) {
     return `${entry.name}@${entry.installed}`;
-  },);
+  },));
   /**
    The side the resolution could not satisfy, and the sides that refuse it.
    */
   const wanted = sides.filter(function needsTheNewVersion(side,) {
-    return side.wanters.some(function isHeld(wanter,) {
-      return heldNames.includes(wanter,);
-    },);
+    return side.wanters
+      .some(function isHeld(wanter,) {
+        return heldNames.has(wanter,);
+      },);
   },);
   /**
    The sides that refuse the held version, which are the packages a hold waits to move.
@@ -298,15 +337,17 @@ export function holdSentence({
   /**
    The conflict in one clause, side by side.
    */
-  const conflictClause = (wanted.length === 0 || refusing.length === 0)
+  const conflictClause = ((wanted.length === 0) || (refusing.length === 0))
     ? ''
     : `${wanted.map(function needsIt(side,) {
-      return `${listOf(side.wanters.map(wanterWords,),)} need ${needsOf(side,)}`;
+      return `${listOf(side.wanters
+        .map(wanterWords,),)} need ${needsOf(side,)}`;
     },)
       .join('; ')}, while ${refusing.map(function refusesIt(side,) {
-      return `${listOf(side.wanters.map(wanterWords,),)} need ${needsOf(side,)}`;
+      return `${listOf(side.wanters
+        .map(wanterWords,),)} need ${needsOf(side,)}`;
     },)
-      .join('; ')}`;
+        .join('; ')}`;
   /**
    The lines the owner reads, in the order that survives a shortened notification.
    */
@@ -326,7 +367,8 @@ export function holdSentence({
       ]),
     ...((typeof firstHeldAt) === 'string' ? [`Held since ${firstHeldAt}.`,] : []),
     `pnpm's own words about it: ${
-      conflict.issues.map(function verdict(issue,) {
+      conflict.issues
+        .map(function verdict(issue,) {
         return `${issue.kind} peer \`${issue.peer}\``;
       },)
         .join(', ')

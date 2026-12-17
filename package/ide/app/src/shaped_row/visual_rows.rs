@@ -48,6 +48,9 @@ impl ShapedRow {
     ///  and the gutter,
     /// the vertical map,
     /// and the keys must not count it.
+    ///  Parley did so before 0.12;
+    /// no text of the tests makes 0.14 do it,
+    /// and the look stays because a line counted too much would put the caret on a row that is not there.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

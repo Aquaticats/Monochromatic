@@ -907,13 +907,14 @@ verified with `claude --print` against a throwaway settings file.
 ### Credential and switches
 
 The key is `STOP_REMINDER_LLMGATEWAY_API_KEY`,
-stored sops-encrypted in `.env.local.json` and decrypted by mise.
-The hook reads its own environment first and runs `mise env --json` once,
+stored sops/age-encrypted in `.env.local.json`.
+The hook reads its own environment first and reads the encrypted store once,
 in the session directory,
 only when the key is absent.
-That fallback is a stopgap until a credential mechanism that does not depend on mise exists;
-it costs 0.10 to 0.14 seconds when it runs.
-Replacing it is tracked in #1773.
+That read goes through `@monochromatic-dev/env-local-json-core`,
+which shells out to `sops` with the age identity chain mise uses,
+so the lookup does not depend on mise.
+This replaced the `mise env --json` fallback tracked in #1773.
 
 - `MONOCHROMATIC_STOP_AUTO_CONTINUE=on` enables forced continuation.
    It is set in `.claude/settings.local.json`.
@@ -948,7 +949,7 @@ Handler code logs at `debug` (stderr) or `warn`.
   and the log.
 - The bundle suite drives the built `ccsr` with Luna unreachable and checks the block and the notice.
 - Four live requests through the built bundle,
-  with the key supplied only by the `mise env` fallback,
+  with the key supplied only by the then-current `mise env` fallback,
    returned `announces_own_next_step`,
   `waits_on_background_work`,
   `waits_on_user`,

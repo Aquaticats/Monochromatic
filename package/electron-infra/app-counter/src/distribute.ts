@@ -7,8 +7,8 @@
  ```
  */
 
-import { parseElectronDistributionArgs, } from '@monochromatic-dev/electron-infra-core/ts/distribution-args';
-import { distributeElectronApp, } from '@monochromatic-dev/electron-infra-core/ts/distribute';
+import { parseElectronDistributionArgs, } from '@monochromatic-dev/electron-infra-core/ts/distribution-args.ts';
+import { distributeElectronApp, } from '@monochromatic-dev/electron-infra-core/ts/distribute.ts';
 
 /**
  Stable Electron application bundle identifier.

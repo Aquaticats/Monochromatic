@@ -216,16 +216,20 @@ pub fn callbacks_due(
 }
 
 /// When the parent last presented,
-///  and whether the fallback is currently pacing the client.
+///  whether the fallback is currently pacing the client,
+///  and when its timer fires next.
 ///
 /// What:
-///      `pub struct FramePacing { ... }` is a record with two private fields.
+///      `pub struct FramePacing { ... }` is a record with five private fields.
 /// Why:
-///       One small owner keeps the stall decision and its transition logging together.
+///       One small owner keeps the stall decision,
+///  its transition logging,
+///  the next timer deadline,
+///  and whether a tick found no callback to answer together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class FramePacing { #lastPresented: number; #fallbackActive = false; }
+/// class FramePacing { #lastPresented: number; #fallbackActive = false; #backend; #nextTick: number; #missedTick = false; }
 /// ```
 pub struct FramePacing {
     /// Monotonic time of the latest frame submitted to the parent compositor.
@@ -235,6 +239,12 @@ pub struct FramePacing {
     /// Which backend the session runs on;
     /// decides when the timer sends callbacks.
     backend: BackendKind,
+    /// Monotonic time the fallback timer is scheduled to fire next,
+    ///  set to one frame after the pacing starts.
+    next_tick: Instant,
+    /// True when the last paced tick found no pending frame callback to answer,
+    ///  so a commit arriving after that tick can be answered at once.
+    missed_tick: bool,
 }
 
 /// Stall bookkeeping driven by the live redraw path and the fallback timer.
@@ -271,6 +281,8 @@ impl FramePacing {
             last_presented: now,
             fallback_active: false,
             backend,
+            next_tick: now + FRAME_INTERVAL,
+            missed_tick: false,
         };
     }
 
@@ -292,6 +304,7 @@ impl FramePacing {
         now: Instant,
     ) {
         self.last_presented = now;
+        self.missed_tick = false;
         if self.fallback_active {
             self.fallback_active = false;
             info!("parent compositor presented again; fallback frame pacing stopped");
@@ -337,11 +350,106 @@ impl FramePacing {
         }
         return due;
     }
+
+    /// Report the instant the fallback timer is scheduled to fire next.
+    ///
+    /// What:
+    ///      `pub fn next_tick(&self) -> Instant`.
+    ///  Returns the stored deadline.
+    /// Why:
+    ///       The timer source is created from this deadline,
+    ///  and tests read the same schedule the running timer follows.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nextTick(): number { return this.#nextTick; }
+    /// ```
+    pub fn next_tick(&self) -> Instant {
+        return self.next_tick;
+    }
+
+    /// Record one fired timer tick and return the next deadline.
+    ///
+    /// What:
+    ///      `pub fn tick_completed(&mut self, deadline: Instant, now: Instant, due: bool, answered: usize) -> Instant`.
+    ///  `deadline` is the instant the timer was due,
+    ///  `now` is when the callback finished,
+    ///  `due` says whether this tick sent frame callbacks,
+    ///  and `answered` is how many pending callbacks it found before sending.
+    /// Why:
+    ///       Anchoring the next deadline to `deadline` keeps the 60 Hz grid
+    ///  when a tick runs late,
+    ///  so a late tick moves neither the next tick nor the frame after it;
+    ///  skipping deadlines already past avoids a burst of catch-up ticks.
+    ///           Recording an empty tick lets a commit that arrives after it be answered at once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tickCompleted(deadline: number, now: number, due: boolean, answered: number): number {
+    ///   this.#missedTick = due && answered === 0;
+    ///   let next = deadline + FRAME_INTERVAL_MS;
+    ///   if (next <= now) next = now + FRAME_INTERVAL_MS;
+    ///   this.#nextTick = next;
+    ///   return next;
+    /// }
+    /// ```
+    pub fn tick_completed(
+        &mut self,
+        deadline: Instant,
+        now: Instant,
+        due: bool,
+        answered: usize,
+    ) -> Instant {
+        self.missed_tick = due && answered == 0;
+        let mut next = deadline + FRAME_INTERVAL;
+        if next <= now {
+            next = now + FRAME_INTERVAL;
+        }
+        self.next_tick = next;
+        return self.next_tick;
+    }
+
+    /// Report whether a client commit must be answered now,
+    ///  after a tick found no pending callback.
+    ///
+    /// What:
+    ///      `pub fn commit_should_answer(&mut self, recording: bool, now: Instant) -> bool`.
+    ///  Returns true once after an empty tick when callbacks are due,
+    ///  and clears the missed-tick mark.
+    /// Why:
+    ///       A late tick can answer its callback while the client is still drawing;
+    ///  the next grid tick then arrives before the commit,
+    ///  and answering the commit at once keeps that late tick from costing the frame after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// commitShouldAnswer(recording: boolean, now: number): boolean {
+    ///   if (!this.#missedTick) return false;
+    ///   if (!callbacksDue(this.#backend, recording, now - this.#lastPresented)) return false;
+    ///   this.#missedTick = false;
+    ///   return true;
+    /// }
+    /// ```
+    pub fn commit_should_answer(
+        &mut self,
+        recording: bool,
+        now: Instant,
+    ) -> bool {
+        if !self.missed_tick {
+            return false;
+        }
+        let since_presented = now.saturating_duration_since(self.last_presented);
+        if !callbacks_due(self.backend, recording, since_presented) {
+            return false;
+        }
+        self.missed_tick = false;
+        return true;
+    }
 }
 
 /// The fallback pacing timer's callback:
 ///  send frame callbacks when the parent has stalled,
-///  and run again after one frame interval.
+///  and run again on the timer's next deadline.
 ///
 /// What:
 ///      `fn on_fallback_frame_timer(_deadline: Instant, _metadata: &mut (), timer_state: &mut Compositor) -> TimeoutAction`.
@@ -354,20 +462,34 @@ impl FramePacing {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function onFallbackFrameTimer(_deadline, _metadata, state) { if (state.framePacing.fallbackDue(...)) sendFrameCallbacks(state); return reschedule(FRAME_INTERVAL); }
+/// function onFallbackFrameTimer(deadline, _metadata, state) {
+///   const due = state.framePacing.fallbackDue(...);
+///   const answered = due ? pendingFrameCallbackCount(state) : 0;
+///   if (due) sendFrameCallbacks(state);
+///   return rescheduleAt(state.framePacing.tickCompleted(deadline, performance.now(), due, answered));
+/// }
 /// ```
 fn on_fallback_frame_timer(
-    _deadline: Instant,
+    deadline: Instant,
     _metadata: &mut (),
     timer_state: &mut Compositor,
 ) -> TimeoutAction {
-    if timer_state
+    let due = timer_state
         .frame_pacing
-        .fallback_due(timer_state.recorder.is_some(), Instant::now())
-    {
+        .fallback_due(timer_state.recorder.is_some(), Instant::now());
+    let mut answered = 0;
+    if due {
+        answered = render::pending_frame_callback_count(timer_state);
         render::send_frame_callbacks(timer_state);
     }
-    return TimeoutAction::ToDuration(FRAME_INTERVAL);
+    let finished = Instant::now();
+    let next = timer_state.frame_pacing.tick_completed(
+        deadline,
+        finished,
+        due,
+        answered,
+    );
+    return TimeoutAction::ToInstant(next);
 }
 
 /// Register the fallback pacing timer and mark the parent current as of now.
@@ -399,9 +521,10 @@ pub fn register(
     state: &mut Compositor,
 ) {
     state.frame_pacing = FramePacing::for_backend(state.backend.kind(), Instant::now());
+    let first_deadline = state.frame_pacing.next_tick();
     loop_handle
         .insert_source(
-            Timer::from_duration(FRAME_INTERVAL),
+            Timer::from_deadline(first_deadline),
             on_fallback_frame_timer,
         )
         .expect("failed to register the fallback frame pacing timer");

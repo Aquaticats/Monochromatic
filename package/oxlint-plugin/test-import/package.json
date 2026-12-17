@@ -11,6 +11,7 @@
   "dependencies": {
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/type-guard-core": "workspace:*",
     "@oxlint/plugins": "catalog:"
   },
   "devDependencies": {

@@ -456,7 +456,7 @@ run = "node bin/check-nextest-config.ts"
 
 [tasks."test:bin"]
 description = "Check the compositor version reader, the container bound, the frame-pattern analysis, the log-record readers, the process-number reader, the credential name, the case fold, the state directory name, the shared character classes, the sweep-interval reader, the inotify watch count, the pressure-share reader, the listing-path reader, the strace summary columns, the grammar library name, the hexadecimal revision text, and the runtime publishing helpers of the bin scripts with node:test"
-run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/run-bounded.test.ts bin/server-watch-steps.test.ts bin/task-scratch-root.test.ts bin/typescript-in-store.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/stress-native-signals.test.ts bin/language-log-records.test.ts bin/process-number-name.test.ts bin/credential-environment-name.test.ts bin/project-state-directory-name.test.ts bin/runtime-publish.test.ts bin/scan-characters.test.ts bin/refresh-policy-sweep.test.ts bin/inotify-fdinfo.test.ts bin/pressure-shares.test.ts bin/directory-snapshot-path.test.ts bin/strace-summary.test.ts bin/grammar-library-name.test.ts bin/hexadecimal-text.test.ts bin/median.test.ts bin/home-write-control.test.ts"
+run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/run-bounded.test.ts bin/server-watch-steps.test.ts bin/task-scratch-root.test.ts bin/typescript-in-store.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/stress-native-signals.test.ts bin/language-log-records.test.ts bin/process-number-name.test.ts bin/credential-environment-name.test.ts bin/project-state-directory-name.test.ts bin/runtime-publish.test.ts bin/scan-characters.test.ts bin/refresh-policy-sweep.test.ts bin/inotify-fdinfo.test.ts bin/pressure-shares.test.ts bin/directory-snapshot-path.test.ts bin/strace-summary.test.ts bin/grammar-library-name.test.ts bin/hexadecimal-text.test.ts bin/median.test.ts bin/home-write-control.test.ts bin/nextest-run-summary.test.ts bin/copyright-lines.test.ts bin/runtime-cache-key.test.ts bin/strace-timestamp.test.ts bin/test-name-part.test.ts bin/language-confinement-probe.test.ts bin/confinement-probe-classification.test.ts bin/prepared-syntax-record.test.ts bin/logged-elapsed-time.test.ts bin/application-version-line.test.ts bin/language-reap-records.test.ts bin/crate-license-listing.test.ts bin/registry-crate-paths.test.ts bin/crate-license-sections.test.ts"
 
 [tasks."test:design"]
 description = "Check the PNG flat-frame probe and the settled-screenshot loop the two design capture scripts share with node:test"
@@ -718,6 +718,7 @@ arg "[folders]" default="1,12,100" help="Comma-separated counts of expanded fold
 arg "[seconds]" default="60" help="Length of each measured interval; at least three safety sweeps of the slower build"
 arg "[runs]" default="3" help="Runs per build and folder count, for run-to-run spread"
 '''
+depends = ["runtime", "notices"]
 run = "node bin/inspect-idle-cost.ts"
 
 [tasks."inspect:watch-limit"]
@@ -729,6 +730,7 @@ arg "[folders]" default="12" help="Expanded sibling folders"
 arg "[limit]" default="4" help="Watch limit of the namespace; below the number of shown directories"
 arg "[seconds]" default="60" help="Length of the observed interval under the limit"
 '''
+depends = ["runtime", "notices"]
 run = "node bin/inspect-watch-limit.ts"
 
 [tasks."inspect:watch-scope"]
@@ -908,6 +910,7 @@ arg "<cache>" help="Existing disposable Cargo target directory below the private
 arg "[cargo]" help="Private copy of the Cargo home below the private agent scratch root; default is the shared ide-cargo volume"
 arg "[seconds]" help="Length of each measurement while keys move the caret; default 30"
 '''
+depends = ["runtime", "notices"]
 run = "node bin/inspect-log-stall.ts"
 
 [tasks."inspect:language-reap-rate"]

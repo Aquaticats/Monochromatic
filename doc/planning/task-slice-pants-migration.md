@@ -252,6 +252,16 @@ stands unchanged.
 That supersession is a `doc/decision/` edit
 and waits for explicit acceptance.
 
+Note added 2026-12-16T22:53:16-05:00:
+the owner confirmed on 2026-12-16 that `task-run` is dropped as soon as Pants runs the tasks
+([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+That is the acceptance the supersession waited for;
+the edit of `doc/decision/mise-free-ci.md` follows when Pants serves the push checks,
+which still start through `task-run`.
+The `task.ts` files are 158 by now,
+and most name only the tasks GitHub runs,
+so they are no whole mirror of the `mise.toml` files.
+
 ### `monorepo-task/core-exec`
 
 `command.ts` (`task-command --allowFailure`) and the `depends-*.ts` make-style checker exist for the same reason,

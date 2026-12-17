@@ -42,6 +42,7 @@ task.disable_spec_from_run_scripts = true
 ${oneLineVariable('forwarded_arguments_marker',)}
 ${variableSection('parse_usage_args',)}
 ${variableSection('is_inactive_test',)}
+${variableSection('processor_allowance',)}
 ${variableSection('run_test_files',)}
 ${configurationSpan({
   start: '[tasks."watch:test:unit"]\n',

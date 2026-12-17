@@ -1,5 +1,24 @@
 # Auto-mode on Pi 1.2.0 blocks authorized tool groups
 
+Note 2026-12-16T23:25:58-05:00:
+`package/pi-plugin/auto-mode/native/contract/collector/run-prompt-custody-v3/loaded-user-inputs.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/wire-material.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/operation-currentness.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/passive-capture.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/prompt-input-source.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-batch/tools.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/native-host/bootstrap.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/integration/policy-source/run-messages.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/lifecycle/judgment-budget-error-occurrences/controls-private/candidate.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/lifecycle/root-lifecycle-retirement-entry/lifecycle.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/lifecycle/root-lifecycle-retirement-entry/observation-stream.mjs` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/native/contract/lifecycle/sdk-custody-native/generate.ts` left the tree on 2026-10-19 in `ff55ced353`.
+`package/pi-plugin/auto-mode/src/assessment-transport.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/review-operation.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/review-process-result.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/semantic-admission-scope.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/visible-context.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
+
 Note 2026-11-09T16:46:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/native/contract/` is not in the tree;

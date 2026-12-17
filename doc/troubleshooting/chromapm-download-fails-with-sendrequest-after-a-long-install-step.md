@@ -1,5 +1,11 @@
 # `mpm-shadow install` fails a download with `client error (SendRequest)` after a long install step
 
+Note 2026-12-16T23:25:58-05:00:
+`package/mpm-shadow/cli/Cargo.lock` is now `package/chromapm/cli/Cargo.lock`,
+moved 2026-12-14 in `a0f1e99ce6`.
+`package/mpm-shadow/cli/src/toolchain/http/the_real_client_over_hyper.rs` is now `package/chromapm/cli/src/toolchain/http/the_real_client_over_hyper.rs`,
+moved 2026-12-14 in `a0f1e99ce6`.
+
 ## Symptom
 
 Observed 2026-10-31 in a `podman build` of the repository `Dockerfile`

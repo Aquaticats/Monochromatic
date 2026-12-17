@@ -11223,181 +11223,198 @@ and what the probe shows.
   and this is evidence for it
 ## Git wrapper and shadows
 
-## Where the work stands at 2026-12-16T17:10:44-05:00
+### Where the work stands at 2026-12-16T23:53:20-05:00
 
 This section holds what is open now.
 Rewrite it when the state changes,
 and move what lasts to its own document.
 
-### What the owner asked last
+#### What the owner decided on 2026-12-16, and what is left of it
 
-- "Aren't you supposed to fix the wrapper?"
-  (2026-12-16,
-  after a merge in conflict had stood open in the main checkout),
-  and "Surely there are better ways?
-  prior art?"
-  The answers that followed are in
-  [a merge in conflict is parked and built files are built again](../decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md).
-- "make the wrapper don't blow up when running 2 merges at once,
-  even if conflicts."
-  (2026-12-16)
-- "Protection:
-  prefer allow when something useful has to be blocked too."
-  (2026-12-16,
-  rule `BKU` in `AGENTS.md`)
-- "We control search shadow,
-  so this is a our problem."
-  (2026-12-16,
-  issue 6999)
-- "I'm seeing lots of agent machines usage on Beam.
-  Are we sure they can't be done with containers or sandboxes?"
-  (2026-12-16)
+- Pants takes over the tasks,
+  and agents start tasks with `task-run` until then
+  ([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
+- Everything has to be able to run on Beam,
+  and four components are released
+  ([decision](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)).
+- A merge in conflict is parked,
+  and built files are built again
+  ([decision](../decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md)).
+- A protection that would keep something useful out allows it (rule `BKU` in `AGENTS.md`).
 
-### The release `0.6.1-alpha.109` is installed
+#### The next wrapper alpha
 
-It is in the checkout and in the account since 2026-12-16T17:06.
-It carries the mend of two merges at once (issue 6983),
-the second snapshot of an add (6974),
-clones under a name used before (6988),
-the drawn shadow tree that stays (6445),
-the policy `worktree-place` (6313) and the move to aws-lc.
-The whole suite ran for it on a rented machine:
-three of 14,193 tests were red,
-and each is explained in issue 6995 or was mended on `main` before the release.
+`0.6.1-alpha.109` is installed.
+`main` holds the mends of issues 6992,
+6993,
+6995,
+6996,
+7000,
+7001,
+7002 and 7004 since 2026-12-16.
+None of them is released.
+The installed service tries again and again to remove worktrees another program holds:
+it took 28 % of one processor over five hours that evening,
+and 6996 ends that.
 
-Left:
-
-1.  Time ten worktree adds again,
+1.  The whole gate ran on a machine at Beam on 2026-12-16 and is red:
+    the lint of the package,
+    and 24 tests.
+    Twenty of them are tests of merges that meet a parked merge (issue 7000),
+    and they fail in the main checkout too.
+    Three start a build and find no `mise` on the rented machine.
+    One test of `doctor` was out of date and is mended.
+    The branches that end in `a-merge-in-conflict-is-parked-and-lands-later`,
+    `the-wrapper-package-passes-its-own-lint` and
+    `built-files-in-conflict-are-built-again` mend the rest.
+    Every landing in the wrapper now runs `native:test:binary:host` as well,
+    which would have shown the twenty.
+    When the three have landed,
+    run the gate again.
+    Two more wrapper mends are at work and go into the same alpha if they are ready:
+    a forced push to `main` is refused
+    (issue 7009,
+    [decision](../decision/the-git-wrapper-refuses-a-forced-push-to-main.md)),
+    and a new worktree is handed over with package links that work (issue 7010).
+    Until 7010 is released,
+    a fresh worktree's links can lead nowhere for minutes or for good,
+    and `mise exec -- pnpm install --offline --frozen-lockfile` from its root repairs them in seconds.
+2.  Release,
+    install,
+    and see that the service stays quiet.
+    The wrapper names one exact version of the scanner,
+    so it has to name `forbidden-strings` 0.7.0 by then.
+3.  Time ten worktree adds,
     then close 6974.
-2.  Measure the commit shapes (issue 6358).
-3.  Remove the half-made worktree `pi-tests-keep-their-throwaway-repositories-to-themselves` and its record.
-4.  Split the wrapper's overlong TypeScript files,
-    whose `lint:oxlint` is red.
+4.  Try each issue named here with the installed program,
+    then close it.
+    For 7002 remove the half-made worktree `pi-tests-keep-their-throwaway-repositories-to-themselves` with it.
+5.  Finished worktrees that Steam holds go then too
+    ([the decision and the trial](../decision/cli-git-zfs-forced-removal-authority-and-reach.md)).
+    For that the checkout's mount becomes shared,
+    which needs the owner's word because it changes the host.
+6.  Measure the commit shapes (issue 6358).
 
-### Merges in the main checkout
+The setting `builtFiles` stays out of `monochromatic-git-policy-cli.config.jsonc` for now.
+The files come out byte for byte as an ordinary build makes them,
+but a merge with one bundle took three minutes and one with nine took seven to seventeen.
+The branch `feat/git-policy-cli-built-files-in-conflict-are-built-again` is back with its agent for that.
 
-The scripts of the coordinating session share one lock,
-because a merge in conflict still stays open in the main checkout and blocks every other one.
-Three pieces of work end that,
-in this order:
+#### The way to `task-run` and to Pants
 
-1.  Issue 6993,
-    at work since 2026-12-16T16:04:
-    two merges at once,
-    `git merge --abort` beside an edited file,
-    and new worktrees beside an open merge.
-2.  Issue 7000:
-    a merge in conflict is parked and lands later.
-3.  Issue 7001:
-    built files in conflict are built again.
+Agents start a package's task with `task-run` since 2026-12-16 (rules `CM3`,
+`CM5` and `CM6` in `AGENTS.md`).
+It is a command in every checkout,
+and it hands a package without a `task.ts` over to `mise run`.
+The tasks of the root stay with `mise run`.
 
-The briefs of the last two are written and wait for the first,
-because all three change the same code.
-Until then a branch with built plugin bundles gets `main` merged into it in its own worktree and its bundles built there,
-before it is merged.
+The owner wants Pants in place and `task-run` gone as soon as possible:
+no work goes into `task-run` beyond keeping today's tasks starting,
+and the tasks for Pants come first when a place for an agent is free.
+Beside the pilot three branches prepare the move:
+`every-task-is-sorted-by-what-it-needs-from-pants`,
+`a-generator-writes-the-pants-files-from-the-task-files` and
+`the-push-checks-start-through-pants-without-mise`.
+None of them goes to `main` before the owner has seen the numbers of the pilot.
 
-### Steam and the worktrees (issue 6992)
+The Pants pilot is the first stage of the migration.
+Its page is `doc/planning/task-slice-pants-pilot.md`
+on the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`.
+Two parts have ended:
 
-The conflict comes from our own setting:
-the checkout's mount is private,
-so an unmount here does not reach the copies other programs hold.
-A trial showed that it reaches them under a shared parent
-([the decision and the trial](../decision/cli-git-zfs-forced-removal-authority-and-reach.md)).
-First the mount setting and the removal change,
-tried with a real pool in a virtual machine.
-Then comes the owner's pick for what is left:
-the worktree goes at once and its clone is deleted later.
-Agents held such copies too while they worked in an enclosure;
-new ones have none since 2026-12-16T16:46 (issue 6998).
-Until then finished worktrees wait while Steam runs.
+- All nine tasks of one package run in a sandbox that makes its own package links,
+  and a second checkout takes over the finished result byte for byte.
+- A program writes the Pants files of 2,930 of 3,253 package tasks,
+  and of none of the 71 root tasks yet.
+- The process Pants leaves behind holds 143 to 161 MiB for each checkout and never ends by itself.
+- For a build of half a second Pants loses:
+  a reused result took 3.6 s without that process and 1.9 s with it,
+  against 0.45 s for `task-run` building afresh.
+- On GitHub it starts on Linux.
+  There is no Pants for Windows,
+  on macOS the task finds no `node`,
+  and it cannot choose the checks of a push yet.
 
-### Two merges at once
+The third part measures what decides the matter:
+the tasks that take 10 to 160 s,
+from which length on reuse gains,
+and how often agents would find a finished result.
+The owner is asked with those numbers,
+and nothing is built around them before the answer.
+`pants-findings-for-the-generator.md` waits for it too.
 
-Issue 6993.
-Branch `fix/git-policy-cli-two-merges-at-once-end-well-also-with-a-conflict` holds the fixes
-(commits `51a61db27da` and `04927ebc746`) for every ending of two merges at once,
-with a conflict in one or in both,
-and for what an open merge in the main checkout stopped:
-a `git worktree add` now declines the ZFS clone route to the ladder and goes through,
-and `git merge --abort` keeps an unstaged edit on a path the merge never changed while still refusing
-staged content and edits on the merge's own paths.
-It is not merged into `main`;
-the branch carries the report.
-The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge stand
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
-Whether a conflict in a clean shared checkout may stay open is left as Git does it and undecided.
+#### Releases the owner chose
 
-### Branches that stay unmerged
-
-- `fix/unit-tests-run-against-what-was-just-built` waits for Pants,
-  by the owner's word of 2026-11-10.
-- `fix/the-ide-watches-and-draws-the-last-line-too`:
-  its Rust change was never compiled,
-  because AppArmor denies the container's `git` the cargo cache.
-
-### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00, corrected 2026-12-16T21:17:25-05:00)
-
-`@monochromatic-dev/type-guard-core` is on `main` since 2026-12-16 and is not published.
-It holds up no release of `logger-core` or `fs-path-core`:
-their built files carry its code,
-shown by installing both packed files into an empty project.
-Publish it before the first release of `config-rolldown` or `watch-restart-cli`,
-if their built files import it then.
-
-### Releases the owner chose on 2026-12-16 (recorded 2026-12-16T21:17:25-05:00)
-
-The choice is in [the decision record](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md).
 An issue closes only when its users got the mend by the normal way,
 so each release is followed by a use of the installed program and then by closing what it mended.
 
-- `nested-wayland-session` 0.7.0 is published and installed since 2026-12-16.
+- `nested-wayland-session` 0.7.0 is published and installed.
   Issue 7007 stays open:
   a client now and then gets half the frame callbacks,
   in the released version too.
-- `logger-core` 0.5.0 and `fs-path-core` 0.2.3 are on npm since 2026-12-16.
+- `logger-core` 0.5.0 and `fs-path-core` 0.2.3 are on npm.
   Issues 2349 and 2352 wait for a use of the installed package that shows their mend.
-- `forbidden-strings`:
-  waits for the branch `style/the-linters-findings-outside-the-wrapper-are-mended`,
-  which touches its sources.
-- The editor:
-  waits for the held mends to be compiled and tested,
-  then for a look at the running window.
+- `forbidden-strings` 0.7.0 and `forbidden-regex` 0.1.3 are on crates.io,
+  and the programs for eight platforms are on GitHub.
+  The issues that waited for them are closed.
+  The scanner inside the wrapper becomes the new one with the next wrapper alpha.
+- The editor 0.2.0 is published for x86-64 and ARM64.
+  Nobody has opened its window on ARM64,
+  and the release says so
+  ([the owner's answer](../decision/ide-releases.md)).
 - The music player has the most mends waiting,
-  and another session works there:
-  its release is not part of this list.
+  and another session works there.
+  Its release is not part of this list.
 
-### Agents
+- The linter has a rule for code blocks nobody closed (`markdown/non-closing-fence-delimiter`,
+  issue 289),
+  which its settings do not name yet.
+  The installed linter ends every lint on a rule it does not know,
+  so first release and install it,
+  then add the rule.
+
+`@monochromatic-dev/type-guard-core` is on `main` and not on npm.
+Publish it before the first release of `config-rolldown` or `watch-restart-cli`,
+if their built files import it then.
+
+#### Branches that stay unmerged
+
+- `fix/unit-tests-run-against-what-was-just-built` waits for Pants,
+  by the owner's word of 2026-11-10.
+- `fix/a-value-under-the-empty-key-can-be-read-and-deleted`.
+
+#### Agents
 
 How many run at once and what bounds them is in [agents at once on this machine](agents-at-once-on-this-machine.md).
+The scripts of the coordinating session share one lock for everything they write to `main`,
+until the wrapper that parks a merge is installed.
 
-Everything has to be able to run on Beam
-([decision](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)).
-A pilot runs since 2026-12-16 on the branch that ends in `any-work-of-this-repository-runs-on-beam`:
-one command for any command line,
-a dozen real tasks of different kinds,
-and the kinds of machine compared.
-Until its result only the run before a wrapper release rents a machine.
-An idle machine there pauses after fifteen minutes (`package/mvm/cli`).
+#### Work on Beam, and the checks of a push
 
-Pants takes over the tasks,
-and until then agents start a task with `task-run` where its package has a `task.ts`
-([decision](../decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md)).
-Open,
-in this order:
+`mvm --backend beam run-commit -- <command>` runs any command on a fresh machine at Beam
+that holds one pushed commit of this repository
+([README](../../package/mvm/cli/README.md)).
+Two callers who give the same name can remove each other's machine,
+so leave the name out until the second round of
+`any-work-of-this-repository-runs-on-beam` has landed,
+and let no agent use it before that.
+Containers need `CONTAINER_LIMIT_DISK_WEIGHT=off` there,
+which the branch `a-container-starts-where-the-kernel-has-no-disk-weight` takes away.
 
-- `task-run` becomes a command in every checkout
-  (the branch that ends in `every-checkout-can-start-task-run`).
-- Both task lists of every package are shown to match
-  (the branch that ends in `every-test-a-package-lists-runs-on-github-too`,
-  issue 3384).
-- Then the rules `CM3` and `CM5` in `AGENTS.md` and the brief template name `task-run`.
-- The Pants pilot is the first stage of the migration
-  (the branch that ends in `what-pants-costs-with-many-checkouts-and-one-package`,
-  [plan](../planning/task-slice-pants-migration.md)).
-  Its report shapes the next stages.
-  A finding that Pants cannot work here goes to the owner first.
+The checks GitHub runs after a push to `main` rarely came to an end,
+because each push started a quick check of its own and those filled every runner place.
+Since 40854c9f5aa one quick check runs and one waits
+([README](../../package/monorepo-task/core-exec/README.md)).
+See it work on GitHub:
+heavy checks that end,
+and an overtaken run that is not red.
+The runs that did end were all red.
+The task `a-finished-push-check-on-main-is-green-when-nothing-is-wrong` finds out why.
+Until a finished run is green,
+`main` is checked by what each landing runs here,
+so every landing runs the lint of the packages it touches.
 
-## Current workstation at 2026-12-15T13:59:02+00:00
+### Current workstation at 2026-12-15T13:59:02+00:00
 
 The checkout is on ZFS.
 The signed native package manager was verified across all 32 checkouts.
@@ -11409,7 +11426,7 @@ chromapm and all three shadows.
 Keep this session focused on their maintenance.
 The [earlier work log](../audit/cli-git-work-log-2026-11-27.md) preserves the previous rounds and their open questions.
 
-### Local resources and overflow
+#### Local resources and overflow
 
 The owner changed the resource policy on 2026-12-14 at 13:28 UTC.
 Use local resources first for every kind of work.
@@ -11429,7 +11446,7 @@ The [compute decision][compute] records the separate provider choice.
 Codex used local tests and cached images for the system package work and the wrapper checks.
 No external compute was provisioned after the change.
 
-### One package manager in every checkout
+#### One package manager in every checkout
 
 Use `chromapm.plan.jsonc`,
 `chromapm.lock.json` and `chromapm.env.json`.
@@ -11580,7 +11597,7 @@ The two files and dependency declarations together lost 161 production lines.
 The registry timestamp fixes and comparison with Git on PATH are in `1581441d2e`.
 All 23 focused tests and Clippy passed.
 
-### System packages selected on this workstation
+#### System packages selected on this workstation
 
 Codex merged [issue 6316](https://github.com/Aquaticats/Monochromatic/issues/6316) in `d642541d6d`.
 The [selection rules][distro-selection] apply on writable Arch,
@@ -11607,7 +11624,7 @@ An unreadable declaration keeps the affected installation.
 
 [distro-selection]: ../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500
 
-### Release verification
+#### Release verification
 
 GitHub published the five alphas and skipped crates.io for each.
 The [rollout record][five-published] covers the 18 archives and the offline install.
@@ -11632,7 +11649,7 @@ digest and test count.
   keep the active launcher first and put the real program behind it on `PATH`.
   The message distinguishes the running program from a separate copy with the same version.
 
-### Git after the first reboot
+#### Git after the first reboot
 
 On December 15 the [workstation boot][first-boot] passed all 23 probe steps.
 The checkout device number changed from 150 to 66.
@@ -11674,7 +11691,7 @@ No Cargo release was needed.
 [bad-name]: ../troubleshooting/git-zfs-worktree-name-accepted-by-the-client-and-refused-at-mount.md
 [fixture-cleanup]: ../troubleshooting/cargo-shadow-removal-tests-left-read-only-folders-after-a-nextest-archive-replay.md
 
-### Checks for the preceding five releases
+#### Checks for the preceding five releases
 
 On the release source `06e1a74edd`,
 the [combined local check][batch-control] passed 14,029 native tests and Clippy.
@@ -11709,7 +11726,7 @@ This report cites no owner review of the implementation.
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
 
-### The workstation switched to ZFS on 2026-12-13
+#### The workstation switched to ZFS on 2026-12-13
 
 The checkout is live at `/home/user/Monochromatic`.
 Do not run the migration again.
@@ -11732,7 +11749,7 @@ The Git service answered.
 The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
-### Installed Git release and automatic cleanup
+#### Installed Git release and automatic cleanup
 
 The [root handler][deployed-git] matches the signed x86-64 GNU build of `0.6.1-alpha.106`,
 and so did the Git clients until `0.6.1-alpha.107` replaced them on 2026-12-15
@@ -11775,7 +11792,7 @@ The [startup measurements][startup-cost] and [earlier ZFS add trials][zfs-add-co
 [startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
 [zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
 
-### Remaining build checks
+#### Remaining build checks
 
 The [GitHub run on the merged doctor changes][merge-ci] passed the quick and heavy Linux jobs.
 The aggregate failed the full-tree lint step.
@@ -11800,7 +11817,7 @@ Keep the exemption narrow and check the upstream release before retrying.
 
 [dylint-driver]: ../troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md
 
-### Remaining workstation checks
+#### Remaining workstation checks
 
 - The owner chooses subsequent reboots.
   Follow [the boot checks](../runbook/zfs-checkout-migration-and-boot-setup.md#after-the-boot) each time.
@@ -11855,7 +11872,7 @@ Keep the exemption narrow and check the upstream release before retrying.
   Keep the service race separate from a fresh request with no matching folder or registration.
   The cause of the original report remains unknown.
 
-### Check the installed shadows
+#### Check the installed shadows
 
 - The [static archive decision][shadow-archives] covers both Linux architectures for chromapm and the three shadows.
   The Git wrapper still publishes GNU builds.
@@ -11913,7 +11930,7 @@ Keep the exemption narrow and check the upstream release before retrying.
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md
 
-## How the work is laid out
+### How the work is laid out
 
 The levels are Linear's,
 by the owner's word of 2026-11-23.
@@ -11936,7 +11953,7 @@ by the owner's word of 2026-11-23.
 
 Neither an initiative nor a sub-initiative is ever an entry in the task list.
 
-## Standing directions
+### Standing directions
 
 Each is the owner's,
 and each stays in force until the owner changes it.

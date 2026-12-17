@@ -316,6 +316,8 @@ mod markdown_line_break_kinds;
 /// Internal link normalization checks.
 #[doc(hidden)]
 pub mod markdown_links;
+/// Report non-closing fence delimiters inside larger code blocks.
+mod markdown_non_closing_fence_delimiter;
 /// One paragraph's inline nodes folded once into the byte ranges its words stand in.
 mod markdown_paragraph_prose;
 /// Measured incumbent lexical-boundary conformance fixtures.
