@@ -69,7 +69,7 @@ export const QUIT_PATIENCE_MS = 2_000;
  
  @internal
  */
-export function wait(ms: number): Promise<void> { return new Promise<void>(function doneCallback(done) { return setTimeout(
+export function wait(ms: number): Promise<void> { return new Promise<void>(function doneCallback(done) { setTimeout(
   done,
   ms
 ); }) }
@@ -433,12 +433,12 @@ export async function captureSession(
   child.stdout
     .on(
     'data',
-    function chunkCallback(chunk) { return chunks.push(chunk); }
+    function chunkCallback(chunk) { chunks.push(chunk); }
     );
   child.stderr
     .on(
     'data',
-    function chunkCallback(chunk) { return chunks.push(chunk); }
+    function chunkCallback(chunk) { chunks.push(chunk); }
     );
   /**
    The exited value.
@@ -469,7 +469,7 @@ export async function captureSession(
       await endSession({
         ask: function askValue() { return control('quit'); },
         exited,
-        kill: function killSignal(signal) { return child.kill(signal); },
+        kill: function killSignal(signal) { child.kill(signal); },
         patienceMs: QUIT_PATIENCE_MS,
         leftovers
       });

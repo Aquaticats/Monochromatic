@@ -334,7 +334,7 @@ async function notEmbedded(paths: string[]): Promise<string[]> {
    The expected value.
    */
   const expected = new Map((await expectedFiles()));
-  return paths.filter(async function filterPath(path) {
+  const missingFlags = await Promise.all(paths.map(async function isNotEmbedded(path) {
     /**
      The file value.
      */
@@ -345,7 +345,8 @@ async function notEmbedded(paths: string[]): Promise<string[]> {
      */
     const bytes = (await readFile(file));
     return (bytes.length > 0) && ((await binary()).indexOf(bytes) < 0);
-  });
+  }));
+  return paths.filter(function keepMissing(_path, index) { return missingFlags[index] === true; });
 }
 
 /**
@@ -543,21 +544,27 @@ const checks: Record<string, Check> = {
       /**
        The texts value.
        */
-      const texts = (await filesBelow(directory))
-        .filter(async function filterFile(file) { return (await stat(join(
+      const directoryFiles = await filesBelow(directory);
+      const sizes = await Promise.all(directoryFiles.map(async function sizeOf(file) {
+        return (await stat(join(
           directory,
           file
-        ))).size > 0; });
+        ))).size;
+      }));
+      const texts = directoryFiles.filter(function nonEmpty(_file, index) { return (sizes[index] ?? 0) > 0; });
       demand({
         condition: texts.length > 0,
         message: `runtime/licenses/${  name
            } holds no notice`
       });
-      demand({
-        condition: texts.some(async function someFile(file) { return mentionsCopyright((await readFile(
+      const copyrightFlags = await Promise.all(texts.map(async function hasCopyright(file) {
+        return mentionsCopyright((await readFile(
           join(directory, file),
           'utf8'
-        ))); }),
+        )));
+      }));
+      demand({
+        condition: copyrightFlags.some(function anyCopyright(flag) { return flag; }),
         message: `runtime/licenses/${  name
            } holds no copyright notice`
       });
@@ -685,14 +692,17 @@ const checks: Record<string, Check> = {
     /**
      The unprinted value.
      */
-    const unprinted = listed.filter(async function filterRelative([relative, file]) { return !printed.includes(`\nEmbedded as ${  relative
-       }\n${
-       rule
-       }\n\n${
-       (await readFile(
-        file,
-        'utf8'
-      ))}`); });
+    const printFlags = await Promise.all(listed.map(async function isUnprinted([relative, file]) {
+      return !printed.includes(`\nEmbedded as ${  relative
+         }\n${
+         rule
+         }\n\n${
+         (await readFile(
+          file,
+          'utf8'
+        ))}`);
+    }));
+    const unprinted = listed.filter(function keepUnprinted(_entry, index) { return printFlags[index] === true; });
     demand({
       condition: unprinted.length === 0,
       message: `--licenses does not print in full: ${
@@ -840,7 +850,7 @@ async function session({
       .WAYLAND_DISPLAY,
     message: 'a Wayland session is needed to host the nested compositor'
   });
-  demandCurrentCompositor();
+  await demandCurrentCompositor();
   /**
    The directory value.
    */
@@ -953,12 +963,12 @@ async function session({
   child.stdout
     .on(
     'data',
-    function chunkCallback(chunk) { return chunks.push(chunk); }
+    function chunkCallback(chunk) { chunks.push(chunk); }
     );
   child.stderr
     .on(
     'data',
-    function chunkCallback(chunk) { return chunks.push(chunk); }
+    function chunkCallback(chunk) { chunks.push(chunk); }
     );
   /**
    The output value.
@@ -1150,7 +1160,7 @@ async function session({
        The force value.
        */
       const force = setTimeout(
-        function valueCallback() { return child.kill('SIGKILL'); },
+        function valueCallback() { child.kill('SIGKILL'); },
         asked === 'ok' ? 5_000 : 0
       );
       await exited;

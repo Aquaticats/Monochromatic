@@ -389,7 +389,7 @@ type SnapshotEntry = {
 
  @returns The snapshot result.
  */
-function snapshot(root: string): Record<string, SnapshotEntry> {
+async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**
    The entries value.
    */
@@ -430,10 +430,10 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
         .update((await readFile(path)))
         .digest('hex');
       entries[path.slice(root.length)] = entry;
-      if (stat.isDirectory()) walk(path);
+      if (stat.isDirectory()) await walk(path);
     }
   };
-  walk(root);
+  await walk(root);
   return entries;
 }
 /**
@@ -470,14 +470,17 @@ function treeDiff({
  
  @returns The marked result.
  */
-async function marked(marker: string): Promise< string[] > { return (await readdir('/proc'))
-  .filter(function filterName(name) { return isProcessNumberName(name); })
-  .filter(async function filterPid(pid) {
+async function marked(marker: string): Promise< string[] > {
+  const candidates = (await readdir('/proc'))
+    .filter(function filterName(name) { return isProcessNumberName(name); });
+  const flags = await Promise.all(candidates.map(async function hasMarker(pid) {
     try { return (await readFile(
       join('/proc', pid, 'environ'),
       'latin1'
     )).includes(`IDE_LANGUAGE_SESSION=${  marker}`); } catch { return false; }
-  }) }
+  }));
+  return candidates.filter(function keepMarked(_pid, index) { return flags[index] === true; });
+}
 /**
  The sleep function.
 
@@ -687,12 +690,12 @@ const environment = {
 /**
  The home before value.
  */
-const homeBefore = snapshot(home);
+const homeBefore = await snapshot(home);
 /**
  A loopback listener: reachable without a network namespace, unreachable with one.
  */
-const listener = createServer(function socketCallback(socket) { return socket.destroy(); });
-await new Promise<void>(function doneCallback(done) { return listener.listen(
+const listener = createServer(function socketCallback(socket) { socket.destroy(); });
+await new Promise<void>(function doneCallback(done) { listener.listen(
   0,
   '127.0.0.1',
   done
@@ -1066,7 +1069,7 @@ async function rustCase({
   /**
    The before value.
    */
-  const before = snapshot(project);
+  const before = await snapshot(project);
   /**
    The outcome value.
    */
@@ -1091,7 +1094,7 @@ async function rustCase({
   return {
     project,
     before,
-    after: snapshot(project),
+    after: await snapshot(project),
     outcome,
     marker
   };
@@ -1317,7 +1320,7 @@ async function tsCase({
   /**
    The before value.
    */
-  const before = snapshot(project);
+  const before = await snapshot(project);
   /**
    The outcome value.
    */
@@ -1350,7 +1353,7 @@ async function tsCase({
   return {
     project,
     before,
-    after: snapshot(project),
+    after: await snapshot(project),
     outcome,
     marker
   };
@@ -1721,7 +1724,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The before value.
    */
-  const before = snapshot(scriptedProject);
+  const before = await snapshot(scriptedProject);
   /**
    The outcome value.
    */
@@ -1806,7 +1809,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'the project tree is identical',
-        isEmptyDirectoryDifference(treeDiff({ before, after: snapshot(scriptedProject) }))
+        isEmptyDirectoryDifference(treeDiff({ before, after: await snapshot(scriptedProject) }))
       ],
       [
         'only private state, /tmp, and kernel file systems are writable',
@@ -1949,7 +1952,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The before value.
    */
-  const before = snapshot(scriptedProject);
+  const before = await snapshot(scriptedProject);
   /**
    The outcome value.
    */
@@ -2025,7 +2028,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'the project tree is identical',
-        isEmptyDirectoryDifference(treeDiff({ before, after: snapshot(scriptedProject) }))
+        isEmptyDirectoryDifference(treeDiff({ before, after: await snapshot(scriptedProject) }))
       ],
       [
         'no process carrying the session marker remains',
@@ -2046,7 +2049,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    */
   const difference = treeDiff({
     before: homeBefore,
-    after: snapshot(home)
+    after: await snapshot(home)
   });
   (await record({
     name: 'no-real-state-pollution',
@@ -2064,7 +2067,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The home before control value.
    */
-  const homeBeforeControl = snapshot(home);
+  const homeBeforeControl = await snapshot(home);
   /**
    The rust value.
    */
@@ -2098,7 +2101,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    */
   const homeDifference = treeDiff({
     before: homeBeforeControl,
-    after: snapshot(home)
+    after: await snapshot(home)
   });
 /**
    Unconfined, every probe reports into the harness's cache directory.
@@ -2158,7 +2161,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
   /**
    The before probe value.
    */
-  const beforeProbe = snapshot(home);
+  const beforeProbe = await snapshot(home);
   (await writeFile(
     probePath,
     'probe\n'
@@ -2168,7 +2171,7 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    */
   const probeDifference = treeDiff({
     before: beforeProbe,
-    after: snapshot(home)
+    after: await snapshot(home)
   });
   (await rm(probePath));
   /**

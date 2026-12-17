@@ -121,7 +121,7 @@ if ((!configuredLiveRoot) || (((await stat(configuredLiveRoot)).mode & 0o077) !=
  The live root value.
  */
 const liveRoot: string = configuredLiveRoot;
-demandCurrentCompositor();
+await demandCurrentCompositor();
 /**
  The artifact value.
  */
@@ -162,7 +162,7 @@ const source = join(
   join(source, 'target'),
   { recursive: true }
 ));
-bringWhatTheBuildEmbeds({
+await bringWhatTheBuildEmbeds({
   origin,
   cache,
   profile: 'debug'
@@ -635,7 +635,7 @@ async function session(variant: Variant): Promise<Variant> {
   const exited = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null
-  }>(function doneCallback(done) { return host.on(
+  }>(function doneCallback(done) { host.on(
     'exit',
     function codeCallback(
       code,
@@ -822,7 +822,7 @@ async function session(variant: Variant): Promise<Variant> {
      The draining value.
      */
     const draining = setInterval(
-      drainOnce,
+      function drainTick() { void drainOnce(); },
       20
     );
     await wait(500);

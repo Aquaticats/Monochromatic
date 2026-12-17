@@ -145,7 +145,7 @@ if ((!liveRoot) || (((await stat(liveRoot)).mode & 0o077) !== 0)
  The origin value.
  */
 const origin = process.cwd();
-demandCurrentCompositor();
+await demandCurrentCompositor();
 /**
  The artifact value.
  */
@@ -186,7 +186,7 @@ const source = join(
   join(source, 'target'),
   { recursive: true }
 ));
-bringWhatTheBuildEmbeds({
+await bringWhatTheBuildEmbeds({
   origin,
   cache,
   profile
@@ -512,26 +512,28 @@ const ticksPerSecond = Number((await spawnProcess(
  
  @returns The pressure result.
  */
-function pressure(): Record<string, number> { return [
-  'cpu',
-  'io'
-].map(async function mapResource(resource) { return pressureShares({
-  resource,
-  text: (await readFile(
-    `/proc/pressure/${  resource}`,
-    'utf8'
-  ))
-}); })
-  .reduce(
-  function reduceAll(
-    all,
-    shares
-  ) { return ({
-    ...all,
-    ...shares
-  }); },
-  {}
-  ) }
+async function pressure(): Promise<Record<string, number>> {
+  const shares = await Promise.all([
+    'cpu',
+    'io'
+  ].map(async function mapResource(resource) { return pressureShares({
+    resource,
+    text: (await readFile(
+      `/proc/pressure/${  resource}`,
+      'utf8'
+    ))
+  }); }));
+  return shares.reduce(
+    function reduceAll(
+      all,
+      share
+    ) { return ({
+      ...all,
+      ...share
+    }); },
+    {}
+  );
+}
 /**
  The control function.
 
@@ -779,7 +781,7 @@ async function session<Value>({
       if (performance.now() > deadline) throw new Error(`The IDE did not start watching its root in 120 s; inspect ${  logPath}`);
       // The compositor also starts helpers, and a child that has not replaced itself yet still carries the
       // compositor's own command line, so only a child whose program is exactly the IDE binary counts.
-      pid ??= (await spawnProcess(
+      const candidates = (await spawnProcess(
         'pgrep',
         [
           '--parent',
@@ -790,19 +792,20 @@ async function session<Value>({
         .stdout
         .trim()
         .split('\n')
-        .filter(Boolean)
-        .find(async function findChild(child) {
-          try {
-            return (await readFile(
-              `/proc/${  child  }/cmdline`,
-              'utf8'
-            )).split('\0')[0] === variant.binary;
-          } catch (error) {
-            // A helper can exit between the listing and this read; anything else is a real failure.
-            if (!((Error.isError(error,)) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
-            return false;
-          }
-        });
+        .filter(Boolean);
+      const matches = await Promise.all(candidates.map(async function isIdeChild(child) {
+        try {
+          return (await readFile(
+            `/proc/${  child  }/cmdline`,
+            'utf8'
+          )).split('\0')[0] === variant.binary;
+        } catch (error) {
+          // A helper can exit between the listing and this read; anything else is a real failure.
+          if (!((Error.isError(error,)) && ('code' in error) && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
+          return false;
+        }
+      }));
+      pid ??= candidates[matches.indexOf(true)];
       /**
        The watching value.
        */
@@ -840,7 +843,7 @@ async function session<Value>({
       await endSession({
         ask: async function askValue() { return (await control({ socketPath, line: 'quit' })); },
         exited,
-        kill: function killSignal(signal) { return host.kill(signal); },
+        kill: function killSignal(signal) { host.kill(signal); },
         leftovers
       });
     } else {
@@ -911,7 +914,7 @@ function sample(sweep: number) { return async function pidCallback(
       'utf8'
     ))
       .split(' ')[0],
-    pressure: pressure()
+    pressure: await pressure()
   };
   await wait(seconds * 1_000);
   /**
@@ -925,7 +928,7 @@ function sample(sweep: number) { return async function pidCallback(
     ticks: (await cpuTicks(pid)),
     io: (await io(pid)),
     wall: Date.now(),
-    pressure: pressure()
+    pressure: await pressure()
   };
   /**
    The appended value.

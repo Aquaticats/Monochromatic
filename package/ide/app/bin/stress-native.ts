@@ -552,7 +552,7 @@ try {
    The sampler value.
    */
   const sampler = setInterval(
-    sample,
+    function sampleTick() { void sample(); },
     5_000
   );
   /**

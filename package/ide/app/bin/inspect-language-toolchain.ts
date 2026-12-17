@@ -578,7 +578,7 @@ type SnapshotEntry = {
 
  @returns The snapshot result.
  */
-function snapshot(root: string): Record<string, SnapshotEntry> {
+async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**
    The entries value.
    */
@@ -619,10 +619,10 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
         .update((await readFile(path)))
         .digest('hex');
       entries[path.slice(root.length + 1)] = entry;
-      if (stat.isDirectory()) walk(path);
+      if (stat.isDirectory()) await walk(path);
     }
   };
-  walk(root);
+  await walk(root);
   return entries;
 }
 /**
@@ -783,7 +783,7 @@ for (const item of cases) {
   /**
    The before value.
    */
-  const before = snapshot(item.root);
+  const before = await snapshot(item.root);
   /**
    The started value.
    */
@@ -810,7 +810,7 @@ for (const item of cases) {
    */
   const tree = difference({
     before,
-    after: snapshot(item.root)
+    after: await snapshot(item.root)
   });
   (await writeFile(
     join(results, `${item.name  }.events.jsonl`),
@@ -1014,7 +1014,7 @@ const control = join(
 /**
  The control before value.
  */
-const controlBefore = snapshot(control);
+const controlBefore = await snapshot(control);
 (await write({
   root: control,
   relative: 'scratch-note.txt',
@@ -1025,7 +1025,7 @@ const controlBefore = snapshot(control);
  */
 const controlTree = difference({
   before: controlBefore,
-  after: snapshot(control)
+  after: await snapshot(control)
 });
 report({
   name: 'control: the tree comparison sees a created file',
@@ -1041,16 +1041,16 @@ report({
 ));
 report({
   name: 'no scratch note exists in any project',
-  passed: [
+  passed: (await Promise.all([
     withToolchain,
     broken,
     hung,
     uninstalled,
     outside
-  ].every(async function everyRoot(root) { return !(await pathExists(join(
+  ].map(async function noScratchNote(root) { return !(await pathExists(join(
     root,
     'scratch-note.txt'
-  ))); })
+  ))); }))).every(function allClean(clean) { return clean; })
 });
 
 /**

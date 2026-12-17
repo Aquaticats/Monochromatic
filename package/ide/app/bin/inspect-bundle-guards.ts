@@ -90,7 +90,7 @@ function flipInside(sourceFile: string) { return async function copyCallback(cop
  */
 type GuardCase = {
   name: string;
-  damage: (copy: string) => void;
+  damage: (copy: string) => void | Promise<void>;
   checks: string[];
   fails: Record<string, string>;
 }
@@ -330,7 +330,7 @@ for (const item of selected) {
     copy,
     0o755
   ));
-  item.damage(copy);
+  await item.damage(copy);
   /**
    The anonymous value.
    */

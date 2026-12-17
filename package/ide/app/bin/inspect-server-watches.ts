@@ -405,7 +405,7 @@ for (let group = 0; group < 40; group++) {
 
  @returns The countDirectories result.
  */
-function countDirectories(root: string): number {
+async function countDirectories(root: string): Promise<number> {
   /**
    The count value.
    */
@@ -420,14 +420,14 @@ function countDirectories(root: string): number {
     ))) {
       if (entry.isDirectory() && (!entry.isSymbolicLink())) {
         count++;
-        walk(join(
+        await walk(join(
           directory,
           entry.name
         ));
       }
     }
   };
-  walk(root);
+  await walk(root);
   return count;
 }
 
@@ -722,7 +722,7 @@ async function classify(root: string): Promise< Map<number, string> > {
           .ino,
         childKind
       );
-      walk({
+      await walk({
         directory: child,
         kind: childKind
       });
@@ -733,7 +733,7 @@ async function classify(root: string): Promise< Map<number, string> > {
       .ino,
     'source'
   );
-  walk({
+  await walk({
     directory: root,
     kind: 'source'
   });
@@ -798,8 +798,8 @@ const summary: {
 } = {
   base,
   directories: {
-    rust: countDirectories(rust),
-    typescript: countDirectories(ts)
+    rust: await countDirectories(rust),
+    typescript: await countDirectories(ts)
   },
   sample_seconds: sampleSeconds,
   cases: [],

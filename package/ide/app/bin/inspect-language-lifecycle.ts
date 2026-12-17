@@ -803,7 +803,7 @@ for (const item of cases) {
   const ended = new Promise<{
     code: number | null;
     signal: NodeJS.Signals | null
-  }>(function doneCallback(done) { return child.on(
+  }>(function doneCallback(done) { child.on(
     'exit',
     function codeCallback(
       code,

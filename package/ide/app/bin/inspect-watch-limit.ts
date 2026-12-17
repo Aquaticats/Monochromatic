@@ -139,7 +139,7 @@ for (const tool of [
  The origin value.
  */
 const origin = process.cwd();
-demandCurrentCompositor();
+await demandCurrentCompositor();
 /**
  The artifact value.
  */
@@ -172,7 +172,7 @@ const source = join(
   join(source, 'target'),
   { recursive: true }
 ));
-bringWhatTheBuildEmbeds({
+await bringWhatTheBuildEmbeds({
   origin,
   cache,
   profile: 'debug'
@@ -539,7 +539,7 @@ try {
       .trim()
       .split('\n')
       .filter(Boolean);
-    pid = children.find(async function findChild(child) {
+    const matches = await Promise.all(children.map(async function isIdeChild(child) {
       try { return (await readFile(
         `/proc/${  child  }/cmdline`,
         'utf8'
@@ -550,7 +550,8 @@ try {
             && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))) throw error;
           return false;
         }
-    });
+    }));
+    pid = children[matches.indexOf(true)];
     await wait(200);
   }
   while (!(await own())
@@ -809,7 +810,7 @@ try {
     await endSession({
       ask: async function askValue() { return (await control({ socketPath, line: 'quit' })); },
       exited,
-      kill: function killSignal(signal) { return host.kill(signal); },
+      kill: function killSignal(signal) { host.kill(signal); },
       leftovers
     });
   } else {

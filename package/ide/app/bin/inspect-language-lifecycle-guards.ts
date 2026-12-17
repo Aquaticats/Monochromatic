@@ -375,7 +375,7 @@ async function mutated({
   path: string;
   before: string;
   after: string;
-  body: () => void;
+  body: () => void | Promise<void>;
 }): Promise< void > {
   /**
    The original value.
@@ -393,7 +393,7 @@ async function mutated({
         after
       })
     ));
-    body();
+    await body();
   } finally { (await writeFile(
     path,
     original

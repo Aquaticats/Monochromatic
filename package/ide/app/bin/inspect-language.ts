@@ -585,7 +585,7 @@ type SnapshotEntry = {
 
  @returns The snapshot result.
  */
-function snapshot(root: string): Record<string, SnapshotEntry> {
+async function snapshot(root: string): Promise<Record<string, SnapshotEntry>> {
   /**
    The entries value.
    */
@@ -626,10 +626,10 @@ function snapshot(root: string): Record<string, SnapshotEntry> {
         .update((await readFile(path)))
         .digest('hex');
       entries[path.slice(root.length + 1)] = entry;
-      if (stat.isDirectory()) walk(path);
+      if (stat.isDirectory()) await walk(path);
     }
   };
-  walk(root);
+  await walk(root);
   return entries;
 }
 /**
@@ -699,7 +699,7 @@ for (const item of cases) {
 /**
    node_modules is a read-only copy for the TypeScript server; its tree is compared too.
    */
-  const before = snapshot(item.plan
+  const before = await snapshot(item.plan
     .project);
   /**
    The run value.
@@ -717,7 +717,7 @@ for (const item of cases) {
   /**
    The after value.
    */
-  const after = snapshot(item.plan
+  const after = await snapshot(item.plan
     .project);
   /**
    The tree value.

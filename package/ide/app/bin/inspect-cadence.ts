@@ -194,7 +194,7 @@ const binary = resolve(
 );
 if (!(await pathExists(binary))) throw new Error(`Missing ${  binary
    }; the inspect:cadence task builds it`);
-demandCurrentCompositor();
+await demandCurrentCompositor();
 /**
  The private root value.
  */
@@ -361,7 +361,7 @@ const host = spawn(
 /**
  The exited value.
  */
-const exited = new Promise(function doneCallback(done) { return host.on(
+const exited = new Promise(function doneCallback(done) { host.on(
   'exit',
   done
 ); });
@@ -484,7 +484,7 @@ try {
   await endSession({
     ask: function askValue() { return control('quit'); },
     exited,
-    kill: function killSignal(signal) { return host.kill(signal); },
+    kill: function killSignal(signal) { host.kill(signal); },
     leftovers: {
       compositorProcess: host.pid,
       application: binary,

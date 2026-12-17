@@ -41,19 +41,22 @@ export function stopForSignal({
  
  @internal
  */
-export function registerStopHandlers(cleanUp: () => void): void {
+export function registerStopHandlers(cleanUp: () => void | Promise<void>): void {
+  async function stopAfterCleanup(signal: StopSignal): Promise<void> {
+    await cleanUp();
+    stopForSignal({
+      signal,
+      cleanUp: function cleanedUp() {
+        // The containers were already removed above.
+      }
+    });
+  }
   process.on(
     'SIGINT',
-    function valueCallback() { return stopForSignal({
-      signal: 'SIGINT',
-      cleanUp
-    }); }
+    function onInterrupt() { void stopAfterCleanup('SIGINT'); }
   );
   process.on(
     'SIGTERM',
-    function valueCallback() { return stopForSignal({
-      signal: 'SIGTERM',
-      cleanUp
-    }); }
+    function onTerminate() { void stopAfterCleanup('SIGTERM'); }
   );
 }
