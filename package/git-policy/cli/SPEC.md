@@ -688,7 +688,13 @@ Those figures rest on a measurement of one plugin build through mise on 2026-12-
 22,486 ms,
 6 processes and 905,332 KiB of summed resident memory,
 and on the brief's measurement of all nine plugin bundles taking 110 seconds together on a busy machine.
-The merge prints on standard error the task it runs.
+The merge prints on standard error a line naming the conflicted built files,
+the task it runs and that the merge conflicts only on those built files.
+A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
+so the next command after the branch or target moved costs one build of the matching entries,
+bounded as below,
+and its line names the files,
+the task and why it runs.
 On any failure the main checkout is unchanged before the conflict is handed on,
 and the merge is the real conflict the conflict path makes,
 with the reason printed on standard error.
@@ -12612,6 +12618,10 @@ and prints, word for word,
 monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
 ```text
 
+When a later command tries the parked merge again and only built files are left in conflict,
+the configured task builds them again in the separate folder and the rebuilt tree lets the merge land.
+That command starts the build without the person asking for it at that moment;
+its line names the conflicted built files, the task and that the merge conflicts only on those built files.
 The kept reference record for a parked merge carries the reason `it conflicts`.
 
 One command lists parked merges and takes one back:

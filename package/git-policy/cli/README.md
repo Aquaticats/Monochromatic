@@ -6284,6 +6284,9 @@ monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <type
 ```text
 
 A branch and a target that have not moved since the last conflict answer ask nothing again.
+When a later command tries a parked merge again and only built files are left in conflict,
+the configured task builds them again in the separate folder before the merge lands,
+and the command prints the same line naming the built files, the task and why it runs.
 The kept reference record says why it was kept: `it conflicts`.
 
 One command lists what is parked and takes one back:
@@ -8049,7 +8052,11 @@ and takes what the task built into the merge tree.
 The main checkout is untouched until the merge lands.
 A task's process tree is stopped at 120 seconds,
 4 GiB of resident memory and 64 processes.
-The task the merge runs is named on standard error.
+The line on standard error names the conflicted built files,
+the task the merge runs and that the merge conflicts only on those built files.
+The same line and rebuild happen when a later git command tries a parked merge again and only built files are left in conflict;
+that command starts the build without the person asking for it then,
+and the line says which files are being built and why.
 A task that fails,
 runs past a bound,
 writes a file outside its pattern,
