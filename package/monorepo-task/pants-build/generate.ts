@@ -366,16 +366,23 @@ function targetName(name: string): string {
 }
 
 /**
+ Turn a command name into a Pants target name that has no banned characters.
+
+ @param binary - executable name from a command line
+
+ @returns target name safe for a root target address
+ */
+function binaryTargetName(binary: string): string {
+  return binary.replaceAll(/[^A-Za-z0-9_.-]/gu, '_');
+}
+
+/**
  Render the root BUILD file: workspace environment and system binaries.
 
  @param binaries - executable names tasks call
 
  @returns root BUILD text
  */
-function binaryTargetName(binary: string): string {
-  return binary.replaceAll(/[^A-Za-z0-9_.-]/gu, '_');
-}
-
 function renderRootBuild(binaries: readonly string[]): string {
   const sorted = [...new Set(binaries)].sort();
   const lines = [
