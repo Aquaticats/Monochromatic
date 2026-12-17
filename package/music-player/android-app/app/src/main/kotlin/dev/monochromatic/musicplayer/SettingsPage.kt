@@ -749,7 +749,7 @@ private fun settingsLinkRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        settingsIconCircle(icon = icon, onChosenRow = false)
+        settingsIconCircle(icon = icon)
         Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
         Column(
             modifier = Modifier.weight(1f).then(textBounds),
@@ -825,7 +825,7 @@ private fun settingsSwitchRow(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            settingsIconCircle(icon = icon, onChosenRow = false)
+            settingsIconCircle(icon = icon)
             Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
             Column(
                 modifier = Modifier.weight(1f).then(textBounds),
@@ -1059,7 +1059,7 @@ private fun settingsTemplateRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        settingsIconCircle(icon = settingsIconOf(template), onChosenRow = isChosen)
+        settingsIconCircle(icon = settingsIconOf(template))
         Spacer(modifier = Modifier.width(SETTINGS_ICON_TITLE_GAP_DP.dp))
         Column(
             modifier = Modifier.weight(1f).then(textBounds),
@@ -1077,36 +1077,33 @@ private fun settingsTemplateRow(
     }
 }
 
-// What:     `@Composable private fun settingsIconCircle(...)` draws the leading icon in its 40 dp circle.
-// Why:      D109 fills the circle with the secondary container role and draws the icon in on-secondary-container; on
-//           the chosen row the row itself is that container, so the circle takes the secondary role and keeps its
-//           edge visible.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function IconCircle(props: { icon: ImageVector; onChosenRow: boolean }): UIElement;
-// ```
-/**
- * Draws a 40 dp circle holding a 24 dp icon, in the secondary container pair or, on the chosen row,
- * the secondary pair.
- */
+/** Fixed circle and symbol pairs sampled from the Pixel Settings categories. */
+private enum class SettingsIconColors(val circle: Color, val glyph: Color) {
+    TEMPLATES(Color(0xFF67D4FF), Color(0xFF004D68)),
+    PLAYBACK(Color(0xFFFFAEE4), Color(0xFF8D0053)),
+    APPEARANCE(Color(0xFFFFB683), Color(0xFF753403)),
+    ABOUT(Color(0xFFA1C9FF), Color(0xFF04409F)),
+}
+
+/** Icons keep their group colors through theme changes, accent changes and template selection. */
 @Composable
-private fun settingsIconCircle(icon: ImageVector, onChosenRow: Boolean) {
+private fun settingsIconCircle(icon: ImageVector) {
+    val colors = when (icon) {
+        SETTINGS_TRACK_ROWS_ICON, SETTINGS_PLAYING_TRACK_ICON -> SettingsIconColors.TEMPLATES
+        SETTINGS_AUTO_PLAY_ICON -> SettingsIconColors.PLAYBACK
+        SETTINGS_INVERT_THEME_ICON -> SettingsIconColors.APPEARANCE
+        SETTINGS_LICENSES_ICON -> SettingsIconColors.ABOUT
+        else -> error("Missing Settings colors for ${icon.name}")
+    }
     Box(
-        modifier = Modifier.size(SETTINGS_ICON_CIRCLE_DP.dp).clip(CircleShape).background(
-            if (onChosenRow) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-        ),
+        modifier = Modifier.size(SETTINGS_ICON_CIRCLE_DP.dp).clip(CircleShape).background(colors.circle),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(SETTINGS_ICON_GLYPH_DP.dp),
-            tint = if (onChosenRow) {
-                MaterialTheme.colorScheme.onSecondary
-            } else {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            },
+            tint = colors.glyph,
         )
     }
 }

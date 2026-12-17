@@ -114,7 +114,8 @@ and the desktop build owns its own scrollbar (D22).
 ## B. Theme and colour
 
 ### B1. Theme follows the OS; dark is true black: standing rule (revised 2026-09-04)
-The app follows the system light/dark setting.
+The app follows the system light/dark setting by default.
+The Appearance switch can invert that preference while keeping it live.
 **The dark scheme's background is #000
 and this is a standing rule,
 not a preference**,
@@ -3114,6 +3115,25 @@ no download and no network access at run time,
 the way the app already embeds its other icons;
 the Material Symbols license (Apache 2.0) text goes under `LICENSES/`
 and the README names the source.
+
+#### Appearance and Settings icon colors (2026-12-17T02:58:46-05:00)
+
+The owner requested "Use colorful settings row icons with predefined colors."
+and clarified "No, not white symbol. Oh right look at my phone for inspiration."
+Codex measured the Pixel 6 Settings icon pairs and assigned them by category.
+Keep the same circle and symbol colors on both platforms, in both themes and during selection.
+
+- Templates uses `#67D4FF` and `#004D68`.
+- Playback uses `#FFAEE4` and `#8D0053`.
+- Appearance uses `#FFB683` and `#753403`.
+- About uses `#A1C9FF` and `#04409F`.
+
+Only leading icons change. Selection still has its fill and bold title.
+Appearance follows Playback and precedes About.
+The owner chose "Keep Android on system sizing. Put only Invert theme under Appearance there
+and keep the expandable size controls on desktop."
+Both apps remember the Invert theme switch. It starts off and flips the active scheme when on.
+Desktop Text size starts collapsed and opens in place to show the existing controls and reset.
 
 ### D110. Settings is two panes of half the screen each when unfolded, and its text dodges the crease (2026-10-12)
 

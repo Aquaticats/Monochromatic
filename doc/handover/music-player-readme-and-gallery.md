@@ -21,7 +21,12 @@ The owner asked "The dir/title in the deck looks uncentered and too huge on my p
 Codex [measured a separate problem at 150% text](../troubleshooting/music-player-android-deck-heading-at-large-text.md).
 Check the drawn text when addressing it. The phone still runs 0.1.16.
 The owner chose "Leave light mode as it is. Only the dark deck gets more separation."
-Verify the new dark deck on both platforms and keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018)
+Codex changed the dark deck on both platforms and added the Appearance switch.
+The Android suite passed with 1,557 tests before changing the icons.
+The desktop run exposed stale keyboard steps and a test querying the switch label instead of its control.
+Recheck both after matching the stock icon pairs and the owner's direction for Licenses,
+"Follow Android settings convention."
+Keep [light mode](https://github.com/Aquaticats/Monochromatic/issues/7018)
 on hold for the owner's decision.
 
 ### Check the next scheduled release
