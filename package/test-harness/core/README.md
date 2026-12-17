@@ -48,6 +48,18 @@ for the same browser-neutral reason as `scratch-root.ts`.
 so both paths answer one
 definition.
 
+## Fuzz run count
+
+`@monochromatic-dev/test-harness-core/ts/fuzz-run-count.ts` is the Node-only
+subpath module every fuzz sidecar reads its per-property run budget through.
+`fuzzRunCount({ variable, defaultRuns })` returns `defaultRuns` when the
+environment variable is missing, empty, or whitespace-only,
+returns a plain positive integer override verbatim,
+and throws `FuzzRunCountError` naming the variable when the value is malformed
+or asks for zero runs,
+so a campaign that would run no property cannot pass silently.
+The built artifact is published as `./fuzz-run-count`.
+
 ## Why not an existing framework
 
 Vitest was evaluated and rejected;
