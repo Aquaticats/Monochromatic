@@ -43,7 +43,9 @@ The production sites that build a keyed record from outside names import
 `nullRecord`:
 
 - `package/upstream-fork/conf`:
-   the store, its copies, schema defaults and migration merges.
+   the store,
+   its copies,
+   schema defaults and migration merges.
 - `package/dependency-catalog/core-pnpm`:
    the default and named catalog maps copied from workspace YAML.
 - `package/upstream-fork/p-map`:
@@ -55,7 +57,9 @@ The production sites that build a keyed record from outside names import
 - `package/pi-plugin/statusline` and `package/open-code-review-issue/cli`:
    lowercase response header maps keyed by names a peer sent.
 - `package/config/tofu`:
-   hostname-keyed seed, cache, accumulation and result maps.
+   hostname-keyed seed,
+   cache,
+   accumulation and result maps.
 
 ## Records left apart
 
@@ -65,22 +69,24 @@ Some places look like this pattern but answer a different question.
   own properties and prototype;
   it uses an own-property definition for `__proto__` rather than turning a
   data value into a prototype-less map.
-- `package/jsonc-edit/core-ts`, `package/figma/kiwi`, `package/toml-edit/core`
-  and `package/repository-move/cli` decode or collect data values that keep
+- `package/jsonc-edit/core-ts`,
+  `package/figma/kiwi`,
+  `package/toml-edit/core` and `package/repository-move/cli` decode or collect data values that keep
   `JSON.parse`-like plain objects for their consumers,
   guarding own `__proto__` properties where their write path needs it.
 - `package/upstream-fork/conf.fuzz/upstream-conf` is a vendored upstream
   snapshot pinned for the differential oracle,
   so its copy stays verbatim.
-- Test fixtures in `package/type-guard/core`, `package/upstream-fork/p-memoize`
-  and `package/pi-plugin/openai-fast` construct null-prototype or exotic
+- Test fixtures in `package/type-guard/core`,
+  `package/upstream-fork/p-memoize` and `package/pi-plugin/openai-fast` construct null-prototype or exotic
   objects deliberately to exercise other code,
   and stay literal so they do not depend on the helper.
 
 The config store and the package catalog both use `nullRecord` for their
 container,
 while their key policies stay apart:
-the conf fork refuses `__proto__`, `constructor` and `prototype` in non-dot
+the conf fork refuses `__proto__`,
+`constructor` and `prototype` in non-dot
 mode to match upstream `conf`,
 and the catalog accepts every valid npm package name while rejecting invalid
 ones.
