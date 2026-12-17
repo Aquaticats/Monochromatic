@@ -95,7 +95,7 @@ await describe({
       name: 'retries a missing Gradle plugin once and preserves the original diagnostic',
       fn: async function pluginResolves() {
         const result = await run({ diagnostic: missingPlugin, },);
-        const invocation = '//package/music-player/android-app:notices\\n';
+        const invocation = '//package/music-player/android-app:notices\n';
         expect(result.status,).toBe(0,);
         expect(result.stdout,).toBe(invocation + invocation,);
         expect(result.stderr,).toContain(missingPlugin,);
@@ -106,7 +106,7 @@ await describe({
       name: 'propagates a second failure without starting a third build',
       fn: async function downloadFailsAgain() {
         const repeated = 2;
-        for (const method of ['GET', 'HEAD',]) {
+        await Promise.all(['GET', 'HEAD',].map(async function failedRequest(method,) {
           const result = await run({
             diagnostic: `   > Could not ${method} 'https://example.invalid/artifact'.`,
             channel: 'stdout',
@@ -114,8 +114,11 @@ await describe({
             repeated,
           },);
           expect(result.status,).toBe(repeated,);
-          expect(result.stdout.match(/android-app:build:release/gu,),).toHaveLength(2,);
-        }
+          const invocation = '//package/music-player/android-app:build:release';
+          expect(result.stdout.split('\n',).filter(function isCall(line,) {
+            return line === invocation;
+          },),).toEqual([invocation, invocation,],);
+        },),);
       },
     },),
     it({
@@ -124,12 +127,13 @@ await describe({
         const success = await run({ diagnostic: missingPlugin, first: 0, },);
         expect(success.status,).toBe(0,);
         expect(success.stderr,).not.toContain('::warning::',);
-        for (const diagnostic of ['Compilation failed', 'Signing failed', 'License not allowed',]) {
+        const failures = ['Compilation failed', 'Signing failed', 'License not allowed',];
+        await Promise.all(failures.map(async function definitiveFailure(diagnostic,) {
           const result = await run({ diagnostic, },);
           expect(result.status,).toBe(1,);
           expect(result.stderr,).toContain(diagnostic,);
           expect(result.stderr,).not.toContain('::warning::',);
-        }
+        },),);
       },
     },),
     it({

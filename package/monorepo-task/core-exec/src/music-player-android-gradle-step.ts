@@ -44,10 +44,25 @@ async function monitor({
   readonly source: Readable;
   readonly destination: Writable;
 },): Promise<boolean> {
+  /**
+   True after a repository lookup failed on this channel.
+   */
   let unresolved = false;
-  const lines = createInterface({ input: source, crlfDelay: Infinity, },);
-  source.pipe(destination, { end: false, },);
+  /**
+   Line boundaries keep a diagnostic recognizable across writes.
+   */
+  const lines = createInterface({
+    input: source,
+    crlfDelay: Infinity,
+  },);
+  source.pipe(
+    destination,
+    { end: false, },
+  );
   for await (const line of lines) {
+    /**
+     Gradle indents each nested failure.
+     */
     const message = line.trimStart();
     if (message.startsWith('- Plugin Repositories (could not resolve plugin artifact ',)
       || message.startsWith("> Could not GET 'https://",)
@@ -63,24 +78,56 @@ async function monitor({
 //region A single retry preserves the same task, environment and signing checks
 
 await runStep(async function androidReleaseTask() {
+  /**
+   Only the release workflow's two Gradle tasks can run here.
+   */
   const task = requiredEnvironment('ANDROID_RELEASE_TASK',);
-  if (task !== 'notices' && task !== 'build:release') {
-    failWith({ status: 1, message: '::error::Expected the Android notices or build:release task.', },);
+  if ((task !== 'notices') && (task !== 'build:release')) {
+    failWith({
+      status: 1,
+      message: '::error::Expected the Android notices or build:release task.',
+    },);
   }
+  /**
+   Both attempts run the same task with its inherited environment.
+   */
   const request = {
     file: 'task-run',
     args: [`//package/music-player/android-app:${task}`,],
     cwd: process.cwd(),
   };
-  const child = spawn(request.file, request.args, { stdio: ['ignore', 'pipe', 'pipe',], },);
+  /**
+   First attempt, with both channels forwarded and inspected.
+   */
+  const child = spawn(
+    request.file,
+    request.args,
+    { stdio: [
+      'ignore',
+      'pipe',
+      'pipe',
+    ], },
+  );
+  /**
+   Wait for process exit and for the final diagnostic on each pipe.
+   */
   const [, stdout, stderr,] = await Promise.all([
-    once(child, 'close',),
-    monitor({ source: child.stdout, destination: process.stdout, },),
-    monitor({ source: child.stderr, destination: process.stderr, },),
+    once(
+      child,
+      'close',
+    ),
+    monitor({
+      source: child.stdout,
+      destination: process.stdout,
+    },),
+    monitor({
+      source: child.stderr,
+      destination: process.stderr,
+    },),
   ],);
   if (child.exitCode === 0)
     return;
-  if (child.exitCode === null || !(stdout || stderr))
+  if ((child.exitCode === null) || (!(stdout || stderr)))
     throw new StepExitError(child.exitCode ?? 1,);
   // The same Compose plugin resolved in run 49958647193. Give a failed download one fresh Gradle invocation.
   sayOnStandardError(`::warning::Gradle could not fetch a dependency. Retrying Android ${task} once.`,);
