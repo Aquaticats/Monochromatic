@@ -409,7 +409,7 @@ Verified controls:
   nested owned callers,
   and `flat` controls pin the diagnostic behavior;
 - corrupt persisted member or call-site strings force a cache miss and rebuild;
-- a matched 103-file sample across 30 packages removed 22 unnamed-call opacity findings,
+- a matched 103-file sample across 14 packages removed 22 unnamed-call opacity findings,
   reduced one aggregated finding's input subject to drop retention-only input,
   and surfaced two inert `ForeignBorrowed` marker findings;
   mutation and preference counts were unchanged;
