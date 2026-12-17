@@ -346,10 +346,8 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
 /// What:
 ///  A task reading of a holder namespace that a control states.
 /// Why:
-///  The scan tells a holder that uses the clone from one that only has the
-///  mount by the per-task reads the act uses,
-///  and a control states them
-///  without a mount namespace of its own.
+///  The scan tells a holder that uses the clone from one that only has the mount by the per-task reads the act uses,
+///  and a control states them without a mount namespace of its own.
 struct AStatedTaskTable {
     holds: crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::TaskHolds,
 }
@@ -418,6 +416,10 @@ fn a_holder_that_only_has_the_mount_is_told_from_one_whose_task_uses_it() {
         holds: TaskHolds::Holds(HowItHolds::WorkingDirectory),
     };
     let lines = holders_using_the_clone(&scan, &using_task);
-    assert_eq!(lines.len(), 1, "the holder whose task uses it is named: {lines:?}");
+    assert_eq!(
+        lines.len(),
+        1,
+        "the holder whose task uses it is named: {lines:?}"
+    );
     assert!(lines[0].contains("mnt:[4026532001]"), "{lines:?}");
 }

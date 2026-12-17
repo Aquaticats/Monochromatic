@@ -104,7 +104,10 @@ pub mod the_plans_folder;
 pub mod the_plans_registration;
 pub mod the_slots_claim;
 
-pub use the_live_pass::{finish_the_removal_plans_live, finish_the_removal_plans_live_and_watch};
+pub use the_live_pass::{
+    finish_the_removal_plans_live,
+    finish_the_removal_plans_live_and_watch,
+};
 pub use the_pass_seams::FinishPass;
 
 /// The repository,

@@ -42,12 +42,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  What the fresh scan after the unmount says about the holders it saw:
 ///  clear,
 ///  a holder whose task uses the clone,
-///  or a holder that has only
-///  the mount.
+///  or a holder that has only the mount.
 /// Why:
 ///  A holder that uses the clone still cancels a removal without a force,
-///  while a holder that has only a copy of the mount leaves the clone
-///  unmounted and its destruction owed.
+///  while a holder that has only a copy of the mount leaves the clone unmounted and its destruction owed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

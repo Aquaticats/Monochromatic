@@ -3,8 +3,7 @@
 //!  and which are shown to use the clone.
 //! Why:
 //!  A program that holds only a copy of the mount (Steam's container) and one
-//!  that uses a file in the clone are told apart by the same per-task reads the
-//!  forced act uses.
+//!  that uses a file in the clone are told apart by the same per-task reads the forced act uses.
 //!   A task whose read is refused is not shown to use it,
 //!  so an incomplete read alone stops no removal.
 //!
@@ -25,13 +24,11 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
 ///  (working directory,
 ///  root,
 ///  open file,
-///  running program or mapping under a mount)
-///  names the holder namespace;
+///  running program or mapping under a mount) names the holder namespace;
 ///  one whose tasks show none is mount-only.
 /// Why:
 ///  A program that holds only a copy of the mount (Steam's container) and one
-///  that uses a file in the clone are told apart by the same per-task reads the
-///  forced act uses.
+///  that uses a file in the clone are told apart by the same per-task reads the forced act uses.
 ///   A task whose read is refused is not shown to use it,
 ///  so an incomplete read alone stops no removal.
 ///

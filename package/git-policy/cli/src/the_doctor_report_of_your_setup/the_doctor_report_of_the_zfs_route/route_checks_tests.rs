@@ -541,8 +541,7 @@ fn an_absent_results_folder_a_refused_clone_read_left_empty_is_a_finding() {
 ///  size,
 ///  holder and since when.
 /// Why:
-///  A person must learn what space an owed clone still uses and which holder
-///  the record waits for,
+///  A person must learn what space an owed clone still uses and which holder the record waits for,
 ///  even though the folder and Git entry are gone.
 #[test]
 fn an_owed_destruction_names_the_name_size_holder_and_since_when() {
@@ -552,7 +551,10 @@ fn an_owed_destruction_names_the_name_size_holder_and_since_when() {
         a_plan_for(&fixture, HeadWord::Owed);
     let started: String = plan.facts.started.clone();
     let mut facts: RouteFacts = healthy_route_facts();
-    let clone = facts.clones.first_mut().expect("the healthy route has one clone");
+    let clone = facts
+        .clones
+        .first_mut()
+        .expect("the healthy route has one clone");
     clone.plan.clone = String::from(CLONE_DATASET);
     clone.plan.reading = PlanFileReading::Standing {
         path: std::path::PathBuf::from(format!("{CHECKOUT}/.git/plans/one")),
@@ -580,6 +582,9 @@ fn an_owed_destruction_names_the_name_size_holder_and_since_when() {
         started.as_str(),
         "owed",
     ] {
-        assert!(line.contains(wanted), "the owed line names `{wanted}`: {line}");
+        assert!(
+            line.contains(wanted),
+            "the owed line names `{wanted}`: {line}"
+        );
     }
 }

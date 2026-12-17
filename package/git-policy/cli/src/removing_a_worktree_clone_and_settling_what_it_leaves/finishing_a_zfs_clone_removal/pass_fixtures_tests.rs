@@ -641,8 +641,7 @@ impl crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_z
 /// What:
 ///  The pass run over a repository with stated holder and owed seams.
 /// Why:
-///  An owed plan's controls state both without a device or the machine's
-///  process table.
+///  An owed plan's controls state both without a device or the machine's process table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

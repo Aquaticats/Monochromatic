@@ -149,8 +149,7 @@ pub enum CancelRefusal {
         /// The live GUID.
         live_guid: String,
     },
-    /// The removal's plan says its destruction is owed until the last
-    /// copy of its mount is gone,
+    /// The removal's plan says its destruction is owed until the last copy of its mount is gone,
     /// so this removal cannot be cancelled.
     AnOwedRemovalCannotBeCancelled {
         /// The slot whose removal is owed.

@@ -3042,5 +3042,8 @@ fn a_boot_sweep_leaves_an_owed_clone_unmounted() {
         "{outcome:?}"
     );
     assert_eq!(attach.asked.get(), 0, "an owed clone is not mounted");
-    assert!(filed(&fixture, &receipts).is_none(), "no mount receipt is filed");
+    assert!(
+        filed(&fixture, &receipts).is_none(),
+        "no mount receipt is filed"
+    );
 }

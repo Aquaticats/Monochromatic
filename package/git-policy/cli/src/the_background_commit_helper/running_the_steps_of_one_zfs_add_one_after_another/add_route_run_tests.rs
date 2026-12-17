@@ -668,8 +668,7 @@ fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
 ///  clone's plan says its destruction is owed.
 /// Why:
 ///  The old dataset stays until the last mount copy is gone,
-///  so the slot's
-///  usual dataset name is taken and the new clone must still be made.
+///  so the slot's usual dataset name is taken and the new clone must still be made.
 #[test]
 fn an_owed_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
     let root: PathBuf = fixture("route-owed-slot-dataset");
@@ -694,8 +693,7 @@ fn an_owed_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
     standing.head = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord::Owed;
     let _plan_path: PathBuf = plant(&standing);
     let nonce: &str = "0123456789abcdef0123456789abcdef";
-    let chosen: String =
-        the_clone_dataset_for_a_new_add(&route, route.clone_dataset(), nonce);
+    let chosen: String = the_clone_dataset_for_a_new_add(&route, route.clone_dataset(), nonce);
     assert_eq!(chosen, "tank/clones/topic-0123456789ab");
     let usual: String =
         the_clone_dataset_for_a_new_add(&route, String::from("tank/clones/other"), nonce);

@@ -244,10 +244,8 @@ pub(super) fn finish_under_the_claim(
 ///  the destroyer destroys the clone when none does,
 ///  and the gone path then clears the plan and any old binding.
 /// Why:
-///  The commit service or a later command destroys the clone when the last
-///  copy of its mount is gone;
-///  a pool still saying busy leaves the plan as it
-///  is,
+///  The commit service or a later command destroys the clone when the last copy of its mount is gone;
+///  a pool still saying busy leaves the plan as it is,
 ///  and a new binding at the same slot is left untouched.
 ///
 /// In TS you'd write (pseudocode):

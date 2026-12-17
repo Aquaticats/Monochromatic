@@ -5,8 +5,7 @@
 //!  and its origin snapshot cleanup.
 //! Why:
 //!  The finish pass may not write into a plan and may not open a device itself,
-//!  so the act lives behind one seam a control answers and the release answers
-//!  with this machine's typed ZFS device.
+//!  so the act lives behind one seam a control answers and the release answers with this machine's typed ZFS device.
 //!  A pool that still says the dataset is busy leaves the plan exactly as it is.
 //!
 //! In TS you'd write (pseudocode):
@@ -21,10 +20,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 ///  What one owed destruction came to.
 /// Why:
 ///  A still-busy pool leaves the record unchanged,
-///  a destroyed clone carries
-///  what happened to its origin snapshot,
-///  and a refusal is one line for a
-///  person.
+///  a destroyed clone carries what happened to its origin snapshot,
+///  and a refusal is one line for a person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,8 +47,7 @@ pub enum OwedDestruction {
 ///  The seam one finish pass destroys an owed clone through.
 /// Why:
 ///  A control reaches the pass's order without a ZFS device,
-///  and the live
-///  answer opens the typed device only when an owed plan reaches it.
+///  and the live answer opens the typed device only when an owed plan reaches it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

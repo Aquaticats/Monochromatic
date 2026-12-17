@@ -10,8 +10,7 @@
 //!  The folder and Git's entry go at once,
 //!  the clone stays unmounted,
 //!  and the plan keyed by its GUID is the durable record of the destruction owed.
-//!  Nothing of the clone's own snapshots is destroyed before the clone itself
-//!  can go.
+//!  Nothing of the clone's own snapshots is destroyed before the clone itself can go.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,10 +36,8 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// What:
 ///  Owe one clone's destruction and finish removing its folder and Git entry.
 /// Why:
-///  A removal without a force that finds only mount-only holders must not
-///  destroy snapshots or cancel;
-///  it leaves the durable plan saying the
-///  destruction is owed and returns a report naming what it waits for.
+///  A removal without a force that finds only mount-only holders must not destroy snapshots or cancel;
+///  it leaves the durable plan saying the destruction is owed and returns a report naming what it waits for.
 ///
 /// # Throws
 /// A plan write,
@@ -61,7 +58,12 @@ pub(super) fn owe_the_destruction(
     incomplete: usize,
 ) -> Result<TheRemovalDone, RemovalStop> {
     plan.head = HeadWord::Owed;
-    publish_the_plan(&folder, &plan, input.entry.slot, WhatBecameOfTheClone::Standing)?;
+    publish_the_plan(
+        &folder,
+        &plan,
+        input.entry.slot,
+        WhatBecameOfTheClone::Standing,
+    )?;
     if let Err(error) = input
         .head
         .mark_destruction_owed(plan.facts.clone_dataset.as_str(), plan.facts.run.as_str())
@@ -78,7 +80,9 @@ pub(super) fn owe_the_destruction(
         &plan,
     )?;
     let said = if holder_lines.is_empty() {
-        String::from("the space of this clone is freed later, once no process holds a copy of its mount; it waits for no holder the scan reads")
+        String::from(
+            "the space of this clone is freed later, once no process holds a copy of its mount; it waits for no holder the scan reads",
+        )
     } else {
         format!(
             "the space of this clone is freed later, once no process holds a copy of its mount; it waits for: {}",
@@ -93,7 +97,9 @@ pub(super) fn owe_the_destruction(
         remaining: Vec::new(),
         head: HeadWord::Owed,
         holder_reads_unfinished: incomplete,
-        origin: OriginCleanupDone::NoRecord { said },
+        origin: OriginCleanupDone::NoRecord {
+            said,
+        },
         settle,
         records,
         claim: ClaimEnd::Held,

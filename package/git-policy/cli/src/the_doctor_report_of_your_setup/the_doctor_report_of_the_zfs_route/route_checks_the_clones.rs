@@ -176,14 +176,12 @@ impl CloneReportFacts<'_> {
 ///  The plan line,
 ///  with the name,
 ///  size,
-///  holders and start time when the plan
-///  says a clone's destruction is owed.
+///  holders and start time when the plan says a clone's destruction is owed.
 /// Why:
 ///  A person has to know what space is still used,
 ///  by what name,
 ///  which process holds it and since when,
-///  even though the folder and Git's entry
-///  are already gone.
+///  even though the folder and Git's entry are already gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -272,11 +270,8 @@ pub(super) fn clone_reports(clones: &[CloneReportFacts<'_>]) -> Vec<CheckReport>
             check_managed_lock,
         ));
         reports.push(CheckReport::new(Check::BindingRecord, binding));
-        let plan_report: CheckReport = clone.depending_on_the_record(
-            Check::RemovalPlan,
-            clone.plan,
-            check_removal_plan,
-        );
+        let plan_report: CheckReport =
+            clone.depending_on_the_record(Check::RemovalPlan, clone.plan, check_removal_plan);
         reports.push(owed_plan_report(clone, plan_report));
         reports.push(clone.depending_on_the_record(
             Check::CloneSnapshots,

@@ -1,17 +1,12 @@
 //! What:
 //!  Whether one process a holder scan saw has ended,
-//!  learned from a pidfd on
-//!  Linux rather than by asking in a loop,
+//!  learned from a pidfd on Linux rather than by asking in a loop,
 //!  and the blocking wait on the pidfds of the processes a scan saw.
 //! Why:
-//!  The commit service and a later command destroy an owed clone when the last
-//!  copy of its mount is gone.
-//!   A holder process's end is the event they can
-//!  observe;
-//!  pidfd_open plus a zero-timeout poll answers whether it has ended
-//!  without waiting or polling,
-//!  and a blocking poll on the same descriptors
-//!  wakes on each exit without asking again.
+//!  The commit service and a later command destroy an owed clone when the last copy of its mount is gone.
+//!   A holder process's end is the event they can observe;
+//!  pidfd_open plus a zero-timeout poll answers whether it has ended without waiting or polling,
+//!  and a blocking poll on the same descriptors wakes on each exit without asking again.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +20,7 @@ use std::path::PathBuf;
 ///  Whether one process has ended as its pidfd reports now.
 /// Why:
 ///  pidfd_open fails with ESRCH for a process already gone;
-///  a live process's
-///  pidfd is not readable until its exit.
+///  a live process's pidfd is not readable until its exit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +72,7 @@ fn open_pidfd(pid: u32) -> OpenPidfd {
 }
 
 /// Whether one pidfd is readable now,
-/// which a pidfd is exactly when its
-/// process has ended.
+/// which a pidfd is exactly when its process has ended.
 #[cfg(test)]
 fn readable_now(fd: RawFd) -> bool {
     let mut poll_fd: libc::pollfd = libc::pollfd {
@@ -96,16 +89,13 @@ fn readable_now(fd: RawFd) -> bool {
 ///  Every process number a set of holder tasks names.
 /// Why:
 ///  A scan names each holder namespace by one task path;
-///  the process number
-///  its path carries is what pidfd_open takes.
+///  the process number its path carries is what pidfd_open takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const pids = holderProcessNumbers(tasks);
 /// ```
-pub(crate) fn holder_process_numbers(
-    tasks: &[PathBuf],
-) -> Vec<u32> {
+pub(crate) fn holder_process_numbers(tasks: &[PathBuf]) -> Vec<u32> {
     let mut pids: Vec<u32> = Vec::new();
     for task in tasks {
         let mut after_proc: bool = false;
@@ -131,10 +121,8 @@ pub(crate) fn holder_process_numbers(
 ///  The pidfds of the holder processes a scan saw that are still running.
 /// Why:
 ///  A pidfd pins the process instance,
-///  so a later process reusing the number
-///  is not mistaken for the holder,
-///  and a blocking poll learns each end
-///  without asking in a loop.
+///  so a later process reusing the number is not mistaken for the holder,
+///  and a blocking poll learns each end without asking in a loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,13 +172,8 @@ impl HolderPidfds {
                 })
                 .collect();
             // SAFETY: watched is a valid array of initialized pollfds.
-            let ready: i32 = unsafe {
-                libc::poll(
-                    watched.as_mut_ptr(),
-                    watched.len() as libc::nfds_t,
-                    -1,
-                )
-            };
+            let ready: i32 =
+                unsafe { libc::poll(watched.as_mut_ptr(), watched.len() as libc::nfds_t, -1) };
             if ready < 0 {
                 let error = std::io::Error::last_os_error();
                 if error.raw_os_error() == Some(libc::EINTR) {
@@ -219,17 +202,13 @@ impl HolderPidfds {
 /// Open one pidfd for every process number a scan's tasks name.
 /// Nothing when the list names no process or the kernel refused a descriptor
 /// for a process other than one already gone.
-pub(crate) fn open_the_holder_pidfds(
-    tasks: &[PathBuf],
-) -> Option<HolderPidfds> {
+pub(crate) fn open_the_holder_pidfds(tasks: &[PathBuf]) -> Option<HolderPidfds> {
     return open_pidfds_or_refusal(tasks).ok();
 }
 
 /// The pidfds,
 /// or the refusal of one process's descriptor.
-fn open_pidfds_or_refusal(
-    tasks: &[PathBuf],
-) -> Result<HolderPidfds, ()> {
+fn open_pidfds_or_refusal(tasks: &[PathBuf]) -> Result<HolderPidfds, ()> {
     let pids: Vec<u32> = holder_process_numbers(tasks);
     if pids.is_empty() {
         return Err(());

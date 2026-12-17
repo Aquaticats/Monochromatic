@@ -509,8 +509,7 @@ fn every_refusal_names_a_short_step_and_its_dataset() {
     }
 }
 
-/// A clone whose dataset name carries the add nonce's suffix still names the
-/// slot its local property holds.
+/// A clone whose dataset name carries the add nonce's suffix still names the slot its local property holds.
 /// Why:
 ///  A new worktree of the same slot is a clone again while the old clone's destruction is owed,
 /// so its dataset name is suffixed and the sweep must
@@ -528,8 +527,8 @@ fn a_suffixed_clone_slot_comes_from_its_local_property() {
             pair
         },
     );
-    let verified: VerifiedClone = verify(&facts, PARENT, CHECKOUT)
-        .expect("a suffixed clone with its slot property passes");
+    let verified: VerifiedClone =
+        verify(&facts, PARENT, CHECKOUT).expect("a suffixed clone with its slot property passes");
     assert_eq!(verified.slot, "topic");
     assert_eq!(verified.dataset_name, facts.name);
 }

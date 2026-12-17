@@ -152,8 +152,7 @@ pub(crate) fn resume_the_record(
 ///  or a name carrying the add nonce's first 12 hex digits when an earlier
 ///  clone of the same slot is still owed at the usual name.
 /// Why:
-///  The old dataset cannot be renamed or destroyed while a program holds its
-///  copy,
+///  The old dataset cannot be renamed or destroyed while a program holds its copy,
 ///  and a new worktree of the same name must be a clone again.
 ///
 /// In TS you'd write (pseudocode):
@@ -198,11 +197,8 @@ pub(crate) fn fresh_the_record(
     // preflight, so one state prints one sentence.
     refuse_while_a_plan_stands(route, &preflight.device)?;
     let mut names: AddNames = name_the_add(route, plan, arguments).map_err(StepRefusal::refused)?;
-    names.clone_dataset = the_clone_dataset_for_a_new_add(
-        route,
-        names.clone_dataset,
-        names.nonce.as_str(),
-    );
+    names.clone_dataset =
+        the_clone_dataset_for_a_new_add(route, names.clone_dataset, names.nonce.as_str());
     clear_other_adds_records(
         home_folder(route.common_dir.as_path()).as_path(),
         route.slot.as_str(),

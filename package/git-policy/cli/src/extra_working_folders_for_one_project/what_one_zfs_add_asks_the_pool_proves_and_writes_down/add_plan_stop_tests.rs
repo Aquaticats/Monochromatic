@@ -445,12 +445,10 @@ fn a_folder_with_no_plan_for_this_clone_lets_the_add_go_on() {
 /// An owed plan at this clone's name does not stop a new add of the slot.
 /// Why:
 ///  The old clone stays until its last mount copy ends,
-/// so a new worktree of
-///  the same name must be a clone again under a dataset name of its own.
+/// so a new worktree of the same name must be a clone again under a dataset name of its own.
 #[test]
 fn an_owed_plan_at_this_clones_name_lets_the_add_go_on() {
-    let route: RouteFacts =
-        a_route_with_a_plan("stop-owed", HeadWord::Owed, A_PLANS_FIRST_WRITE);
+    let route: RouteFacts = a_route_with_a_plan("stop-owed", HeadWord::Owed, A_PLANS_FIRST_WRITE);
     assert!(
         refuse_while_a_plan_stands(&route, &the_clone_stands()).is_ok(),
         "an owed plan of the same slot lets the new add go on"

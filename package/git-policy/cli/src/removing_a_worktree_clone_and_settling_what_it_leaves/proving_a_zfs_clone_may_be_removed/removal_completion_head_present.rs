@@ -190,7 +190,9 @@ fn the_path_while_the_clone_stands(
                 lines,
                 incomplete,
             } => {
-                return owe_the_destruction(input, folder, plan, plan_path, forced, lost, lines, incomplete);
+                return owe_the_destruction(
+                    input, folder, plan, plan_path, forced, lost, lines, incomplete,
+                );
             }
         }
     }

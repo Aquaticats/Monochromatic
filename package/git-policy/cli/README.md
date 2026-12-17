@@ -146,8 +146,7 @@ run the real Git unchanged.
   except a `git checkout` that overwrites in a main worktree whose status lists nothing at all,
    which runs there (see "Discarding commands").
   `branch-worktree-only` sends branch creation through `git worktree add`,
-   and allows a plain `git branch <name> <start-point>` that only gives a surviving name to a commit no
-   branch,
+   and allows a plain `git branch <name> <start-point>` that only gives a surviving name to a commit no branch,
   tag or remote-tracking branch reaches,
   while any spelling of the force option (`-f`,
   `--force`,
@@ -860,8 +859,7 @@ run the real Git unchanged.
   a refused mount or a source the route declines keeps its answer.
   The person sees each attempt,
   its reason and which route finishes the worktree.
-  Each settle prepares the wrapper's staging folder and takes its claim before its unmount
-  request,
+  Each settle prepares the wrapper's staging folder and takes its claim before its unmount request,
   through the same protocol a removal uses,
   and cleans that folder and claim after it;
   the handler unmounts the clone at its slot;
@@ -3200,13 +3198,11 @@ what went with the head,
 what the origin cleanup did and what a person still has to do,
 in the same invocation.
 Before asking the handler to unmount a clone,
-Git prepares an empty `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder and its
-claim.
+Git prepares an empty `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder and its claim.
 The handler unmounts the clone at its slot and no longer binds or moves a mount onto that folder.
 The folder and claim stay because the wrapper's cleanup,
 its notices and `doctor` already own
-that surface for a removal attempt and for any staged mount an earlier release left under
-`~/.cache`.
+that surface for a removal attempt and for any staged mount an earlier release left under `~/.cache`.
 It records the request and removal attempt in the common Git directory.
 A removal can finish an interrupted staged unmount an earlier release left in that same folder.
 Git leaves an older folder without a claim alone.
@@ -4360,8 +4356,7 @@ The propagation service's reload reaches it too,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's
-mount is shared,
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared,
 as the real-pool trial showed,
 and an old boot left the checkout private,
 so the step makes a private checkout shared:
@@ -7732,8 +7727,7 @@ and a configuration that does not name a policy behaves exactly as it did before
    `git switch -c` and Git's guess of one remote branch.
   A plain `git branch <name> <start-point>` is allowed when no branch,
    tag or remote-tracking branch reaches `<start-point>`:
-   that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise
-   strand.
+   that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise strand.
   A start point that a branch,
    tag or remote-tracking branch already reaches stays refused,
    and so does any spelling of the force option (`-f`,

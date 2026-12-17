@@ -767,11 +767,9 @@ fn the_cancel_word_reverses_a_removal_a_kill_left() {
 
 /// What:
 ///  A process shaped like Steam's container:
-///  a user namespace and a mount
-///  namespace of its own,
+///  a user namespace and a mount namespace of its own,
 ///  made while the clone is mounted,
-///  whose copy of the
-///  clone is locked and does not follow the host's unmount.
+///  whose copy of the clone is locked and does not follow the host's unmount.
 /// Why:
 ///  This is the holder a removal without force leaves the clone unmounted
 ///  for,
@@ -812,7 +810,9 @@ impl ASteamStandIn {
             );
             std::thread::sleep(Duration::from_millis(50));
         }
-        return ASteamStandIn { child };
+        return ASteamStandIn {
+            child,
+        };
     }
 
     /// End the stand-in and wait for it,
@@ -853,8 +853,7 @@ fn pool_answers(
 ///  and the commit service's waiter destroys it when the stand-in ends.
 /// Why:
 ///  Only a real pool,
-///  a real namespace holder and the built wrapper show the
-///  whole path from the removal to the pool's dataset going,
+///  a real namespace holder and the built wrapper show the whole path from the removal to the pool's dataset going,
 ///  and the guest is
 ///  where that may run.
 #[test]
@@ -870,7 +869,8 @@ fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() 
     let guid: DatasetGuid = fixture.guid();
     let snapshot: String = format!("{}@{OWN_SNAPSHOT}", fixture.clone);
     assert!(pool_answers(&fixture, snapshot.as_str()));
-    let stand_in: ASteamStandIn = ASteamStandIn::started_while_mounted(fixture.place.slot.as_path());
+    let stand_in: ASteamStandIn =
+        ASteamStandIn::started_while_mounted(fixture.place.slot.as_path());
     let before: String = the_request(&fixture);
     let (output, answered): (Output, bool) = std::thread::scope(|scope| {
         let sweeping: std::thread::ScopedJoinHandle<bool> = scope.spawn(|| {
@@ -891,46 +891,72 @@ fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() 
         });
         let answer: Output = said(
             fixture.checkout.as_path(),
-            &[
-                "worktree",
-                "remove",
-                shown(fixture.place.slot.as_path()),
-            ],
+            &["worktree", "remove", shown(fixture.place.slot.as_path())],
         );
         let answered: bool = sweeping.join().expect("the sweeping thread ends");
         return (answer, answered);
     });
     let text: String = text_of(&output);
-    assert!(answered, "the wrapper wrote an unmount request the handler answered: {text}");
-    assert_eq!(code_of(&output), 0, "the removal succeeds without force: {text}");
-    assert!(text.contains("freed later"), "one line says the space is freed later: {text}");
-    assert!(text.contains("waits for"), "the line says what it waits for: {text}");
-    assert!(text.contains("mnt:["), "the line names the holder's namespace: {text}");
+    assert!(
+        answered,
+        "the wrapper wrote an unmount request the handler answered: {text}"
+    );
+    assert_eq!(
+        code_of(&output),
+        0,
+        "the removal succeeds without force: {text}"
+    );
+    assert!(
+        text.contains("freed later"),
+        "one line says the space is freed later: {text}"
+    );
+    assert!(
+        text.contains("waits for"),
+        "the line says what it waits for: {text}"
+    );
+    assert!(
+        text.contains("mnt:["),
+        "the line names the holder's namespace: {text}"
+    );
     assert!(
         !fixture.place.registration.exists(),
         "Git's registration went at once"
     );
-    assert!(!fixture.place.slot.exists(), "the worktree folder went at once");
+    assert!(
+        !fixture.place.slot.exists(),
+        "the worktree folder went at once"
+    );
     assert!(
         !home_folder(fixture.place.common.as_path())
             .join(binding_name(SLOT).as_str())
             .exists(),
         "the binding record went while the plan stays"
     );
-    assert!(pool_answers(&fixture, fixture.clone.as_str()), "the clone remains in the pool");
-    assert!(pool_answers(&fixture, snapshot.as_str()), "no snapshot of the clone was destroyed");
+    assert!(
+        pool_answers(&fixture, fixture.clone.as_str()),
+        "the clone remains in the pool"
+    );
+    assert!(
+        pool_answers(&fixture, snapshot.as_str()),
+        "no snapshot of the clone was destroyed"
+    );
     let plan = read_an_existing_plan(fixture.place.common.as_path(), guid)
         .expect("the plan reads")
         .expect("the owed plan stands");
     assert_eq!(plan.head, HeadWord::Owed, "the plan's head says owed");
     assert!(
-        plans_folder(fixture.place.common.as_path()).join(guid.file_name()).exists(),
+        plans_folder(fixture.place.common.as_path())
+            .join(guid.file_name())
+            .exists(),
         "the plan file stands under the clone's GUID"
     );
     let owed: Run = sweep();
     let line: &str = super::zfs_sweep_guest::line_about(owed.said.as_str(), fixture.clone.as_str())
         .unwrap_or_else(|| panic!("the sweep named the owed clone: {}", owed.said));
-    assert!(line.contains("owed"), "the boot sweep leaves the owed clone unmounted: {line}");
+    assert!(
+        line.contains("owed"),
+        "the boot sweep leaves the owed clone unmounted: {line}"
+    );
     let cancel: Output = said(
         fixture.checkout.as_path(),
         &[
@@ -940,14 +966,21 @@ fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() 
         ],
     );
     let cancelled: String = text_of(&cancel);
-    assert_ne!(code_of(&cancel), 0, "an owed removal cannot be cancelled: {cancelled}");
+    assert_ne!(
+        code_of(&cancel),
+        0,
+        "an owed removal cannot be cancelled: {cancelled}"
+    );
     assert!(cancelled.contains("cannot be cancelled"), "{cancelled}");
     println!("GRAMMAR owed-removal=owed status=0");
     let _finished: Vec<String> =
         git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(
             fixture.place.common.as_path(),
         );
-    assert!(pool_answers(&fixture, fixture.clone.as_str()), "the clone waits while the holder runs");
+    assert!(
+        pool_answers(&fixture, fixture.clone.as_str()),
+        "the clone waits while the holder runs"
+    );
     stand_in.ended();
     let deadline = std::time::Instant::now() + Duration::from_secs(60);
     loop {
@@ -964,7 +997,10 @@ fn the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it() 
         );
         std::thread::sleep(Duration::from_millis(100));
     }
-    assert!(!pool_answers(&fixture, snapshot.as_str()), "the clone's own snapshot went with it");
+    assert!(
+        !pool_answers(&fixture, snapshot.as_str()),
+        "the clone's own snapshot went with it"
+    );
     println!("GRAMMAR owed-destroyed=gone status=0");
     println!("GRAMMAR done");
 }

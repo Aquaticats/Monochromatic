@@ -59,13 +59,10 @@ pub fn finish_the_removal_plans_live(common_dir: &Path) -> Vec<String> {
 
 /// What:
 ///  The pass as the commit service runs it,
-///  with a waiter on any holder the
-///  owed plan still has.
+///  with a waiter on any holder the owed plan still has.
 /// Why:
-///  The service destroys the clone when the last copy is gone without staying
-///  alive for the wait:
-///  the waiter is a thread of its own that wakes on the
-///  holders' pidfds and ends when the service ends.
+///  The service destroys the clone when the last copy is gone without staying alive for the wait:
+///  the waiter is a thread of its own that wakes on the holders' pidfds and ends when the service ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

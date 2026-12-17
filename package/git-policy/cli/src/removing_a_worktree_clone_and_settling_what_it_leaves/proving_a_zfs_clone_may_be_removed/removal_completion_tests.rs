@@ -365,11 +365,8 @@ fn a_mount_only_holder_owes_the_destruction_and_sends_no_request() {
         hidden: Rc::clone(&hidden),
     };
     let device: ClearingDevice = ClearingDevice::over(&pool);
-    let head: ScriptedHead = ScriptedHead::succeeding(
-        fixture.plan_folder(),
-        clone_guid,
-        Rc::clone(&hidden),
-    );
+    let head: ScriptedHead =
+        ScriptedHead::succeeding(fixture.plan_folder(), clone_guid, Rc::clone(&hidden));
     let mut holders: ScriptedHolders = ScriptedHolders::always(a_scan_with_a_holder());
     holders.mount_only = true;
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
@@ -423,11 +420,8 @@ fn a_mount_only_holder_stops_before_the_folder_and_git_entry_go_when_the_owed_pr
         hidden: Rc::clone(&hidden),
     };
     let device: ClearingDevice = ClearingDevice::over(&pool);
-    let mut head: ScriptedHead = ScriptedHead::succeeding(
-        fixture.plan_folder(),
-        clone_guid,
-        Rc::clone(&hidden),
-    );
+    let mut head: ScriptedHead =
+        ScriptedHead::succeeding(fixture.plan_folder(), clone_guid, Rc::clone(&hidden));
     head.refuses_the_owed_mark = true;
     let mut holders: ScriptedHolders = ScriptedHolders::always(a_scan_with_a_holder());
     holders.mount_only = true;
@@ -618,11 +612,7 @@ fn a_holder_seen_only_before_the_head_stops_after_the_batch() {
     );
     // The chunk's check is clear and the head's check meets a holder.
     let holders: ScriptedHolders =
-        ScriptedHolders::in_order(vec![
-            a_clear_scan(),
-            a_clear_scan(),
-            a_scan_with_a_holder(),
-        ]);
+        ScriptedHolders::in_order(vec![a_clear_scan(), a_clear_scan(), a_scan_with_a_holder()]);
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let stop: RemovalStop = complete(&TheCompletion {
         fixture: &fixture,
@@ -1867,7 +1857,6 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
     assert!(fixture.registration.is_dir());
     assert!(device.sent.borrow().is_empty() && head.sent.borrow().is_empty());
 }
-
 
 /// A scan file that names a following copy does not keep the worktree recorded as held when
 /// the fresh scan after the unmount sees no holder.

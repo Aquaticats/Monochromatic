@@ -181,17 +181,15 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
             })
             | Err(_) => {
                 return OwedDestruction::Refused {
-                    said: String::from("the clone's identity could not be proved before its destroy"),
+                    said: String::from(
+                        "the clone's identity could not be proved before its destroy",
+                    ),
                 };
             }
         }
         let now: String = now_with_offset();
-        let origin: OriginCleanupDone = attempt_the_origin_cleanup_now(
-            common_dir,
-            plan,
-            &device,
-            now.as_str(),
-        );
+        let origin: OriginCleanupDone =
+            attempt_the_origin_cleanup_now(common_dir, plan, &device, now.as_str());
         return OwedDestruction::Destroyed {
             origin,
         };

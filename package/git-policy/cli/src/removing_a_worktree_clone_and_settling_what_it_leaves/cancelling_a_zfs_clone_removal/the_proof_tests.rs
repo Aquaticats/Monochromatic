@@ -217,7 +217,11 @@ fn an_owed_removal_cannot_be_cancelled() {
     ))
     .expect_err("an owed removal is not cancelled");
     match &refusal {
-        CancelRefusal::AnOwedRemovalCannotBeCancelled { slot, clone, path } => {
+        CancelRefusal::AnOwedRemovalCannotBeCancelled {
+            slot,
+            clone,
+            path,
+        } => {
             assert_eq!(slot, SLOT);
             assert_eq!(clone, "tank/wt/fix-flaky-test");
             assert_eq!(path, &plan_path);
@@ -226,7 +230,10 @@ fn an_owed_removal_cannot_be_cancelled() {
     }
     let said: String = refusal.message();
     assert!(said.contains("cannot be cancelled"), "{said}");
-    assert!(said.contains(plan_path.to_string_lossy().as_ref()), "{said}");
+    assert!(
+        said.contains(plan_path.to_string_lossy().as_ref()),
+        "{said}"
+    );
 }
 
 #[test]

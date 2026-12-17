@@ -34,11 +34,11 @@
 mod the_delegation_read;
 /// Per-clone checks and ordinary Git registrations.
 mod the_managed_worktrees_read;
-/// Owed destructions listed from the plan folder.
-mod the_owed_destruction_notes;
 /// Account-owned record names,
 /// without interpreting their contents.
 mod the_names_in_the_clone_record_folder;
+/// Owed destructions listed from the plan folder.
+mod the_owed_destruction_notes;
 
 /// Every fact of this machine the checks read,
 /// gathered once from the live system.

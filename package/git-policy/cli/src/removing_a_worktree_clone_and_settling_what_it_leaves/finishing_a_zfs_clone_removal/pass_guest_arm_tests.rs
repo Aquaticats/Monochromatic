@@ -305,7 +305,7 @@ fn the_removal_finish_pass_guest_arms() {
         probe: &reader,
         settle: &settle,
         holders: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan,
-        owed: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::TheLiveOwedCloneDestroyer { watch_holders: false, finish_pass: |_| Vec::new() },
+        owed: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::TheLiveOwedCloneDestroyer { watch_holders: false, finish_pass: |_| return Vec::new() },
     };
     println!("FINISH step=arm-2-enter");
     // What: the folder this arm's repository has filed no forced act's answer in, which is the healthy state of a

@@ -43,8 +43,8 @@ fn waiting_on_seen_holder_pidfds_returns_once_the_process_ends() {
         .spawn()
         .expect("a child starts");
     let task = PathBuf::from(format!("/proc/{}/task/{}", child.id(), child.id()));
-    let opened = open_the_holder_pidfds(std::slice::from_ref(&task))
-        .expect("a live child's pidfd opens");
+    let opened =
+        open_the_holder_pidfds(std::slice::from_ref(&task)).expect("a live child's pidfd opens");
     assert!(
         !opened.all_have_ended(),
         "a running child's pidfd is not readable yet"

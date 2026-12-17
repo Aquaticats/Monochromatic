@@ -141,7 +141,9 @@ pub fn gather_clone_facts(
     };
     let clone: String = match record {
         Some(held) => held.clone_dataset.clone(),
-        None => owed_plan_clone.clone().unwrap_or_else(|| return String::from(slot)),
+        None => owed_plan_clone
+            .clone()
+            .unwrap_or_else(|| return String::from(slot)),
     };
     let no_record: String = format!(
         "the binding record filed under the slot `{slot}` names no clone dataset this report can read, so no live object answers for `{clone}`"

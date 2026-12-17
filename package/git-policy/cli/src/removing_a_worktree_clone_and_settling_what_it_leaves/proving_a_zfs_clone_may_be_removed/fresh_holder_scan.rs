@@ -336,8 +336,7 @@ fn the_other_mounts_at_unmount(
 ///  The holders a verified unmount scan named,
 ///  or the reason it could not be verified.
 /// Why:
-///  A missing or mismatched scan is a missing answer and still stops the
-///  removal;
+///  A missing or mismatched scan is a missing answer and still stops the removal;
 ///  a valid scan naming only mount holders is told apart from it here.
 ///
 /// In TS you'd write (pseudocode):

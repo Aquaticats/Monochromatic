@@ -140,10 +140,8 @@ impl CloneDestructionProof {
     ///  clone whose destruction is owed while the clone still stands.
     /// Why:
     ///  No snapshot or head destroy was sent,
-    ///  so this proof is not the gone
-    ///  proof:
-    ///  only the registration directory's own identity and the
-    ///  recorded clone pair are checked by the settle.
+    ///  so this proof is not the gone proof:
+    ///  only the registration directory's own identity and the recorded clone pair are checked by the settle.
     pub(crate) fn an_owed_clone(
         slot: &str,
         clone_dataset: &str,

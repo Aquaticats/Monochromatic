@@ -706,7 +706,10 @@ pub use removal_inventory::{
     LiveObject,
 };
 
-pub use removal_reading::{RemovalReading, read_the_removal};
+pub use removal_reading::{
+    RemovalReading,
+    read_the_removal,
+};
 
 pub use removal_reads::{
     LiveRemovalReads,

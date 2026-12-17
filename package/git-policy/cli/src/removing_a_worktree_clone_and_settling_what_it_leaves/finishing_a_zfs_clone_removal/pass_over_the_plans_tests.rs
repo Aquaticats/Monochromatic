@@ -280,8 +280,15 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         &held,
         &busy,
     );
-    assert!(held_lines.is_empty(), "a holder leaves the owed plan silently: {held_lines:?}");
-    assert_eq!(busy.calls.get(), 0, "the destroyer is not asked while a holder stands");
+    assert!(
+        held_lines.is_empty(),
+        "a holder leaves the owed plan silently: {held_lines:?}"
+    );
+    assert_eq!(
+        busy.calls.get(),
+        0,
+        "the destroyer is not asked while a holder stands"
+    );
     assert!(stands(path.as_path()), "the owed plan stands");
 
     let clear: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
@@ -294,9 +301,19 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         &clear,
         &busy,
     );
-    assert_eq!(busy.calls.get(), 1, "the clear holder state asks the destroyer once");
-    assert!(clear_lines.is_empty(), "a still-busy pool leaves the plan as it is: {clear_lines:?}");
-    assert!(stands(path.as_path()), "the busy pool leaves the owed plan standing");
+    assert_eq!(
+        busy.calls.get(),
+        1,
+        "the clear holder state asks the destroyer once"
+    );
+    assert!(
+        clear_lines.is_empty(),
+        "a still-busy pool leaves the plan as it is: {clear_lines:?}"
+    );
+    assert!(
+        stands(path.as_path()),
+        "the busy pool leaves the owed plan standing"
+    );
 
     let destroyed: AOwedDestroyer = AOwedDestroyer {
         outcome: OwedDestruction::Destroyed {
@@ -315,7 +332,17 @@ fn an_owed_plan_waits_for_its_holder_and_is_destroyed_once_clear() {
         &clear,
         &destroyed,
     );
-    assert_eq!(destroyed.calls.get(), 1, "the destroyed state asks the destroyer once");
-    assert!(!stands(path.as_path()), "the owed plan goes once the clone is destroyed");
-    assert!(!destroyed_lines.is_empty(), "the pass prints that the owed plan finished");
+    assert_eq!(
+        destroyed.calls.get(),
+        1,
+        "the destroyed state asks the destroyer once"
+    );
+    assert!(
+        !stands(path.as_path()),
+        "the owed plan goes once the clone is destroyed"
+    );
+    assert!(
+        !destroyed_lines.is_empty(),
+        "the pass prints that the owed plan finished"
+    );
 }

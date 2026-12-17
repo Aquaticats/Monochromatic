@@ -1,8 +1,7 @@
 //! What:
 //!  The plans one process is already watching for an owed clone's holders.
 //! Why:
-//!  Every commit while a holder runs would otherwise start another waiter on
-//!  the same plan,
+//!  Every commit while a holder runs would otherwise start another waiter on the same plan,
 //!  so one waiter stands for one plan at a time.
 //!
 //! In TS you'd write (pseudocode):
@@ -12,10 +11,10 @@
 
 /// The plans one process is already watching.
 /// Why:
-///  Every commit while a holder runs would otherwise start another waiter on
-///  the same plan,
+///  Every commit while a holder runs would otherwise start another waiter on the same plan,
 /// so one waiter stands for one plan at a time.
-pub(super) fn watched_plans() -> &'static std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
+pub(super) fn watched_plans()
+-> &'static std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>> {
     static WATCHED: std::sync::OnceLock<
         std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>>,
     > = std::sync::OnceLock::new();

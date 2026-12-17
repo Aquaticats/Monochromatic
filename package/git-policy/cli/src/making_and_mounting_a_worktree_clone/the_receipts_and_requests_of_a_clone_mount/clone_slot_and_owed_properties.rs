@@ -3,8 +3,7 @@
 //!  the slot its worktree name gives,
 //!  and whether its destruction is owed.
 //! Why:
-//!  A new worktree of a slot name whose earlier clone is still owed writes to a
-//!  suffixed dataset name,
+//!  A new worktree of a slot name whose earlier clone is still owed writes to a suffixed dataset name,
 //!  so the root sweep derives the slot from this property
 //!  where the dataset name no longer spells it.
 //!  The owed property lets the boot sweep leave an owed clone unmounted.
@@ -30,8 +29,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 ///  or nothing.
 /// Why:
 ///  Only a local value is this clone's slot;
-///  an inherited value or a malformed
-///  one makes the sweep fall back to the dataset name's own leaf.
+///  an inherited value or a malformed one makes the sweep fall back to the dataset name's own leaf.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,8 +51,7 @@ pub fn the_clones_slot(
 ///  Whether the clone's local property says its destruction is owed.
 /// Why:
 ///  An inherited or malformed value authorizes nothing,
-///  so only a local
-///  value that starts with the owed prefix counts.
+///  so only a local value that starts with the owed prefix counts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +76,7 @@ pub const OWED_VALUE_PREFIX: &str = "v1:";
 ///  The one property list that marks a clone's destruction as owed.
 /// Why:
 ///  One writer builds the key and value the sweep reads,
-///  so a typo in one
-///  call cannot make a clone look not owed.
+///  so a typo in one call cannot make a clone look not owed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +84,10 @@ pub const OWED_VALUE_PREFIX: &str = "v1:";
 /// ```
 pub fn owed_destruction_property(nonce: &str) -> NvList {
     let mut properties: NvList = NvList::new();
-    properties.add_str(OWED_DESTRUCTION_PROPERTY, format!("{OWED_VALUE_PREFIX}{nonce}"));
+    properties.add_str(
+        OWED_DESTRUCTION_PROPERTY,
+        format!("{OWED_VALUE_PREFIX}{nonce}"),
+    );
     return properties;
 }
 

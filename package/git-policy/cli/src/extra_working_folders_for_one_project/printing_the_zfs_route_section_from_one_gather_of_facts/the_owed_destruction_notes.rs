@@ -1,6 +1,5 @@
 //! What:
-//!  The owed destructions `doctor` lists from the repository's plan folder
-//!  rather than from a binding.
+//!  The owed destructions `doctor` lists from the repository's plan folder rather than from a binding.
 //! Why:
 //!  A removal without force removes the binding at once while the plan stays,
 //!  so the plan folder is the only place doctor can find what is still owed.
@@ -28,12 +27,10 @@ use std::path::{
 
 /// What:
 ///  What one owed plan's line needs from this machine:
-///  the clone's size and
-///  the namespaces that hold it now.
+///  the clone's size and the namespaces that hold it now.
 /// Why:
 ///  A test answers both without a pool or `/proc`,
-///  and the release reads them
-///  through the same live answers the clone checks use.
+///  and the release reads them through the same live answers the clone checks use.
 pub(super) trait OwedDestructionReads {
     /// The clone's accounting fields,
     /// or the read's unreadable answer.
@@ -173,8 +170,7 @@ pub(super) fn owed_destruction_notes(
 }
 
 /// A reader whose pool answer is the cache refusal,
-/// so an owed plan still
-/// earns its line and says the size and holders are unknown.
+/// so an owed plan still earns its line and says the size and holders are unknown.
 struct NoPoolReads {
     why: String,
 }

@@ -1,5 +1,4 @@
-//! Controls for the owed-destruction line the worktree listing adds for a
-//! plan whose binding is already gone.
+//! Controls for the owed-destruction line the worktree listing adds for a plan whose binding is already gone.
 use super::{
     OwedDestructionReads,
     owed_destruction_notes,
@@ -78,7 +77,10 @@ fn an_owed_plan_without_a_binding_still_earns_a_doctor_line() {
         plan.facts.started.as_str(),
         &format!("process {pid}"),
     ] {
-        assert!(line.contains(wanted), "the owed line names `{wanted}`: {line}");
+        assert!(
+            line.contains(wanted),
+            "the owed line names `{wanted}`: {line}"
+        );
     }
     assert!(
         line.contains("waits for"),
