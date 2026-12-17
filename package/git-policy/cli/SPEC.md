@@ -28342,11 +28342,13 @@ that branch's tree,
 map a symmetric range `A...B` to the merge base Git writes,
 and guess a local branch from a single remote-tracking ref unless `--no-guess` or `checkout.guess=false`
 turns that off;
-`reset` and `read-tree` resolve the word as `rev-parse` does, taking a tag of a name before a branch,
+`reset` and `read-tree` resolve the word as `rev-parse` does,
+taking a tag of a name before a branch,
 and `reset` accepts no range.
 A whole-tree form that names a word Git resolves to a tree or blob rather than a commit is left to Git's own
 refusal (`Cannot switch branch to a non-commit`,
-`is a tree, not a commit`), which writes nothing;
+`is a tree, not a commit`),
+which writes nothing;
 a word Git resolves to no object is left to Git's own refusal as well,
 so a form is refused only while its tree would write over an entry the worktree holds.
 A tree whose object cannot be read,

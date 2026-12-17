@@ -5173,7 +5173,8 @@ The rule is:
   `checkout.guess=false` turns that off,
   while `reset` and `read-tree` read the tag first and accept no range.
   `git checkout -f 'other^{tree}'` and `git reset --hard 'other:'` name a tree where the form
-  writes a commit, so Git refuses them before writing anything
+  writes a commit,
+  so Git refuses them before writing anything
   (`fatal: Cannot switch branch to a non-commit` and `fatal: Could not parse object`,
   measured with Git 2.56.1) and the guard leaves that refusal to Git.
   A word Git resolves to no object writes no path and is left to Git's own refusal too.
