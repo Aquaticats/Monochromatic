@@ -106,6 +106,20 @@ await describe({
       },
     },),
     it({
+      name: 'keeps a readonly offer when a shorthand argument holds a primitive call result',
+      fn: async () => {
+        /** Diagnostics for a primitive call result passed through shorthand. */
+        const diagnostics = await lintFixture('readonly-shorthand-primitive-offer.ts',);
+        expect(diagnostics
+          .map(function claim(diagnostic,): string {
+            return preferenceClaim(diagnostic.message,);
+          },),)
+          .toEqual([
+            'Parameter "primitiveShorthandConfig" can be deeply readonly: `label` is writable; `labels` is writable.',
+          ],);
+      },
+    },),
+    it({
       name: 'names an unresolved call cause even when the same capture is also returned',
       fn: async () => {
         /** Diagnostics for one capture handed to an unresolved method and returned. */
