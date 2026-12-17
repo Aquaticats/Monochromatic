@@ -434,6 +434,16 @@ function renderPackageBuild(
       ? merged.depends.filter((value): value is string => typeof value === 'string')
       : [];
 
+    const dependencyTargets = (taskDef: TaskDefinition): string[] => {
+      const childMerged = taskDef.merged;
+      const childDepends = Array.isArray(childMerged.depends)
+        ? childMerged.depends.filter((value): value is string => typeof value === 'string')
+        : [];
+      return childDepends
+        .filter((dep) => taskNames.includes(dep))
+        .map((dep) => `:${targetName(dep)}`);
+    };
+
     const emitNoop = (
       name: string,
       dependencies: readonly string[],
@@ -457,6 +467,35 @@ function renderPackageBuild(
       lines.push('');
     };
 
+    const emitLeaf = (
+      name: string,
+      leafPlan: TaskPlan,
+      dependencies: readonly string[],
+    ): void => {
+      lines.push('adhoc_tool(');
+      lines.push(`    name=${JSON.stringify(name)},`);
+      if (leafPlan.kind === 'node-inline') {
+        lines.push('    runnable="//:node",');
+        lines.push(`    args=${stringList(leafPlan.args ?? [])},`);
+      }
+      else {
+        const argv = leafPlan.argv ?? [];
+        const binary = argv[0];
+        lines.push(`    runnable="//:${binary}",`);
+        lines.push(`    args=${stringList(argv.slice(1))},`);
+      }
+      const allDeps = [':sources', ...dependencies];
+      lines.push(`    execution_dependencies=${stringList(allDeps)},`);
+      lines.push('    workdir=".",');
+      lines.push('    environment="workspace",');
+      lines.push('    outputs_match_mode="allow_empty",');
+      lines.push(`    extra_env_vars=${stringList(envVars)},`);
+      lines.push('    timeout=900,');
+      lines.push('    log_output=True,');
+      lines.push(')');
+      lines.push('');
+    };
+
     if (plan.kind === 'fanout') {
       const deps = (plan.children ?? []).map((child) => `:${targetName(child)}`);
       emitNoop(target, deps, false);
@@ -464,18 +503,30 @@ function renderPackageBuild(
     }
     if (plan.kind === 'sequence') {
       let previous: string | null = null;
-      const stepTargets: string[] = [];
       (plan.steps ?? []).forEach((step, index) => {
         const stepTarget = `_${target}_step_${index}`;
-        const deps = [`:${targetName(step)}`];
-        if (previous !== null) {
-          deps.unshift(`:${previous}`);
+        const stepTask = tasks.find((candidate) => candidate.name === step);
+        const stepPlan = plans.get(step);
+        if (stepTask !== undefined
+          && stepPlan !== undefined
+          && (stepPlan.kind === 'node-inline' || stepPlan.kind === 'argv')
+        ) {
+          const deps = dependencyTargets(stepTask);
+          if (previous !== null) {
+            deps.push(`:${previous}`);
+          }
+          emitLeaf(stepTarget, stepPlan, deps);
         }
-        emitNoop(stepTarget, deps, false);
-        stepTargets.push(stepTarget);
+        else {
+          const deps = [` :${targetName(step)}`.trim()];
+          if (previous !== null) {
+            deps.push(`:${previous}`);
+          }
+          emitNoop(stepTarget, deps, false);
+        }
         previous = stepTarget;
       });
-      emitNoop(target, stepTargets.length > 0 ? [`:${previous}`] : [], false);
+      emitNoop(target, previous === null ? [] : [`:${previous}`], false);
       continue;
     }
 
@@ -490,28 +541,9 @@ function renderPackageBuild(
       }
       deps.push(`:${targetName(dep)}`);
     }
-    lines.push('adhoc_tool(');
-    lines.push(`    name=${JSON.stringify(target)},`);
-    if (plan.kind === 'node-inline') {
-      lines.push('    runnable="//:node",');
-      lines.push(`    args=${stringList(plan.args ?? [])},`);
+    if (plan.kind === 'node-inline' || plan.kind === 'argv') {
+      emitLeaf(target, plan, deps);
     }
-    else {
-      const argv = plan.argv ?? [];
-      const binary = argv[0];
-      lines.push(`    runnable="//:${binary}",`);
-      lines.push(`    args=${stringList(argv.slice(1))},`);
-    }
-    const allDeps = [':sources', ...deps];
-    lines.push(`    execution_dependencies=${stringList(allDeps)},`);
-    lines.push('    workdir=".",');
-    lines.push('    environment="workspace",');
-    lines.push('    outputs_match_mode="allow_empty",');
-    lines.push(`    extra_env_vars=${stringList(envVars)},`);
-    lines.push('    timeout=900,');
-    lines.push('    log_output=True,');
-    lines.push(')');
-    lines.push('');
   }
   return { text: `${lines.join('\n')}`, supported, unsupported };
 }
@@ -606,42 +638,56 @@ function main(): number {
     const packages = activePackages(repoRoot);
     let total = 0;
     let supported = 0;
+    let full = 0;
     const reasons = new Map<string, number>();
     for (const path of packages) {
       const config = readToml(join(repoRoot, path, 'mise.toml'));
       const tasks = tasksOf(config, templates, vars, false);
       const taskNames = tasks.map((task) => task.name);
-      const binaries = new Set<string>();
       for (const task of tasks) {
         total += 1;
         const plan = planTask(task, vars, taskNames);
+        const taskReasons: string[] = [];
         if (plan.kind === 'unsupported') {
-          const reason = plan.reason ?? 'unknown';
-          reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+          taskReasons.push(plan.reason ?? 'unknown');
         }
         else {
           supported += 1;
-          if (plan.kind === 'argv') {
-            binaries.add((plan.argv ?? [])[0] ?? '');
+        }
+        const merged = task.merged;
+        if (merged.env !== undefined) {
+          taskReasons.push('env table not emitted');
+        }
+        if (merged.timeout !== undefined) {
+          taskReasons.push('task timeout field not read');
+        }
+        if (merged.usage !== undefined) {
+          taskReasons.push('usage arguments not forwarded');
+        }
+        if (task.name.startsWith('watch:') || (plan.argv ?? []).includes('--watch')) {
+          taskReasons.push('watch needs long-running mode');
+        }
+        const depends = Array.isArray(merged.depends) ? merged.depends : [];
+        for (const dep of depends) {
+          if (typeof dep === 'string' && (dep.startsWith('//') || (dep.includes(':') && !taskNames.includes(dep)))) {
+            taskReasons.push('dependency outside the package config');
+            break;
           }
         }
-      }
-      if (write && packagePath === path) {
-        const rendered = renderPackageBuild(path, tasks, vars, repoRoot);
-        writeFileSync(join(repoRoot, path, 'BUILD'), rendered.text);
-        const rootBinaries = new Set<string>(['node', ...binaries]);
-        writeFileSync(join(repoRoot, 'BUILD'), renderRootBuild([...rootBinaries]));
-        console.log(`${path}: ${rendered.supported}/${tasks.length} tasks generated`);
-        for (const line of rendered.unsupported) {
-          console.log(`  unsupported ${line}`);
+        if (taskReasons.length === 0) {
+          full += 1;
+        }
+        for (const reason of new Set(taskReasons)) {
+          reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
         }
       }
     }
-    console.log(`package tasks: ${supported}/${total} generated as-is`);
+    console.log(`package tasks emitted: ${supported}/${total}`);
+    console.log(`package tasks with no listed restriction: ${full}/${total}`);
     for (const [reason, count] of [...reasons.entries()].sort((a, b) => b[1] - a[1])) {
       console.log(`  ${count} x ${reason}`);
     }
-    console.log(`root tasks not counted in package total: ${rootTasks.length}`);
+    console.log(`root tasks not generated: ${rootTasks.length}`);
     return 0;
   }
 
