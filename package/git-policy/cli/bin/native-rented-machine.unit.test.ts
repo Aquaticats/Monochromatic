@@ -64,12 +64,19 @@ import {
   RENTED_GIT_LFS_PREFIX,
   RENTED_GIT_LFS_TARBALL_SHA256,
   RENTED_GIT_LFS_TARBALL_URL,
+  RENTED_GIT_MANPAGES_DIRECTORY,
+  RENTED_GIT_MANPAGES_TARBALL_SHA256,
+  RENTED_GIT_MANPAGES_TARBALL_URL,
   RENTED_GIT_PREFIX,
   RENTED_GIT_RELEASE,
   RENTED_GIT_TARBALL_SHA256,
   RENTED_GIT_TARBALL_URL,
   RENTED_KERNEL_SOURCE_SITE,
   RENTED_MACHINE_PACKAGES,
+  RENTED_MISE_PREFIX,
+  RENTED_MISE_RELEASE,
+  RENTED_MISE_TARBALL_SHA256,
+  RENTED_MISE_TARBALL_URL,
   RENTED_OPENSSH_PREFIX,
   RENTED_OPENSSH_PRIVSEP_PATH,
   RENTED_OPENSSH_RELEASE,
@@ -1042,6 +1049,38 @@ await describe({
             expect(script,).toContain(`install --mode=0755 /root/git-lfs-${RENTED_GIT_LFS_RELEASE}/git-lfs ${RENTED_GIT_LFS_PREFIX}/git-lfs`,);
             expect(script,).toContain(`ln --force --symbolic ${RENTED_GIT_LFS_PREFIX}/git-lfs /usr/bin/git-lfs`,);
             expect(script,).toContain('git-lfs --version',);
+          },
+        },),
+        it({
+          name: 'installs the pinned mise release, checked against its digest, and links it where a task and a fixture find it',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain(RENTED_MISE_TARBALL_URL,);
+            expect(RENTED_MISE_TARBALL_URL.endsWith(`mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`,),).toBe(true,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,);
+            expect(script,).toContain(`if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,);
+            expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,);
+            expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,);
+            expect(script,).toContain('mise --version',);
+          },
+        },),
+        it({
+          name: 'installs the manual pages of the Git release it builds and restores the man-db program the minimised image diverts',
+          fn: async () => {
+            /**
+             The preparation's whole text.
+             */
+            const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
+            expect(script,).toContain(RENTED_GIT_MANPAGES_TARBALL_URL,);
+            expect(RENTED_GIT_MANPAGES_TARBALL_URL.endsWith(`git-manpages-${RENTED_GIT_RELEASE}.tar.xz`,),).toBe(true,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_GIT_MANPAGES_TARBALL_SHA256} /root/git-manpages.tar.xz | sha256sum --check --strict -`,);
+            expect(script,).toContain(`tar --extract --xz --file /root/git-manpages.tar.xz --directory ${RENTED_GIT_MANPAGES_DIRECTORY}`,);
+            expect(script,).toContain('if test -f /usr/bin/man.REAL; then',);
+            expect(script,).toContain('dpkg-divert --quiet --remove --rename /usr/bin/man',);
+            expect(script,).toContain('mandb --quiet',);
           },
         },),
         it({
