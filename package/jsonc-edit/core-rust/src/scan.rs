@@ -141,6 +141,64 @@ fn hex_digit(byte: u8) -> Option<u16> {
 }
 
 /// What:
+/// How many bytes a string is looked at in one step.
+/// Why:
+/// Processors compare this many bytes with one instruction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STEP = 32;
+/// ```
+const STEP: usize = 32;
+
+/// What:
+/// Whether a byte ends a run of plain characters in a string:
+/// the closing quote,
+/// a backslash or a control character.
+/// Why:
+/// A byte of 0x80 or more belongs to a character beyond ASCII and stands for itself as well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isSpecial = (byte: number): boolean => byte === 0x22 || byte === 0x5c || byte < 0x20;
+/// ```
+fn is_special(byte: u8) -> bool {
+    return byte == b'"' || byte == b'\\' || byte < 0x20;
+}
+
+/// What:
+/// Counts the bytes in front of the first special one.
+/// `chunks_exact` gives pieces of equal length,
+/// and `fold` combines the answers for all bytes of a piece into one.
+/// Why:
+/// Asking every byte of a piece without stopping in between lets the compiler ask them all at once,
+/// which is several times faster than one after the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lengthOfPlainRun = (bytes: Uint8Array): number => bytes.findIndex(isSpecial);
+/// ```
+fn length_of_plain_run(bytes: &[u8]) -> usize {
+    let mut length: usize = 0;
+    for piece in bytes.chunks_exact(STEP) {
+        let has_special: bool = piece
+            .iter()
+            .fold(false, |found, byte| return found | is_special(*byte));
+        if has_special {
+            break;
+        }
+        length += STEP;
+    }
+    while bytes
+        .get(length)
+        .is_some_and(|byte| return !is_special(*byte))
+    {
+        length += 1;
+    }
+    return length;
+}
+
+/// What:
 ///      The scanner's token,
 ///  trivia and error operations.
 /// Why:
@@ -442,22 +500,10 @@ impl<'a> Scanner<'a> {
             return Err(self.error("expected double-quoted JSON string"));
         }
         loop {
-            // What: `is_some_and` is true when there is a byte and the small function says yes to it.
-            //       A byte of 0x80 or more belongs to a character beyond ASCII and stands for itself as well.
-            // Why: Most of a string has nothing special in it,
-            //      and a whole run is turned into code units much faster than one character after the other.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // while (offset < source.length && !'"\\'.includes(source[offset]) && source[offset] >= ' ') offset += 1;
-            // ```
+            // Most of a string has nothing special in it,
+            // so a whole run is taken at once.
             let run = self.offset;
-            while self
-                .byte()
-                .is_some_and(|byte| return byte != b'"' && byte != b'\\' && byte >= 0x20)
-            {
-                self.offset += 1;
-            }
+            self.offset += length_of_plain_run(&self.source.as_bytes()[run..]);
             if let Some(list) = &mut units {
                 let plain = &self.source[run..self.offset];
                 if plain.is_ascii() {

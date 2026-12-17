@@ -31,10 +31,16 @@ use crate::value::{
 /// ```ts
 /// function attach(existing: JsoncComment | undefined, additions: JsoncComment[]): JsoncComment | undefined;
 /// ```
+#[inline]
 pub fn attach(
     existing: Option<JsoncComment>,
     additions: Vec<JsoncComment>,
 ) -> Option<JsoncComment> {
+    // Most keys and values have no comment at all,
+    // and this is asked several times for each of them.
+    if additions.is_empty() {
+        return existing;
+    }
     // What: `Option` is a present/absent wrapper; a mutable local receives each merge.
     // Why: We keep input order without requiring a recursive fold.
     //

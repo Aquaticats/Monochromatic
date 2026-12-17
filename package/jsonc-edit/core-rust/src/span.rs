@@ -251,19 +251,33 @@ impl<'a> Cursor<'a> {
         // ```ts
         // const bytes = new TextEncoder().encode(source);
         // ```
-        let bytes = self.source.as_bytes();
-        while self.offset < end {
-            let byte = bytes[self.offset];
-            if byte == b'\n' {
-                self.line += 1;
+        let passed = &self.source.as_bytes()[self.offset..end];
+        // What: `rposition` finds the last byte for which the small function says yes.
+        // Why: The column counts from the last line end,
+        //      so everything in front of it only adds to the lines.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lastLineEnd = passed.lastIndexOf('\n');
+        // ```
+        let since_line_end = match passed.iter().rposition(|byte| return *byte == b'\n') {
+            Some(last) => {
+                self.line += passed[..=last]
+                    .iter()
+                    .filter(|byte| return **byte == b'\n')
+                    .count();
                 self.column = 1;
-            } else if (byte & 0b1100_0000) != 0b1000_0000 {
-                // A UTF-8 continuation byte (10xxxxxx) is the middle of a character, so only the first byte of
-                // each character adds a column.
-                self.column += 1;
+                &passed[last + 1..]
             }
-            self.offset += 1;
-        }
+            None => passed,
+        };
+        // A character beyond ASCII has one first byte and up to three that continue it,
+        // and only the first one counts.
+        self.column += since_line_end
+            .iter()
+            .filter(|byte| return (**byte & 0b1100_0000) != 0b1000_0000)
+            .count();
+        self.offset = end;
         return JsoncPosition {
             offset: self.offset,
             line: self.line,
