@@ -11,7 +11,7 @@
   "main": "dist/final/node/index.mjs",
   "types": "dist/final/node/index.d.mts",
   "bin": {
-    "watch-restart": "src/cli.ts"
+    "watch-restart": "dist/final/node/cli.mjs"
   },
   "files": [
     "dist/final",
