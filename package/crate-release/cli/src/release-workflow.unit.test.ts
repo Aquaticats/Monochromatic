@@ -1001,7 +1001,9 @@ await describe({
                   });
                 });
               const text = (creating ?? []).join('\n');
-              if (!text.includes('SHA: ${{ github.sha }}') || !text.includes('--target "$SHA"'))
+              const namesGithubSha = text.includes(`SHA: \${{ github.sha }}`);
+              const targetsSha = text.includes('--target "$SHA"');
+              if (!(namesGithubSha && targetsSha))
                 wrongTargets.push(job.id);
             }
             expect(wrongTargets).toEqual([]);
@@ -1049,7 +1051,7 @@ await describe({
                 return job.id === 'detect';
               });
             expect(detect).toBeDefined();
-            const detectLines = new Set(detect?.lines ?? []);
+            const detectLines = new Set(detect?.lines);
             const reference = `inputs.${publishReleaseCommitInput}`;
             const inside = [...detectLines]
               .filter(function readsReleaseCommit(line) {
@@ -1057,8 +1059,8 @@ await describe({
               });
             expect(inside.length).toBeGreaterThan(0);
             const outside = publishLines.filter(function readsReleaseCommit(line) {
-              return !line.trim()
-                .startsWith('#') && line.includes(reference) && !detectLines.has(line);
+              return (!line.trim()
+                .startsWith('#')) && line.includes(reference) && (!detectLines.has(line));
             });
             expect(outside).toEqual([]);
           },
