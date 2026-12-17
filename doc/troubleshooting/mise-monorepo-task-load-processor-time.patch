@@ -1,0 +1,258 @@
+diff --git a/src/config/tasks/definitions.rs b/src/config/tasks/definitions.rs
+index 63178f2..1b1e08c 100644
+--- a/src/config/tasks/definitions.rs
++++ b/src/config/tasks/definitions.rs
+@@ -36,19 +36,17 @@ pub(crate) struct WorkspaceTaskDefaults {
+     tasks: IndexMap<String, SourcedTaskTemplate>,
+ }
+ 
+-/// Collect all task templates from the config file hierarchy and task-name defaults from the
+-/// selected monorepo root.
++/// Collect all task templates from the config file hierarchy.
+ /// Templates from child configs (closer to cwd) override templates from parent configs.
+-pub(super) fn collect_task_definitions(
++pub(super) fn collect_task_templates(
+     config_files: &ConfigMap,
+-    workspace_graph: Option<&crate::task::workspace::WorkspaceProjectGraph>,
+-) -> TaskDefinitions {
+-    let mut definitions = TaskDefinitions::default();
++) -> IndexMap<String, SourcedTaskTemplate> {
++    let mut templates = IndexMap::new();
+ 
+     // Iterate in reverse order (global -> local) so child directories override parent configs
+     for cf in config_files.values().rev() {
+         for (name, template) in cf.task_templates() {
+-            definitions.templates.insert(
++            templates.insert(
+                 name,
+                 SourcedTaskTemplate {
+                     template,
+@@ -58,8 +56,20 @@ pub(super) fn collect_task_definitions(
+         }
+     }
+ 
+-    definitions.workspace_defaults = workspace_task_defaults(config_files, workspace_graph);
+-    definitions
++    templates
++}
++
++/// Collect all task templates from the config file hierarchy and task-name defaults from the
++/// selected monorepo root.
++/// Templates from child configs (closer to cwd) override templates from parent configs.
++pub(super) fn collect_task_definitions(
++    config_files: &ConfigMap,
++    workspace_graph: Option<&crate::task::workspace::WorkspaceProjectGraph>,
++) -> TaskDefinitions {
++    TaskDefinitions {
++        templates: collect_task_templates(config_files),
++        workspace_defaults: workspace_task_defaults(config_files, workspace_graph),
++    }
+ }
+ 
+ /// The workspace-root task defaults, with the roots of every project they apply to.
+@@ -68,6 +78,9 @@ pub(crate) fn workspace_task_defaults(
+     workspace_graph: Option<&crate::task::workspace::WorkspaceProjectGraph>,
+ ) -> Option<WorkspaceTaskDefaults> {
+     let config = find_monorepo_config(config_files)?;
++    if config.task_defaults.is_empty() {
++        return None;
++    }
+     let root = config.root;
+     let monorepo = config.monorepo;
+     let tasks = config.task_defaults;
+@@ -558,17 +571,10 @@ pub(crate) fn resolve_template_for_late_task(config: &Arc<Config>, task: &mut Ta
+     if task.extends.is_none() {
+         return Ok(());
+     }
+-    let workspace_graph = config
+-        .monorepo_root()
+-        .is_some()
+-        .then(|| config.workspace_project_graph_for_task_loading());
+-    let definitions = collect_task_definitions(
+-        &config.config_files,
+-        workspace_graph
+-            .as_ref()
+-            .and_then(|graph| graph.as_ref().ok())
+-            .map(Arc::as_ref),
+-    );
++    let definitions = TaskDefinitions {
++        templates: collect_task_templates(&config.config_files),
++        workspace_defaults: None,
++    };
+     // Only the named template. The workspace default was already applied to the toml task
+     // that pointed at this script, and `merge_toml_overlay` copies that task's fields onto
+     // the fetched one afterwards -- extending `depends` rather than replacing it, so applying
+diff --git a/src/config/tasks/mod.rs b/src/config/tasks/mod.rs
+index 222166b..027ac4a 100644
+--- a/src/config/tasks/mod.rs
++++ b/src/config/tasks/mod.rs
+@@ -31,7 +31,8 @@ use definitions::{
+     CascadedTaskConfig, ResolvedTaskConfig, ResolvedTaskEnvironment, ResolvedTaskInputs,
+     TaskConfigEntries, TaskDefinitions, apply_task_config_cache_default, apply_task_config_inputs,
+     apply_task_config_rust_cache_default, cascade_through_root, cascaded_task_config_for_dir,
+-    collect_task_definitions, first_task_config_list, resolve_task_template, task_has_command,
++    collect_task_definitions, collect_task_templates, first_task_config_list,
++    resolve_task_template, task_has_command,
+ };
+ use include_glob::expand_bounded_task_include;
+ use includes::{
+@@ -696,7 +697,7 @@ fn with_project_templates(
+     project_configs: &ConfigMap,
+     loaded_configs: &ConfigMap,
+ ) -> TaskDefinitions {
+-    // Highest precedence first, as `collect_task_definitions` expects: the project's own
++    // Highest precedence first, as `collect_task_templates` expects: the project's own
+     // directory, then each ancestor up to the monorepo root.
+     let mut ordered = ConfigMap::new();
+     for dir in project_dir.ancestors() {
+@@ -709,7 +710,7 @@ fn with_project_templates(
+     let mut definitions = base.clone();
+     definitions
+         .templates
+-        .extend(collect_task_definitions(&ordered, None).templates);
++        .extend(collect_task_templates(&ordered));
+     // Global override files outrank all project config, so they keep the final say.
+     let overrides = loaded_configs
+         .iter()
+@@ -718,7 +719,7 @@ fn with_project_templates(
+         .collect::<ConfigMap>();
+     definitions
+         .templates
+-        .extend(collect_task_definitions(&overrides, None).templates);
++        .extend(collect_task_templates(&overrides));
+     definitions
+ }
+ 
+diff --git a/src/config/tasks/tests.rs b/src/config/tasks/tests.rs
+index 3d76640..407b15b 100644
+--- a/src/config/tasks/tests.rs
++++ b/src/config/tasks/tests.rs
+@@ -35,3 +35,45 @@ vars = { target = "linux" }
+     assert_eq!(tasks[0].description, "linux");
+     Ok(())
+ }
++
++#[test]
++fn test_with_project_templates_keeps_project_templates() -> Result<()> {
++    let project_dir = PathBuf::from("/workspace/project");
++    // The unit-test harness sets MISE_OVERRIDE_CONFIG_FILENAMES to .test.mise.toml.
++    let project_config = project_dir.join(".test.mise.toml");
++    let body = r#"
++[task_templates.project-template]
++description = "project template"
++run = "echo project"
++"#;
++    let project_file: Arc<dyn ConfigFile> = Arc::new(
++        crate::config::config_file::mise_toml::MiseToml::from_str(body, &project_config)?,
++    );
++    assert_eq!(
++        project_file
++            .task_templates()
++            .keys()
++            .next()
++            .map(String::as_str),
++        Some("project-template")
++    );
++    let mut project_configs = ConfigMap::new();
++    project_configs.insert(project_config.clone(), project_file);
++    assert_eq!(collect_task_templates(&project_configs).len(), 1);
++    assert_eq!(configs_at_root(&project_dir, &project_configs).len(), 1);
++
++    let definitions = with_project_templates(
++        &TaskDefinitions::default(),
++        &project_dir,
++        &project_configs,
++        &ConfigMap::new(),
++    );
++
++    let template = definitions.templates.get("project-template");
++    assert!(
++        template.is_some(),
++        "with_project_templates dropped the project's template"
++    );
++    assert_eq!(template.unwrap().source, project_config);
++    Ok(())
++}
+diff --git a/src/task/mod.rs b/src/task/mod.rs
+index 5df8ee9..5d848a3 100644
+--- a/src/task/mod.rs
++++ b/src/task/mod.rs
+@@ -2282,14 +2282,16 @@ impl Task {
+         // Resolve patterns before extracting paths to handle local deps (e.g., ":A")
+         let path_hints: Vec<String> = once(&self.name)
+             .chain(tasks_to_run.iter().map(|t| &t.name))
+-            .filter_map(|name| extract_monorepo_path(name))
++            .filter_map(|name| extract_monorepo_path(name).filter(|path| !path.is_empty()))
+             .chain(
+                 self.depends
+                     .iter()
+                     .chain(self.wait_for.iter())
+                     .chain(self.depends_post.iter())
+                     .map(|td| resolve_task_pattern(&td.task, Some(self)))
+-                    .filter_map(|resolved| extract_monorepo_path(&resolved)),
++                    .filter_map(|resolved| {
++                        extract_monorepo_path(&resolved).filter(|path| !path.is_empty())
++                    }),
+             )
+             .unique()
+             .collect();
+diff --git a/src/task/task_list.rs b/src/task/task_list.rs
+index ad6853f..a77213c 100644
+--- a/src/task/task_list.rs
++++ b/src/task/task_list.rs
+@@ -765,14 +765,16 @@ pub async fn resolve_depends(config: &Arc<Config>, tasks: Vec<Task>) -> Result<V
+         // Extract path hints from current batch of tasks
+         let new_hints: Vec<String> = tasks_to_process
+             .iter()
+-            .filter_map(|t| extract_monorepo_path(&t.name))
++            .filter_map(|t| extract_monorepo_path(&t.name).filter(|path| !path.is_empty()))
+             .chain(tasks_to_process.iter().flat_map(|t| {
+                 t.depends
+                     .iter()
+                     .chain(t.wait_for.iter())
+                     .chain(t.depends_post.iter())
+                     .map(|td| resolve_task_pattern(&td.task, Some(t)))
+-                    .filter_map(|resolved| extract_monorepo_path(&resolved))
++                    .filter_map(|resolved| {
++                        extract_monorepo_path(&resolved).filter(|path| !path.is_empty())
++                    })
+             }))
+             .collect();
+ 
+diff --git a/src/task/task_load_context.rs b/src/task/task_load_context.rs
+index c61e959..97b4154 100644
+--- a/src/task/task_load_context.rs
++++ b/src/task/task_load_context.rs
+@@ -180,6 +180,9 @@ impl TaskLoadContext {
+ 
+         // Check if subdir matches or is a parent/child of any hint
+         for hint in &self.path_hints {
++            if hint.is_empty() {
++                continue;
++            }
+             let hint_path = Path::new(hint);
+ 
+             // Check if subdir matches or is a parent/child of this hint
+@@ -383,6 +386,22 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn test_should_load_subdir_ignores_empty_hint() {
++        let empty_only = TaskLoadContext {
++            path_hints: vec![String::new()],
++            ..Default::default()
++        };
++        assert!(!empty_only.should_load_subdir("foo/bar", "/root"));
++
++        let mixed = TaskLoadContext {
++            path_hints: vec![String::new(), "foo/bar".to_string()],
++            ..Default::default()
++        };
++        assert!(mixed.should_load_subdir("foo/bar", "/root"));
++        assert!(!mixed.should_load_subdir("baz/qux", "/root"));
++    }
++
+     #[test]
+     fn test_should_load_subdir() {
+         let ctx = TaskLoadContext::from_pattern("//foo/bar:task");
