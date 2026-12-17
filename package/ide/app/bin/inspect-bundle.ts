@@ -1194,7 +1194,7 @@ async function session({
    */
   function control(line: string): Promise<string> {
     return new Promise(function resolveReplyCallback(
-      resolveReply,
+      resolve,
       reject
     ) {
     /**
@@ -1220,7 +1220,7 @@ async function session({
           reply += chunk;
           if (reply.includes('\n')) {
             connection.end();
-            resolveReply(reply.trim());
+            resolve(reply.trim());
           }
         }
       );

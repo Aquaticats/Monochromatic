@@ -1019,12 +1019,12 @@ for (const item of cases) {
   const ended = new Promise<{
     readonly code: number | null;
     readonly signal: NodeJS.Signals | null
-  }>(function doneCallback(done) { child.on(
+  }>(function doneCallback(resolve) { child.on(
     'exit',
     function codeCallback(
       code,
       signal
-    ) {  done({
+    ) {  resolve({
       code,
       signal
     }); }

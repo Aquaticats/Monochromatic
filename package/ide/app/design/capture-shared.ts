@@ -92,9 +92,9 @@ export const QUIT_PATIENCE_MS = 2_000;
  @internal
  */
 export function wait(ms: number): Promise<void> {
-  return new Promise<void>(function doneCallback(done) {
+  return new Promise<void>(function doneCallback(resolve) {
     setTimeout(
-      done,
+      resolve,
       ms
     );
   });
@@ -173,7 +173,7 @@ export async function flat(png: Buffer): Promise<boolean> {
 export function controlTo(socket: string): (line: string) => Promise<string> {
   return function lineCallback(line: string): Promise<string> {
     return new Promise(function resolveReplyCallback(
-      resolveReply,
+      resolve,
       reject
     ) {
     /**
@@ -198,7 +198,7 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
           reply += chunk;
           if (reply.includes('\n')) {
             connection.end();
-            resolveReply(reply.trim());
+            resolve(reply.trim());
           }
         }
       );

@@ -786,12 +786,12 @@ async function session(variant: Variant): Promise<Variant> {
   const exited = new Promise<{
     readonly code: number | null;
     readonly signal: NodeJS.Signals | null
-  }>(function doneCallback(done) { host.on(
+  }>(function doneCallback(resolve) { host.on(
     'exit',
     function codeCallback(
       code,
       signal
-    ) {  done({
+    ) {  resolve({
       code,
       signal
     }); }

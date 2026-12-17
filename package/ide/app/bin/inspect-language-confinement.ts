@@ -835,11 +835,11 @@ const homeBefore = await snapshot(home);
 const listener = createServer(function socketCallback(socket) {
   socket.destroy(); 
 });
-await new Promise<void>(function doneCallback(done) {
+await new Promise<void>(function doneCallback(resolve) {
   listener.listen(
     0,
     '127.0.0.1',
-    done
+    resolve
   );
 });
 /**
