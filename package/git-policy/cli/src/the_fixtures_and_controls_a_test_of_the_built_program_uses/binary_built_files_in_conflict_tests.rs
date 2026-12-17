@@ -102,7 +102,7 @@ fn conflicting_built_file_repository(
 
 /// A built-file-only conflict is rebuilt by running the configured task in a separate folder,
 /// the merge lands with the built bytes,
-/// the merge names the task on standard error,
+/// the merge names what it builds and why on standard error,
 /// and the build folder is gone afterwards.
 #[test]
 fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
@@ -113,8 +113,16 @@ fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
     let said: String = stderr_of(&merged);
     assert_eq!(merged.code, Some(0), "the merge lands: {said}");
     assert!(
+        said.contains("rebuilding conflicted built files plugin/built.txt"),
+        "the line names the built file it rebuilds: {said}"
+    );
+    assert!(
         said.contains("running task demo"),
         "the merge names the task it runs on standard error: {said}"
+    );
+    assert!(
+        said.contains("because the merge conflicts only on those built files"),
+        "the line says why the build runs: {said}"
     );
     assert!(
         !repo.join(".git/MERGE_HEAD").exists(),
@@ -153,31 +161,42 @@ fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
     );
 }
 
-/// A task that fails makes the merge a real conflict,
-/// says which task failed and keeps the failure's reason on standard error,
-/// and leaves the build folder out of the main checkout.
+/// A task that fails parks the merge in the main checkout,
+/// says which task failed and why it did not help,
+/// says the merge is parked,
+/// and leaves the main checkout unchanged.
 #[test]
-fn a_failed_build_ends_as_a_real_conflict_and_says_why() {
+fn a_failed_build_parks_the_merge_and_says_why() {
     let fixture: Fixture = fixture("built-files-failure");
     let repo: PathBuf = conflicting_built_file_repository(&fixture, "exit 3", false);
     let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     let said: String = stderr_of(&merged);
-    assert_ne!(merged.code, Some(0), "the merge conflicts: {said}");
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
     assert!(
         said.contains("task demo failed"),
         "the message names the task and that it failed: {said}"
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
-        "the merge is left open as real Git leaves a conflict"
+        said.contains("parked on refs/cli-git/kept/")
+            && said.contains("conflicts in plugin/built.txt"),
+        "the message says the merge is parked for the built file: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/built.txt")).expect("built file"),
+        "main built\n",
+        "the main checkout's built file is unchanged"
     );
 }
 
-/// A task that writes a file outside its built pattern makes the merge a real conflict,
+/// A task that writes a file outside its built pattern parks the merge,
 /// names the file,
 /// and the other file was written only in the separate folder.
 #[test]
-fn a_task_that_writes_another_file_makes_a_real_conflict() {
+fn a_task_that_writes_another_file_parks_the_merge() {
     let fixture: Fixture = fixture("built-files-extra-file");
     let repo: PathBuf = conflicting_built_file_repository(
         &fixture,
@@ -186,14 +205,18 @@ fn a_task_that_writes_another_file_makes_a_real_conflict() {
     );
     let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     let said: String = stderr_of(&merged);
-    assert_ne!(merged.code, Some(0), "the merge conflicts: {said}");
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
     assert!(
         said.contains("task demo wrote other files") && said.contains("stray.txt"),
         "the message names the task and the other file: {said}"
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
-        "the merge is left open as real Git leaves a conflict"
+        said.contains("parked on refs/cli-git/kept/"),
+        "the message says the merge is parked: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
     );
     assert!(
         !repo.join("stray.txt").exists(),
@@ -201,18 +224,22 @@ fn a_task_that_writes_another_file_makes_a_real_conflict() {
     );
 }
 
-/// A conflict outside the built pattern is a real conflict,
+/// A conflict outside the built pattern parks the merge,
 /// and the configured task does not run.
 #[test]
-fn a_conflict_outside_the_built_pattern_runs_no_task() {
+fn a_conflict_outside_the_built_pattern_parks_the_merge_and_runs_no_task() {
     let fixture: Fixture = fixture("built-files-other-conflict");
     let repo: PathBuf = conflicting_built_file_repository(&fixture, "touch task-ran.txt", true);
     let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     let said: String = stderr_of(&merged);
-    assert_ne!(merged.code, Some(0), "the merge conflicts: {said}");
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
-        "the merge stays open as native Git leaves a conflict"
+        said.contains("parked on refs/cli-git/kept/") && said.contains("conflicts in "),
+        "the message says the merge is parked: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
     );
     assert!(
         !repo.join("task-ran.txt").exists(),
@@ -224,9 +251,9 @@ fn a_conflict_outside_the_built_pattern_runs_no_task() {
     );
 }
 
-/// A build folder that cannot be made makes the merge a real conflict and says why.
+/// A build folder that cannot be made parks the merge and says why.
 #[test]
-fn a_build_folder_that_cannot_be_made_ends_as_a_real_conflict() {
+fn a_build_folder_that_cannot_be_made_parks_the_merge() {
     let fixture: Fixture = fixture("built-files-no-folder");
     let repo: PathBuf =
         conflicting_built_file_repository(&fixture, "cp plugin/src.txt plugin/built.txt", false);
@@ -235,20 +262,24 @@ fn a_build_folder_that_cannot_be_made_ends_as_a_real_conflict() {
     std::fs::write(home.as_path(), b"not a folder\n").expect("a file where HOME should be");
     let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     let said: String = stderr_of(&merged);
-    assert_ne!(merged.code, Some(0), "the merge conflicts: {said}");
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
     assert!(
         said.contains("could not be made"),
         "the message says the folder could not be made: {said}"
     );
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
-        "the merge is left open as real Git leaves a conflict"
+        said.contains("parked on refs/cli-git/kept/"),
+        "the message says the merge is parked: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
     );
 }
 
-/// Without the setting a built-file conflict is left as real Git leaves it.
+/// Without the setting a built-file conflict is parked like any other conflict.
 #[test]
-fn without_the_setting_a_built_file_conflict_stays_a_real_conflict() {
+fn without_the_setting_a_built_file_conflict_is_parked() {
     let fixture: Fixture = fixture("built-files-no-setting");
     let repo: PathBuf = conflicting_built_file_repository(&fixture, "touch task-ran.txt", false);
     std::fs::write(
@@ -258,13 +289,87 @@ fn without_the_setting_a_built_file_conflict_stays_a_real_conflict() {
     .expect("configuration without builtFiles");
     let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     let said: String = stderr_of(&merged);
-    assert_ne!(merged.code, Some(0), "the merge conflicts: {said}");
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
     assert!(
-        repo.join(".git/MERGE_HEAD").exists(),
-        "the merge stays open as native Git leaves a conflict"
+        said.contains("parked on refs/cli-git/kept/")
+            && said.contains("conflicts in plugin/built.txt"),
+        "the message says the merge is parked: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
     );
     assert!(
         !repo.join("task-ran.txt").exists(),
         "no task runs without the setting"
+    );
+}
+
+/// A parked merge whose source conflict went away while the built files still conflict
+/// is built again by the next command and lands,
+/// with the line naming what is built and why.
+#[test]
+fn a_parked_merge_whose_source_conflict_went_away_is_built_again_and_lands() {
+    let fixture: Fixture = fixture("built-files-parked-retry");
+    let repo: PathBuf = conflicting_built_file_repository(
+        &fixture,
+        "cp plugin/src.txt plugin/built.txt",
+        true,
+    );
+    let parked = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    let parked_said: String = stderr_of(&parked);
+    assert_eq!(parked.code, Some(1), "the first merge is parked: {parked_said}");
+    assert!(
+        parked_said.contains("parked on refs/cli-git/kept/"),
+        "the first merge parks: {parked_said}"
+    );
+    assert!(
+        !parked_said.contains("running task"),
+        "the first merge runs no build while another path conflicts: {parked_said}"
+    );
+    std::fs::write(repo.join("other.txt"), b"topic other\n").expect("other");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main takes topic other"],
+    );
+    let landed = run_wrapped(&fixture, repo.as_path(), &["status", "--short"]);
+    let said: String = stderr_of(&landed);
+    assert_eq!(landed.code, Some(0), "the later command lands it: {said}");
+    assert!(
+        said.contains("rebuilding conflicted built files plugin/built.txt"),
+        "the line names what is being built: {said}"
+    );
+    assert!(
+        said.contains("running task demo"),
+        "the line names the task that builds it: {said}"
+    );
+    assert!(
+        said.contains("because the merge conflicts only on those built files"),
+        "the line says why it builds: {said}"
+    );
+    assert!(
+        said.contains("the parked merge saved on refs/cli-git/kept/") && said.contains("landed"),
+        "the line says the parked merge landed: {said}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/built.txt")).expect("built file"),
+        TOPIC_SOURCE,
+        "the landed merge holds the bytes the task built"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("other.txt")).expect("other file"),
+        "topic other\n",
+        "the source conflict is settled in the landed merge"
+    );
+    assert_eq!(
+        git(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--merges", "--count", "HEAD"]
+        )
+        .stdout,
+        b"1\n",
+        "one merge commit landed"
     );
 }

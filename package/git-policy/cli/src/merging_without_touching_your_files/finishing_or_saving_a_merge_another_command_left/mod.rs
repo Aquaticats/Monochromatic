@@ -38,6 +38,9 @@
 //!   what a recovery does when this worktree has another branch checked out:
 //!   a merge nothing installed is discarded,
 //!   and one with something in this checkout is refused.
+//! - `merge_isolation_recovery_the_merge_tree_made_again.rs`:
+//!   the merge tree a later command computes for a saved or parked merge,
+//!   rebuilding built files when a parked merge conflicts only on them.
 //! - `merge_isolation_recovery_saved_merge_made_again.rs`:
 //!   the merge a command saved beside an open merge,
 //!   made again on the head that merge concluded at.
@@ -110,6 +113,10 @@ pub mod merge_isolation_recovery_a_checkout_for_another_branch;
 
 /// What a recovery does when the branch is not at the commit the merge was computed on.
 pub mod merge_isolation_recovery_a_branch_that_moved;
+
+/// The merge tree a later command computes for a saved or parked merge,
+/// rebuilding built files when a parked merge conflicts only on them.
+pub mod merge_isolation_recovery_the_merge_tree_made_again;
 
 /// The merge a wrapper saved beside an open merge,
 /// made again on the head that merge concluded at.

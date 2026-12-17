@@ -54,8 +54,8 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// The ref the person typed,
 /// which a later command resolves again.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_save_records_the_ref_that_was_typed::the_ref_the_person_typed;
-/// The side ref that keeps the merge's commit.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_apply_save::keep_on_a_side_ref;
+/// Writing one create-only kept reference.
+use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 /// The refusal finding for a merge that cannot be parked.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_report::conflict_finding;
 /// The intent record and the files that hold it.
@@ -78,6 +78,8 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_options::MergeShape;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
+/// The clock a side ref's number starts from.
+use std::time::SystemTime;
 
 /// What:
 ///  The short name a line gives a ref,
@@ -196,6 +198,47 @@ fn park_line(
 }
 
 /// What:
+///  How many kept reference names one parked merge tries before refusing.
+/// Why:
+///   A name another command kept is never replaced,
+///   and a host that took every name is a refusal rather than a loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SIDE_REF_ATTEMPTS = 8;
+/// ```
+const SIDE_REF_ATTEMPTS: u128 = 8;
+
+/// What:
+///  Keep the parked merge commit on a new name in the kept reference family.
+/// Why:
+///   Whatever keeps a commit the wrapper parked must survive collection,
+///   and no name another command wrote may be replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepParkedOnASideRef(session, oid): string | undefined { for (step of 0..8) { const name = `refs/cli-git/kept/${now + step}`; if (writeOnlyIfFree(name, oid) === undefined) return name; } }
+/// ```
+fn keep_parked_merge_on_a_side_ref(
+    session: &Session,
+    merge_oid: &str,
+) -> Option<String> {
+    // The current time in milliseconds gives each attempt a name of its own.
+    let first: u128 = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .ok()?
+        .as_millis();
+    for step in 0..SIDE_REF_ATTEMPTS {
+        let name: String = format!("refs/cli-git/kept/{}", first + step);
+        // `keep_on_a_side_ref` answers nothing when the create-only write names the commit, and Git's words when it does not.
+        if keep_on_a_side_ref(&session.context, Path::new("."), name.as_str(), merge_oid).is_none() {
+            return Some(name);
+        }
+    }
+    return None;
+}
+
+/// What:
 ///  Park a conflicted merge on a side ref and leave the main checkout untouched.
 /// Why:
 ///  Nothing of the merge may enter the branch,
@@ -279,7 +322,7 @@ pub(crate) fn park_a_conflict(
             ),
         ));
     }
-    let Some(side_ref) = keep_on_a_side_ref(session, merge_oid.as_str()) else {
+    let Some(side_ref) = keep_parked_merge_on_a_side_ref(session, merge_oid.as_str()) else {
         return Err(refused(
             2,
             format!(
