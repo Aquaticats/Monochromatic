@@ -39,6 +39,10 @@ use std::path::{
 /// Directory under the common Git directory that holds the notices of removed worktrees.
 pub const REMOVED_NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/removed-worktree-notices";
 
+/// Directory under the common Git directory that holds the lines a handed-over
+/// worktree removal must put beside its outcome, such as where a held commit was kept.
+const REMOVAL_EXTRA_DIRECTORY: &str = "monochromatic-git-policy-cli/removal-extras";
+
 /// First line of every removed notice,
 /// which tells it from anything else written there.
 const MAGIC: &str = "monochromatic-git-policy-cli removed worktree 1";
@@ -103,6 +107,65 @@ fn words_of(
         "{PREFIX}the commit service removed the worktree {} of branch {branch} after its branch landed{landed}.{tail}",
         worktree.display()
     );
+}
+
+/// What:
+///  Keep the lines one handed-over worktree removal must show beside its outcome.
+/// Why:
+///   The sweep may keep a held commit before it hands the removal to the service,
+///  and the removal's own outcome is recorded later by another handler,
+///  so the lines travel by a file keyed by the removal record's id.
+///
+/// # Errors
+///
+/// The words for an extras directory or file that cannot be written.
+pub fn record_removal_extra(
+    common_dir: &Path,
+    removal_id: &str,
+    lines: &[String],
+) -> Result<(), String> {
+    if lines.is_empty() {
+        return Ok(());
+    }
+    let directory: PathBuf = path_for_reading(common_dir, REMOVAL_EXTRA_DIRECTORY);
+    if let Err(error) = create_private_directory_all(directory.as_path()) {
+        return Err(format!(
+            "the directory of removal extras cannot be made ({error})"
+        ));
+    }
+    let path: PathBuf = directory.join(removal_id);
+    return match write_private_file_unsynced(
+        path.as_path(),
+        format!("{}\n", lines.join("\n")).as_bytes(),
+    ) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(format!(
+            "the removal extras {} cannot be written ({error})",
+            path.display()
+        )),
+    };
+}
+
+/// What:
+///  Take the lines one handed-over removal stored for its outcome,
+///  removing the file so no later outcome names them again.
+/// Why:
+///   The removal handler shows them in the notice it records for the worktree it removes or keeps.
+pub fn take_removal_extra(
+    common_dir: &Path,
+    removal_id: &str,
+) -> Vec<String> {
+    let path: PathBuf = path_for_reading(common_dir, REMOVAL_EXTRA_DIRECTORY).join(removal_id);
+    let Ok(text) = read_plain_text(path.as_path()) else {
+        return Vec::new();
+    };
+    let _removed = std::fs::remove_file(path.as_path());
+    return text
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .map(String::from)
+        .collect();
 }
 
 /// What:

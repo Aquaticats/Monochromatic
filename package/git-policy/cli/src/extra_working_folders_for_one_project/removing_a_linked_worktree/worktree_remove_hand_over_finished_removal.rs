@@ -34,13 +34,18 @@ pub(super) fn finished_removing(
     if item.branch_ref
         == crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE
     {
+        let extra: Vec<String> =
+            crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_removed_notices::take_removal_extra(
+                item.git_dir.as_path(),
+                item.id().as_str(),
+            );
         if let Err(reason) =
             crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_removed_notices::record_removed_worktree(
                 item.git_dir.as_path(),
                 Path::new(item.parent.as_str()),
                 branch,
                 "",
-                &[],
+                extra.as_slice(),
             )
         {
             warn(reason.as_str());

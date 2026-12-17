@@ -136,6 +136,8 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     candidates_landed_by_merge,
     tip_of_branch,
 };
+#[cfg(test)]
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,

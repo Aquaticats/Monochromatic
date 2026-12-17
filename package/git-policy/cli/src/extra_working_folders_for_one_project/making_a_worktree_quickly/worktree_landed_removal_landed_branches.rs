@@ -144,6 +144,11 @@ pub(crate) fn candidates_landed_by_merge(
         if earlier.contains(one.reference.as_str()) {
             continue;
         }
+        // The branch that received the merge is not a branch the merge brought in,
+        // and its tip after the merge would make two merges of the same branches differ.
+        if one.reference.strip_prefix("refs/heads/") == Some(landed_branch) {
+            continue;
+        }
         if !holds_its_own_commits(common_dir, one.reference.as_str(), one.tip.as_str()) {
             continue;
         }

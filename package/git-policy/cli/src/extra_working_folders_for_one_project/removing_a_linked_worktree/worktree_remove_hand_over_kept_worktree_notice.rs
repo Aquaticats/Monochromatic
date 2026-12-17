@@ -77,9 +77,19 @@ pub(crate) fn keep_the_worktree(
     };
     // A commit a reference lock held reached a reference of this repository before anything was read here, and a person
     //  who reads why their worktree stayed should read that too.
-    let said: String = match kept_commits.is_empty() {
+    let extra: Vec<String> =
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_removed_notices::take_removal_extra(
+            item.git_dir.as_path(),
+            item.id().as_str(),
+        );
+    let all_commits: Vec<String> = kept_commits
+        .iter()
+        .cloned()
+        .chain(extra)
+        .collect();
+    let said: String = match all_commits.is_empty() {
         true => why.to_owned(),
-        false => format!("{}. {why}", kept_commits.join(". ")),
+        false => format!("{}. {why}", all_commits.join(". ")),
     };
     if let Err(reason) = record_kept_worktree(
         item.git_dir.as_path(),

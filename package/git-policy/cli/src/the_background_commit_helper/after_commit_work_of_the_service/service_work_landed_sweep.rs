@@ -29,7 +29,10 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     RegisteredBefore,
     registered_worktrees,
 };
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_removed_notices::record_removed_worktree;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_removed_notices::{
+    record_removal_extra,
+    record_removed_worktree,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::sweep_landed_worktrees_for_record;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     LandedPlace,
@@ -53,10 +56,10 @@ use std::path::Path;
 /// The instant in a sweep at which the record is read,
 /// the claim is held,
 /// and no worktree has been examined yet.
-pub(crate) const LANDED_SWEEP_EXAMINING: &str = "landed-sweep-examining";
+pub const LANDED_SWEEP_EXAMINING: &str = "landed-sweep-examining";
 
 /// The instant in a sweep at which the service stops itself if a control armed a fault here.
-pub(crate) const LANDED_SWEEP_BEFORE_EXAMINE: &str = "landed-sweep-before-examine";
+pub const LANDED_SWEEP_BEFORE_EXAMINE: &str = "landed-sweep-before-examine";
 
 /// What:
 ///  Record the notices for one finished sweep,
@@ -228,6 +231,15 @@ pub(crate) fn handle_landed_sweep(
     };
     let sweep: LandedSweep = sweep_landed_worktrees_for_record(&place, &record);
     record_notices(common_dir, &sweep);
+    for handed in &sweep.handed_over {
+        if let Err(reason) = record_removal_extra(
+            common_dir,
+            handed.record.id().as_str(),
+            sweep.kept_commits.as_slice(),
+        ) {
+            warn(reason.as_str());
+        }
+    }
     record_kept_for_a_failed_sweep(common_dir, &sweep, &record);
     if let Some(reason) = sweep.failed.as_ref() {
         if sweep.refused_commits {

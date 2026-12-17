@@ -265,6 +265,21 @@ pub fn after_a_merge(
     window: &LandedWindow,
     code: i32,
 ) -> Option<LandedSweep> {
+    return after_a_merge_telling(context, identity, window, code, &wake_the_service);
+}
+
+/// What:
+///  The same hand-over with the wake it uses given by its caller.
+/// Why:
+///   A control must not reach a real commit service of the machine,
+///  so it hands in an answer of its own while the release wakes the service of the repository.
+pub(crate) fn after_a_merge_telling(
+    context: &GitContext,
+    identity: &WorktreeIdentity,
+    window: &LandedWindow,
+    code: i32,
+    tell: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+) -> Option<LandedSweep> {
     if code != 0 {
         return None;
     }
@@ -351,7 +366,7 @@ pub fn after_a_merge(
         }
         return Some(sweep);
     }
-    if let Err(why) = wake_the_service(context, common_dir.as_path()) {
+    if let Err(why) = tell(context, common_dir.as_path()) {
         let reason: String = why.replace('\n', " ");
         let mut stderr: std::io::Stderr = std::io::stderr();
         let _written = writeln!(

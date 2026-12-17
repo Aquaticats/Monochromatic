@@ -989,13 +989,40 @@ fn a_merge_run_again_after_a_refusal_looks_at_no_landed_worktree() {
             "feature",
         ],
     );
-    let first: LandedSweep = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge(
-        &context, &identity, &window, 0,
+    let first: LandedSweep = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge_telling(
+        &context,
+        &identity,
+        &window,
+        0,
+        &no_service_answers,
     )
     .expect("the merge landed the branch");
     assert!(
-        first.failed.is_some(),
-        "neither kept reference can be written: {first:?}"
+        first.failed.is_none(),
+        "the merge only records the sweep and returns: {first:?}"
+    );
+    let registered_before: &RegisteredBefore = window
+        .registered
+        .as_ref()
+        .expect("the registrations before the merge");
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let place: crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace<'_> =
+        place_of(
+            &landed,
+            &context,
+            registered_before,
+            table.as_path(),
+            landed.common.as_path(),
+        );
+    let attempted: LandedSweep = sweep_landed_worktrees(
+        &place,
+        window.before.as_str(),
+        head_of(landed.main.as_path()).as_str(),
+        "main",
+    );
+    assert!(
+        attempted.failed.is_some(),
+        "neither kept reference can be written: {attempted:?}"
     );
     assert!(
         landed.worktree.exists(),
@@ -1018,11 +1045,12 @@ fn a_merge_run_again_after_a_refusal_looks_at_no_landed_worktree() {
             "feature",
         ],
     );
-    let retry: Option<LandedSweep> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge(
+    let retry: Option<LandedSweep> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::after_a_merge_telling(
         &retry_context,
         &identity,
         &retry_window,
         0,
+        &no_service_answers,
     );
     assert!(
         retry.is_none(),
@@ -3854,5 +3882,77 @@ fn btrfs_a_landed_removal_whose_volume_went_away_says_what_that_path_did() {
         Vec::<String>::new(),
         "and its registration is gone"
     );
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  Two merges that bring in the same branches at the same tips write one sweep record and one work item.
+/// Why:
+///   The item's id is the idempotency key of the work,
+///  and two merges of different target branches or worktrees still hand over one piece of work.
+#[test]
+fn two_sweeps_of_the_same_branches_write_one_record() {
+    let landed: Landed = a_repository_with_a_worktree("landed-sweep-record-once");
+    let common: &Path = landed.common.as_path();
+    let candidates: Vec<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate> =
+        vec![
+            crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedCandidate {
+                reference: String::from("refs/heads/feature"),
+                tip: String::from("1111111111111111111111111111111111111111"),
+            },
+        ];
+    let first_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("main"),
+        before: String::from("2222222222222222222222222222222222222222"),
+        after: String::from("3333333333333333333333333333333333333333"),
+        source_root: Some(landed.main.clone()),
+        candidates: candidates.clone(),
+        registered_before: vec![landed.common.join("worktrees/linked")],
+    };
+    let first = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        common,
+        &first_record,
+    )
+    .expect("the first sweep record is written");
+    let second_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
+        landed_branch: String::from("other"),
+        before: String::from("4444444444444444444444444444444444444444"),
+        after: String::from("5555555555555555555555555555555555555555"),
+        source_root: None,
+        candidates,
+        registered_before: Vec::new(),
+    };
+    let second = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::record_sweep(
+        common,
+        &second_record,
+    )
+    .expect("the second sweep record is known");
+    assert_eq!(
+        first.id(),
+        second.id(),
+        "two sweeps of the same branches have the same id"
+    );
+    let work = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common);
+    let pending = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+        work.as_path(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+    );
+    let mut count: usize = 0;
+    for entry in std::fs::read_dir(pending.as_path()).expect("the pending folder").flatten() {
+        if entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with("landed-sweep-")
+        {
+            count += 1;
+        }
+    }
+    assert_eq!(count, 1, "one pending work item stands for both merges");
+    let read = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::read_sweep_record(
+        common,
+        first.id().as_str(),
+    )
+    .expect("the record the merge wrote is read back");
+    assert_eq!(read.candidates, first_record.candidates);
     remove(landed.root.as_path());
 }

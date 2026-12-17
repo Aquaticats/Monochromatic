@@ -52,6 +52,11 @@ pub(crate) const LANDED_SWEEP_RECORD_DIRECTORY: &str = "monochromatic-git-policy
 /// The record format version this build writes and reads.
 const VERSION: u64 = 1;
 
+/// The reference a landed-sweep item names,
+/// which marks the item's kind to the queue's acceptance check.
+pub(crate) const LANDED_SWEEP_REFERENCE: &str =
+    "refs/worktree/cli-git-service/landed-sweep";
+
 /// One branch a merge landed,
 /// with the commit its branch pointed at when the merge landed it.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -276,7 +281,7 @@ pub(crate) fn record_sweep(
         kind: WorkKind::LandedSweep,
         repository: common_dir.to_path_buf(),
         git_dir: common_dir.to_path_buf(),
-        branch_ref: ordered.landed_branch.clone(),
+        branch_ref: String::from(LANDED_SWEEP_REFERENCE),
         oid,
         parent: ordered
             .source_root
