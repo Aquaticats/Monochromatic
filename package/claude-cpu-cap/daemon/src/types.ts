@@ -273,6 +273,10 @@ export type SessionWatchState = Readonly<{
    What the hook-run watch keeps of every run it judged, keyed by the run's process id and start time.
    */
   hookRuns: HookRunWatch;
+  /**
+   Idle-since timestamps of Pants daemons this watch saw idle, keyed by process id and start time.
+   */
+  pantsdIdle: PantsdIdleState;
 }>;
 
 /**
@@ -344,6 +348,12 @@ export type HookRunQuiet =
  What the hook-run watch keeps of every run it judged, keyed `<process id>:<start ticks>`.
  */
 export type HookRunWatch = Readonly<Record<string, HookRunQuiet>>;
+
+/**
+ Idle-since timestamps of Pants daemons keyed by `<process id>:<start ticks>`; a key missing from the map is a daemon
+ that is not idle.
+ */
+export type PantsdIdleState = Readonly<Record<string, number>>;
 
 /**
  Limits of the session watch, each bad at or above its value, so a limit of 0 is the positive control that makes it fire.

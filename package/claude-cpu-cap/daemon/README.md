@@ -51,6 +51,10 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
 - `src/hook-run-ending.ts`:
   the word that chooses between reporting and ending (`CPU_WATCH_HOOK_RUN_MODE`),
   and the one boundary a signal leaves through.
+- `src/pantsd-idle-stop.ts`:
+  the Pants daemon watch:
+  reads each `pantsd`'s children and TCP sockets from the pass's process table and ends a daemon
+  that has stayed idle for ten minutes through the same ending.
 - `src/io-weight.ts`:
   re-applies the cgroup's default IO weight (10,
   against the kernel default of 100) every pass,
@@ -115,8 +119,7 @@ for the session watch.
 `_HOOK_CLAIMS_DIR` point the watcher at other locations,
 which is how the tests run it on a disposable host.
 An override must be a finite number;
-blank or non-numeric text is rejected when the watcher starts with an error naming the
-variable and its value.
+blank or non-numeric text is rejected when the watcher starts with an error naming the variable and its value.
 A limit of 0,
 for example `CPU_WATCH_LIMIT_CPU_SOME=0`,
 is the positive control that makes an alert fire.
@@ -500,13 +503,41 @@ the watcher types no second copy.
 
 What this way gives up:
 any process of the session's own user can write a claim file,
-which is the same trust boundary as
-the session;
+which is the same trust boundary as the session;
 a hook that calls its own deadline without passing `deadlineAnswer` writes no claim and is ended as before;
-and a
-hook that crashes before writing its claim is ended as before.
+and a hook that crashes before writing its claim is ended as before.
 A name typed into the watcher was rejected because it goes
 stale when a second deciding hook arrives and because it would not carry the hook's own bound.
+
+## Idle Pants daemons
+
+Pants 2.33.2 has no idle exit:
+`pantsd` stays until its pidfile changes,
+its memory bound passes,
+or it is killed.
+The pilot measured about 143 to 147 MiB PSS per idle daemon (160.6 MiB PSS on Beam) and 33 CPU-seconds per idle hour
+spending lease extensions,
+so twenty idle checkouts would hold about 3.1 GiB until the machine restarts
+(`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
+"The move begins").
+No Pants option ends an idle daemon,
+so the pass that already reads the process table watches each `pantsd`:
+
+- a daemon is busy while a descendant process is alive,
+  while a TCP socket it holds is not only its listening socket,
+  or while its descriptors or TCP tables cannot be read;
+- a daemon seen idle is recorded by process id and start time in the watcher's state;
+- once it has been idle for ten minutes,
+  the pass reads its start time again and sends `SIGTERM` through the same signal boundary the hook-run watch uses,
+  logging `PANTSD-IDLE-STOPPED pid=<pid> checkout=<path> idle_ms=<ms>`;
+- a refused signal logs `PANTSD-IDLE-SIGNAL-REFUSED` with the kernel's reason;
+  a signal to a process that has already gone logs nothing.
+
+The ten minutes let consecutive agent steps reuse a warm daemon while a checkout left open does not hold its memory for
+an entire session;
+a daemon that was running a task between two passes is recorded as busy and starts its idle ten minutes again.
+The signal is the one `pantsd` handles by exiting;
+`PANTSD-IDLE-STOPPED` names the checkout whose working directory the daemon reported.
 
 ## IO weight
 

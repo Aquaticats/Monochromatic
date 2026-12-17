@@ -370,6 +370,7 @@ async function runPasses({
         },),
         l: fixture.l,
         notify: fixture.notify,
+        now: 0,
       },);
     }, Promise.resolve(start,),);
 }
