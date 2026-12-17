@@ -1162,7 +1162,7 @@ internal const val MODE_SLIDE_MILLIS = 150
 
 /** Keep the same measured row. Move its contents by half the check slot and fade the check in step. */
 @Composable
-private fun modeLabelRow(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
+private fun ModeLabelRow(selected: Boolean, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
     /** Read progress during placement and drawing so a frame never remeasures the folder name. */
     val progress by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
@@ -1306,7 +1306,7 @@ private fun shuffleLabelRow(
     val density = LocalDensity.current
     /** Center the check beside the prefix even when the folder name is short. */
     val rowWidth = labelWidthPixels + modeCheckWidthPx()
-    modeLabelRow(
+    ModeLabelRow(
         selected = selected,
         modifier = Modifier.width(with(density) { rowWidth.toDp() }).clearAndSetSemantics {},
     ) {
@@ -1413,7 +1413,7 @@ private fun variableWidthModeSegment(
                 onOverflow = onOverflow,
             )
         } else {
-            modeLabelRow(selected = isSelected) {
+            ModeLabelRow(selected = isSelected) {
                 Text(
                     text = modeLabelFor(mode, shuffleFolderLabel),
                     modifier = Modifier.clearAndSetSemantics {},
