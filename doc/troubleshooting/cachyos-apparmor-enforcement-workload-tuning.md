@@ -6267,3 +6267,34 @@ Codex restored the original local addition byte for byte and reloaded the profil
 The next offline parse reported a cache hit.
 The kernel reported `zed (enforce)`, `ffmpeg (enforce)` and `ffprobe (enforce)`.
 No temporary ZED permission remains. This record cites no new owner decision on ZED.
+
+## Unmounting any worktree at its own folder, recorded 2026-12-17T16:16:01-05:00
+
+The Music Player session's finding holds for every ZFS worktree since root's program is 0.6.1-alpha.110:
+the program unmounts a worktree at its own folder,
+and the profile knew only the staging folder of the older program.
+The owner allowed one permanent line
+([decision](../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md)).
+It was loaded at 2026-12-17T16:13:05-05:00:
+
+```text
+# /etc/apparmor.d/local/zed
+  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
+```
+
+The same removal that was refused before then ended with exit 0 after eight seconds.
+
+Loading it had a second effect.
+Each refused removal had left its unmount request open,
+and root's next run carried all of them out,
+so worktrees whose removal nobody was waiting for any more stood without their files.
+Nothing was destroyed:
+the clones stood in the pool,
+and `git worktree remove` refused each one because it could not read whether it held changes.
+`git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>` mounted them again.
+Before loading such a line after refused removals,
+expect this and bring the mounts back afterwards.
+
+To undo the line,
+put back `/etc/apparmor.d/local/zed.before-the-unmount-at-the-worktree-2026-12-17`
+as `/etc/apparmor.d/local/zed` and reload the profile.
