@@ -220,7 +220,8 @@ A machine whose maker is killed or signaled while Beam took the create is not
 removed by name: a refusal, an interruption or an answer that never came does
 not prove the machine is the maker's own, so it stays and the message names
 `mvm --backend beam list` and `mvm --backend beam destroy <name>`; the TTL
-still pauses an idle machine.
+still pauses an idle machine. The shared ephemeral-run helper also destroys a
+machine only after its create or clone answered.
 `mvm --backend beam destroy` removes a paused machine whole,
 and `mvm --backend beam list` reports its `paused` state.
 The backend reads only a machine's name,

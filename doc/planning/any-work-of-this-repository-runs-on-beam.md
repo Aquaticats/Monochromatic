@@ -50,6 +50,8 @@ its listing lacks it and is left standing.
 A failed, interrupted or unreadable create removes no machine because it cannot
 know whether a machine of that name is its own;
 its message names `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
+The shared ephemeral-run helper (`mvm run` and each backend's run) likewise
+destroys a machine only after its create or clone answered.
 A second local caller on one machine is refused before it writes the checkout,
 with a message saying to wait or use another `--name`;
 the guest script also holds `flock` on the checkout, and a caller killed in the
