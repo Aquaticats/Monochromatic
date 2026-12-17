@@ -228,7 +228,7 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     ///  because the policy folder never uses the push folder.
     /// Why:
     ///  A lifecycle that installs no probe still lets a force push run with one notice.
-    pub push_probe: Option<PushProbe>,
+    pub(crate) push_probe: Option<PushProbe>,
 }
 
 /// What:
