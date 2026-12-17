@@ -2079,43 +2079,43 @@ fn repository_whose_merge_base_tracks_an_ignored_file(fixture: &Fixture) -> (Pat
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked file");
     std::fs::write(repo.join(".env"), b"the merge base value\n").expect("the ignored file");
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &["add", "--", ".gitignore", "tracked.txt"],
     );
-    git(&fixture, repo.as_path(), &["add", "--force", "--", ".env"]);
+    git(fixture, repo.as_path(), &["add", "--force", "--", ".env"]);
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
-    git(&fixture, repo.as_path(), &["branch", "work"]);
-    git(&fixture, repo.as_path(), &["checkout", "--quiet", "work"]);
-    git(&fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
+    git(fixture, repo.as_path(), &["branch", "work"]);
+    git(fixture, repo.as_path(), &["checkout", "--quiet", "work"]);
+    git(fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
     std::fs::write(repo.join("work.txt"), b"work\n").expect("the work tip's file");
-    git(&fixture, repo.as_path(), &["add", "--", "work.txt"]);
+    git(fixture, repo.as_path(), &["add", "--", "work.txt"]);
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=work"],
     );
-    git(&fixture, repo.as_path(), &["checkout", "--quiet", "main"]);
+    git(fixture, repo.as_path(), &["checkout", "--quiet", "main"]);
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &["checkout", "--quiet", "-b", "other"],
     );
-    git(&fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
+    git(fixture, repo.as_path(), &["rm", "--quiet", "--", ".env"]);
     std::fs::write(repo.join("other.txt"), b"other\n").expect("the other tip's file");
-    git(&fixture, repo.as_path(), &["add", "--", "other.txt"]);
+    git(fixture, repo.as_path(), &["add", "--", "other.txt"]);
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=other"],
     );
     let linked: PathBuf = fixture.root.join("linked");
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &[
             "worktree",
