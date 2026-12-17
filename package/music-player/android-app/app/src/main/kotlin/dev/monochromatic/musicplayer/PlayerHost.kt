@@ -38,8 +38,7 @@ import android.util.Log
 // ```
 import androidx.activity.compose.BackHandler
 
-// What:     `import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Box` and `fillMaxSize` lay out the player and its notice.
+// What:     `import androidx.compose.foundation.layout.Box` and `fillMaxSize` lay out the player and its notice.
 // Why:      The player and the feedback overlay it floats share one box that fills the screen.
 //
 // In TS you'd write (pseudocode):
@@ -50,6 +49,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 
 // What:     `import androidx.compose.runtime.LaunchedEffect` runs the feedback expiry keyed on the next expiry.
 // Why:      Expiry must wait for the next due message and restart when a message is shown or dismissed.
