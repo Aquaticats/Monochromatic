@@ -444,9 +444,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
  (issue 1756).
  */
 const CONTAINER_LINT_CONFIG_SITES: readonly { readonly path: string; readonly markers: readonly string[]; }[] = [
-  { path: 'package/ide/app/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
-  // The IDE's task file hands the path to `bin/run-bounded.ts`, which mounts it read-only at `/clippy-conf/clippy.toml`
-  // and names it in the container's environment; the file itself is where the path is resolved, so that is its word.
+  // The IDE's task files hand the path to `bin/run-bounded.ts`, which mounts it read-only at `/clippy-conf/clippy.toml`
+  // and names it in the container's environment; each file is where the path is resolved, so that is its word.
+  { path: 'package/ide/app/mise.toml', markers: ['../../../clippy.toml',], },
   { path: 'package/ide/app/task.ts', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/mise.toml', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/task.ts', markers: ['../../../clippy.toml',], },
