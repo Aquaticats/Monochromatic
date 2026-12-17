@@ -128,3 +128,47 @@ fn nested_window_pacing_is_unchanged() {
     assert!(!nested.fallback_due(false, start));
     assert!(nested.fallback_due(false, start + STALL_THRESHOLD));
 }
+
+/// A tick made late by the host must not push the frame after it off the 60 Hz grid;
+///  a fake client and injected times drive the pacing schedule without a display.
+#[test]
+fn late_tick_does_not_cost_the_client_the_next_frame() {
+    let start = Instant::now();
+    let mut pacing = FramePacing::for_backend(BackendKind::Headless, start);
+    // Fake client: two frame callbacks are pending after each commit (one from winit and one
+    // from Slint), and it commits one millisecond after each answered callback.
+    let draw_time = Duration::from_millis(1);
+    let late_by = Duration::from_millis(5);
+    let mut pending_callbacks = 2usize;
+    let mut client_committed_at = start;
+    let mut answered_at: Vec<Instant> = Vec::new();
+    for tick_index in 0..3 {
+        let due = pacing.next_tick();
+        // Only the second tick is made late; the first and third are due on the grid.
+        let late = if tick_index == 1 {
+            late_by
+        } else {
+            Duration::ZERO
+        };
+        let ran = due + late;
+        assert!(
+            client_committed_at <= ran,
+            "the fake client must have committed before tick {tick_index}",
+        );
+        assert!(pacing.fallback_due(false, ran));
+        let answered = pending_callbacks;
+        pending_callbacks = 0;
+        answered_at.push(ran);
+        client_committed_at = ran + draw_time;
+        // The client commit fills pending callbacks again for the next tick to answer.
+        pending_callbacks = 2;
+        pacing.tick_completed(due, ran, true, answered);
+    }
+    // The first and third ticks are two frame intervals apart on the clock;
+    // a late second tick moves neither the third tick nor the frame after it.
+    assert_eq!(
+        answered_at[2].saturating_duration_since(answered_at[0]),
+        FRAME_INTERVAL * 2,
+        "the tick after the late tick moved off the 60 Hz grid",
+    );
+}
