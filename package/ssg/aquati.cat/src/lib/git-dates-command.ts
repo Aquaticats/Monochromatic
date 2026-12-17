@@ -124,21 +124,12 @@ async function runCaptureBuffer(
     stderr: stderrStream,
     stdin: stdinStream,
   } = child;
-  /**
-   Whether any required standard stream is missing.
-   */
-  const missingStdout = stdoutStream === null;
-  /**
-   Whether standard error is missing.
-   */
-  const missingStderr = stderrStream === null;
-  /**
-   Whether standard input is missing.
-   */
-  const missingStdin = stdinStream === null;
-  if (missingStdout || missingStderr || missingStdin) {
-    throw new Error(`${cmd} could not open piped standard streams`,);
-  }
+  if (stdoutStream === null)
+    throw new Error(`${cmd} could not open standard output stream`,);
+  if (stderrStream === null)
+    throw new Error(`${cmd} could not open standard error stream`,);
+  if (stdinStream === null)
+    throw new Error(`${cmd} could not open standard input stream`,);
   /**
    Collected standard output chunks.
    */
