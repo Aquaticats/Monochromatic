@@ -1437,9 +1437,6 @@ importers:
 
   package/config/rolldown:
     dependencies:
-      '@monochromatic-dev/type-guard-core':
-        specifier: workspace:*
-        version: link:../../type-guard/core
       browserslist:
         specifier: 'catalog:'
         version: 4.29.6
@@ -1456,6 +1453,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/type-guard-core':
+        specifier: workspace:*
+        version: link:../../type-guard/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
