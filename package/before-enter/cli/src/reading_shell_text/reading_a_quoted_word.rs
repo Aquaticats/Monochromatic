@@ -19,7 +19,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Shell } from './shell_names';
+/// import { Shell } from './shell_names.ts';
 /// ```
 use crate::reading_shell_text::shell_names::Shell;
 

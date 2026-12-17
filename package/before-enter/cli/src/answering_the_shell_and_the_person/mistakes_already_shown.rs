@@ -11,46 +11,81 @@
 //! function newMistakes(program: CompiledProgram, shell: Shell, session?: string): Mistake[];
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// Keeps apart what each open shell session was told.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
+/// Import the set.
 /// What:
-/// A set in which each value is there once,
-/// like a TS `Set`.
+/// `HashSet` holds each value once and answers whether a value is in it.
+/// Unlike a TS `Set` it forgets in which order things were added;
+/// its sibling `BTreeSet` keeps them sorted.
 /// Why:
 /// The only question is whether a mistake was told before,
 /// never in which order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const seen = new Set<string>();
+/// ```
 use std::collections::HashSet;
 
+/// Import the file functions.
 /// What:
-/// The part of the standard library that reads and writes files.
+/// `fs` is the part of the standard library that reads,
+/// writes and lists files.
+/// Its functions wait until the work is done and hand back a failure as a value instead of throwing it.
 /// Why:
 /// This program runs once for each Enter,
 /// so what it remembers has to be in a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs;
 
+/// Import the number of the program that started this one.
 /// What:
-/// A function that gives the process number of the program that started this one.
+/// `parent_id` asks the operating system which program started this one.
+/// It is under `os::unix` because the standard library offers it only where the system is a Unix.
 /// Why:
 /// When `check` is run without a session token,
 /// the program that started it stands for the session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const parent: number = process.ppid;
+/// ```
 use std::os::unix::process::parent_id;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// The path of that file is put together from the home folder and the name of the shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
 /// What:
@@ -59,12 +94,22 @@ use std::path::PathBuf;
 /// zsh or fish.
 /// Why:
 /// Each shell has a file of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '../reading_shell_text/shell_names.ts';
+/// ```
 use crate::reading_shell_text::shell_names::Shell;
 
 /// What:
 /// A function that gives a shell's name as text.
 /// Why:
 /// The file is named after the shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellName } from '../reading_shell_text/shell_names.ts';
+/// ```
 use crate::reading_shell_text::shell_names::shell_name;
 
 /// What:
@@ -72,6 +117,11 @@ use crate::reading_shell_text::shell_names::shell_name;
 /// and where.
 /// Why:
 /// Those a session was not told yet are given back to be shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -80,6 +130,11 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// A mistake is remembered by a number made from its text,
 /// so no text of a rule is stored.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { contentHash } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::content_hash;
 
 /// What:
@@ -89,6 +144,11 @@ use crate::reading_rule_files::json_values_with_their_places::content_hash;
 /// Why:
 /// It has the mistakes,
 /// and for each file a number that changes when the file is edited.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:

@@ -10,59 +10,114 @@
 /// The real-shell pseudo-terminal test driver.
 pub mod hooks;
 
+/// Import the file functions.
 /// What:
-/// The part of the standard library that reads and writes files.
+/// `fs` is the part of the standard library that reads,
+/// writes and lists files.
+/// Its functions wait until the work is done and hand back a failure as a value instead of throwing it.
 /// Why:
 /// Makes the folders of each test and writes its rule files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fs } from 'std';
+/// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
 
+/// Import the methods for writing.
 /// What:
-/// A trait,
-/// which is a set of methods a type can offer;
-/// this one writes bytes to an output.
+/// `Write` is a trait,
+/// which is close to a TS interface:
+/// files,
+/// terminals and standard output all offer its methods.
+/// Rust lets you call the methods of a trait only where the trait is imported.
 /// Why:
 /// The typed line is written to the input of the program,
 /// which needs this trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// process.stdout.write(text);
+/// ```
 use std::io::Write;
 
+/// Import the path that is only lent.
 /// What:
-/// A file path lent by someone else;
-/// its sibling `PathBuf` is owned.
+/// `Path` is a file path that belongs to someone else.
+/// A function that takes one can look at it but cannot keep it;
+/// its sibling `PathBuf` owns its text.
 /// Why:
 /// A folder that a test made is only looked at here,
 /// so it is lent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a path is a plain string in TS.
+/// function loadDirectory(directory: string): ParsedFiles;
+/// ```
 use std::path::Path;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// New paths are put together here and given to the test to keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
+/// Import the way to start another program.
 /// What:
-/// A description of another program to start.
+/// `Command` describes a program,
+/// its arguments and its variables,
+/// and then starts it.
+/// It never goes through a shell,
+/// so no argument has to be quoted.
 /// Why:
 /// Starts the program under test the way a hook would.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::Command;
 
+/// Import the result of a finished program.
 /// What:
-/// What a finished program printed,
-/// and its exit code.
+/// `Output` is the exit code together with everything the program wrote to its two outputs.
+/// They are bytes and not text,
+/// because a program may print anything.
 /// Why:
 /// The test gets everything the program printed,
 /// and its exit code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type SpawnSyncReturns } from 'node:child_process';
+/// ```
 use std::process::Output;
 
+/// Import the choice of where a started program reads and writes.
 /// What:
-/// Where a started program gets its input from and where its output goes.
+/// `Stdio` says for each of the three standard streams whether a started program shares ours,
+/// talks to us through a pipe,
+/// or gets none.
 /// Why:
 /// The test has to write the input of the program and read both its outputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// spawn(name, words, { stdio: 'ignore' }); // or 'pipe'
+/// ```
 use std::process::Stdio;
 
 /// What:
@@ -70,18 +125,33 @@ use std::process::Stdio;
 /// Why:
 /// Many tests only need the result for a line,
 /// without starting the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { evaluate } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/applying_every_rule.ts';
+/// ```
 use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
 
 /// What:
 /// What came out of applying all rules to a line.
 /// Why:
 /// This is what those tests get.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EvalResult } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
+/// ```
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
 /// A function that makes everything the files say ready to run.
 /// Why:
 /// Those tests still go through every step that the program goes through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compile } from '@monochromatic-dev/before-enter/preparing_rules/preparing_every_rule.ts';
+/// ```
 use before_enter::preparing_rules::preparing_every_rule::compile;
 
 /// What:
@@ -90,6 +160,11 @@ use before_enter::preparing_rules::preparing_every_rule::compile;
 /// with the files they came from.
 /// Why:
 /// Some tests look at the rules before any line is checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '@monochromatic-dev/before-enter/preparing_rules/rules_ready_to_run.ts';
+/// ```
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
@@ -97,6 +172,11 @@ use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// Why:
 /// Rules are read from real files,
 /// so reading them is tested along the way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { loadDirectory } from '@monochromatic-dev/before-enter/reading_rule_files/reading_the_rule_folder.ts';
+/// ```
 use before_enter::reading_rule_files::reading_the_rule_folder::load_directory;
 
 /// What:
@@ -105,6 +185,11 @@ use before_enter::reading_rule_files::reading_the_rule_folder::load_directory;
 /// zsh or fish.
 /// Why:
 /// The test says which shell the line belongs to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
 /// The scratch root beside the build output,

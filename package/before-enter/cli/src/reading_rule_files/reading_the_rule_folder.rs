@@ -9,37 +9,66 @@
 //! function loadRules(directory: string): ParsedFiles;
 //! ```
 
+/// Import the environment variables.
 /// What:
-/// The part of the standard library that reads environment variables.
+/// `env` is the part of the standard library that knows how this program was started:
+/// its variables and its arguments.
+/// A variable that is not set comes back as `None` instead of an empty text.
 /// Why:
 /// The folder is under `XDG_CONFIG_HOME` when that is set,
 /// and under `HOME` when it is not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { env } from 'std';
+/// // Built in, so there is nothing to import:
+/// const home: string | undefined = process.env.HOME;
 /// ```
 use std::env;
 
+/// Import the file functions.
 /// What:
-/// The part of the standard library that reads and writes files.
+/// `fs` is the part of the standard library that reads,
+/// writes and lists files.
+/// Its functions wait until the work is done and hand back a failure as a value instead of throwing it.
 /// Why:
 /// Lists the folder and reads the files in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs;
 
+/// Import the path that is only lent.
 /// What:
-/// A file path lent by someone else;
-/// its sibling `PathBuf` is owned.
+/// `Path` is a file path that belongs to someone else.
+/// A function that takes one can look at it but cannot keep it;
+/// its sibling `PathBuf` owns its text.
 /// Why:
 /// Reading a folder only looks at its path,
 /// so it is enough to be lent one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a path is a plain string in TS.
+/// function loadDirectory(directory: string): ParsedFiles;
+/// ```
 use std::path::Path;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// The path of the folder is put together here and given to the caller to keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
 /// What:
@@ -48,6 +77,11 @@ use std::path::PathBuf;
 /// Why:
 /// A file that cannot be read has no line to point at,
 /// so its mistake points at the first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Place } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
@@ -56,6 +90,11 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// Why:
 /// The mistakes of all files go into one list,
 /// in the order of the files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -63,12 +102,22 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// A file that cannot be read still gets an entry,
 /// so the file numbers in every `Place` stay right.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SourceMeta } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
 
 /// What:
 /// One JSON value and where it was written.
 /// Why:
 /// The sections `strings` and `rules` are passed on as JSON until their entries are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JsonNode } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 
 /// What:
@@ -77,6 +126,11 @@ use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 /// Why:
 /// `strings` must be an object and `rules` an array,
 /// and anything else is reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NodeKind } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 
 /// What:
@@ -85,12 +139,22 @@ use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 /// and where the key was written.
 /// Why:
 /// The key of a group says whether its rules run in sequence or in parallel.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EntryNode } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::EntryNode;
 
 /// What:
 /// One rule file after its JSON was read.
 /// Why:
 /// A file comes back as its outer object or as the reason there is none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LoadedSource } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::LoadedSource;
 
 /// What:
@@ -98,6 +162,11 @@ use crate::reading_rule_files::json_values_with_their_places::LoadedSource;
 /// Why:
 /// Reads the JSON,
 /// so this file only has to know folders and sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { loadSource } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::load_source;
 
 /// What:
@@ -108,6 +177,11 @@ use crate::reading_rule_files::json_values_with_their_places::load_source;
 /// Why:
 /// A string that cannot be read is kept as empty text that is off,
 /// so its name stays taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::FormAst;
 
 /// What:
@@ -115,6 +189,11 @@ use crate::reading_rule_files::rules_as_written::FormAst;
 /// Why:
 /// The rules of all files go into one list,
 /// and groups refer to a rule by its position there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::RuleAst;
 
 /// What:
@@ -122,6 +201,11 @@ use crate::reading_rule_files::rules_as_written::RuleAst;
 /// Why:
 /// Each key of `strings` becomes one of these,
 /// in one list for all files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringDefAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::StringDefAst;
 
 /// What:
@@ -130,6 +214,11 @@ use crate::reading_rule_files::rules_as_written::StringDefAst;
 /// Why:
 /// Rules and groups stand in one list,
 /// so they run in the order they were written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GroupMemberAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::GroupMemberAst;
 
 /// What:
@@ -137,18 +226,33 @@ use crate::reading_rule_files::rules_as_written::GroupMemberAst;
 /// Why:
 /// All files together are one outer sequence,
 /// and each written group is another one inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GroupAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::GroupAst;
 
 /// What:
 /// A function that reads a string in any of its three forms.
 /// Why:
 /// The text of a named string may itself be joined from other strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseForm } from './reading_texts_rewrites_and_variables.ts';
+/// ```
 use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_form;
 
 /// What:
 /// A function that reads one rule.
 /// Why:
 /// An entry of `rules` that is not a group is a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseRule } from './reading_one_rule.ts';
+/// ```
 use crate::reading_rule_files::reading_one_rule::parse_rule;
 
 /// What:

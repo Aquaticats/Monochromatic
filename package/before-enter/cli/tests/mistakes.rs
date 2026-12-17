@@ -10,29 +10,46 @@
 
 mod common;
 
+/// Import the file functions.
 /// What:
-/// The part of the standard library that reads and writes files.
+/// `fs` is the part of the standard library that reads,
+/// writes and lists files.
+/// Its functions wait until the work is done and hand back a failure as a value instead of throwing it.
 /// Why:
 /// The tests make folders that the program must not look into,
 /// and files it cannot use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fs } from 'std';
+/// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// The path of each rule folder is kept while its files are changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
 /// What:
 /// What came out of applying all rules to a line.
 /// Why:
 /// Shows that the rules without a mistake still work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EvalResult } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
+/// ```
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
@@ -41,6 +58,11 @@ use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Ev
 /// with the files they came from.
 /// Why:
 /// Its list of mistakes is what most tests here compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '@monochromatic-dev/before-enter/preparing_rules/rules_ready_to_run.ts';
+/// ```
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
@@ -50,6 +72,11 @@ use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// Why:
 /// Mistakes do not depend on the shell,
 /// so bash stands for all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
 fn messages(files: &[(&str, &str)]) -> (tempfile::TempDir, CompiledProgram) {

@@ -21,7 +21,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Shell } from '../reading_shell_text/shell_names';
+/// import { Shell } from '../reading_shell_text/shell_names.ts';
 /// ```
 use crate::reading_shell_text::shell_names::Shell;
 
@@ -30,12 +30,22 @@ use crate::reading_shell_text::shell_names::Shell;
 /// Why:
 /// Variables are written in front of the command,
 /// whose place is no longer in its text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CommandOccurrence } from '../reading_shell_text/commands_in_a_line.ts';
+/// ```
 use crate::reading_shell_text::commands_in_a_line::CommandOccurrence;
 
 /// What:
 /// Whether a rule looks at each command or at the whole line.
 /// Why:
 /// `explain` says whether a rule looked at commands or at the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { On } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
@@ -43,6 +53,11 @@ use crate::reading_rule_files::rules_as_written::On;
 /// Why:
 /// Commands in one line can have different variables in front,
 /// so each text keeps its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CommandEnvironment } from './variables_a_command_sees.ts';
+/// ```
 use crate::applying_rules_to_a_line::variables_a_command_sees::CommandEnvironment;
 
 /// What:

@@ -13,25 +13,38 @@
 //! function expandTemplate(template: string, regex: RegExp, captures: RegExpMatchArray): string;
 //! ```
 
+/// Import what one match caught.
 /// What:
-/// What one match caught,
-/// group by group,
-/// from the `regex` library.
+/// `Captures` holds the text of every group of a pattern for a single match,
+/// by number and by name.
+/// A group that took no part in the match is `None`.
 /// Why:
 /// The text of a group is looked up here and put where the rewrite names the group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Captures } from 'regex';
+/// // Built in, so there is nothing to import:
+/// const captures: RegExpExecArray | null = pattern.exec(text);
 /// ```
 use regex::Captures;
 
+/// Import the pattern matching.
 /// What:
-/// A compiled pattern,
-/// from the `regex` library.
+/// `regex` is the usual pattern library for Rust,
+/// kept by the Rust project itself.
+/// It leaves out look-around and backreferences on purpose,
+/// and in exchange no pattern can make it run away:
+/// the time grows evenly with the length of the text.
+/// `Regex` is one compiled pattern.
 /// Why:
 /// The pattern knows which groups it has,
 /// so a wrong name is found before any line is typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const pattern = new RegExp('^npm', 'u');
+/// ```
 use regex::Regex;
 
 /// What:

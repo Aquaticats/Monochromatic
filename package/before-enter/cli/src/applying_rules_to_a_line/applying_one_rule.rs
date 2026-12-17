@@ -16,7 +16,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CommandOccurrence } from '../reading_shell_text/commands_in_a_line';
+/// import { CommandOccurrence } from '../reading_shell_text/commands_in_a_line.ts';
 /// ```
 use crate::reading_shell_text::commands_in_a_line::CommandOccurrence;
 
@@ -25,18 +25,33 @@ use crate::reading_shell_text::commands_in_a_line::CommandOccurrence;
 /// Why:
 /// The line is split again for every rule,
 /// because the rule before may have changed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commandOccurrences } from '../reading_shell_text/commands_in_a_line.ts';
+/// ```
 use crate::reading_shell_text::commands_in_a_line::command_occurrences;
 
 /// What:
 /// Whether a rule looks at each command or at the whole line.
 /// Why:
 /// Decides whether the rule gets one text for each command or one for the whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { On } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
 /// A function that fills what a match caught into the text of a rewrite.
 /// Why:
 /// What is put in depends on what this one match caught.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expandTemplate } from '../preparing_rules/filling_matched_text_into_a_rewrite.ts';
+/// ```
 use crate::preparing_rules::filling_matched_text_into_a_rewrite::expand_template;
 
 /// What:
@@ -46,12 +61,22 @@ use crate::preparing_rules::filling_matched_text_into_a_rewrite::expand_template
 /// Why:
 /// It is passed on,
 /// for conditions that ask about other rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
 /// One rule that is ready to run.
 /// Why:
 /// This is the rule whose turn it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRule } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 
 /// What:
@@ -59,6 +84,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 /// with its final value.
 /// Why:
 /// `explain` words setting a variable and taking one away differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledEnvOp } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledEnvOp;
 
 /// What:
@@ -66,6 +96,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledEnvOp;
 /// Why:
 /// It also tells whether `BEFORE_ENTER=off` stands in front of a command,
 /// which skips it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CommandEnvironment } from './variables_a_command_sees.ts';
+/// ```
 use crate::applying_rules_to_a_line::variables_a_command_sees::CommandEnvironment;
 
 /// What:
@@ -73,6 +108,11 @@ use crate::applying_rules_to_a_line::variables_a_command_sees::CommandEnvironmen
 /// Why:
 /// Each command is looked at with its own variables,
 /// before any condition is tested.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { commandEnvironment } from './variables_a_command_sees.ts';
+/// ```
 use crate::applying_rules_to_a_line::variables_a_command_sees::command_environment;
 
 /// What:
@@ -80,6 +120,11 @@ use crate::applying_rules_to_a_line::variables_a_command_sees::command_environme
 /// Why:
 /// Behind `sudo` the place is after its options,
 /// so it is not simply where the command starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { envInsertionOffset } from './variables_a_command_sees.ts';
+/// ```
 use crate::applying_rules_to_a_line::variables_a_command_sees::env_insertion_offset;
 
 /// What:
@@ -87,6 +132,11 @@ use crate::applying_rules_to_a_line::variables_a_command_sees::env_insertion_off
 /// Why:
 /// It leaves out variables the person typed,
 /// because what was typed wins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildEnvPrefix } from './variables_a_command_sees.ts';
+/// ```
 use crate::applying_rules_to_a_line::variables_a_command_sees::build_env_prefix;
 
 /// What:
@@ -95,6 +145,11 @@ use crate::applying_rules_to_a_line::variables_a_command_sees::build_env_prefix;
 /// Why:
 /// A rule that warns,
 /// holds or notifies makes one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Warning } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
 
 /// What:
@@ -103,12 +158,22 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
 /// Why:
 /// Every rule that matched makes one,
 /// also when it changed nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleReport } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleReport;
 
 /// What:
 /// What stays the same while one line is checked.
 /// Why:
 /// It says which shell it is and which part of the line may still change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EvalContext } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalContext;
 
 /// What:
@@ -116,12 +181,22 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalConte
 /// Why:
 /// Changes are collected first and written together,
 /// so none moves the place of another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TextEdit } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::TextEdit;
 
 /// What:
 /// One text that a rule looks at.
 /// Why:
 /// Commands and whole lines go through the same steps as one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Unit } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Unit;
 
 /// What:
@@ -129,12 +204,22 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Unit;
 /// Why:
 /// This is the result,
 /// in the shape that groups add up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Outcome } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Outcome;
 
 /// What:
 /// A function that tests a condition on a text.
 /// Why:
 /// Decides for each text whether the rule acts on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { evaluateCondition } from './testing_a_condition.ts';
+/// ```
 use crate::applying_rules_to_a_line::testing_a_condition::evaluate_condition;
 
 /// What:

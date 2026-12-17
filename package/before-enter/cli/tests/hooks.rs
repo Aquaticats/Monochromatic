@@ -7,38 +7,66 @@
 
 mod common;
 
+/// Import the file functions.
 /// What:
-/// The part of the standard library that reads and writes files.
+/// `fs` is the part of the standard library that reads,
+/// writes and lists files.
+/// Its functions wait until the work is done and hand back a failure as a value instead of throwing it.
 /// Why:
 /// A command that ran leaves a line in a file,
 /// and the tests read those files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fs } from 'std';
+/// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
 
+/// Import the path that is only lent.
 /// What:
-/// A file path lent by someone else;
-/// its sibling `PathBuf` is owned.
+/// `Path` is a file path that belongs to someone else.
+/// A function that takes one can look at it but cannot keep it;
+/// its sibling `PathBuf` owns its text.
 /// Why:
 /// The small helpers here only look at a path,
 /// so they are lent one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a path is a plain string in TS.
+/// function loadDirectory(directory: string): ParsedFiles;
+/// ```
 use std::path::Path;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// Each test keeps the path of the file its command writes to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
+/// Import the length of time.
 /// What:
-/// A length of time.
+/// `Duration` is a length of time with its unit built in,
+/// so seconds cannot be taken for milliseconds.
 /// Why:
 /// A shell answers in its own time,
 /// so every wait has a limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a plain number of milliseconds.
+/// const limit = 3_000;
+/// ```
 use std::time::Duration;
 
 /// What:
@@ -48,6 +76,11 @@ use std::time::Duration;
 /// Why:
 /// Each hook is different code,
 /// so every test runs in all three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
 /// What:
@@ -55,6 +88,11 @@ use before_enter::reading_shell_text::shell_names::Shell;
 /// with a home folder of its own.
 /// Why:
 /// Whether a hook works can only be seen by typing into a real shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Session } from './common/hooks.ts';
+/// ```
 use crate::common::hooks::Session;
 
 /// What:
@@ -62,6 +100,11 @@ use crate::common::hooks::Session;
 /// Why:
 /// A slow stand-in program starts the real one after a pause,
 /// for the test of Ctrl+C.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beforeEnterBinary } from './common/hooks.ts';
+/// ```
 use crate::common::hooks::before_enter_binary;
 
 /// What:
@@ -69,12 +112,22 @@ use crate::common::hooks::before_enter_binary;
 /// Why:
 /// The tests need commands that record that they ran,
 /// in the language of each shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { functionLine } from './common/hooks.ts';
+/// ```
 use crate::common::hooks::function_line;
 
 /// What:
 /// A function that finds an installed shell.
 /// Why:
 /// A shell that is not installed cannot be tested.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellPath } from './common/hooks.ts';
+/// ```
 use crate::common::hooks::shell_path;
 
 /// What:
@@ -82,6 +135,11 @@ use crate::common::hooks::shell_path;
 /// Why:
 /// A test that did nothing has to say so,
 /// or it would look like one that passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { skipMessage } from './common/hooks.ts';
+/// ```
 use crate::common::hooks::skip_message;
 
 /// The three shells the hooks cover.

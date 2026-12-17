@@ -9,67 +9,131 @@
 //! function loadRuleSource(path: string): { root?: JsonNode; mistake?: Mistake };
 //! ```
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// Each file keeps its path,
 /// so a mistake can still name the file after it was read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PathBuf } from 'std/path';
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
 /// ```
 use std::path::PathBuf;
 
+/// Import the kinds of value in a `.jsonc` file.
 /// What:
-/// The kinds of value a `.jsonc` file can hold.
+/// `monochromatic_jsonc_edit` is the `.jsonc` library of this repository,
+/// with a twin for TS.
+/// It keeps comments and the exact spelling of everything,
+/// because it is made for changing files that people write.
+/// `JsoncKind` is the value itself:
+/// text,
+/// number,
+/// list,
+/// object and so on.
 /// Why:
 /// Each kind is turned into a `NodeKind`,
 /// which keeps only what rules can use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseJsonc } from '@monochromatic-dev/jsonc-edit-core-ts';
+/// ```
 use monochromatic_jsonc_edit::JsoncKind;
 
+/// Import the places of everything in a `.jsonc` file.
 /// What:
-/// Where every value and every key of a file starts and ends.
+/// `JsoncSpans` is the part of the library that lists where each value and each key was written.
+/// They are two plain lists,
+/// in the order in which the file is read from top to bottom.
 /// Why:
 /// The parser lists all places in one table,
 /// which is walked in step with the values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type JsoncSpans = { values: Span[]; keys: Span[] };
+/// ```
 use monochromatic_jsonc_edit::JsoncSpans;
 
+/// Import one value of a `.jsonc` file.
 /// What:
-/// One parsed value of a `.jsonc` file.
+/// `JsoncValue` is a value together with the comment that belongs to it.
 /// Why:
 /// This is what becomes a `JsonNode`,
 /// one value at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseJsonc } from '@monochromatic-dev/jsonc-edit-core-ts';
+/// ```
 use monochromatic_jsonc_edit::JsoncValue;
 
+/// Import the way from a byte to a line.
 /// What:
-/// A function that turns a byte offset into a line and a column.
+/// `jsonc_position_at` counts the line ends in front of a byte and gives a line and a column,
+/// both starting at 1.
 /// Why:
 /// A file with broken syntax gives only a byte offset,
 /// and the person needs a line to look at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = source.slice(0, offset).split('\n').length;
+/// ```
 use monochromatic_jsonc_edit::jsonc_position_at;
 
+/// Import the `.jsonc` parser that remembers places.
 /// What:
-/// A function that parses `.jsonc` text and keeps where everything was written.
+/// `parse_jsonc_with_spans` reads a whole file and also gives the place of every value.
+/// Its sibling `parse_jsonc` gives only the values.
 /// Why:
-/// Every later mistake needs the line it was written on,
-/// which a plain JSON parser throws away.
+/// Every mistake in a rule is reported with its line,
+/// and `JSON.parse` and its kind throw the places away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseTree } from 'jsonc-parser';
+/// ```
 use monochromatic_jsonc_edit::parse_jsonc_with_spans;
 
+/// Import one key with its value.
 /// What:
-/// One key of an object together with its value.
+/// `JsoncEntry` is one pair of an object.
+/// An object is a list of these and not a table,
+/// so a key that stands there twice is still seen twice.
 /// Why:
 /// Each pair of an object becomes an `EntryNode`,
 /// with the place of its key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type JsoncEntry = { key: JsoncKey; value: JsoncValue };
+/// ```
 use monochromatic_jsonc_edit::value::JsoncEntry;
 
+/// Import the key of such a pair.
 /// What:
-/// The key of such a pair.
+/// `JsoncKey` holds the key as the numbers JSON defines text by,
+/// two bytes each.
+/// JSON allows half of a pair there,
+/// which is no character and which a Rust text cannot hold.
 /// Why:
 /// A key comes as UTF-16 units,
 /// which is how JSON defines text,
 /// and has to become a normal string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a TS string holds the same numbers.
+/// key.charCodeAt(0);
+/// ```
 use monochromatic_jsonc_edit::value::JsoncKey;
 
 /// What:

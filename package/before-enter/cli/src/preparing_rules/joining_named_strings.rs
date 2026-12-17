@@ -11,17 +11,19 @@
 //! function resolveRuleForm(form: FormAst, tables: StringTables): string | undefined;
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// Strings use each other by name,
 /// and the list of them only knows positions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
@@ -30,6 +32,11 @@ use std::collections::HashMap;
 /// and where.
 /// Why:
 /// A name that is taken or that nothing has is reported where it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -39,12 +46,22 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// or joined from pieces.
 /// Why:
 /// Joining a string means walking through this and collecting the text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::FormAst;
 
 /// What:
 /// One named string as it was written.
 /// Why:
 /// The named strings of all files arrive as a list of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringDefAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::StringDefAst;
 
 /// What:
@@ -52,6 +69,11 @@ use crate::reading_rule_files::rules_as_written::StringDefAst;
 /// Why:
 /// Mistakes are only added through it,
 /// so the list holds each of them once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushUnique } from './listing_mistakes_once.ts';
+/// ```
 use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// What:

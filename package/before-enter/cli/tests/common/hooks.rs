@@ -6,108 +6,211 @@
 //! answer fish's terminal questions at startup,
 //! and count files a command created instead of reading the screen.
 
+/// Import the file functions.
 /// What:
-/// The part of the standard library that reads and writes files.
+/// `fs` is the part of the standard library that reads,
+/// writes and lists files.
+/// Its functions wait until the work is done and hand back a failure as a value instead of throwing it.
 /// Why:
 /// Each shell gets a home folder with a start file,
 /// rules and a history of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fs } from 'std';
+/// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
 
+/// Import the methods for reading.
 /// What:
-/// A trait,
-/// which is a set of methods a type can offer;
-/// this one reads bytes from an input.
+/// `Read` is a trait,
+/// which is close to a TS interface:
+/// files,
+/// terminals and standard input all offer its methods.
+/// Rust lets you call the methods of a trait only where the trait is imported.
 /// Why:
 /// What the shell shows is read from the pretend terminal,
 /// which needs this trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync } from 'node:fs';
+/// const typed = readFileSync(0, 'utf8'); // 0 is standard input
+/// ```
 use std::io::Read;
 
+/// Import the methods for writing.
 /// What:
-/// A trait,
-/// which is a set of methods a type can offer;
-/// this one writes bytes to an output.
+/// `Write` is a trait,
+/// which is close to a TS interface:
+/// files,
+/// terminals and standard output all offer its methods.
+/// Rust lets you call the methods of a trait only where the trait is imported.
 /// Why:
 /// Keys are typed by writing to the pretend terminal,
 /// which needs this trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// process.stdout.write(text);
+/// ```
 use std::io::Write;
 
+/// Import the file modes of Unix.
 /// What:
-/// A trait,
-/// which is a set of methods a type can offer;
-/// this one adds Unix file modes to file permissions.
+/// `PermissionsExt` is a trait that adds the numeric modes of Unix,
+/// such as `0o755`,
+/// to the file permissions of the standard library.
+/// Rust keeps it apart because Windows has no such modes.
 /// Why:
 /// A stand-in for the program has to be made executable,
 /// and a shell is only usable when it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
 use std::os::unix::fs::PermissionsExt;
 
+/// Import the function that makes a link.
 /// What:
-/// A function that makes a link to a file.
+/// `symlink` makes a file that points to another one.
+/// It is under `os::unix` because Windows needs a different call for files and for folders.
 /// Why:
 /// The shell finds the program by its name,
 /// so a link with that name stands in a folder on its `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { symlinkSync } from 'node:fs';
+/// ```
 use std::os::unix::fs::symlink;
 
+/// Import the path that is only lent.
 /// What:
-/// A file path lent by someone else;
-/// its sibling `PathBuf` is owned.
+/// `Path` is a file path that belongs to someone else.
+/// A function that takes one can look at it but cannot keep it;
+/// its sibling `PathBuf` owns its text.
 /// Why:
 /// Most helpers only look at a path,
 /// so they are lent one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a path is a plain string in TS.
+/// function loadDirectory(directory: string): ParsedFiles;
+/// ```
 use std::path::Path;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// The session keeps the paths of its home folder and its files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
+/// Import the channel between threads.
 /// What:
-/// A channel,
-/// which carries values from one thread to another.
+/// `mpsc` stands for "many producers,
+/// single consumer":
+/// any number of threads may put values in,
+/// and one takes them out.
+/// A value that was sent belongs to the receiver,
+/// so two threads never hold the same one.
 /// Why:
 /// Reading from a terminal waits until something comes,
 /// so a thread reads and passes on what it got.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MessageChannel } from 'node:worker_threads';
+/// ```
 use std::sync::mpsc;
 
+/// Import the end of the channel where values come out.
 /// What:
-/// The end of a channel where values come out.
+/// `Receiver` can wait for the next value,
+/// with or without a time limit.
+/// There is only ever one,
+/// which the `sc` in `mpsc` stands for.
 /// Why:
 /// The test takes the output from here when it wants to look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type MessagePort } from 'node:worker_threads';
+/// ```
 use std::sync::mpsc::Receiver;
 
+/// Import the two reasons for coming back with nothing.
 /// What:
-/// Why nothing came out of a channel in time:
-/// nothing was sent,
-/// or the other end is gone.
+/// `RecvTimeoutError` is either `Timeout`,
+/// when nothing came in time,
+/// or `Disconnected`,
+/// when the sending side is gone and nothing ever will.
 /// Why:
 /// Silence for a while is normal,
 /// and it must not be taken for a shell that ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Nothing = 'timeout' | 'disconnected';
+/// const got = await Promise.race([message, timer]);
+/// ```
 use std::sync::mpsc::RecvTimeoutError;
 
+/// Import the threads.
 /// What:
-/// The part of the standard library that runs code beside other code.
+/// `thread` starts a function that runs at the same time as the rest of the program.
+/// Unlike a `Worker` in TS it shares the memory of the program,
+/// and the compiler checks that this is safe.
 /// Why:
 /// The reading has to go on while the test types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worker } from 'node:worker_threads';
+/// ```
 use std::thread;
 
+/// Import the length of time.
 /// What:
-/// A length of time.
+/// `Duration` is a length of time with its unit built in,
+/// so seconds cannot be taken for milliseconds.
 /// Why:
 /// Every wait for a shell has a limit,
 /// so a broken hook fails a test instead of blocking it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a plain number of milliseconds.
+/// const limit = 3_000;
+/// ```
 use std::time::Duration;
 
+/// Import the stopwatch.
 /// What:
-/// A moment,
-/// for measuring how long something took.
+/// `Instant` is a moment on a clock that only runs forward,
+/// also when the time of the computer is set back.
+/// Its sibling `SystemTime` is the time of day.
 /// Why:
 /// Says when such a limit is reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const started = performance.now();
+/// ```
 use std::time::Instant;
 
 /// What:
@@ -117,42 +220,85 @@ use std::time::Instant;
 /// Why:
 /// Start files,
 /// history and the order to load the hook differ between the three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
+/// Import the program that runs in the terminal.
 /// What:
-/// A program running in a pretend terminal,
-/// from the `portable_pty` library.
+/// `Child` is the started program,
+/// which can be asked whether it still runs and can be ended.
+/// The one in the standard library is another type and knows nothing of terminals.
 /// Why:
 /// The shell has to be ended when the test is over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type IPty } from 'node-pty';
+/// ```
 use portable_pty::Child;
 
+/// Import the description of a program for a pretend terminal.
 /// What:
-/// A description of a program to start in a pretend terminal,
-/// from the `portable_pty` library.
+/// `CommandBuilder` does for `portable_pty` what `Command` does in the standard library:
+/// it holds a program,
+/// its arguments and its variables.
 /// Why:
 /// Starts the shell with only the environment variables the test gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node-pty';
+/// spawn(shell, words, { env, cwd: home });
+/// ```
 use portable_pty::CommandBuilder;
 
+/// Import the side of the terminal where the person sits.
 /// What:
-/// The side of a pretend terminal where a person would sit,
-/// from the `portable_pty` library.
+/// `MasterPty` is the end of the pretend terminal that the test holds.
+/// What is written into it counts as typed,
+/// and what the program shows can be read from it.
 /// Why:
 /// Closing it is how the shell notices that its terminal is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type IPty } from 'node-pty';
+/// ```
 use portable_pty::MasterPty;
 
+/// Import the size of a pretend terminal.
 /// What:
-/// How many rows and columns a pretend terminal has,
-/// from the `portable_pty` library.
+/// `PtySize` is the number of rows and columns.
+/// A program in the terminal asks for it and lays out its text by it.
 /// Why:
 /// A shell wraps long lines by the width of its terminal,
 /// so the width is fixed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node-pty';
+/// spawn(shell, words, { cols: 120, rows: 40 });
+/// ```
 use portable_pty::PtySize;
 
+/// Import the pretend terminals.
 /// What:
-/// A function that gives the pretend terminals of this operating system,
-/// from the `portable_pty` library.
+/// `portable_pty` comes from the terminal WezTerm.
+/// It makes a pretend terminal:
+/// a program in it behaves as if a person sat there,
+/// and the test holds the other end.
+/// `native_pty_system` gives the kind that this operating system has.
 /// Why:
 /// A shell only runs its line editor when it believes it is in a terminal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node-pty';
+/// ```
 use portable_pty::native_pty_system;
 
 /// The prompt marker every test shell prints.

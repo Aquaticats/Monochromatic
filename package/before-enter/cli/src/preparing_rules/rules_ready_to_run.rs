@@ -9,16 +9,23 @@
 //! type CompiledProgram = { metas: SourceMeta[]; mistakes: Mistake[]; rules: CompiledRule[]; root: CompiledGroup };
 //! ```
 
+/// Import the pattern matching.
 /// What:
-/// A compiled pattern,
-/// from the `regex` library.
+/// `regex` is the usual pattern library for Rust,
+/// kept by the Rust project itself.
+/// It leaves out look-around and backreferences on purpose,
+/// and in exchange no pattern can make it run away:
+/// the time grows evenly with the length of the text.
+/// `Regex` is one compiled pattern.
 /// Why:
-/// Patterns are kept compiled,
-/// so a wrong one is reported even when no typed line would reach it.
+/// Every pattern runs while a person waits after Enter,
+/// so none may ever take long,
+/// and a wrong one is reported even when no typed line would reach it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Regex } from 'regex';
+/// // Built in, so there is nothing to import:
+/// const pattern = new RegExp('^npm', 'u');
 /// ```
 use regex::Regex;
 
@@ -27,6 +34,11 @@ use regex::Regex;
 /// a line and a column.
 /// Why:
 /// A condition that names another rule keeps where it does so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
@@ -35,6 +47,11 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// Why:
 /// The finished rules bring along every mistake found on the way,
 /// for the person to see.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -42,12 +59,22 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// A mistake holds only the number of its file,
 /// and this list has the path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SourceMeta } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::SourceMeta;
 
 /// What:
 /// Whether a rule looks at each command or at the whole line.
 /// Why:
 /// What the rule looks at is taken over as it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { On } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::On;
 
 /// What:

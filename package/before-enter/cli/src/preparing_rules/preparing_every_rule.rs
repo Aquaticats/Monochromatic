@@ -9,17 +9,19 @@
 //! function compile(parsed: ParsedFiles): CompiledProgram;
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// Strings and rules are both found by name,
 /// with one table for each.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
@@ -30,6 +32,11 @@ use std::collections::HashMap;
 /// Which rule names which other,
 /// and where,
 /// is collected while rules are made ready.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
@@ -38,6 +45,11 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// Why:
 /// Every step adds to one list,
 /// which starts with the mistakes found while reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -45,6 +57,11 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// The list of strings changes here,
 /// when a circle turns some of them off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringDefAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::StringDefAst;
 
 /// What:
@@ -53,6 +70,11 @@ use crate::reading_rule_files::rules_as_written::StringDefAst;
 /// Why:
 /// This is where this step starts:
 /// everything the files say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ParsedFiles } from '../reading_rule_files/reading_the_rule_folder.ts';
+/// ```
 use crate::reading_rule_files::reading_the_rule_folder::ParsedFiles;
 
 /// What:
@@ -62,12 +84,22 @@ use crate::reading_rule_files::reading_the_rule_folder::ParsedFiles;
 /// Why:
 /// This is the result,
 /// and all that applying rules needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
 /// A group that is ready to run.
 /// Why:
 /// Holds the outer sequence until the result is put together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledGroup } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
 
 /// What:
@@ -75,6 +107,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
 /// Why:
 /// Every rule ends up in one list of these,
 /// also when it is off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRule } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 
 /// What:
@@ -82,12 +119,22 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 /// Why:
 /// Mistakes from reading were added without looking for repeats,
 /// so the list is cleaned at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dedupeMistakes } from './listing_mistakes_once.ts';
+/// ```
 use crate::preparing_rules::listing_mistakes_once::dedupe_mistakes;
 
 /// What:
 /// The finished text of every named string.
 /// Why:
 /// The finished strings are lent to each rule instead of copied for each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringTables } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::StringTables;
 
 /// What:
@@ -95,6 +142,11 @@ use crate::preparing_rules::joining_named_strings::StringTables;
 /// Why:
 /// A string can use one that comes later,
 /// so each keeps track of whether it is done.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ResolveStatus } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::ResolveStatus;
 
 /// What:
@@ -102,6 +154,11 @@ use crate::preparing_rules::joining_named_strings::ResolveStatus;
 /// Why:
 /// Two strings with one name would make every use of it unclear,
 /// so this is settled first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { registerStrings } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::register_strings;
 
 /// What:
@@ -109,6 +166,11 @@ use crate::preparing_rules::joining_named_strings::register_strings;
 /// Why:
 /// Every string is joined once here,
 /// and rules then only look it up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveDef } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::resolve_def;
 
 /// What:
@@ -116,6 +178,11 @@ use crate::preparing_rules::joining_named_strings::resolve_def;
 /// Why:
 /// Runs before strings are joined,
 /// because a string in a circle has no text to join.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { markStringCycles } from './finding_names_that_lead_back_to_themselves.ts';
+/// ```
 use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_string_cycles;
 
 /// What:
@@ -123,6 +190,11 @@ use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_str
 /// Why:
 /// Runs after all rules are ready,
 /// because only then is it known which rule names which.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { markRuleCycles } from './finding_names_that_lead_back_to_themselves.ts';
+/// ```
 use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_rule_cycles;
 
 /// What:
@@ -130,12 +202,22 @@ use crate::preparing_rules::finding_names_that_lead_back_to_themselves::mark_rul
 /// Why:
 /// Runs after the circles are found,
 /// so a rule that names one of those goes off too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { disableDependents } from './finding_names_that_lead_back_to_themselves.ts';
+/// ```
 use crate::preparing_rules::finding_names_that_lead_back_to_themselves::disable_dependents;
 
 /// What:
 /// A function that makes one rule ready to run.
 /// Why:
 /// Every rule that kept its name is made ready with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compileRule } from './preparing_one_rule.ts';
+/// ```
 use crate::preparing_rules::preparing_one_rule::compile_rule;
 
 /// What:
@@ -143,12 +225,22 @@ use crate::preparing_rules::preparing_one_rule::compile_rule;
 /// Why:
 /// Runs before any rule is made ready,
 /// so a rule can name one that comes later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { registerRules } from './giving_each_name_to_one_rule.ts';
+/// ```
 use crate::preparing_rules::giving_each_name_to_one_rule::register_rules;
 
 /// What:
 /// A function that makes an empty rule that is off.
 /// Why:
 /// Fills the position of a rule that could not be read or lost its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { disabledRule } from './giving_each_name_to_one_rule.ts';
+/// ```
 use crate::preparing_rules::giving_each_name_to_one_rule::disabled_rule;
 
 /// What:
@@ -156,6 +248,11 @@ use crate::preparing_rules::giving_each_name_to_one_rule::disabled_rule;
 /// Why:
 /// Runs last,
 /// because it leaves out every rule the other steps turned off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compileGroup } from './preparing_groups_of_rules.ts';
+/// ```
 use crate::preparing_rules::preparing_groups_of_rules::compile_group;
 
 /// What:

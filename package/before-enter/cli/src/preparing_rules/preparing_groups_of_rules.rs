@@ -17,7 +17,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GroupMemberAst } from '../reading_rule_files/rules_as_written';
+/// import { GroupMemberAst } from '../reading_rule_files/rules_as_written.ts';
 /// ```
 use crate::reading_rule_files::rules_as_written::GroupMemberAst;
 
@@ -25,6 +25,11 @@ use crate::reading_rule_files::rules_as_written::GroupMemberAst;
 /// A `sequence` or `parallel` as it was written.
 /// Why:
 /// The group as written still lists rules that turned out to be off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GroupAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::GroupAst;
 
 /// What:
@@ -32,6 +37,11 @@ use crate::reading_rule_files::rules_as_written::GroupAst;
 /// Why:
 /// This is the result,
 /// without rules that are off and without groups that have none left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledGroup } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
 
 /// What:
@@ -40,6 +50,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
 /// Why:
 /// An entry that stays becomes one of these,
 /// in the same order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledMember } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledMember;
 
 /// What:
@@ -47,6 +62,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledMember;
 /// Why:
 /// The rule itself knows whether it is on,
 /// which decides if its entry stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRule } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 
 /// What:

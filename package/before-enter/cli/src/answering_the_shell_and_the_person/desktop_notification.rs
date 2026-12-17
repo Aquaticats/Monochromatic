@@ -10,23 +10,37 @@
 //! function sendNotification(title: string, body: string): void;
 //! ```
 
+/// Import the way to start another program.
 /// What:
-/// A description of another program to start.
+/// `Command` describes a program,
+/// its arguments and its variables,
+/// and then starts it.
+/// It never goes through a shell,
+/// so no argument has to be quoted.
 /// Why:
 /// `notify-send` is a separate program,
 /// so showing a notification means starting it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Command } from 'std/process';
+/// import { spawn } from 'node:child_process';
 /// ```
 use std::process::Command;
 
+/// Import the choice of where a started program reads and writes.
 /// What:
-/// Where a started program gets its input from and where its output goes.
+/// `Stdio` says for each of the three standard streams whether a started program shares ours,
+/// talks to us through a pipe,
+/// or gets none.
 /// Why:
 /// Its output is thrown away,
 /// so nothing it says gets into the answer the hook reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// spawn(name, words, { stdio: 'ignore' }); // or 'pipe'
+/// ```
 use std::process::Stdio;
 
 /// What:

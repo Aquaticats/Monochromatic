@@ -10,28 +10,45 @@
 
 mod common;
 
+/// Import the way to start another program.
 /// What:
-/// A description of another program to start.
+/// `Command` describes a program,
+/// its arguments and its variables,
+/// and then starts it.
+/// It never goes through a shell,
+/// so no argument has to be quoted.
 /// Why:
 /// Only a real shell can show that a value comes through its quoting unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Command } from 'std/process';
+/// import { spawn } from 'node:child_process';
 /// ```
 use std::process::Command;
 
+/// Import the result of a finished program.
 /// What:
-/// What a finished program printed,
-/// and its exit code.
+/// `Output` is the exit code together with everything the program wrote to its two outputs.
+/// They are bytes and not text,
+/// because a program may print anything.
 /// Why:
 /// What the shell printed is compared with the value byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type SpawnSyncReturns } from 'node:child_process';
+/// ```
 use std::process::Output;
 
 /// What:
 /// A function that applies all rules to a line.
 /// Why:
 /// The line given to the shell has to be the one a person would get.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { evaluate } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/applying_every_rule.ts';
+/// ```
 use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
 
 /// What:
@@ -39,6 +56,11 @@ use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
 /// Why:
 /// Its line is what the shell runs,
 /// and its warnings show whether a condition saw the value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EvalResult } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
+/// ```
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
@@ -47,12 +69,22 @@ use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Ev
 /// with the files they came from.
 /// Why:
 /// The rule is made ready once for each shell and then applied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '@monochromatic-dev/before-enter/preparing_rules/rules_ready_to_run.ts';
+/// ```
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
 /// A function that turns a typed word into the value the shell passes on.
 /// Why:
 /// A value that was written has to be read back as the same value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decodeShellWord } from '@monochromatic-dev/before-enter/reading_shell_text/reading_a_quoted_word.ts';
+/// ```
 use before_enter::reading_shell_text::reading_a_quoted_word::decode_shell_word;
 
 /// What:
@@ -62,6 +94,11 @@ use before_enter::reading_shell_text::reading_a_quoted_word::decode_shell_word;
 /// Why:
 /// Each test goes through all three,
 /// because each quotes in its own way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
 /// What:
@@ -69,12 +106,22 @@ use before_enter::reading_shell_text::shell_names::Shell;
 /// Why:
 /// The same has to hold for a whole `NAME=value`,
 /// also when the value is empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseAssignment } from '@monochromatic-dev/before-enter/reading_shell_text/variable_assignments.ts';
+/// ```
 use before_enter::reading_shell_text::variable_assignments::parse_assignment;
 
 /// What:
 /// A function that writes any value as one word of a shell.
 /// Why:
 /// This is the function whose result the shells have to agree with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { quoteValue } from '@monochromatic-dev/before-enter/reading_shell_text/writing_a_quoted_word.ts';
+/// ```
 use before_enter::reading_shell_text::writing_a_quoted_word::quote_value;
 
 fn tricky_value() -> String {

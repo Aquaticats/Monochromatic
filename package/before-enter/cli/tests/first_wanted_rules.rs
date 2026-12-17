@@ -8,16 +8,20 @@
 
 mod common;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// The rule files the owner asked for are kept beside the tests,
 /// and this leads to them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PathBuf } from 'std/path';
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
 /// ```
 use std::path::PathBuf;
 
@@ -25,6 +29,11 @@ use std::path::PathBuf;
 /// A function that applies all rules to a line.
 /// Why:
 /// Every line of the owner's examples goes through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { evaluate } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/applying_every_rule.ts';
+/// ```
 use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
 
 /// What:
@@ -32,6 +41,11 @@ use before_enter::applying_rules_to_a_line::applying_every_rule::evaluate;
 /// Why:
 /// The tests compare its line,
 /// its hold and its warnings with what the owner asked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EvalResult } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
+/// ```
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
@@ -41,6 +55,11 @@ use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Ev
 /// Why:
 /// All of the owner's rules are loaded together,
 /// as they are in daily use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '@monochromatic-dev/before-enter/preparing_rules/rules_ready_to_run.ts';
+/// ```
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
@@ -49,6 +68,11 @@ use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// zsh or fish.
 /// Why:
 /// The owner uses these rules in all three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
 fn owner_rules() -> CompiledProgram {

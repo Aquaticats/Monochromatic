@@ -18,7 +18,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run';
+/// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run.ts';
 /// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
@@ -27,6 +27,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// Why:
 /// This is what gets decided,
 /// and it can hold further conditions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Condition } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::Condition;
 
 /// What:
@@ -34,6 +39,11 @@ use crate::preparing_rules::rules_ready_to_run::Condition;
 /// Why:
 /// A condition on a variable asks what the command would see,
 /// which can differ from what is exported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CommandEnvironment } from './variables_a_command_sees.ts';
+/// ```
 use crate::applying_rules_to_a_line::variables_a_command_sees::CommandEnvironment;
 
 /// Evaluates one condition against the text and environment view a rule sees.

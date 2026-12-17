@@ -19,7 +19,7 @@ mod common;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Shell } from 'before-enter/reading_shell_text/shell_names';
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
 /// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 

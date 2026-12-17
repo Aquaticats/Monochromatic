@@ -19,7 +19,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MemberChange } from './what_a_rule_looks_at_and_changes';
+/// import { MemberChange } from './what_a_rule_looks_at_and_changes.ts';
 /// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberChange;
 

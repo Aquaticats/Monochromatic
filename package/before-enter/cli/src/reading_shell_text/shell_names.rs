@@ -35,6 +35,22 @@ pub enum Shell {
 /// Why:
 /// Only the three shells with a grammar are accepted.
 pub fn shell_from_name(name: &str) -> Option<Shell> {
+    // What:
+    // `match` gives the value of the first line whose left side fits,
+    // and `_` fits everything.
+    // `Some` holds a value and `None` says there is none.
+    // Why:
+    // Any other text is no shell this program knows,
+    // and the caller has to deal with that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (name) {
+    //   case 'bash': return Shell.Bash;
+    //   // ...
+    //   default: return undefined;
+    // }
+    // ```
     return match name {
         "bash" => Some(Shell::Bash),
         "zsh" => Some(Shell::Zsh),
@@ -48,6 +64,19 @@ pub fn shell_from_name(name: &str) -> Option<Shell> {
 /// Why:
 /// Each shell remembers reported mistakes separately.
 pub fn shell_name(shell: Shell) -> &'static str {
+    // What:
+    // This `match` has no `_` line,
+    // because it names all three shells.
+    // `&'static str` is text that is part of the program itself.
+    // Why:
+    // When a fourth shell is added,
+    // the compiler points here until it has a name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names: Record<Shell, string> = { bash: 'bash', zsh: 'zsh', fish: 'fish' };
+    // return names[shell];
+    // ```
     return match shell {
         Shell::Bash => "bash",
         Shell::Zsh => "zsh",

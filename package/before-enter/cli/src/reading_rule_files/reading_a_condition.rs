@@ -21,7 +21,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_variable_name } from '../reading_shell_text/variable_assignments';
+/// import { isVariableName } from '../reading_shell_text/variable_assignments.ts';
 /// ```
 use crate::reading_shell_text::variable_assignments::is_variable_name;
 
@@ -30,6 +30,11 @@ use crate::reading_shell_text::variable_assignments::is_variable_name;
 /// and where.
 /// Why:
 /// A condition that cannot be read gives back the reason and its line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -37,6 +42,11 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// A condition is read from one JSON value,
 /// and a condition inside it from the value it holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JsonNode } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 
 /// What:
@@ -45,6 +55,11 @@ use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 /// Why:
 /// A plain string is a pattern and an object is any other condition,
 /// so the kind decides how to go on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NodeKind } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 
 /// What:
@@ -53,6 +68,11 @@ use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 /// and where the key was written.
 /// Why:
 /// The key of a condition object says which condition it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EntryNode } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::EntryNode;
 
 /// What:
@@ -63,6 +83,11 @@ use crate::reading_rule_files::json_values_with_their_places::EntryNode;
 /// Why:
 /// A pattern may be built from named strings,
 /// which are not known yet at this point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::FormAst;
 
 /// What:
@@ -70,12 +95,22 @@ use crate::reading_rule_files::rules_as_written::FormAst;
 /// Why:
 /// This is the result,
 /// nested the way the person nested it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConditionAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::ConditionAst;
 
 /// What:
 /// A function that reads a string in any of its three forms.
 /// Why:
 /// A pattern may be written like any other string of a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseForm } from './reading_texts_rewrites_and_variables.ts';
+/// ```
 use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_form;
 
 /// Parses a condition:

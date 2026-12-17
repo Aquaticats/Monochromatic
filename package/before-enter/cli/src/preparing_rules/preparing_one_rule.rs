@@ -12,24 +12,37 @@
 //! function compileRule(position: number, ast: RuleAst, tables: StringTables): CompiledRule;
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// It is passed on to where conditions look up other rules by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
+/// Import the pattern matching.
 /// What:
-/// A compiled pattern,
-/// from the `regex` library.
+/// `regex` is the usual pattern library for Rust,
+/// kept by the Rust project itself.
+/// It leaves out look-around and backreferences on purpose,
+/// and in exchange no pattern can make it run away:
+/// the time grows evenly with the length of the text.
+/// `Regex` is one compiled pattern.
 /// Why:
 /// Holds the pattern of a rewrite while the text to put in is checked against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const pattern = new RegExp('^npm', 'u');
+/// ```
 use regex::Regex;
 
 /// What:
@@ -38,6 +51,11 @@ use regex::Regex;
 /// Why:
 /// Where this rule names others is collected,
 /// for finding circles afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
@@ -45,18 +63,33 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// and where.
 /// Why:
 /// A rewrite that names a group its pattern does not have is reported here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
 /// A `rewrite` as it was written.
 /// Why:
 /// The rewrite as written may still use named strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RewriteAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::RewriteAst;
 
 /// What:
 /// One change of `env` as it was written.
 /// Why:
 /// The value of a variable as written may still use named strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EnvOpAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::EnvOpAst;
 
 /// What:
@@ -64,6 +97,11 @@ use crate::reading_rule_files::rules_as_written::EnvOpAst;
 /// Why:
 /// This is the rule as the person wrote it,
 /// and where this file starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::RuleAst;
 
 /// What:
@@ -71,6 +109,11 @@ use crate::reading_rule_files::rules_as_written::RuleAst;
 /// Why:
 /// A wrong group would fail on every match,
 /// so the rule is refused before any line is typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validateTemplate } from './filling_matched_text_into_a_rewrite.ts';
+/// ```
 use crate::preparing_rules::filling_matched_text_into_a_rewrite::validate_template;
 
 /// What:
@@ -78,18 +121,33 @@ use crate::preparing_rules::filling_matched_text_into_a_rewrite::validate_templa
 /// Why:
 /// This is the result,
 /// given even when the rule has to be off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRule } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 
 /// What:
 /// A condition that is ready to test.
 /// Why:
 /// Holds the `when` of the rule once it can be tested.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Condition } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::Condition;
 
 /// What:
 /// A rewrite with its pattern compiled.
 /// Why:
 /// Holds the rewrite once its pattern is compiled and its text is checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRewrite } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRewrite;
 
 /// What:
@@ -97,6 +155,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRewrite;
 /// with its final value.
 /// Why:
 /// Holds a variable change once its value is one finished text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledEnvOp } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledEnvOp;
 
 /// What:
@@ -104,6 +167,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledEnvOp;
 /// Why:
 /// The mistakes of this rule join those of all others,
 /// each listed once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushUnique } from './listing_mistakes_once.ts';
+/// ```
 use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// What:
@@ -111,6 +179,11 @@ use crate::preparing_rules::listing_mistakes_once::push_unique;
 /// Why:
 /// A warning,
 /// a rewrite and a variable may all use named strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringTables } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::StringTables;
 
 /// What:
@@ -118,6 +191,11 @@ use crate::preparing_rules::joining_named_strings::StringTables;
 /// Why:
 /// Every text of the rule goes through it,
 /// so named strings work in all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveRuleForm } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::resolve_rule_form;
 
 /// What:
@@ -125,12 +203,22 @@ use crate::preparing_rules::joining_named_strings::resolve_rule_form;
 /// Why:
 /// Makes `when` ready,
 /// which can nest and so has a file of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compileCondition } from './preparing_a_condition.ts';
+/// ```
 use crate::preparing_rules::preparing_a_condition::compile_condition;
 
 /// What:
 /// A function that compiles one pattern or reports why it cannot.
 /// Why:
 /// A wrong pattern in `rewrite` is reported the same way as one in a condition.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compilePattern } from './preparing_a_condition.ts';
+/// ```
 use crate::preparing_rules::preparing_a_condition::compile_pattern;
 
 /// What:

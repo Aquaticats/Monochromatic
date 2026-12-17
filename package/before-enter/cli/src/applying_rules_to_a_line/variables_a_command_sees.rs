@@ -13,26 +13,36 @@
 //! function buildEnvPrefix(shell: Shell, ops: EnvOp[], env: CommandEnvironment): string | null;
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// A variable written in the line has a value,
 /// which is found by its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
+/// Import the set.
 /// What:
-/// A set in which each value is there once,
-/// like a TS `Set`.
+/// `HashSet` holds each value once and answers whether a value is in it.
+/// Unlike a TS `Set` it forgets in which order things were added;
+/// its sibling `BTreeSet` keeps them sorted.
 /// Why:
 /// A variable that was taken away has no value,
 /// so only its name is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const seen = new Set<string>();
+/// ```
 use std::collections::HashSet;
 
 /// What:
@@ -41,6 +51,11 @@ use std::collections::HashSet;
 /// zsh or fish.
 /// Why:
 /// Values are read and written by the quoting rules of the shell the line runs in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '../reading_shell_text/shell_names.ts';
+/// ```
 use crate::reading_shell_text::shell_names::Shell;
 
 /// What:
@@ -48,6 +63,11 @@ use crate::reading_shell_text::shell_names::Shell;
 /// Why:
 /// `sudo` and `env` are followed word by word,
 /// to find where their options end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WordToken } from '../reading_shell_text/words_in_a_line.ts';
+/// ```
 use crate::reading_shell_text::words_in_a_line::WordToken;
 
 /// What:
@@ -55,6 +75,11 @@ use crate::reading_shell_text::words_in_a_line::WordToken;
 /// Why:
 /// The grammar gives a command as one piece,
 /// and here its single words matter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { tokenizeWords } from '../reading_shell_text/words_in_a_line.ts';
+/// ```
 use crate::reading_shell_text::words_in_a_line::tokenize_words;
 
 /// What:
@@ -62,18 +87,33 @@ use crate::reading_shell_text::words_in_a_line::tokenize_words;
 /// Why:
 /// A rule can give any value,
 /// and it has to come through the shell unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { quoteValue } from '../reading_shell_text/writing_a_quoted_word.ts';
+/// ```
 use crate::reading_shell_text::writing_a_quoted_word::quote_value;
 
 /// What:
 /// A function that reads `NAME=value`.
 /// Why:
 /// Tells the `NAME=value` words from the command that follows them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseAssignment } from '../reading_shell_text/variable_assignments.ts';
+/// ```
 use crate::reading_shell_text::variable_assignments::parse_assignment;
 
 /// What:
 /// Where one command stands in a line.
 /// Why:
 /// It says where the command starts and where the variables in front of it do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CommandOccurrence } from '../reading_shell_text/commands_in_a_line.ts';
+/// ```
 use crate::reading_shell_text::commands_in_a_line::CommandOccurrence;
 
 /// What:
@@ -82,6 +122,11 @@ use crate::reading_shell_text::commands_in_a_line::CommandOccurrence;
 /// Why:
 /// These are what a rule asks for,
 /// and they are turned into text here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledEnvOp } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledEnvOp;
 
 /// What:

@@ -9,16 +9,18 @@
 //! function registerRules(rules: RuleAst[]): Map<string, number>;
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// Remembers which rule was the first to have a name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
@@ -27,6 +29,11 @@ use std::collections::HashMap;
 /// and where.
 /// Why:
 /// A name that is taken is reported at the rule that came later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -34,12 +41,22 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// A rule that is off still needs a value here,
 /// and looking at commands is the default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { On } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
 /// A rule as it was written.
 /// Why:
 /// Rules claim their names in the order they were written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::RuleAst;
 
 /// What:
@@ -47,6 +64,11 @@ use crate::reading_rule_files::rules_as_written::RuleAst;
 /// Why:
 /// An empty one takes the position of a rule that is off,
 /// so no other position moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRule } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 
 /// What:
@@ -54,6 +76,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 /// Why:
 /// Adds a taken name to the mistakes,
 /// unless it is listed already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushUnique } from './listing_mistakes_once.ts';
+/// ```
 use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// Registers rule names across all files,

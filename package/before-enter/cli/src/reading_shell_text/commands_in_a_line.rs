@@ -11,26 +11,41 @@
 //! function commandOccurrences(shell: Shell, line: string): CommandOccurrence[];
 //! ```
 
+/// Import one piece of a parsed text.
 /// What:
-/// One piece of a parsed line,
-/// such as a command or a word,
-/// from the `tree_sitter` library.
+/// `Node` is one piece in the tree that `tree_sitter` makes,
+/// such as a command or a word.
+/// It knows its kind,
+/// its first and last byte,
+/// and the pieces inside it.
 /// Why:
 /// Each command found is one of these,
 /// and its start and end are what this file returns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Node } from 'tree_sitter';
+/// import { type Node } from 'web-tree-sitter';
 /// ```
 use tree_sitter::Node;
 
+/// Import the parser.
 /// What:
-/// The thing that turns text into a tree of pieces,
-/// from the `tree_sitter` library.
+/// `tree_sitter` was made for editors,
+/// where a text is broken most of the time:
+/// it always gives a tree,
+/// and marks the parts it could not read.
+/// It knows no language itself;
+/// each language is a grammar of its own.
+/// `Parser` holds one grammar and reads text with it.
 /// Why:
-/// The typed line is read with the grammar of its shell,
-/// so quoted text is never taken for a command.
+/// A typed line is often unfinished or wrong,
+/// and its commands still have to be found.
+/// A pattern could not tell a command from the same words inside quotes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Parser } from 'web-tree-sitter';
+/// ```
 use tree_sitter::Parser;
 
 /// What:
@@ -40,6 +55,11 @@ use tree_sitter::Parser;
 /// Why:
 /// There is one grammar for each shell,
 /// and fish needs its own way to find where a command starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from './shell_names.ts';
+/// ```
 use crate::reading_shell_text::shell_names::Shell;
 
 /// What:
@@ -47,6 +67,11 @@ use crate::reading_shell_text::shell_names::Shell;
 /// Why:
 /// fish's grammar does not mark `NAME=value` in front of a command,
 /// so the part before `=` is checked here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isVariableName } from './variable_assignments.ts';
+/// ```
 use crate::reading_shell_text::variable_assignments::is_variable_name;
 
 /// What:
@@ -68,7 +93,7 @@ pub struct CommandOccurrence {
     /// including leading assignments.
     pub raw_start: usize,
     /// Byte offset just after the raw command node,
-    /// including redirections and heredoc markers.
+    /// including redirections and the start of a here-document.
     pub raw_end: usize,
     /// Whether this occurrence is the whole-line fallback used when the grammar found no command.
     pub from_fallback: bool,
@@ -84,7 +109,31 @@ pub fn command_occurrences(
     shell: Shell,
     line: &str,
 ) -> Vec<CommandOccurrence> {
+    // What:
+    // A new parser knows no language yet.
+    // `mut` says that it will change,
+    // which it does when it is given one.
+    // Why:
+    // The language is only known now,
+    // from the shell the line was typed in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parser = new Parser();
+    // ```
     let mut parser: Parser = Parser::new();
+    // What:
+    // `into()` turns the form a grammar is published in into the one the parser takes.
+    // The fish grammar is published in that form already,
+    // as a function.
+    // Why:
+    // The three grammars come from three projects,
+    // and this is where they become the same thing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const language = { bash, zsh, fish }[shell];
+    // ```
     let language = match shell {
         Shell::Bash => tree_sitter_bash::LANGUAGE.into(),
         Shell::Zsh => tree_sitter_zsh::LANGUAGE.into(),
@@ -92,19 +141,80 @@ pub fn command_occurrences(
     };
     parser
         .set_language(&language)
+        // What:
+        // `set_language` can fail,
+        // and `expect` ends the program with this text if it does.
+        // Why:
+        // It fails only when a grammar is too old or too new for the parser,
+        // which is settled when the program is built.
+        // The tests of every shell would stop here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // parser.setLanguage(language);
+        // ```
         .expect("the bundled grammar must be accepted");
+    // The grammars expect a line end behind the last word,
+    // and the hook takes it off.
     let padded: String = if line.ends_with('\n') {
         line.to_string()
     } else {
+        // What:
+        // `format!` makes a text from a pattern;
+        // `{line}` is replaced by the value of that name.
+        // Why:
+        // It adds the missing line end without touching the typed line itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `${line}\n`;
+        // ```
         format!("{line}\n")
     };
+    // What:
+    // `let Some(tree) = ... else` takes the tree out when there is one and runs the block when there is none.
+    // Why:
+    // Without a tree nothing is known about the line,
+    // so the rules get to see all of it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tree = parser.parse(padded);
+    // if (tree === null) return fallbackOccurrence(line);
+    // ```
     let Some(tree) = parser.parse(&padded, None) else {
         return fallback_occurrence(line);
     };
     let mut found: Vec<CommandOccurrence> = Vec::new();
+    // What:
+    // `&padded` lends the text,
+    // and `&mut found` lends the list so that `visit` can add to it.
+    // Why:
+    // Commands sit at any depth of the tree,
+    // so one list is passed down all the way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // visit(tree.rootNode, shell, padded, found);
+    // ```
     visit(tree.root_node(), shell, &padded, &mut found);
+    // What:
+    // `|occurrence| ...` is a small function without a name,
+    // like an arrow function.
+    // The pair it gives is compared by its first value and then by its second.
+    // Why:
+    // An outer command is met before the ones inside it,
+    // and rules should see the line from left to right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // found.sort((a, b) => a.start - b.start || a.end - b.end);
+    // ```
     found.sort_by_key(|occurrence| return (occurrence.start, occurrence.end));
+    // `dedup` drops an entry that equals the one before it,
+    // which needs the sorting.
     found.dedup();
+    // A line that the grammar cannot make sense of still gets its rules.
     if found.is_empty() {
         return fallback_occurrence(line);
     }
@@ -117,10 +227,21 @@ pub fn command_occurrences(
 /// A broken or unfinished command still gets its rules,
 /// while an empty line has nothing to check.
 fn fallback_occurrence(line: &str) -> Vec<CommandOccurrence> {
+    // Enter on an empty line runs nothing,
+    // so there is nothing to look at.
     if line.trim().is_empty() {
         return Vec::new();
     }
     let length: usize = line.len();
+    // What:
+    // `vec![...]` makes a list with these entries.
+    // Why:
+    // The whole line stands for its only command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [{ start: 0, end: length, rawStart: 0, rawEnd: length, fromFallback: true }];
+    // ```
     return vec![CommandOccurrence {
         start: 0,
         end: length,
@@ -142,16 +263,42 @@ fn visit(
     text: &str,
     found: &mut Vec<CommandOccurrence>,
 ) {
+    // All three grammars use this name for a command.
     if node.kind() == "command" {
+        // fish needs the text as well,
+        // because only the words themselves show which of them are variables.
         let extracted: Option<CommandOccurrence> = match shell {
             Shell::Fish => extract_fish_command(node, text),
-            Shell::Bash | Shell::Zsh => extract_posix_command(node, text),
+            Shell::Bash | Shell::Zsh => extract_posix_command(node),
         };
+        // What:
+        // `if let Some(...)` runs the block only when there is a value,
+        // and gives it a name.
+        // Why:
+        // A command that consists of nothing but variables has no name and is left out.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (extracted !== undefined) found.push(extracted);
+        // ```
         if let Some(occurrence) = extracted {
             found.push(occurrence);
         }
     }
+    // What:
+    // `0..n` counts from 0 up to but not including `n`.
+    // Why:
+    // A command can hold further commands,
+    // as in `echo $(date)`,
+    // so the search goes on inside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = 0; index < node.childCount; index += 1) {
+    // ```
     for index in 0..node.child_count() {
+        // `as u32` converts the count,
+        // because the library numbers the pieces with a smaller type.
         if let Some(child) = node.child(index as u32) {
             visit(child, shell, text, found);
         }
@@ -164,35 +311,77 @@ fn visit(
 /// and redirections end it.
 /// Why:
 /// The grammar marks `variable_assignment` before the command name and `redirect` children separately.
-fn extract_posix_command(
-    node: Node,
-    text: &str,
-) -> Option<CommandOccurrence> {
+fn extract_posix_command(node: Node) -> Option<CommandOccurrence> {
+    // What:
+    // The `?` ends the function with `None` when there is no such piece.
+    // Why:
+    // Assignments in front are separate pieces here,
+    // so the name is where the command itself starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = node.childForFieldName('name');
+    // if (name === null) return undefined;
+    // ```
     let name: Node = node.child_by_field_name("name")?;
     let start: usize = name.start_byte();
+    // The end moves on with every argument that is found.
     let mut end: usize = name.end_byte();
+    // Where the first redirection after the name starts,
+    // once one was seen.
     let mut first_redirect: Option<usize> = None;
     for index in 0..node.child_count() {
+        // The number comes from the count of the pieces,
+        // so this never happens;
+        // Rust still asks what to do then.
         let Some(child) = node.child(index as u32) else {
             continue;
         };
+        // The role of this piece in the command,
+        // such as `argument`,
+        // when it has one.
         let field: Option<&str> = node.field_name_for_child(index as u32);
+        // What:
+        // `matches!` is true when the value is one of those listed;
+        // `|` means "or".
+        // Why:
+        // The grammars of bash and zsh mark a redirection in two ways,
+        // by its role or by its kind.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const isRedirect = field === 'redirect' || redirectKinds.has(child.type);
+        // ```
         let is_redirect: bool = field == Some("redirect")
             || matches!(
                 child.kind(),
                 "file_redirect" | "herestring_redirect" | "heredoc_redirect"
             );
         if is_redirect && child.start_byte() >= start {
+            // What:
+            // `match` takes the smaller of two positions when there already is one,
+            // and the new one when there is not.
+            // Why:
+            // The pieces need not come in the order of the line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // firstRedirect = Math.min(firstRedirect ?? Infinity, child.startIndex);
+            // ```
             first_redirect = Some(match first_redirect {
                 Some(existing) => existing.min(child.start_byte()),
                 None => child.start_byte(),
             });
             continue;
         }
+        // A piece in front of the name is no argument of it.
         if field == Some("argument") && child.start_byte() >= start {
             end = end.max(child.end_byte());
         }
     }
+    // In `echo a > file b` the argument `b` stands behind the redirection.
+    // The command text then ends before it,
+    // so a pattern never sees the file name.
     if let Some(redirect_start) = first_redirect
         && redirect_start > start
         && redirect_start < end
@@ -202,7 +391,7 @@ fn extract_posix_command(
     if end < start {
         return None;
     }
-    let _ = text;
+    // The raw range also covers what stands in front of and behind the command text.
     return Some(CommandOccurrence {
         start,
         end,
@@ -222,7 +411,11 @@ fn extract_fish_command(
     node: Node,
     text: &str,
 ) -> Option<CommandOccurrence> {
-    let mut words: Vec<(usize, Node)> = Vec::new();
+    // The name and the arguments together,
+    // because fish calls `FOO=1` the name in `FOO=1 git push`.
+    let mut words: Vec<Node> = Vec::new();
+    // Where redirections start,
+    // also those in front of the command.
     let mut redirect_starts: Vec<usize> = Vec::new();
     for index in 0..node.child_count() {
         let Some(child) = node.child(index as u32) else {
@@ -230,18 +423,33 @@ fn extract_fish_command(
         };
         let field: Option<&str> = node.field_name_for_child(index as u32);
         if field == Some("name") || field == Some("argument") {
-            words.push((index as usize, child));
+            words.push(child);
         } else if field == Some("redirect")
             || matches!(child.kind(), "file_redirect" | "stream_redirect")
         {
             redirect_starts.push(child.start_byte());
         }
     }
-    words.sort_by_key(|(_, child)| return child.start_byte());
+    // The first word of the line has to be the first in the list.
+    words.sort_by_key(|child| return child.start_byte());
+    // Where the command itself starts,
+    // once a word is found that is no variable.
     let mut actual_start: Option<usize> = None;
     let mut actual_index: usize = 0;
-    for (position, (_, child)) in words.iter().enumerate() {
+    // What:
+    // `enumerate` gives each entry together with its position in the list.
+    // Why:
+    // The position is needed afterwards,
+    // to go on from this word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [position, child] of words.entries()) {
+    // ```
+    for (position, child) in words.iter().enumerate() {
         let raw: &str = &text[child.byte_range()];
+        // Only words in front of the command are variables;
+        // in `dd if=disk` the second word is an argument.
         if actual_start.is_none() && is_fish_assignment_word(raw) {
             continue;
         }
@@ -249,9 +457,11 @@ fn extract_fish_command(
         actual_index = position;
         break;
     }
+    // A line of nothing but variables has no command.
     let start: usize = actual_start?;
-    let mut end: usize = words[actual_index].1.end_byte();
+    let mut end: usize = words[actual_index].end_byte();
     let mut first_redirect: Option<usize> = None;
+    // The first redirection behind the name is where the command text has to end.
     for redirect_start in redirect_starts {
         if redirect_start >= start {
             first_redirect = Some(match first_redirect {
@@ -260,10 +470,13 @@ fn extract_fish_command(
             });
         }
     }
-    for (position, (_, child)) in words.iter().enumerate() {
+    // The end moves on to the last argument that stands before that redirection.
+    for (position, child) in words.iter().enumerate() {
         if position < actual_index {
             continue;
         }
+        // A redirection can also stand in the middle of the words,
+        // and the text ends there.
         if let Some(redirect_start) = first_redirect
             && child.start_byte() >= redirect_start
         {
@@ -292,8 +505,21 @@ fn extract_fish_command(
 /// Fish has no assignment node;
 /// the program removes these words itself before naming the command.
 pub fn is_fish_assignment_word(raw: &str) -> bool {
+    // What:
+    // `find` gives the position of the first `=`,
+    // or `None`.
+    // Why:
+    // A word without one is no assignment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const equals = raw.indexOf('=');
+    // if (equals === -1) return false;
+    // ```
     let Some(equals) = raw.find('=') else {
         return false;
     };
+    // `--color=auto` has an `=` too,
+    // but what stands before it is no name.
     return is_variable_name(&raw[..equals]);
 }

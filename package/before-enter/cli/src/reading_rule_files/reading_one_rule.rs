@@ -18,7 +18,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Place } from './json_values_with_their_places';
+/// import { Place } from './json_values_with_their_places.ts';
 /// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
@@ -28,6 +28,11 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// Why:
 /// All mistakes of a rule are collected,
 /// so the person can fix them in one go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -35,6 +40,11 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// A rule arrives as one JSON value,
 /// and each of its keys holds another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JsonNode } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 
 /// What:
@@ -43,6 +53,11 @@ use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 /// Why:
 /// `hold` must be true or false and `name` must be text,
 /// which only the kind can tell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NodeKind } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 
 /// What:
@@ -53,6 +68,11 @@ use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 /// Why:
 /// Holds `warn`,
 /// whose named strings are joined later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::FormAst;
 
 /// What:
@@ -60,6 +80,11 @@ use crate::reading_rule_files::rules_as_written::FormAst;
 /// Why:
 /// Holds `when`,
 /// whose named rules are looked up later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConditionAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::ConditionAst;
 
 /// What:
@@ -67,6 +92,11 @@ use crate::reading_rule_files::rules_as_written::ConditionAst;
 /// Why:
 /// Holds `rewrite`,
 /// whose pattern is compiled later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RewriteAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::RewriteAst;
 
 /// What:
@@ -74,6 +104,11 @@ use crate::reading_rule_files::rules_as_written::RewriteAst;
 /// Why:
 /// Holds what `env` asks for,
 /// in the order it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EnvOpAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::EnvOpAst;
 
 /// What:
@@ -81,6 +116,11 @@ use crate::reading_rule_files::rules_as_written::EnvOpAst;
 /// Why:
 /// A rule without `on` looks at each command,
 /// and that default is set here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { On } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
@@ -89,12 +129,22 @@ use crate::reading_rule_files::rules_as_written::On;
 /// This is the result,
 /// given even for a broken rule,
 /// so that every rule keeps its position.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::RuleAst;
 
 /// What:
 /// A function that reads a string in any of its three forms.
 /// Why:
 /// `warn` is a string like any other in a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseForm } from './reading_texts_rewrites_and_variables.ts';
+/// ```
 use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_form;
 
 /// What:
@@ -102,6 +152,11 @@ use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_form;
 /// Why:
 /// `rewrite` needs both of its keys,
 /// which its own reader checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseRewrite } from './reading_texts_rewrites_and_variables.ts';
+/// ```
 use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_rewrite;
 
 /// What:
@@ -109,6 +164,11 @@ use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_rewri
 /// Why:
 /// `null` means something in `env`,
 /// which its own reader knows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseEnv } from './reading_texts_rewrites_and_variables.ts';
+/// ```
 use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_env;
 
 /// What:
@@ -116,6 +176,11 @@ use crate::reading_rule_files::reading_texts_rewrites_and_variables::parse_env;
 /// Why:
 /// `when` can nest to any depth,
 /// which its own reader handles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseCondition } from './reading_a_condition.ts';
+/// ```
 use crate::reading_rule_files::reading_a_condition::parse_condition;
 
 /// Parses one rule object into a `RuleAst` without adding it to a list.

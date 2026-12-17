@@ -25,7 +25,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Place } from './json_values_with_their_places';
+/// import { Place } from './json_values_with_their_places.ts';
 /// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
@@ -35,6 +35,11 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// Why:
 /// A rule carries its own mistakes,
 /// so a bad field turns off that rule and no other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:

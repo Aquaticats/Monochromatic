@@ -16,7 +16,7 @@ mod common;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { EvalResult } from 'before-enter/applying_rules_to_a_line/what_a_rule_looks_at_and_changes';
+/// import { EvalResult } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
 /// ```
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
@@ -27,6 +27,11 @@ use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Ev
 /// Why:
 /// Two tests look at the rules themselves,
 /// before any line is checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '@monochromatic-dev/before-enter/preparing_rules/rules_ready_to_run.ts';
+/// ```
 use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
@@ -36,6 +41,11 @@ use before_enter::preparing_rules::rules_ready_to_run::CompiledProgram;
 /// Why:
 /// How rules work together does not depend on the shell,
 /// so bash stands for all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shell } from '@monochromatic-dev/before-enter/reading_shell_text/shell_names.ts';
+/// ```
 use before_enter::reading_shell_text::shell_names::Shell;
 
 fn bash(

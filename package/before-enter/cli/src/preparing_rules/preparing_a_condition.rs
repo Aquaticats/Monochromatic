@@ -9,26 +9,39 @@
 //! function compileCondition(condition: ConditionAst): Condition;
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// A condition names a rule,
 /// and the finished condition holds its position.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
+/// Import the pattern matching.
 /// What:
-/// A compiled pattern,
-/// from the `regex` library.
+/// `regex` is the usual pattern library for Rust,
+/// kept by the Rust project itself.
+/// It leaves out look-around and backreferences on purpose,
+/// and in exchange no pattern can make it run away:
+/// the time grows evenly with the length of the text.
+/// `Regex` is one compiled pattern.
 /// Why:
 /// Each pattern is compiled here,
 /// which is also how a wrong one is noticed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const pattern = new RegExp('^npm', 'u');
+/// ```
 use regex::Regex;
 
 /// What:
@@ -36,6 +49,11 @@ use regex::Regex;
 /// a line and a column.
 /// Why:
 /// A wrong pattern and an unknown rule are both reported where they were written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
@@ -43,6 +61,11 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// and where.
 /// Why:
 /// Says which pattern is wrong or which rule does not exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -50,6 +73,11 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// This is what the person wrote,
 /// and where this file starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ConditionAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::ConditionAst;
 
 /// What:
@@ -57,6 +85,11 @@ use crate::reading_rule_files::rules_as_written::ConditionAst;
 /// Why:
 /// This is what can be tested,
 /// and what this file gives back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Condition } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::Condition;
 
 /// What:
@@ -64,6 +97,11 @@ use crate::preparing_rules::rules_ready_to_run::Condition;
 /// Why:
 /// Mistakes are only added through it,
 /// so the list holds each of them once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushUnique } from './listing_mistakes_once.ts';
+/// ```
 use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// What:
@@ -71,12 +109,22 @@ use crate::preparing_rules::listing_mistakes_once::push_unique;
 /// Why:
 /// A pattern may use named strings,
 /// and their finished texts are in here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringTables } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::StringTables;
 
 /// What:
 /// A function that gives the finished text of a string in a rule.
 /// Why:
 /// A pattern has to be one whole text before it can be compiled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveRuleForm } from './joining_named_strings.ts';
+/// ```
 use crate::preparing_rules::joining_named_strings::resolve_rule_form;
 
 /// Compiles a condition tree,

@@ -20,7 +20,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_variable_name } from '../reading_shell_text/variable_assignments';
+/// import { isVariableName } from '../reading_shell_text/variable_assignments.ts';
 /// ```
 use crate::reading_shell_text::variable_assignments::is_variable_name;
 
@@ -29,12 +29,22 @@ use crate::reading_shell_text::variable_assignments::is_variable_name;
 /// and where.
 /// Why:
 /// A wrong type or an unknown key is returned as one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
 /// One JSON value and where it was written.
 /// Why:
 /// Every function here turns one JSON value into a piece of a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JsonNode } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 
 /// What:
@@ -43,6 +53,11 @@ use crate::reading_rule_files::json_values_with_their_places::JsonNode;
 /// Why:
 /// Text,
 /// an object and `null` each mean something different in a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NodeKind } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 
 /// What:
@@ -51,6 +66,11 @@ use crate::reading_rule_files::json_values_with_their_places::NodeKind;
 /// and where the key was written.
 /// Why:
 /// The object forms of a string are told apart by their key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EntryNode } from './json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::EntryNode;
 
 /// What:
@@ -61,18 +81,33 @@ use crate::reading_rule_files::json_values_with_their_places::EntryNode;
 /// Why:
 /// This is what a string becomes,
 /// whichever way it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::FormAst;
 
 /// What:
 /// A `rewrite` as it was written.
 /// Why:
 /// This is what `rewrite` becomes once both of its parts were read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RewriteAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::RewriteAst;
 
 /// What:
 /// One change of `env` as it was written.
 /// Why:
 /// Each key of `env` becomes one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EnvOpAst } from './rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::EnvOpAst;
 
 /// What:

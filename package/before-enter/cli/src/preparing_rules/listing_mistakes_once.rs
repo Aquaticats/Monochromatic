@@ -20,7 +20,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mistake } from '../reading_rule_files/json_values_with_their_places';
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
 /// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
@@ -31,6 +31,11 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// Why:
 /// It has the paths of the files,
 /// which a worded mistake starts with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:

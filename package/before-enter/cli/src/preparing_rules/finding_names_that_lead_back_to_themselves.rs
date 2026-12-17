@@ -8,26 +8,36 @@
 //! function markCycles(nodes: Node[]): void;
 //! ```
 
+/// Import the lookup table.
 /// What:
-/// A table that finds a value by its key,
-/// like a TS `Map`;
-/// its sibling `BTreeMap` also keeps the keys sorted.
+/// `HashMap` is the standard table of Rust that finds a value by its key.
+/// Unlike a TS `Map` it forgets in which order things were added;
+/// its sibling `BTreeMap` keeps the keys sorted.
 /// Why:
 /// Strings name each other,
 /// and the walk goes from position to position.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HashMap } from 'std/collections';
+/// // Built in, so there is nothing to import:
+/// const positions = new Map<string, number>();
 /// ```
 use std::collections::HashMap;
 
+/// Import the set.
 /// What:
-/// A set in which each value is there once,
-/// like a TS `Set`.
+/// `HashSet` holds each value once and answers whether a value is in it.
+/// Unlike a TS `Set` it forgets in which order things were added;
+/// its sibling `BTreeSet` keeps them sorted.
 /// Why:
 /// Remembers which circles were found,
 /// so the same one is not reported again from another of its names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const seen = new Set<string>();
+/// ```
 use std::collections::HashSet;
 
 /// What:
@@ -36,6 +46,11 @@ use std::collections::HashSet;
 /// Why:
 /// Every use of a name keeps where it was written,
 /// and a circle is reported at the use that closes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Place } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Place;
 
 /// What:
@@ -44,6 +59,11 @@ use crate::reading_rule_files::json_values_with_their_places::Place;
 /// Why:
 /// Each circle becomes one of these,
 /// with its names spelled out in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mistake } from '../reading_rule_files/json_values_with_their_places.ts';
+/// ```
 use crate::reading_rule_files::json_values_with_their_places::Mistake;
 
 /// What:
@@ -53,6 +73,11 @@ use crate::reading_rule_files::json_values_with_their_places::Mistake;
 /// or joined from pieces.
 /// Why:
 /// Which strings a string uses is read from how it was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FormAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::FormAst;
 
 /// What:
@@ -60,6 +85,11 @@ use crate::reading_rule_files::rules_as_written::FormAst;
 /// Why:
 /// A string in a circle has no text,
 /// so it is turned off here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StringDefAst } from '../reading_rule_files/rules_as_written.ts';
+/// ```
 use crate::reading_rule_files::rules_as_written::StringDefAst;
 
 /// What:
@@ -67,12 +97,22 @@ use crate::reading_rule_files::rules_as_written::StringDefAst;
 /// Why:
 /// A rule in a circle can never be decided,
 /// so it is turned off here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRule } from './rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 
 /// What:
 /// A function that adds a mistake to a list unless it is there already.
 /// Why:
 /// Adds a circle to the mistakes of all files without listing it twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushUnique } from './listing_mistakes_once.ts';
+/// ```
 use crate::preparing_rules::listing_mistakes_once::push_unique;
 
 /// What:

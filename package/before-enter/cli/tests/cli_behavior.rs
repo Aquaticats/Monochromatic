@@ -8,8 +8,11 @@
 
 mod common;
 
+/// Import the file functions.
 /// What:
-/// The part of the standard library that reads and writes files.
+/// `fs` is the part of the standard library that reads,
+/// writes and lists files.
+/// Its functions wait until the work is done and hand back a failure as a value instead of throwing it.
 /// Why:
 /// The tests write rule files,
 /// change them,
@@ -17,44 +20,83 @@ mod common;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fs } from 'std';
+/// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
 
+/// Import the file modes of Unix.
 /// What:
-/// A trait,
-/// which is a set of methods a type can offer;
-/// this one adds Unix file modes to file permissions.
+/// `PermissionsExt` is a trait that adds the numeric modes of Unix,
+/// such as `0o755`,
+/// to the file permissions of the standard library.
+/// Rust keeps it apart because Windows has no such modes.
 /// Why:
 /// The stand-in for `notify-send` has to be made executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
 use std::os::unix::fs::PermissionsExt;
 
+/// Import the path that can be kept.
 /// What:
-/// A file path that this code owns;
-/// its sibling `Path` is only lent.
+/// `PathBuf` is a file path that owns its text and can grow.
+/// Rust has a type of its own for paths because a file name on Linux may hold bytes that are no valid text;
+/// its sibling `Path` is the same thing,
+/// only lent.
 /// Why:
 /// The paths of rule folders and stand-in programs are put together here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
+/// Import the result of a finished program.
 /// What:
-/// What a finished program printed,
-/// and its exit code.
+/// `Output` is the exit code together with everything the program wrote to its two outputs.
+/// They are bytes and not text,
+/// because a program may print anything.
 /// Why:
 /// Every test compares the exact answer and the exit code of the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type SpawnSyncReturns } from 'node:child_process';
+/// ```
 use std::process::Output;
 
+/// Import the length of time.
 /// What:
-/// A length of time.
+/// `Duration` is a length of time with its unit built in,
+/// so seconds cannot be taken for milliseconds.
 /// Why:
 /// The notification is started without waiting,
 /// so the test gives it a limited time to show up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a plain number of milliseconds.
+/// const limit = 3_000;
+/// ```
 use std::time::Duration;
 
+/// Import the stopwatch.
 /// What:
-/// A moment,
-/// for measuring how long something took.
+/// `Instant` is a moment on a clock that only runs forward,
+/// also when the time of the computer is set back.
+/// Its sibling `SystemTime` is the time of day.
 /// Why:
 /// Says when that time is over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import:
+/// const started = performance.now();
+/// ```
 use std::time::Instant;
 
 fn owner_warn_rule() -> &'static str {

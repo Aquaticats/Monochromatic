@@ -19,7 +19,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Shell } from '../reading_shell_text/shell_names';
+/// import { Shell } from '../reading_shell_text/shell_names.ts';
 /// ```
 use crate::reading_shell_text::shell_names::Shell;
 
@@ -30,12 +30,22 @@ use crate::reading_shell_text::shell_names::Shell;
 /// Why:
 /// Groups hold only positions,
 /// and the rules are in here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledProgram } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 
 /// What:
 /// A group that is ready to run.
 /// Why:
 /// It says whether its members follow each other or all start from the same line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledGroup } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
 
 /// What:
@@ -44,6 +54,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledGroup;
 /// Why:
 /// A member is a rule or another group,
 /// and a group is gone through the same way again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledMember } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledMember;
 
 /// What:
@@ -51,6 +66,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledMember;
 /// Why:
 /// It knows whether the rule is on,
 /// and a rule that is off is passed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CompiledRule } from '../preparing_rules/rules_ready_to_run.ts';
+/// ```
 use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 
 /// What:
@@ -58,6 +78,11 @@ use crate::preparing_rules::rules_ready_to_run::CompiledRule;
 /// printed or as a notification.
 /// Why:
 /// Parallel rules that change the same text get a warning that none of them wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Warning } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
 
 /// What:
@@ -65,12 +90,22 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Warning;
 /// Why:
 /// This is what the caller gets,
 /// without what only groups need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EvalResult } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
 /// What stays the same while one line is checked.
 /// Why:
 /// It is made once here and lent to every rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EvalContext } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalContext;
 
 /// What:
@@ -78,18 +113,33 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalConte
 /// Why:
 /// Every rule and group gives one back,
 /// and they are added up here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Outcome } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Outcome;
 
 /// What:
 /// What one member of a parallel group changed.
 /// Why:
 /// What parallel members changed is compared before any of it is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MemberChange } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::MemberChange;
 
 /// What:
 /// A function that gives one rule its turn.
 /// Why:
 /// Does the work when a member is a rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { evaluateRule } from './applying_one_rule.ts';
+/// ```
 use crate::applying_rules_to_a_line::applying_one_rule::evaluate_rule;
 
 /// What:
@@ -97,18 +147,33 @@ use crate::applying_rules_to_a_line::applying_one_rule::evaluate_rule;
 /// Why:
 /// A member gives back a whole line,
 /// and what it changed has to be found by comparing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { diffChange } from './merging_parallel_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::merging_parallel_changes::diff_change;
 
 /// What:
 /// A function that finds changes that touch the same text.
 /// Why:
 /// Decides whether the changes of parallel members can all be kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findConflicts } from './merging_parallel_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::merging_parallel_changes::find_conflicts;
 
 /// What:
 /// A function that writes several changes into one line.
 /// Why:
 /// Writes them into one line when no two of them clash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { applyChanges } from './merging_parallel_changes.ts';
+/// ```
 use crate::applying_rules_to_a_line::merging_parallel_changes::apply_changes;
 
 /// What:
