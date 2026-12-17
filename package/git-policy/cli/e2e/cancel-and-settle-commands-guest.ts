@@ -106,6 +106,7 @@ const ARMS = [
   'the_cancel_word_refuses_a_slot_no_removal_has_touched',
   'the_settling_word_settles_a_slot_whose_clone_is_gone',
   'the_cancel_word_reverses_a_removal_a_kill_left',
+  'the_unforced_removal_owes_a_mount_only_holders_clone_and_later_destroys_it',
 ] as const;
 
 /**
@@ -116,6 +117,8 @@ const EXPECTED_MARKERS = [
   'GRAMMAR settling-stands=refused status=1',
   'GRAMMAR settling-gone=settled status=0',
   'GRAMMAR cancel-killed-removal=reversed status=0',
+  'GRAMMAR owed-removal=owed status=0',
+  'GRAMMAR owed-destroyed=gone status=0',
   'GRAMMAR done',
 ] as const;
 
@@ -297,9 +300,9 @@ function armScript({ name, }: { readonly name: string; },): string {
     `: > /root/${ARM_LOG}`,
     'status=0',
     ...runs,
-    'test "$status" = 0',
     `cp /root/${ARM_LOG} /mnt/shared/${ARM_LOG} || true`,
     `tail --lines=120 /root/${ARM_LOG}`,
+    'test "$status" = 0',
     `if grep --quiet '^${SKIP_WORD}' /root/${ARM_LOG}; then echo 'an arm returned without running'; exit 1; fi`,
     ...EXPECTED_MARKERS.map(function markerLine(marker) {
       return `grep --quiet --fixed-strings ${shellQuote(marker,)} /root/${ARM_LOG}`;

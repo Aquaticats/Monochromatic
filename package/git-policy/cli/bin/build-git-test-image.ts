@@ -51,6 +51,7 @@ const reportedPackages = [
   'pnpm',
   'strace',
   'cargo-nextest',
+  'mise',
 ] as const;
 
 /**

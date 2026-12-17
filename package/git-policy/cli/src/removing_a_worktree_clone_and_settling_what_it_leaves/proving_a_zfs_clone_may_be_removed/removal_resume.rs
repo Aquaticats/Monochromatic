@@ -266,7 +266,7 @@ pub fn start_the_removal_with_force(
                     pool: recorded.pool,
                 })
             }
-            HeadWord::Present | HeadWord::Refused => {
+            HeadWord::Present | HeadWord::Refused | HeadWord::Owed => {
                 Err(RemovalStop::TheCloneIsTheSettlingCommands {
                     slot: String::from(entry.slot),
                     path: plan_path,

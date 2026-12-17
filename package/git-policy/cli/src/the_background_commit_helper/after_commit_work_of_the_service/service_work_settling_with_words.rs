@@ -149,6 +149,11 @@ pub(crate) async fn settle_with_the_words(
                     item.item.parent
                 )
                 .as_str()),
+                "landed sweep" => log(format!(
+                    "the landed sweep {} was skipped: {reason}",
+                    item.item.id()
+                )
+                .as_str()),
                 _ => log(format!("the review of {} was skipped: {reason}", item.item.oid).as_str()),
             }
             forget_the_reason(kind, &item);
@@ -258,6 +263,13 @@ fn say_it_failed(
             format!(
                 "the subvolume {} could not be deleted: {reason}",
                 item.item.parent
+            )
+            .as_str(),
+        ),
+        "landed sweep" => warn(
+            format!(
+                "the landed sweep {} could not finish: {reason}",
+                item.item.id()
             )
             .as_str(),
         ),
