@@ -117,7 +117,7 @@ function beforeRebootScript(): string {
     `"$b106" monochromatic-git-policy-cli zfs-root --version | grep --fixed-strings '${oldRelease}'`,
     `"$b110" monochromatic-git-policy-cli zfs-root --version | grep --fixed-strings '${newRelease}'`,
     'mkdir --parents /root/changeover/account/bin',
-    'ln --symbolic --force "$b110" /root/changeover/account/bin/git',
+    'ln --symbolic --force "$b106" /root/changeover/account/bin/git',
     // Install the old root copy, make ZED find the handler under the source-built prefix, and start event delivery.
     'install --directory --mode=0755 /usr/libexec/monochromatic-git-policy-cli /etc/zfs/zed.d',
     `install --directory --mode=0755 ${zedPrefix}/etc/zfs/zed.d`,
@@ -144,7 +144,7 @@ function beforeRebootScript(): string {
     `printf 'uncommitted rehearsal work\\n\\nuncommitted edit\\n' > ${checkoutPath}/.claude/worktrees/wt-dirty/work-in-progress.txt`,
     `printf 'uncommitted edit\\n' >> ${checkoutPath}/.claude/worktrees/wt-dirty/base.txt`,
     `test -d ${checkoutPath}/.claude/worktrees/wt-dirty/.git || test -f ${checkoutPath}/.claude/worktrees/wt-dirty/.git`,
-    'echo "STEP19-CHANGEOVER old=${oldRelease} new=${newRelease}"',
+    `echo "STEP19-CHANGEOVER old=${oldRelease} new=${newRelease}"`,
     // Save the old units and compare their exact text later.
     'mkdir --parents /root/rehearsal-state/units-before',
     'cp --recursive /etc/systemd/system/checkout-propagation.service /etc/systemd/system/reconcile-git-worktree-clone-mounts.service /etc/systemd/system/reconcile-git-worktree-clone-mounts.service.d /etc/systemd/system/zfs-mount.service.d /root/rehearsal-state/units-before/',
@@ -184,6 +184,7 @@ function beforeRebootScript(): string {
     `findmnt --target ${checkoutPath}/.claude/worktrees/wt-dirty --noheadings --output PROPAGATION | grep --quiet shared`,
     'echo "STEP19-CHANGEOVER step4=shared"',
     // Step 5: add via the new wrapper, a post-changeover follower, the cache pin, and a removal.
+    'ln --symbolic --force "$b110" /root/changeover/account/bin/git',
     `git -C ${checkoutPath} worktree add --quiet --detach .claude/worktrees/wt-after`,
     `findmnt --target ${checkoutPath}/.claude/worktrees/wt-after --noheadings --output SOURCE | grep --quiet 'wt-after'`,
     `setsid unshare --user --map-root-user --mount --propagation slave sleep 300 </dev/null >/dev/null 2>&1 & echo $! > /root/changeover/follower.pid`,
