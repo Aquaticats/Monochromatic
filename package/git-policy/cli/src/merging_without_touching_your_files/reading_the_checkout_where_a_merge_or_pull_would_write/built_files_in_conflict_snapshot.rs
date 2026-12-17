@@ -7,7 +7,8 @@
 //!  The build folder is a copy of the repository,
 //!  and the owner's answer makes a task that writes a file outside its built pattern a real conflict;
 //!  comparing two snapshots names every such file and keeps the main checkout out of it.
-//!  The snapshot records each file's length, mode and timestamps rather than hashing every byte:
+//!  The snapshot records each file's length,
+//!  mode and timestamps rather than hashing every byte:
 //!  hashing the whole tree took 36.9 seconds before and 37.3 seconds after one task,
 //!  while a task starts only after the wall clock passes the newest recorded stamp by the margin
 //!  the ZFS and Btrfs timestamp control measured,
@@ -24,7 +25,8 @@
 use std::collections::BTreeMap;
 /// The metadata of one directory entry.
 use std::fs::Metadata;
-/// The ctime and mtime of an entry, on Unix.
+/// The ctime and mtime of an entry,
+/// on Unix.
 use std::os::unix::fs::MetadataExt;
 /// A borrowed filesystem path and its owned sibling.
 use std::path::{
@@ -106,7 +108,8 @@ fn stamp_nanos(metadata: &Metadata) -> (i128, i128) {
     return (mtime, ctime);
 }
 
-/// The wall clock now, in nanoseconds since the Unix epoch.
+/// The wall clock now,
+/// in nanoseconds since the Unix epoch.
 fn now_nanos() -> i128 {
     let now: SystemTime = SystemTime::now();
     return match now.duration_since(UNIX_EPOCH) {
@@ -180,7 +183,11 @@ fn walk_snapshot(
         };
         let (mtime_nanos, ctime_nanos) = stamp_nanos(&metadata);
         for stamp in [mtime_nanos, ctime_nanos] {
-            if newest_stamp_nanos.map_or(true, |newest| stamp > newest) {
+            let update: bool = match *newest_stamp_nanos {
+                Some(newest) => stamp > newest,
+                None => true,
+            };
+            if update {
                 *newest_stamp_nanos = Some(stamp);
             }
         }

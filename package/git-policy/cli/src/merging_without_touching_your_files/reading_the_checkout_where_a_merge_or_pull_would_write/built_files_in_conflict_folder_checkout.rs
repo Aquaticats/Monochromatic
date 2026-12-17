@@ -20,7 +20,8 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     GitReply,
     GitRunner,
 };
-/// Paths of the folder, the private index and the scratch state folder.
+/// Paths of the folder,
+/// the private index and the scratch state folder.
 use std::path::{
     Path,
     PathBuf,
