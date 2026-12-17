@@ -137,6 +137,8 @@ install --mode=0755 "forbidden-strings-${version}-${target}/forbidden-strings" \
 
 `sha256sum --check --ignore-missing` checks the downloaded archive against the release's checksums file,
 and `gh attestation verify` checks its SLSA build provenance from this repository's release workflow.
+`gh attestation verify` needs an authenticated `gh`,
+through `gh auth login` or a `GH_TOKEN` variable.
 
 ## Prerequisites
 
