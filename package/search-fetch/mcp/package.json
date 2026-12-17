@@ -8,6 +8,11 @@
   "bin": {
     "search-fetch-mcp": "src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "search-fetch-mcp": "dist/final/node/index.published.mjs"
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/search-fetch-core": "workspace:*",
     "@monochromatic-dev/mcp-stdio": "workspace:*",

@@ -8,6 +8,11 @@
   "bin": {
     "cli-fy": "src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "cli-fy": "dist/final/node/index.published.mjs"
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",

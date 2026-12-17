@@ -8,6 +8,11 @@
   "bin": {
     "mvm-mcp": "src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "mvm-mcp": "dist/final/node/index.published.mjs"
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/mvm-cli": "workspace:*",
     "@monochromatic-dev/mcp-stdio": "workspace:*",

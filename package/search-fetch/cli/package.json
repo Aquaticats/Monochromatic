@@ -8,6 +8,11 @@
   "bin": {
     "search-fetch": "src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "search-fetch": "dist/final/node/index.published.mjs"
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/search-fetch-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",

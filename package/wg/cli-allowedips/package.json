@@ -8,6 +8,11 @@
   "bin": {
     "wg-allowedips": "src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "wg-allowedips": "dist/final/node/index.published.mjs"
+    }
+  },
   "files": [
     "dist/final",
     "LICENSES"

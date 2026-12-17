@@ -77,7 +77,8 @@ lists every workspace package that:
 
 - is outside `package/test-fixture/`,
 - still has something to import or run after publishing:
-  `publishConfig.exports` overrides `exports` when both are present,
+  pnpm hoists `publishConfig` overrides for entry fields (`exports`, `bin`, `main`, `module`) onto
+  the packed manifest, so selection reads those effective fields,
   `./ts` export subpaths are stripped,
   and each remaining export entry is judged by its targets rather than its key:
   a target that is not TypeScript source is loadable,

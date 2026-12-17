@@ -8,6 +8,11 @@
   "bin": {
     "android-exempt-unused": "src/index.ts"
   },
+  "publishConfig": {
+    "bin": {
+      "android-exempt-unused": "dist/final/node/index.published.mjs"
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
