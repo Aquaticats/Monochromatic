@@ -79,6 +79,9 @@ class DeckHeadingWiringTest {
     /** The player's configuration follows Android's text setting. */
     private val scale = mutableStateOf(SCALES.first())
 
+    /** The current folder changes independently while the selected track stays put. */
+    private val browsing = mutableStateOf(CJK)
+
     /** Selecting Shuffle changes the check slot but must preserve the common text baseline. */
     private val mode = mutableStateOf(PlaybackMode.IN_ORDER)
 
@@ -102,7 +105,7 @@ class DeckHeadingWiringTest {
                             durationSec = 80.0,
                             playing = false,
                             mode = mode.value,
-                            shuffleFolderLabel = CJK,
+                            shuffleFolderLabel = browsing.value,
                         ),
                         actions = TransportDeckActions(
                             onSeek = {},
@@ -205,6 +208,25 @@ class DeckHeadingWiringTest {
             compose.onNodeWithText(FOLDER).assertDoesNotExist()
             compose.onNodeWithText(SHORT).assertHeightIsAtLeast(TARGET).performClick()
             assertEquals(listOf("folder", "track", "track"), clicks)
+        }
+    }
+
+    /** Browsing names with different scripts must not move the library's lower edge or the deck. */
+    @Test
+    fun browsingBetweenLatinAndJapaneseKeepsTheDeckStill() {
+        show()
+        for (fontScale in SCALES) {
+            scale.value = fontScale
+            for (selected in listOf(PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_PAGE)) {
+                mode.value = selected
+                browsing.value = FOLDER
+                compose.waitForIdle()
+                val latin = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot
+                browsing.value = CJK
+                compose.waitForIdle()
+                val japanese = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot
+                assertEquals("deck moved at $fontScale in $selected", latin, japanese)
+            }
         }
     }
 
