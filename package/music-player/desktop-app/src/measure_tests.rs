@@ -90,6 +90,12 @@ fn remove_cache_and_sidecars(path: &std::path::Path) {
     // What:     `let _ = std::fs::remove_file(path);`. Deletes the `.db` file and ignores a missing one.
     // Why:      A test's cache file should not outlive the test.
     let _ = std::fs::remove_file(path);
+    // What:     removes the `.db-wal` sidecar Turso leaves beside an open database.
+    // Why:      A sweep test that skipped this left it behind in the scratch root.
+    let _ = std::fs::remove_file(path.with_extension("db-wal"));
+    // What:     removes the `.db-shm` sidecar Turso leaves beside an open database.
+    // Why:      Both sidecars join the database file in every sweep test's cleanup.
+    let _ = std::fs::remove_file(path.with_extension("db-shm"));
 }
 
 // What:     `#[test]` for the shared cleanup helper.
@@ -229,9 +235,7 @@ fn parallel_sweep_measures_every_track() {
 
     // What:     clean up the temp database + Turso sidecars.
     // Why:      No droppings.
-    let _ = std::fs::remove_file(&path);
-    let _ = std::fs::remove_file(path.with_extension("db-wal"));
-    let _ = std::fs::remove_file(path.with_extension("db-shm"));
+    remove_cache_and_sidecars(&path);
 }
 
 /// What:
@@ -349,9 +353,7 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         );
     }
 
-    let _ = std::fs::remove_file(&path);
-    let _ = std::fs::remove_file(path.with_extension("db-wal"));
-    let _ = std::fs::remove_file(path.with_extension("db-shm"));
+    remove_cache_and_sidecars(&path);
 }
 
 // What: closing the gate while the sweep is parked ends the sweep without measuring anything.
@@ -394,9 +396,7 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         );
     }
 
-    let _ = std::fs::remove_file(&path);
-    let _ = std::fs::remove_file(path.with_extension("db-wal"));
-    let _ = std::fs::remove_file(path.with_extension("db-shm"));
+    remove_cache_and_sidecars(&path);
 }
 
 /// What:
@@ -481,7 +481,7 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             "{name} was decoded once, not once per sweep"
         );
     }
-    let _ = std::fs::remove_file(&path);
+    remove_cache_and_sidecars(&path);
 }
 
 #[test]
@@ -521,7 +521,7 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
         );
     }
     let _ = std::fs::remove_file(&broken);
-    let _ = std::fs::remove_file(&path);
+    remove_cache_and_sidecars(&path);
 }
 
 /// What:
