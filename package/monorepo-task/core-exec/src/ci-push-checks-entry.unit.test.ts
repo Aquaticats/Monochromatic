@@ -460,7 +460,7 @@ await describe({
             await using fixture = await createFixture();
             const head = fixture.commits.at(-1,) ?? '';
             const old = fixture.commits.at(2,) ?? '';
-            const passedAt = Math.floor(Date.parse(await fixture.committedAt(head,)) / 1000,);
+            const passedAt = Math.floor(Date.parse(await fixture.committedAt(head,)) / 1_000,);
             await fixture.answer('runs.json', runsAnswerOf({
               runs: [{ id: 90, headSha: head, createdAt: await fixture.committedAt(head,), },],
             },),);
@@ -494,7 +494,7 @@ await describe({
             await using fixture = await createFixture();
             const head = fixture.commits.at(-1,) ?? '';
             const old = fixture.commits.at(1,) ?? '';
-            const passedAt = Math.floor(Date.parse(await fixture.committedAt(old,)) / 1000,);
+            const passedAt = Math.floor(Date.parse(await fixture.committedAt(old,)) / 1_000,);
             await fixture.answer('runs.json', runsAnswerOf({
               runs: [{ id: 90, headSha: head, createdAt: await fixture.committedAt(head,), },],
             },),);
@@ -622,7 +622,7 @@ await describe({
               checkout: fixture.checkout,
               args: ['commit-tree', tree, '-p', fixture.commits.at(0,) ?? '', '-m', 'side',],
             },)).stdout.trim();
-            const passedAt = Math.floor(Date.parse(await fixture.committedAt(head,)) / 1000,);
+            const passedAt = Math.floor(Date.parse(await fixture.committedAt(head,)) / 1_000,);
             await fixture.answer('runs.json', runsAnswerOf({
               runs: [{ id: 90, headSha: head, createdAt: await fixture.committedAt(head,), },],
             },),);

@@ -668,7 +668,7 @@ await describe({
             ],},);
             const head = fixture.commits.at(-1,) ?? '';
             const old = fixture.commits.at(0,) ?? '';
-            const passedAt = Math.floor(Date.parse('2026-10-01T00:00:05Z') / 1000,);
+            const passedAt = Math.floor(Date.parse('2026-10-01T00:00:05Z') / 1_000,);
             await fixture.answer('runs.json', runsAnswerOf({ runs: [
               { id: 70, headSha: head, createdAt: '2026-12-06T11:00:05Z', },
             ], },),);

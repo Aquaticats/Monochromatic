@@ -20,6 +20,11 @@ import {
   readApi,
 } from './ci-push-checks-api-answer.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 import type {
   Ancestry,
   ProgramRunner,
@@ -338,6 +343,11 @@ export type RecordMark = {
 const COMMIT_HEX_LENGTH = 40;
 
 /**
+ How many milliseconds one second holds, which turns a carried pass's epoch seconds into a moment.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  Whether text is one whole lowercase hexadecimal commit identifier.
 
  @param text - the candidate text
@@ -362,6 +372,30 @@ function isCommitText(text: string,): boolean {
 }
 
 /**
+ Whether text is a whole number in decimal digits.
+
+ @param text - the text to read
+
+ @returns whether every character is a digit and there is at least one
+
+ @example
+ ```ts
+ isWholeNumberText('1797463945'); // true
+ ```
+ */
+function isWholeNumberText(text: string,): boolean {
+  if (text === '') return false;
+  for (let at = 0; at < text.length; at += 1) {
+    /**
+     The character at this position.
+     */
+    const character = text.charAt(at,);
+    if ((character < '0') || (character > '9')) return false;
+  }
+  return true;
+}
+
+/**
  The marks a record step name's trailing tokens declare, or nothing when one token is malformed or unknown.
 
  @param tokens - every word after the check id and marker
@@ -373,7 +407,7 @@ function isCommitText(text: string,): boolean {
  marksOfTokens(['state=0', 'passed=' + 'a'.repeat(40)]);
  ```
  */
-function marksOfTokens(tokens: readonly string[],): RecordMark | null {
+function marksOfTokens(tokens: readonly string[],): Absence<RecordMark> {
   /**
    The marks read so far, by their own token names.
    */
@@ -391,16 +425,19 @@ function marksOfTokens(tokens: readonly string[],): RecordMark | null {
      Where the token's name ends and its value begins.
      */
     const equalsAt = token.indexOf('=',);
-    if (equalsAt <= 0) return null;
+    if (equalsAt <= 0) return NOTHING_FOUND;
     /**
-     The token's name and its value.
+     The token's name.
      */
     const key = token.slice(
       0,
       equalsAt,
     );
+    /**
+     The text after the first equals sign.
+     */
     const value = token.slice(equalsAt + 1,);
-    if ((value === '') || seen.has(key,)) return null;
+    if ((value === '') || seen.has(key,)) return NOTHING_FOUND;
     seen.add(key,);
     if (key === 'state') {
       // The state token is kept as the step spells it, `state=...`, which is what `decodeOxlintRecordState` reads.
@@ -408,23 +445,23 @@ function marksOfTokens(tokens: readonly string[],): RecordMark | null {
       continue;
     }
     if (key === 'passed') {
-      if (!isCommitText(value,)) return null;
+      if (!isCommitText(value,)) return NOTHING_FOUND;
       marks.passed = value;
       continue;
     }
     if (key === 'passedAt') {
-      if (!/^[0-9]+$/u.test(value,)) return null;
+      if (!isWholeNumberText(value,)) return NOTHING_FOUND;
       /**
        The moment the token spells, in milliseconds since the epoch.
        */
       const parsed = Number(value,);
-      if ((!Number.isSafeInteger(parsed,)) || (parsed <= 0)) return null;
+      if ((!Number.isSafeInteger(parsed,)) || (parsed <= 0)) return NOTHING_FOUND;
       marks.passedAt = parsed;
       continue;
     }
-    return null;
+    return NOTHING_FOUND;
   }
-  return marks;
+  return present(marks,);
 }
 
 /**
@@ -451,7 +488,10 @@ export function recordedOf(name: string,): readonly ({
    */
   const words = name.slice(RECORD_STEP_PREFIX.length,)
     .trim()
-    .split(/\s+/u,);
+    .split(' ',)
+    .filter(function hasText(word: string,): boolean {
+      return word !== '';
+    },);
   if (words.length < 2) return [];
   /**
    The check id and the marker the name declares.
@@ -462,11 +502,11 @@ export function recordedOf(name: string,): readonly ({
    The marks its trailing tokens declare, or nothing when one is malformed.
    */
   const marks = marksOfTokens(words.slice(2,),);
-  if (marks === null) return [];
+  if (!marks.present) return [];
   return [{
     id,
     marker,
-    ...marks,
+    ...marks.value,
   },];
 }
 
@@ -664,9 +704,12 @@ export async function readRecordsOf({
     note,
   },);
   /**
-   The runs this read may ask about, in the order the list gave them, newest first.
+   The runs this read may ask about, in the order the list gave them, newest first, at most one run-list page.
    */
-  const mayRead = runs;
+  const mayRead = runs.slice(
+    0,
+    RUN_LIST_PAGE_SIZE,
+  );
   /**
    The most ancestor runs whose jobs this read may ask for, which leaves one request of the old budget for the run list.
    */
@@ -719,7 +762,7 @@ export async function readRecordsOf({
             {
               commit: mark.passed,
               ...(mark.state === undefined ? {} : { state: mark.state, }),
-              ...(mark.passedAt === undefined ? {} : { passedAt: new Date(mark.passedAt * 1000,), }),
+              ...(mark.passedAt === undefined ? {} : { passedAt: new Date(mark.passedAt * MILLISECONDS_PER_SECOND,), }),
             },
           );
         }

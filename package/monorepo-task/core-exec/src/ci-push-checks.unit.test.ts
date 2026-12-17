@@ -781,7 +781,7 @@ await describe({
               },
               record: found,
               headCommit: HEAD,
-            },),).toBe(`passed=${OLDER} passedAt=${String(Date.parse('2026-12-16T12:00:00Z') / 1000,)}`,);
+            },),).toBe(`passed=${OLDER} passedAt=${String(Date.parse('2026-12-16T12:00:00Z') / 1_000,)}`,);
           },
         },),
         it({

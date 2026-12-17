@@ -10,8 +10,8 @@
  */
 
 import { coverageOf, } from './ci-push-checks-coverage.ts';
+import { carryTokenOf, } from './ci-push-checks-carry.ts';
 import {
-  carryTokenOf,
   decideCheck,
   type CheckEvidence,
   type RunKind,
@@ -195,6 +195,9 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         changedPathsFrom: rangeAt,
         graph: input.graph,
       },);
+      /**
+       The carry token the quick job writes for this Oxlint check.
+       */
       const carry = carryTokenOf({
         check,
         kind: input.kind,
@@ -205,17 +208,26 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       decisions.push(carry === '' ? decision : { ...decision, carry, },);
       continue;
     }
+    /**
+     The store's answer and this check's range.
+     */
     const evidence = await evidenceOf({
       check,
       input,
       requestChanged,
       rangeAt,
     },);
+    /**
+     The check's decision.
+     */
     const decision = decideCheck({
       check,
       kind: input.kind,
       evidence,
     },);
+    /**
+     The carry token the quick job writes for this check.
+     */
     const carry = carryTokenOf({
       check,
       kind: input.kind,
