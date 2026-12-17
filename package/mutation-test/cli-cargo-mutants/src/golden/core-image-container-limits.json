@@ -11,10 +11,10 @@
       "--cpu-period=100000",
       "--cpu-quota=300000",
       "--file",
-      "<PACKAGE>/forbidden-strings/core/test.Containerfile",
+      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/forbidden-strings/core/test.Containerfile",
       "--tag",
       "localhost/forbidden-regex-test:golden",
-      "<PACKAGE>/forbidden-strings/core/node_modules/.monochromatic/forbidden-regex/forbidden-regex-test-<ID>"
+      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/forbidden-strings/core/node_modules/.monochromatic/forbidden-regex/forbidden-regex-test-<ID>"
     ]
   ],
   "containerfiles": [

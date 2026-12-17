@@ -1,0 +1,18 @@
+# Frozen fixture task definitions for the linter adapter scenarios.
+# Product task wiring (the run-record sweep and mise variables) stays in the linter package; these tasks keep the
+# adapter calls and inline source the golden outcomes pin, so a change in that package does not turn this package red.
+
+[tasks."mutation:processors"]
+description = "Run the frozen fixture linter processor campaign adapter"
+run = "node bin/mutate-processors.ts"
+
+[tasks."mutation:list:processors"]
+description = "List the frozen fixture linter processor mutants without compiling or mutating source"
+shell = "node --input-type=module-typescript -e"
+run = '''
+import { spawnSync } from 'node:child_process';
+import { exclusionArguments } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+const files = ['src/processors_projection.rs', 'src/processors_prepare.rs', 'src/processors_rewrite.rs'];
+const listed = spawnSync('cargo', ['mutants', '--list', '--no-config', ...exclusionArguments([]), ...files.flatMap((file) => ['--file', file])], { stdio: 'inherit' });
+process.exitCode = listed.status ?? 1;
+'''

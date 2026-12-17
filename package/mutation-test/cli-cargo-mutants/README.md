@@ -792,7 +792,10 @@ and `package/forbidden-strings/core/bin/mutate-container.ts`.
 The scanner keeps its own snapshot flow and uses the exclusion constant.
 
 Tests pin the adapters' outcomes against a stand-in `podman` and `cargo` (`src/golden`);
-the campaigns themselves are run by a person,
+they run frozen copies of the adapter scripts and task text in `src/golden/fixtures` (see its `README.md`),
+so a change in a product package does not turn this package's suite red,
+only a change in this package or in a fixture does.
+The campaigns themselves are run by a person,
 never by a test.
 
 ## Source layout

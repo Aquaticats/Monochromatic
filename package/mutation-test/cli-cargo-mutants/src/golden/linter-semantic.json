@@ -19,10 +19,10 @@
       "--cpu-period=100000",
       "--cpu-quota=200000",
       "--iidfile",
-      "<PACKAGE>/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>/image-id",
+      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>/image-id",
       "--tag",
       "localhost/monochromatic-lint-mutation:golden",
-      "<PACKAGE>/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>"
+      "<PACKAGE>/mutation-test/cli-cargo-mutants/src/golden/fixtures/linter/monochromatic-lint/node_modules/.monochromatic/monochromatic-lint/monochromatic-lint-mutation-<ID>"
     ],
     [
       "image",
@@ -77,8 +77,6 @@
       "--file",
       "src/rust_file_engine.rs",
       "--file",
-      "src/rust_file_engine_syntax.rs",
-      "--file",
       "src/rust_manifest.rs",
       "--file",
       "src/rust_toolchain.rs",
@@ -112,7 +110,7 @@
     ]
   ],
   "containerfiles": [
-    "# The tested image ID binds this campaign to an exact source snapshot.\nFROM aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nCOPY cargo-mutants /usr/local/cargo/bin/cargo-mutants\nRUN [\"cargo\", \"mutants\", \"--version\"]\nENV CARGO_NET_OFFLINE=true\nCMD [\"cargo\",\"mutants\",\"--in-place\",\"--baseline\",\"run\",\"--iterate\",\"--build-timeout\",\"300\",\"--timeout\",\"1200\",\"--no-config\",\"--no-shuffle\",\"--test-tool\",\"nextest\",\"--output\",\"/work/mutation-report\",\"--cargo-arg=--offline\",\"--cargo-arg=--locked\",\"--exclude-re\",\"replace \\\\+= with \\\\*=\",\"--exclude-re\",\"replace -= with /=\",\"--file\",\"src/rust_file_engine.rs\",\"--file\",\"src/rust_file_engine_syntax.rs\",\"--file\",\"src/rust_manifest.rs\",\"--file\",\"src/rust_toolchain.rs\",\"--file\",\"src/rust_workspace.rs\",\"--file\",\"src/rust_explicit_*.rs\",\"--file\",\"src/rust_generic_arguments.rs\",\"--file\",\"src/rust_semantic_*.rs\",\"--file\",\"src/rust_type_diagnostic.rs\"]\n"
+    "# The tested image ID binds this campaign to an exact source snapshot.\nFROM aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nCOPY cargo-mutants /usr/local/cargo/bin/cargo-mutants\nRUN [\"cargo\", \"mutants\", \"--version\"]\nENV CARGO_NET_OFFLINE=true\nCMD [\"cargo\",\"mutants\",\"--in-place\",\"--baseline\",\"run\",\"--iterate\",\"--build-timeout\",\"300\",\"--timeout\",\"1200\",\"--no-config\",\"--no-shuffle\",\"--test-tool\",\"nextest\",\"--output\",\"/work/mutation-report\",\"--cargo-arg=--offline\",\"--cargo-arg=--locked\",\"--exclude-re\",\"replace \\\\+= with \\\\*=\",\"--exclude-re\",\"replace -= with /=\",\"--file\",\"src/rust_file_engine.rs\",\"--file\",\"src/rust_manifest.rs\",\"--file\",\"src/rust_toolchain.rs\",\"--file\",\"src/rust_workspace.rs\",\"--file\",\"src/rust_explicit_*.rs\",\"--file\",\"src/rust_generic_arguments.rs\",\"--file\",\"src/rust_semantic_*.rs\",\"--file\",\"src/rust_type_diagnostic.rs\"]\n"
   ],
   "evidenceFiles": [
     [
@@ -121,7 +119,7 @@
     ],
     [
       "verification/mutation-<ID>/campaign.json",
-      "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"1200\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--file\",\n    \"src/rust_file_engine.rs\",\n    \"--file\",\n    \"src/rust_file_engine_syntax.rs\",\n    \"--file\",\n    \"src/rust_manifest.rs\",\n    \"--file\",\n    \"src/rust_toolchain.rs\",\n    \"--file\",\n    \"src/rust_workspace.rs\",\n    \"--file\",\n    \"src/rust_explicit_*.rs\",\n    \"--file\",\n    \"src/rust_generic_arguments.rs\",\n    \"--file\",\n    \"src/rust_semantic_*.rs\",\n    \"--file\",\n    \"src/rust_type_diagnostic.rs\"\n  ]\n}\n"
+      "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"1200\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--file\",\n    \"src/rust_file_engine.rs\",\n    \"--file\",\n    \"src/rust_manifest.rs\",\n    \"--file\",\n    \"src/rust_toolchain.rs\",\n    \"--file\",\n    \"src/rust_workspace.rs\",\n    \"--file\",\n    \"src/rust_explicit_*.rs\",\n    \"--file\",\n    \"src/rust_generic_arguments.rs\",\n    \"--file\",\n    \"src/rust_semantic_*.rs\",\n    \"--file\",\n    \"src/rust_type_diagnostic.rs\"\n  ]\n}\n"
     ],
     [
       "verification/mutation-<ID>/campaign.owner.1",
@@ -137,7 +135,7 @@
     ],
     [
       "verification/mutation-<ID>/manifest.json",
-      "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"campaignImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"shard\": null,\n  \"examine\": null,\n  \"toolSha256\": \"f9f71cb184014854792a7628c1a71960ad5427dc51c0f4318cbc804288956459\",\n  \"container\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"1200\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--file\",\n    \"src/rust_file_engine.rs\",\n    \"--file\",\n    \"src/rust_file_engine_syntax.rs\",\n    \"--file\",\n    \"src/rust_manifest.rs\",\n    \"--file\",\n    \"src/rust_toolchain.rs\",\n    \"--file\",\n    \"src/rust_workspace.rs\",\n    \"--file\",\n    \"src/rust_explicit_*.rs\",\n    \"--file\",\n    \"src/rust_generic_arguments.rs\",\n    \"--file\",\n    \"src/rust_semantic_*.rs\",\n    \"--file\",\n    \"src/rust_type_diagnostic.rs\"\n  ],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 1200\n  }\n}\n"
+      "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"campaignImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"shard\": null,\n  \"examine\": null,\n  \"toolSha256\": \"f9f71cb184014854792a7628c1a71960ad5427dc51c0f4318cbc804288956459\",\n  \"container\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--in-place\",\n    \"--baseline\",\n    \"run\",\n    \"--iterate\",\n    \"--build-timeout\",\n    \"300\",\n    \"--timeout\",\n    \"1200\",\n    \"--no-config\",\n    \"--no-shuffle\",\n    \"--test-tool\",\n    \"nextest\",\n    \"--output\",\n    \"/work/mutation-report\",\n    \"--cargo-arg=--offline\",\n    \"--cargo-arg=--locked\",\n    \"--exclude-re\",\n    \"replace \\\\+= with \\\\*=\",\n    \"--exclude-re\",\n    \"replace -= with /=\",\n    \"--file\",\n    \"src/rust_file_engine.rs\",\n    \"--file\",\n    \"src/rust_manifest.rs\",\n    \"--file\",\n    \"src/rust_toolchain.rs\",\n    \"--file\",\n    \"src/rust_workspace.rs\",\n    \"--file\",\n    \"src/rust_explicit_*.rs\",\n    \"--file\",\n    \"src/rust_generic_arguments.rs\",\n    \"--file\",\n    \"src/rust_semantic_*.rs\",\n    \"--file\",\n    \"src/rust_type_diagnostic.rs\"\n  ],\n  \"limits\": {\n    \"memory\": \"2g\",\n    \"cpus\": 2,\n    \"pids\": 512,\n    \"buildTimeoutSeconds\": 300,\n    \"testTimeoutSeconds\": 1200\n  }\n}\n"
     ],
     [
       "verification/mutation-<ID>/mutants.out/caught.txt",

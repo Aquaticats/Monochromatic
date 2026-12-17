@@ -37,7 +37,6 @@ import {
 import {
   type GoldenOutcome,
   normalizeRun,
-  packageRoot,
   pathReplacements,
 } from './golden-normalize.ts';
 import { taskSource } from './golden-task-source.ts';
@@ -49,7 +48,7 @@ import {
 } from './run-fixture-program.ts';
 
 /**
- One run of a product's mutation script whose observable behavior is pinned.
+ One run of a frozen fixture copy of a product's mutation script whose observable behavior is pinned.
  */
 export type GoldenScenario = {
   readonly name: string;
@@ -74,20 +73,22 @@ export type GoldenScenario = {
 };
 
 /**
- Absolute path of a product file.
+ Absolute path of a file in this package's frozen fixture copies of the product adapters.
 
- @param relative - path below the repository's `package` directory
- 
+ @param relative - path below `src/golden/fixtures`
+
  @returns the absolute path
- 
+
  @example
  ```ts
- productFile('git-policy/cli/bin/mutate-native-container.ts');
+ fixtureFile('git-policy/cli/bin/mutate-native-container.ts');
  ```
  */
-function productFile(relative: string): string {
+function fixtureFile(relative: string): string {
   return resolve(
-    packageRoot,
+    import.meta.dirname,
+    'golden',
+    'fixtures',
     relative,
   );
 }
@@ -149,7 +150,7 @@ export function goldenScenarios(): readonly GoldenScenario[] {
   return [
     ...scriptScenarios({
       product: 'git-policy',
-      script: productFile('git-policy/cli/bin/mutate-native-container.ts'),
+      script: fixtureFile('git-policy/cli/bin/mutate-native-container.ts'),
       base: nativeEnvironment,
       sets: nativeArgumentSets,
     }),
@@ -165,7 +166,7 @@ export function goldenScenarios(): readonly GoldenScenario[] {
       return {
         kind: 'script' as const,
         name: `git-policy-${name}`,
-        script: productFile('git-policy/cli/bin/mutate-native-container.ts'),
+        script: fixtureFile('git-policy/cli/bin/mutate-native-container.ts'),
         args,
         environment: {
           ...nativeEnvironment,
@@ -176,14 +177,14 @@ export function goldenScenarios(): readonly GoldenScenario[] {
     }),
     ...scriptScenarios({
       product: 'linter',
-      script: productFile('linter/monochromatic-lint/bin/mutate-container.ts'),
+      script: fixtureFile('linter/monochromatic-lint/bin/mutate-container.ts'),
       base: linterEnvironment,
       sets: linterArgumentSets,
     }),
     {
       kind: 'task',
       name: 'linter-inline-processors-campaign',
-      script: productFile('linter/monochromatic-lint/mise.toml'),
+      script: fixtureFile('linter/monochromatic-lint/mise.toml'),
       args: ['mutation:processors'],
       environment: {
         ...linterEnvironment,
@@ -193,25 +194,25 @@ export function goldenScenarios(): readonly GoldenScenario[] {
     {
       kind: 'task',
       name: 'linter-list-processors-task',
-      script: productFile('linter/monochromatic-lint/mise.toml'),
+      script: fixtureFile('linter/monochromatic-lint/mise.toml'),
       args: ['mutation:list:processors'],
       environment: {},
     },
     ...scriptScenarios({
       product: 'core-campaign',
-      script: productFile('forbidden-strings/core/bin/mutate-container.ts'),
+      script: fixtureFile('forbidden-strings/core/bin/mutate-container.ts'),
       base: coreEnvironment,
       sets: coreCampaignSets,
     }),
     ...scriptScenarios({
       product: 'core-image',
-      script: productFile('forbidden-strings/core/bin/build-test-image.ts'),
+      script: fixtureFile('forbidden-strings/core/bin/build-test-image.ts'),
       base: coreEnvironment,
       sets: coreImageSets,
     }),
     ...scriptScenarios({
       product: 'scanner',
-      script: productFile('forbidden-strings/cli/bin/mutate-container.ts'),
+      script: fixtureFile('forbidden-strings/cli/bin/mutate-container.ts'),
       base: {},
       sets: scannerArgumentSets,
     }),
@@ -273,12 +274,34 @@ async function runKind({
       workingDirectory: fake.workingDirectory,
       extraEnvironment: scenario.environment,
     });
-  // The task source resolves workspace packages from its directory, as a mise task does from the package.
-  await symlink(
+  /**
+   The task source imports this package by its workspace name, which its fixture directory has no node_modules link
+   for; link this package under that name in a fixture-local node_modules directory.
+   */
+  const taskModules = join(
+    fake.directory,
+    'task-node-modules',
+  );
+  await mkdir(
     join(
-      packageDirectory,
-      'node_modules',
+      taskModules,
+      '@monochromatic-dev',
     ),
+    { recursive: true },
+  );
+  await symlink(
+    resolve(
+      import.meta.dirname,
+      '..',
+    ),
+    join(
+      taskModules,
+      '@monochromatic-dev',
+      'mutation-test-cli-cargo-mutants',
+    ),
+  );
+  await symlink(
+    taskModules,
     join(
       fake.workingDirectory,
       'node_modules',
