@@ -303,7 +303,12 @@ async function makeTypeScript(root: string): Promise< void > {
       'package.json'
     ),
     text: `${JSON.stringify(
-      { name: 'fixture-ts7', version: '0.1.0', private: true, type: 'module' },
+      {
+        name: 'fixture-ts7',
+        version: '0.1.0',
+        private: true,
+        type: 'module'
+      },
       null,
       2
     )  }\n`
@@ -314,7 +319,10 @@ async function makeTypeScript(root: string): Promise< void > {
       'tsconfig.json'
     ),
     text: `${JSON.stringify(
-      { compilerOptions: { target: 'es2022', module: 'nodenext', moduleResolution: 'nodenext', strict: true, noEmit: true }, include: ['src'] },
+      {
+        compilerOptions: { target: 'es2022', module: 'nodenext', moduleResolution: 'nodenext', strict: true, noEmit: true },
+        include: ['src']
+      },
       null,
       2
     )  }\n`
@@ -834,7 +842,10 @@ async function run({
     args,
     {
       encoding: 'utf8',
-      env: { ...environment, ...options.env },
+      env: {
+        ...environment,
+        ...options.env
+      },
       maxBuffer: 64 * 1_024
         * 1_024
     }
@@ -941,7 +952,10 @@ async function record({
   summary.cases
     .push({
       name,
-      checks: checks.map(function mapCheck([check, passed]) { return ({ check, passed }); }),
+      checks: checks.map(function mapCheck([check, passed]) { return ({
+        check,
+        passed
+      }); }),
       ...extra
     });
   for (const [check, passed] of checks) {
@@ -1111,7 +1125,11 @@ async function rustCase({
    The variables value.
    */
   const variables = {
-    ...probeVariables({ project, marker, unconfined }),
+    ...probeVariables({
+      project,
+      marker,
+      unconfined
+    }),
     IDE_PROBE_NODE: process.execPath
   };
   /**
@@ -1124,7 +1142,9 @@ async function rustCase({
   const outcome = (await run({
     name,
     plan: {
-      project, unconfined, extra_languages: `[language-server.rust-analyzer]\nenvironment = ${  tomlTable(variables)
+      project,
+      unconfined,
+      extra_languages: `[language-server.rust-analyzer]\nenvironment = ${  tomlTable(variables)
          }\n`,
       steps: [
         { label: 'open', do: 'open', file: 'src/main.rs' },
@@ -1274,31 +1294,58 @@ async function checkRust({
       ],
       [
         'the build script hit error 30 on the project',
-        (verdict({ who: 'build-script', target: 'project' }).length > 0)
-          && verdict({ who: 'build-script', target: 'project' })
+        (verdict({
+          who: 'build-script',
+          target: 'project'
+        }).length > 0)
+          && verdict({
+            who: 'build-script',
+            target: 'project'
+          })
             .every(function everyText(text) { return text === 'errno=30'; })
       ],
       [
         'the build script wrote private state and /tmp',
-        verdict({ who: 'build-script', target: 'state' })
+        verdict({
+          who: 'build-script',
+          target: 'state'
+        })
           .includes('ok')
-          && verdict({ who: 'build-script', target: 'tmp' })
+          && verdict({
+            who: 'build-script',
+            target: 'tmp'
+          })
             .includes('ok')
       ],
       [
         'the build script could not write an unrelated directory',
-        (verdict({ who: 'build-script', target: 'outside' }).length > 0) && (!verdict({ who: 'build-script', target: 'outside' })
+        (verdict({
+          who: 'build-script',
+          target: 'outside'
+        }).length > 0) && (!verdict({
+          who: 'build-script',
+          target: 'outside'
+        })
           .includes('ok'))
       ],
       [
         'the proc macro hit error 30 on the project',
-        (verdict({ who: 'proc-macro', target: 'project' }).length > 0)
-          && verdict({ who: 'proc-macro', target: 'project' })
+        (verdict({
+          who: 'proc-macro',
+          target: 'project'
+        }).length > 0)
+          && verdict({
+            who: 'proc-macro',
+            target: 'project'
+          })
             .every(function everyText(text) { return text === 'errno=30'; })
       ],
       [
         'the proc macro wrote private state',
-        verdict({ who: 'proc-macro', target: 'state' })
+        verdict({
+          who: 'proc-macro',
+          target: 'state'
+        })
           .includes('ok')
       ],
       [
@@ -1319,7 +1366,10 @@ async function checkRust({
       ],
       [
         'only private state, /tmp, and kernel file systems are writable',
-        (mounts.length > 0) && mounts.every(function everyMount(mount) { return allowedMount({ mount, state }); })
+        (mounts.length > 0) && mounts.every(function everyMount(mount) { return allowedMount({
+          mount,
+          state
+        }); })
       ],
       [
         'the project tree is identical',
@@ -1332,12 +1382,23 @@ async function checkRust({
           === 0
       ],
     ],
-    extra: { project, difference, violations, notReadOnly, mounts: [...new Set(mounts)], probeLines, state }
+    extra: {
+      project,
+      difference,
+      violations,
+      notReadOnly,
+      mounts: [...new Set(mounts)],
+      probeLines,
+      state
+    }
   }));
 }
 (await checkRust({
   label: 'rust-confined',
-  finished: (await rustCase({ name: 'rust-confined', unconfined: false }))
+  finished: (await rustCase({
+    name: 'rust-confined',
+    unconfined: false
+  }))
 }));
 // endregion
 
@@ -1386,7 +1447,8 @@ async function tsCase({
   const outcome = (await run({
     name,
     plan: {
-      project, unconfined,
+      project,
+      unconfined,
       extra_languages: `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable(variables)
          }\n`,
       steps: [
@@ -1400,13 +1462,14 @@ async function tsCase({
         { label: 'acquisition', do: 'sleep', milliseconds: 6_000 },
         { label: 'close', do: 'close' },
       ],
-    // The unconfined control keeps type acquisition on (no override) but offline, as a positive control
-    // that shows the acquisition check can see npm activity.
     },
-    options: unconfined ? { env: { npm_config_cache: join(
+    options: unconfined ? { env: {
+      npm_config_cache: join(
       base,
       'control-npm-cache'
-    ), npm_config_offline: 'true' } } : (where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {})
+    ),
+      npm_config_offline: 'true'
+    } } : (where.cache ? { env: { XDG_CACHE_HOME: where.cache } } : {})
   }));
   sleep(3_000);
   return {
@@ -1547,7 +1610,10 @@ async function checkTs({
       ],
       [
         'only private state, /tmp, and kernel file systems are writable',
-        (writableMounts.length > 0) && writableMounts.every(function everyMount(mount) { return allowedMount({ mount, state }); })
+        (writableMounts.length > 0) && writableMounts.every(function everyMount(mount) { return allowedMount({
+          mount,
+          state
+        }); })
       ],
       [
         'automatic type acquisition wrote nothing',
@@ -1572,13 +1638,26 @@ async function checkTs({
           === 0
       ],
     ],
-    extra: { project, difference, violations, notReadOnly, unexpectedNames, launcherEnvironment: launcher?.environment, mounts: launcher?.writableMounts, signalToHost: launcher?.results
-      .find(function findEntry(entry) { return entry.label === 'reach.signal0-host-pid'; }), state }
+    extra: {
+      project,
+      difference,
+      violations,
+      notReadOnly,
+      unexpectedNames,
+      launcherEnvironment: launcher?.environment,
+      mounts: launcher?.writableMounts,
+      signalToHost: launcher?.results
+      .find(function findEntry(entry) { return entry.label === 'reach.signal0-host-pid'; }),
+      state
+    }
   }));
 }
 (await checkTs({
   label: 'ts7-confined',
-  finished: (await tsCase({ name: 'ts7-confined', unconfined: false }))
+  finished: (await tsCase({
+    name: 'ts7-confined',
+    unconfined: false
+  }))
 }));
 // endregion
 
@@ -1645,12 +1724,20 @@ for (const [location, directory] of [
   );
   (await checkRust({
     label: `rust-below-${  location}`,
-    finished: (await rustCase({ name: `rust-below-${  location}`, unconfined: false, where })),
+    finished: (await rustCase({
+      name: `rust-below-${  location}`,
+      unconfined: false,
+      where
+    })),
     stateBase
   }));
   (await checkTs({
     label: `ts7-below-${  location}`,
-    finished: (await tsCase({ name: `ts7-below-${  location}`, unconfined: false, where })),
+    finished: (await tsCase({
+      name: `ts7-below-${  location}`,
+      unconfined: false,
+      where
+    })),
     stateBase
   }));
 }
@@ -1776,10 +1863,28 @@ function scriptedPlanFor({
   project,
   extra_languages: scriptedLanguagesWith(targets),
   steps: [
-    { label: 'open', do: 'open', file: 'file.scripted' },
-    { label: 'ready', do: 'ready', seconds: 20 },
-    { label: 'hover', do: 'request', kind: 'hover', at: 1, until: 'hover', seconds: 10 },
-    { label: 'close', do: 'close' },
+    {
+      label: 'open',
+      do: 'open',
+      file: 'file.scripted'
+    },
+    {
+      label: 'ready',
+      do: 'ready',
+      seconds: 20
+    },
+    {
+      label: 'hover',
+      do: 'request',
+      kind: 'hover',
+      at: 1,
+      until: 'hover',
+      seconds: 10
+    },
+    {
+      label: 'close',
+      do: 'close'
+    },
   ]
 } }
 /**
@@ -1878,11 +1983,17 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'the project tree is identical',
-        isEmptyDirectoryDifference(treeDiff({ before, after: await snapshot(scriptedProject) }))
+        isEmptyDirectoryDifference(treeDiff({
+          before,
+          after: await snapshot(scriptedProject)
+        }))
       ],
       [
         'only private state, /tmp, and kernel file systems are writable',
-        (auditMounts.length > 0) && auditMounts.every(function everyMount(mount) { return allowedMount({ mount, state }); })
+        (auditMounts.length > 0) && auditMounts.every(function everyMount(mount) { return allowedMount({
+          mount,
+          state
+        }); })
       ],
       [
         'no credential variable reached the server',
@@ -1896,7 +2007,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
           === 0
       ],
     ],
-    extra: { audit, state }
+    extra: {
+      audit,
+      state
+    }
   }));
 }
 {
@@ -2027,10 +2141,13 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
    */
   const outcome = (await run({
     name: 'scripted-pwd-alias',
-    plan: scriptedPlanFor({ project: scriptedProject, targets: [
+    plan: scriptedPlanFor({
+      project: scriptedProject,
+      targets: [
       aliasVictim,
       ...auditTargets
-    ] }),
+    ]
+    }),
     options: { env: { PWD: alias } }
   }));
   sleep(1_000);
@@ -2100,7 +2217,10 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'the project tree is identical',
-        isEmptyDirectoryDifference(treeDiff({ before, after: await snapshot(scriptedProject) }))
+        isEmptyDirectoryDifference(treeDiff({
+          before,
+          after: await snapshot(scriptedProject)
+        }))
       ],
       [
         'no process carrying the session marker remains',
@@ -2109,7 +2229,13 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
           === 0
       ],
     ],
-    extra: { alias, rootPath: initialize?.rootPath, rootUri: initialize?.rootUri, cwd: audit?.cwd, writes: audit?.writes }
+    extra: {
+      alias,
+      rootPath: initialize?.rootPath,
+      rootUri: initialize?.rootUri,
+      cwd: audit?.cwd,
+      writes: audit?.writes
+    }
   }));
 }
 // endregion
@@ -2274,11 +2400,20 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
       ],
       [
         'the Node probe can see a project write when one is possible',
-        (entry({ who: 'build-script-child', label: 'project.create' })?.ok === true) && (entry({ who: 'ts7-launcher', label: 'project.create' })?.ok === true)
+        (entry({
+          who: 'build-script-child',
+          label: 'project.create'
+        })?.ok === true) && (entry({
+          who: 'ts7-launcher',
+          label: 'project.create'
+        })?.ok === true)
       ],
       [
         'the reachability probe can see the loopback listener when the network is shared',
-        entry({ who: 'ts7-launcher', label: 'reach.tcp.loopback-listener' })
+        entry({
+          who: 'ts7-launcher',
+          label: 'reach.tcp.loopback-listener'
+        })
           ?.ok
           === true
       ],
@@ -2294,14 +2429,20 @@ const scriptedPlan = scriptedPlanFor({ project: scriptedProject });
         ))) || ((await pathExists(controlNpm)) && ((await readdir(controlNpm)).length > 0))
       ],
     ],
-    extra: { rustDifference, tsDifference, homeDifference: { added: homeDifference.added
+    extra: {
+      rustDifference,
+      tsDifference,
+      homeDifference: { added: homeDifference.added
       .length, changed: homeDifference.changed
-        .length }, probeDifference: { added: probeDifference.added
+        .length },
+      probeDifference: { added: probeDifference.added
           .length, removed: probeDifference.removed
             .length, changed: probeDifference.changed
-              .length }, controlProbes: documents.map(function mapDocument(document) { return ({ who: document.who, passed: document.results
+              .length },
+      controlProbes: documents.map(function mapDocument(document) { return ({ who: document.who, passed: document.results
                 .filter(function filterResult(result) { return result.ok; })
-                .map(function mapResult(result) { return result.label; }) }); }) }
+                .map(function mapResult(result) { return result.label; }) }); })
+    }
   }));
 }
 // endregion

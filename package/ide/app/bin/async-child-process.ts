@@ -90,7 +90,11 @@ export async function spawnProcess(
   const child = spawn(
     program,
     [...args],
-    { cwd, env, stdio }
+    {
+      cwd,
+      env,
+      stdio
+    }
   );
   const stdoutChunks: Buffer[] = [];
   const stderrChunks: Buffer[] = [];
@@ -145,11 +149,18 @@ export async function spawnProcess(
     once(
       child,
       'error'
-    ).then(function spawnFailed([cause]) { return { kind: 'error' as const, cause }; }),
+    ).then(function spawnFailed([cause]) { return {
+      kind: 'error' as const,
+      cause
+    }; }),
     once(
       child,
       'close'
-    ).then(function childClosed([status, signal]) { return { kind: 'close' as const, status, signal }; }),
+    ).then(function childClosed([status, signal]) { return {
+      kind: 'close' as const,
+      status,
+      signal
+    }; }),
   ]);
   if (timer !== undefined) clearTimeout(timer);
   const status = outcome.kind === 'close' ? outcome.status : null;

@@ -150,7 +150,11 @@ const ts = join(
   root: ts,
   relative: 'package.json',
   text: `${JSON.stringify(
-    { name: 'lifecycle-ts', private: true, type: 'module' },
+    {
+      name: 'lifecycle-ts',
+      private: true,
+      type: 'module'
+    },
     null,
     2
   )  }\n`
@@ -159,7 +163,10 @@ const ts = join(
   root: ts,
   relative: 'tsconfig.json',
   text: `${JSON.stringify(
-    { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
+    {
+      compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
+      include: ['src']
+    },
     null,
     2
   )  }\n`
@@ -495,7 +502,11 @@ const cases: LifecycleCase[] = [
     server: 'typescript-native',
     project: ts,
     file: 'src/main.ts',
-    at: offsetOf({ text: tsMain, needle: 'greet("world")', within: 1 }),
+    at: offsetOf({
+      text: tsMain,
+      needle: 'greet("world")',
+      within: 1
+    }),
     warm: 60,
     hover: 'greet',
     definition: function definitionMarker(marker: string) { return `[language-server.typescript-native]\ncommand = "node_modules/typescript/bin/tsc"\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
@@ -506,7 +517,11 @@ const cases: LifecycleCase[] = [
     server: 'rust-analyzer',
     project: rust,
     file: 'src/main.rs',
-    at: offsetOf({ text: rustMain, needle: 'area(2, 3)', within: 1 }),
+    at: offsetOf({
+      text: rustMain,
+      needle: 'area(2, 3)',
+      within: 1
+    }),
     warm: 120,
     hover: 'area',
     definition: function definitionMarker(marker: string) { return `[language-server.rust-analyzer]\nenvironment = ${  tomlTable({ IDE_LANGUAGE_SESSION: marker })
@@ -545,7 +560,10 @@ async function record({
   summary.cases
     .push({
       name,
-      checks: checks.map(function mapCheck([check, passed]) { return ({ check, passed }); }),
+      checks: checks.map(function mapCheck([check, passed]) { return ({
+        check,
+        passed
+      }); }),
       ...extra
     });
   for (const [check, passed] of checks) {
@@ -590,10 +608,28 @@ for (const item of cases) {
     project: item.project,
     extra_languages: item.definition(marker),
     steps: [
-      { label: 'open', do: 'open', file: item.file },
-      { label: 'ready', do: 'ready', seconds: item.warm },
-      { label: 'hover', do: 'request', kind: 'hover', at: item.at, until: 'hover', seconds: item.warm },
-      { label: 'close', do: 'close' },
+      {
+        label: 'open',
+        do: 'open',
+        file: item.file
+      },
+      {
+        label: 'ready',
+        do: 'ready',
+        seconds: item.warm
+      },
+      {
+        label: 'hover',
+        do: 'request',
+        kind: 'hover',
+        at: item.at,
+        until: 'hover',
+        seconds: item.warm
+      },
+      {
+        label: 'close',
+        do: 'close'
+      },
     ]
   };
   /**
@@ -758,11 +794,19 @@ for (const item of cases) {
         left.length === 0
       ],
     ],
-    extra: { errors, bare, warnings: lines.filter(function filterLine(line) { return levelOf(line) === 'WARN'; }), left, records: lines.length, shapes, relabelled: relabelled.map(function mapEntry(entry) { return entry.line
+    extra: {
+      errors,
+      bare,
+      warnings: lines.filter(function filterLine(line) { return levelOf(line) === 'WARN'; }),
+      left,
+      records: lines.length,
+      shapes,
+      relabelled: relabelled.map(function mapEntry(entry) { return entry.line
       .slice(
       0,
       300
-      ); }) }
+      ); })
+    }
   }));
   for (const line of new Set([
     ...errors,
@@ -791,11 +835,30 @@ for (const item of cases) {
     project: item.project,
     extra_languages: item.definition(marker),
     steps: [
-      { label: 'open', do: 'open', file: item.file },
-      { label: 'ready', do: 'ready', seconds: item.warm },
-      { label: 'hover', do: 'request', kind: 'hover', at: item.at, until: 'hover', seconds: item.warm },
+      {
+        label: 'open',
+        do: 'open',
+        file: item.file
+      },
+      {
+        label: 'ready',
+        do: 'ready',
+        seconds: item.warm
+      },
+      {
+        label: 'hover',
+        do: 'request',
+        kind: 'hover',
+        at: item.at,
+        until: 'hover',
+        seconds: item.warm
+      },
     // The application process is ended from outside during this step.
-      { label: 'idle', do: 'sleep', milliseconds: 600_000 },
+      {
+        label: 'idle',
+        do: 'sleep',
+        milliseconds: 600_000
+      },
     ]
   };
   /**
@@ -990,10 +1053,15 @@ for (const item of cases) {
           === 0
       ],
     ],
-    extra: { before: before.map(function mapEntry(entry) { return `${entry.pid  } ${
+    extra: {
+      before: before.map(function mapEntry(entry) { return `${entry.pid  } ${
        entry.name
        } parent ${
-       entry.parent}`; }), markedBefore, ticks, firstEmptySecond: firstEmpty }
+       entry.parent}`; }),
+      markedBefore,
+      ticks,
+      firstEmptySecond: firstEmpty
+    }
   }));
   console.log(`     processes before: ${
      before.map(function mapEntry(entry) { return entry.name; })

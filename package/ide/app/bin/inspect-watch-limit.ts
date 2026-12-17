@@ -840,7 +840,10 @@ try {
   };
   if (host.exitCode === null) {
     await endSession({
-      ask: async function askValue() { return (await control({ socketPath, line: 'quit' })); },
+      ask: async function askValue() { return (await control({
+        socketPath,
+        line: 'quit'
+      })); },
       exited,
       kill: function killSignal(signal) { host.kill(signal); },
       leftovers

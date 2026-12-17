@@ -181,7 +181,10 @@ for (const scheme of [
      The env value.
      */
     const env = {
-      ...sessionEnvironment({ directory, helixRuntime: resolve(runtime) }),
+      ...sessionEnvironment({
+        directory,
+        helixRuntime: resolve(runtime)
+      }),
       IDE_INSPECT_ANNOTATIONS: inspection
     };
     await captureSession(

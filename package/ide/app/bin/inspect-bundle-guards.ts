@@ -108,7 +108,10 @@ const cases: GuardCase[] = [
       'inventory',
       'license-texts'
     ],
-    fails: { inventory: 'is not executable', 'license-texts': 'could not run' }
+    fails: {
+      inventory: 'is not executable',
+      'license-texts': 'could not run'
+    }
   },
   {
     name: 'embedded-query-damaged',
@@ -121,7 +124,10 @@ const cases: GuardCase[] = [
       'license-texts',
       'lone-copy-highlights'
     ],
-    fails: { inventory: 'runtime/queries/sql/highlights.scm', 'lone-copy-highlights': 'runtime/queries/sql/highlights.scm embedded in' }
+    fails: {
+      inventory: 'runtime/queries/sql/highlights.scm',
+      'lone-copy-highlights': 'runtime/queries/sql/highlights.scm embedded in'
+    }
   },
   {
     name: 'embedded-grammar-damaged',
@@ -134,7 +140,10 @@ const cases: GuardCase[] = [
       'license-texts',
       'lone-copy-highlights'
     ],
-    fails: { inventory: 'runtime/grammars/sql.so', 'lone-copy-highlights': 'runtime/grammars/sql.so embedded in' }
+    fails: {
+      inventory: 'runtime/grammars/sql.so',
+      'lone-copy-highlights': 'runtime/grammars/sql.so embedded in'
+    }
   },
   {
     name: 'embedded-grammar-notice-damaged',
@@ -146,7 +155,10 @@ const cases: GuardCase[] = [
       'inventory',
       'license-texts'
     ],
-    fails: { inventory: 'runtime/licenses/rust/LICENSE', 'license-texts': 'runtime/licenses/rust/LICENSE' }
+    fails: {
+      inventory: 'runtime/licenses/rust/LICENSE',
+      'license-texts': 'runtime/licenses/rust/LICENSE'
+    }
   },
   {
     name: 'embedded-font-notice-damaged',
@@ -155,7 +167,10 @@ const cases: GuardCase[] = [
       'inventory',
       'license-texts'
     ],
-    fails: { inventory: 'LICENSES/font/Inter-LICENSE.txt', 'license-texts': 'LICENSES/font/Inter-LICENSE.txt' }
+    fails: {
+      inventory: 'LICENSES/font/Inter-LICENSE.txt',
+      'license-texts': 'LICENSES/font/Inter-LICENSE.txt'
+    }
   },
   {
     name: 'embedded-application-license-damaged',
@@ -164,7 +179,10 @@ const cases: GuardCase[] = [
       'inventory',
       'license-texts'
     ],
-    fails: { inventory: 'LICENSES/LGPL-3.0-or-later.txt', 'license-texts': 'LICENSES/LGPL-3.0-or-later.txt' }
+    fails: {
+      inventory: 'LICENSES/LGPL-3.0-or-later.txt',
+      'license-texts': 'LICENSES/LGPL-3.0-or-later.txt'
+    }
   },
   {
     name: 'embedded-helix-license-damaged',
@@ -176,7 +194,10 @@ const cases: GuardCase[] = [
       'inventory',
       'license-texts'
     ],
-    fails: { inventory: 'runtime/Helix-LICENSE', 'license-texts': 'runtime/Helix-LICENSE' }
+    fails: {
+      inventory: 'runtime/Helix-LICENSE',
+      'license-texts': 'runtime/Helix-LICENSE'
+    }
   },
   {
     name: 'embedded-crate-licenses-damaged',
@@ -191,7 +212,11 @@ const cases: GuardCase[] = [
       'license-texts',
       'crate-licenses'
     ],
-    fails: { inventory: 'LICENSES/crates.json', 'license-texts': 'LICENSES/crates.json', 'crate-licenses': 'LICENSES/crates.json' }
+    fails: {
+      inventory: 'LICENSES/crates.json',
+      'license-texts': 'LICENSES/crates.json',
+      'crate-licenses': 'LICENSES/crates.json'
+    }
   },
 ];
 /**
@@ -248,7 +273,12 @@ async function inspect({
       encoding: 'utf8',
       maxBuffer: 64 * 1_024
         * 1_024,
-      env: { ...process.env, usage_file: file, usage_runtime: runtime, usage_only: checks.join(',') }
+      env: {
+        ...process.env,
+        usage_file: file,
+        usage_runtime: runtime,
+        usage_only: checks.join(',')
+      }
     }
   ));
   /**

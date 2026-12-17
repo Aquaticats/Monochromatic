@@ -430,10 +430,14 @@ const fontWarmup = (await spawnProcess(
   'fc-list',
   [],
   {
-    env: { ...process.env, FONTCONFIG_FILE: fontConfig, XDG_CACHE_HOME: join(
+    env: {
+      ...process.env,
+      FONTCONFIG_FILE: fontConfig,
+      XDG_CACHE_HOME: join(
       artifact,
       'cache'
-    ) },
+    )
+    },
     stdio: [
       'ignore',
       'ignore',

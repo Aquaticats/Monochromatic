@@ -875,7 +875,10 @@ async function session<Value>({
     };
     if (host.exitCode === null) {
       await endSession({
-        ask: async function askValue() { return (await control({ socketPath, line: 'quit' })); },
+        ask: async function askValue() { return (await control({
+          socketPath,
+          line: 'quit'
+        })); },
         exited,
         kill: function killSignal(signal) { host.kill(signal); },
         leftovers
@@ -1228,7 +1231,10 @@ try {
              */
             const name = row.at(-1) ?? '';
             if ((row.length >= 5) && isPrintedDecimal(seconds)
-              && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
+              && isPrintedWholeNumber(calls)) counted[name] = round({
+                value: Number(calls) / elapsed,
+                digits: 1
+              });
           }
           return counted;
         }

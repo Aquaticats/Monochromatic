@@ -541,7 +541,10 @@ async function runProbe(who) {
     {
       detached: true,
       stdio: 'ignore',
-      env: { ...env, IDE_PROBE_REPORT_DIR: reportDir ?? '/tmp' }
+      env: {
+        ...env,
+        IDE_PROBE_REPORT_DIR: reportDir ?? '/tmp'
+      }
     }
   );
   forked.unref();

@@ -394,7 +394,10 @@ const checks: Record<string, Check> = {
       libraries
     } = (await listedGrammars());
     demand({
-      condition: (typeof revision) === 'string' && isHexadecimalText({ text: revision, length: helixRevisionLength }),
+      condition: (typeof revision) === 'string' && isHexadecimalText({
+        text: revision,
+        length: helixRevisionLength
+      }),
       message: 'runtime/manifest.json does not name the Helix revision'
     });
     /**
@@ -1467,7 +1470,10 @@ checks['lone-copy-highlights'] = async function valueCallback() {
     key: (await keyFolder(cache))
       .split(sep)
       .at(-1),
-    unpackedUs: elapsed({ output, phrase: unpackedPhrase }),
+    unpackedUs: elapsed({
+      output,
+      phrase: unpackedPhrase
+    }),
     settledAfterMs: settledAfter,
     frame
   };
@@ -1559,8 +1565,14 @@ checks['later-start-reuses-cache'] = async function valueCallback() {
   });
   return {
     spans,
-    firstUnpackedUs: elapsed({ output: first.output, phrase: unpackedPhrase }),
-    laterReusedUs: elapsed({ output: second.output, phrase: reusedPhrase }),
+    firstUnpackedUs: elapsed({
+      output: first.output,
+      phrase: unpackedPhrase
+    }),
+    laterReusedUs: elapsed({
+      output: second.output,
+      phrase: reusedPhrase
+    }),
     firstSettledAfterMs: first.settledAfter,
     laterSettledAfterMs: second.settledAfter,
     frame: second.frame
@@ -2088,22 +2100,32 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
       maxBuffer: 16 * 1_024
         * 1_024,
       timeout: 60_000,
-      env: { PATH: '/usr/bin', HOME: join(
+      env: {
+        PATH: '/usr/bin',
+        HOME: join(
         base,
         'home'
-      ), XDG_CACHE_HOME: join(
+      ),
+        XDG_CACHE_HOME: join(
         base,
         'cache'
-      ), XDG_CONFIG_HOME: join(
+      ),
+        XDG_CONFIG_HOME: join(
         base,
         'config'
-      ), XDG_DATA_HOME: join(
+      ),
+        XDG_DATA_HOME: join(
         base,
         'data'
-      ), XDG_RUNTIME_DIR: base, WAYLAND_DISPLAY: join(
+      ),
+        XDG_RUNTIME_DIR: base,
+        WAYLAND_DISPLAY: join(
         base,
         'absent-wayland.socket'
-      ), SLINT_BACKEND: 'winit', RUST_LOG: 'ide_app=debug,monochromatic_ide=debug' },
+      ),
+        SLINT_BACKEND: 'winit',
+        RUST_LOG: 'ide_app=debug,monochromatic_ide=debug'
+      },
     }
   ));
   /**
@@ -2174,7 +2196,10 @@ checks['old-cache-folders-removed'] = async function valueCallback() {
   return {
     left,
     status: started.status,
-    tidyElapsedUs: elapsed({ output, phrase: 'runtime cache tidied' })
+    tidyElapsedUs: elapsed({
+      output,
+      phrase: 'runtime cache tidied'
+    })
   };
 };
 

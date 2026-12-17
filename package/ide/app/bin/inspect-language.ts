@@ -136,7 +136,11 @@ const ts = join(
   root: ts,
   relative: 'package.json',
   text: `${JSON.stringify(
-    { name: 'inspect-ts', private: true, type: 'module' },
+    {
+      name: 'inspect-ts',
+      private: true,
+      type: 'module'
+    },
     null,
     2
   )  }\n`
@@ -146,7 +150,13 @@ const ts = join(
   relative: 'tsconfig.json',
   text: `${JSON.stringify(
     {
-      compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
+      compilerOptions: {
+        target: 'es2022',
+        module: 'esnext',
+        moduleResolution: 'bundler',
+        strict: true,
+        noEmit: true
+      },
       include: ['src'],
     },
     null,
@@ -340,7 +350,11 @@ function plan({
         label: 'hover',
         do: 'request',
         kind: 'hover',
-        at: offsetOf({ text, needle: call, within: 1 }),
+        at: offsetOf({
+          text,
+          needle: call,
+          within: 1
+        }),
         until: 'hover',
         seconds: warm
       },
@@ -348,7 +362,11 @@ function plan({
         label: 'definition',
         do: 'request',
         kind: 'definition',
-        at: offsetOf({ text, needle: call, within: 1 }),
+        at: offsetOf({
+          text,
+          needle: call,
+          within: 1
+        }),
         until: 'locations',
         seconds: warm
       },
@@ -356,7 +374,11 @@ function plan({
         label: 'references',
         do: 'request',
         kind: 'references',
-        at: offsetOf({ text, needle: call, within: 1 }),
+        at: offsetOf({
+          text,
+          needle: call,
+          within: 1
+        }),
         until: 'locations',
         seconds: warm
       },
@@ -364,7 +386,11 @@ function plan({
         label: 'external',
         do: 'request',
         kind: 'definition',
-        at: offsetOf({ text, needle: external, within: 1 }),
+        at: offsetOf({
+          text,
+          needle: external,
+          within: 1
+        }),
         until: 'locations',
         seconds: warm
       },
@@ -372,7 +398,11 @@ function plan({
         label: 'blank',
         do: 'request',
         kind: 'hover',
-        at: offsetOf({ text, needle: '\n\n', within: 1 }),
+        at: offsetOf({
+          text,
+          needle: '\n\n',
+          within: 1
+        }),
         until: 'empty',
         seconds: warm
       },
@@ -400,7 +430,11 @@ function plan({
         label: 'hover-reloaded',
         do: 'request',
         kind: 'hover',
-        at: offsetOf({ text: fixed, needle: call, within: 1 }),
+        at: offsetOf({
+          text: fixed,
+          needle: call,
+          within: 1
+        }),
         until: 'hover',
         seconds: warm
       },
@@ -408,7 +442,11 @@ function plan({
         label: 'definition-reloaded',
         do: 'request',
         kind: 'definition',
-        at: offsetOf({ text: fixed, needle: call, within: 1 }),
+        at: offsetOf({
+          text: fixed,
+          needle: call,
+          within: 1
+        }),
         until: 'locations',
         seconds: warm
       },
@@ -436,7 +474,11 @@ function plan({
       {
         label: 'stale',
         do: 'stale',
-        at: offsetOf({ text: fixed, needle: call, within: 1 }),
+        at: offsetOf({
+          text: fixed,
+          needle: call,
+          within: 1
+        }),
         text: broken,
         settle: 4_000
       },
@@ -444,7 +486,11 @@ function plan({
         label: 'hover-restored',
         do: 'request',
         kind: 'hover',
-        at: offsetOf({ text: broken, needle: call, within: 1 }),
+        at: offsetOf({
+          text: broken,
+          needle: call,
+          within: 1
+        }),
         until: 'hover',
         seconds: warm
       },
@@ -481,7 +527,17 @@ type LanguageCase = {
 const cases: LanguageCase[] = [
   {
     name: 'typescript',
-    plan: plan({ project: ts, file: 'src/main.ts', text: tsMain, call: 'greet("wörld")', external: 'max(1, 2)', wrong: '"not a number"', right: '7', warm: 60, settle: 5_000 }),
+    plan: plan({
+      project: ts,
+      file: 'src/main.ts',
+      text: tsMain,
+      call: 'greet("wörld")',
+      external: 'max(1, 2)',
+      wrong: '"not a number"',
+      right: '7',
+      warm: 60,
+      settle: 5_000
+    }),
     definition: 'src/greet.ts',
     external: 'lib.es5.d.ts',
     externalOutside: false,
@@ -490,7 +546,17 @@ const cases: LanguageCase[] = [
   },
   {
     name: 'rust',
-    plan: plan({ project: rust, file: 'src/main.rs', text: rustMain, call: 'area(2, 3)', external: 'String::new', wrong: '"not a number"', right: '7', warm: 120, settle: 15_000 }),
+    plan: plan({
+      project: rust,
+      file: 'src/main.rs',
+      text: rustMain,
+      call: 'area(2, 3)',
+      external: 'String::new',
+      wrong: '"not a number"',
+      right: '7',
+      warm: 120,
+      settle: 15_000
+    }),
     definition: 'src/shape.rs',
     external: 'string.rs',
     externalOutside: true,

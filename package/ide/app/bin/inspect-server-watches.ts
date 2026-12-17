@@ -312,7 +312,11 @@ const ts = join(
   root: ts,
   relative: 'package.json',
   text: `${JSON.stringify(
-    { name: 'watch-ts', private: true, type: 'module' },
+    {
+      name: 'watch-ts',
+      private: true,
+      type: 'module'
+    },
     null,
     2
   )  }\n`
@@ -321,7 +325,10 @@ const ts = join(
   root: ts,
   relative: 'tsconfig.json',
   text: `${JSON.stringify(
-    { compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true }, include: ['src'] },
+    {
+      compilerOptions: { target: 'es2022', module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
+      include: ['src']
+    },
     null,
     2
   )  }\n`
@@ -340,7 +347,11 @@ for (let pkg = 0; pkg < 3_000; pkg++) {
     root: ts,
     relative: `node_modules/${  name
        }/package.json`,
-    text: `${JSON.stringify({ name, version: '1.0.0', types: 'index.d.ts' })  }\n`
+    text: `${JSON.stringify({
+      name,
+      version: '1.0.0',
+      types: 'index.d.ts'
+    })  }\n`
   }));
   (await write({
     root: ts,

@@ -58,10 +58,16 @@ async function disposable({
  The caches value.
  */
 const caches = {
-  shipped: (await disposable({ name: 'the shipped-scope target cache', value: process.env
-    .usage_cache })),
-  viewport: (await disposable({ name: 'the viewport-scope target cache', value: process.env
-    .usage_viewport_cache }))
+  shipped: (await disposable({
+    name: 'the shipped-scope target cache',
+    value: process.env
+    .usage_cache
+  })),
+  viewport: (await disposable({
+    name: 'the viewport-scope target cache',
+    value: process.env
+    .usage_viewport_cache
+  }))
 };
 if (caches.shipped === caches.viewport) throw new Error('The two scopes need separate target caches');
 /**

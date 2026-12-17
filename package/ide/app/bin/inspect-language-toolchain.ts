@@ -477,11 +477,32 @@ const cases: LookupCase[] = [
     plan: plan({
       root: withToolchain,
       steps: [
-        { label: 'open', do: 'open', file: 'run.sh' },
-        { label: 'ready', do: 'ready', seconds: 60 },
-        bashHover(offsetOf({ text: script, needle: 'greet "world"', within: 1 })),
-        { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'run.sh'
+        },
+        {
+          label: 'ready',
+          do: 'ready',
+          seconds: 60
+        },
+        bashHover(offsetOf({
+          text: script,
+          needle: 'greet "world"',
+          within: 1
+        })),
+        {
+          label: 'diagnostics',
+          do: 'diagnostics',
+          minimum: 0,
+          maximum: 0,
+          seconds: 2
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ]
     }),
   },
@@ -492,10 +513,27 @@ const cases: LookupCase[] = [
     plan: plan({
       root: withToolchain,
       steps: [
-        { label: 'open', do: 'open', file: 'data.toml' },
-        { label: 'ready', do: 'ready', seconds: 60 },
-        { label: 'diagnostics', do: 'diagnostics', minimum: 0, maximum: 0, seconds: 2 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'data.toml'
+        },
+        {
+          label: 'ready',
+          do: 'ready',
+          seconds: 60
+        },
+        {
+          label: 'diagnostics',
+          do: 'diagnostics',
+          minimum: 0,
+          maximum: 0,
+          seconds: 2
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ]
     }),
   },
@@ -506,10 +544,28 @@ const cases: LookupCase[] = [
     plan: plan({
       root: withToolchain,
       steps: [
-        { label: 'open', do: 'open', file: 'notes.md' },
-        { label: 'ready', do: 'ready', seconds: 60 },
-        { label: 'hover', do: 'request', kind: 'hover', at: offsetOf({ text: notes, needle: '[[other]]', within: 3 }), until: 'hover', seconds: 60 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'notes.md'
+        },
+        {
+          label: 'ready',
+          do: 'ready',
+          seconds: 60
+        },
+        {
+          label: 'hover',
+          do: 'request',
+          kind: 'hover',
+          at: offsetOf({ text: notes, needle: '[[other]]', within: 3 }),
+          until: 'hover',
+          seconds: 60
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ]
     }),
   },
@@ -520,10 +576,27 @@ const cases: LookupCase[] = [
     plan: plan({
       root: broken,
       steps: [
-        { label: 'open', do: 'open', file: 'run.sh' },
-        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'run.sh'
+        },
+        {
+          label: 'sleep',
+          do: 'sleep',
+          milliseconds: 1_500
+        },
+        {
+          label: 'notice',
+          do: 'diagnostics',
+          minimum: 1,
+          maximum: 100,
+          seconds: 30
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ]
     }),
   },
@@ -534,10 +607,27 @@ const cases: LookupCase[] = [
     plan: plan({
       root: uninstalled,
       steps: [
-        { label: 'open', do: 'open', file: 'run.sh' },
-        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'run.sh'
+        },
+        {
+          label: 'sleep',
+          do: 'sleep',
+          milliseconds: 1_500
+        },
+        {
+          label: 'notice',
+          do: 'diagnostics',
+          minimum: 1,
+          maximum: 100,
+          seconds: 30
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ]
     }),
   },
@@ -548,10 +638,27 @@ const cases: LookupCase[] = [
     plan: plan({
       root: outside,
       steps: [
-        { label: 'open', do: 'open', file: 'a.lua' },
-        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 30 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'a.lua'
+        },
+        {
+          label: 'sleep',
+          do: 'sleep',
+          milliseconds: 1_500
+        },
+        {
+          label: 'notice',
+          do: 'diagnostics',
+          minimum: 1,
+          maximum: 100,
+          seconds: 30
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ]
     }),
   },
@@ -562,10 +669,27 @@ const cases: LookupCase[] = [
     plan: plan({
       root: hung,
       steps: [
-        { label: 'open', do: 'open', file: 'run.sh' },
-        { label: 'sleep', do: 'sleep', milliseconds: 1_500 },
-        { label: 'notice', do: 'diagnostics', minimum: 1, maximum: 100, seconds: 60 },
-        { label: 'close', do: 'close' },
+        {
+          label: 'open',
+          do: 'open',
+          file: 'run.sh'
+        },
+        {
+          label: 'sleep',
+          do: 'sleep',
+          milliseconds: 1_500
+        },
+        {
+          label: 'notice',
+          do: 'diagnostics',
+          minimum: 1,
+          maximum: 100,
+          seconds: 60
+        },
+        {
+          label: 'close',
+          do: 'close'
+        },
       ]
     }),
   },
@@ -1041,7 +1165,10 @@ for (const item of cases) {
         0,
         300
       ),
-      checks: checks.map(function mapName([name, passed]) { return ({ name, passed }); })
+      checks: checks.map(function mapName([name, passed]) { return ({
+        name,
+        passed
+      }); })
     });
   for (const [name, passed] of checks) report({
     name: `${item.name  }: ${
