@@ -15,16 +15,23 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { spawnSync, } from 'node:child_process';
+import {
+  spawnSync,
+  type SpawnSyncReturns,
+} from 'node:child_process';
 import {
   chmodSync,
   existsSync,
-  mkdtempSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { glob, readFile, } from 'node:fs/promises';
+import {
+  glob,
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  realpath,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
@@ -76,28 +83,27 @@ type TaskSection = {
 function sectionsOf({ text, table, }: {
   readonly text: string;
   readonly table: 'tasks' | 'task_templates';
-},): TaskSection[] {
+},): readonly TaskSection[] {
   const lines = text.split('\n',);
   const prefix = `[${table}.`;
-  const sections: TaskSection[] = [];
-  let current: { name: string; lines: string[]; } | undefined;
-  for (const line of lines) {
-    if (line.startsWith(prefix,) && line.endsWith(']',)) {
-      if (current !== undefined) sections.push({ name: current.name, body: current.lines.join('\n',), },);
-      const inner = line.slice(prefix.length, -1,);
-      const name = inner.startsWith('"',) && inner.endsWith('"',) ? inner.slice(1, -1,) : inner;
-      current = { name, lines: [], };
-      continue;
-    }
-    if (line.startsWith('[',)) {
-      if (current !== undefined) sections.push({ name: current.name, body: current.lines.join('\n',), },);
-      current = undefined;
-      continue;
-    }
-    current?.lines.push(line,);
+  const headers: { readonly index: number; readonly name: string; }[] = [];
+  for (const [index, line,] of lines.entries()) {
+    if ((!line.startsWith(prefix,)) || (!line.endsWith(']',))) continue;
+    const inner = line.slice(prefix.length, -1,);
+    const quoted = inner.startsWith('"',) && inner.endsWith('"',);
+    headers.push({
+      index,
+      name: quoted ? inner.slice(1, -1,) : inner,
+    },);
   }
-  if (current !== undefined) sections.push({ name: current.name, body: current.lines.join('\n',), },);
-  return sections;
+  return headers.map(function sectionOf(header, position,) {
+    const next = headers[position + 1];
+    const end = next === undefined ? lines.length : next.index;
+    return {
+      name: header.name,
+      body: lines.slice(header.index + 1, end,).join('\n',),
+    };
+  },);
 }
 
 /**
@@ -113,11 +119,68 @@ function sectionsOf({ text, table, }: {
  ```
  */
 function dependsOnEnsure(body: string,): boolean {
-  const match = /^depends\s*=\s*\[([^\]]*)\]/mu.exec(body,);
-  if (match === null) return false;
-  return match[1]!.split(',',).some(function namesEnsure(entry,) {
-    return entry.trim().replaceAll('"', '').replaceAll("'", '',) === ENSURE_DEPENDENCY;
-  },);
+  for (const line of body.split('\n',)) {
+    const trimmed = line.trimStart();
+    if (!trimmed.startsWith('depends',)) continue;
+    const opening = trimmed.indexOf('[',);
+    const closing = trimmed.lastIndexOf(']',);
+    if (opening === (-1)) return false;
+    if (closing < opening) return false;
+    return trimmed.slice(opening + 1, closing,)
+      .split(',',)
+      .some(function namesEnsure(entry,) {
+        return entry.trim().replaceAll('"', '').replaceAll("'", '',) === ENSURE_DEPENDENCY;
+      },);
+  }
+  return false;
+}
+
+/**
+ The template name a task body extends, or an empty string when it extends none.
+
+ @param body - one task section body
+
+ @returns template name without its quotes
+
+ @example
+ ```ts
+ extendsTemplate('extends = "build:js:node"'); // 'build:js:node'
+ ```
+ */
+function extendsTemplate(body: string,): string {
+  for (const line of body.split('\n',)) {
+    const trimmed = line.trimStart();
+    if (!trimmed.startsWith('extends = "',)) continue;
+    const opening = trimmed.indexOf('"',);
+    const closing = trimmed.lastIndexOf('"',);
+    if (opening === (-1)) return '';
+    if (closing <= opening) return '';
+    return trimmed.slice(opening + 1, closing,);
+  }
+  return '';
+}
+
+/**
+ Throws when a child process did not exit cleanly.
+
+ @param options - spawn result and the step name for the message
+
+ @returns nothing
+
+ @throws Error when the child exited non-zero or by a signal
+
+ @example
+ ```ts
+ assertSucceeded({ result, label: 'first build', });
+ ```
+ */
+function assertSucceeded({ result, label, }: {
+  readonly result: SpawnSyncReturns<string>;
+  readonly label: string;
+},): void {
+  if (result.status !== 0) {
+    throw new Error(`${label} exited ${String(result.status,)}: ${result.stdout}\n${result.stderr}`,);
+  }
 }
 
 /**
@@ -133,23 +196,43 @@ const rootTaskFile = await readFile(join(repositoryRoot, 'mise.toml',), 'utf8',)
 /**
  Every active package task file, read once.
  */
-const packageTaskFiles: readonly { path: string; text: string; }[] = [];
-for await (const path of glob('package/*/*/mise.toml', { cwd: repositoryRoot, },)) {
-  packageTaskFiles.push({ path, text: await readFile(join(repositoryRoot, path,), 'utf8',), },);
-}
+const packageTaskFiles: readonly { readonly path: string; readonly text: string; }[] = await Promise.all(
+  (await Array.fromAsync(glob('package/*/*/mise.toml', { cwd: repositoryRoot, },),)).map(
+    async function readTaskFile(path: string,) {
+      return {
+        path,
+        text: await readFile(join(repositoryRoot, path,), 'utf8',),
+      };
+    },
+  ),
+);
 
 /**
  The root task section that must install dependencies when `node_modules` is absent.
+
+ @returns TOML for the ensure task section
+
+ @example
+ ```ts
+ ensureTaskSection().startsWith('[tasks."ensure:pnpm-dependencies"]');
+ ```
  */
 function ensureTaskSection(): string {
-  return `[tasks."${ENSURE_TASK}"]\n${configurationSpan({
-    start: `[tasks."${ENSURE_TASK}"]\n`,
-    end: '\n[tasks.',
-  },).slice(`[tasks."${ENSURE_TASK}"]\n`.length,)}`;
+  const header = `[tasks."${ENSURE_TASK}"]\n`;
+  return `${header}${configurationSpan({ start: header, end: '\n[tasks.', },).slice(header.length,)}`;
 }
 
 /**
  The task template section carrying one root template.
+
+ @param name - root template name
+
+ @returns TOML for the template section
+
+ @example
+ ```ts
+ templateSection('build:js:node');
+ ```
  */
 function templateSection(name: string,): string {
   return configurationSpan({
@@ -168,12 +251,12 @@ await describe({
       fn: async () => {
         const rootTasks = sectionsOf({ text: rootTaskFile, table: 'tasks', },);
         const ensure = rootTasks.find((section,) => section.name === ENSURE_TASK,);
-        expect(ensure,).toBeDefined();
-        expect(ensure!.body,).toContain('.modules.yaml',);
-        expect(ensure!.body,).toContain('pnpm',);
+        if (ensure === undefined) throw new Error(`missing root task ${ENSURE_TASK}`,);
+        expect(ensure.body,).toContain('.modules.yaml',);
+        expect(ensure.body,).toContain('pnpm',);
         const build = rootTasks.find((section,) => section.name === 'build',);
-        expect(build,).toBeDefined();
-        expect(dependsOnEnsure(build!.body,),).toBe(true,);
+        if (build === undefined) throw new Error('missing root build task',);
+        expect(dependsOnEnsure(build.body,),).toBe(true,);
       },
     },),
     it({
@@ -182,8 +265,8 @@ await describe({
         const templates = sectionsOf({ text: rootTaskFile, table: 'task_templates', },);
         for (const name of rootBuildTemplates) {
           const template = templates.find((section,) => section.name === name,);
-          expect(template, `missing root template ${name}`,).toBeDefined();
-          expect(dependsOnEnsure(template!.body,), `template ${name} must depend on ${ENSURE_TASK}`,).toBe(true,);
+          if (template === undefined) throw new Error(`missing root template ${name}`,);
+          expect(dependsOnEnsure(template.body,),).toBe(true,);
         }
       },
     },),
@@ -191,40 +274,41 @@ await describe({
       name: 'makes every active package build:js task reach the ensure dependency',
       fn: async () => {
         const rootTemplates = new Map(sectionsOf({ text: rootTaskFile, table: 'task_templates', },)
-          .map((section,) => [section.name, section,],),);
+          .map((section,) => [section.name, section,] as const,),);
         const missing: string[] = [];
         let checked = 0;
         for (const file of packageTaskFiles) {
           const tasks = sectionsOf({ text: file.text, table: 'tasks', },);
           for (const task of tasks) {
-            if (task.name !== 'build:js' && !task.name.startsWith('build:js:',)) continue;
+            if (!((task.name === 'build:js') || task.name.startsWith('build:js:',))) continue;
             checked += 1;
-            const extendsMatch = /^extends\s*=\s*"([^"]+)"/mu.exec(task.body,);
-            if (extendsMatch !== null) {
-              const parent = rootTemplates.get(extendsMatch[1]!);
-              if (parent !== undefined && dependsOnEnsure(parent.body,)) continue;
+            const parentName = extendsTemplate(task.body,);
+            const parent = parentName === '' ? undefined : rootTemplates.get(parentName,);
+            if (parent !== undefined) {
+              const parentDepends = dependsOnEnsure(parent.body,);
+              if (parentDepends) continue;
             }
             if (dependsOnEnsure(task.body,)) continue;
             missing.push(`${file.path}: ${task.name}`);
           }
         }
         expect(checked,).toBeGreaterThan(0,);
-        expect(missing, `build:js tasks missing ${ENSURE_TASK}: ${missing.join(', ')}`,).toEqual([],);
+        expect(missing,).toEqual([],);
       },
     },),
     it({
       name: 'installs dependencies once before building in a disposable fresh monorepo',
       fn: async () => {
         const mise = await resolveMise();
-        const root = mkdtempSync(join(scratchRoot(), 'fresh-clone-build-',),);
-        try {
-          const bin = join(root, 'bin',);
-          const events = join(root, 'events.txt',);
-          const packageRoot = join(root, 'package', 'fixture', 'demo',);
-          const environment = fixtureEnvironment({ root, mise, },);
-          environment.PATH = `${bin}:${environment.PATH ?? ''}`;
-          environment.FRESH_CLONE_EVENTS = events;
-          const rootConfigText = `monorepo_root = true
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'fresh-clone-build-',),);
+        const root = await realpath(directory.path,);
+        const bin = join(root, 'bin',);
+        const events = join(root, 'events.txt',);
+        const packageRoot = join(root, 'package', 'fixture', 'demo',);
+        const environment = fixtureEnvironment({ root, mise, },);
+        environment.PATH = `${bin}:${environment.PATH ?? ''}`;
+        environment.FRESH_CLONE_EVENTS = events;
+        const rootConfigText = `monorepo_root = true
 [monorepo]
 config_roots = ["package/*/*"]
 [settings]
@@ -239,43 +323,63 @@ ${templateSection('build:js:node',)}
 depends = ["${ENSURE_DEPENDENCY}"]
 run = "node build-step.mjs"
 `;
-          const packageConfigText = `[tasks."build:js:node"]
+        const packageConfigText = `[tasks."build:js:node"]
 extends = "build:js:node"
 `;
-          const { mkdirSync, } = await import('node:fs',);
-          mkdirSync(bin, { recursive: true, },);
-          mkdirSync(packageRoot, { recursive: true, },);
-          writeFileSync(join(root, 'mise.toml',), rootConfigText,);
-          writeFileSync(join(packageRoot, 'mise.toml',), packageConfigText,);
-          writeFileSync(join(root, 'build-step.mjs',), `import { appendFileSync, } from 'node:fs';\nappendFileSync(process.env.FRESH_CLONE_EVENTS, 'build-root\\n');\n`,);
-          writeFileSync(join(packageRoot, 'build-step.mjs',), `import { appendFileSync, } from 'node:fs';\nappendFileSync(process.env.FRESH_CLONE_EVENTS, 'build-package\\n');\n`,);
-          writeFileSync(join(bin, 'pnpm',), `#!/bin/sh
+        await mkdir(bin, { recursive: true, },);
+        await mkdir(packageRoot, { recursive: true, },);
+        writeFileSync(join(root, 'mise.toml',), rootConfigText,);
+        writeFileSync(join(packageRoot, 'mise.toml',), packageConfigText,);
+        writeFileSync(
+          join(root, 'build-step.mjs',),
+          `import { appendFileSync, } from 'node:fs';\nappendFileSync(process.env.FRESH_CLONE_EVENTS, 'build-root\\n');\n`,
+        );
+        writeFileSync(
+          join(packageRoot, 'build-step.mjs',),
+          `import { appendFileSync, } from 'node:fs';\nappendFileSync(process.env.FRESH_CLONE_EVENTS, 'build-package\\n');\n`,
+        );
+        writeFileSync(join(bin, 'pnpm',), `#!/bin/sh
 set -eu
 echo pnpm >> "${events}"
 mkdir -p node_modules
 : > node_modules/.modules.yaml
 : > node_modules/.pnpm-workspace-state-v1.json
 `,);
-          chmodSync(join(bin, 'pnpm',), 0o755,);
-          // Point the copied build:js:node template at the fixture's build step.
-          const templateText = templateSection('build:js:node',)
-            .replace('rolldown --configLoader native --config rolldown.node.config.ts', `node ${join(packageRoot, 'build-step.mjs',)}`,);
-          const rootWithFixtureRun = rootConfigText.replace(templateSection('build:js:node',), templateText,);
-          writeFileSync(join(root, 'mise.toml',), rootWithFixtureRun,);
-          const first = spawnSync(mise, ['run', 'build'], { cwd: root, env: environment, encoding: 'utf8', },);
-          expect(first.status, first.stdout + first.stderr,).toBe(0,);
-          const packageBuild = spawnSync(mise, ['run', '//package/fixture/demo:build:js:node'], { cwd: root, env: environment, encoding: 'utf8', },);
-          expect(packageBuild.status, packageBuild.stdout + packageBuild.stderr,).toBe(0,);
-          const ran = readFileSync(events, 'utf8',).trim().split('\n',);
-          expect(ran,).toEqual(['pnpm', 'build-root', 'build-package',],);
-          expect(existsSync(join(root, 'node_modules', '.modules.yaml',)),).toBe(true,);
-          // A second run reuses node_modules and does not start pnpm again.
-          const second = spawnSync(mise, ['run', 'build'], { cwd: root, env: environment, encoding: 'utf8', },);
-          expect(second.status, second.stdout + second.stderr,).toBe(0,);
-          expect(readFileSync(events, 'utf8',).trim().split('\n',),).toEqual(['pnpm', 'build-root', 'build-package', 'build-root',],);
-        } finally {
-          rmSync(root, { force: true, recursive: true, },);
-        }
+        chmodSync(join(bin, 'pnpm',), 0o755,);
+        const templateText = templateSection('build:js:node',)
+          .replace(
+          'rolldown --configLoader native --config rolldown.node.config.ts',
+          `node ${join(packageRoot, 'build-step.mjs',)}`,
+          );
+        const rootWithFixtureRun = rootConfigText.replace(templateSection('build:js:node',), templateText,);
+        writeFileSync(join(root, 'mise.toml',), rootWithFixtureRun,);
+        const first = spawnSync(mise, ['run', 'build',], {
+          cwd: root,
+          env: environment,
+          encoding: 'utf8',
+          timeout: 60_000,
+        },);
+        assertSucceeded({ result: first, label: 'first root build', },);
+        const packageBuild = spawnSync(mise, ['run', '//package/fixture/demo:build:js:node',], {
+          cwd: root,
+          env: environment,
+          encoding: 'utf8',
+          timeout: 60_000,
+        },);
+        assertSucceeded({ result: packageBuild, label: 'package build', },);
+        const ran = readFileSync(events, 'utf8',).trim().split('\n',);
+        expect(ran,).toEqual(['pnpm', 'build-root', 'build-package',],);
+        const modulesMarker = join(root, 'node_modules', '.modules.yaml',);
+        expect(existsSync(modulesMarker,),).toBe(true,);
+        const second = spawnSync(mise, ['run', 'build',], {
+          cwd: root,
+          env: environment,
+          encoding: 'utf8',
+          timeout: 60_000,
+        },);
+        assertSucceeded({ result: second, label: 'second root build', },);
+        expect(readFileSync(events, 'utf8',).trim().split('\n',),)
+          .toEqual(['pnpm', 'build-root', 'build-package', 'build-root',],);
       },
     },),
   ],
