@@ -2,8 +2,10 @@
  Per-catalog-entry probe orchestrator.
  
  For each catalog entry, calls field-level probes in
- {@link ./probe-fields.ts} and assembles a {@link PackageProbe}. Fetches
- are bounded by a small semaphore (8 concurrent at a time) so we don't
+ {@link ./probe-fields.ts} and assembles a {@link PackageProbe}. Entry probes
+ run at most {@link CONCURRENCY} at a time, and every network request they
+ make, including the transitive walk's manifest fetches, passes through one
+ shared semaphore (8 concurrent requests at a time) so we don't
  blow through `gh` rate limits or npmjs.org bandwidth.
  
  @example

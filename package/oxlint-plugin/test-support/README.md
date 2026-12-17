@@ -98,6 +98,10 @@ const diagnostics = await runOxlintFixture({
   They are merged over the environment of the test process,
   so variables that are not listed keep their current values.
   Leave it out to run oxlint with the environment of the test process unchanged.
+- `timeoutMs`:
+  longest the oxlint process may run before it is killed,
+  in milliseconds.
+  Defaults to one minute.
 
 ### Failures
 
@@ -126,6 +130,11 @@ When the failure thrown by the process exposes no standard output as a string,
 the run throws an `Error` whose `cause` is that original failure.
 `outputFromSpawnError` builds that error,
 and it is exported so its tests can drive the failure values a real process never rejects with.
+
+When oxlint does not finish within `timeoutMs`,
+the run kills its process and throws an `Error` naming the target,
+the config and the limit,
+with the cancellation failure as `cause`.
 
 ## Probe plugins
 

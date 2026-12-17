@@ -1671,6 +1671,12 @@ quote the owner's acceptance,
 rejection or requested edits,
 or say this report cites none.
 
+UQC:
+Close an issue only after verifying that users have used the fix in production.
+A merge,
+release,
+installation or agent test alone is insufficient.
+
 ### Package completeness
 
 RNQ:
@@ -2117,10 +2123,9 @@ Leaks can endanger people or break networks.
 ## Agent skills
 
 SK1:
-**Issue tracker**:
-GitHub Issues via `gh`.
-"Resolve issue N" authorizes fix + commit;
-`Closes #N` in the commit body auto-closes on auto-push.
+Use `gh` for GitHub Issues.
+"Resolve issue N" authorizes a fix and commit.
+Use `Refs #N` in commits and pull requests to avoid automatic closure.
 See `doc/agent/issue-tracker.md`.
 
 SK2:

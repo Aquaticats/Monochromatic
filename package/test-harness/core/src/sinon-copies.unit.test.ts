@@ -1,10 +1,10 @@
 /** Public source and built entry points must share ownership in one Node realm. @module */
 import { AsyncResource, } from 'node:async_hooks';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import { describe, expect, it, type TestContext, } from '@monochromatic-dev/test-harness-core';
+import { describe, expect, it, type TestContext, } from '../dist/final/node/index.mjs';
+import { it as neutralIt, } from '../dist/final/neutral/index.mjs';
 // oxlint-disable-next-line test-import/require-eventual-artifact -- Intentional source/artifact interoperability; rationale in doc/troubleshooting/sinon-context-owned-stubs.md.
 import { it as sourceIt, } from '@monochromatic-dev/test-harness-core/ts';
-import { it as neutralIt, } from '../dist/final/neutral/index.mjs';
 
 /** Created before any test executes, so callbacks deliberately have no test owner. */
 const contextless = new AsyncResource('module-test pre-existing consumer',);

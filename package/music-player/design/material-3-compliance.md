@@ -314,8 +314,8 @@ the rendered `Camellia` width where the mode control shares a line with the tran
 the whole cell in the 2×2 and one-per-row arrangements (D135),
 and the width the other three segments leave in a one-row control that has a row of its own (D136).
 A name wider than that room is middle-ellipsized without shortening accessibility semantics,
-and every segment reserves the check mark's room,
-so the name's width and place never follow the mode in effect.
+and every segment reserves the check mark's room when measuring the name.
+Each segment centers the text with its check when selected and the text alone otherwise.
 No branch adds horizontal scrolling.
 
 The accessibility-review prototype replaces nested row-level segmented semantics with

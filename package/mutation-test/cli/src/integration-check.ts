@@ -188,7 +188,9 @@ export async function runIntegrationCheck(): Promise<void> {
   },);
   check({
     that: report.mutants
-      .filter(isActionableMutation,)
+      .filter(function actionable(record,): boolean {
+        return isActionableMutation(record,);
+      },)
       .every(function isConfirmed(record,): boolean {
         return record.confirmed;
       },),

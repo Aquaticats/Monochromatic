@@ -8,6 +8,8 @@ walk parent PIDs,
 look up `.by-pid/<pid>` mapping files,
 including a mapping attached to PID 1 because a sandboxed process tree commonly roots the spawned agent there,
 then fall back to the most recently written mapping when sandboxed process trees hide the host PID namespace.
+Equal modification times break on the lexicographically greatest mapping filename,
+never on directory order.
 
 ## Pi dependency trust
 

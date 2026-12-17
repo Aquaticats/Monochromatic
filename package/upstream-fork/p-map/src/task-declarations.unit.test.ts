@@ -15,6 +15,29 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 /**
+ Whether every character of one unquoted task name is allowed.
+
+ @param name - candidate task name
+
+ @returns true when the name is non-empty and every character is a letter, digit, colon, underscore or hyphen
+ */
+function isUnquotedTaskName(name: string,): boolean {
+  if (name === '')
+    return false;
+  for (const character of name) {
+    const allowed = ((character >= 'A') && (character <= 'Z'))
+      || ((character >= 'a') && (character <= 'z'))
+      || ((character >= '0') && (character <= '9'))
+      || (character === ':')
+      || (character === '_')
+      || (character === '-');
+    if (!allowed)
+      return false;
+  }
+  return true;
+}
+
+/**
  Top-level task names declared by one task file, in sorted order.
 
  @param taskFile - contents of the package task file
@@ -22,9 +45,38 @@ import {
  @returns each top-level task key
  */
 function taskNames(taskFile: string,): readonly string[] {
-  return [...taskFile.matchAll(/^  (?:'([^']+)'|"([^"]+)"): \{/gm)]
-    .map((match,) => match[1] ?? match[2] ?? '',)
-    .toSorted();
+  /**
+   Task names found in the file.
+   */
+  const names: string[] = [];
+  for (const line of taskFile.split('\n',)) {
+    if (!line.startsWith('  ',))
+      continue;
+    /**
+     Line text after the two-space indent.
+     */
+    const rest = line.slice(2,);
+    /**
+     Quote character that opens the task key.
+     */
+    const quote = rest.at(0,);
+    if ((quote !== "'") && (quote !== '"'))
+      continue;
+    /**
+     Closing quote of the task key.
+     */
+    const close = rest.indexOf(
+      quote,
+      1,
+    );
+    if ((close === (-1)) || (!rest.startsWith(': {', close + 1,)))
+      continue;
+    names.push(rest.slice(
+      1,
+      close,
+    ),);
+  }
+  return names.toSorted();
 }
 
 /**
@@ -35,9 +87,50 @@ function taskNames(taskFile: string,): readonly string[] {
  @returns each declared task name
  */
 function miseTaskNames(miseFile: string,): readonly string[] {
-  return [...miseFile.matchAll(/^\[tasks\.(?:"([^"]+)"|([A-Za-z0-9:_-]+))\]/gm)]
-    .map((match,) => match[1] ?? match[2] ?? '',)
-    .toSorted();
+  /**
+   Task names found in the file.
+   */
+  const names: string[] = [];
+  for (const line of miseFile.split('\n',)) {
+    if (!line.startsWith('[tasks.',))
+      continue;
+    /**
+     Header text after `[tasks.`.
+     */
+    const rest = line.slice('[tasks.'.length,);
+    if (rest.startsWith('"',)) {
+      /**
+       Closing double quote of the quoted task name.
+       */
+      const close = rest.indexOf(
+        '"',
+        1,
+      );
+      if ((close === (-1)) || (rest.at(close + 1,) !== ']'))
+        continue;
+      names.push(rest.slice(
+        1,
+        close,
+      ),);
+      continue;
+    }
+    /**
+     Closing bracket of the unquoted task name.
+     */
+    const close = rest.indexOf(']',);
+    if (close === (-1))
+      continue;
+    /**
+     Unquoted task name before the closing bracket.
+     */
+    const name = rest.slice(
+      0,
+      close,
+    );
+    if (isUnquotedTaskName(name,))
+      names.push(name,);
+  }
+  return names.toSorted();
 }
 
 await describe({

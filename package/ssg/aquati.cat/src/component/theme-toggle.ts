@@ -59,10 +59,11 @@ export function css(): string {
         position: 'absolute',
         'inline-size': cssCalc(BORDER_WIDTH_REM,),
         'block-size': cssCalc(BORDER_WIDTH_REM,),
-        overflow: 'hidden',
-        clip: 'rect(0 0 0 0)',
+        'overflow-x': 'hidden',
+        'overflow-y': 'hidden',
         'white-space': 'nowrap',
       },
+      raw: 'clip-path:inset(50%)',
       children: [
         $({
           rule: '&:focus-visible + label',

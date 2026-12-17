@@ -145,7 +145,7 @@ export async function createFakePodman(): Promise<FakePodman> {
       CARGO_HOME: cargoHome,
       HOME: directory,
     },
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         directory,
         {

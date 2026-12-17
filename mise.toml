@@ -2324,22 +2324,6 @@ run = ["mise run try -- prepare", "mise run try -- build"]
 
 #endregion Preparation Tasks
 
-#region Development Server Tasks
-
-[tasks.start]
-description = "Start development servers"
-shell = "node --input-type=module-typescript -e"
-run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout}}\n{{vars.forwarded_arguments_marker}}"
-
-# TODO: Add package-specific start tasks here
-
-[tasks."start:caddy"]
-hide = true
-description = "Start Caddy web server"
-run = "caddy run --config Caddyfile --adapter caddyfile"
-
-#endregion Development Server Tasks
-
 #region TypeScript Project References
 # Moon automatically synced TypeScript project references during build.
 # With mise, this needs to be done manually via a script.

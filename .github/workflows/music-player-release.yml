@@ -638,9 +638,7 @@ jobs:
         stage="dist/${stage_name}"
         mkdir -p "${stage}/bin" "${stage}/share/applications" "${stage}/share/icons/hicolor/scalable/apps"
         cp "${app}/target/${TARGET}/release/music-player" "${stage}/bin/"
-        # The repository's launcher names the generic theme icon; the archive ships its own icon instead.
-        sed 's/^Icon=.*/Icon=music-player/' "${app}/share/applications/monochromatic.music-player.desktop" \
-          > "${stage}/share/applications/monochromatic.music-player.desktop"
+        cp "${app}/share/applications/monochromatic.music-player.desktop" "${stage}/share/applications/"
         cp "${app}/asset/icon.svg" "${stage}/share/icons/hicolor/scalable/apps/music-player.svg"
         cp LICENSE "${stage}/LICENSE"
         cp "notices/music-player-${VERSION}-desktop-third-party-licenses.txt" "${stage}/THIRD-PARTY-LICENSES.txt"
@@ -976,9 +974,7 @@ jobs:
         stage="dist/${stage_name}"
         mkdir -p "${stage}/bin" "${stage}/share/applications" "${stage}/share/icons/hicolor/scalable/apps"
         cp "${RUNNER_TEMP}/target/release/music-player" "${stage}/bin/"
-        # The repository's launcher names the generic theme icon; the archive ships its own icon instead.
-        sed 's/^Icon=.*/Icon=music-player/' "${app}/share/applications/monochromatic.music-player.desktop" \
-          > "${stage}/share/applications/monochromatic.music-player.desktop"
+        cp "${app}/share/applications/monochromatic.music-player.desktop" "${stage}/share/applications/"
         cp "${app}/asset/icon.svg" "${stage}/share/icons/hicolor/scalable/apps/music-player.svg"
         cp LICENSE "${stage}/LICENSE"
         cp "$NOTICES" "${stage}/THIRD-PARTY-LICENSES.txt"

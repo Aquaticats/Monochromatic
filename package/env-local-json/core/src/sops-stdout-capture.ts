@@ -12,7 +12,10 @@
  */
 
 import type { ChildProcess, } from 'node:child_process';
-import { once, } from 'node:events';
+import {
+  EventEmitter,
+  once,
+} from 'node:events';
 
 //region Types
 
@@ -83,10 +86,10 @@ function awaitCompletion({
   source,
   eventName,
 }: {
-  readonly source: NodeJS.EventEmitter | EventTarget;
+  readonly source: EventEmitter | EventTarget;
   readonly eventName: string;
 },): Promise<unknown[]> {
-  if (source instanceof EventTarget) {
+  if (source instanceof EventEmitter) {
     return once(
       source,
       eventName,
@@ -133,7 +136,7 @@ export async function collectChildStdout({
   onOverflow,
   maxBytes,
 }: {
-  readonly completionSource: NodeJS.EventEmitter | EventTarget;
+  readonly completionSource: EventEmitter | EventTarget;
   readonly stdoutSource: Pick<ChildProcess, 'stdout'>;
   readonly onOverflow: () => void;
   readonly maxBytes: number;

@@ -7,13 +7,11 @@
 
 import { spawn, } from 'node:child_process';
 import { Writable, } from 'node:stream';
-import { setTimeout as wait, } from 'node:timers/promises';
 import { SECRET_VALUES_FD, } from './secret-values-handed-to-pi.ts';
 import {
   COMMAND_ANSWER_MILLISECONDS,
   SHUTDOWN_GRACE_MILLISECONDS,
 } from './driver-constants.ts';
-import { didPiLeave, } from './did-pi-leave.ts';
 import type {
   CommandAnswer,
   PiExit,
@@ -36,6 +34,16 @@ import {
   type WaitingForAnAnswer,
 } from './wait-for-an-answer.ts';
 import { keepStandardError, } from './keep-standard-error.ts';
+import {
+  settleStandardError,
+  wentWithin,
+} from './waits-of-a-pi-connection.ts';
+import {
+  exitKnown,
+  exitOfChild,
+  piHasGone,
+  releaseHandles,
+} from './readings-of-a-pi-process.ts';
 import { machineClock, } from './the-clock-a-connection-reads.ts';
 
 export type {
@@ -215,54 +223,6 @@ export function startConnectionToPi(
   }
 
   /**
-   Reads how Pi ended from the process.
-
-   @returns the exit status or signal
-   */
-  function exitOfChild(): PiExit {
-    return {
-      ...(child.exitCode === null ? {} : { code: child.exitCode, }),
-      ...(child.signalCode === null ? {} : { signal: child.signalCode, }),
-    };
-  }
-
-  /**
-   How Pi left, as soon as the driver can know it: the exit this channel marked, or the status the operating system gave the
-   process before its output ended.
-
-   A tool Pi started can hold Pi's output open after Pi has gone, and then the close of that output, which is what this channel
-   calls Pi's leaving, arrives as long as the tool lives. What a run records must not wait for that: an exit the operating system
-   reported is a Pi that left.
-
-   @returns how Pi ended, with every field absent while it runs
-   */
-  function exitKnown(): PiExit {
-    return state.exit ?? exitOfChild();
-  }
-
-  /**
-   Whether this channel can say Pi has gone, which every stage of an ending waits for.
-
-   @returns whether Pi's leaving is known, by the exit this channel marked or by the status the operating system gave the process
-   */
-  function piHasGone(): boolean {
-    return (state.exit !== undefined) || didPiLeave(exitOfChild(),);
-  }
-
-  /**
-   Lets go of Pi's pipes and handle, so a process that will not end cannot keep the driver alive.
-   */
-  function releaseHandles(): void {
-    child.stdin
-      .destroy();
-    child.stdout
-      .destroy();
-    child.stderr
-      .destroy();
-    child.unref();
-  }
-
-  /**
    Sends a command and waits for its answer, counting only the time Pi is silent.
 
    Pi's silence is the time it spends neither answering nor compacting: a compaction under way is Pi at work on its own session,
@@ -329,52 +289,6 @@ export function startConnectionToPi(
   }
 
   /**
-   Waits for Pi to go, within a bound. The timer holds nothing open once Pi has gone.
-
-   @param grace - longest wait
-
-   @returns whether Pi went in time
-   */
-  async function wentWithin(grace: number,): Promise<boolean> {
-    /**
-     Which came first.
-     */
-    const outcome = await Promise.race([
-      closed.promise,
-      wait(
-        grace,
-        'still-running' as const,
-        { ref: false, },
-      ),
-    ],);
-    return outcome === 'closed';
-  }
-
-  /**
-   Waits for Pi's standard error copy to end, so a failure of it is reported while the run still has a feed to report it to.
-
-   @param grace - longest wait
-   */
-  async function settleStandardError(grace: number,): Promise<void> {
-    /**
-     Which came first: the copy's end, or the bound.
-     */
-    const outcome = await Promise.race([
-      standardErrorKept,
-      wait(
-        grace,
-        'still-copying' as const,
-        { ref: false, },
-      ),
-    ],);
-    if (outcome === 'still-copying') {
-      listeners.onProblem(
-        `Pi's standard error was still being copied ${String(grace,)} ms after the run ended, so the rest of it is not in ${standardErrorFile}.`,
-      );
-    }
-  }
-
-  /**
    Sends Pi a signal, saying so when the operating system refuses it. A refused signal is a problem of this channel, never a
    notification that Pi went.
 
@@ -403,15 +317,24 @@ export function startConnectionToPi(
       child.stdin
         .end();
     }
-    if (await wentWithin(stageMilliseconds,)) {
+    if (await wentWithin({
+      closed: closed.promise,
+      grace: stageMilliseconds,
+    },)) {
       return true;
     }
     signalPi('SIGTERM',);
-    if (await wentWithin(stageMilliseconds,)) {
+    if (await wentWithin({
+      closed: closed.promise,
+      grace: stageMilliseconds,
+    },)) {
       return true;
     }
     signalPi('SIGKILL',);
-    return await wentWithin(stageMilliseconds,);
+    return await wentWithin({
+      closed: closed.promise,
+      grace: stageMilliseconds,
+    },);
   }
 
   /**
@@ -429,15 +352,23 @@ export function startConnectionToPi(
      Whether Pi went during the stages, which is settled by its input closing and then by each signal in turn.
      */
     const leftDuringTheStages = (state.exit !== undefined) || (await leavePi(stageMilliseconds,));
-    await settleStandardError(stageMilliseconds,);
+    await settleStandardError({
+      standardErrorKept,
+      grace: stageMilliseconds,
+      onProblem: listeners.onProblem,
+      file: standardErrorFile,
+    },);
     /**
      Whether Pi's leaving was known once every stage of the ending was over: a Pi that left while its output was still held open
      is one that left, and the run's record says so rather than that the driver could not end it.
      */
-    const stopped = leftDuringTheStages || piHasGone();
+    const stopped = leftDuringTheStages || piHasGone({
+      child,
+      state,
+    },);
     // Pi's pipes are let go of either way: a tool Pi started can hold its output open long after Pi has gone, and a read that
     // never ends cannot keep the driver from ending.
-    releaseHandles();
+    releaseHandles({ child, });
     if (!stopped) {
       return {
         stopped: false,
@@ -480,8 +411,8 @@ export function startConnectionToPi(
     // A tool Pi started can keep Pi's output open after Pi has gone, and then 'close' never comes.
       setTimeout(
         function stopWaitingForOutput() {
-          releaseHandles();
-          markExited(exitOfChild(),);
+          releaseHandles({ child, });
+          markExited(exitOfChild({ child, }),);
         },
         graceMilliseconds,
       )
@@ -491,14 +422,24 @@ export function startConnectionToPi(
   child.on(
     'close',
     function onChildClose() {
-      markExited(exitOfChild(),);
+      markExited(exitOfChild({ child, }),);
     },
   );
 
   return {
     ...(child.pid === undefined ? {} : { pid: child.pid, }),
-    hasExited: piHasGone,
-    exitDetails: exitKnown,
+    hasExited: function hasExited(): boolean {
+      return piHasGone({
+        child,
+        state,
+      },);
+    },
+    exitDetails: function exitDetails(): PiExit {
+      return exitKnown({
+        child,
+        state,
+      },);
+    },
     write: records.write,
     send,
     shutDown,

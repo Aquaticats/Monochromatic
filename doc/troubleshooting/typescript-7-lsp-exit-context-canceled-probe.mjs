@@ -2,7 +2,7 @@
 // and print what each leaves on standard error and as exit status.
 // Usage, from the repository root: node doc/troubleshooting/typescript-7-lsp-exit-context-canceled-probe.mjs
 // TSGO_BINARY=/path/to/a/built/server runs that build instead of the copied package's launcher.
-// The server runs unconfined against a disposable project below the system temporary directory,
+// The server runs unconfined against a disposable project below ${HOME}/temp/agent,
 // with a disposable home and cache; the repository is read only to copy the TypeScript 7.0.2 packages.
 import { spawn } from 'node:child_process';
 import {
@@ -12,7 +12,7 @@ import {
   realpathSync,
   writeFileSync
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import {
   join,
   resolve
@@ -23,9 +23,11 @@ const store = resolve(
   import.meta.dirname,
   '../../node_modules/.pnpm'
 );
+const scratchParent = join(homedir(), 'temp', 'agent');
+mkdirSync(scratchParent, { recursive: true });
 const base = realpathSync(
   mkdtempSync(join(
-    tmpdir(),
+    scratchParent,
     'typescript-7-lsp-exit-'
   )),
 );
@@ -282,11 +284,16 @@ async function run(
     request,
     notify
   });
+  const timer = new AbortController();
   const outcome = await Promise.race([
     exited,
-    wait(8_000)
-      .then(() => ({ timedOut: true }))
+    wait(8_000, undefined, { signal: timer.signal })
+      .then(
+        () => ({ timedOut: true }),
+        () => ({ timedOut: false }),
+      )
   ]);
+  timer.abort();
   if (outcome.timedOut) child.kill('SIGKILL');
   await wait(100);
   return {

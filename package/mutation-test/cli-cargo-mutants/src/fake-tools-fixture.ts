@@ -105,7 +105,7 @@ export async function createFakeTools(failUntil: number): Promise<FakeTools> {
       FAKE_DIR: directory,
       FAKE_FAIL_UNTIL: String(failUntil),
     },
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         directory,
         {

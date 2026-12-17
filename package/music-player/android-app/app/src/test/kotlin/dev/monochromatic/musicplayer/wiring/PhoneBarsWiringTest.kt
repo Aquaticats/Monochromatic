@@ -22,7 +22,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -30,8 +32,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.MODE_SLIDE_MILLIS
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.core.PlaybackMode
@@ -259,7 +263,7 @@ class DeckOwnRowWiringTest {
     val composeTestRule = createComposeRule()
 
     /** Renders the deck across the whole window at ordinary text, with [mode] in effect. */
-    private fun renderDeck(mode: PlaybackMode) {
+    private fun renderDeck(mode: () -> PlaybackMode) {
         composeTestRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(
@@ -272,7 +276,7 @@ class DeckOwnRowWiringTest {
                             positionSec = 0.0,
                             durationSec = 0.0,
                             playing = false,
-                            mode = mode,
+                            mode = mode(),
                             shuffleFolderLabel = SHORT_FOLDER,
                         ),
                         actions = TransportDeckActions(
@@ -298,7 +302,7 @@ class DeckOwnRowWiringTest {
 
     @Test
     fun theModeRowSpansTheClocksAndTheShuffleSegmentTakesTheWidthLeft() {
-        renderDeck(mode = PlaybackMode.IN_ORDER)
+        renderDeck { PlaybackMode.IN_ORDER }
         val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
         val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
         val repeat = placedBounds("Repeat track")
@@ -340,36 +344,50 @@ class DeckOwnRowWiringTest {
         )
     }
 
+    /** Bright glyph columns inside a dark mode button. The outline is dimmer than its text and check. */
+    private fun ink(bounds: Rect): IntRange {
+        val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val columns = (bounds.left.toInt() until bounds.right.toInt()).filter { x ->
+            (bounds.top.toInt() until bounds.bottom.toInt()).any { y -> pixels[x, y].green > 0.75f }
+        }
+        assertTrue("expected a visible label in $bounds", columns.isNotEmpty())
+        return columns.first()..columns.last()
+    }
+
+    /** Check actual pixels because the accessible bounds alone include the unused check slot. */
+    @Test
+    fun theCheckAndLabelSlideTogetherInsideTheSameButton() {
+        val mode = mutableStateOf(PlaybackMode.REPEAT)
+        renderDeck { mode.value }
+        val label = "Shuffle $SHORT_FOLDER"
+        val bounds = placedBounds(label)
+        val plain = ink(bounds)
+        // At mdpi allow side bearings and the rounding of the two text runs.
+        val bearingSlack = 3f
+        assertEquals(bounds.center.x, (plain.first + plain.last + 1) / 2f, bearingSlack)
+        val clock = composeTestRule.mainClock
+        clock.autoAdvance = false
+        try {
+            composeTestRule.runOnIdle { mode.value = PlaybackMode.SHUFFLE_PAGE }
+            clock.advanceTimeByFrame()
+            clock.advanceTimeBy(MODE_SLIDE_MILLIS.toLong() / 2)
+            val middle = ink(bounds)
+            assertEquals(bounds, placedBounds(label))
+            clock.advanceTimeBy(MODE_SLIDE_MILLIS.toLong())
+            val checked = ink(bounds)
+            assertTrue("name should slide $plain through $middle to $checked", middle.last > plain.last && middle.last < checked.last)
+            assertTrue("check appears beside the name", checked.first < plain.first)
+            assertEquals(bounds.center.x, (checked.first + checked.last + 1) / 2f, bearingSlack)
+            assertEquals(bounds, placedBounds(label))
+        } finally {
+            clock.autoAdvance = true
+        }
+    }
+
     @Test
     fun theSegmentsKeepTheirWidthsWhenTheModeChanges() {
         val mode = mutableStateOf(PlaybackMode.IN_ORDER)
-        composeTestRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density = 1f, fontScale = ORDINARY_TEXT_SCALE),
-                ) {
-                    transportDeck(
-                        model = TransportDeckModel(
-                            title = "",
-                            subtitle = "",
-                            positionSec = 0.0,
-                            durationSec = 0.0,
-                            playing = false,
-                            mode = mode.value,
-                            shuffleFolderLabel = SHORT_FOLDER,
-                        ),
-                        actions = TransportDeckActions(
-                            onSeek = { },
-                            onPrevious = { },
-                            onTogglePlay = { },
-                            onNext = { },
-                            onSelectMode = { },
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
+        renderDeck { mode.value }
         val before: Map<String, Float> = SEGMENT_LABELS.associateWith { label -> placedBounds(label).width }
         composeTestRule.runOnIdle { mode.value = PlaybackMode.SHUFFLE_ALL }
         for (label in SEGMENT_LABELS) {

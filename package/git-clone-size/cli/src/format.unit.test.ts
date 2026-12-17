@@ -15,7 +15,7 @@ import {
   computeSavings,
   roundTo,
   toSize,
-} from './format.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 await describe({
   name: toSize.name,

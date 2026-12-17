@@ -77,26 +77,29 @@ function shuffleChildren(): void {
       rank: number;
     }>;
     /**
+     Children in a fresh array, which sorting in place is safe on and which
+     avoids ES2023's toSorted on the old browsers this fallback exists for.
+     */
+    const ranked = children.map(function attachRank(child,): RankedChild {
+      return {
+        child,
+        rank: Math.random(),
+      };
+    },);
+    ranked.sort(function byRank(
+      left,
+      right,
+    ) {
+      return left.rank
+        - right
+          .rank;
+    },);
+    /**
      Permutation produced by attaching a random rank then sorting by it.
      */
-    const shuffled = children
-      .map(function attachRank(child,): RankedChild {
-        return {
-          child,
-          rank: Math.random(),
-        };
-      },)
-      .toSorted(function byRank(
-        left,
-        right,
-      ) {
-        return left.rank
-          - right
-            .rank;
-      },)
-      .map(function dropRank({ child, },) {
-        return child;
-      },);
+    const shuffled = ranked.map(function dropRank({ child, },) {
+      return child;
+    },);
 
     wrapper.replaceChildren(...shuffled,);
   }
