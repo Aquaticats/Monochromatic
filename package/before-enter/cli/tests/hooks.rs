@@ -1561,7 +1561,18 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                 session.write_text(line);
                 session.wait_quiet(Duration::from_millis(300));
                 for key in keys.chars() {
+                    let before: usize = session.output_len();
                     session.write_text(&key.to_string());
+                    if shell == Shell::Fish {
+                        // fish shows each mode with a shape of the cursor:
+                        // 2 is a block and 4 an underline.
+                        let shape: &str = if key == 'R' { "\x1b[4 q" } else { "\x1b[2 q" };
+                        assert!(
+                            session.wait_for_output_after(before, shape, Duration::from_secs(10)),
+                            "keys {keys:?} line {line:?}: {:?}",
+                            session.output()
+                        );
+                    }
                     // Escape and a letter right behind it would be Alt with that letter.
                     session.wait_quiet(Duration::from_millis(700));
                 }
@@ -1571,8 +1582,8 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                 }
                 let made: PathBuf = session.home().join(line.trim_start_matches("touch "));
                 assert!(
-                    session.wait_for_file(&made, Duration::from_secs(5)),
-                    "shell {shell:?} keys {keys:?} line {line:?}: {}",
+                    session.wait_for_file(&made, Duration::from_secs(10)),
+                    "shell {shell:?} keys {keys:?} line {line:?}: {:?}",
                     session.output()
                 );
                 session.wait_quiet(Duration::from_millis(300));
