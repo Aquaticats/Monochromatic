@@ -56,7 +56,8 @@ fn is_protected(target: &String) -> bool {
 }
 
 /// Whether one refspec byte string asks Git to force a ref.
-///  A leading `+` forces unless its source is empty, which deletes the destination.
+///  A leading `+` forces unless its source is empty,
+///  which deletes the destination.
 fn refspec_forces(spec: &[u8]) -> bool {
     let Some(unforced) = spec.strip_prefix(b"+") else {
         return false;

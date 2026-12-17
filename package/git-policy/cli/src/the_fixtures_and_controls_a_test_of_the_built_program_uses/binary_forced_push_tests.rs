@@ -420,7 +420,9 @@ fn mirror_and_all_branches_are_refused() {
     remove(&fixture);
 }
 
-/// Deleting `main`, including through `--prune`, is not this rule's finding.
+/// Deleting `main`,
+/// including through `--prune`,
+/// is not this rule's finding.
 #[test]
 fn deleting_main_is_not_refused() {
     let fixture: Fixture = fixture("forced-push-deletions");

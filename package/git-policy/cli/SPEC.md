@@ -20444,8 +20444,12 @@ a push through the wrapper that asks Git to force `main` on a remote
 It is off unless a repository lists it,
 and it accepts no options.
 The rule does not look at deletions.
-The finding code is `forces-main` and its message names `refs/heads/main` and `--no-enforce-forced-push`,
-and names the ways forward: push without force, push to another branch, or pass the opt-out.
+The finding code is `forces-main`,
+and its message names `refs/heads/main` and `--no-enforce-forced-push`,
+and names the ways forward:
+push without force,
+push to another branch,
+or pass the opt-out.
 
 What counts as forcing is a force option (`-f`,
 `--force`,
@@ -20468,8 +20472,7 @@ so every `push.default` value,
 `remote.<name>.push`,
 `branch.main.merge`,
 a branch whose upstream is `main`,
-an alias and a linked worktree
-are judged by the refs Git itself resolves.
+an alias and a linked worktree are judged by the refs Git itself resolves.
 A push with no force spelling returns before any Git start;
 a bare push reads configuration in process,
 so an unforced push starts no extra Git process.
