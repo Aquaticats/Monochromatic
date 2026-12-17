@@ -1897,6 +1897,11 @@ lets the run read that folder's path in its first prompt,
 starts the driver as a capped unit,
 and clears the folder beside its `keep/` once the run has ended
 (the section "The scratch folder of a run").
+The unit runs the driver on the node that is running this launcher (`process.execPath`),
+not on a node found by a question of the mise environment.
+The launcher already runs on a node,
+so no answer is known before the question is asked,
+and on 2026-11-30 a start was given up because `mise exec -- bash -c 'command -v node'` took more than the thirty seconds a question of the machine gets under a mass start (issue 6785).
 It takes these options:
 
 - `--name`,
@@ -3266,6 +3271,12 @@ Node ends an uncaught error with `Node.js v26.13.0`,
 and for all ten starts of 2026-11-11 that was the whole of what the batch printed.
 The whole of what a failed start printed is appended to `<runs-folder>/<name>-start-failure.log`,
 and the line names that file.
+It is written as soon as that entry's start ends,
+while the batch's other entries are still starting or running,
+so the session's watcher reads the failed start's reason from the file without waiting for the whole batch to end
+(issue 6785:
+one start of a batch failed on 2026-11-30 while the batch's other entries ran for hours,
+and the watcher read the round as not yet started until the batch ended).
 The command exits 0 only when every entry started:
 when one entry's start ended non-zero,
 or could not be started at all,

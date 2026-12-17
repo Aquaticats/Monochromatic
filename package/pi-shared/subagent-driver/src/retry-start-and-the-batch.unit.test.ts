@@ -703,6 +703,88 @@ await describe({
           },
         },),
         it({
+          name: 'keeps a failed start\'s output while another entry is still starting, so the failure log is there for the one who waits before the other entry ends',
+          fn: async () => {
+            /**
+             Every output the batch asked to keep, and when it was kept beside the other entry's start.
+             */
+            const kept: { readonly name: string; readonly output: string }[] = [];
+            /**
+             How many outputs had been kept when the other entry's start ended.
+             */
+            let keptWhenTheOtherEnded = 0;
+            /**
+             How long the other entry waits for the failed entry's output to be kept before it ends anyway, so a batch that keeps
+             it late fails this control rather than hanging.
+             */
+            const PATIENCE_MILLISECONDS = 500;
+            /**
+             Milliseconds between looks for the kept output.
+             */
+            const LOOK_FOR_KEPT_OUTPUT_MILLISECONDS = 10;
+            /**
+             Where the batch says it kept the failed start.
+             */
+            const keptAt = '/runs/a-start-failure.log';
+            const { lines, failed, } = await startBatch({
+              entries: [
+                {
+                  name: 'a',
+                  branch: 'feat/a',
+                },
+                {
+                  name: 'b',
+                  branch: 'feat/b',
+                },
+              ],
+              runsFolder: '/runs',
+              deadlineSeconds: 7_200,
+              start: async function startOne({ name, },) {
+                if (name === 'a') {
+                  return {
+                    status: 1,
+                    output: 'Error: the question did not answer\n',
+                  };
+                }
+                /**
+                 When this entry stops waiting for the other entry's output to be kept.
+                 */
+                const deadline = Date.now() + PATIENCE_MILLISECONDS;
+                while ((kept.length === 0) && (Date.now() < deadline)) {
+                  /* oxlint-disable-next-line eslint/no-await-in-loop -- the failed entry keeps its output in another continuation, and this entry looks again after a pause; see doc/lint/sequential-awaits.md */
+                  await new Promise(function tick(resolve,) {
+                    setTimeout(resolve, LOOK_FOR_KEPT_OUTPUT_MILLISECONDS,);
+                  },);
+                }
+                keptWhenTheOtherEnded = kept.length;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              wait: async function passTime() {
+                // The stagger is not what this test reads.
+              },
+              keepFailure: async function keep({ name, output, },) {
+                kept.push({
+                  name,
+                  output,
+                },);
+                return { keptAt, };
+              },
+            },);
+            expect(keptWhenTheOtherEnded,).toBe(1,);
+            expect(kept.map(function nameKept(entry,) {
+              return entry.name;
+            },),).toEqual(['a',],);
+            expect(lines,).toEqual([
+              `a: status 1 Error: the question did not answer (all it printed: ${keptAt})`,
+              'b: status 0',
+            ],);
+            expect(failed,).toEqual(['a',],);
+          },
+        },),
+        it({
           name: 'names every entry whose start did not end with status 0, including one that never started',
           fn: async () => {
             const { failed, } = await startBatch({
