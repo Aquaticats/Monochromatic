@@ -175,12 +175,16 @@ fn pacman_non_upgrade_lines_do_not_change() {
 }
 
 /// Without sudo it shows only a part and does not say so.
+/// The question offers the line with sudo,
+/// so nobody has to type it again.
 #[test]
-fn atop_without_sudo_warns_and_holds() {
+fn atop_without_sudo_warns_and_offers_sudo() {
     let program: CompiledProgram = owner_rules();
     for shell in shells() {
+        let with_options: EvalResult = evaluate(&program, "atop -d 1", shell, None);
+        assert_eq!(with_options.line, "sudo atop -d 1");
         let result: EvalResult = evaluate(&program, "atop", shell, None);
-        assert_eq!(result.line, "atop");
+        assert_eq!(result.line, "sudo atop");
         assert!(result.hold);
         let combined: String = result
             .warnings
@@ -190,6 +194,62 @@ fn atop_without_sudo_warns_and_holds() {
             .join("\n");
         assert!(combined.contains("atop-without-sudo"));
         assert!(combined.contains("cannot show disk use per process without sudo"));
+    }
+}
+
+/// Both kinds of session have their use,
+/// so the question offers the one that a restart of the shared server cannot disturb.
+#[test]
+fn codex_sessions_offer_a_server_of_their_own() {
+    let program: CompiledProgram = owner_rules();
+    let cases: [(&str, &str); 8] = [
+        ("codex", "codex --no-daemon"),
+        ("codex resume --last", "codex --no-daemon resume --last"),
+        ("codex fork", "codex --no-daemon fork"),
+        ("codex -m gpt resume", "codex --no-daemon -m gpt resume"),
+        ("codex \"fix it\"", "codex --no-daemon \"fix it\""),
+        (
+            "codex \"review --help\"",
+            "codex --no-daemon \"review --help\"",
+        ),
+        ("codex -- exec", "codex --no-daemon -- exec"),
+        ("codex -- --no-daemon", "codex --no-daemon -- --no-daemon"),
+    ];
+    for shell in shells() {
+        for (input, expected) in cases {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            assert_eq!(result.line, expected, "shell {shell:?} input {input}");
+            assert!(result.hold, "shell {shell:?} input {input}");
+        }
+    }
+}
+
+/// These start no session on this machine,
+/// or have the option already.
+#[test]
+fn other_codex_lines_run_without_a_word() {
+    let program: CompiledProgram = owner_rules();
+    let cases: [&str; 12] = [
+        "codex --no-daemon",
+        "codex resume --no-daemon",
+        "codex exec \"do it\"",
+        "codex -m gpt exec \"do it\"",
+        "codex --search exec it",
+        "codex -c 'a = 1' login",
+        "codex agents",
+        "codex --version",
+        "codex resume --help",
+        "codex --remote unix:// resume",
+        "codex --remote=unix://",
+        "codex --cloud",
+    ];
+    for shell in shells() {
+        for input in cases {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            assert_eq!(result.line, input, "shell {shell:?} input {input}");
+            assert!(result.warnings.is_empty(), "shell {shell:?} input {input}");
+            assert!(!result.hold, "shell {shell:?} input {input}");
+        }
     }
 }
 
