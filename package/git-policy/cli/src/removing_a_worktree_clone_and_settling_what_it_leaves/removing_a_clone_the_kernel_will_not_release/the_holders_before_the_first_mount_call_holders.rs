@@ -11,7 +11,8 @@
 
 /// Mount rows and namespace tables.
 use super::receiver_closure::MountRow;
-/// The holders that use the clone, and the namespace task reads.
+/// The holders that use the clone,
+/// and the namespace task reads.
 use super::holders_that_use_the_clone::holder_uses_the_clone;
 use super::the_live_process_table::TheLiveProcessTable;
 use super::the_tasks_a_holder_namespace_has::AHolderNamespacesTasks;
