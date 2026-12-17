@@ -14,7 +14,7 @@
   "migrate.ts": 6,
   "prepare-options.ts": 3,
   "schema.ts": 6,
-  "store-access.ts": 7,
+  "store-access.ts": 6,
   "store-file.ts": 9,
   "value-type.ts": 2,
   "watcher.ts": 1
