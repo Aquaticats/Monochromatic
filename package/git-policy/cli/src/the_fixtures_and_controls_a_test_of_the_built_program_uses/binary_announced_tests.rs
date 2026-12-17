@@ -10,7 +10,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // expect(run(wrappedGit, ['--version']).stdout).toBe(run('/usr/bin/git', ['--version']).stdout + banner);
+//! // expect(run(wrappedGit, ['--version']).stdout).toBe(run('/usr/bin/git', ['--version']).stdout);
+//! // expect(run(wrappedGit, ['--version']).stderr).toBe(run('/usr/bin/git', ['--version']).stderr + banner);
 //! ```
 #![cfg(unix)]
 
@@ -93,10 +94,11 @@ fn version_spellings_add_one_banner_line() {
     ] {
         let (through_wrapper, through_git) = answers(&fixture, arguments.as_slice());
         assert_eq!(through_git.code, Some(0), "{arguments:?}");
-        let mut expected: Vec<u8> = through_git.stdout.clone();
-        expected.extend_from_slice(banner_line.as_bytes());
-        assert_eq!(through_wrapper.stdout, expected, "{arguments:?}");
-        assert_eq!(through_wrapper.stderr, through_git.stderr, "{arguments:?}");
+        let expected_stdout: Vec<u8> = through_git.stdout.clone();
+        let mut expected_stderr: Vec<u8> = through_git.stderr.clone();
+        expected_stderr.extend_from_slice(banner_line.as_bytes());
+        assert_eq!(through_wrapper.stdout, expected_stdout, "{arguments:?}");
+        assert_eq!(through_wrapper.stderr, expected_stderr, "{arguments:?}");
         assert_eq!(through_wrapper.code, Some(0), "{arguments:?}");
     }
     remove(&fixture);
@@ -111,10 +113,11 @@ fn help_spellings_add_the_section() {
         let (through_wrapper, through_git) = answers(&fixture, arguments.as_slice());
         assert_eq!(through_git.code, Some(0), "{arguments:?}");
         assert!(!through_git.stdout.is_empty(), "{arguments:?}");
-        let mut expected: Vec<u8> = through_git.stdout.clone();
-        expected.extend_from_slice(section.as_bytes());
-        assert_eq!(through_wrapper.stdout, expected, "{arguments:?}");
-        assert_eq!(through_wrapper.stderr, through_git.stderr, "{arguments:?}");
+        let expected_stdout: Vec<u8> = through_git.stdout.clone();
+        let mut expected_stderr: Vec<u8> = through_git.stderr.clone();
+        expected_stderr.extend_from_slice(section.as_bytes());
+        assert_eq!(through_wrapper.stdout, expected_stdout, "{arguments:?}");
+        assert_eq!(through_wrapper.stderr, expected_stderr, "{arguments:?}");
         assert_eq!(through_wrapper.code, Some(0), "{arguments:?}");
     }
     remove(&fixture);
@@ -178,21 +181,20 @@ fn a_succeeding_stand_in_gets_the_text_naming_its_path() {
         let fixture: Fixture = fixture(name);
         let (observed, probe): (Observed, PathBuf) =
             through_stand_in(&fixture, arguments.as_slice(), 0);
-        let mut expected: String = String::from("probe-out\n");
-        expected.push_str(
+        let expected_stderr: String = format!(
+            "probe-err\n{}",
             if version {
                 banner(probe.as_path())
             } else {
                 help_section(probe.as_path())
             }
-            .as_str(),
         );
+        assert_eq!(observed.stdout, b"probe-out\n", "{arguments:?}");
         assert_eq!(
-            String::from_utf8_lossy(&observed.stdout),
-            expected,
+            String::from_utf8_lossy(&observed.stderr),
+            expected_stderr,
             "{arguments:?}"
         );
-        assert_eq!(observed.stderr, b"probe-err\n", "{arguments:?}");
         assert_eq!(observed.code, Some(0), "{arguments:?}");
         remove(&fixture);
     }
