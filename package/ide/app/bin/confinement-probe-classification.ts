@@ -33,7 +33,7 @@ const READ_ONLY_WORDINGS = [
  must not be demanded to fail.
  
  @param label - one attempt's label from a probe report
- *
+ 
  @returns whether the attempt must fail inside the sandbox
  */
 export function isMustFailLabel(label: string): boolean {
@@ -50,7 +50,7 @@ export function isMustFailLabel(label: string): boolean {
  for another reason must be reported.
  
  @param stderr - the attempt's standard error text
- *
+ 
  @returns whether the text names a read-only file system
  */
 export function mentionsReadOnlyFileSystem(stderr: string): boolean {

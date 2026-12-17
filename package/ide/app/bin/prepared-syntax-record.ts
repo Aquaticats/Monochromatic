@@ -30,7 +30,7 @@ const countPrefix = ' spans=';
  for another file or a missing count settles nothing.
  
  @param output - the session's combined output
- *
+ 
  @returns The count of prepared spans, or absence when the output holds no record for the opened file.
  */
 export function preparedSyntaxSpanCount(output: string): number | undefined {

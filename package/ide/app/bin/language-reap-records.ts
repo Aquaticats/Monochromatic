@@ -35,7 +35,7 @@ const listOpeners = [
  names no binary to run.
  
  @param stderr - cargo's build standard error
- *
+ 
  @returns The executable path, or absence when cargo named none.
  */
 export function cargoLanguageTestExecutable(stderr: string): string | undefined {
@@ -72,7 +72,7 @@ export function cargoLanguageTestExecutable(stderr: string): string | undefined 
  another failure kind.
  
  @param log - one failed run's log text
- *
+ 
  @returns The text of the list, or absence when the log reports no such list.
  */
 export function reportedLeftoverChildren(log: string): string | undefined {

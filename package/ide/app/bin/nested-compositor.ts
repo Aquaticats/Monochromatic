@@ -54,7 +54,7 @@ export const oldestCompositor: readonly [number, number, number] = [
  one linear pass. `\d` is ASCII only there, so the scan accepts only the characters 0 to 9 and not other Unicode digits.
 
  @param text - the output of `--version`
- *
+ 
  @returns the three numbers, or null when the text holds no such run
  */
 export function readVersion(text: string): [number, number, number] | null {
@@ -142,7 +142,7 @@ export function demandCurrentCompositor(): void {
  Why: a wait raced against a request or an exit needs a value of the same type to settle with.
 
  @param ms - milliseconds to wait
- *
+ 
  @returns a promise no value resolves
  */
 export async function silentFor(ms: number): Promise<undefined> {
@@ -157,9 +157,9 @@ export async function silentFor(ms: number): Promise<undefined> {
       its own patience.
 
  @param exited - the session's own exit promise
- *
+ 
  @param ms - how long the session gets to end
- *
+ 
  @returns true when the session ended first
  */
 export async function endedWithin(exited: Promise<unknown>, ms: number): Promise<boolean> {
@@ -173,7 +173,7 @@ export async function endedWithin(exited: Promise<unknown>, ms: number): Promise
  What: true once `exited` settles.
 
  @param exited - the session's own exit promise
- *
+ 
  @returns a promise resolving true
  */
 async function endedNow(exited: Promise<unknown>): Promise<boolean> {
@@ -185,7 +185,7 @@ async function endedNow(exited: Promise<unknown>): Promise<boolean> {
  What: false after `ms` milliseconds.
 
  @param ms - milliseconds to wait
- *
+ 
  @returns a promise resolving false
  */
 async function stillRunningAfter(ms: number): Promise<boolean> {
@@ -200,7 +200,7 @@ async function stillRunningAfter(ms: number): Promise<boolean> {
       race that ends a session.
 
  @param ask - sends one control line
- *
+ 
  @returns the reply, or nothing when the request failed
  */
 export async function quietReply(ask: () => Promise<string>): Promise<string | undefined> {
@@ -217,11 +217,11 @@ export async function quietReply(ask: () => Promise<string>): Promise<string | u
  directory.
 
  @property compositorProcess - the compositor's process number, which names its private bus directory
- *
+ 
  @property application - the hosted application's executable path
- *
+ 
  @property project - the disposable project the hosted application opened, when known
- *
+ 
  @property runtimeDirectory - where the compositor keeps its private bus directory; defaults to XDG_RUNTIME_DIR
  */
 export type SessionLeftovers = {
@@ -242,7 +242,7 @@ export type SessionLeftovers = {
  @param leftovers - the session to sweep
  
  @returns the command lines and paths of what was found and stopped
- *
+ 
  @throws {Error} when no runtime directory is set, because the bus directory lives there
  */
 export function sweepSessionLeftovers({
@@ -317,13 +317,13 @@ export function sweepSessionLeftovers({
       the leftover sweep in one place.
 
  @param ask - sends the quit request
- *
+ 
  @param exited - the session's own exit promise
- *
+ 
  @param kill - sends a signal to the session's own process
- *
+ 
  @param patienceMs - how long the session gets to end after the quit request
- *
+ 
  @param leftovers - the session's processes and bus directory to sweep after it ends, when known
  */
 export async function endSession({

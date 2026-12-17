@@ -19,7 +19,7 @@ const elapsedField = 'elapsed_us=';
  record states none.
  
  @param line - one line of a session's output
- *
+ 
  @returns The stated microseconds, or absence when the line states none.
  */
 export function loggedElapsedMicroseconds(line: string): number | undefined {

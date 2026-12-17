@@ -26,7 +26,7 @@ const NAME_VERSION_SEPARATOR = '-';
  stopped rather than swallow the underscore.
 
  @param character - one character of the text
- *
+ 
  @returns whether the character is an ASCII letter, a digit, or one of `.`, `+`, `-`
  */
 function isVersionSuffixCharacter(character: string): boolean {
@@ -43,7 +43,7 @@ function isVersionSuffixCharacter(character: string): boolean {
  Whether one character may appear in a crate name.
 
  @param character - one character of the text
- *
+ 
  @returns whether the character is an ASCII letter, a digit, or one of `.`, `+`, `-`, `_`
  */
 function isNameCharacter(character: string): boolean {
@@ -54,11 +54,11 @@ function isNameCharacter(character: string): boolean {
  The end of the run of characters below `from` that `accepts` holds.
 
  @param text - text the run sits in
- *
+ 
  @param from - first code unit of the run
- *
+ 
  @param accepts - predicate one character answers
- *
+ 
  @returns the index of the first code unit after the run, which is `from` when the run is empty
  */
 function runEnd({
@@ -84,9 +84,9 @@ function runEnd({
  be followed by is never one a field holds.
 
  @param text - text the release sits in
- *
+ 
  @param from - first code unit of the release
- *
+ 
  @returns the index of the first code unit after the release, or a negative number
  */
 function releaseEnd({
@@ -133,9 +133,9 @@ function releaseEnd({
  the split the lazy name in the pattern the scan replaced reached first.
 
  @param text - text one path sits in
- *
+ 
  @param hashStart - first code unit of the hash folder's name
- *
+ 
  @returns the crate and the index after the closing `/`, or nothing
  */
 function crateAt({
@@ -191,7 +191,7 @@ function crateAt({
  leftmost first.
 
  @param text - one code unit per byte, as `Buffer#toString('latin1')` reads a binary
- *
+ 
  @returns the named crates, duplicates included, in the order they appear
  */
 export function registryCratesNamedIn(text: string): {

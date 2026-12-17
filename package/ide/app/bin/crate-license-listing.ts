@@ -17,7 +17,7 @@ const USED_BY_PREFIX = 'Used by: ';
  is returned unchanged rather than dropped.
 
  @param usedBy - one section's crate list, its lines joined
- *
+ 
  @returns the list without its label
  */
 export function withoutUsedByPrefix(usedBy: string): string {
@@ -35,7 +35,7 @@ export function withoutUsedByPrefix(usedBy: string): string {
  by spaces, so a run of any length is one separator and no item is empty.
 
  @param text - a printed crate list with its commas already read as spaces
- *
+ 
  @returns its words, in order
  */
 export function whitespaceSeparatedTokens(text: string): string[] {

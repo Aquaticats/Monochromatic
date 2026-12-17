@@ -16,7 +16,7 @@
  name.
  
  @param name - one entry name from a `readdirSync('/proc')` listing
- *
+ 
  @returns whether every character of the name is an ASCII digit and the name is not empty
  */
 export function isProcessNumberName(name: string): boolean {

@@ -1,6 +1,6 @@
 /**
- * Package tasks translated from the matching `mise.toml` for
- * `@monochromatic-dev/monorepo-task-cli`.
+ Package tasks translated from the matching `mise.toml` for
+ `@monochromatic-dev/monorepo-task-cli`.
  */
 
 import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';

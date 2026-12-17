@@ -26,19 +26,19 @@ import {
 import { join } from 'node:path';
 
 /**
- * Names that {@link stagingPathFor} produces: `.<process id>.<8 hex digits>.new` after the final name.
+ Names that {@link stagingPathFor} produces: `.<process id>.<8 hex digits>.new` after the final name.
  */
 export const stagingSuffix: RegExp = /\.\d+\.[0-9a-f]{8}\.new$/;
 
 /**
- * Staging path beside `output`, unique to this call.
- *
- * The process id keeps two processes apart and the random part keeps two calls of one process apart; the file lives
- * in the same directory as `output`, so the final rename never crosses a file system.
- *
- * @param options - `output` is the final path.
- *
- * @returns The path to write first.
+ Staging path beside `output`, unique to this call.
+ 
+ The process id keeps two processes apart and the random part keeps two calls of one process apart; the file lives
+ in the same directory as `output`, so the final rename never crosses a file system.
+ 
+ @param options - `output` is the final path.
+ 
+ @returns The path to write first.
  */
 export function stagingPathFor({ output }: { output: string }): string { return `${output}.${process.pid}.${randomBytes(4)
     .toString('hex')}.new` }
@@ -58,13 +58,13 @@ function isSameFile({
 }
 
 /**
- * Put `bytes` at `output` atomically; leave `output` untouched when it already holds exactly these bytes.
- *
- * A reader sees the previous file or the new file, never part of one. The staging file is removed when a step fails.
- * The skip keeps a current file's modification time, so a build that watches the runtime directory does not rebuild
- * for a rewrite that changed nothing.
- *
- * @param options - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
+ Put `bytes` at `output` atomically; leave `output` untouched when it already holds exactly these bytes.
+ 
+ A reader sees the previous file or the new file, never part of one. The staging file is removed when a step fails.
+ The skip keeps a current file's modification time, so a build that watches the runtime directory does not rebuild
+ for a rewrite that changed nothing.
+ 
+ @param options - `output` is the final path; `bytes` the complete content; `mode` the permission bits for a new file.
  */
 export function publishBytes({
   output,
@@ -102,9 +102,9 @@ export function publishBytes({
 }
 
 /**
- * Copy `source` to `output` atomically with the permission bits of `source`; skip it when `output` is already equal.
- *
- * @param options - `source` is the file to read; `output` the final path.
+ Copy `source` to `output` atomically with the permission bits of `source`; skip it when `output` is already equal.
+ 
+ @param options - `source` is the file to read; `output` the final path.
  */
 export function publishFile({
   source,
@@ -140,11 +140,11 @@ export function publishFile({
 }
 
 /**
- * Copy a file or a directory tree into `destination`, file by file through {@link publishFile}.
- *
- * @param options - `source` is a regular file or a directory; `destination` the path it takes.
- *
- * @throws {Error} When an entry of the tree is neither a regular file, a link, nor a directory.
+ Copy a file or a directory tree into `destination`, file by file through {@link publishFile}.
+ 
+ @param options - `source` is a regular file or a directory; `destination` the path it takes.
+ 
+ @throws {Error} When an entry of the tree is neither a regular file, a link, nor a directory.
  */
 export function publishTree({
   source,
@@ -196,12 +196,12 @@ export function publishTree({
 }
 
 /**
- * Delete staging files that a killed earlier run left below `root`.
- *
- * Call it only while holding the lock, so no live publisher owns one of them. The build script embeds every file under
- * the query and notice directories, so a leftover would otherwise be carried into the binary.
- *
- * @param options - `root` is the directory to sweep.
+ Delete staging files that a killed earlier run left below `root`.
+ 
+ Call it only while holding the lock, so no live publisher owns one of them. The build script embeds every file under
+ the query and notice directories, so a leftover would otherwise be carried into the binary.
+ 
+ @param options - `root` is the directory to sweep.
  */
 export function removeStaging({ root }: { root: string }): void {
   if (!existsSync(root)) {
@@ -227,17 +227,17 @@ export function removeStaging({ root }: { root: string }): void {
 }
 
 /**
- * Run `work` while this process holds an exclusive lock on `lockFile`; other callers wait until it ends.
- *
- * The kernel owns the lock: a helper process holds `flock` on the file until its standard input closes, and that
- * happens when this process ends in any way, so no stale lock can survive a kill. The directory of `lockFile` must
- * exist.
- *
- * @param options - `lockFile` is created when missing; `work` runs once the lock is held.
- *
- * @returns What `work` returns.
- *
- * @throws {Error} When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
+ Run `work` while this process holds an exclusive lock on `lockFile`; other callers wait until it ends.
+ 
+ The kernel owns the lock: a helper process holds `flock` on the file until its standard input closes, and that
+ happens when this process ends in any way, so no stale lock can survive a kill. The directory of `lockFile` must
+ exist.
+ 
+ @param options - `lockFile` is created when missing; `work` runs once the lock is held.
+ 
+ @returns What `work` returns.
+ 
+ @throws {Error} When `flock` cannot start or ends before it reports the lock; errors of `work` pass through.
  */
 export async function withExclusiveLock<Result>(
   {

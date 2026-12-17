@@ -69,7 +69,7 @@ export const QUIT_PATIENCE_MS = 2_000;
  Why: a compositor needs time to start, to draw, and to stop, and nothing waits on it otherwise.
 
  @param ms - milliseconds to wait
- *
+ 
  @returns a promise no value resolves
  */
 export function wait(ms: number): Promise<void> { return new Promise<void>(done => setTimeout(
@@ -82,7 +82,7 @@ export function wait(ms: number): Promise<void> { return new Promise<void>(done 
  Why: a window that has not drawn yet is one flat color, and a screenshot of it must not count as the frame.
 
  @param png - the encoded screenshot
- *
+ 
  @returns true when the sampled pixels hold at most eight distinct colors
  */
 export function flat(png: Buffer): boolean {
@@ -120,7 +120,7 @@ export function flat(png: Buffer): boolean {
  Why: the compositor answers each line of its socket with one line, and every step of a session is such a request.
 
  @param socket - the control socket path the compositor was started with
- *
+ 
  @returns a function that sends one line and resolves with the trimmed reply
  */
 export function controlTo(socket: string): (line: string) => Promise<string> {
@@ -149,9 +149,9 @@ export function controlTo(socket: string): (line: string) => Promise<string> {
       (its EGL setup) can take tens of seconds on a busy host.
 
  @param control - the control-socket request of this session
- *
+ 
  @param deadline - the instant after which the session is declared unstarted
- *
+ 
  @throws {Error} when the compositor has not answered `ok` by `deadline`, naming the last transport failure
  */
 export async function waitForCompositor(control: (line: string) => Promise<string>, deadline: number = Date.now() + READY_DEADLINE_MS): Promise<void> {
@@ -176,13 +176,13 @@ export async function waitForCompositor(control: (line: string) => Promise<strin
       record are read as the settled state.
 
  @param control - the control-socket request of this session
- *
+ 
  @param path - where the compositor writes each screenshot
- *
+ 
  @param attempts - how many screenshots may be taken
- *
+ 
  @param intervalMs - milliseconds between two screenshots
- *
+ 
  @throws {Error} when no two screenshots agree within `attempts`
  */
 export async function settleScreenshot({
@@ -213,9 +213,9 @@ export async function settleScreenshot({
  Why: the window must open a file whose lines are known, and the compositor writes its own session data beside it.
 
  @param directory - the session's own directory
- *
+ 
  @param sample - the source text written as `sample.rs`
- *
+ 
  @returns the project directory
  */
 export function disposableProject({
@@ -250,9 +250,9 @@ export function disposableProject({
       script means to capture, and the session's own directories must hold everything it writes.
 
  @param directory - the session's own directory
- *
+ 
  @param helixRuntime - the runtime directory the application reads, or nothing to leave the variable unset
- *
+ 
  @returns the environment for the spawned compositor
  */
 export function sessionEnvironment({
@@ -294,9 +294,9 @@ export function sessionEnvironment({
       quit, then killed when it does not, with its own output kept for a failed run.
 
  @param options - the session's application, project, file, screen, and environment
- *
+ 
  @param body - the requests this session makes, given the session's control-socket request
- *
+ 
  @throws {Error} when the compositor does not answer, or when `body` fails
  */
 export async function captureSession({

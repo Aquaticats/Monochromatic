@@ -15,7 +15,7 @@
  text where it lies instead of building a lower-cased copy of it.
  
  @param codeUnit - one code unit of the text, from `String#charCodeAt`
- *
+ 
  @returns the code unit of its ASCII lower case, or the code unit itself
  */
 function asciiLowerCase(codeUnit: number): number {
@@ -32,9 +32,9 @@ function asciiLowerCase(codeUnit: number): number {
  times the phrase's, exactly what the pattern's engine walked.
  
  @param text - the text to read
- *
+ 
  @param phrase - the phrase to look for, in lower-case ASCII, one character or longer
- *
+ 
  @returns whether the text holds the phrase in some case
  */
 export function holdsIgnoringAsciiCase(text: string, phrase: string): boolean {
