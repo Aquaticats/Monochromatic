@@ -244,6 +244,26 @@ fn explain_prints_matched_rules_joined_patterns_and_actions() {
     assert!(stdout.contains("hold: no"), "{stdout}");
 }
 
+/// A rule without `when` looks at every line.
+/// Saying it matched would send a person looking for a mistake in the wrong place.
+#[test]
+fn explain_says_when_the_replace_of_a_rule_is_not_in_the_line() {
+    let rules = r#"{"rules":[{"name":"npm-to-pnpm","rewrite":{"replace":"^npm","with":"pnpm"}}]}"#;
+    let output: Output = common::run_cli(
+        &["explain", "--shell=bash"],
+        "ls",
+        &[("r.jsonc", rules)],
+        &[],
+    );
+    let stdout: String = common::stdout_text(&output);
+    assert!(
+        stdout.contains("action: none, its \"replace\" is not in this line"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("matched"), "{stdout}");
+    assert!(stdout.contains("final line: ls"), "{stdout}");
+}
+
 /// A hook takes any code but 0 as "run the line as typed",
 /// so asking for help must not look like a failure and a mistake must.
 #[test]

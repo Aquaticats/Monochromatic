@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      // Without --latest, pnpm stays inside the version range it saved, so Codex stayed at 0.169 when 0.170 was out.
+      "name": "pnpm-global-update-means-latest",
+      "when": { "not": "\\s--latest(?:\\s|$)" },
+      "rewrite": { "replace": "^pnpm\\s+(?:update|up|upgrade)\\s+(?:-g|--global)(?<rest>\\s|$)", "with": "pnpm update --global --latest${rest}" },
+    },
+  ],
+}
