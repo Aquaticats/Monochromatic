@@ -1,7 +1,7 @@
 /**
  Regression cases for applying a Cargo manifest plan.
- *
- * @module
+
+ @module
  */
 
 import {
