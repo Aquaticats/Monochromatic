@@ -18,21 +18,16 @@ use crate::diagnostic::Diagnostic;
 /// `RealState`,
 /// `list_real`,
 /// `read_real`,
-/// `read_real_at_most`,
 /// `sha256_hex` from `crate::real_fs`.
 use crate::real_fs::{
     EntryKind,
     RealState,
     list_real,
     read_real,
-    read_real_at_most,
     sha256_hex,
-    too_large,
 };
 /// Imports `Change` from `crate::rule`.
 use crate::rule::Change;
-/// Imports `has_conflict_markers` from `crate::conflict_markers`.
-use crate::conflict_markers::has_conflict_markers;
 /// Imports `Observed`,
 /// `Planned`,
 /// `observed_of` from `crate::view_types`.
@@ -40,6 +35,18 @@ use crate::view_types::{
     Observed,
     Planned,
     observed_of,
+};
+/// Imports `AncestorOutcome`,
+/// `DependencyStamp`,
+/// `ProbeOutcome`,
+/// `RuleRecord`,
+/// `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::{
+    AncestorOutcome,
+    DependencyStamp,
+    ProbeOutcome,
+    RuleRecord,
+    WatchCache,
 };
 /// Imports `BTreeMap`,
 /// `BTreeSet` from `std::collections`.
@@ -75,29 +82,44 @@ use std::path::{
 #[derive(Debug)]
 pub struct View {
     /// The worktree root every relative path is resolved against.
-    root: PathBuf,
+    pub(crate) root: PathBuf,
     /// What earlier rules planned,
     /// by path;
     /// reads see it before the real files.
-    overlay: BTreeMap<String, Planned>,
+    pub(crate) overlay: BTreeMap<String, Planned>,
     /// The real state of each file path read so far,
     /// kept so revalidation can compare it with the disk later.
-    files: BTreeMap<String, Observed>,
+    pub(crate) files: BTreeMap<String, Observed>,
     /// A fingerprint of each directory listing read so far.
-    dirs: BTreeMap<String, String>,
+    pub(crate) dirs: BTreeMap<String, String>,
     /// Every read as (rule position,
     /// path),
     /// in order.
-    accesses: Vec<(usize, String)>,
+    pub(crate) accesses: Vec<(usize, String)>,
     /// Position of the rule being planned,
     /// recorded with each read.
-    current_rule: usize,
+    pub(crate) current_rule: usize,
     /// Files read whose text holds an unresolved Git conflict marker block.
     ///  `BTreeSet<String>` holds their repo-relative paths (TS:
     /// `Set<string>`).
     /// Why:
     ///  Watch leaves their generated copies untouched until the conflict is resolved.
-    unsettled_sources: BTreeSet<String>,
+    pub(crate) unsettled_sources: BTreeSet<String>,
+    /// The copies and rule plans a watch round keeps,
+    /// absent for `check` and `write`.
+    pub(crate) cache: Option<WatchCache>,
+    /// What the rule currently planning depended on.
+    pub(crate) rule_record: Option<RuleRecord>,
+    /// Ancestor directory probe answers for this round.
+    pub(crate) ancestors: BTreeMap<String, AncestorOutcome>,
+    /// Per-path probe answers for this round.
+    pub(crate) probes: BTreeMap<String, ProbeOutcome>,
+    /// Real file dependencies of this round,
+    /// checked before publishing.
+    pub(crate) checked_files: BTreeMap<String, DependencyStamp>,
+    /// Real directory dependencies of this round,
+    /// checked before publishing.
+    pub(crate) checked_dirs: BTreeMap<String, (DependencyStamp, String)>,
 }
 
 /// What:
@@ -135,6 +157,12 @@ impl View {
             accesses: Vec::new(),
             current_rule: 0,
             unsettled_sources: BTreeSet::new(),
+            cache: None,
+            rule_record: None,
+            ancestors: BTreeMap::new(),
+            probes: BTreeMap::new(),
+            checked_files: BTreeMap::new(),
+            checked_dirs: BTreeMap::new(),
         };
     }
 
@@ -165,6 +193,7 @@ impl View {
         index: usize,
     ) {
         self.current_rule = index;
+        self.begin_cache_rule();
     }
 
     /// What:
@@ -220,8 +249,9 @@ impl View {
                 self.overlay.insert(
                     path.clone(),
                     Planned::File {
-                        content: content.clone(),
+                        content: std::sync::Arc::new(content.clone()),
                         mode: *mode,
+                        digest: sha256_hex(content),
                     },
                 );
             }
@@ -238,7 +268,8 @@ impl View {
                     self.overlay.insert(
                         path.clone(),
                         Planned::File {
-                            content,
+                            digest: sha256_hex(&content),
+                            content: std::sync::Arc::new(content),
                             mode: Some(*mode),
                         },
                     );
@@ -288,44 +319,8 @@ impl View {
         rel: &str,
         max_bytes: u64,
     ) -> Result<Option<Vec<u8>>, Diagnostic> {
-        self.accesses.push((self.current_rule, rel.to_string()));
-        match self.overlay.get(rel) {
-            Some(Planned::File {
-                content,
-                ..
-            }) => {
-                // A planned file is bounded by the same limit as a real one, so a rule cannot plan a file
-                // the next rule refuses to read.
-                if content.len() as u64 > max_bytes {
-                    return Err(too_large(rel, content.len() as u64, max_bytes));
-                }
-                return Ok(Some(content.clone()));
-            }
-            Some(Planned::Removed) => return Ok(None),
-            None => {}
-        }
-        match self.observe_file_at_most(rel, max_bytes)? {
-            RealState::File {
-                content,
-                ..
-            } => {
-                if has_conflict_markers(&content) {
-                    self.unsettled_sources.insert(rel.to_string());
-                }
-                return Ok(Some(content));
-            }
-            RealState::Absent => return Ok(None),
-            RealState::Directory => {
-                let message = format!("{rel} is a directory where a file was expected");
-                return Err(Diagnostic::new("path-blocked", &message).with_path(rel));
-            }
-            RealState::Symlink | RealState::Other => {
-                let message = format!(
-                    "{rel} is a symbolic link or special file; it is never followed or read"
-                );
-                return Err(Diagnostic::new("symlink-rejected", &message).with_path(rel));
-            }
-        }
+        self.record_access(rel);
+        return self.read_bytes_body(rel, max_bytes);
     }
 
     /// What:
@@ -388,24 +383,8 @@ impl View {
         &mut self,
         rel: &str,
     ) -> Result<Option<u32>, Diagnostic> {
-        self.accesses.push((self.current_rule, rel.to_string()));
-        if let Some(Planned::File {
-            mode: Some(mode),
-            ..
-        }) = self.overlay.get(rel)
-        {
-            return Ok(Some(*mode));
-        }
-        if let Some(Planned::Removed) = self.overlay.get(rel) {
-            return Ok(None);
-        }
-        match self.observe_file(rel)? {
-            RealState::File {
-                mode,
-                ..
-            } => return Ok(Some(mode)),
-            _ => return Ok(None),
-        }
+        self.record_access(rel);
+        return self.mode_of_body(rel);
     }
 
     /// What:
@@ -443,11 +422,7 @@ impl View {
         rel: &str,
         max_bytes: u64,
     ) -> Result<RealState, Diagnostic> {
-        let state = read_real_at_most(&self.root, rel, max_bytes)?;
-        if !self.files.contains_key(rel) {
-            self.files.insert(rel.to_string(), observed_of(&state));
-        }
-        return Ok(state);
+        return self.observe_file_body(rel, max_bytes);
     }
 
     /// What:
@@ -466,42 +441,8 @@ impl View {
         &mut self,
         rel: &str,
     ) -> Result<Vec<(String, EntryKind)>, Diagnostic> {
-        self.accesses.push((self.current_rule, rel.to_string()));
-        let real = list_real(&self.root, rel)?;
-        let mut digest_input = String::new();
-        let mut merged: BTreeMap<String, EntryKind> = BTreeMap::new();
-        for (name, kind) in real {
-            digest_input.push_str(&format!("{name}\0{kind:?}\n"));
-            merged.insert(name, kind);
-        }
-        if !self.dirs.contains_key(rel) {
-            self.dirs
-                .insert(rel.to_string(), sha256_hex(digest_input.as_bytes()));
-        }
-        let prefix = if rel.is_empty() {
-            String::new()
-        } else {
-            format!("{rel}/")
-        };
-        for (path, planned) in &self.overlay {
-            let Some(rest) = path.strip_prefix(&prefix) else {
-                continue;
-            };
-            let (name, deeper) = match rest.split_once('/') {
-                Some((head, _)) => (head, true),
-                None => (rest, false),
-            };
-            if deeper {
-                if matches!(planned, Planned::File { .. }) {
-                    merged.insert(name.to_string(), EntryKind::Directory);
-                }
-            } else if matches!(planned, Planned::Removed) {
-                merged.remove(name);
-            } else {
-                merged.insert(name.to_string(), EntryKind::File);
-            }
-        }
-        return Ok(merged.into_iter().collect());
+        self.record_access(rel);
+        return self.list_body(rel);
     }
 
     /// What:
@@ -514,7 +455,10 @@ impl View {
     /// ```ts
     /// changedPaths(): string[]
     /// ```
-    pub fn changed_paths(&self) -> Result<Vec<String>, Diagnostic> {
+    pub fn changed_paths(&mut self) -> Result<Vec<String>, Diagnostic> {
+        if self.cache.is_some() {
+            return Ok(self.changed_paths_cached());
+        }
         let mut changed: Vec<String> = Vec::new();
         for (path, before) in &self.files {
             let now = observed_of(&read_real(&self.root, path)?);
