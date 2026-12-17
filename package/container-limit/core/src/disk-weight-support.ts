@@ -142,7 +142,7 @@ function rootlessSupportOf({
   if (kernelSupport === 'absent')
     return 'absent';
   /**
-   Cgroup of the account's systemd user manager, where rootless podman creates its scopes.
+   Cgroup of the account's systemd user manager, where rootless podman makes its scopes.
    */
   const userManager = join(
     root,
@@ -170,7 +170,7 @@ function rootlessSupportOf({
   if (!managerControllers.includes(IO_CONTROLLER,))
     return 'absent';
   /**
-   Parent cgroup podman creates a rootless scope under.
+   Parent cgroup podman makes a rootless scope under.
    */
   const userSlice = join(
     userManager,
@@ -278,7 +278,7 @@ function rootfulSupportOf({ root, }: { readonly root: string; },): 'available' |
     return 'unclear';
   for (const parentName of ROOTFUL_PARENT_NAMES) {
     /**
-     Rootful cgroup parent podman creates a scope under.
+     Rootful cgroup parent podman makes a scope under.
      */
     const parent = join(
       root,

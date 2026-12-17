@@ -117,7 +117,9 @@ function directoryEntriesAt({ directory, }: { readonly directory: string; },): r
  ```
  */
 function isMissingPathError(error: unknown,): boolean {
-  if (!Error.isError(error))
+  if ((typeof error) !== 'object') 
+    return false;
+  if (error === null)
     return false;
   /**
    Operating-system error code carried by the thrown value.
