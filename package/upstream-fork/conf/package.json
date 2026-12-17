@@ -18,7 +18,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/named-error-core": "workspace:*",
-    "@monochromatic-dev/type-guard-core": "workspace:*",
+    "@sindresorhus/is": "catalog:",
     "ajv": "catalog:",
     "ajv-formats": "catalog:",
     "dot-prop": "catalog:",

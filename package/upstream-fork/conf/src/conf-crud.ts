@@ -13,7 +13,7 @@
  @module
  */
 
-import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
+import { isArray, } from '@sindresorhus/is';
 
 import {
   InvalidKeyError,
@@ -362,7 +362,7 @@ export function createCrud<T extends Record<string, unknown>>(context: CrudConte
       defaultValue: [],
       accessPropertiesByDotNotation,
     },);
-    if (!isUnknownArray(current,))
+    if (!isArray(current,))
       throw new NonArrayValueError({
         key: input.key,
       },);
