@@ -19,14 +19,32 @@
  @module
  */
 
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
-
 import type {
   ParsedChange,
   ParsedCommit,
 } from './commit-shape-log-fixture.ts';
 
 //region Types
+
+/**
+ Reports whether a value is a plain object whose fields can be read.
+
+ This is a copy of the guard `@monochromatic-dev/type-guard-core` has, because this file also runs in the container of the
+ suite, which mounts this package and `@monochromatic-dev/caught-value-core` and nothing else of the workspace.
+
+ @param value - parsed JSON
+
+ @returns whether fields can be inspected
+
+ @example
+ ```ts
+ isRecord({}); // => true
+ ```
+ */
+function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
+}
 
 /**
  Change kind replayed by the container workload.
