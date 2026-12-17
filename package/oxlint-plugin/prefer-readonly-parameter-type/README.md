@@ -84,6 +84,12 @@ so a bare `Array.sort()`,
 `push`,
 and `clear` are each mutated and opaque rather than accepted.
 
+An observer that hands receiver state back through the member result withholds a readonly preference
+through retention provenance naming the collection member and call site,
+without becoming an unresolved-effect finding.
+A callback that also performs an unresolved operation keeps that named operation in its report.
+`flat` has no verified channel or result relation yet and remains unresolved with collection guidance.
+
 What remains to prove is which user code the member can run over receiver state.
 The member's instantiated signature answers effect propagation:
 it names the argument positions receiving the receiver or its type arguments,

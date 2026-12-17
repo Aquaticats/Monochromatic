@@ -342,7 +342,15 @@ await describe({
          Independent process probe importing only the built package API.
          */
         const probePath = join(project.path, 'retention-probe.mjs',);
-        const probeSource = `import { readFileSync } from 'node:fs';\nimport { buildEffectSummaryIndex, closeSemanticBridge, effectSummaryCacheStats, openSemanticFile, NO_EFFECT_SUMMARY } from ${JSON.stringify(BUILT_ENTRY_URL)};\nconst [fileName, cacheRoot] = process.argv.slice(2);\nconst sourceText = readFileSync(fileName, 'utf8');\nconst session = openSemanticFile({ fileName, sourceText, hasBOM: false });\nconst index = buildEffectSummaryIndex({ project: session.project, activeSourceFile: session.sourceFile, cacheRootOverride: cacheRoot });\nconst declaration = session.nodeAtOffset(sourceText.indexOf('function identityMap') + 'function '.length).parent;\nconst summary = index.get(declaration);\nconst opaque = summary === NO_EFFECT_SUMMARY ? 'NO_SUMMARY' : [...summary.opaqueParameterIndexes].sort().join(',');\nconst provenance = summary === NO_EFFECT_SUMMARY ? [] : [...(summary.opaqueProvenanceByParameter.get(0) ?? [])].toSorted();\nconsole.log(JSON.stringify({ ...effectSummaryCacheStats(), opaque, provenance }));\ncloseSemanticBridge();\n`;
+        const probeFunctions = [
+          'identityMap',
+          'wrappedMap',
+          'sortedMap',
+          'flatMapIdentity',
+          'nestedOwnedCaller',
+          'nestedOwnedHelper',
+        ];
+        const probeSource = `import { readFileSync } from 'node:fs';\nimport { buildEffectSummaryIndex, closeSemanticBridge, effectSummaryCacheStats, openSemanticFile, NO_EFFECT_SUMMARY } from ${JSON.stringify(BUILT_ENTRY_URL)};\nconst [fileName, cacheRoot] = process.argv.slice(2);\nconst sourceText = readFileSync(fileName, 'utf8');\nconst session = openSemanticFile({ fileName, sourceText, hasBOM: false });\nconst index = buildEffectSummaryIndex({ project: session.project, activeSourceFile: session.sourceFile, cacheRootOverride: cacheRoot });\nconst names = ${JSON.stringify(probeFunctions)};\nconst summaries = Object.fromEntries(names.map((name) => {\n  const declaration = session.nodeAtOffset(sourceText.indexOf('function ' + name) + 'function '.length).parent;\n  const summary = index.get(declaration);\n  const opaque = summary === NO_EFFECT_SUMMARY ? 'NO_SUMMARY' : [...summary.opaqueParameterIndexes].sort().join(',');\n  const provenance = summary === NO_EFFECT_SUMMARY ? [] : [...(summary.opaqueProvenanceByParameter.get(0) ?? [])].toSorted();\n  return [name, { opaque, provenance }];\n}));\nconsole.log(JSON.stringify({ ...effectSummaryCacheStats(), summaries }));\ncloseSemanticBridge();\n`;
         writeFileSync(probePath, probeSource,);
         const first = await spawn(
           'node',
@@ -358,8 +366,10 @@ await describe({
         const coldStats = JSON.parse(first.stdout.trim(),) as {
           readonly directSummaryBuildCount: number;
           readonly persistentSourceCacheHitCount: number;
-          readonly opaque: string;
-          readonly provenance: readonly string[];
+          readonly summaries: Readonly<Record<string, {
+            readonly opaque: string;
+            readonly provenance: readonly string[];
+          }>>;
         };
         /**
          Warm-process counters and restored facts read from persisted summaries.
@@ -367,23 +377,32 @@ await describe({
         const warmStats = JSON.parse(second.stdout.trim(),) as {
           readonly directSummaryBuildCount: number;
           readonly persistentSourceCacheHitCount: number;
-          readonly opaque: string;
-          readonly provenance: readonly string[];
+          readonly summaries: Readonly<Record<string, {
+            readonly opaque: string;
+            readonly provenance: readonly string[];
+          }>>;
         };
         expect(coldStats.directSummaryBuildCount > 0,).toBe(true,);
         expect(coldStats.persistentSourceCacheHitCount,).toBe(0,);
         expect(warmStats.directSummaryBuildCount,).toBe(0,);
         expect(warmStats.persistentSourceCacheHitCount > 0,).toBe(true,);
-        expect(coldStats.opaque,).toBe('0',);
-        expect(warmStats.opaque,).toBe('0',);
         /**
-         Exact retention facts naming the member and call site.
+         Exact retention facts naming the member and call site for every shape.
          */
-        const expectedFacts = [
-          `stored into the result of map [${inputPath}:8]`,
-        ];
-        expect(coldStats.provenance,).toEqual(expectedFacts,);
-        expect(warmStats.provenance,).toEqual(expectedFacts,);
+        const expectedFacts = new Map([
+          ['identityMap', `stored into the result of map [${inputPath}:8]`,],
+          ['wrappedMap', `stored into the result of map [${inputPath}:12]`,],
+          ['sortedMap', `stored into the result of map [${inputPath}:18]`,],
+          ['flatMapIdentity', `stored into the result of flatMap [${inputPath}:25]`,],
+          ['nestedOwnedCaller', `stored into the result of map [${inputPath}:33]`,],
+          ['nestedOwnedHelper', `stored into the result of map [${inputPath}:33]`,],
+        ],);
+        expectedFacts.forEach(function exactRestoredFacts(fact, functionName,): void {
+          expect(coldStats.summaries[functionName]?.opaque,).toBe('0',);
+          expect(warmStats.summaries[functionName]?.opaque,).toBe('0',);
+          expect(coldStats.summaries[functionName]?.provenance,).toEqual([fact,],);
+          expect(warmStats.summaries[functionName]?.provenance,).toEqual([fact,],);
+        },);
       },
     },),
     it({
@@ -455,6 +474,8 @@ await describe({
         const application = elementSummary.elementApplications[0];
         if (application === undefined)
           throw new Error('Expected persisted element application record.',);
+        expect(application['memberName'],).toBe('map',);
+        expect(application['callSiteLocation'],).toBe(`${inputPath}:3`,);
         application['memberName'] = 1;
         application['callSiteLocation'] = 1;
         writeFileSync(cacheEntryPath, JSON.stringify(cached,),);
