@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T02:21:08-05:00)
+## Current player work (2026-12-17T02:27:56-05:00)
 
 The owner requested "update handover now and update it as you go."
 Codex verified that [0.1.16](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.16) is published
@@ -34,6 +34,16 @@ The [grouped workflow](../decision/music-player-releases.md) is on `main` after 
 Check the first hosted use of the grouped actions and the Gradle restore in the next authorized run.
 The [first cache write](../decision/ci-caching.md#gradle-downloads-for-the-player) passed.
 There is no reason to start a separate build for these observations.
+
+### Remove the remaining local worktrees
+
+Codex removed the temporary remote branches and verified that the release and workflow changes are on `origin/main`.
+The diagnostic workflow is preserved by runs 49981048907 and 49981820746 and a verified local Git bundle.
+The Git policy service refused to remove `.claude/worktrees/music-player-release-0-1-16`
+and `.claude/worktrees/music-player-gradle-plugin-resolution`.
+Its scan reported mounts held by Podman pause processes and the Git policy service itself.
+Leave those shared processes alone.
+Retry ordinary worktree removal after the mounts are released.
 
 ## State
 
