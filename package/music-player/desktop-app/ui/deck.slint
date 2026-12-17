@@ -141,10 +141,8 @@ component ModeSegment inherits Rectangle {
         Close {}
     }
 
-    // Check mark on the selected segment, drawn on a 24 by 24 grid like the Android glyph. It fades in and out with the selection.
-    Path {
-        opacity: root.selected ? 1 : 0;
-        animate opacity { duration: 150ms; easing: ease-in-out; }
+    // Remove the old check at once so the newly centered text never overlaps a fading glyph.
+    if root.selected : check-mark := Path {
         x: root.content-x;
         y: (root.height - root.check-size) / 2;
         width: root.check-size;
