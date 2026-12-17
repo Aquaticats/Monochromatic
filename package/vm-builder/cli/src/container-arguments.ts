@@ -49,26 +49,22 @@ export const BOOTC_CONVERTER_LIMITS: ContainerLimits = {
 
  @param containerfile - absolute path of the Containerfile
 
- @param ignorefile - absolute path of the ignore file
-
- @param contextDirectory - build context, the monorepo root
+ @param contextDirectory - build context directory holding the files the Containerfile copies
 
  @returns `podman build` with its memory and CFS bound ahead of the tag
 
  @example
  ```ts
- const args = imageBuildArguments({ imageTag: 'localhost/x:latest', containerfile: '/p/Containerfile', ignorefile: '/p/.containerignore', contextDirectory: '/repo' });
+ const args = imageBuildArguments({ imageTag: 'localhost/x:latest', containerfile: '/p/Containerfile', contextDirectory: '/context' });
  ```
  */
 export function imageBuildArguments({
   imageTag,
   containerfile,
-  ignorefile,
   contextDirectory,
 }: {
   readonly imageTag: string;
   readonly containerfile: string;
-  readonly ignorefile: string;
   readonly contextDirectory: string;
 },): readonly string[] {
   return [
@@ -79,8 +75,6 @@ export function imageBuildArguments({
     imageTag,
     '--file',
     containerfile,
-    '--ignorefile',
-    ignorefile,
     contextDirectory,
   ];
 }

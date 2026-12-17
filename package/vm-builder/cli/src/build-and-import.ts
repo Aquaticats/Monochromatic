@@ -43,8 +43,8 @@ import {
 } from './cache-directory.ts';
 import {
   bootcConverterArguments,
-  imageBuildArguments,
 } from './container-arguments.ts';
+import { buildDevVmImage, } from './dev-vm-image.ts';
 import {
   DEV_VM_IMAGE_TAG,
   DEV_VM_MEMORY_MIB,
@@ -76,9 +76,7 @@ const PACKAGE_DIR = await findRootCached({
 },);
 
 /**
- Absolute path to the monorepo root.
- Used as the podman build context so the Containerfile can COPY from
- sibling packages (e.g. `package/config/dotfiles/`).
+ Absolute path to the monorepo root holding the dotfiles staged for the Containerfile.
  */
 const MONOREPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
 
@@ -107,29 +105,14 @@ const CURRENT_USER = resolveCurrentUser({ env: process.env, },);
  Rootful is required because bootc-image-builder in the next step resolves images
  from rootful storage (`/var/lib/containers/storage`), not user storage.
  
- Build context is the monorepo root so the Containerfile can COPY from
- sibling packages (e.g. `package/config/dotfiles/`).
+ Build context is staged with only the dotfile paths the Containerfile copies.
  
  The resulting image is tagged as {@link DEV_VM_IMAGE_TAG} in the rootful container store.
  */
 async function buildImage(): Promise<void> {
-  console.log('[vm-builder] building container image (rootful)...',);
-  await execStreaming({
-    cmd: 'sudo',
-    args: [
-      ...imageBuildArguments({
-        imageTag: DEV_VM_IMAGE_TAG,
-        containerfile: join(
-          PACKAGE_DIR,
-          'Containerfile',
-        ),
-        ignorefile: join(
-          PACKAGE_DIR,
-          '.containerignore',
-        ),
-        contextDirectory: MONOREPO_ROOT,
-      },),
-    ],
+  await buildDevVmImage({
+    packageDirectory: PACKAGE_DIR,
+    repoRoot: MONOREPO_ROOT,
   },);
 }
 

@@ -12,7 +12,7 @@ run = "node src/build-and-import.ts"
 
 [tasks."image:build"]
 description = "Build the dev OS image without converting disks or replacing a libvirt VM"
-run = "sudo --non-interactive podman build --cpu-period 100000 --cpu-quota 800000 --memory 12g --tag localhost/monochromatic-dev:latest --file Containerfile --ignorefile .containerignore ../../.."
+run = "node src/image-build.ts"
 
 [tasks."image:check"]
 description = "Inspect OdyTTY and terminal defaults in disposable containers from the dev image"

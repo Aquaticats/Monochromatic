@@ -13,6 +13,7 @@ import {
   IMAGE_BUILD_LIMITS,
   imageBuildArguments,
 } from '../dist/final/node/container-arguments.mjs';
+import { devVmImageBuildArguments, } from '../dist/final/node/dev-vm-image.mjs';
 
 /**
  Reads this package's `mise.toml`, whose `image:build` and `image:check` commands are shell strings and so cannot import
@@ -107,13 +108,13 @@ await describe({
             const args = imageBuildArguments({
               imageTag: fixtureConverter.imageTag,
               containerfile: '/p/Containerfile',
-              ignorefile: '/p/.containerignore',
               contextDirectory: '/repo',
             },);
             expect(args.slice(0, 2,),).toEqual(['podman', 'build',],);
             expect(args,).toContain(`--memory=${IMAGE_BUILD_LIMITS.memory}`,);
             expect(args.some((argument,) => argument.startsWith('--cpu-quota=',),),).toBe(true,);
             expect(args.at(-1,),).toBe('/repo',);
+            expect(args,).not.toContain('--ignorefile',);
           },
         },),
         it({
@@ -122,7 +123,6 @@ await describe({
             const args = imageBuildArguments({
               imageTag: fixtureConverter.imageTag,
               containerfile: '/p/Containerfile',
-              ignorefile: '/p/.containerignore',
               contextDirectory: '/repo',
             },);
             expect(args.some((argument,) => argument.startsWith('--blkio-weight',),),).toBe(false,);
@@ -167,12 +167,25 @@ await describe({
           },
         },),
         it({
-          name: 'gives the image build the same memory and CPU bound as the build helper',
+          name: 'builds the image through the staged build helper with the same memory and CPU bound',
           fn: async () => {
+            /**
+             Line of mise.toml that runs the image build.
+             */
             const build = (await miseToml())
               .split('\n',)
-              .find((line,) => line.includes('podman build',),);
-            expect(build,).toContain(`--memory ${IMAGE_BUILD_LIMITS.memory}`,);
+              .find((line,) => line.includes('node src/image-build.ts',),);
+            expect(build,).toContain('node src/image-build.ts',);
+            /**
+             Arguments the helper hands to sudo and podman.
+             */
+            const args = devVmImageBuildArguments({
+              packageDirectory: '/p',
+              contextDirectory: '/context',
+            },);
+            expect(args,).toContain(`--memory=${IMAGE_BUILD_LIMITS.memory}`,);
+            expect(args.some((argument,) => argument.startsWith('--cpu-quota=',),),).toBe(true,);
+            expect(args.at(-1,),).toBe('/context',);
           },
         },),
       ],
