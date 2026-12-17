@@ -16,7 +16,8 @@
     "task-chromapm": "dist/final/node/chromapm.mjs",
     "task-daily-update": "dist/final/node/daily-update.mjs",
     "task-daily-update-status": "dist/final/node/daily-update-status.mjs",
-    "task-daily-update-timer-install": "dist/final/node/daily-update-timer-install.mjs"
+    "task-daily-update-timer-install": "dist/final/node/daily-update-timer-install.mjs",
+    "task-pants-build": "dist/final/node/pants-build.mjs"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
