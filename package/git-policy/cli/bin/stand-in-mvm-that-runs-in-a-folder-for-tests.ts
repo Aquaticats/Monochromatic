@@ -41,7 +41,10 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
-import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
+import {
+  aStandInProgramThatEndsWithItsParent,
+  writeStandInNodePrograms,
+} from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -91,6 +94,12 @@ export const standInMvmHostnameVariable = 'MVM_STAND_IN_HOSTNAME';
 export const standInMvmFolderCallsVariable = 'MVM_STAND_IN_FOLDER_CALLS';
 
 /**
+ Environment variable naming milliseconds a `push` of this stand-in waits before it copies, for a control that kills its
+ parent while it pushes.
+ */
+export const standInMvmPushDelayVariable = 'MVM_STAND_IN_PUSH_DELAY_MILLISECONDS';
+
+/**
  The program written as `<programs>/mvm`: it records its words, then hands them to the machine's folder.
 
  `mvm push` copies the file it is given into the machine's folder under that file's base name, with the guest's shared
@@ -116,10 +125,12 @@ function inTheMachine(text) {
   return text.split(${JSON.stringify(GUEST_SHARED_FOLDER,)}).join(sharedFolder)
 }
 if (verb === 'push') {
+  const pauseMilliseconds = Number(process.env.${standInMvmPushDelayVariable} ?? '0')
+  if (pauseMilliseconds > 0) await new Promise(function pause(resolve) { setTimeout(resolve, pauseMilliseconds) })
   const from = args[args.length - 2]
   const to = path.join(sharedFolder, path.basename(from))
-  fs.mkdirSync(sharedFolder, { recursive: true })
-  fs.writeFileSync(to, inTheMachine(fs.readFileSync(from, 'utf8')))
+  await fs.promises.mkdir(sharedFolder, { recursive: true })
+  await fs.promises.writeFile(to, inTheMachine(await fs.promises.readFile(from, 'utf8')))
   process.stdout.write('pushed ' + from + ' -> ' + to + String.fromCharCode(10))
 } else if (verb === 'exec') {
   const words = args.slice(args.indexOf('--') + 1)
@@ -221,7 +232,7 @@ export async function createMvmFolderMachineStandIn({
   await writeStandInNodePrograms({
     folder: programs,
     programs: {
-      mvm: standInMvmFolderProgram,
+      mvm: aStandInProgramThatEndsWithItsParent({ program: standInMvmFolderProgram, }),
       hostname: standInHostnameProgram,
     },
   },);

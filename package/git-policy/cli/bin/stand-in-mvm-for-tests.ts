@@ -29,7 +29,10 @@ import { join, } from 'node:path';
 import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
 import { runGateCommand, } from './native-gate-run.ts';
 import { isMissingPathError, } from './native-gate-paths.ts';
-import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
+import {
+  aStandInProgramThatEndsWithItsParent,
+  writeStandInNodePrograms,
+} from './stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.
@@ -298,7 +301,7 @@ export async function createMvmStandIn({
   await writeStandInNodePrograms({
     folder: programs,
     programs: {
-      mvm: standInMvmProgram,
+      mvm: aStandInProgramThatEndsWithItsParent({ program: standInMvmProgram, }),
       node: standInNodeProgram,
     },
   },);

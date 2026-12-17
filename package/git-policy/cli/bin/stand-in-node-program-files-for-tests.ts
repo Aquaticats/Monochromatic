@@ -68,6 +68,36 @@ const PROGRAM_MODE = 0o700;
 const SHEBANG_LINE = `#!${process.execPath}\n`;
 
 /**
+ Wrap one stand-in program so the process ends when its parent goes, through the pipe at its standard input.
+
+ A stand-in started by a driver's step command has a pipe at standard input whose writing end the driver holds open
+ (`bin/mvm-guest-step-command.ts`, `runStepCommand` and `runQuietStepCommand`; `bin/native-gate-run.ts`, `runGateCommand`).
+ The stand-in reads that pipe; when the driver is killed, the kernel closes its writing end and the read reports the end,
+ so the process exits without a signal and without a time limit. The program exits by itself once its own work is done,
+ so the open pipe never keeps a stand-in alive while its parent waits for it.
+
+ @param program - the stand-in program's own body, which may use `await` as an async function's body does
+
+ @returns the whole program, which exits with its own `process.exitCode` once its body finishes
+
+ @example
+ ```ts
+ const program = aStandInProgramThatEndsWithItsParent({ program: `process.stdout.write('ok\\n')` });
+ ```
+ */
+export function aStandInProgramThatEndsWithItsParent({ program }: { readonly program: string; },): string {
+  return `const parentPipe = process.stdin
+const parentEnded = function parentEnded() { process.exit(0) }
+parentPipe.on('end', parentEnded)
+parentPipe.on('error', parentEnded)
+parentPipe.resume()
+;(async function standInBody() {
+${program}
+})().then(function bodyEnded() { process.exit(process.exitCode ?? 0) }, function bodyFailed(error) { throw error })
+`;
+}
+
+/**
  Write one folder of stand-in Node programs, with the folder's own CommonJS module type.
 
  @param folder - the folder the programs are written in, which is put first on the `PATH` of every child meant to reach

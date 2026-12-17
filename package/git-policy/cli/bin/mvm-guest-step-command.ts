@@ -123,7 +123,7 @@ export async function runStepCommand({
     [...argumentWords,],
     {
       stdio: [
-        'ignore',
+        'pipe',
         output.fd,
         output.fd,
       ],
@@ -259,7 +259,11 @@ export async function runQuietStepCommand({
     program,
     [...argumentWords,],
     {
-      stdio: 'ignore',
+      stdio: [
+        'pipe',
+        'ignore',
+        'ignore',
+      ],
       detached: true,
       // The home a run named, when it named one.
       env: theEnvironmentOfOneChild(await environmentAGuestDriversChildIsGiven()),
