@@ -57,11 +57,13 @@ The parent directory name becomes the language code.
 They are derived from git history at build time in `src/lib/git-dates.ts`:
 
 - `published`:
-   author date of the file's first commit, whatever it changed,
+   author date of the file's first commit,
+   whatever it changed,
    from `git log --follow --diff-filter=AM`
 - `updated`:
    author date of the newest commit that changed the post's words or the
-   characters inside a fenced code block, from the same query
+   characters inside a fenced code block,
+   from the same query
 
 Full post pages render both dates with `<time datetime="...">` elements,
 Open Graph article metadata exposes `article:published_time` and `article:modified_time`,
@@ -79,15 +81,19 @@ This preserves git history as the source of truth while surfacing stale hand-aut
 Both queries use `--follow` so renames preserve the original publication date.
 The query uses `--diff-filter=AM` so a commit that only moved the file is
 dropped.
-The build then compares each commit's revision with its parent's, collapsing
-runs of white space and line breaks outside fenced code blocks; a commit whose
-words did not change is dropped by itself, and white space inside a fenced code
+The build then compares each commit's revision with its parent's,
+collapsing runs of white space and line breaks outside fenced code blocks;
+a commit whose
+words did not change is dropped by itself,
+and white space inside a fenced code
 block counts as content.
 A post whose history holds no word-changing commit keeps the date of its first
 commit rather than falling back to the file's mtime.
 `src/lib/updated-date-skips.ts` still lists mechanical commits that do change
-characters, each with a comment stating what it changes and the commit it stands
-for; adding an entry is the whole opt-out for such a commit.
+characters,
+each with a comment stating what it changes and the commit it stands
+for;
+adding an entry is the whole opt-out for such a commit.
 One limit comes from git:
 a commit that both moved the file and changed it scores as a rename,
 so the query drops it and its date never reaches `updated`.
