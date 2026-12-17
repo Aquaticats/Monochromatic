@@ -296,6 +296,28 @@ fn clicking_a_wheel_scrolled_row_keeps_the_view_and_targets_the_same_row_again()
     assert_eq!(track_scroll(&app), before);
 }
 
+/// Switching back to the player after wheel scrolling must preserve the row under the pointer.
+#[test]
+fn reactivating_a_wheel_scrolled_list_does_not_reveal_the_clicked_song() {
+    let (app, _host) = window_with(1280.0, 644.0, &one_folder(90), Some(0));
+    let x = 920.0;
+    let y = 95.0;
+    press_at(&app, x, y);
+    release_at(&app, x, y);
+    assert_eq!(focus_label(&app), "track-list");
+    crate::ui_screen::apply_update(&app, &Update::Playing(true));
+    wheel_at(&app, x, y, -720.0);
+    let before = track_scroll(&app);
+    assert!(before < -y);
+    for active in [false, true] {
+        app.window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(active));
+        advance(64);
+    }
+    assert_eq!(focus_label(&app), "track-list");
+    assert_eq!(track_scroll(&app), before);
+}
+
 /// What:
 /// `top_row` gives the label of the row that starts at or just below the top of the pane that is on screen.
 fn top_row(
