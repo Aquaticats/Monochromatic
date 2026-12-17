@@ -19,7 +19,7 @@ use super::{
     targets_of,
 };
 use crate::{
-    closure_report::Report,
+    closure::closure_report::Report,
     diagnostic::{
         Diagnostic,
         Severity,

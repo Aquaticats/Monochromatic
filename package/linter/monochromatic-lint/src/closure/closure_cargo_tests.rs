@@ -28,7 +28,7 @@ use super::{
     run_dylint,
     rustc_dev_missing_in,
 };
-use crate::closure_offline_answer::{
+use crate::closure::closure_offline_answer::{
     OfflineCause,
     OfflineStop,
     cargo_error_line,
@@ -37,8 +37,8 @@ use crate::closure_offline_answer::{
     without_ansi_escapes,
 };
 use crate::{
-    closure_probe::PackageSetup,
-    closure_stub_support::{
+    closure::closure_probe::PackageSetup,
+    closure::closure_stub_support::{
         Scenario,
         scenario,
     },

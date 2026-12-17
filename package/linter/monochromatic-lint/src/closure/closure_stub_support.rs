@@ -63,7 +63,8 @@ fn compile_stub() -> PathBuf {
     ));
     std::fs::create_dir_all(&output).expect("the stub directory is created");
     let program: PathBuf = output.join(if cfg!(windows) { "cargo.exe" } else { "cargo" });
-    let source: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/closure_stub_cargo.rs");
+    let source: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("src/closure/closure_stub_cargo.rs");
     let status = Command::new("rustc")
         .args(["--edition=2024", "--crate-name=closure_stub_cargo"])
         .arg(&source)

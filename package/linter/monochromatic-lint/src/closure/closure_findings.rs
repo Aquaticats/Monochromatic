@@ -19,7 +19,7 @@
 /// Import the finding model,
 ///  the report shape and the plan data.
 use crate::{
-    closure_report::Report,
+    closure::closure_report::Report,
     diagnostic::{
         Diagnostic,
         Severity,

@@ -13,9 +13,9 @@
 //! ```
 
 /// Import the variable that keeps `rustup` from installing a toolchain.
-use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
+use crate::closure::closure_cargo_dependencies::RUSTUP_INSTALLS_NOTHING;
 /// Import the setup shape that the Android preparation fills.
-use crate::closure_probe::PackageSetup;
+use crate::closure::closure_package_setup::PackageSetup;
 /// Import native paths and the process types that query `cargo ndk-env`.
 use std::{
     path::{

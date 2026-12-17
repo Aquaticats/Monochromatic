@@ -19,7 +19,7 @@ use super::{
     qmake_setup,
 };
 use crate::{
-    closure_manifest::Prerequisite,
+    closure::closure_manifest::Prerequisite,
     test_fs::Fixture,
 };
 use std::{

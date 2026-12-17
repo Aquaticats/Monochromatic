@@ -21,28 +21,28 @@
 /// Import the processes,
 ///  the mapping and the failure finding of the check.
 use crate::{
-    closure_cargo::{
+    closure::closure_cargo::{
         Dependencies,
         DylintRun,
         dependencies_missing,
         run_dylint,
     },
-    closure_findings::{
+    closure::closure_findings::{
         RULE,
         Targets,
         findings_from,
     },
-    closure_manifest::{
+    closure::closure_manifest::{
         Prerequisite,
         read_prerequisites,
     },
-    closure_packages::ClosurePackage,
-    closure_probe::{
+    closure::closure_packages::ClosurePackage,
+    closure::closure_probe::{
         PackageSetup,
         Readiness,
         prepare,
     },
-    closure_report::{
+    closure::closure_report::{
         Parsed,
         parse_records,
     },

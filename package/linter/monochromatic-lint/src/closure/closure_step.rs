@@ -22,9 +22,9 @@
 
 /// Re-export the outcome a step collects,
 ///  so the caller of the step asks this module for it.
-pub use crate::closure_step_package::ClosureOutcome;
+pub use crate::closure::closure_step_package::ClosureOutcome;
 /// Import the per-package steps the step runs and merges.
-use crate::closure_step_package::{
+use crate::closure::closure_step_package::{
     SkipCause,
     absorb,
     check_package,
@@ -34,7 +34,7 @@ use crate::closure_step_package::{
 /// Import the processes,
 ///  the grouping and the failure finding of the check.
 use crate::{
-    closure_cargo::{
+    closure::closure_cargo::{
         CompilerCheck,
         ProbeFailure,
         cargo_program,
@@ -42,7 +42,7 @@ use crate::{
         compiler_program_for,
         dylint_probe,
     },
-    closure_driver::{
+    closure::closure_driver::{
         DriverGaps,
         DriverSite,
         driver_gaps,
@@ -50,12 +50,12 @@ use crate::{
         gaps_hold_library,
         unknown_reason,
     },
-    closure_findings::{
+    closure::closure_findings::{
         RULE,
         Targets,
         targets_of,
     },
-    closure_packages::{
+    closure::closure_packages::{
         ClosurePackage,
         group_packages,
     },

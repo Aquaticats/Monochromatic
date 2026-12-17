@@ -26,8 +26,8 @@ use super::{
     warm_command,
 };
 use crate::{
-    closure_packages::ClosurePackage,
-    closure_stub_support::{
+    closure::closure_packages::ClosurePackage,
+    closure::closure_stub_support::{
         Scenario,
         scenario,
         stub_cargo,

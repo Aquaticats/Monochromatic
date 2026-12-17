@@ -1304,5 +1304,5 @@ fn host_real_run_over_wg_quicker_exempt() {
 
 /// The unit-test scratch root,
 /// shared with the library test build and placed in the build directory.
-#[path = "test_scratch.rs"]
+#[path = "../test_scratch.rs"]
 mod test_scratch;
