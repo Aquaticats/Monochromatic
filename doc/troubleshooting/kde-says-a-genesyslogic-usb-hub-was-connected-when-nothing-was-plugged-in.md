@@ -201,8 +201,52 @@ No drop of `6-2` is in the same journal.
 
 ## Verified workarounds
 
-None yet:
-only kernel logging was changed on the machine.
+### Keep the USB 3 half awake
+
+Installed on this machine at the owner's choice,
+and applied without a reboot on 2026-12-17T10:08:28-05:00.
+It removes the failing step,
+whatever program would have woken the hub:
+
+```text
+# /etc/udev/rules.d/61-keep-motherboard-usb3-hub-awake.rules
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="05e3", ATTR{idProduct}=="0620", ATTR{power/control}="on"
+```
+
+```bash
+sudo udevadm control --reload
+sudo udevadm trigger --action=add /sys/bus/usb/devices/7-2
+```
+
+Before the rule,
+`power/control` read `auto` and the hub's suspended time grew by about three seconds in four.
+After it,
+`power/control` read `on`,
+the suspended time stood still for 12 seconds,
+and the kernel logged no wake of `7-2` while it went on logging wakes of `6-2`.
+
+What is not known yet:
+
+- Whether the drops stop.
+  The longest gap between drops was about three and a half days,
+  so a week or more without one is needed to tell.
+  The first command under "Verification" lists any new one.
+- Whether the rule takes effect at boot.
+  It was tested with a replayed `add` event,
+  not a restart.
+
+Tradeoffs:
+the hub and its controller draw slightly more idle power,
+which was not measured,
+and the rule matches every hub with that id,
+an external one included.
+If drops continue with the rule active,
+they have a second cause besides the failed wake.
+
+To undo it,
+delete the file and write `auto` to `/sys/bus/usb/devices/7-2/power/control`.
+
+### Not tried
 
 Stopping the adb server (`adb kill-server`) ends the constant waking until something starts it again;
 IntelliJ IDEA or any `adb` command does.
@@ -213,22 +257,6 @@ Setting `ADB_USB_LEGACY=1` in the environment of whatever starts the server ends
 It brings back the missed-device cases the new library was made to avoid.
 Its effect on the polling was measured;
 its effect on the drops was not.
-
-The candidate that removes the failing step is to keep the USB 3 half awake,
-whatever program would have woken it:
-
-```text
-# /etc/udev/rules.d/61-keep-motherboard-usb3-hub-awake.rules
-ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="05e3", ATTR{idProduct}=="0620", ATTR{power/control}="on"
-```
-
-Tradeoffs:
-the hub and its controller draw slightly more idle power,
-and the rule matches every hub with that id,
-an external one included.
-The rule has not been installed or tried.
-If drops continue with the rule active,
-they have a second cause besides the failed wake.
 
 Turning off Plasma's device notices hides the message for every USB device
 and leaves the drops in place.
@@ -258,4 +286,4 @@ tested with the same hub chip.
 It covers a controller that loses power in system sleep,
 which is not what happens here.
 
-Revisit after the udev rule has been tried.
+Revisit once the udev rule has run long enough to show whether the drops stop.
