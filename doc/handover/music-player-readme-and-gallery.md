@@ -6,7 +6,7 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-17T01:05:27-05:00)
+## Current player work (2026-12-17T01:10:14-05:00)
 
 The owner asked "update handover now and update it as you go."
 Codex owns the work and checks here.
@@ -66,7 +66,11 @@ Codex cancelled superseded runs 49986226529,
 49987235659 and 49987990987.
 After the daily update changed the Rust nightly,
 Codex merged `main` including the Android engine worker split into `chore/music-player-release-0-1-16`.
-Run 49988918125 at `6f3f1429888` includes both focus paths and the Inter clocks.
+Run 49988918125 at `6f3f1429888` was superseded when the daily update committed the player Cargo locks.
+Codex cancelled that run.
+Run 49989451286 at `00516501a5f` includes both focus paths,
+the Inter clocks and the toolchain and Cargo updates.
+It is the all-platform rehearsal to verify before merging the release branch.
 The next checks are the combined rehearsal files,
 the production run on `main`,
 the public downloads,
