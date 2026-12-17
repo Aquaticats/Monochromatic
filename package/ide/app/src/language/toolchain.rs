@@ -11,7 +11,8 @@
 //! never per server,
 //! and only for what it resolves:
 //! `chromapm bin --json`,
-//! run by the explicit path `.cache/toolchain-bin/chromapm` of the worktree,
+//! run by the explicit path `.cache/chromapm-bin/chromapm` of the worktree (or `.cache/toolchain-bin/chromapm` while
+//! a checkout has not yet been changed by the new chromapm release),
 //! the published bin interface
 //! (`package/chromapm/cli/README.md`).
 //! It runs in the servers' sandbox
@@ -75,7 +76,12 @@ pub const PLAN_FILE: &str = "chromapm.plan.jsonc";
 ///  relative to a worktree root:
 ///  the exposure link of the plan's program,
 ///  named explicitly because no `PATH` of the application holds it.
-pub const PROGRAM: &str = ".cache/toolchain-bin/chromapm";
+pub const PROGRAM: &str = ".cache/chromapm-bin/chromapm";
+
+/// The older exposure link of the program,
+///  relative to a worktree root,
+///  which the new chromapm keeps as a link and an older checkout still carries as its real folder.
+pub const LEGACY_PROGRAM: &str = ".cache/toolchain-bin/chromapm";
 
 /// The lookup as a person types it,
 ///  for messages.
@@ -211,9 +217,15 @@ pub struct EntryPoint {
 pub fn entry_point(root: &Path) -> Option<EntryPoint> {
     for worktree in root.ancestors() {
         if worktree.join(PLAN_FILE).is_file() {
+            let next: PathBuf = worktree.join(PROGRAM);
+            let program: PathBuf = if next.exists() {
+                next
+            } else {
+                worktree.join(LEGACY_PROGRAM)
+            };
             return Some(EntryPoint {
                 worktree_root: worktree.to_path_buf(),
-                program: worktree.join(PROGRAM),
+                program,
             });
         }
     }

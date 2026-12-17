@@ -20,7 +20,7 @@ use std::{
 /// The program the lookup would run:
 ///  the worktree's own `chromapm` link,
 /// absolute.
-const PROGRAM: &str = "/home/someone/Monochromatic/.cache/toolchain-bin/chromapm";
+const PROGRAM: &str = "/home/someone/Monochromatic/.cache/chromapm-bin/chromapm";
 
 /// The arguments of the lookup after the program name.
 const BIN: [&str; 2] = ["bin", "--json"];
