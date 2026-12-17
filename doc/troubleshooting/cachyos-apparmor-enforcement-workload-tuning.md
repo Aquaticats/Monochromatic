@@ -5804,9 +5804,9 @@ the notification collector and the private log.
 After the test permissions were removed,
 a direct `kstart` invocation of `/usr/bin/konsole` still produced a blocked record with the test argument redacted.
 
-When removing one of these launchers,
-remove its name from the local override as well.
-When neither remains,
+On 2026-12-17 the diagnostic was removed,
+and the rule now names `index.mjs` alone.
+When that launcher goes as well,
 remove the override if unchanged and reload `/etc/apparmor.d/kstart` with the same options.
 Owner review remains open.
 
